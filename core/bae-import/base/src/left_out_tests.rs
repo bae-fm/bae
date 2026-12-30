@@ -8,17 +8,17 @@ fn an_input_that_fails_is_left_out_and_reported_without_its_path() {
     let (inputs, bugs) = reporting_inputs();
     let path = Path::new("/music/Invented Artist/notes.txt");
 
-    let read: Option<()> = inputs.read(InputRead::TextFile, path, || {
+    let read: Result<(), Unread> = inputs.read(InputRead::TextFile, path, || {
         Err(LeftOut::of(&std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,
             format!("{} is locked", path.display()),
         )))
     });
 
-    assert_eq!(read, None);
+    assert_eq!(read, Err(Unread::Failed));
     assert!(inputs.left_out(path));
     assert!(!inputs.all_read());
-    assert_eq!(bugs.reports()[0].0, "identify: text file");
+    assert_eq!(bugs.reports()[0].0, "read inputs: text file");
     assert_eq!(
         report_fields(&bugs),
         [[
@@ -39,8 +39,8 @@ fn an_input_on_a_network_volume_says_so() {
     );
 
     inputs.leave_out(
-        InputRead::AudioTags,
-        Path::new("/share/01.flac"),
+        InputRead::TextFile,
+        Path::new("/share/notes.txt"),
         LeftOut::of(&std::io::Error::from_raw_os_error(2)),
     );
 
@@ -49,7 +49,7 @@ fn an_input_on_a_network_volume_says_so() {
         [[
             ("kind", "std::io::ErrorKind::NotFound".to_string()),
             ("system_error", "2".to_string()),
-            ("file_format", "flac".to_string()),
+            ("file_format", "text".to_string()),
             ("on_network_volume", "true".to_string()),
         ]]
     );
@@ -61,12 +61,12 @@ fn an_input_on_a_network_volume_says_so() {
 fn an_input_whose_read_panics_is_left_out_and_the_next_one_is_read() {
     let (inputs, bugs) = reporting_inputs();
 
-    let read: Option<()> = inputs
-        .read(InputRead::AudioTags, Path::new("01.flac"), || panic!("a tag reader that panics"));
+    let read: Result<(), Unread> =
+        inputs.read(InputRead::RipLog, Path::new("01.log"), || panic!("a log reader that panics"));
 
-    assert_eq!(read, None);
-    assert!(inputs.left_out(Path::new("01.flac")));
-    assert_eq!(inputs.read(InputRead::AudioTags, Path::new("02.flac"), || Ok(2)), Some(2));
-    assert!(!inputs.left_out(Path::new("02.flac")));
+    assert_eq!(read, Err(Unread::Failed));
+    assert!(inputs.left_out(Path::new("01.log")));
+    assert_eq!(inputs.read(InputRead::RipLog, Path::new("02.log"), || Ok(2)), Ok(2));
+    assert!(!inputs.left_out(Path::new("02.log")));
     assert_eq!(bugs.reports(), Vec::new());
 }

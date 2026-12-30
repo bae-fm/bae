@@ -161,6 +161,87 @@ async fn separating_picked_releases_answers_with_their_keys_in_path_order() {
     shut_down(handle).await;
 }
 
+/// A release the person combined from folders, with a log beside them, is
+/// built from what the scan stored: its run gets the log's Disc ID and opens
+/// no file.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_combined_release_with_a_log_beside_it_opens_no_file_for_its_run() {
+    use bae_identify::signals::DiscIdSignal;
+    use bae_import_base::test_reads::{count, FileRead};
+
+    let (parts, db, _library) = setup_test_import().await;
+    let tables = crate::tables::ImportTables::new(db);
+    let tmp = TestFolder::new();
+    let root = tmp.path().join("music");
+    let set = root.join("Artist").join("Set");
+    let fixtures = bae_import_base::test_fixtures::fixtures_dir();
+    for disc in ["One", "Two", "Three"] {
+        let folder = set.join(disc);
+        tmp.create_folder(&folder);
+        tmp.copy_fixture(fixtures.join("flac/01 Test Track 1.flac"), folder.join("01.flac"));
+    }
+    tmp.copy_fixture(fixtures.join("logs/test_album.log"), set.join("rip.log"));
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
+    let set = root.join("Artist").join("Set");
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let handle = parts.start().await.unwrap();
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+
+    let picked = ["One", "Two"].map(|disc| crate::CandidateKey::folder(&set.join(disc)));
+    let key = handle.combine_candidates(picked.to_vec()).await.unwrap();
+    let disc_id = run_signals(&handle, &key).await.disc_id.clone();
+
+    assert!(
+        matches!(&disc_id, DiscIdSignal::Computed { discs } if discs.len() == 1),
+        "{disc_id:?}"
+    );
+    assert_eq!(count(FileRead::RipLog, &set.join("rip.log")), 1, "the scan alone read the log");
+    for disc in ["One", "Two"] {
+        assert_eq!(count(FileRead::SongOpen, &set.join(disc).join("01.flac")), 1, "{disc}");
+    }
+    shut_down(handle).await;
+}
+
+/// A log beside combined folders whose read fails in one scan is read by the
+/// next one, and the combined release's run after it gets the Disc ID.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_log_beside_combined_folders_whose_read_fails_is_read_by_the_next_scan() {
+    use bae_identify::signals::DiscIdSignal;
+    use std::os::unix::fs::PermissionsExt;
+
+    let (parts, db, _library) = setup_test_import().await;
+    let tables = crate::tables::ImportTables::new(db);
+    let tmp = TestFolder::new();
+    let root = tmp.path().join("music");
+    let set = root.join("Artist").join("Set");
+    let fixtures = bae_import_base::test_fixtures::fixtures_dir();
+    for disc in ["One", "Two", "Three"] {
+        let folder = set.join(disc);
+        tmp.create_folder(&folder);
+        tmp.copy_fixture(fixtures.join("flac/01 Test Track 1.flac"), folder.join("01.flac"));
+    }
+    let log = set.join("rip.log");
+    tmp.copy_fixture(fixtures.join("logs/test_album.log"), &log);
+    tmp.set_permissions(&log, std::fs::Permissions::from_mode(0o000));
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
+    let set = root.join("Artist").join("Set");
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let handle = parts.start().await.unwrap();
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+    let picked = ["One", "Two"].map(|disc| crate::CandidateKey::folder(&set.join(disc)));
+    let key = handle.combine_candidates(picked.to_vec()).await.unwrap();
+
+    let before = run_signals(&handle, &key).await.disc_id.clone();
+    tmp.set_permissions(&log, std::fs::Permissions::from_mode(0o600));
+    handle.refresh_watched_folder(root.clone()).await.unwrap();
+    let after = run_signals(&handle, &key).await.disc_id.clone();
+
+    assert_eq!(before, DiscIdSignal::Absent);
+    assert!(matches!(&after, DiscIdSignal::Computed { discs } if discs.len() == 1), "{after:?}");
+    shut_down(handle).await;
+}
+
 /// `Album` under a fresh watched root holding `discs`, each a folder of one
 /// track, beside a cover — and a track of its own when `album_track` — read
 /// whole, with the album folder's discs kept as releases of their own.

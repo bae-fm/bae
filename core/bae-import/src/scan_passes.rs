@@ -151,11 +151,14 @@ pub(crate) type RootScanStarter = Arc<
 pub(crate) struct ScanServices {
     services: crate::ImportServices,
     folder_watcher: Arc<FolderWatcher>,
+    /// How many bytes of pictures a scan of a whole watched folder keeps
+    /// before its walk waits.
+    held_cover_bytes: usize,
 }
 
 impl ScanServices {
     pub(crate) fn new(services: crate::ImportServices, folder_watcher: Arc<FolderWatcher>) -> Self {
-        Self { services, folder_watcher }
+        Self { services, folder_watcher, held_cover_bytes: crate::folder_scanner::HELD_COVER_BYTES }
     }
 }
 
@@ -267,6 +270,7 @@ fn spawn_root_scan(
     let scan_cancellation = cancellation.clone();
     let diagnostics = scan.services.diagnostics.clone();
     let pass_path = path.clone();
+    let walk_runtime = runtime.clone();
     let task = spawn_pass(
         runtime,
         "scan a watched folder",
@@ -278,7 +282,9 @@ fn spawn_root_scan(
             if scan_cancellation.is_cancelled() {
                 return None;
             }
-            rescan_and_reconcile(&pass_path, &scan, &scan_cancellation).await.unstored_failure()
+            rescan_and_reconcile(&pass_path, &walk_runtime, &scan, &scan_cancellation)
+                .await
+                .unstored_failure()
         },
     );
     RootScanTask::new(cancellation, task)

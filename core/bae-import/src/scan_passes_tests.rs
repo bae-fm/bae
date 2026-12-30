@@ -35,8 +35,13 @@ pub(crate) struct TestScan {
 impl TestScan {
     /// Read `root` and reconcile what it holds against what is stored; a
     /// scan that did not finish is the error, as it ended.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test code: it takes the runtime the test runs on"
+    )]
     pub(crate) async fn rescan(&self, root: &Path) -> Result<(), ScanEnded> {
-        match rescan_and_reconcile(root, &self.services, &self.cancellation).await {
+        let runtime = tokio::runtime::Handle::current();
+        match rescan_and_reconcile(root, &runtime, &self.services, &self.cancellation).await {
             ScanEnded::Finished => Ok(()),
             failed => Err(failed),
         }

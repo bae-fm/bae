@@ -144,13 +144,13 @@ pub enum ProbeError {
 /// A file FFmpeg has opened through the handle Rust opened it with (see
 /// [`FileAvioContext`]): the format context reading it, the AVIO context under
 /// that, and the file. Dropping it closes all three.
-struct OpenedFile {
+struct OpenedFile<'a> {
     fmt_ctx: *mut ffmpeg_sys_next::AVFormatContext,
     avio: *mut ffmpeg_sys_next::AVIOContext,
-    file: *mut FileAvioContext,
+    file: *mut FileAvioContext<'a>,
 }
 
-impl OpenedFile {
+impl OpenedFile<'_> {
     /// The first failed read of the file, taken.
     fn take_read_error(&mut self) -> Option<std::io::Error> {
         // SAFETY: `file` is the box this opening owns until it drops.
@@ -158,7 +158,7 @@ impl OpenedFile {
     }
 }
 
-impl Drop for OpenedFile {
+impl Drop for OpenedFile<'_> {
     fn drop(&mut self) {
         unsafe {
             close_input_and_free_custom_avio(&mut self.fmt_ctx, self.avio);
@@ -176,9 +176,9 @@ impl Drop for OpenedFile {
     clippy::disallowed_methods,
     reason = "file system: FFmpeg over a file its caller opened, with no URL"
 )]
-unsafe fn open_best_audio_stream(
-    file: Box<dyn ReadableFile>,
-) -> Result<(OpenedFile, c_int), ProbeError> {
+unsafe fn open_best_audio_stream<'a>(
+    file: Box<dyn ReadableFile + 'a>,
+) -> Result<(OpenedFile<'a>, c_int), ProbeError> {
     use ffmpeg_sys_next::*;
 
     let file = Box::into_raw(Box::new(FileAvioContext::new(file)));
@@ -367,13 +367,13 @@ fn stated_count(value: c_int) -> Option<std::num::NonZeroU32> {
     u32::try_from(value).ok().and_then(std::num::NonZeroU32::new)
 }
 
-/// The audio properties of the open `file`, read from its current bytes:
+/// The audio properties of the open `file`, read from its start:
 /// `NotAudio` when it holds no audio stream bae can use, `Io` when reading the
 /// file failed, which says nothing of what it holds. `path` is the file's
 /// name, which the warnings and the test read counts use, never an open.
-/// Closes `file` when it returns.
+/// Leaves `file` open, for its caller's next read of it.
 pub fn probe_audio(
-    file: coven::LeasedFile<std::fs::File>,
+    file: &mut coven::LeasedFile<std::fs::File>,
     path: &Path,
 ) -> Result<ProbeResult, ProbeError> {
     open_and_probe(Box::new(file), path)
@@ -382,7 +382,10 @@ pub fn probe_audio(
 /// Read the open file's best audio stream through FFmpeg. `NotAudio` when it
 /// has no audio stream, or states no sample rate, channels or usable
 /// duration; `Io` when a read of it failed, wherever FFmpeg met the failure.
-fn open_and_probe(file: Box<dyn ReadableFile>, path: &Path) -> Result<ProbeResult, ProbeError> {
+fn open_and_probe(
+    file: Box<dyn ReadableFile + '_>,
+    path: &Path,
+) -> Result<ProbeResult, ProbeError> {
     #[cfg(feature = "test-instrumentation")]
     crate::test_reads::record_probe(path);
     unsafe {

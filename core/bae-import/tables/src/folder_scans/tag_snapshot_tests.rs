@@ -32,9 +32,8 @@ async fn file_tag_snapshot_round_trips_with_its_candidate() {
     let candidate = scanned_tagged_candidate(&db, &root).await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
 
-    let empty = tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap();
-    assert_eq!(empty.entry.candidate.file_edit_revision, 0);
-    assert_eq!(empty.snapshot, None);
+    let scanned = tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap();
+    assert_eq!(scanned.entry.candidate.file_edit_revision, 0);
 
     let expected = tag_snapshot();
     assert!(tables.replace_candidate_file_tag_snapshot(&root, &key, &expected).await.unwrap());
@@ -73,6 +72,7 @@ async fn replacement_removes_every_prior_file_and_embedded_picture() {
                             disc: None,
                             track: None,
                         },
+                        delivery: bae_import_base::file_tag_snapshot::DeliveryTags::none(),
                     },
                 ),
             },
@@ -95,6 +95,7 @@ async fn replacement_removes_every_prior_file_and_embedded_picture() {
                             disc: None,
                             track: None,
                         },
+                        delivery: bae_import_base::file_tag_snapshot::DeliveryTags::none(),
                     },
                 ),
             },
@@ -232,10 +233,15 @@ async fn a_rescan_that_finds_other_audio_drops_the_reading_it_carried() {
     without_second_file.files.files.pop();
     let generation =
         tables.begin_folder_scan(&root, bae_import_base::VolumeKind::Local).await.unwrap();
-    tables
-        .save_folder_scan_item(&root, generation, &ScanItem::Valid(without_second_file))
-        .await
-        .unwrap();
+    // A write that brings no reading of its own, which keeps the stored one
+    // only for the audio it was read from.
+    let without_a_reading =
+        crate::folder_scans::FolderEntryToWrite::Release(crate::folder_scans::ScanItemToWrite {
+            item: ScanItem::Valid(without_second_file),
+            seed: crate::folder_scans::ScanItemSeed::Tags(None),
+            folder_date: None,
+        });
+    tables.save_folder_scan_items(&root, generation, vec![without_a_reading]).await.unwrap();
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
 
     assert_eq!(stored_reading_rows(&db, &root, &key).await, (0, 0));

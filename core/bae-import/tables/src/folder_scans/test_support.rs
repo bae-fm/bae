@@ -159,4 +159,19 @@ impl ImportTables {
         })
         .await;
     }
+
+    /// Plant damage for a test: every write of a scanned release, in the
+    /// library under `directory`, fails as a statement nothing should refuse.
+    pub async fn fail_scan_item_writes_for_test(directory: &Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "scan_candidate",
+                "CREATE TRIGGER fail_scan_item_writes BEFORE INSERT ON scan_candidate \
+                 BEGIN SELECT RAISE(ABORT, 'the release could not be stored'); END;",
+            )
+        })
+        .await;
+    }
 }

@@ -40,6 +40,7 @@ fn pass_over_root<R: DirectoryReader>(
         &FileReads::new(
             Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            crate::left_out::unreported_inputs(),
         ),
         cancellation,
         |directory| said.directories.push(directory),
@@ -64,6 +65,7 @@ fn reading_of_one_folder(root: &Path, folder: &str) -> SaidByPass {
         &FileReads::new(
             Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            crate::left_out::unreported_inputs(),
         ),
         &ScanCancellation::new(),
         |directory| said.directories.push(directory),
@@ -195,9 +197,17 @@ fn a_pass_reads_folders_at_once_and_says_what_each_says_on_its_own() {
 
     // The pass counts the folders directly under the root, at whatever depth
     // the folders it lists within them lie.
-    let mut counted = vec![FoldersWalked::Listed(folders.len())];
-    counted.resize(folders.len() + 1, FoldersWalked::Read);
-    assert_eq!(said.walked, counted);
+    let [listed, read @ ..] = said.walked.as_slice() else { panic!("the pass counts its folders") };
+    assert_eq!(*listed, FoldersWalked::Listed(folders.len()));
+    let mut read: Vec<PathBuf> = read
+        .iter()
+        .map(|walked| match walked {
+            FoldersWalked::Read(folder) => folder.clone(),
+            other => panic!("the root is listed once: {other:?}"),
+        })
+        .collect();
+    read.sort();
+    assert_eq!(read, folders.iter().map(|folder| root.join(folder)).collect::<Vec<_>>());
     assert!(said.directories.len() > folders.len() + 1, "{:?}", said.directories);
 
     let position = |directory: &str| {

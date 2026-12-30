@@ -9,9 +9,10 @@ use super::*;
 use crate::release_groupings::fragments::EnteredCandidate;
 use crate::release_groupings::CandidateEntry;
 use bae_catalogs::remote_image::CoverImageType;
+use bae_catalogs::StoreMarker;
 use bae_import_base::file_tag_snapshot::{
-    EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot, FileTags,
-    TagReading,
+    DeliveryTags, EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact,
+    FileTagSnapshot, FileTags, TagReading,
 };
 use bae_import_base::folder_scanner::FileVersion;
 use bae_store::statement_optional;
@@ -23,6 +24,17 @@ coven::read!(
     SELECT tags.*
     FROM @crate::folder_scans::fragments::TagSnapshot(
         wanted: (SELECT 0 AS at, :key AS candidate_key, NULL AS found)) AS tags
+"#
+);
+
+// `EntryTagSnapshotAt` with the bytes of no picture.
+coven::read!(
+    EntryFileTagsAt(key: bae_import_base::CandidateKey),
+    r#"
+    SELECT entry.*, tags.*
+    FROM @crate::release_groupings::fragments::EnteredCandidate(key: :key) AS entry
+    LEFT JOIN @crate::folder_scans::fragments::TagSnapshot(
+        wanted: (SELECT 0 AS at, :key AS candidate_key, '[]' AS found)) AS tags ON 1
 "#
 );
 
@@ -95,15 +107,20 @@ coven::write!(
         years: Option<&'p str>,
         track_number: Option<i64>,
         disc_number: Option<i64>,
+        isrcs: Option<&'p str>,
+        labels: Option<&'p str>,
+        copyrights: Option<&'p str>,
+        store_marker: Option<&'static str>,
     ),
     r#"
     INSERT INTO scan_candidate_file_tag
         (watched_folder_path, candidate_path, relative_path, file_size, modified_at_ns,
          unparseable_reason, title, track_artists, album_title, album_artists, compilation,
-         years, track_number, disc_number)
+         years, track_number, disc_number, isrcs, labels, copyrights, store_marker)
     VALUES (:watched_folder_path, :candidate_path, :relative_path, :file_size, :modified_at_ns,
         :unparseable_reason, :title, :track_artists, :album_title, :album_artists,
-        :compilation, :years, :track_number, :disc_number)
+        :compilation, :years, :track_number, :disc_number, :isrcs, :labels, :copyrights,
+        :store_marker)
 "#
 );
 
@@ -205,6 +222,10 @@ pub(crate) fn replace_candidate_file_tag_snapshot(
             years: stated.map(|tags| tags.years.as_str()),
             track_number: stated.and_then(|tags| tags.track_number),
             disc_number: stated.and_then(|tags| tags.disc_number),
+            isrcs: stated.map(|tags| tags.isrcs.as_str()),
+            labels: stated.map(|tags| tags.labels.as_str()),
+            copyrights: stated.map(|tags| tags.copyrights.as_str()),
+            store_marker: stated.and_then(|tags| tags.store_marker),
         })?;
         for (place, picture) in fact.pictures.iter().enumerate() {
             sql.run(&InsertFilePictureParams {
@@ -230,6 +251,10 @@ pub struct StatedTagColumns<'a> {
     years: String,
     track_number: Option<i64>,
     disc_number: Option<i64>,
+    isrcs: String,
+    labels: String,
+    copyrights: String,
+    store_marker: Option<&'static str>,
 }
 
 impl<'a> StatedTagColumns<'a> {
@@ -243,6 +268,10 @@ impl<'a> StatedTagColumns<'a> {
             years: tag_values_json(&tags.years)?,
             track_number: tags.numbers.track.map(i64::from),
             disc_number: tags.numbers.disc.map(i64::from),
+            isrcs: tag_values_json(&tags.delivery.isrcs)?,
+            labels: tag_values_json(&tags.delivery.labels)?,
+            copyrights: tag_values_json(&tags.delivery.copyrights)?,
+            store_marker: tags.delivery.store.map(StoreMarker::key),
         })
     }
 }
@@ -263,6 +292,34 @@ impl ImportTables {
         let candidate_path = candidate_path.clone();
         let hash = hash.to_string();
         self.store.read(move |sql| stored_embedded_picture(&sql, &candidate_path, &hash)).await
+    }
+
+    /// The candidate's entry and the tags its stored reading gives its
+    /// tracks, with the bytes of no picture, read as one statement: `None`
+    /// where no release is stored at the key.
+    pub async fn load_candidate_file_tags(
+        &self,
+        candidate_path: &CandidateKey,
+    ) -> Result<Option<(CandidateEntry, Option<Vec<FileTagFact>>)>, DbError> {
+        let request = EntryFileTagsAtParams { key: candidate_path.clone() };
+        let candidate_path = candidate_path.clone();
+        self.store
+            .read(move |sql| {
+                let Some(EntryFileTagsAtRow { entry, tags }) = statement_optional(&sql, &request)?
+                else {
+                    return Ok(None);
+                };
+                let EnteredCandidate { scan, grouping, standing, imported } = entry;
+                let Some(entry) = CandidateEntry::of(scan, grouping, standing, imported)? else {
+                    return Ok(None);
+                };
+                let files = tags
+                    .map(|tags| stored_snapshot(&candidate_path, tags))
+                    .transpose()?
+                    .map(|snapshot| snapshot.files);
+                Ok(Some((entry, files)))
+            })
+            .await
     }
 
     /// The candidate's entry and any file-tag snapshot stored for it.
@@ -375,6 +432,69 @@ struct StoredPictureJson {
     data: String,
 }
 
+/// One track as a stored reading holds it, with the pictures its tags embed.
+#[derive(Debug, Clone)]
+pub(super) struct StoredSong {
+    pub(super) fact: FileTagFact,
+    pub(super) pictures: Vec<EmbeddedPictureFact>,
+}
+
+/// One file of [`TagSnapshot`]'s `found` array.
+#[derive(serde::Deserialize)]
+struct FoundSongJson {
+    relative_path: String,
+    size: u64,
+    modified_at_ns: i64,
+}
+
+/// The tracks of a candidate's reading that `row` was asked for, by the
+/// version of the file each was read from, each with the pictures its tags
+/// embed. `row` holds the bytes of those pictures and of no other track's, so
+/// its other tracks are left to the row that was asked for them.
+/// `candidate_path` names the candidate that asked, in an error.
+pub(super) fn stored_songs(
+    candidate_path: &CandidateKey,
+    row: TagSnapshot,
+) -> Result<Vec<(FileVersion, StoredSong)>, DbError> {
+    let what = || format!("the songs asked of a tag snapshot for {candidate_path}");
+    let found = row.snapshot_found.ok_or_else(|| DbError::unreadable(what(), "none"))?;
+    let found: Vec<FoundSongJson> = serde_json::from_str(&found)
+        .map_err(|error| DbError::unreadable_json(what(), &found, error))?;
+    let pictures = stored_pictures_of(candidate_path, &row.tag_pictures)?;
+    file_tags_of(candidate_path, &row.file_tags.tag_files)?
+        .into_iter()
+        .filter(|(_, fact)| {
+            found.iter().any(|song| {
+                song.relative_path == fact.observation.relative_path
+                    && song.size == fact.observation.size
+                    && song.modified_at_ns == fact.observation.modified_at_ns
+            })
+        })
+        .map(|(path, fact)| {
+            let version = FileVersion {
+                path,
+                size: fact.observation.size,
+                modified_at_ns: fact.observation.modified_at_ns,
+            };
+            let pictures = fact
+                .pictures
+                .iter()
+                .map(|place| {
+                    pictures.iter().find(|picture| picture.hash == place.hash).cloned().ok_or_else(
+                        || {
+                            DbError::unreadable(
+                                format!("a picture of {candidate_path}'s tag snapshot"),
+                                &place.hash,
+                            )
+                        },
+                    )
+                })
+                .collect::<Result<_, _>>()?;
+            Ok((version, StoredSong { fact, pictures }))
+        })
+        .collect()
+}
+
 /// The file-tag reading that `row` stores for the candidate at
 /// `candidate_path`, with the pictures whose bytes the read took.
 pub(super) fn stored_snapshot(
@@ -385,15 +505,23 @@ pub(super) fn stored_snapshot(
         .into_iter()
         .map(|(_, fact)| fact)
         .collect();
-    let pictures: Vec<StoredPictureJson> =
-        serde_json::from_str(&row.tag_pictures).map_err(|error| {
-            DbError::unreadable_json(
-                format!("the embedded pictures of {candidate_path}'s tag snapshot"),
-                &row.tag_pictures,
-                error,
-            )
-        })?;
-    let pictures = pictures
+    let pictures = stored_pictures_of(candidate_path, &row.tag_pictures)?;
+    Ok(FileTagSnapshot { files, pictures })
+}
+
+/// The pictures in `json`, [`TagSnapshot`]'s `tag_pictures` array.
+fn stored_pictures_of(
+    candidate_path: &CandidateKey,
+    json: &str,
+) -> Result<Vec<EmbeddedPictureFact>, DbError> {
+    let pictures: Vec<StoredPictureJson> = serde_json::from_str(json).map_err(|error| {
+        DbError::unreadable_json(
+            format!("the embedded pictures of {candidate_path}'s tag snapshot"),
+            json,
+            error,
+        )
+    })?;
+    pictures
         .into_iter()
         .map(|picture| {
             Ok(EmbeddedPictureFact {
@@ -404,8 +532,7 @@ pub(super) fn stored_snapshot(
                 hash: picture.hash,
             })
         })
-        .collect::<Result<Vec<_>, DbError>>()?;
-    Ok(FileTagSnapshot { files, pictures })
+        .collect()
 }
 
 coven::read!(
@@ -484,6 +611,10 @@ struct StoredFileTags {
     years: Option<String>,
     track_number: Option<i64>,
     disc_number: Option<i64>,
+    isrcs: Option<String>,
+    labels: Option<String>,
+    copyrights: Option<String>,
+    store_marker: Option<String>,
     pictures: Vec<StoredFilePicture>,
 }
 
@@ -533,8 +664,27 @@ impl StoredFileTags {
             self.album_artists,
             self.compilation,
             self.years,
+            (self.isrcs, self.labels, self.copyrights),
         ) {
-            (None, Some(track_artists), Some(album_artists), Some(compilation), Some(years)) => {
+            (
+                None,
+                Some(track_artists),
+                Some(album_artists),
+                Some(compilation),
+                Some(years),
+                (Some(isrcs), Some(labels), Some(copyrights)),
+            ) => {
+                let store = self
+                    .store_marker
+                    .map(|key| {
+                        StoreMarker::from_key(&key).ok_or_else(|| {
+                            DbError::unreadable(
+                                format!("the store marker stored for {}", self.relative_path),
+                                &key,
+                            )
+                        })
+                    })
+                    .transpose()?;
                 TagReading::Stated(FileTags {
                     title: self.title,
                     track_artists: tag_values(&track_artists, "track artists")?,
@@ -552,9 +702,17 @@ impl StoredFileTags {
                             .map(|value| to_u32(value, "a file-tag track number"))
                             .transpose()?,
                     },
+                    delivery: DeliveryTags {
+                        isrcs: tag_values(&isrcs, "ISRCs")?,
+                        labels: tag_values(&labels, "labels")?,
+                        copyrights: tag_values(&copyrights, "copyright lines")?,
+                        store,
+                    },
                 })
             }
-            (Some(reason), None, None, None, None) => TagReading::Unparseable(reason),
+            (Some(reason), None, None, None, None, (None, None, None)) => {
+                TagReading::Unparseable(reason)
+            }
             columns => {
                 return Err(DbError::unreadable(
                     format!("the stored tags of {}", self.relative_path),

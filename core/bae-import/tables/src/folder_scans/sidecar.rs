@@ -28,6 +28,7 @@ struct SidecarFileRow {
     role: String,
     audio_damage: Option<String>,
     document_kind: Option<String>,
+    reading: Option<String>,
 }
 
 /// The sidecar a row of [`Sidecars`] stores.
@@ -61,6 +62,18 @@ pub(super) fn sidecar_of(row: Sidecars) -> Result<FolderSidecar, DbError> {
         "valid" => SidecarFiles::Valid(
             rows.into_iter()
                 .map(|row| {
+                    let role =
+                        match (row.role.as_str(), row.audio_damage, row.document_kind.as_deref()) {
+                            ("artwork", None, None) => FileRole::Artwork,
+                            ("damaged_image", None, None) => FileRole::DamagedImage,
+                            ("document", None, Some(kind)) => {
+                                document_role(kind, row.reading.as_deref(), &row.relative_path)?
+                            }
+                            ("other", None, None) => FileRole::Other,
+                            (other, _, _) => {
+                                return Err(DbError::unreadable("scan_sidecar_file.role", other))
+                            }
+                        };
                     Ok(CandidateFile {
                         file: ScannedFile::new(
                             row.absolute_path,
@@ -68,21 +81,7 @@ pub(super) fn sidecar_of(row: Sidecars) -> Result<FolderSidecar, DbError> {
                             to_u64(row.size, "a sidecar file's size")?,
                             row.modified_at_ns,
                         ),
-                        role: match (
-                            row.role.as_str(),
-                            row.audio_damage,
-                            row.document_kind.as_deref(),
-                        ) {
-                            ("artwork", None, None) => FileRole::Artwork,
-                            ("damaged_image", None, None) => FileRole::DamagedImage,
-                            ("document", None, Some(kind)) => {
-                                FileRole::Document { kind: document_kind_of(kind)? }
-                            }
-                            ("other", None, None) => FileRole::Other,
-                            (other, _, _) => {
-                                return Err(DbError::unreadable("scan_sidecar_file.role", other))
-                            }
-                        },
+                        role,
                     })
                 })
                 .collect::<Result<_, DbError>>()?,
@@ -159,13 +158,14 @@ coven::write!(
         role: &'static str,
         audio_damage: Option<&'static str>,
         document_kind: Option<&'static str>,
+        reading: Option<String>,
     ),
     r#"
     INSERT INTO scan_sidecar_file
         (folder, position, relative_path, absolute_path, size, modified_at_ns, role,
-         audio_damage, document_kind)
+         audio_damage, document_kind, reading)
     VALUES (:folder, :position, :relative_path, :absolute_path, :size, :modified_at_ns, :role,
-        :audio_damage, :document_kind)
+        :audio_damage, :document_kind, :reading)
 "#
 );
 
@@ -209,7 +209,7 @@ pub(super) fn write_sidecar(
                     coven::path_text(&entry.file.version.path)
                 );
                 let columns = role_columns(&entry.role);
-                StoredSidecarFile {
+                Ok(StoredSidecarFile {
                     relative_path: &entry.file.relative_path,
                     path: &entry.file.version.path,
                     size: entry.file.version.size,
@@ -217,9 +217,10 @@ pub(super) fn write_sidecar(
                     role: columns.role,
                     damage: None,
                     document_kind: columns.document_kind,
-                }
+                    reading: reading_column(&entry.role)?,
+                })
             })
-            .collect(),
+            .collect::<Result<_, DbError>>()?,
         SidecarFiles::Invalid(files) => files
             .iter()
             .map(|file| {
@@ -240,6 +241,7 @@ pub(super) fn write_sidecar(
                     role: columns.role,
                     damage: columns.audio_damage,
                     document_kind: columns.document_kind,
+                    reading: None,
                 }
             })
             .collect(),
@@ -289,6 +291,7 @@ pub(super) fn write_sidecar(
             role: entry.role,
             audio_damage: entry.damage,
             document_kind: entry.document_kind,
+            reading: entry.reading.clone(),
         })?;
     }
     let regrouped = crate::release_groupings::rebuild_groupings(sql, &superseded_keys, &touched)?;
@@ -304,6 +307,7 @@ struct StoredSidecarFile<'a> {
     role: &'static str,
     damage: Option<&'static str>,
     document_kind: Option<&'static str>,
+    reading: Option<String>,
 }
 
 // The sidecars of the folders `folders` names, a JSON array of their paths'

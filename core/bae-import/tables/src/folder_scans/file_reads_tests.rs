@@ -60,6 +60,7 @@ async fn two_rows_disagreeing_about_a_file_fail_the_read_as_the_scan() {
             &root,
             Arc::new(bae_import_base::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            bae_import_base::left_out::unreported_inputs(),
         )
         .await
     else {

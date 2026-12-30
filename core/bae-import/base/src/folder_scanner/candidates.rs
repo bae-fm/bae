@@ -130,7 +130,9 @@ impl SkippedFile {
                 FileRole::TrackSheet { .. } => ProposedRole::Cue,
                 FileRole::Artwork => ProposedRole::Image,
                 FileRole::DamagedImage => ProposedRole::DamagedImage,
-                FileRole::Document { kind } => ProposedRole::Document { kind },
+                FileRole::Document(ref document) => {
+                    ProposedRole::Document { kind: document.kind() }
+                }
                 FileRole::Other => ProposedRole::Other,
             },
         }

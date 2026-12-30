@@ -424,6 +424,7 @@ pub struct FileRow {
     sheet_place: Option<String>,
     sheet_medium: Option<i64>,
     sheet_side: Option<i64>,
+    reading: Option<String>,
     sheet: Option<StoredSheet>,
     sheet_audio: Vec<StoredSheetAudio>,
 }
@@ -438,8 +439,8 @@ fn files_of(candidate_path: &CandidateKey, json: &str) -> Result<Vec<CandidateFi
                 "audio" => FileRole::Audio,
                 "artwork" => FileRole::Artwork,
                 "damaged_image" => FileRole::DamagedImage,
-                "document" => FileRole::Document {
-                    kind: document_kind_of(row.document_kind.as_deref().ok_or_else(|| {
+                "document" => document_role(
+                    row.document_kind.as_deref().ok_or_else(|| {
                         DbError::unreadable(
                             format!(
                                 "the kind of document {} under {candidate_path}",
@@ -447,8 +448,10 @@ fn files_of(candidate_path: &CandidateKey, json: &str) -> Result<Vec<CandidateFi
                             ),
                             None::<String>,
                         )
-                    })?)?,
-                },
+                    })?,
+                    row.reading.as_deref(),
+                    &row.relative_path,
+                )?,
                 "other" => FileRole::Other,
                 "track_sheet" => {
                     let missing = |what: &str| {

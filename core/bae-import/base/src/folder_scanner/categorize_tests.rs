@@ -530,6 +530,7 @@ fn io_error_validating_audio_surfaces_not_swallowed() {
         &FileReads::new(
             Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            crate::left_out::unreported_inputs(),
         ),
     );
     assert!(result.is_err(), "an I/O fault during validation must surface as an error");

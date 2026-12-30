@@ -57,6 +57,32 @@ pub fn decode_document(name: &str, bytes: &[u8]) -> std::io::Result<DecodedText>
     Ok(decode_text(bytes))
 }
 
+/// Why a text document was not read whole.
+#[derive(Debug)]
+pub enum TextFileError {
+    /// It is over [`MAX_DOCUMENT_BYTES`], which is a fact of the file; the
+    /// error names it and its size.
+    TooLarge(std::io::Error),
+    /// Reading it failed.
+    Read(std::io::Error),
+}
+
+impl std::fmt::Display for TextFileError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::TooLarge(error) | Self::Read(error) => error.fmt(formatter),
+        }
+    }
+}
+
+impl From<TextFileError> for std::io::Error {
+    fn from(error: TextFileError) -> Self {
+        match error {
+            TextFileError::TooLarge(error) | TextFileError::Read(error) => error,
+        }
+    }
+}
+
 /// Read the open text document `name` to its end and decode its contents,
 /// detecting encoding automatically. A document over [`MAX_DOCUMENT_BYTES`]
 /// is refused before any of it is read. read_text_file closes the file,
@@ -64,11 +90,12 @@ pub fn decode_document(name: &str, bytes: &[u8]) -> std::io::Result<DecodedText>
 pub fn read_text_file(
     name: &str,
     mut file: LeasedFile<std::fs::File>,
-) -> std::io::Result<DecodedText> {
-    check_document_size(name, file.metadata()?.len())?;
+) -> Result<DecodedText, TextFileError> {
+    let size = file.metadata().map_err(TextFileError::Read)?.len();
+    check_document_size(name, size).map_err(TextFileError::TooLarge)?;
     let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)?;
-    decode_document(name, &bytes)
+    file.read_to_end(&mut bytes).map_err(TextFileError::Read)?;
+    decode_document(name, &bytes).map_err(TextFileError::TooLarge)
 }
 
 #[cfg(test)]

@@ -5,6 +5,7 @@ use super::*;
 use crate::file_tag_snapshot::TagPictureRead;
 use crate::folder_scanner::tests::*;
 use bae_catalogs::remote_image::CoverImageType;
+use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 use std::sync::Arc;
 
@@ -51,6 +52,7 @@ fn stored_rows_that_disagree_about_a_file_fail_the_pass() {
         &[],
         Arc::new(crate::file_tag_reader::LoftyFileTagReader),
         coven::FileBudget::for_test(),
+        crate::left_out::unreported_inputs(),
     )
     .err()
     .expect("the rows disagree");
@@ -62,7 +64,8 @@ fn stored_rows_that_disagree_about_a_file_fail_the_pass() {
         ],
         &[],
         Arc::new(crate::file_tag_reader::LoftyFileTagReader),
-        coven::FileBudget::for_test()
+        coven::FileBudget::for_test(),
+        crate::left_out::unreported_inputs()
     )
     .is_ok());
 }
@@ -102,10 +105,10 @@ impl crate::file_tag_reader::FileTagReader for PictureReader {
     fn read(
         &self,
         path: &Path,
-        place: coven::LeasePlace,
+        file: &mut std::fs::File,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         *self.reads.lock().unwrap().entry(path.to_path_buf()).or_default() += 1;
-        let mut read = crate::file_tag_reader::LoftyFileTagReader.read(path, place)?;
+        let mut read = crate::file_tag_reader::LoftyFileTagReader.read(path, file)?;
         let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
         read.pictures = self
             .pictures
@@ -167,7 +170,11 @@ fn a_release_keeps_every_distinct_picture_its_tracks_embed() {
         ("02.flac", vec![front.clone()]),
         ("03.flac", vec![back.clone()]),
     ]);
-    let reads = FileReads::new(reader.clone(), coven::FileBudget::for_test());
+    let reads = FileReads::new(
+        reader.clone(),
+        coven::FileBudget::for_test(),
+        crate::left_out::unreported_inputs(),
+    );
     let [release] = scan_reading(tmp.path(), &reads).try_into().unwrap();
     let audio = audio_of(&release);
 
@@ -210,7 +217,11 @@ fn a_rescan_reads_only_the_changed_tracks_pictures_again() {
         ("02.flac", vec![front]),
         ("03.flac", vec![back]),
     ]);
-    let first = FileReads::new(reader.clone(), coven::FileBudget::for_test());
+    let first = FileReads::new(
+        reader.clone(),
+        coven::FileBudget::for_test(),
+        crate::left_out::unreported_inputs(),
+    );
     let [release] = scan_reading(tmp.path(), &first).try_into().unwrap();
     let mut audio = audio_of(&release);
     let reading = first.tag_snapshot(&audio, None).unwrap();
@@ -225,7 +236,11 @@ fn a_rescan_reads_only_the_changed_tracks_pictures_again() {
         metadata.len(),
         crate::folder_scanner::file_modified_at_ns(&changed, &metadata).unwrap(),
     );
-    let rescan = FileReads::new(reader.clone(), coven::FileBudget::for_test());
+    let rescan = FileReads::new(
+        reader.clone(),
+        coven::FileBudget::for_test(),
+        crate::left_out::unreported_inputs(),
+    );
 
     let again = rescan.tag_snapshot(&audio, Some(&stored)).unwrap();
 
@@ -237,29 +252,143 @@ fn a_rescan_reads_only_the_changed_tracks_pictures_again() {
     assert_eq!(again.pictures, stored.pictures);
 }
 
-/// A pass holds no more than [`file_reads::HELD_COVER_BYTES`] of pictures:
-/// past that it lets the oldest go, and a draft that would take it reads its
-/// track's tags again.
-#[test]
-fn a_pass_lets_the_oldest_picture_go_past_what_it_holds() {
-    let tmp = TestFolder::new();
-    // Both under one folder of the root, which one walk reads in order, so
-    // `First`'s picture is the older.
-    for folder in ["Releases/First", "Releases/Second"] {
-        tmp.create_folder(folder);
-        tmp.write(tmp.path().join(folder).join("01.flac"), fake_flac());
-    }
-    let reader = PictureReader::of_size(file_reads::HELD_COVER_BYTES / 2 + 1);
-    let reads = FileReads::new(reader.clone(), coven::FileBudget::for_test());
-    let [first, second] = scan_reading(tmp.path(), &reads).try_into().unwrap();
+/// A walk of a pass that stores as it reads, over two releases under one
+/// folder of the root, which one walk reads in order. Each track embeds more
+/// bytes of pictures than the pass keeps.
+struct PicturedWalk {
+    reader: Arc<PictureReader>,
+    reads: Arc<FileReads>,
+    cancellation: ScanCancellation,
+    walk: tokio::task::JoinHandle<Result<(), FolderScanError>>,
+    first: PathBuf,
+    second: PathBuf,
+    _tmp: TestFolder,
+}
 
-    for release in [&second, &first] {
-        let audio = audio_of(release);
-        let reading = reads.tag_snapshot(&audio, None).unwrap();
-        assert!(!reading.pictures.is_empty());
+impl PicturedWalk {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test code: it takes the runtime the test runs on"
+    )]
+    fn start() -> Self {
+        let tmp = TestFolder::new();
+        for folder in ["Releases/First", "Releases/Second"] {
+            tmp.create_folder(folder);
+            tmp.write(tmp.path().join(folder).join("01.flac"), fake_flac());
+        }
+        let root = tmp.path().to_path_buf();
+        let reader = PictureReader::of_size(5);
+        let runtime = tokio::runtime::Handle::current();
+        let reads = Arc::new(
+            FileReads::new(
+                reader.clone(),
+                coven::FileBudget::for_test(),
+                crate::left_out::unreported_inputs(),
+            )
+            .storing_as_it_reads(runtime.clone(), 4),
+        );
+        let cancellation = ScanCancellation::new();
+        let walk = runtime.spawn_blocking({
+            let (root, reads) = (root.clone(), reads.clone());
+            let cancellation = cancellation.clone();
+            move || {
+                let ids = coven::SequentialIds::new();
+                let new_key = || new_grouping_key(&ids);
+                scan_for_candidates_with_reader_cancellable_and_directories(
+                    &OsDirectoryReader,
+                    root,
+                    &ScanReadings {
+                        stored: &StoredCandidateEdits::none(),
+                        decisions: &FolderReleaseDecisions::default(),
+                        new_grouping_key: &new_key,
+                    },
+                    &reads,
+                    &cancellation,
+                    |_| {},
+                    |_| {},
+                    |_| {},
+                )
+            }
+        });
+        Self {
+            reader,
+            reads,
+            cancellation,
+            walk,
+            first: root.join("Releases/First/01.flac"),
+            second: root.join("Releases/Second/01.flac"),
+            _tmp: tmp,
+        }
     }
-    assert_eq!(reader.reads_of(&audio_of(&second)[0].version.path), 1);
-    assert_eq!(reader.reads_of(&audio_of(&first)[0].version.path), 2);
+
+    /// Wait until the walk waits for room.
+    async fn waits_for_room(&self) {
+        let mut waits = self.reads.waited.subscribe();
+        tokio::time::timeout(HANG_GUARD, waits.wait_for(|waits| *waits > 0))
+            .await
+            .expect("the walk waits for room")
+            .expect("these reads hold the sender");
+    }
+
+    async fn ended(self) -> (Result<(), FolderScanError>, Arc<PictureReader>) {
+        let ended = tokio::time::timeout(HANG_GUARD, self.walk)
+            .await
+            .expect("the walk ends")
+            .expect("the walk did not panic");
+        (ended, self.reader)
+    }
+}
+
+/// The items the walk has handed over when it waits: the first release,
+/// tentative and then settled.
+const ITEMS_AT_THE_WAIT: usize = 2;
+
+/// Before it reads a further release's tracks, the walk waits while the pass
+/// keeps too many pictures and an item is still to be stored. Once the pass
+/// keeps no more pictures it reads on, and each track is opened once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_walk_waits_for_room_until_its_pictures_are_let_go() {
+    let walk = PicturedWalk::start();
+    walk.waits_for_room().await;
+    assert_eq!(walk.reader.reads_of(&walk.first), 1);
+    assert_eq!(walk.reader.reads_of(&walk.second), 0);
+
+    let first = scanned(&walk._tmp, &walk.first).version;
+    walk.reads.items_stored(0, [&first]);
+
+    let (first, second) = (walk.first.clone(), walk.second.clone());
+    let (ended, reader) = walk.ended().await;
+    ended.expect("the walk reads the root");
+    assert_eq!(reader.reads_of(&first), 1);
+    assert_eq!(reader.reads_of(&second), 1);
+}
+
+/// Once every item handed over is stored the walk reads on, though the pass
+/// keeps the pictures still.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_walk_waits_for_room_until_its_items_are_stored() {
+    let walk = PicturedWalk::start();
+    walk.waits_for_room().await;
+
+    walk.reads.items_stored(ITEMS_AT_THE_WAIT, []);
+
+    let second = walk.second.clone();
+    let (ended, reader) = walk.ended().await;
+    ended.expect("the walk reads the root");
+    assert_eq!(reader.reads_of(&second), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_walk_that_waits_for_room_ends_when_it_is_cancelled() {
+    let walk = PicturedWalk::start();
+    walk.waits_for_room().await;
+
+    walk.cancellation.cancel();
+
+    let second = walk.second.clone();
+    let (ended, reader) = walk.ended().await;
+    assert!(matches!(ended, Err(FolderScanError::Cancelled)), "{ended:?}");
+    assert_eq!(reader.reads_of(&second), 0);
 }
 
 #[test]
@@ -325,8 +454,11 @@ async fn read_after_waiting_for_the_only_place<T: Send + 'static>(
 ) -> T {
     let budget = coven::FileBudget::new(std::num::NonZeroUsize::MIN);
     let watch = budget.watch();
-    let reads =
-        FileReads::new(Arc::new(crate::file_tag_reader::LoftyFileTagReader), budget.clone());
+    let reads = FileReads::new(
+        Arc::new(crate::file_tag_reader::LoftyFileTagReader),
+        budget.clone(),
+        crate::left_out::unreported_inputs(),
+    );
     let held = budget.lease(1).await.unwrap();
     let waited = watch.lease_waits_from_now(1);
 
@@ -354,6 +486,7 @@ fn one_scanned_track() -> (TestFolder, ScannedFile) {
     let reads = FileReads::new(
         Arc::new(crate::file_tag_reader::LoftyFileTagReader),
         coven::FileBudget::for_test(),
+        crate::left_out::unreported_inputs(),
     );
     let [release] = scan_reading(tmp.path(), &reads).try_into().unwrap();
     let track = audio_of(&release).remove(0);

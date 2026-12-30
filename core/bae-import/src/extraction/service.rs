@@ -15,6 +15,7 @@ use super::analyzer::ArtworkAnalyzer;
 use super::fast_pass::{gather_non_ocr_sources, ArtworkImage, FastPass};
 use super::pool::Pool;
 use super::release::{resolve_release_artwork, resolve_release_identity};
+use crate::file_tag_snapshot::FileTagFact;
 use crate::left_out::FolderInputs;
 use crate::IdentifyRunId;
 use crate::{CandidateRuntime, CandidateWork, ImportEvent, ImportEventBus};
@@ -331,7 +332,24 @@ async fn extract(
                     return;
                 }
             };
-            let lease = bae_store::lease_one(&inner.files).await;
+            let songs = match stored_songs(inner, &candidate).await {
+                Ok(Some(songs)) => songs,
+                // The run is of files that are gone. It ends having said
+                // nothing, which cancels the identification it feeds.
+                Ok(None) => {
+                    debug!("signals: {}'s files changed before its run read them", extraction.key);
+                    return;
+                }
+                Err(failure) => {
+                    emit_aborted_signals(
+                        inner,
+                        extraction,
+                        DiscIdSignal::Failed { failure: failure.clone() },
+                        failure,
+                    );
+                    return;
+                }
+            };
             let inputs = Arc::new(FolderInputs::new(inner.diagnostics.clone(), volume));
             let pass_inputs = inputs.clone();
             let files = candidate.files.clone();
@@ -339,7 +357,7 @@ async fn extract(
                 gather_non_ocr_sources(
                     &candidate.source_folders(),
                     &candidate.files,
-                    &lease,
+                    &songs,
                     &pass_inputs,
                 )
             })
@@ -481,6 +499,61 @@ async fn extract(
             .await;
         }
     }
+}
+
+/// The tags the scan stored for each of `candidate`'s audio files, in their
+/// order, or `None` when the release stored at its key no longer reads the
+/// files `candidate` reads: one changed or left since the run was asked for. A
+/// scan stores the tags with every release it offers, so one that is missing
+/// them is reported as the bug it is.
+async fn stored_songs(
+    inner: &ExtractionServiceInner,
+    candidate: &crate::FolderCandidate,
+) -> Result<Option<Vec<FileTagFact>>, InternalFailure> {
+    const READING: &str = "reading a folder's stored tags";
+    let key = candidate.key();
+    let loaded = inner.tables.load_candidate_file_tags(&key).await.map_err(|error| {
+        inner.diagnostics.report_failure("read a folder's stored tags", &error);
+        InternalFailure::logged(READING, error)
+    })?;
+    let Some((entry, stored)) = loaded else {
+        return Ok(None);
+    };
+    // Each file's name and version, not its role: a decision about a CUE sheet
+    // changes roles and no file.
+    let versions = |files: &crate::folder_scanner::CategorizedFiles| {
+        files
+            .files
+            .iter()
+            .map(|entry| (entry.file.relative_path.clone(), entry.file.version.clone()))
+            .collect::<Vec<_>>()
+    };
+    if versions(&entry.candidate.files) != versions(&candidate.files) {
+        return Ok(None);
+    }
+    let stored = stored.unwrap_or_default();
+    candidate
+        .files
+        .audio()
+        .map(|file| {
+            stored
+                .iter()
+                .find(|fact| fact.observation.relative_path == file.relative_path)
+                .cloned()
+                .ok_or_else(|| {
+                    let missing = format!("the scan of {key} stored no tags of an audio file");
+                    inner.diagnostics.report_bug(
+                        "read a folder's stored tags",
+                        &bae_diagnostics::LocalDetail(format_args!(
+                            "{missing}: {}",
+                            file.relative_path
+                        )),
+                    );
+                    InternalFailure::logged(READING, missing)
+                })
+        })
+        .collect::<Result<_, _>>()
+        .map(Some)
 }
 
 /// The fast pass, or why it panicked or the folder's audio facts do not

@@ -114,23 +114,16 @@ impl ImportServiceHandle {
         })
     }
 
-    /// The candidate's audio, as a catalog release is read against it, from
-    /// its files as they stand.
+    /// The candidate's audio, as a catalog release is read against it, as its
+    /// scan stored it.
     pub(super) async fn read_candidate_audio(
         &self,
         candidate: &crate::folder_scanner::FolderCandidate,
     ) -> Result<bae_catalogs::reading::ReadAudio, crate::ImportError> {
         let volume =
             self.services.tables.folder_scan_volume(&candidate.watched_folder_path).await?;
-        let lease = bae_store::lease_one(&self.services.files).await;
-        let files = candidate.files.clone();
         let inputs = crate::left_out::FolderInputs::new(self.services.diagnostics.clone(), volume);
-        self.services
-            .diagnostics
-            .blocking("read a candidate's audio", move || {
-                crate::audio_layout::read_audio(&files, &lease, &inputs)
-            })
-            .await?
+        crate::audio_layout::read_audio(&candidate.files, &inputs)
     }
 
     /// The handle over the started workers and the services they share.

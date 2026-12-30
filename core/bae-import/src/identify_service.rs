@@ -328,6 +328,12 @@ async fn run_driver(
                         },
                         None => continue,
                     },
+                    // An extraction that ends having said nothing found its
+                    // files changed or gone, so this run is of nothing.
+                    Err(_) if snapshots.snapshot().is_none() => {
+                        extracting = false;
+                        IdentifyEvent::Cancelled
+                    }
                     Err(_) => {
                         extracting = false;
                         continue;

@@ -1,8 +1,7 @@
 //! A stable reading of one import candidate's embedded metadata.
 
-use super::file_tag_reader::{FileTagRead, FileTagReader, TagReadFailure};
+use super::file_tag_reader::{read_tags_at, FileTagRead, FileTagReader, TagReadFailure};
 use super::folder_scanner::ScannedFile;
-use super::left_out::{FolderInputs, InputRead, LeftOut};
 use super::track_numbers::TrackNumbers;
 use super::ImportError;
 use bae_catalogs::remote_image::CoverImageType;
@@ -108,6 +107,9 @@ pub struct FileTags {
     pub years: Vec<u16>,
     /// The disc and track numbers the tags state.
     pub numbers: TrackNumbers,
+    /// What the label or store that issued the file wrote there, which
+    /// identification reads.
+    pub delivery: DeliveryTags,
 }
 
 impl FileTags {
@@ -121,13 +123,12 @@ impl FileTags {
             compilation: false,
             years: Vec::new(),
             numbers: TrackNumbers::unstated(),
+            delivery: DeliveryTags::none(),
         }
     }
 }
 
 /// What the label or store that issued a file wrote into its tags.
-/// Identification reads these from the file on each run, so a scan's stored
-/// reading keeps none of them.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DeliveryTags {
     /// The codes the track's recording is registered under, as the tag
@@ -140,6 +141,13 @@ pub struct DeliveryTags {
     pub copyrights: Vec<String>,
     /// The store the tags say sold the file, when they say so.
     pub store: Option<StoreMarker>,
+}
+
+impl DeliveryTags {
+    /// What a file that states none of these states.
+    pub const fn none() -> Self {
+        Self { isrcs: Vec::new(), labels: Vec::new(), copyrights: Vec::new(), store: None }
+    }
 }
 
 /// One distinct picture the tags of a candidate's audio embed, named by the
@@ -335,23 +343,17 @@ impl TypedError for TagFileError {
     }
 }
 
-impl From<TagFileError> for LeftOut {
-    fn from(error: TagFileError) -> Self {
-        Self::of(&error)
-    }
-}
-
 /// `file`'s tags as `reader` reads them, or why they do not parse, with the
 /// file as it was while they were read: the scanned size, at the modification
 /// time it has now. A read that fails at the file itself says nothing of the
-/// file, and fails. `reader` opens the file in `place`.
+/// file, and fails. The file opens in `place`.
 pub fn read_observed(
     file: &ScannedFile,
     reader: &dyn FileTagReader,
     place: LeasePlace,
 ) -> Result<(FileObservation, Result<FileTagRead, String>), TagFileError> {
     let before = observe_file(file)?;
-    let read = reader.read(&file.version.path, place);
+    let read = read_tags_at(reader, &file.version.path, place);
     let after = observe_file(file)?;
     if before != after {
         return Err(changed_file_error(file));
@@ -363,46 +365,6 @@ pub fn read_observed(
             Err(TagFileError::Fault { detail, kind, system_error })
         }
     }
-}
-
-/// One audio file's tags as they were read from it, with what the label or
-/// store that issued it wrote there: nothing, where its tags do not parse.
-pub struct DeliveredFileTags {
-    pub fact: FileTagFact,
-    pub delivery: DeliveryTags,
-}
-
-/// The tags of each of `audio_files` as `reader` reads them now, in their
-/// order, for identification. A file whose read fails at the file itself is
-/// left out through `inputs`, so it gives no entry. `reader` opens each file
-/// in a place of `lease`, one after the other. Call it on the blocking pool,
-/// never in an async task.
-pub fn read_delivered_file_tags(
-    audio_files: &[ScannedFile],
-    reader: &dyn FileTagReader,
-    lease: &FileLease,
-    inputs: &FolderInputs,
-) -> Vec<DeliveredFileTags> {
-    audio_files
-        .iter()
-        .filter_map(|file| {
-            let (observation, read) =
-                inputs.read(InputRead::AudioTags, &file.version.path, || {
-                    Ok(read_observed(file, reader, lease.place_blocking())?)
-                })?;
-            let (tags, pictures, delivery) = match read {
-                Ok(read) => (
-                    TagReading::Stated(read.tags),
-                    read.pictures.iter().map(TagPictureRead::in_file).collect(),
-                    read.delivery,
-                ),
-                Err(reason) => {
-                    (TagReading::Unparseable(reason), Vec::new(), DeliveryTags::default())
-                }
-            };
-            Some(DeliveredFileTags { fact: FileTagFact { observation, tags, pictures }, delivery })
-        })
-        .collect()
 }
 
 /// The tags of each of `audio_files` as `reader` reads them now, opening each

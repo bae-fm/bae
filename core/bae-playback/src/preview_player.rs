@@ -737,8 +737,8 @@ fn probe_preview_file(
     path: &Path,
     place: coven::LeasePlace,
 ) -> Result<bae_audio::ProbeResult, bae_audio::ProbeError> {
-    let file = place.open(path).map_err(bae_audio::ProbeError::Io)?;
-    bae_audio::probe_audio(file, path)
+    let mut file = place.open(path).map_err(bae_audio::ProbeError::Io)?;
+    bae_audio::probe_audio(&mut file, path)
 }
 
 fn resolve_preview_probe(

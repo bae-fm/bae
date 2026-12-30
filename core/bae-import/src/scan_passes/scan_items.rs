@@ -75,6 +75,22 @@ async fn persist_scan_items(
                     .push((crate::tables::FolderEntryToWrite::Sidecar(sidecar.clone()), None)),
             }
         }
+        // The tracks whose pictures the write of these items finishes with: all
+        // of theirs but those of a tentative candidate a settled entry covers,
+        // of which nothing is stored, so the settled item that reads the same
+        // files still takes them from here.
+        let finished: Vec<crate::folder_scanner::FileVersion> = prepared
+            .iter()
+            .filter_map(|(to_write, _)| match to_write {
+                crate::tables::FolderEntryToWrite::Release(to_write) => Some(to_write),
+                crate::tables::FolderEntryToWrite::Sidecar(_) => None,
+            })
+            .filter(|to_write| {
+                !matches!(to_write.seed, crate::tables::ScanItemSeed::AlreadySettled)
+            })
+            .flat_map(|to_write| track_versions(&to_write.item))
+            .collect();
+        let stored_items = prepared.len();
         let commit = services.folder_state_commit.lock("store scan items").await;
         // A file decision stored while the tags were being read describes
         // other files than the ones read: read them again, as decided now.
@@ -98,7 +114,23 @@ async fn persist_scan_items(
             }
             Err(error) => return Err(error.into()),
         };
+        reads.items_stored(stored_items, &finished);
         return Ok(Some(PersistedScanItems { commit, writes }));
+    }
+}
+
+/// The version of each audio file `item` holds.
+fn track_versions(item: &ScanItem) -> Vec<crate::folder_scanner::FileVersion> {
+    match item {
+        ScanItem::Discovered(candidate) | ScanItem::Valid(candidate) => {
+            candidate.files.audio().map(|file| file.version.clone()).collect()
+        }
+        ScanItem::Invalid(candidate) => candidate
+            .files
+            .iter()
+            .filter(|file| file.role == crate::folder_scanner::ProposedRole::Audio)
+            .map(|file| file.file.clone())
+            .collect(),
     }
 }
 
@@ -313,8 +345,9 @@ pub(super) async fn store_scan_items(
 /// Each of `items` about to be stored as its own file tags describe it: the
 /// reading of its tracks' tags its scan row keeps, and the draft and cover
 /// they seed a candidate that has none with. A reading is taken from what
-/// `reads` — the pass that found the item — and the reading stored for it
-/// hold, and read where neither knows. A track whose tags do not parse states
+/// `reads` — the pass that found the item — and the store hold of its files'
+/// versions, under whichever release stored each, and read where neither
+/// knows. A track whose tags do not parse states
 /// nothing, and the others seed the draft. A folder one of whose files can't
 /// be read at all fails the pass that reads it, and nothing is stored for it:
 /// the next pass reads it again. Reading audio
@@ -336,7 +369,9 @@ pub(super) async fn scan_item_seeds(
 ) -> Result<Vec<crate::tables::ScanItemSeed>, crate::ImportError> {
     use crate::folder_scanner::ScanItem;
     use crate::tables::{ScanItemReadings, ScanItemSeed};
-    let readings = tables.load_scan_batch_readings(items, moved).await?;
+    let readings = tables
+        .load_scan_batch_readings(items, moved, |version| reads.keeps_pictures(version))
+        .await?;
     let mut seeds = Vec::with_capacity(items.len());
     for (item, readings) in items.iter().zip(readings) {
         let (ScanItem::Discovered(candidate) | ScanItem::Valid(candidate)) = item else {
@@ -403,6 +438,7 @@ pub async fn store_scan_item(
         std::sync::Arc::new(crate::folder_scanner::FileReads::new(
             std::sync::Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            crate::left_out::FolderInputs::new(diagnostics.clone(), None),
         )),
         &HashSet::new(),
     )
@@ -428,3 +464,7 @@ mod tests;
 #[cfg(test)]
 #[path = "scan_items_reads_tests.rs"]
 mod reads_tests;
+
+#[cfg(test)]
+#[path = "stored_readings_tests.rs"]
+mod stored_readings_tests;

@@ -150,7 +150,7 @@ pub enum FileRole {
     /// Readable evidence, of the kind its name says: a rip log, an
     /// AccurateRip report, a playlist, other text, or a CUE sheet that could
     /// not be parsed or has no audio beside it.
-    Document { kind: bae_records::DocumentKind },
+    Document(crate::document_reading::Document),
     /// In the folder and carried with the release, unrecognized: a scene
     /// sidecar (`.nfo`, `.sfv`, `.md5`), a stray video, a file with no
     /// extension. The folder is the release, so it imports, uploads, and comes
@@ -240,7 +240,7 @@ impl CategorizedFiles {
     pub fn documents(&self) -> impl Iterator<Item = &ScannedFile> {
         self.files
             .iter()
-            .filter(|entry| matches!(entry.role, FileRole::Document { .. }))
+            .filter(|entry| matches!(entry.role, FileRole::Document(_)))
             .map(|entry| &entry.file)
     }
 
@@ -251,7 +251,9 @@ impl CategorizedFiles {
     ) -> impl Iterator<Item = &ScannedFile> {
         self.files
             .iter()
-            .filter(move |entry| entry.role == FileRole::Document { kind })
+            .filter(move |entry| {
+                matches!(&entry.role, FileRole::Document(found) if found.kind() == kind)
+            })
             .map(|entry| &entry.file)
     }
 

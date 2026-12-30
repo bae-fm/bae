@@ -4,16 +4,19 @@
 //! to, read as one, since the first decides whether the second is asked.
 
 use crate::cue_sheet::CueSheet;
-use crate::discid::{calculate_mb_discid_from_cue, discid_from_log_text, SheetAudioDuration};
+use crate::discid::{calculate_mb_discid_from_cue, SheetAudioDuration};
+use crate::document_reading::{Document, LogReading, ReportReading};
+use crate::folder_scanner::FileRole;
 use crate::left_out::{FolderInputs, InputRead, LeftOut};
 use bae_catalogs::rip::rate_ruling_out_cd;
 use bae_catalogs::{AudioOrigin, AudioSource, CdProof};
 use bae_identify::signals::{ComputedDiscId, DiscIdSignal};
 use bae_records::DocumentKind;
 use bae_types::audio_format::AudioFormat;
-use coven::{FileLease, LeasePlace};
+use bae_util::text_encoding::TextFileError;
+use coven::LeasePlace;
 use std::path::Path;
-use tracing::{debug, trace, warn};
+use tracing::{debug, trace};
 
 /// The decoded text of the document at `path` in the person's folder, opened
 /// in `place`: a cue sheet, a log or a report, read before coven records the
@@ -26,12 +29,24 @@ pub fn read_document_text(
     path: &Path,
     place: LeasePlace,
 ) -> std::io::Result<bae_util::text_encoding::DecodedText> {
-    bae_util::text_encoding::read_text_file(&path.display().to_string(), place.open(path)?)
+    let file = place.open(path)?;
+    Ok(bae_util::text_encoding::read_text_file(&path.display().to_string(), file)?)
 }
 
-/// A rip document's text, or why it is left out.
+/// A rip document's text, or why it is left out: a read that failed, or a
+/// document over the size bae reads whole, which is no use.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: reads the person's folder before coven records its files"
+)]
 pub fn read_document(path: &Path, place: LeasePlace) -> Result<String, LeftOut> {
-    read_document_text(path, place).map(|read| read.text).map_err(|error| LeftOut::of(&error))
+    let file = place.open(path).map_err(|error| LeftOut::of(&error))?;
+    bae_util::text_encoding::read_text_file(&path.display().to_string(), file)
+        .map(|read| read.text)
+        .map_err(|error| match error {
+            TextFileError::TooLarge(error) => LeftOut::no_use(&error),
+            TextFileError::Read(error) => LeftOut::of(&error),
+        })
 }
 
 /// Whether a document is an AccurateRip report that found the disc: a line
@@ -103,8 +118,20 @@ pub struct RipDocument<'a> {
     path: &'a Path,
     /// The candidate-relative path, where the document is a folder's file.
     file: Option<&'a str>,
-    /// A rip log or an AccurateRip report.
-    kind: DocumentKind,
+    source: RipSource<'a>,
+}
+
+/// Which of the two rip documents a document is, with what the scan read of
+/// it where it is a folder's file.
+pub enum RipSource<'a> {
+    Log(Option<&'a LogReading>),
+    Report(Option<&'a ReportReading>),
+}
+
+/// What a rip log or an AccurateRip report reads as.
+pub enum RipFileReading {
+    Log(LogReading),
+    Report(ReportReading),
 }
 
 /// A track sheet with the measured length of every audio file it names.
@@ -125,24 +152,21 @@ pub struct RipArtifacts<'a> {
     audio: Vec<&'a AudioFormat>,
 }
 
-/// Read the artifacts. Each log whose table of contents `read` parses gives
+/// Read the artifacts. Each log whose table of contents reads as a disc gives
 /// a Disc ID and proves a CD rip — the most accurate Disc ID, since EAC and
 /// XLD put the disc's sector offsets in it directly. Without one the proof is
 /// an AccurateRip report or a sheet a CD ripper wrote. `read` reads the
 /// audio's rate whatever proves a rip, and hashes the sheets unless the rate
 /// rules a CD out and nothing proves one: every sheet except one beside a log
-/// whose table of contents `read` parsed, because `read` already hashed that
-/// disc from the log. A folder holding one rip per disc yields one Disc ID
-/// per disc; when two files hash to the same Disc ID, `read` keeps that Disc
-/// ID once. `read` leaves out, through `inputs`, a document it cannot read, a
-/// log whose table of contents it cannot hash and a sheet's disc it cannot
-/// hash, and goes on as though each were not there. When `read` parses a log
-/// and finds no table of contents, it gets no Disc ID from that log, skips
-/// the log and logs a warning. `text_of` gives each document's text, one
-/// after the other.
+/// whose table of contents reads, because that disc is hashed already. A
+/// folder holding one rip per disc yields one Disc ID per disc; when two files
+/// hash to the same Disc ID, `read` keeps that Disc ID once. `reading_of`
+/// gives what each document reads as, one after the other, and a document that
+/// is left out says nothing, as though it were not there. `read` leaves out,
+/// through `inputs`, a sheet's disc it cannot hash.
 pub fn read(
     artifacts: RipArtifacts<'_>,
-    text_of: &dyn Fn(&RipDocument<'_>) -> Result<String, LeftOut>,
+    reading_of: &dyn Fn(&RipDocument<'_>) -> RipFileReading,
     inputs: &FolderInputs,
 ) -> RipReading {
     let not_cd_rate = rate_ruling_out_cd(artifacts.audio.iter().copied());
@@ -150,31 +174,20 @@ pub fn read(
     let mut read_logs: Vec<&RipDocument<'_>> = Vec::new();
     let mut report = None;
     for document in &artifacts.documents {
-        let is_log = document.kind == DocumentKind::RipLog;
-        let input = if is_log { InputRead::RipLog } else { InputRead::AccurateRipReport };
-        let Some(text) = inputs.read(input, document.path, || text_of(document)) else {
-            continue;
-        };
-        if is_log {
-            trace!("Reading LOG file: {:?}", document.path);
-            let Some(disc_id) = inputs.read(InputRead::RipLogDiscId, document.path, || {
-                discid_from_log_text(&text).map_err(|error| LeftOut::of(&error))
-            }) else {
-                continue;
-            };
-            match disc_id {
-                Some(disc_id) => {
-                    keep_disc(&mut discs, disc_id, document.file);
-                    read_logs.push(document);
-                    continue;
-                }
-                None => warn!(
-                    "LOG {:?} holds no table of contents, so it states no disc",
-                    document.path
-                ),
+        let found = match reading_of(document) {
+            RipFileReading::Log(LogReading::DiscId(disc_id)) => {
+                keep_disc(&mut discs, disc_id, document.file);
+                read_logs.push(document);
+                false
             }
-        }
-        if report.is_none() && reports_accuraterip_found(&text) {
+            RipFileReading::Log(LogReading::WithoutContents { accuraterip_found }) => {
+                accuraterip_found
+            }
+            RipFileReading::Report(ReportReading::Report { found }) => found,
+            RipFileReading::Log(LogReading::LeftOut(_))
+            | RipFileReading::Report(ReportReading::LeftOut(_)) => false,
+        };
+        if found && report.is_none() {
             report = Some(document.file);
         }
     }
@@ -216,9 +229,9 @@ pub fn read(
         trace!("Retained audio lengths for {:?}: {:?}", sheet.path, sheet.audio);
         let hashed = inputs.read(InputRead::SheetDiscId, sheet.path, || {
             calculate_mb_discid_from_cue(sheet.sheet, &sheet.audio, "CUE/scanned audio")
-                .map_err(|error| LeftOut::of(&error))
+                .map_err(|error| LeftOut::no_use(&error))
         });
-        if let Some(disc_id) = hashed {
+        if let Ok(disc_id) = hashed {
             keep_disc(&mut discs, disc_id, sheet.file);
         }
     }
@@ -261,30 +274,34 @@ pub fn opens_library_file(role: &bae_records::ReleaseFileRole) -> bool {
     }
 }
 
-/// Read already-categorized files, reusing the track sheets the folder scan
-/// parsed — no re-read, no re-parse. Only the sheets that carve are read: one
-/// the person took out of the tracklist describes a disc this folder is no
-/// longer presenting. A folder whose sheet is unbound can still identify
-/// itself from its log. Each disc and proof names the file it was read off.
-/// This function opens each document in a place of `lease`, and leaves one
-/// it can't read out through `inputs`. Call it on the blocking pool, never in
-/// an async task.
+/// Read a folder's files as its scan stored them: the track sheets it parsed
+/// and what it read of each log and report, so this opens no file. Only the
+/// sheets that carve are read: one the person took out of the tracklist
+/// describes a disc this folder is no longer presenting. A folder whose sheet
+/// is unbound can still identify itself from its log. Each disc and proof
+/// names the file it was read off.
 pub fn read_rip_artifacts(
     categorized: &crate::folder_scanner::CategorizedFiles,
-    lease: &FileLease,
     inputs: &FolderInputs,
 ) -> RipReading {
     read_categorized(
         categorized,
         |file| Some(&file.relative_path),
-        &|document| read_document(document.path, lease.place_blocking()),
+        &|document| {
+            const READ: &str = "a scan reads each log and report of a release it offers";
+            match document.source {
+                RipSource::Log(reading) => RipFileReading::Log(reading.expect(READ).clone()),
+                RipSource::Report(reading) => RipFileReading::Report(reading.expect(READ).clone()),
+            }
+        },
         inputs,
     )
 }
 
 /// Read a library release's files as [`read_rip_artifacts`] reads a folder's
-/// (see [`crate::folder_scanner::categorize_library_files`]). A library
-/// release's signals name none of its files.
+/// (see [`crate::folder_scanner::categorize_library_files`]), reading each log
+/// and report from `documents`. A library release's signals name none of its
+/// files.
 pub fn read_library_rip_artifacts(
     categorized: &crate::folder_scanner::CategorizedFiles,
     documents: &crate::library_documents::LibraryDocuments,
@@ -293,7 +310,15 @@ pub fn read_library_rip_artifacts(
     read_categorized(
         categorized,
         |_| None,
-        &|document| Ok(documents.text(document.path).text),
+        &|document| {
+            let text = documents.text(document.path).text;
+            match document.source {
+                RipSource::Log(_) => {
+                    RipFileReading::Log(LogReading::of(document.path, &text, inputs))
+                }
+                RipSource::Report(_) => RipFileReading::Report(ReportReading::of(&text)),
+            }
+        },
         inputs,
     )
 }
@@ -303,17 +328,26 @@ pub fn read_library_rip_artifacts(
 pub fn read_categorized(
     categorized: &crate::folder_scanner::CategorizedFiles,
     named: fn(&crate::folder_scanner::ScannedFile) -> Option<&str>,
-    text_of: &dyn Fn(&RipDocument<'_>) -> Result<String, LeftOut>,
+    reading_of: &dyn Fn(&RipDocument<'_>) -> RipFileReading,
     inputs: &FolderInputs,
 ) -> RipReading {
-    let documents = RIP_DOCUMENTS
-        .into_iter()
-        .flat_map(|kind| {
-            categorized.documents_of(kind).map(move |doc| RipDocument {
-                path: &doc.version.path,
-                file: named(doc),
-                kind,
-            })
+    let logs = categorized.files.iter().filter_map(|entry| match &entry.role {
+        FileRole::Document(Document::RipLog(reading)) => {
+            Some((entry, RipSource::Log(reading.as_ref())))
+        }
+        _ => None,
+    });
+    let reports = categorized.files.iter().filter_map(|entry| match &entry.role {
+        FileRole::Document(Document::AccurateRipReport(reading)) => {
+            Some((entry, RipSource::Report(reading.as_ref())))
+        }
+        _ => None,
+    });
+    let documents = logs
+        .chain(reports)
+        .map(|(entry, source)| {
+            trace!("Reading rip document: {:?}", entry.file.version.path);
+            RipDocument { path: &entry.file.version.path, file: named(&entry.file), source }
         })
         .collect();
     let carving = categorized.carving_sheets();
@@ -347,7 +381,7 @@ pub fn read_categorized(
                 .map(|audio| &audio.format)
                 .collect(),
         },
-        text_of,
+        reading_of,
         inputs,
     )
 }

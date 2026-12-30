@@ -231,22 +231,25 @@ impl GrownLibrary {
                         "at": at,
                         "root": hex_of(&self.folders.library.root),
                         "key": hex_of(&path(FOLDER)),
-                        "file_root": hex_of(&path(FOLDER)),
                         "folder": hex_of(&path(FOLDER)),
                         "above": json!([hex_of(&path(&artist_folder(0)))]).to_string(),
                         "below_first": hex::encode_upper(&below_first),
                         "below_past": hex::encode_upper(&below_past),
                         "tentative": unchanged,
                         "may_be_unchanged": unchanged,
-                        "audio": [{
-                            "relative_path": folder_file(0),
-                            "size": FILE_SIZE,
-                            "modified_at_ns": FILE_MODIFIED_AT_NS,
-                        }],
                     })
                 };
                 list(&json!([wanted(0, true), wanted(1, false)]))
             }
+            // The tags of one batch of a scan: the named folder's first track.
+            ("StoredSongs", "wanted") => list(&json!([{
+                "at": 0,
+                "songs": [{
+                    "path": hex_of(&path(FOLDER).join(folder_file(0))),
+                    "size": FILE_SIZE,
+                    "modified_at_ns": FILE_MODIFIED_AT_NS,
+                }],
+            }])),
             // The first image of the named folder, and the picture in its
             // first file.
             ("FolderPictureOwner", "source_path") => blob(path(FOLDER).join(folder_image(0))),

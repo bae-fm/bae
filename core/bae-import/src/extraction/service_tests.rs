@@ -148,7 +148,7 @@ pub(super) async fn start_signals(
     let run = handle.start(
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
-        folder_source(folder),
+        folder_source(&handle, folder).await,
     );
     (handle, rx, run, lib_tmp)
 }
@@ -178,38 +178,56 @@ pub(super) fn build_release(
     folder
 }
 
-pub(super) fn folder_source(folder: PathBuf) -> ExtractionSource {
+/// `folder` as a scan of it stores it in `handle`'s library, as the candidate
+/// a run of it takes.
+pub(super) async fn folder_source(handle: &ExtractionService, folder: PathBuf) -> ExtractionSource {
+    let folder = crate::watched_path::canonical_absolute_root(&folder).expect("the folder exists");
     let files = crate::folder_scanner::collect_release_candidate_files_with_scope(
         &folder,
         crate::ReleaseFileScope::Recursive,
         &crate::folder_scanner::StoredCandidateEdits::none(),
     )
     .expect("test candidate scan");
-    ExtractionSource::Candidate {
-        candidate: crate::FolderCandidate {
-            name: folder.file_name().unwrap().to_string_lossy().into_owned(),
-            relative_folder: crate::RelativeFolder::root(),
-            watched_folder_path: folder.clone(),
-            file_root: folder.clone(),
-            path: folder,
-            files,
-            scope: crate::ReleaseFileScope::Recursive,
-            file_edit_revision: 0,
-            grouping: None,
-        },
-    }
+    let candidate = crate::FolderCandidate {
+        name: folder.file_name().unwrap().to_string_lossy().into_owned(),
+        relative_folder: crate::RelativeFolder::root(),
+        watched_folder_path: folder.clone(),
+        file_root: folder.clone(),
+        path: folder.clone(),
+        files,
+        scope: crate::ReleaseFileScope::Recursive,
+        file_edit_revision: 0,
+        grouping: None,
+    };
+    let tables = &handle.inner.tables;
+    tables.add_watched_import_folder(&folder).await.expect("the folder is watched");
+    let generation = tables
+        .begin_folder_scan(&folder, crate::VolumeKind::Local)
+        .await
+        .expect("a scan of the folder begins");
+    crate::store_scan_item(
+        tables,
+        &bae_diagnostics::Diagnostics::noop(),
+        &folder,
+        generation,
+        &crate::folder_scanner::ScanItem::Valid(candidate.clone()),
+    )
+    .await
+    .expect("the scan stores the folder")
+    .expect("the scan's generation is current");
+    ExtractionSource::Candidate { candidate }
 }
 
 /// Start an extraction over `folder` as `"cand-1"` and return the watch its
 /// run holds open until it ends.
-pub(super) fn start(
+pub(super) async fn start(
     handle: &ExtractionService,
     folder: PathBuf,
 ) -> crate::extraction::ExtractionWatch {
     handle.start(
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
-        folder_source(folder),
+        folder_source(handle, folder).await,
     )
 }
 
@@ -411,7 +429,7 @@ async fn no_analyzer_leaves_artwork_absent_rather_than_scanned() {
     let mut run = handle.start(
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
-        folder_source(folder),
+        folder_source(&handle, folder).await,
     );
 
     // One settled snapshot: nothing to decode with, so nothing is read.
@@ -445,7 +463,7 @@ FILE \"audio.flac\" WAVE\n  \
     handle.start(
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
-        folder_source(folder),
+        folder_source(&handle, folder).await,
     );
 
     let signals = collect_signals(&mut rx, 1).await;
@@ -467,7 +485,7 @@ async fn a_settled_reading_is_kept_before_it_is_announced() {
     let analyzer = Arc::new(StubAnalyzer::new().with("Cover.jpg", vec!["Line One".to_string()]));
     let (handle, tx, _rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer);
-    let source = folder_source(folder);
+    let source = folder_source(&handle, folder).await;
     let ExtractionSource::Candidate { candidate } = &source else {
         unreachable!("a folder source is a candidate");
     };
@@ -503,7 +521,7 @@ async fn a_sheet_ignored_between_runs_hashes_no_disc_in_the_second() {
         tmp.copy_fixture(fixture.join(file), folder.join(file));
     }
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
-    let source = folder_source(folder);
+    let source = folder_source(&handle, folder).await;
     let ExtractionSource::Candidate { mut candidate } = source.clone() else {
         unreachable!("a folder source is a candidate");
     };
@@ -531,6 +549,28 @@ async fn a_sheet_ignored_between_runs_hashes_no_disc_in_the_second() {
     assert_eq!(second[0].disc_id, DiscIdSignal::Absent);
 }
 
+/// A run of files that changed since it was asked for says nothing: what the
+/// store holds is of other files.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_of_files_that_changed_says_nothing() {
+    let tmp = TestFolder::new();
+    let folder = build_release(&tmp, "Album Title", &[], &[]);
+    let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
+    let source = folder_source(&handle, folder.clone()).await;
+    let track = folder.join("01 - Track.flac");
+    tmp.open_with(&track, std::fs::OpenOptions::new().write(true))
+        .set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(60))
+        .unwrap();
+    folder_source(&handle, folder).await;
+
+    let mut run =
+        handle.start(IdentifyRunId::for_test(1), crate::CandidateKey::test("cand-1"), source);
+
+    run_ended(&mut run).await;
+    assert!(run.snapshot().is_none());
+    assert!(delivered_signals(&mut rx).is_empty());
+}
+
 /// A second run over an unchanged folder reuses the first run's settled
 /// reading and reads no image again.
 #[tokio::test(flavor = "multi_thread")]
@@ -547,7 +587,7 @@ async fn an_unchanged_folder_is_not_read_again() {
     let mut second_run = handle.start(
         IdentifyRunId::for_test(2),
         crate::CandidateKey::test("cand-1"),
-        folder_source(folder),
+        folder_source(&handle, folder).await,
     );
     let second = collect_snapshots(&mut rx, 1).await;
     assert_eq!(second[0].0, first[1].0);
@@ -665,7 +705,7 @@ async fn candidate_removed_event_cancels_in_flight_extraction() {
     );
     let (handle, tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer.clone());
-    let mut watch = start(&handle, folder);
+    let mut watch = start(&handle, folder).await;
 
     ocr_entered(entries).await;
     let cancelled = handle
@@ -702,8 +742,8 @@ async fn restart_for_same_key_cancels_prior_then_starts_fresh() {
         Arc::new(StubAnalyzer::new().with("p1.jpg", vec!["Artist A".to_string()]));
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer);
-    let _first = start(&handle, folder.clone());
-    let mut second = start(&handle, folder);
+    let _first = start(&handle, folder.clone()).await;
+    let mut second = start(&handle, folder).await;
     run_ended(&mut second).await;
 
     assert!(
@@ -725,10 +765,10 @@ async fn three_starts_cancel_each_predecessor() {
         Arc::new(StubAnalyzer::new().with("p1.jpg", vec!["Artist A".to_string()]).gated(held));
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer);
-    let _first = start(&handle, folder.clone());
+    let _first = start(&handle, folder.clone()).await;
     ocr_entered(entries).await;
-    let _second = start(&handle, folder.clone());
-    let mut third = start(&handle, folder);
+    let _second = start(&handle, folder.clone()).await;
+    let mut third = start(&handle, folder).await;
     gate.open();
     run_ended(&mut third).await;
 

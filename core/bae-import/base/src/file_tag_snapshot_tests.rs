@@ -10,7 +10,7 @@ impl FileTagReader for CountingReader {
     fn read(
         &self,
         _path: &Path,
-        _place: coven::LeasePlace,
+        _file: &mut std::fs::File,
     ) -> Result<FileTagRead, crate::file_tag_reader::TagReadFailure> {
         self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Ok(FileTagRead {
@@ -23,7 +23,6 @@ impl FileTagReader for CountingReader {
                 numbers: crate::track_numbers::TrackNumbers { disc: None, track: Some(1) },
                 ..FileTags::untagged()
             },
-            delivery: DeliveryTags::default(),
             pictures: Vec::new(),
         })
     }
@@ -76,34 +75,4 @@ fn extraction_refuses_a_file_whose_scanned_size_changed() {
 
     assert!(matches!(error, ImportError::FileTags { detail } if detail.contains("changed after")));
     assert_eq!(reader.0.load(std::sync::atomic::Ordering::Relaxed), 0);
-}
-
-/// For identification, a file whose read fails gives no reading, and every
-/// other file's tags are read.
-#[test]
-fn identification_leaves_out_a_file_whose_tags_cannot_be_read() {
-    let dir = TestFolder::new();
-    let changed = ScannedFile::new(dir.write("01.flac", b"changed"), "01.flac".to_string(), 5, 1);
-    let read = ScannedFile::new(dir.write("02.flac", b"audio"), "02.flac".to_string(), 5, 1);
-    let (inputs, bugs) = crate::left_out::reporting_inputs();
-
-    let files = read_delivered_file_tags(
-        &[changed, read],
-        &CountingReader::default(),
-        &bae_util::test_files::lease(),
-        &inputs,
-    );
-
-    let read: Vec<(&str, Option<&str>)> = files
-        .iter()
-        .map(|file| {
-            (file.fact.observation.relative_path.as_str(), file.fact.tags.stated().title.as_deref())
-        })
-        .collect();
-    assert_eq!(read, vec![("02.flac", Some("Track Alpha"))]);
-    assert_eq!(bugs.reports()[0].0, "identify: audio tags");
-    assert_eq!(
-        crate::left_out::report_fields(&bugs),
-        [[("kind", "TagFileError::Changed".to_string()), ("file_format", "flac".to_string()),]]
-    );
 }

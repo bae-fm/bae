@@ -143,6 +143,7 @@ pub async fn known_of_root(
             root,
             std::sync::Arc::new(bae_import_base::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            bae_import_base::left_out::unreported_inputs(),
         )
         .await
         .expect("what the store knows of the root reads")
@@ -248,7 +249,7 @@ pub async fn scan_dated_a_b_c(db: &Store, root: &std::path::Path) {
                 generation,
                 vec![crate::FolderEntryToWrite::Release(crate::ScanItemToWrite {
                     item: ScanItem::Valid(candidate(root, name)),
-                    seed: crate::ScanItemSeed::Tags(None),
+                    seed: crate::ScanItemSeed::Untagged,
                     folder_date: date,
                 })],
             )

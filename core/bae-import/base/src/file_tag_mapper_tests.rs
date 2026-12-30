@@ -73,6 +73,7 @@ fn cue_and_loose_audio_both_keep_their_metadata_in_playback_order() {
                         compilation: false,
                         years: Vec::new(),
                         numbers: crate::track_numbers::TrackNumbers { disc: None, track: None },
+                        delivery: crate::file_tag_snapshot::DeliveryTags::none(),
                     },
                 ),
             })
@@ -139,6 +140,7 @@ fn stored_file_tag_facts_project_without_opening_the_source_file() {
                     compilation: false,
                     years: vec![2001],
                     numbers: crate::track_numbers::TrackNumbers { disc: None, track: Some(1) },
+                    delivery: crate::file_tag_snapshot::DeliveryTags::none(),
                 },
             ),
         }],

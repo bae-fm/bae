@@ -184,10 +184,15 @@ CREATE TABLE IF NOT EXISTS scan_candidate_file (
     sheet_place           TEXT CHECK (sheet_place IS NULL OR sheet_place IN ('side', 'ignored')),
     sheet_medium          INTEGER CHECK (sheet_medium IS NULL OR sheet_medium >= 1),
     sheet_side            INTEGER CHECK (sheet_side IS NULL OR sheet_side >= 1),
+    -- What the scan read of a rip log, an AccurateRip report or a text file
+    -- for matching, or that it left the file out (`DocumentReading`, as JSON).
+    reading               TEXT CHECK (reading IS NULL OR json_valid(reading)),
     PRIMARY KEY (watched_folder_path, candidate_path, relative_path),
     FOREIGN KEY (watched_folder_path, candidate_path) REFERENCES scan_candidate (watched_folder_path, path) ON DELETE CASCADE,
     CHECK ((role = 'track_sheet') = (sheet_binding IS NOT NULL AND sheet_place IS NOT NULL)),
     CHECK ((role = 'document') = (document_kind IS NOT NULL)),
+    CHECK ((reading IS NOT NULL)
+        = coalesce(document_kind IN ('rip_log', 'accuraterip_report', 'text'), 0)),
     CHECK ((sheet_binding = 'refused_codec') = (sheet_binding_codec IS NOT NULL)),
     CHECK ((sheet_place = 'side') = (sheet_medium IS NOT NULL)),
     CHECK ((sheet_place = 'side') = (sheet_side IS NOT NULL)),
@@ -270,15 +275,28 @@ CREATE TABLE IF NOT EXISTS scan_candidate_file_tag (
         CHECK (json_valid(years) AND json_type(years) = 'array'),
     track_number        INTEGER,
     disc_number         INTEGER,
+    -- What the label or store that issued the file wrote there, which
+    -- identification reads: its ISRCs, labels and copyright lines, each a JSON
+    -- array of strings, and the store that sold it, where the tags say.
+    isrcs               TEXT
+        CHECK (json_valid(isrcs) AND json_type(isrcs) = 'array'),
+    labels              TEXT
+        CHECK (json_valid(labels) AND json_type(labels) = 'array'),
+    copyrights          TEXT
+        CHECK (json_valid(copyrights) AND json_type(copyrights) = 'array'),
+    store_marker        TEXT CHECK (store_marker IN ('itunes_purchase', 'bandcamp')),
     CHECK (
         (unparseable_reason IS NULL
             AND track_artists IS NOT NULL AND album_artists IS NOT NULL
-            AND compilation IS NOT NULL AND years IS NOT NULL)
+            AND compilation IS NOT NULL AND years IS NOT NULL
+            AND isrcs IS NOT NULL AND labels IS NOT NULL AND copyrights IS NOT NULL)
         OR
         (unparseable_reason IS NOT NULL
             AND title IS NULL AND track_artists IS NULL AND album_title IS NULL
             AND album_artists IS NULL AND compilation IS NULL AND years IS NULL
-            AND track_number IS NULL AND disc_number IS NULL)
+            AND track_number IS NULL AND disc_number IS NULL
+            AND isrcs IS NULL AND labels IS NULL AND copyrights IS NULL
+            AND store_marker IS NULL)
     ),
     PRIMARY KEY (watched_folder_path, candidate_path, relative_path),
     FOREIGN KEY (watched_folder_path, candidate_path)
@@ -396,9 +414,14 @@ CREATE TABLE IF NOT EXISTS scan_sidecar_file (
     audio_damage        TEXT CHECK (audio_damage IS NULL OR audio_damage IN ('empty', 'unreadable')),
     -- Which document the file is, as in `scan_candidate_file`.
     document_kind       TEXT CHECK (document_kind IS NULL OR document_kind IN ('cue_sheet', 'rip_log', 'accuraterip_report', 'playlist', 'text')),
+    -- As in `scan_candidate_file`, in a valid sidecar, whose files a release
+    -- can take. An invalid sidecar's are not read.
+    reading             TEXT CHECK (reading IS NULL OR json_valid(reading)),
     PRIMARY KEY (folder, position),
     CHECK ((role = 'damaged_audio') = (audio_damage IS NOT NULL)),
-    CHECK ((role = 'document') = (document_kind IS NOT NULL))
+    CHECK ((role = 'document') = (document_kind IS NOT NULL)),
+    CHECK (reading IS NULL
+        OR coalesce(document_kind IN ('rip_log', 'accuraterip_report', 'text'), 0))
 ) STRICT;
 
 -- A CUE sheet found beside a candidate's audio, as parsed.

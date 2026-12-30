@@ -4,31 +4,33 @@
 //! time are the ones a read was taken under ([`FileVersion`]): the identity
 //! the folder hash fingerprints. What a read found about it then still holds —
 //! the stream FFmpeg found in a track and what its tags state, whether an image
-//! decodes, what a track sheet parses to. A pass starts from what the root's
+//! decodes, what a track sheet parses to, what matching takes of a rip log, an
+//! AccurateRip report or a text file. A pass starts from what the root's
 //! stored rows say the last pass read, and adds what it reads itself, so it
 //! opens no file whose reading it holds: neither one the last pass read nor one
 //! this pass read for another reading of its folders, nor, when a release's
 //! draft is seeded, one the walk read to place the release's tracks.
 
+mod covers;
+
 use super::*;
-use crate::file_tag_reader::{FileTagRead, FileTagReader, TagReadFailure};
+use crate::document_reading::Document;
+use crate::file_tag_reader::{read_tags_at, FileTagRead, FileTagReader, TagReadFailure};
 use crate::file_tag_snapshot::{
-    DistinctPictures, FileObservation, FileTagFact, FileTagSnapshot, FileTags, TagPictureRead,
+    DistinctPictures, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot, FileTags,
     TagReading,
 };
+use crate::left_out::FolderInputs;
 use crate::track_numbers::TrackNumbers;
 use crate::ImportError;
+use bae_records::DocumentKind;
 use coven::{FileBudget, FileLease, LeasePlace};
-use std::collections::VecDeque;
+use covers::Covers;
+pub use covers::HELD_COVER_BYTES;
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
-
-/// How many bytes of the pictures tracks embed a pass holds at once. A
-/// release's draft takes its tracks' pictures, read by the walk, and is
-/// seeded a few releases behind the walk; a pass over a library holds no more
-/// than this however many releases it reads, and a draft whose pictures it
-/// let go reads those tracks again.
-pub(super) const HELD_COVER_BYTES: usize = 64 * 1024 * 1024;
 
 /// Whether one track plays, as FFmpeg reads it.
 #[derive(Debug, Clone, PartialEq)]
@@ -65,22 +67,12 @@ struct TrackRead {
 /// What a track's tags were read as.
 #[derive(Debug, Clone, PartialEq)]
 enum TagRead {
-    /// What they state, and what is known of the pictures they embed.
-    Read { tags: FileTags, pictures: EmbeddedPictures },
+    /// What they state, and which pictures they embed, whose bytes the pass
+    /// keeps (`Covers`). `None` where the pass doesn't keep them: the rows
+    /// hold them.
+    Read { tags: FileTags, pictures: Option<Vec<FilePictureFact>> },
     /// They do not parse, for this reason.
     Unparseable(String),
-}
-
-/// What a pass knows of the pictures a track's tags embed.
-#[derive(Debug, Clone, PartialEq)]
-enum EmbeddedPictures {
-    /// Nothing: the tags are a stored reading's, which keeps the pictures of
-    /// its files apart from the tags.
-    Unknown,
-    /// They embed these, held while a draft may still take them.
-    Held(Vec<TagPictureRead>),
-    /// They embed some the pass no longer holds.
-    Released,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -91,6 +83,8 @@ enum FileRead {
     },
     /// A track sheet, as it parsed: `None` for one that does not.
     Sheet(Option<CueSheet>),
+    /// A rip log, an AccurateRip report or a text file.
+    Document(Document),
 }
 
 #[derive(Default)]
@@ -100,9 +94,12 @@ struct Known {
     /// the folder's playable tracks in name order: the files that reading
     /// read, in the order it read them.
     skipped_tags: HashMap<Vec<FileVersion>, Option<SkippedTags>>,
-    /// The tracks whose pictures are held, in the order they were read.
-    held: VecDeque<FileVersion>,
-    held_bytes: usize,
+    /// The pictures of the tracks whose pictures are kept.
+    covers: Covers,
+    /// The tracks whose pictures `covers` keeps: those that embed any.
+    pictured: HashSet<FileVersion>,
+    /// How many items the walk handed over and are still to be stored.
+    unstored: usize,
 }
 
 /// Every file a pass knows it has read, by its [`FileVersion`], and what
@@ -117,15 +114,152 @@ pub struct FileReads {
     /// The installation's places for open files: every read of a file takes
     /// one, on the thread that reads, before it opens the file.
     files: FileBudget,
+    /// Where a rip log, AccurateRip report or text file that can't be used is
+    /// told.
+    inputs: FolderInputs,
     /// Cancelled once what these reads are for is given up.
     stop: CancellationToken,
+    /// Told each time pictures are let go of or items are stored.
+    room: watch::Sender<()>,
+    /// How a walk waits for room, for a pass that stores items while it
+    /// walks. No other pass waits.
+    waits: Option<Waiting>,
+    /// Told each time a walk waits for room, for a test to wait for that.
+    #[cfg(test)]
+    pub(super) waited: watch::Sender<u64>,
+}
+
+/// How a walk of a pass that stores items as it reads waits for room.
+struct Waiting {
+    /// The runtime the walk's thread waits on.
+    runtime: tokio::runtime::Handle,
+    /// How many bytes of pictures the pass keeps before its walk waits.
+    held_cover_bytes: usize,
 }
 
 impl FileReads {
     /// A FileReads that has read nothing yet. FileReads reads a track's tags
-    /// through `tags` and opens each file in a place of `files`.
-    pub fn new(tags: Arc<dyn FileTagReader>, files: FileBudget) -> Self {
-        Self { known: Mutex::new(Known::default()), tags, files, stop: CancellationToken::new() }
+    /// through `tags`, opens each file in a place of `files`, and tells
+    /// `inputs` of a rip log, report or text file it can't use.
+    pub fn new(tags: Arc<dyn FileTagReader>, files: FileBudget, inputs: FolderInputs) -> Self {
+        Self::knowing(Known::default(), tags, files, inputs)
+    }
+
+    fn knowing(
+        known: Known,
+        tags: Arc<dyn FileTagReader>,
+        files: FileBudget,
+        inputs: FolderInputs,
+    ) -> Self {
+        Self {
+            known: Mutex::new(known),
+            tags,
+            files,
+            inputs,
+            stop: CancellationToken::new(),
+            room: watch::channel(()).0,
+            waits: None,
+            #[cfg(test)]
+            waited: watch::channel(0).0,
+        }
+    }
+
+    /// These reads, for a pass that stores items while it walks: its walk
+    /// waits on `runtime` while it keeps more than `held_cover_bytes` of
+    /// pictures ([`Self::wait_for_room`]), which a scan takes to be
+    /// [`HELD_COVER_BYTES`], and the pass says what it stored
+    /// ([`Self::items_stored`]).
+    pub fn storing_as_it_reads(
+        mut self,
+        runtime: tokio::runtime::Handle,
+        held_cover_bytes: usize,
+    ) -> Self {
+        self.waits = Some(Waiting { runtime, held_cover_bytes });
+        self
+    }
+
+    /// The walk handed over one item to be stored.
+    pub(super) fn handed_over(&self) {
+        if self.waits.is_some() {
+            self.with_known(|known| known.unstored += 1);
+        }
+    }
+
+    /// `items` that the walk handed over are stored, so the pictures of the
+    /// tracks at `finished` are kept no longer: the rows hold them.
+    pub fn items_stored<'a>(
+        &self,
+        items: usize,
+        finished: impl IntoIterator<Item = &'a FileVersion>,
+    ) {
+        self.with_known(|known| {
+            if self.waits.is_some() {
+                known.unstored -= items;
+            }
+            for version in finished {
+                known.forget_pictures(version);
+            }
+        });
+        self.room.send_replace(());
+    }
+
+    /// Keep no pictures of the tracks below `folder`, whose items are stored.
+    pub fn forget_pictures_below(&self, folder: &Path) {
+        self.with_known(|known| {
+            let below: Vec<FileVersion> = known
+                .pictured
+                .iter()
+                .filter(|version| version.path.starts_with(folder))
+                .cloned()
+                .collect();
+            for version in &below {
+                known.forget_pictures(version);
+            }
+        });
+        self.room.send_replace(());
+    }
+
+    /// Whether the pictures the track at `version` embeds are kept here, so a
+    /// draft takes them without reading them from the rows.
+    pub fn keeps_pictures(&self, version: &FileVersion) -> bool {
+        self.with_known(|known| {
+            matches!(
+                known.track(version).and_then(|track| track.tags.as_ref()),
+                Some(TagRead::Read { pictures: Some(_), .. })
+            )
+        })
+    }
+
+    /// Wait while the pass keeps more than its limit of pictures and an item
+    /// the walk handed over is still to be stored, until `cancellation` is
+    /// cancelled. A pass that doesn't store as it reads never waits. Call it
+    /// on a walk's thread, never on an async worker, holding no place of the
+    /// budget.
+    pub(super) fn wait_for_room(
+        &self,
+        cancellation: &ScanCancellation,
+    ) -> Result<(), FolderScanError> {
+        if let Some(Waiting { runtime, held_cover_bytes }) = &self.waits {
+            let mut room = self.room.subscribe();
+            let full = || {
+                self.with_known(|known| {
+                    known.covers.bytes() > *held_cover_bytes && known.unstored > 0
+                })
+            };
+            runtime.block_on(async {
+                while full() {
+                    #[cfg(test)]
+                    self.waited.send_modify(|waits| *waits += 1);
+                    tokio::select! {
+                        () = cancellation.cancelled() => break,
+                        changed = room.changed() => {
+                            changed.expect("these reads hold the sender");
+                        }
+                    }
+                }
+            });
+        }
+        cancellation.check()
     }
 
     /// These reads, given up once `stop` is cancelled:
@@ -161,6 +295,7 @@ impl FileReads {
         stored_tags: &[(FileVersion, TagReading)],
         tags: Arc<dyn FileTagReader>,
         files: FileBudget,
+        inputs: FolderInputs,
     ) -> Result<Self, FolderScanError> {
         let mut known = Known::default();
         for entry in entries {
@@ -187,11 +322,18 @@ impl FileReads {
                     }
                 }
                 // A sheet is never parsed as a sidecar file, so only its
-                // images say anything.
+                // images and the documents matching reads say anything.
                 FolderEntry::Sidecar(sidecar) => match &sidecar.files {
                     SidecarFiles::Valid(files) => {
                         for file in files {
-                            if matches!(file.role, FileRole::Artwork | FileRole::DamagedImage) {
+                            if matches!(
+                                file.role,
+                                FileRole::Artwork
+                                    | FileRole::DamagedImage
+                                    | FileRole::Document(Document::RipLog(Some(_)))
+                                    | FileRole::Document(Document::AccurateRipReport(Some(_)))
+                                    | FileRole::Document(Document::Text(Some(_)))
+                            ) {
                                 known.learn_release_file(file)?;
                             }
                         }
@@ -207,9 +349,7 @@ impl FileReads {
         }
         for (version, reading) in stored_tags {
             let tags = match reading {
-                TagReading::Stated(tags) => {
-                    TagRead::Read { tags: tags.clone(), pictures: EmbeddedPictures::Unknown }
-                }
+                TagReading::Stated(tags) => TagRead::Read { tags: tags.clone(), pictures: None },
                 TagReading::Unparseable(reason) => TagRead::Unparseable(reason.clone()),
             };
             known.learn(
@@ -217,7 +357,7 @@ impl FileReads {
                 FileRead::Track(TrackRead { stream: None, tags: Some(tags) }),
             )?;
         }
-        Ok(Self { known: Mutex::new(known), tags, files, stop: CancellationToken::new() })
+        Ok(Self::knowing(known, tags, files, inputs))
     }
 
     fn with_known<T>(&self, action: impl FnOnce(&mut Known) -> T) -> T {
@@ -296,7 +436,7 @@ impl FileReads {
         let version = file.version.clone();
         if !self.tags_known(&version) {
             unchanged(file, "changed before its tags could be read")?;
-            let read = self.tags.read(&file.version.path, self.place()?);
+            let read = read_tags_at(self.tags.as_ref(), &file.version.path, self.place()?);
             unchanged(file, "changed while its tags were being read")?;
             let read = parsed(read)?;
             self.with_known(|known| known.remember_tags(&version, read));
@@ -329,9 +469,9 @@ impl FileReads {
     /// The reading of `audio_files`' tags a release's draft is seeded from,
     /// in their order, with each file's tags — or why they do not parse, which
     /// leaves the rest to seed it — and pictures, taken from what is known
-    /// rather than read again: what this pass read, and `stored` — a reading
-    /// stored for the release, taken from files under the same folder — for
-    /// each file it was read from at the version it has now. A file nothing
+    /// rather than read again: what this pass read, and `stored` — what the
+    /// store holds of these files' versions, under whichever release stored
+    /// each, without the tracks whose pictures the pass keeps. A file nothing
     /// knows enough of is read now.
     pub fn tag_snapshot(
         &self,
@@ -342,22 +482,6 @@ impl FileReads {
         let mut distinct = DistinctPictures::default();
         for file in audio_files {
             let observation = FileObservation::scanned(file);
-            // Tags that do not parse embed no picture bae can take.
-            let known = self.with_known(|known| {
-                match known.track(&file.version).and_then(|track| track.tags.as_ref()) {
-                    Some(TagRead::Read { tags, pictures }) => Some((
-                        TagReading::Stated(tags.clone()),
-                        match pictures {
-                            EmbeddedPictures::Held(held) => Some(held.clone()),
-                            EmbeddedPictures::Unknown | EmbeddedPictures::Released => None,
-                        },
-                    )),
-                    Some(TagRead::Unparseable(reason)) => {
-                        Some((TagReading::Unparseable(reason.clone()), Some(Vec::new())))
-                    }
-                    None => None,
-                }
-            });
             let stored_fact = stored.and_then(|stored| {
                 stored
                     .files
@@ -365,13 +489,33 @@ impl FileReads {
                     .find(|fact| fact.observation == observation)
                     .map(|fact| (stored, fact))
             });
+            // What the pass knows, its pictures added to the reading's as it
+            // says which they are.
+            let known = self.with_known(|known| {
+                let tags = known.track(&file.version).and_then(|track| track.tags.as_ref())?;
+                Some(match tags {
+                    TagRead::Read { tags, pictures: Some(kept) } => {
+                        for place in kept {
+                            distinct.add(known.covers.picture(&place.hash));
+                        }
+                        (TagReading::Stated(tags.clone()), Some(kept.clone()))
+                    }
+                    TagRead::Read { tags, pictures: None } => {
+                        (TagReading::Stated(tags.clone()), None)
+                    }
+                    // Tags that do not parse embed no picture bae can take.
+                    TagRead::Unparseable(reason) => {
+                        (TagReading::Unparseable(reason.clone()), Some(Vec::new()))
+                    }
+                })
+            });
             let (tags, pictures) = match (known, stored_fact) {
                 (Some((tags, Some(pictures))), _) => (Some(tags), Some(pictures)),
                 (Some((tags, None)), Some((stored, fact))) => {
-                    (Some(tags), Some(stored_pictures(stored, fact)?))
+                    (Some(tags), Some(stored_pictures(stored, fact, &mut distinct)?))
                 }
                 (None, Some((stored, fact))) => {
-                    (Some(fact.tags.clone()), Some(stored_pictures(stored, fact)?))
+                    (Some(fact.tags.clone()), Some(stored_pictures(stored, fact, &mut distinct)?))
                 }
                 (Some((tags, None)), None) => (Some(tags), None),
                 (None, None) => (None, None),
@@ -393,21 +537,24 @@ impl FileReads {
                         modified_at_ns: observation.modified_at_ns,
                     };
                     let (tags, pictures) = match &read {
-                        Ok(read) => (TagReading::Stated(read.tags.clone()), read.pictures.clone()),
+                        Ok(read) => {
+                            let places = read
+                                .pictures
+                                .iter()
+                                .map(|read| {
+                                    distinct.add(&read.picture);
+                                    read.in_file()
+                                })
+                                .collect();
+                            (TagReading::Stated(read.tags.clone()), places)
+                        }
                         Err(reason) => (TagReading::Unparseable(reason.clone()), Vec::new()),
                     };
                     self.with_known(|known| known.remember_tags(&version, read));
                     (observation, tags, pictures)
                 }
             };
-            for picture in &pictures {
-                distinct.add(&picture.picture);
-            }
-            files.push(FileTagFact {
-                observation,
-                tags,
-                pictures: pictures.iter().map(TagPictureRead::in_file).collect(),
-            });
+            files.push(FileTagFact { observation, tags, pictures });
         }
         Ok(FileTagSnapshot { files, pictures: distinct.into_pictures() })
     }
@@ -456,6 +603,30 @@ impl FileReads {
         Ok(sheet)
     }
 
+    /// The document `file` of `kind`, with what matching takes of it: what is
+    /// known, or a read of it now. `Err` is a failure to take a place of the
+    /// budget, never a file that can't be used, which the reading says.
+    pub(super) fn document(
+        &self,
+        file: &ScannedFile,
+        kind: DocumentKind,
+    ) -> Result<Document, FolderScanError> {
+        if let Some(document) = self.with_known(|known| match known.files.get(&file.version) {
+            Some(FileRead::Document(document)) => Some(document.clone()),
+            _ => None,
+        }) {
+            return Ok(document);
+        }
+        let document =
+            crate::document_reading::read(kind, &file.version.path, self.place()?, &self.inputs);
+        if document.is_read() {
+            self.with_known(|known| {
+                known.files.insert(file.version.clone(), FileRead::Document(document.clone()))
+            });
+        }
+        Ok(document)
+    }
+
     /// What the tags of a folder that can't be imported call the release,
     /// for one whose playable tracks are `playable`, in name order: what is
     /// known for exactly those files, or `read` of them now.
@@ -474,37 +645,29 @@ impl FileReads {
     }
 }
 
-/// The pictures `stored` says its file `fact` embeds, with their bytes.
+/// The pictures `stored` says its file `fact` embeds, their bytes added to
+/// `distinct`.
 fn stored_pictures(
     stored: &FileTagSnapshot,
     fact: &FileTagFact,
-) -> Result<Vec<TagPictureRead>, ImportError> {
-    fact.pictures
-        .iter()
-        .map(|file_picture| {
-            let picture =
-                stored.picture(&file_picture.hash).ok_or_else(|| ImportError::Internal {
-                    detail: format!(
-                        "a stored tag reading's file {} embeds picture {}, which the reading \
-                         does not hold",
-                        fact.observation.relative_path, file_picture.hash
-                    ),
-                })?;
-            Ok(TagPictureRead { picture: picture.clone(), picture_type: file_picture.picture_type })
-        })
-        .collect()
+    distinct: &mut DistinctPictures,
+) -> Result<Vec<FilePictureFact>, ImportError> {
+    for place in &fact.pictures {
+        let picture = stored.picture(&place.hash).ok_or_else(|| ImportError::Internal {
+            detail: format!(
+                "a stored tag reading's file {} embeds picture {}, which the reading does not \
+                 hold",
+                fact.observation.relative_path, place.hash
+            ),
+        })?;
+        distinct.add(picture);
+    }
+    Ok(fact.pictures.clone())
 }
 
 impl Known {
     fn track(&self, version: &FileVersion) -> Option<&TrackRead> {
         match self.files.get(version) {
-            Some(FileRead::Track(track)) => Some(track),
-            _ => None,
-        }
-    }
-
-    fn track_mut_if_known(&mut self, version: &FileVersion) -> Option<&mut TrackRead> {
-        match self.files.get_mut(version) {
             Some(FileRead::Track(track)) => Some(track),
             _ => None,
         }
@@ -521,41 +684,37 @@ impl Known {
         track
     }
 
-    /// Keep what one read of the track at `version`'s tags gave, holding the
-    /// pictures they embed, or why they do not parse. What the file's label or
-    /// store wrote is not kept: identification reads it from the file.
+    /// Keep what one read of the track at `version`'s tags gave, with the
+    /// pictures they embed, or why they do not parse.
     fn remember_tags(&mut self, version: &FileVersion, read: Result<FileTagRead, String>) {
         let read = match read {
-            Ok(FileTagRead { tags, delivery: _, pictures }) => {
-                let bytes: usize = pictures.iter().map(|read| read.picture.data.len()).sum();
-                if bytes > 0 {
-                    self.held.push_back(version.clone());
-                    self.held_bytes += bytes;
+            Ok(FileTagRead { tags, pictures }) => {
+                if !pictures.is_empty() {
+                    self.pictured.insert(version.clone());
                 }
-                TagRead::Read { tags, pictures: EmbeddedPictures::Held(pictures) }
+                TagRead::Read { tags, pictures: Some(self.covers.keep(pictures)) }
             }
             Err(reason) => TagRead::Unparseable(reason),
         };
-        self.track_mut(version).tags = Some(read);
-        while self.held_bytes > HELD_COVER_BYTES {
-            let Some(oldest) = self.held.pop_front() else {
-                break;
-            };
-            self.release(&oldest);
+        if let Some(TagRead::Read { pictures: Some(replaced), .. }) =
+            self.track_mut(version).tags.replace(read)
+        {
+            self.covers.release(&replaced);
         }
     }
 
-    /// Let go of the pictures held for the track at `version`, if any are.
-    fn release(&mut self, version: &FileVersion) {
-        let Some(TrackRead { tags: Some(TagRead::Read { pictures, .. }), .. }) =
-            self.track_mut_if_known(version)
+    /// Keep the pictures of the track at `version` no longer. A track known to
+    /// embed none stays known so.
+    fn forget_pictures(&mut self, version: &FileVersion) {
+        self.pictured.remove(version);
+        let Some(FileRead::Track(TrackRead { tags: Some(TagRead::Read { pictures, .. }), .. })) =
+            self.files.get_mut(version)
         else {
             return;
         };
-        if let EmbeddedPictures::Held(held) = pictures {
-            let released: usize = held.iter().map(|read| read.picture.data.len()).sum();
-            *pictures = EmbeddedPictures::Released;
-            self.held_bytes -= released;
+        if pictures.as_ref().is_some_and(|kept| !kept.is_empty()) {
+            let kept = pictures.take().expect("it keeps some");
+            self.covers.release(&kept);
         }
     }
 
@@ -598,13 +757,16 @@ impl Known {
             }
             FileRole::TrackSheet { sheet, .. } => FileRead::Sheet(Some(sheet.clone())),
             // A CUE sheet a release carries as a document did not parse.
-            FileRole::Document { kind: bae_records::DocumentKind::CueSheet } => {
-                FileRead::Sheet(None)
+            FileRole::Document(Document::CueSheet) => FileRead::Sheet(None),
+            // A read that failed said nothing of the file, so it is read
+            // again.
+            FileRole::Document(document) if document.is_read() && !document.read_failed() => {
+                FileRead::Document(document.clone())
             }
             FileRole::Artwork => FileRead::Image { decodes: true },
             // A zero-byte image is damaged before its bytes are looked at.
             FileRole::DamagedImage if file.version.size > 0 => FileRead::Image { decodes: false },
-            FileRole::DamagedImage | FileRole::Document { .. } | FileRole::Other => return Ok(()),
+            FileRole::DamagedImage | FileRole::Document(_) | FileRole::Other => return Ok(()),
         };
         self.learn(file.version.clone(), read)
     }
@@ -715,8 +877,8 @@ fn unchanged(file: &ScannedFile, what: &str) -> Result<(), FolderScanError> {
 }
 
 /// The track `file`'s stream as FFmpeg probes it now, and — when it plays and
-/// a `reader` is given — its tags as `reader` reads them, both from the
-/// version the listing found.
+/// a `reader` is given — its tags as `reader` reads them, both from one open
+/// of the version the listing found.
 #[expect(
     clippy::disallowed_methods,
     reason = "file system: opens a file of the person's folder before coven records it, for the probe"
@@ -727,12 +889,18 @@ fn probe(
     lease: &FileLease,
 ) -> Result<(Playability, Option<Result<FileTagRead, TagReadFailure>>), FolderScanError> {
     unchanged(file, "changed before its audio facts could be read")?;
+    #[cfg(any(test, feature = "test-instrumentation"))]
+    crate::test_reads::record(crate::test_reads::FileRead::SongOpen, &file.version.path);
     let probed = lease
         .place_blocking()
         .open(&file.version.path)
         .map_err(bae_audio::ProbeError::Io)
-        .and_then(|opened| bae_audio::probe_audio(opened, &file.version.path));
-    let stream = match probed {
+        .and_then(|mut opened| {
+            let probe = bae_audio::probe_audio(&mut opened, &file.version.path);
+            probe.map(|probe| (probe, opened))
+        });
+    // A file that plays stays open for its tags.
+    let (stream, playing) = match probed {
         // A failed read says nothing of the file's audio: the pass fails, and
         // nothing is stored for the file.
         Err(bae_audio::ProbeError::Io(source)) => {
@@ -740,23 +908,23 @@ fn probe(
         }
         Err(bae_audio::ProbeError::NotAudio(reason)) => {
             info!("Invalid candidate: {} is no audio: {reason}", file.relative_path);
-            Playability::Refused(Refusal::Unplayable)
+            (Playability::Refused(Refusal::Unplayable), None)
         }
-        Ok(probe) => match (scanned_audio(&probe), probe.bits_per_sample) {
+        Ok((probe, opened)) => match (scanned_audio(&probe), probe.bits_per_sample) {
             (Some(_), Some(bits)) if bits > bae_records::stated_format::MAX_BIT_DEPTH => {
                 info!("Invalid candidate: {} is {bits}-bit audio", file.relative_path);
-                Playability::Refused(Refusal::TooDeep { bits })
+                (Playability::Refused(Refusal::TooDeep { bits }), None)
             }
-            (Some(audio), _) => Playability::Measured(audio),
+            (Some(audio), _) => (Playability::Measured(audio), Some(opened)),
             (None, _) => {
                 info!("Invalid candidate: {} is no audio stream bae plays", file.relative_path);
-                Playability::Refused(Refusal::Unplayable)
+                (Playability::Refused(Refusal::Unplayable), None)
             }
         },
     };
     let read = reader
-        .filter(|_| matches!(stream, Playability::Measured(_)))
-        .map(|reader| reader.read(&file.version.path, lease.place_blocking()));
+        .zip(playing)
+        .map(|(reader, mut opened)| reader.read(&file.version.path, &mut opened));
     unchanged(file, "changed while its audio facts were being read")?;
     Ok((stream, read))
 }

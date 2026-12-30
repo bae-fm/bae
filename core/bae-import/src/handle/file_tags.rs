@@ -39,6 +39,7 @@ impl ImportServiceHandle {
         let mut audio_files = candidate.files.audio().cloned().collect::<Vec<_>>();
         let files = self.services.files.clone();
         let stop = self.tasks.stop_token();
+        let inputs = crate::left_out::FolderInputs::new(self.services.diagnostics.clone(), None);
         let snapshot = self
             .services
             .diagnostics
@@ -48,7 +49,7 @@ impl ImportServiceHandle {
                 for (file, observed) in audio_files.iter_mut().zip(observations) {
                     file.version.modified_at_ns = observed.modified_at_ns;
                 }
-                crate::folder_scanner::FileReads::new(reader, files)
+                crate::folder_scanner::FileReads::new(reader, files, inputs)
                     .given_up_by(stop)
                     .tag_snapshot(&audio_files, stored_snapshot.as_ref())
             })

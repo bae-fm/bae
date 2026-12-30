@@ -51,6 +51,7 @@ async fn corrupt_folder_decision_keys_fail_when_loaded() {
             &root,
             std::sync::Arc::new(bae_import_base::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            bae_import_base::left_out::unreported_inputs(),
         )
         .await;
     assert!(known.is_err());

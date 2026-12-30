@@ -392,8 +392,7 @@ async fn folder_and_library_disc_ids_with_decisions(
     };
     let scanned = disc_ids(crate::rip_reading::read_rip_artifacts(
         &categorized,
-        &bae_util::test_files::lease(),
-        &FolderInputs::new(bae_diagnostics::Diagnostics::noop(), None),
+        &crate::left_out::unreported_inputs(),
     ));
 
     let library = TestFolder::new();
@@ -417,8 +416,8 @@ async fn folder_and_library_disc_ids_with_decisions(
                 crate::folder_scanner::FileRole::TrackSheet { .. } => {
                     bae_records::ReleaseFileRole::TrackSheet
                 }
-                crate::folder_scanner::FileRole::Document { kind } => {
-                    bae_records::ReleaseFileRole::Document(kind)
+                crate::folder_scanner::FileRole::Document(ref document) => {
+                    bae_records::ReleaseFileRole::Document(document.kind())
                 }
                 crate::folder_scanner::FileRole::Artwork => bae_records::ReleaseFileRole::Artwork,
                 crate::folder_scanner::FileRole::DamagedImage => {

@@ -4,6 +4,7 @@
 
 use super::*;
 use bae_import_base::cue_sheet::CdRipper;
+use bae_import_base::document_reading::Document;
 use bae_import_base::folder_scanner::{
     AudioDamage, FileRole, ProposedRole, ReleaseFileScope, SheetAudioFile, SheetBinding,
 };
@@ -165,6 +166,59 @@ pub(super) fn document_kind_of(stored: &str) -> Result<DocumentKind, DbError> {
         .ok_or_else(|| DbError::unreadable("a scanned file's document_kind", stored))
 }
 
+/// The column holding what the scan read of a file for matching.
+pub(super) fn reading_column(role: &FileRole) -> Result<Option<String>, DbError> {
+    fn json(reading: Option<&impl serde::Serialize>) -> Result<Option<String>, DbError> {
+        reading
+            .map(serde_json::to_string)
+            .transpose()
+            .map_err(|error| DbError::encode("what a scan read of a document", error))
+    }
+    let FileRole::Document(document) = role else {
+        return Ok(None);
+    };
+    match document {
+        Document::CueSheet | Document::Playlist => Ok(None),
+        Document::RipLog(reading) => json(reading.as_ref()),
+        Document::AccurateRipReport(reading) => json(reading.as_ref()),
+        Document::Text(reading) => json(reading.as_ref()),
+    }
+}
+
+/// The role of a document of the stored `kind`, with what the `reading` column
+/// says the scan read of it.
+pub(super) fn document_role(
+    kind: &str,
+    reading: Option<&str>,
+    path: &str,
+) -> Result<FileRole, DbError> {
+    fn parsed<T: serde::de::DeserializeOwned>(
+        reading: Option<&str>,
+        path: &str,
+    ) -> Result<Option<T>, DbError> {
+        reading
+            .map(|json| {
+                serde_json::from_str(json).map_err(|error| {
+                    DbError::unreadable_json(format!("what a scan read of {path}"), json, error)
+                })
+            })
+            .transpose()
+    }
+    let kind = document_kind_of(kind)?;
+    let document = match kind {
+        DocumentKind::RipLog => Document::RipLog(parsed(reading, path)?),
+        DocumentKind::AccurateRipReport => Document::AccurateRipReport(parsed(reading, path)?),
+        DocumentKind::Text => Document::Text(parsed(reading, path)?),
+        DocumentKind::CueSheet | DocumentKind::Playlist => {
+            if reading.is_some() {
+                return Err(DbError::unreadable(format!("what a scan read of {path}"), reading));
+            }
+            Document::unread(kind)
+        }
+    };
+    Ok(FileRole::Document(document))
+}
+
 /// The role, and the columns a track sheet or a document adds to it. The
 /// audio a bound sheet describes is not a column: it is the sheet's
 /// `scan_sheet_audio_file` rows, written after every file of the candidate is
@@ -193,8 +247,8 @@ pub(super) fn role_columns(role: &FileRole) -> RoleColumns<'_> {
         FileRole::Audio => plain("audio"),
         FileRole::Artwork => plain("artwork"),
         FileRole::DamagedImage => plain("damaged_image"),
-        FileRole::Document { kind } => {
-            RoleColumns { document_kind: Some(kind.as_str()), ..plain("document") }
+        FileRole::Document(document) => {
+            RoleColumns { document_kind: Some(document.kind().as_str()), ..plain("document") }
         }
         FileRole::Other => plain("other"),
         FileRole::TrackSheet { binding, place, .. } => {

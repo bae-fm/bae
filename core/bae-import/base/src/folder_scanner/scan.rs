@@ -37,8 +37,13 @@ impl ScanCancellation {
 
     /// A cancellation that cancelling this one cancels too, and that cancels
     /// on its own without cancelling this one.
-    pub(super) fn child(&self) -> Self {
+    pub fn child(&self) -> Self {
         Self(self.0.child_token())
+    }
+
+    /// Cancel this once the guard is dropped.
+    pub fn cancel_on_drop(&self) -> tokio_util::sync::DropGuard {
+        self.0.clone().drop_guard()
     }
 
     pub fn cancel(&self) {
@@ -50,7 +55,6 @@ impl ScanCancellation {
     }
 
     /// Wait until this is cancelled.
-    #[cfg(any(test, feature = "test-utils"))]
     pub async fn cancelled(&self) {
         self.0.cancelled().await;
     }
@@ -777,6 +781,7 @@ where
         &FileReads::new(
             std::sync::Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            crate::left_out::unreported_inputs(),
         ),
         &ScanCancellation::new(),
         |_| {},
@@ -853,6 +858,7 @@ pub fn collect_release_candidate_files_with_scope(
         &FileReads::new(
             std::sync::Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            crate::left_out::unreported_inputs(),
         ),
     )? {
         CategorizeOutcome::Valid(files) => Ok(files),

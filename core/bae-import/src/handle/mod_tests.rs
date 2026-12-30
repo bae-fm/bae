@@ -187,6 +187,52 @@ pub(super) async fn pick_mb(
         .unwrap();
 }
 
+/// A rip log, an AccurateRip report and a text file written in `folder`, with
+/// what reads each of them.
+pub(crate) fn documents_in(
+    temp: &TestFolder,
+    folder: &Path,
+) -> [(bae_import_base::test_reads::FileRead, std::path::PathBuf); 3] {
+    use bae_import_base::test_reads::FileRead;
+
+    let log = folder.join("rip.log");
+    temp.copy_fixture(
+        bae_import_base::test_fixtures::fixtures_dir().join("logs/test_album.log"),
+        &log,
+    );
+    let report = folder.join("report.accurip");
+    temp.write(&report, "[AccurateRip ID: 00000001-00000002-00000003] found.\n");
+    let notes = folder.join("notes.txt");
+    temp.write(&notes, "Catalog LBL-1001\n");
+    [(FileRead::RipLog, log), (FileRead::AccurateRipReport, report), (FileRead::TextFile, notes)]
+}
+
+/// The settled signals of a run over the release stored at `key`.
+pub(super) async fn run_signals(
+    handle: &ImportServiceHandle,
+    key: &crate::CandidateKey,
+) -> bae_identify::signals::Signals {
+    let release = handle.get_release_candidate(key).await.unwrap().expect("the release is stored");
+    let mut events = handle.every_event();
+    let _run = handle.extraction.start(
+        handle.new_identification_run(),
+        key.clone(),
+        crate::extraction::ExtractionSource::Candidate { candidate: release },
+    );
+    loop {
+        let event = tokio::time::timeout(HANG_GUARD, events.recv())
+            .await
+            .expect("the run settles")
+            .expect("the events stay open");
+        if let crate::ImportEvent::SignalsUpdated { candidate_key, signals, .. } = event {
+            let settled = matches!(signals.text, bae_identify::signals::TextSignal::Settled { .. });
+            if candidate_key == *key && settled {
+                return signals;
+            }
+        }
+    }
+}
+
 pub(super) async fn stored_metadata(
     handle: &ImportServiceHandle,
     hash: &str,
@@ -704,7 +750,7 @@ impl crate::file_tag_reader::FileTagReader for CountingFileTagReader {
     fn read(
         &self,
         _path: &std::path::Path,
-        _place: coven::LeasePlace,
+        _file: &mut std::fs::File,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         let index = self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if index == 0 {
@@ -728,7 +774,6 @@ impl crate::file_tag_reader::FileTagReader for CountingFileTagReader {
                 },
                 ..crate::file_tag_snapshot::FileTags::untagged()
             },
-            delivery: crate::file_tag_snapshot::DeliveryTags::default(),
             pictures: if index == 0 {
                 self.embedded_cover
                     .clone()

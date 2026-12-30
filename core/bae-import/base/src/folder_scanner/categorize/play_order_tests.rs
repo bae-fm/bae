@@ -72,6 +72,7 @@ fn tag_draft(root: &Path) -> Vec<(String, u16, u32, String)> {
         &FileReads::new(
             Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            crate::left_out::unreported_inputs(),
         ),
         None,
     )
@@ -242,6 +243,7 @@ fn a_catalog_tracklist_lands_on_the_files_its_numbers_are_tagged_with() {
         &FileReads::new(
             Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            crate::left_out::unreported_inputs(),
         ),
         None,
     )

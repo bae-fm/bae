@@ -329,6 +329,7 @@ fn cancellation_reaches_an_in_progress_directory_read() {
             &FileReads::new(
                 Arc::new(crate::file_tag_reader::LoftyFileTagReader),
                 coven::FileBudget::for_test(),
+                crate::left_out::unreported_inputs(),
             ),
             &thread_cancellation,
             |_| {},

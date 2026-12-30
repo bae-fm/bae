@@ -579,6 +579,7 @@ coven::write!(
         sheet_place: Option<&'static str>,
         sheet_medium: Option<u32>,
         sheet_side: Option<u32>,
+        reading: Option<String>,
     ),
     r#"
     INSERT INTO scan_candidate_file
@@ -586,12 +587,12 @@ coven::write!(
          modified_at_ns, audio_content_type, audio_container, audio_duration_ms,
          audio_sample_rate_hz, audio_bits_per_sample, audio_bitrate_kbps, audio_channels,
          file_name, role, document_kind, sheet_binding, sheet_binding_codec, sheet_place,
-         sheet_medium, sheet_side)
+         sheet_medium, sheet_side, reading)
     VALUES (:watched_folder_path, :candidate_path, :relative_path, :position, :absolute_path,
         :size, :modified_at_ns, :audio_content_type, :audio_container, :audio_duration_ms,
         :audio_sample_rate_hz, :audio_bits_per_sample, :audio_bitrate_kbps, :audio_channels,
         :file_name, :role, :document_kind, :sheet_binding, :sheet_binding_codec, :sheet_place,
-        :sheet_medium, :sheet_side)
+        :sheet_medium, :sheet_side, :reading)
 "#
 );
 
@@ -629,6 +630,7 @@ fn insert_file(
         sheet_place: columns.sheet_place,
         sheet_medium: columns.sheet_medium,
         sheet_side: columns.sheet_side,
+        reading: reading_column(&file.role)?,
     })?;
     if let FileRole::TrackSheet { sheet, .. } = &file.role {
         insert_cue_sheet(

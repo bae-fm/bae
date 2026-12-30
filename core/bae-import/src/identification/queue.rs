@@ -678,3 +678,7 @@ async fn fill_slots(context: &Context, queue: &mut Queue) {
 #[cfg(test)]
 #[path = "queue_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "queue_cancel_tests.rs"]
+mod cancel_tests;

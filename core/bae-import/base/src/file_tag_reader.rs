@@ -19,15 +19,36 @@ use std::path::Path;
 
 pub struct FileTagRead {
     pub tags: FileTags,
-    pub delivery: DeliveryTags,
     /// The pictures its tag embeds in a format a cover can be made from, in
     /// the tag's order.
     pub pictures: Vec<TagPictureRead>,
 }
 
 pub trait FileTagReader: Send + Sync {
-    /// The tags of the file at `path`, which the read opens in `place`.
-    fn read(&self, path: &Path, place: LeasePlace) -> Result<FileTagRead, TagReadFailure>;
+    /// The tags of the file at `path`, open as `file`, at whatever position
+    /// an earlier read left it.
+    fn read(&self, path: &Path, file: &mut File) -> Result<FileTagRead, TagReadFailure>;
+}
+
+/// The tags of the file at `path` as `reader` reads them, which opens the file
+/// in `place`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: reads the person's folder before coven records its files"
+)]
+pub fn read_tags_at(
+    reader: &dyn FileTagReader,
+    path: &Path,
+    place: LeasePlace,
+) -> Result<FileTagRead, TagReadFailure> {
+    #[cfg(any(test, feature = "test-instrumentation"))]
+    crate::test_reads::record(crate::test_reads::FileRead::SongOpen, path);
+    let mut file = place.open(path).map_err(|error| TagReadFailure::Fault {
+        detail: format!("failed to open {}: {error}", path.display()),
+        kind: error.kind(),
+        system_error: error.raw_os_error(),
+    })?;
+    reader.read(path, &mut file)
 }
 
 /// Why one file's tags were not read.
@@ -46,28 +67,26 @@ pub enum TagReadFailure {
 pub struct LoftyFileTagReader;
 
 impl FileTagReader for LoftyFileTagReader {
-    /// Opens and parses `path` once: the concrete format's own reading, for
-    /// the ID3v2 frames and MP4 atoms only it keeps, is the one the generic
-    /// tag is taken from.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "file system: reads the person's folder before coven records its files"
-    )]
-    fn read(&self, path: &Path, place: LeasePlace) -> Result<FileTagRead, TagReadFailure> {
+    /// Parses `file` once: the concrete format's own reading, for the ID3v2
+    /// frames and MP4 atoms only it keeps, is the one the generic tag is taken
+    /// from.
+    fn read(&self, path: &Path, file: &mut File) -> Result<FileTagRead, TagReadFailure> {
         let file_type = FileType::from_path(path);
-        let mut file = place.open(path).map_err(|error| TagReadFailure::Fault {
-            detail: format!("failed to open {}: {error}", path.display()),
+        file.rewind().map_err(|error| TagReadFailure::Fault {
+            detail: format!("failed to seek to the start of {}: {error}", path.display()),
             kind: error.kind(),
             system_error: error.raw_os_error(),
         })?;
-        let mut reader = BufReader::new(&mut *file);
+        let mut reader = BufReader::new(file);
         let parsed = parse(&mut reader, path, file_type)?;
         let tag = bae_audio::tag_art::primary_tag(&parsed.tagged);
         let store = store_marker(parsed.itunes_purchase, tag);
         let Some(tag) = tag else {
             return Ok(FileTagRead {
-                tags: FileTags::untagged(),
-                delivery: DeliveryTags { store, ..DeliveryTags::default() },
+                tags: FileTags {
+                    delivery: DeliveryTags { store, ..DeliveryTags::default() },
+                    ..FileTags::untagged()
+                },
                 pictures: Vec::new(),
             });
         };
@@ -107,12 +126,12 @@ impl FileTagReader for LoftyFileTagReader {
                     .is_some_and(|flag| flag.trim() == "1"),
                 years: tag_years(tag),
                 numbers: TrackNumbers::of_tag(tag),
-            },
-            delivery: DeliveryTags {
-                isrcs: values(None, ItemKey::Isrc),
-                labels: values(legacy.labels, ItemKey::Label),
-                copyrights: values(legacy.copyrights, ItemKey::CopyrightMessage),
-                store,
+                delivery: DeliveryTags {
+                    isrcs: values(None, ItemKey::Isrc),
+                    labels: values(legacy.labels, ItemKey::Label),
+                    copyrights: values(legacy.copyrights, ItemKey::CopyrightMessage),
+                    store,
+                },
             },
             pictures: bae_audio::tag_art::tag_pictures(tag)
                 .into_iter()

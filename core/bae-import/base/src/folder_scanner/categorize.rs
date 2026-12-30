@@ -226,6 +226,10 @@ pub(super) fn categorize_files_from_tree(
         }
         Refusal::TooDeep { bits } => ProposedRole::DeepAudio { bits },
     };
+    // The pictures of this release's tracks join the ones the pass keeps.
+    if tree.all_files_under(release_root).any(|entry| is_audio_file(&entry.path)) {
+        reads.wait_for_room(cancellation)?;
+    }
     let mut proposed: Vec<(ScannedFile, ProposedRole)> = Vec::new();
     for entry in tree.all_files_under(release_root) {
         cancellation.check()?;
@@ -307,6 +311,7 @@ pub(super) fn categorize_files_from_tree(
 
     let mut files: Vec<CandidateFile> = Vec::with_capacity(proposed.len());
     for (index, (file, proposed_role)) in proposed.into_iter().enumerate() {
+        cancellation.check()?;
         let role = match proposed_role {
             ProposedRole::Audio => FileRole::Audio,
             ProposedRole::Cue => unsettled_sheet(
@@ -316,7 +321,9 @@ pub(super) fn categorize_files_from_tree(
             ),
             ProposedRole::Image => FileRole::Artwork,
             ProposedRole::DamagedImage => FileRole::DamagedImage,
-            ProposedRole::Document { kind } => FileRole::Document { kind },
+            // The folder is judged importable here, so matching will take what
+            // its documents say.
+            ProposedRole::Document { kind } => FileRole::Document(reads.document(&file, kind)?),
             ProposedRole::Other => FileRole::Other,
             ProposedRole::DamagedAudio { .. } | ProposedRole::DeepAudio { .. } => {
                 unreachable!("a folder holding damaged or too deep audio was judged invalid above")
@@ -389,10 +396,12 @@ pub fn categorize_library_files(
                             "CUE {:?} no longer parses, so it is read as a document: {error}",
                             file.version.path
                         );
-                        FileRole::Document { kind: DocumentKind::CueSheet }
+                        FileRole::Document(crate::document_reading::Document::CueSheet)
                     }
                 },
-                ReleaseFileRole::Document(kind) => FileRole::Document { kind },
+                ReleaseFileRole::Document(kind) => {
+                    FileRole::Document(crate::document_reading::Document::unread(kind))
+                }
                 ReleaseFileRole::Artwork
                 | ReleaseFileRole::DamagedImage
                 | ReleaseFileRole::Other => return None,

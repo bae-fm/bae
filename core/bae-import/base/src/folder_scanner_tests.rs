@@ -769,6 +769,7 @@ pub(super) fn scan_with_reader<R: DirectoryReader, F: FnMut(WalkItem)>(
         &FileReads::new(
             Arc::new(crate::file_tag_reader::LoftyFileTagReader),
             coven::FileBudget::for_test(),
+            crate::left_out::unreported_inputs(),
         ),
         &ScanCancellation::new(),
         |_| {},

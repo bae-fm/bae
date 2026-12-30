@@ -324,8 +324,8 @@ impl ImportTables {
             .await
     }
 
-    /// Store one release entry with no seed and no folder date, as the scan's
-    /// batched write stores it.
+    /// Store one release entry with no draft and no folder date, as the scan's
+    /// batched write stores it, with its tracks' tags read as stating nothing.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
     pub async fn save_folder_scan_item(
         &self,
@@ -338,7 +338,7 @@ impl ImportTables {
             generation,
             FolderEntryToWrite::Release(ScanItemToWrite {
                 item: item.clone(),
-                seed: ScanItemSeed::Tags(None),
+                seed: ScanItemSeed::Untagged,
                 folder_date: None,
             }),
         )
@@ -611,6 +611,10 @@ pub enum ScanItemSeed {
     /// the seed was taken. Its write keeps that entry, and is refused when
     /// the entry says something else by then: a seed is taken for it again.
     Unchanged,
+    /// The reading of tracks whose tags state nothing, and no draft: of a
+    /// release that a test stores without reading its files.
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
+    Untagged,
 }
 
 /// How a scan's write ended when it did not store.
@@ -704,6 +708,30 @@ pub(super) enum EntryWrite {
     },
 }
 
+/// The reading of `item`'s tracks as tracks whose tags state nothing, for a
+/// release.
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
+fn untagged_reading(
+    item: &ScanItem,
+) -> Option<bae_import_base::file_tag_snapshot::FileTagSnapshot> {
+    use bae_import_base::file_tag_snapshot::{
+        FileObservation, FileTagFact, FileTagSnapshot, FileTags, TagReading,
+    };
+    let (ScanItem::Discovered(candidate) | ScanItem::Valid(candidate)) = item else {
+        return None;
+    };
+    let files = candidate
+        .files
+        .audio()
+        .map(|file| FileTagFact {
+            observation: FileObservation::scanned(file),
+            tags: TagReading::Stated(FileTags::untagged()),
+            pictures: Vec::new(),
+        })
+        .collect();
+    Some(FileTagSnapshot { files, pictures: Vec::new() })
+}
+
 /// Write one entry under `generation`, inside the caller's transaction.
 pub(super) fn write_entry(
     sql: &WriteContext<'_>,
@@ -764,6 +792,8 @@ pub(super) fn write_entry(
     let file_metadata = match seed {
         ScanItemSeed::Tags(file_metadata) => Some(file_metadata),
         ScanItemSeed::Unchanged => None,
+        #[cfg(any(test, feature = "test-utils", debug_assertions))]
+        ScanItemSeed::Untagged => Some(&None),
         // The pass seeds an entry as already settled only when it is
         // tentative, and a tentative one returned above.
         ScanItemSeed::AlreadySettled => panic!(
@@ -790,6 +820,11 @@ pub(super) fn write_entry(
         true => None,
         false => tag_snapshot::load_file_tag_snapshot(sql, &entry_key)?
             .filter(|snapshot| item_was_read_for(item, snapshot)),
+    };
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
+    let carried = match seed {
+        ScanItemSeed::Untagged => carried.or_else(|| untagged_reading(item)),
+        _ => carried,
     };
     let removed_keys = match source {
         EntrySource::Scanned { .. } => superseded_keys(sql, watched_folder_path, &entry_key, item)?,

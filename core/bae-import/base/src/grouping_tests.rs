@@ -155,6 +155,7 @@ fn file_metadata_keeps_the_releases_numbering_instead_of_the_tags() {
                             disc: Some(7),
                             track: Some(1),
                         },
+                        delivery: crate::file_tag_snapshot::DeliveryTags::none(),
                     },
                 ),
             })

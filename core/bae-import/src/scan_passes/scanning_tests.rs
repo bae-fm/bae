@@ -646,9 +646,14 @@ async fn a_folder_that_could_not_be_watched_is_stored_as_read_and_reads_as_not_w
         Arc::new(crate::folder_scanner::OsDirectoryReader),
     );
 
-    let ended =
-        rescan_and_reconcile(&root, &services, &crate::folder_scanner::ScanCancellation::new())
-            .await;
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test code: it takes the runtime the test runs on"
+    )]
+    let runtime = tokio::runtime::Handle::current();
+    let cancellation = crate::folder_scanner::ScanCancellation::new();
+
+    let ended = rescan_and_reconcile(&root, &runtime, &services, &cancellation).await;
 
     assert_eq!(ended, ScanEnded::Finished);
     let crate::StoredScanOutcome::NotWatched { reason } = stored_outcome(&test.db).await else {

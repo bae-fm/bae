@@ -3,21 +3,37 @@
 
 use super::*;
 use crate::cue_sheet::{CdRipper, CueIndex, CueTrack, CueTrackMode};
+use crate::document_reading::Document;
 use crate::left_out::{report_fields, reporting_inputs};
 use crate::tests::fixture;
 use bae_util::test_files::TestFolder;
 
-/// The text of each document read from the file at its path.
-fn on_disk(lease: &FileLease) -> impl Fn(&RipDocument<'_>) -> Result<String, LeftOut> + '_ {
-    |document| read_document(document.path, lease.place_blocking())
+/// What a scan reads of each document at its path, leaving out through
+/// `inputs` what does not read.
+fn on_disk<'a>(
+    lease: &'a coven::FileLease,
+    inputs: &'a FolderInputs,
+) -> impl Fn(&RipDocument<'_>) -> RipFileReading + 'a {
+    |document| {
+        let kind = match document.source {
+            RipSource::Log(_) => DocumentKind::RipLog,
+            RipSource::Report(_) => DocumentKind::AccurateRipReport,
+        };
+        let place = lease.place_blocking();
+        match crate::document_reading::read(kind, document.path, place, inputs) {
+            Document::RipLog(Some(reading)) => RipFileReading::Log(reading),
+            Document::AccurateRipReport(Some(reading)) => RipFileReading::Report(reading),
+            other => panic!("a rip document reads as {other:?}"),
+        }
+    }
 }
 
 /// `artifacts` read from the files at its documents' paths, leaving out
 /// through `inputs` what does not read.
 fn read_leaving_out(artifacts: RipArtifacts<'_>, inputs: &FolderInputs) -> RipReading {
     let lease = bae_util::test_files::lease();
-    let text_of = on_disk(&lease);
-    read(artifacts, &text_of, inputs)
+    let reading_of = on_disk(&lease, inputs);
+    read(artifacts, &reading_of, inputs)
 }
 
 /// `artifacts` read, every input readable.
@@ -77,7 +93,7 @@ fn read_folder(sheet: &CueSheet, format: &AudioFormat, reports: &[(&Path, &str)]
             .map(|(path, file)| RipDocument {
                 path,
                 file: Some(file),
-                kind: DocumentKind::AccurateRipReport,
+                source: RipSource::Report(None),
             })
             .collect(),
         sheets: vec![RipSheet {
@@ -165,7 +181,7 @@ fn a_rip_log_proves_a_cd_and_is_the_disc_id() {
         documents: vec![RipDocument {
             path: &log,
             file: Some("Album.log"),
-            kind: DocumentKind::RipLog,
+            source: RipSource::Log(None),
         }],
         sheets: vec![RipSheet {
             sheet: &sheet,
@@ -232,7 +248,11 @@ fn a_folder_with_a_log_per_disc_computes_every_disc_id() {
     let reading = read_ok(RipArtifacts {
         documents: logs
             .iter()
-            .map(|(path, file)| RipDocument { path, file: Some(file), kind: DocumentKind::RipLog })
+            .map(|(path, file)| RipDocument {
+                path,
+                file: Some(file),
+                source: RipSource::Log(None),
+            })
             .collect(),
         sheets: sheet_paths
             .iter()
@@ -325,16 +345,12 @@ fn a_log_carves_its_disc_and_names_the_file_it_was_read_off() {
     )
     .unwrap();
 
-    let disc_id = read_rip_artifacts(
-        &categorized,
-        &bae_util::test_files::lease(),
-        &crate::left_out::reporting_inputs().0,
-    )
-    .disc_id
-    .computed()
-    .try_into()
-    .map(|[disc]: [bae_identify::signals::ComputedDiscId; 1]| disc)
-    .expect("the log carves one disc");
+    let disc_id = read_rip_artifacts(&categorized, &crate::left_out::reporting_inputs().0)
+        .disc_id
+        .computed()
+        .try_into()
+        .map(|[disc]: [bae_identify::signals::ComputedDiscId; 1]| disc)
+        .expect("the log carves one disc");
     assert_eq!(disc_id.source_file.as_deref(), Some("Album.log"));
 }
 
@@ -357,16 +373,12 @@ fn test_compute_discid_routes_cue_ape() {
     .unwrap();
     let audio_path = folder.join("Test Album.ape");
     let opens_before = bae_audio::test_reads::probes(&audio_path);
-    let computed = read_rip_artifacts(
-        &categorized,
-        &bae_util::test_files::lease(),
-        &crate::left_out::reporting_inputs().0,
-    )
-    .disc_id
-    .computed()
-    .try_into()
-    .map(|[disc]: [bae_identify::signals::ComputedDiscId; 1]| disc)
-    .expect("CUE+APE pair must compute one disc ID");
+    let computed = read_rip_artifacts(&categorized, &crate::left_out::reporting_inputs().0)
+        .disc_id
+        .computed()
+        .try_into()
+        .map(|[disc]: [bae_identify::signals::ComputedDiscId; 1]| disc)
+        .expect("CUE+APE pair must compute one disc ID");
     assert_eq!(
         bae_audio::test_reads::probes(&audio_path),
         opens_before,
@@ -387,7 +399,11 @@ fn a_rip_log_that_cannot_be_read_is_left_out() {
     let tmp = TestFolder::new();
     let missing = tmp.path().join("Album.log");
     let artifacts = |path| RipArtifacts {
-        documents: vec![RipDocument { path, file: Some("Album.log"), kind: DocumentKind::RipLog }],
+        documents: vec![RipDocument {
+            path,
+            file: Some("Album.log"),
+            source: RipSource::Log(None),
+        }],
         sheets: Vec::new(),
         audio: Vec::new(),
     };
@@ -398,7 +414,7 @@ fn a_rip_log_that_cannot_be_read_is_left_out() {
     assert_eq!(reading.origin.source, None);
     let reports = bugs.reports();
     assert_eq!(reports.len(), 1, "{reports:?}");
-    assert_eq!(reports[0].0, "identify: rip log");
+    assert_eq!(reports[0].0, "read inputs: rip log");
     assert_eq!(
         report_fields(&bugs),
         [[
@@ -430,7 +446,7 @@ fn a_rip_log_whose_table_of_contents_cannot_be_read_gives_no_disc() {
             documents: vec![RipDocument {
                 path: &path,
                 file: Some("Album.log"),
-                kind: DocumentKind::RipLog,
+                source: RipSource::Log(None),
             }],
             sheets: vec![RipSheet {
                 sheet: &sheet,
@@ -446,7 +462,7 @@ fn a_rip_log_whose_table_of_contents_cannot_be_read_gives_no_disc() {
         &inputs,
     );
 
-    assert_eq!(bugs.reports()[0].0, "identify: rip log Disc ID");
+    assert_eq!(bugs.reports()[0].0, "read inputs: rip log Disc ID");
     assert_eq!(
         report_fields(&bugs),
         [[
@@ -546,10 +562,7 @@ fn cue_alac_disc_id_is_stable() {
     )
     .expect("scan album dir");
     let track_count = categorized.track_count();
-    let disc_id =
-        read_rip_artifacts(&categorized, &bae_util::test_files::lease(), &reporting_inputs().0)
-            .disc_id
-            .computed();
+    let disc_id = read_rip_artifacts(&categorized, &reporting_inputs().0).disc_id.computed();
 
     assert_eq!(track_count, 3, "three tracks in the CUE sheet");
     let [computed]: [bae_identify::signals::ComputedDiscId; 1] =

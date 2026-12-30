@@ -3,7 +3,6 @@
 
 use super::*;
 use crate::folder_scanner::tests::*;
-use bae_records::DocumentKind;
 use bae_util::test_files::TestFolder;
 
 fn mp3_with_id3_padding(padding: usize) -> Vec<u8> {
@@ -108,13 +107,21 @@ fn content_hash_is_independent_of_discovery_order() {
             entry("01.flac", 1, FileRole::Audio),
             entry("02.flac", 2, FileRole::Audio),
             entry("cover.jpg", 3, FileRole::Artwork),
-            entry("notes.txt", 4, FileRole::Document { kind: DocumentKind::Text }),
+            entry(
+                "notes.txt",
+                4,
+                FileRole::Document(crate::document_reading::Document::Text(None)),
+            ),
         ],
         parts: Vec::new(),
     };
     let shuffled = CategorizedFiles {
         files: vec![
-            entry("notes.txt", 4, FileRole::Document { kind: DocumentKind::Text }),
+            entry(
+                "notes.txt",
+                4,
+                FileRole::Document(crate::document_reading::Document::Text(None)),
+            ),
             entry("02.flac", 2, FileRole::Audio),
             entry("cover.jpg", 3, FileRole::Artwork),
             entry("01.flac", 1, FileRole::Audio),

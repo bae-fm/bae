@@ -240,8 +240,10 @@ async fn read_folder_again(
     let services = &scan.services;
     let tables = &services.tables;
     let stamp = tables.begin_folder_reading(root).await?;
-    let (stored_edits, decisions, reads) =
-        tables.load_known_of_root(root, services.file_tags.clone(), services.files.clone()).await?;
+    let inputs = folder_inputs(root, services).await?;
+    let (stored_edits, decisions, reads) = tables
+        .load_known_of_root(root, services.file_tags.clone(), services.files.clone(), inputs)
+        .await?;
     let reads = Arc::new(reads);
     let walk_reads = reads.clone();
 
@@ -296,8 +298,15 @@ async fn read_stored_folder(
     let services = &scan.services;
     let tables = &services.tables;
     let stamp = tables.begin_folder_reading(root).await?;
+    let inputs = folder_inputs(root, services).await?;
     let (crate::tables::StoredFolder { folder, entries, mut decisions }, reads) = tables
-        .load_stored_folder(root, decided, services.file_tags.clone(), services.files.clone())
+        .load_stored_folder(
+            root,
+            decided,
+            services.file_tags.clone(),
+            services.files.clone(),
+            inputs,
+        )
         .await?;
     // The scan stores no files of a folder that is still downloading, so what
     // the folder would read as is not known until the download ends.
@@ -369,6 +378,15 @@ async fn read_stored_folder(
         started,
     };
     store_folder_reading(root, reading, scan, cancellation).await
+}
+
+/// Where a read of a folder below `root` tells the files it can't use.
+async fn folder_inputs(
+    root: &Path,
+    services: &crate::ImportServices,
+) -> Result<crate::left_out::FolderInputs, bae_store::DbError> {
+    let volume = services.tables.folder_scan_volume(root).await?;
+    Ok(crate::left_out::FolderInputs::new(services.diagnostics.clone(), volume))
 }
 
 /// One folder read again, from disk or from the store, not yet stored.

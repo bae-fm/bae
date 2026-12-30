@@ -35,7 +35,7 @@ pub use categorize::scanned_audio;
 use categorize::*;
 pub use categorize::{categorize_library_files, is_hidden_entry};
 pub use file_decisions::*;
-pub use file_reads::FileReads;
+pub use file_reads::{FileReads, HELD_COVER_BYTES};
 use file_reads::{Playability, Refusal};
 pub use files::*;
 pub use folder_times::FolderDate;

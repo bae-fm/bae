@@ -6,6 +6,11 @@
 use super::*;
 use crate::handle::tests::*;
 use crate::identification::tests::*;
+use bae_catalogs::fake_catalogs::FakeCatalogs;
+use bae_catalogs::test_releases::seed_mb_release_with_works;
+use bae_identify::signals::DiscIdSignal;
+use bae_import_base::test_reads::{count, FileRead};
+use bae_util::test_files::TestFolder;
 use std::path::PathBuf;
 
 /// Applying a release writes every value into the draft; a file decision
@@ -676,4 +681,121 @@ async fn a_sheet_change_opens_only_the_audio_file_that_changed() {
         .unwrap();
     assert_eq!(reader.read_count(), 1, "the changed file alone is opened");
     shut_down(handle).await;
+}
+
+/// A watched folder of one release, `Album`, scanned: two songs, a CUE sheet
+/// that lays two tracks in the second, a rip log, an AccurateRip report and a
+/// text file.
+struct ScannedRip {
+    handle: ImportServiceHandle,
+    key: crate::CandidateKey,
+    songs: [PathBuf; 2],
+    documents: [(FileRead, PathBuf); 3],
+    fakes: FakeCatalogs,
+    _tmp: TestFolder,
+}
+
+impl ScannedRip {
+    async fn new() -> Self {
+        let fakes = FakeCatalogs::offline();
+        let (parts, db, tmp) =
+            setup_test_import_with(fakes.providers(), bae_util::http::Http::for_test()).await;
+        let album = tmp.create_folder(tmp.path().join("music").join("Album"));
+        let fixture =
+            bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
+        for name in ["01 Track.flac", "02 Track.flac"] {
+            tmp.copy_fixture(&fixture, album.join(name));
+        }
+        tmp.write(album.join("Disc.cue"), SECOND_FILE_IN_TWO);
+        documents_in(&tmp, &album);
+        let root = crate::watched_path::canonical_absolute_root(&tmp.path().join("music")).unwrap();
+        crate::tables::ImportTables::new(db).add_watched_import_folder(&root).await.unwrap();
+        let handle = parts.start().await.unwrap();
+        handle.refresh_watched_folder(root.clone()).await.unwrap();
+        let album = root.join("Album");
+        Self {
+            handle,
+            key: crate::CandidateKey::folder(&album),
+            songs: ["01 Track.flac", "02 Track.flac"].map(|name| album.join(name)),
+            documents: [
+                (FileRead::RipLog, album.join("rip.log")),
+                (FileRead::AccurateRipReport, album.join("report.accurip")),
+                (FileRead::TextFile, album.join("notes.txt")),
+            ],
+            fakes,
+            _tmp: tmp,
+        }
+    }
+
+    /// The scan alone opened each file.
+    fn assert_each_file_opened_once(&self) {
+        for song in &self.songs {
+            assert_eq!(count(FileRead::SongOpen, song), 1, "{}", song.display());
+        }
+        for (read, path) in &self.documents {
+            assert_eq!(count(*read, path), 1, "{}", path.display());
+        }
+    }
+}
+
+/// A decision about a CUE sheet keeps what the scan read: a run after it opens
+/// no file and gets the same clues from the files. Its track titles follow the
+/// tracks, which the decision changes.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_after_a_cue_decision_opens_no_file() {
+    let rip = ScannedRip::new().await;
+    let before = run_signals(&rip.handle, &rip.key).await;
+
+    rip.handle
+        .set_sheet_place(
+            rip.key.clone(),
+            "Disc.cue".to_string(),
+            crate::folder_scanner::SheetPlace::Ignored,
+        )
+        .await
+        .unwrap();
+    let after = run_signals(&rip.handle, &rip.key).await;
+
+    assert!(matches!(before.disc_id, DiscIdSignal::Computed { .. }), "{:?}", before.disc_id);
+    assert_eq!(after.disc_id, before.disc_id);
+    assert_eq!(after.text, before.text);
+    assert_eq!(after.text_pool, before.text_pool);
+    assert_eq!(after.track_titles, ["Track", "Track"]);
+    rip.assert_each_file_opened_once();
+    shut_down(rip.handle).await;
+}
+
+/// A reset to the file metadata keeps what the scan read: a run after it opens
+/// no file and gets the same clues.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_after_a_reset_to_file_metadata_opens_no_file() {
+    let rip = ScannedRip::new().await;
+    let before = run_signals(&rip.handle, &rip.key).await;
+
+    rip.handle.select_candidate_file_tags(rip.key.clone()).await.unwrap();
+    let after = run_signals(&rip.handle, &rip.key).await;
+
+    assert_eq!(after, before);
+    rip.assert_each_file_opened_once();
+    shut_down(rip.handle).await;
+}
+
+/// Picking a pressing takes what the log and the report state from the scan.
+#[tokio::test(flavor = "multi_thread")]
+async fn picking_a_pressing_opens_no_log_and_no_report() {
+    let rip = ScannedRip::new().await;
+    seed_mb_release_with_works(
+        &rip.fakes,
+        "release-with-works",
+        "release-with-works",
+        &["First Track", "Second Track", "Third Track"],
+        &[111_000, 222_000, 333_000],
+    );
+
+    pick_mb(&rip.handle, &rip.key, "release-with-works").await;
+
+    for (read, path) in &rip.documents {
+        assert_eq!(count(*read, path), 1, "{}", path.display());
+    }
+    shut_down(rip.handle).await;
 }

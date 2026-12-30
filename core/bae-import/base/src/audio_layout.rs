@@ -125,15 +125,14 @@ pub fn audio_units(files: &CategorizedFiles) -> Vec<AudioFile> {
 }
 
 /// A candidate's audio as a catalog release is read against it: its tracks'
-/// lengths as its scan stored each file, and its rip logs and track sheets as
-/// they read now.
+/// lengths, rip logs and track sheets as its scan stored them. It opens no
+/// file.
 pub fn read_audio(
     files: &CategorizedFiles,
-    lease: &coven::FileLease,
     inputs: &crate::left_out::FolderInputs,
 ) -> Result<bae_catalogs::reading::ReadAudio, ImportError> {
     let lengths = measured_lengths(files)?;
-    Ok(crate::rip_reading::read_rip_artifacts(files, lease, inputs).read_audio(lengths))
+    Ok(crate::rip_reading::read_rip_artifacts(files, inputs).read_audio(lengths))
 }
 
 /// A candidate's audio as [`read_audio`] gives it, with its origin and Disc

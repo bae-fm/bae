@@ -258,7 +258,7 @@ async fn an_image_read_that_panics_leaves_the_image_out() {
     let folder = build_release(&tmp, "Some Folder", &["cover.jpg"], &[]);
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(Arc::new(PanicAnalyzer));
-    let source = folder_source(folder);
+    let source = folder_source(&handle, folder).await;
     let ExtractionSource::Candidate { candidate } = &source else {
         unreachable!("a folder source is a candidate");
     };
@@ -293,7 +293,7 @@ async fn an_unreadable_image_is_left_out_and_the_reading_is_not_kept_as_settled(
     let folder = build_release(&tmp, "Some Folder", &["cover.jpg"], &[]);
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(Arc::new(Unreadable));
-    let source = folder_source(folder);
+    let source = folder_source(&handle, folder).await;
     let ExtractionSource::Candidate { candidate } = &source else {
         unreachable!("a folder source is a candidate");
     };
@@ -325,7 +325,7 @@ async fn cancelled_ocr_run_does_not_settle() {
     );
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer);
-    let mut watch = start(&handle, folder);
+    let mut watch = start(&handle, folder).await;
 
     ocr_entered(entries).await;
     handle.cancel(&crate::CandidateKey::test("cand-1"));
@@ -360,8 +360,11 @@ async fn a_cancelled_pass_waiting_for_a_read_starts_none() {
             .await
             .unwrap();
         let key = crate::CandidateKey::test(&format!("cand-{attempt}"));
-        let mut watch =
-            handle.start(IdentifyRunId::for_test(1), key.clone(), folder_source(folder.clone()));
+        let mut watch = handle.start(
+            IdentifyRunId::for_test(1),
+            key.clone(),
+            folder_source(&handle, folder.clone()).await,
+        );
         // The pass sends its first snapshot just before it waits for a permit,
         // and runs on until it waits before the test runs again.
         tokio::time::timeout(HANG_GUARD, watch.wait_for(|snapshot| snapshot.is_some()))
@@ -604,12 +607,12 @@ async fn passes_running_at_once_share_the_bound() {
     let mut first_run = handle.start(
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
-        folder_source(first),
+        folder_source(&handle, first).await,
     );
     let mut second_run = handle.start(
         IdentifyRunId::for_test(2),
         crate::CandidateKey::test("cand-2"),
-        folder_source(second),
+        folder_source(&handle, second).await,
     );
 
     let entries = bound_reached_and_held(entries, &handle.inner.image_reads).await;

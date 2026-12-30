@@ -171,6 +171,31 @@ fn materialize(fixture: &Fixture, tmp: &TestFolder) -> (PathBuf, HashMap<String,
     (canonical_folder, ocr_map)
 }
 
+/// Store `candidate`, the release at the watched folder `folder`, as a scan
+/// of it does, so its run takes what the scan read.
+async fn store_as_scanned(
+    db: &bae_store::Store,
+    folder: &Path,
+    candidate: &bae_import::FolderCandidate,
+) {
+    let tables = bae_import::tables::ImportTables::new(db.clone());
+    tables.add_watched_import_folder(folder).await.expect("the folder is watched");
+    let generation = tables
+        .begin_folder_scan(folder, bae_import::VolumeKind::Local)
+        .await
+        .expect("a scan of the folder begins");
+    bae_import::store_scan_item(
+        &tables,
+        &bae_diagnostics::Diagnostics::noop(),
+        folder,
+        generation,
+        &bae_import::folder_scanner::ScanItem::Valid(candidate.clone()),
+    )
+    .await
+    .expect("the scan stores the folder")
+    .expect("the scan's generation is current");
+}
+
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn drive_fixture(
     fixture: &Fixture,
@@ -205,22 +230,22 @@ async fn drive_fixture(
         &bae_import::folder_scanner::StoredCandidateEdits::none(),
     )
     .expect("fixture scan");
+    let candidate = bae_import::FolderCandidate {
+        name: folder.file_name().unwrap().to_string_lossy().into_owned(),
+        relative_folder: bae_import::RelativeFolder::root(),
+        watched_folder_path: folder.clone(),
+        file_root: folder.clone(),
+        path: folder.clone(),
+        files,
+        scope: bae_import::ReleaseFileScope::Recursive,
+        file_edit_revision: 0,
+        grouping: None,
+    };
+    store_as_scanned(&db, &folder, &candidate).await;
     let mut run = handle.start(
         bae_import::IdentifyRunId::for_test(1),
         key,
-        ExtractionSource::Candidate {
-            candidate: bae_import::FolderCandidate {
-                name: folder.file_name().unwrap().to_string_lossy().into_owned(),
-                relative_folder: bae_import::RelativeFolder::root(),
-                watched_folder_path: folder.clone(),
-                file_root: folder.clone(),
-                path: folder,
-                files,
-                scope: bae_import::ReleaseFileScope::Recursive,
-                file_edit_revision: 0,
-                grouping: None,
-            },
-        },
+        ExtractionSource::Candidate { candidate },
     );
 
     // The run's watch holds its latest snapshot until the text settles.

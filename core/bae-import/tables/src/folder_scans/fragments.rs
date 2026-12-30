@@ -68,7 +68,7 @@ coven::fragment!(
                 file.role, 'document_kind', file.document_kind, 'sheet_binding',
                 file.sheet_binding, 'sheet_binding_codec', file.sheet_binding_codec,
                 'sheet_place', file.sheet_place, 'sheet_medium', file.sheet_medium,
-                'sheet_side', file.sheet_side, 'sheet', json((
+                'sheet_side', file.sheet_side, 'reading', file.reading, 'sheet', json((
                 SELECT json_object('title', sheet.title, 'performer', sheet.performer,
                     'catalog', sheet.catalog, 'date', sheet.date, 'ripper', sheet.ripper,
                     'tracks', json((
@@ -215,7 +215,9 @@ coven::fragment!(
         'track_artists', tags.track_artists, 'album_title', tags.album_title,
         'album_artists', tags.album_artists, 'compilation', tags.compilation,
         'years', tags.years, 'track_number', tags.track_number,
-        'disc_number', tags.disc_number, 'pictures', json((
+        'disc_number', tags.disc_number, 'isrcs', tags.isrcs, 'labels', tags.labels,
+        'copyrights', tags.copyrights, 'store_marker', tags.store_marker,
+        'pictures', json((
             SELECT json_group_array(json_object('hash', picture.hash,
                 'picture_type', picture.picture_type) ORDER BY picture.place)
             FROM scan_candidate_file_picture AS picture
@@ -237,15 +239,17 @@ coven::fragment!(
 // watched folder storing the candidate's key, each row carrying its `at`. The
 // bytes of the pictures its files embed come with a row whose `found` is NULL,
 // and otherwise only for those some file holds that is, as it was read, one of
-// `found`: a JSON array of files by relative path, size and modification time.
-// Each picture is a JSON object with its bytes in hex.
+// `found`: a JSON array of files by relative path, size and modification time,
+// which the row gives back. Each picture is a JSON object with its bytes in
+// hex.
 coven::fragment!(
     TagSnapshot with wanted(at INTEGER, candidate_key BLOB, found TEXT) {
         snapshot_at: sql,
+        snapshot_found: Option<String>,
         tag_pictures: String
     },
     r#"
-    SELECT wanted.at AS snapshot_at,
+    SELECT wanted.at AS snapshot_at, wanted.found AS snapshot_found,
         (SELECT json_group_array(json_object('hash', picture.hash,
                     'content_type', picture.content_type, 'data', hex(picture.data))
                 ORDER BY picture.position)
@@ -293,8 +297,8 @@ coven::fragment!(
             SELECT json_group_array(json_object('relative_path', file.relative_path,
                 'absolute_path', hex(file.absolute_path), 'size', file.size,
                 'modified_at_ns', file.modified_at_ns, 'role', file.role,
-                'audio_damage', file.audio_damage, 'document_kind', file.document_kind)
-                ORDER BY file.position)
+                'audio_damage', file.audio_damage, 'document_kind', file.document_kind,
+                'reading', file.reading) ORDER BY file.position)
             FROM scan_sidecar_file AS file
             WHERE file.folder = sidecar.folder
         ) AS sidecar_files

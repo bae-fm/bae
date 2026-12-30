@@ -14,7 +14,7 @@ impl Library {
     ) -> Write {
         self.store_all(vec![ScanItemToWrite {
             item,
-            seed: ScanItemSeed::Tags(None),
+            seed: ScanItemSeed::Untagged,
             folder_date: date,
         }])
     }
@@ -43,7 +43,7 @@ impl Library {
                     item: bae_import_base::folder_scanner::ScanItem::Valid(
                         self.candidate(&display_path),
                     ),
-                    seed: ScanItemSeed::Tags(None),
+                    seed: ScanItemSeed::Untagged,
                     folder_date: at.map(bae_import_base::folder_scanner::FolderDate::Created),
                 })
                 .collect(),
@@ -202,7 +202,7 @@ impl Library {
                     crate::folder_scans::FolderEntryToWrite::Release(
                         crate::folder_scans::ScanItemToWrite {
                             item,
-                            seed: crate::folder_scans::ScanItemSeed::Tags(None),
+                            seed: crate::folder_scans::ScanItemSeed::Untagged,
                             folder_date: None,
                         },
                     )
@@ -229,7 +229,7 @@ impl Library {
         let root = root.to_path_buf();
         let item = ScanItemToWrite {
             item: ScanItem::Valid(self.candidate_in(&root, std::path::Path::new(name))),
-            seed: ScanItemSeed::Tags(None),
+            seed: ScanItemSeed::Untagged,
             folder_date: at.map(bae_import_base::folder_scanner::FolderDate::Created),
         };
         Write::step(async move {

@@ -2,6 +2,7 @@
 //! sidecar files, each given its role the way a release's are.
 
 use super::*;
+use crate::document_reading::Document;
 use bae_records::DocumentKind;
 
 /// The files under `folder` that no release read there owns, each given its
@@ -35,8 +36,8 @@ pub(super) fn categorize_sidecar(
         let release_role = match role {
             ProposedRole::Image => Some(FileRole::Artwork),
             ProposedRole::DamagedImage => Some(FileRole::DamagedImage),
-            ProposedRole::Document { kind } => Some(FileRole::Document { kind }),
-            ProposedRole::Cue => Some(FileRole::Document { kind: DocumentKind::CueSheet }),
+            ProposedRole::Document { kind } => Some(FileRole::Document(Document::unread(kind))),
+            ProposedRole::Cue => Some(FileRole::Document(Document::CueSheet)),
             ProposedRole::Other => Some(FileRole::Other),
             ProposedRole::DamagedAudio { .. }
             | ProposedRole::DeepAudio { .. }
@@ -57,6 +58,14 @@ pub(super) fn categorize_sidecar(
     let Some(mut files) = files.filter(|_| named_once) else {
         return Ok(SidecarFiles::Invalid(skipped_files(&proposed)));
     };
+    // A release that the person combines takes these files, so their documents
+    // are read as a release's are.
+    for entry in &mut files {
+        cancellation.check()?;
+        if let FileRole::Document(document) = &mut entry.role {
+            *document = reads.document(&entry.file, document.kind())?;
+        }
+    }
     // The release file order (see `categorize_files_from_tree`).
     files.sort_by(|a, b| {
         bae_util::natural_order::compare(&a.file.relative_path, &b.file.relative_path)

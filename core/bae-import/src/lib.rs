@@ -25,6 +25,7 @@ pub use bae_import_base::cue_sheet;
 pub use bae_import_base::discid;
 mod event_bus;
 pub mod extraction;
+use bae_import_base::document_reading;
 use bae_import_base::file_metadata_seed;
 pub use bae_import_base::file_tag_mapper;
 use bae_import_base::file_tag_reader;

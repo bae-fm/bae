@@ -126,7 +126,11 @@ pub(super) fn album(
     });
     let log = CandidateFile {
         file: file(format!("{number}.log"), 100 * (number + 1) + tracks + images + 1),
-        role: FileRole::Document { kind: bae_records::DocumentKind::RipLog },
+        role: FileRole::Document(bae_import_base::document_reading::Document::RipLog(Some(
+            bae_import_base::document_reading::LogReading::WithoutContents {
+                accuraterip_found: false,
+            },
+        ))),
     };
     candidate.files.files = audio.chain(artwork).chain([log]).collect();
     (ScanItem::Valid(candidate), key)

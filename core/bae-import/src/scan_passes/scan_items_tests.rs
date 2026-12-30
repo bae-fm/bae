@@ -281,9 +281,9 @@ impl crate::file_tag_reader::FileTagReader for UnparseableTagReader {
     fn read(
         &self,
         path: &Path,
-        place: coven::LeasePlace,
+        file: &mut std::fs::File,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
-        let read = self.counted.read(path, place)?;
+        let read = self.counted.read(path, file)?;
         if path == self.unparseable {
             return Err(crate::file_tag_reader::TagReadFailure::Unparseable(
                 "its Vorbis comment block is cut short".to_string(),
@@ -386,9 +386,9 @@ impl crate::file_tag_reader::FileTagReader for FaultingTagReader {
     fn read(
         &self,
         path: &Path,
-        place: coven::LeasePlace,
+        file: &mut std::fs::File,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
-        let read = self.counted.read(path, place)?;
+        let read = self.counted.read(path, file)?;
         if path == self.faulting && self.fault.load(Ordering::SeqCst) {
             return Err(crate::file_tag_reader::TagReadFailure::Fault {
                 detail: format!("failed to read tags from {}: the share went away", path.display()),
@@ -543,9 +543,9 @@ impl crate::file_tag_reader::FileTagReader for EmbeddingTagReader {
     fn read(
         &self,
         path: &Path,
-        place: coven::LeasePlace,
+        file: &mut std::fs::File,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
-        let mut read = self.counted.read(path, place)?;
+        let mut read = self.counted.read(path, file)?;
         read.pictures = vec![crate::file_tag_snapshot::TagPictureRead::test_jpeg(
             self.picture.clone(),
             bae_catalogs::remote_image::CoverImageType::Front,
@@ -672,10 +672,10 @@ impl crate::file_tag_reader::FileTagReader for CountingTagReader {
     fn read(
         &self,
         path: &Path,
-        place: coven::LeasePlace,
+        file: &mut std::fs::File,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         *self.reads.lock().unwrap().entry(path.to_path_buf()).or_default() += 1;
-        crate::file_tag_reader::LoftyFileTagReader.read(path, place)
+        crate::file_tag_reader::LoftyFileTagReader.read(path, file)
     }
 }
 

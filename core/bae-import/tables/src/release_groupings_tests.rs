@@ -53,6 +53,83 @@ async fn a_changed_release_rebuilds_the_grouping_in_the_same_write() {
         .any(|file| file.version.size == changed.files.files[0].file.version.size));
 }
 
+/// A batch whose tracks come from two stored readings that both hold one of
+/// them takes each track's tags and pictures from the reading it chose for it.
+#[tokio::test]
+async fn a_track_two_readings_hold_is_taken_from_the_one_chosen_for_it() {
+    use bae_import_base::file_tag_snapshot::{
+        EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot,
+        FileTags, TagReading,
+    };
+
+    let (db, _temp, members) = scanned(&["Volume A", "Volume B"]).await;
+    let tables = crate::ImportTables::new(db.clone());
+    let root = host_root("/music");
+    // Each folder's track embeds a picture of its own.
+    for (member, byte) in members.iter().zip([1u8, 2]) {
+        let data = vec![byte; 4];
+        let hash = bae_util::fs::hash_bytes(&data);
+        let file = member.files.audio().next().expect("the folder holds a track");
+        let reading = FileTagSnapshot {
+            files: vec![FileTagFact {
+                observation: FileObservation::scanned(file),
+                tags: TagReading::Stated(FileTags::untagged()),
+                pictures: vec![FilePictureFact {
+                    hash: hash.clone(),
+                    picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+                }],
+            }],
+            pictures: vec![EmbeddedPictureFact {
+                hash,
+                content_type: bae_util::content_type::ContentType::Jpeg,
+                data,
+            }],
+        };
+        assert!(tables
+            .replace_candidate_file_tag_snapshot(&root, &member.key(), &reading)
+            .await
+            .unwrap());
+    }
+    // The combined release stores both tracks' readings; then the second
+    // folder leaves the disk, so only the combined release still holds its
+    // track.
+    tables
+        .combine_releases(bae_import_base::CandidateKey::grouping("test"), members.clone())
+        .await
+        .unwrap();
+    let generation =
+        tables.begin_folder_scan(&root, bae_import_base::VolumeKind::Local).await.unwrap();
+    tables
+        .save_folder_scan_item(&root, generation, &ScanItem::Valid(members[0].clone()))
+        .await
+        .unwrap();
+    tables.finish_folder_scan(&root, generation, None).await.unwrap();
+    let mut wanted = candidate(&root, "Whole");
+    wanted.files.files = members
+        .iter()
+        .flat_map(|member| member.files.files.clone())
+        .enumerate()
+        .map(|(at, mut file)| {
+            file.file.relative_path = format!("{at}.flac");
+            file
+        })
+        .collect();
+
+    let readings = tables
+        .load_scan_batch_readings(&[ScanItem::Valid(wanted)], &Default::default(), |_| false)
+        .await
+        .unwrap();
+
+    let [crate::ScanItemReadings::Stored(Some(reading))] = readings.as_slice() else {
+        panic!("the store holds both tracks' readings");
+    };
+    assert_eq!(reading.files.len(), 2);
+    for file in &reading.files {
+        let [picture] = file.pictures.as_slice() else { panic!("each track embeds a picture") };
+        assert!(reading.picture(&picture.hash).is_some(), "{}", file.observation.relative_path);
+    }
+}
+
 /// A release read apart again already is no grouping to read apart: the
 /// second separation is refused and writes nothing.
 #[tokio::test]

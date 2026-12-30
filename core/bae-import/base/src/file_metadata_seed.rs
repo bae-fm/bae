@@ -23,9 +23,9 @@ pub struct FileMetadataSeed {
 
 impl FileMetadataSeed {
     /// Project what `candidate`'s audio files' tags say into the draft a
-    /// candidate starts from: what `reads` holds of them and `stored` — the
-    /// reading stored for the candidate, taken under the same folder — says,
-    /// and a read of whatever neither knows.
+    /// candidate starts from: what `reads` holds of them and `stored` — what
+    /// the store holds of their versions, under whichever release stored each
+    /// — says, and a read of whatever neither knows.
     pub fn read(
         candidate: &crate::folder_scanner::FolderCandidate,
         reads: &crate::folder_scanner::FileReads,

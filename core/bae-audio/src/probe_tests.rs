@@ -154,24 +154,28 @@ fn a_count_ffmpeg_states_as_zero_or_less_states_none() {
     assert_eq!(stated_count(44_100).map(std::num::NonZeroU32::get), Some(44_100));
 }
 
-/// A probe closes the file it reads, which gives the file's place back when
-/// it returns, the error path included.
+/// A probe leaves the file it reads open for its caller, whose close gives the
+/// file's place back, the error path included.
 #[test]
-fn a_probe_gives_its_place_back_when_it_returns() {
+fn a_probe_leaves_the_file_to_its_caller() {
     let path = crate::test_fixtures::cue_flac_dir().join("Test Album.flac");
     let budget = coven::FileBudget::for_test();
     let watch = budget.watch();
     let lease = budget.lease_blocking(1).unwrap();
 
-    let file = bae_util::test_files::open_in(lease.place_blocking(), &path).expect("open fixture");
+    let mut file =
+        bae_util::test_files::open_in(lease.place_blocking(), &path).expect("open fixture");
     assert_eq!(watch.holding(), 1);
-    probe_audio(file, &path).expect("probe fixture");
+    probe_audio(&mut file, &path).expect("probe fixture");
+    assert_eq!(watch.holding(), 1, "the file stays its caller's");
+    drop(file);
     assert_eq!(watch.holding(), 0);
 
     let text = bae_util::test_files::TestFolder::new();
     let not_audio = text.write("notes.txt", "not audio");
-    let file = bae_util::test_files::open_in(lease.place_blocking(), &not_audio).expect("open");
-    assert!(matches!(probe_audio(file, &not_audio), Err(ProbeError::NotAudio(_))));
+    let mut file = bae_util::test_files::open_in(lease.place_blocking(), &not_audio).expect("open");
+    assert!(matches!(probe_audio(&mut file, &not_audio), Err(ProbeError::NotAudio(_))));
+    drop(file);
     assert_eq!(watch.holding(), 0, "a file that holds no audio gives its place back");
 
     let absent = path.with_file_name("Absent.flac");

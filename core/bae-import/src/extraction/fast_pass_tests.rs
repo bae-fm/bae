@@ -1,9 +1,25 @@
 use super::*;
+use crate::document_reading::{Document, LogReading, ReportReading};
+use crate::left_out::Unread;
 use crate::test_fixtures::flac_dir;
 use bae_identify::signals::TextOrigin;
 use bae_util::test_files::read_fixture;
 use bae_util::test_files::TestFolder;
 use std::path::{Path, PathBuf};
+
+/// The tags of `categorized`'s audio files, as a scan of the folder stores
+/// them.
+fn songs(categorized: &CategorizedFiles) -> Vec<FileTagFact> {
+    let audio: Vec<_> = categorized.audio().cloned().collect();
+    crate::file_tag_snapshot::extract_file_tag_snapshot(
+        &audio,
+        &crate::file_tag_reader::LoftyFileTagReader,
+        &bae_util::test_files::lease(),
+        &tokio_util::sync::CancellationToken::new(),
+    )
+    .expect("the fixture tags read")
+    .files
+}
 
 /// The fast pass over `categorized`, which reports to nobody.
 fn gather(
@@ -13,8 +29,8 @@ fn gather(
     gather_non_ocr_sources(
         folders,
         categorized,
-        &bae_util::test_files::lease(),
-        &crate::left_out::FolderInputs::new(bae_diagnostics::Diagnostics::noop(), None),
+        &songs(categorized),
+        &crate::left_out::unreported_inputs(),
     )
 }
 
@@ -101,13 +117,10 @@ fn test_categorized_yields_discid_and_track_count() {
         &crate::folder_scanner::StoredCandidateEdits::none(),
     )
     .unwrap();
-    let disc_id = crate::rip_reading::read_rip_artifacts(
-        &categorized,
-        &bae_util::test_files::lease(),
-        &crate::left_out::FolderInputs::new(bae_diagnostics::Diagnostics::noop(), None),
-    )
-    .disc_id
-    .computed();
+    let disc_id =
+        crate::rip_reading::read_rip_artifacts(&categorized, &crate::left_out::unreported_inputs())
+            .disc_id
+            .computed();
     let track_count = categorized.track_count();
 
     assert_eq!(disc_id.len(), 1, "LOG fixture should produce a Disc ID");
@@ -271,10 +284,10 @@ fn a_label_s_delivery_set_on_every_track_proves_a_download() {
     );
 }
 
-/// A delivery set is on every track: with one file's tags unread, the others'
-/// tags prove no download.
+/// A delivery set is on every track: with one file's tags stating nothing, the
+/// others' tags prove no download.
 #[test]
-fn a_file_left_out_leaves_no_delivery_set_on_every_track() {
+fn a_file_whose_tags_do_not_parse_leaves_no_delivery_set_on_every_track() {
     let tmp = TestFolder::new();
     let folder = tmp.path().join("Album Title");
     tmp.create_folder(&folder);
@@ -287,38 +300,59 @@ fn a_file_left_out_leaves_no_delivery_set_on_every_track() {
         &crate::folder_scanner::StoredCandidateEdits::none(),
     )
     .expect("candidate scan");
-    tmp.remove(folder.join("02.flac"));
+    let mut songs = songs(&files);
+    songs[1].tags =
+        crate::file_tag_snapshot::TagReading::Unparseable("its tags are cut short".to_string());
 
-    let pass = gather(&[folder], &files).expect("the pass goes on without the file");
+    let pass =
+        gather_non_ocr_sources(&[folder], &files, &songs, &crate::left_out::unreported_inputs())
+            .expect("the fixture audio times");
 
     assert_eq!(pass.origin.source, None);
 }
 
-/// A rip log that can't be read says no disc was read, as in a folder without
-/// it, so the tags' delivery set proves a download.
-#[test]
-fn a_rip_log_left_out_does_not_outweigh_the_tags() {
+/// Where a folder of delivered FLACs says its audio comes from, with a rip
+/// document beside them that the scan left out, stored as `left_out`.
+fn origin_beside(name: &str, left_out: Document) -> bae_catalogs::AudioOrigin {
     let tmp = TestFolder::new();
     let folder = tmp.path().join("Album Title");
     tmp.create_folder(&folder);
     for name in ["01.flac", "02.flac"] {
         tagged_flac(&tmp, &folder.join(name), DELIVERED);
     }
-    tmp.write(folder.join("rip.log"), b"not a log");
-    let files = crate::folder_scanner::collect_release_candidate_files_with_scope(
+    tmp.write(folder.join(name), "not read");
+    let mut files = crate::folder_scanner::collect_release_candidate_files_with_scope(
         &folder,
         crate::ReleaseFileScope::Recursive,
         &crate::folder_scanner::StoredCandidateEdits::none(),
     )
     .expect("candidate scan");
-    tmp.remove(folder.join("rip.log"));
+    let document = files
+        .files
+        .iter_mut()
+        .find(|entry| entry.file.relative_path == name)
+        .expect("the folder lists the document");
+    document.role = FileRole::Document(left_out);
+    gather(&[folder], &files).expect("the fixture audio times").origin
+}
 
-    let pass = gather(&[folder], &files).expect("the pass goes on without the log");
+const DELIVERY_SET: Option<bae_catalogs::AudioSource> =
+    Some(bae_catalogs::AudioSource::Download(bae_catalogs::DownloadProof::DeliverySet));
 
-    assert_eq!(
-        pass.origin.source,
-        Some(bae_catalogs::AudioSource::Download(bae_catalogs::DownloadProof::DeliverySet))
-    );
+/// A rip log that the scan left out says no disc was read, as in a folder
+/// without it, so the tags' delivery set proves a download.
+#[test]
+fn a_rip_log_left_out_does_not_outweigh_the_tags() {
+    let left_out = Document::RipLog(Some(LogReading::LeftOut(Unread::NoUse)));
+    assert_eq!(origin_beside("rip.log", left_out).source, DELIVERY_SET);
+}
+
+/// [`a_rip_log_left_out_does_not_outweigh_the_tags`] for an AccurateRip
+/// report.
+#[test]
+fn an_accuraterip_report_left_out_does_not_outweigh_the_tags() {
+    let left_out = Document::AccurateRipReport(Some(ReportReading::LeftOut(Unread::Failed)));
+    assert_eq!(origin_beside("report.accurip", left_out).source, DELIVERY_SET);
 }
 
 /// The set proves nothing with a part missing, nor beside a rip log or a
@@ -367,6 +401,20 @@ fn a_rip_log_outweighs_a_store_s_marker() {
         origin_of(&[("COMMENT", "Visit https://artistname.bandcamp.com")], &[("Album.log", &log)])
             .source,
         Some(bae_catalogs::AudioSource::CdRip { proof: bae_catalogs::CdProof::RipLog, .. })
+    ));
+}
+
+/// A log with no table of contents states no disc, and its AccurateRip line
+/// still proves the rip.
+#[test]
+fn a_rip_log_with_no_table_of_contents_proves_a_rip_by_its_accuraterip_line() {
+    let log = b"[AccurateRip ID: 00000001-00000002-00000003] found.\n";
+    assert!(matches!(
+        origin_of(&[], &[("Album.log", log)]).source,
+        Some(bae_catalogs::AudioSource::CdRip {
+            proof: bae_catalogs::CdProof::AccurateRipReport,
+            ..
+        })
     ));
 }
 
@@ -436,40 +484,4 @@ fn unnumbered_files_give_no_titles() {
 /// The first FLAC test track's bytes.
 fn fixture_flac() -> Vec<u8> {
     read_fixture(flac_dir().join("01 Test Track 1.flac"))
-}
-
-/// A text file that cannot be read is left out: the pass reads the others and
-/// says it did not read every input.
-#[test]
-fn a_text_file_that_cannot_be_read_is_left_out_of_the_pass() {
-    let tmp = TestFolder::new();
-    let dir = tmp.path();
-    for name in ["01 Test Track 1.flac", "02 Test Track 2.flac"] {
-        tmp.copy_fixture(
-            bae_import_base::test_fixtures::fixtures_dir().join("flac").join(name),
-            dir.join(name),
-        );
-    }
-    tmp.write(dir.join("notes.txt"), "Catalog LBL-1001\n");
-    let categorized = crate::folder_scanner::collect_release_candidate_files_with_scope(
-        dir,
-        crate::ReleaseFileScope::Recursive,
-        &crate::folder_scanner::StoredCandidateEdits::none(),
-    )
-    .unwrap();
-    let folders = [dir.to_path_buf()];
-    let whole = gather(&folders, &categorized).expect("the pass reads");
-
-    tmp.remove(dir.join("notes.txt"));
-    let (inputs, bugs) = crate::left_out::reporting_inputs();
-    let pass =
-        gather_non_ocr_sources(&folders, &categorized, &bae_util::test_files::lease(), &inputs)
-            .expect("the pass goes on without the text file");
-
-    assert!(!inputs.all_read());
-    assert!(pass.lines.iter().all(|line| !line.text.contains("LBL-1001")));
-    assert_eq!(pass.track_titles, whole.track_titles);
-    let operations: Vec<String> =
-        bugs.reports().into_iter().map(|(operation, _)| operation).collect();
-    assert_eq!(operations, vec!["identify: text file".to_string()]);
 }

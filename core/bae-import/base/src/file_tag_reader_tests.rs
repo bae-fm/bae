@@ -159,7 +159,11 @@ fn a_tag_s_isrc_is_read() {
     let path = dir.write("01.mp3", file);
 
     assert_eq!(
-        LoftyFileTagReader.read(&path, bae_util::test_files::place()).unwrap().delivery.isrcs,
+        read_tags_at(&LoftyFileTagReader, &path, bae_util::test_files::place())
+            .unwrap()
+            .tags
+            .delivery
+            .isrcs,
         ["IT-00G-91-70501"]
     );
 }
@@ -173,8 +177,7 @@ fn embedded_cover_in_an_unsynchronised_id3v24_tag_reads_as_the_original_image() 
 
     assert_eq!(pictures, [(PLACEHOLDER_JPEG.to_vec(), ContentType::Jpeg, CoverImageType::Front)]);
     assert_eq!(
-        LoftyFileTagReader
-            .read(&path, bae_util::test_files::place())
+        read_tags_at(&LoftyFileTagReader, &path, bae_util::test_files::place())
             .unwrap()
             .tags
             .title
@@ -188,7 +191,8 @@ fn lofty_reader_decodes_legacy_cyrillic_id3_text() {
     let dir = TestFolder::new();
     let path = dir.write("01.mp3", legacy_cyrillic_mp3());
 
-    let read = LoftyFileTagReader.read(&path, bae_util::test_files::place()).unwrap().tags;
+    let read =
+        read_tags_at(&LoftyFileTagReader, &path, bae_util::test_files::place()).unwrap().tags;
 
     assert_eq!(read.title.as_deref(), Some("Название дорожки"));
     assert_eq!(read.track_artists, ["Имя исполнителя"]);
@@ -202,7 +206,8 @@ fn lofty_reader_keeps_each_value_of_an_id3v24_multivalue_frame() {
     let dir = TestFolder::new();
     let path = dir.write("01.mp3", legacy_cyrillic_multivalue_mp3());
 
-    let read = LoftyFileTagReader.read(&path, bae_util::test_files::place()).unwrap().tags;
+    let read =
+        read_tags_at(&LoftyFileTagReader, &path, bae_util::test_files::place()).unwrap().tags;
 
     assert_eq!(read.track_artists, ["Исполнитель Один", "Исполнитель Два"]);
 }
@@ -212,7 +217,8 @@ fn lofty_reader_decodes_legacy_cyrillic_id3v1_text() {
     let dir = TestFolder::new();
     let path = dir.write("01.mp3", legacy_cyrillic_id3v1_mp3());
 
-    let read = LoftyFileTagReader.read(&path, bae_util::test_files::place()).unwrap().tags;
+    let read =
+        read_tags_at(&LoftyFileTagReader, &path, bae_util::test_files::place()).unwrap().tags;
 
     assert_eq!(read.title.as_deref(), Some("Название дорожки"));
     assert_eq!(read.track_artists, ["Имя исполнителя"]);
@@ -254,34 +260,40 @@ fn m4a_with(folder: &TestFolder, atoms: &[([u8; 4], &str)]) -> std::path::PathBu
 #[test]
 fn a_tag_s_label_and_copyright_are_read() {
     let dir = TestFolder::new();
-    let read = LoftyFileTagReader
-        .read(
-            &flac_with(
-                &dir,
-                &[
-                    ("LABEL", "Imprint Name"),
-                    ("COPYRIGHT", "(C) 1999 Imprint Name (P) 1999 Imprint Name"),
-                ],
-            ),
-            bae_util::test_files::place(),
-        )
-        .unwrap()
-        .delivery;
+    let read = read_tags_at(
+        &LoftyFileTagReader,
+        &flac_with(
+            &dir,
+            &[
+                ("LABEL", "Imprint Name"),
+                ("COPYRIGHT", "(C) 1999 Imprint Name (P) 1999 Imprint Name"),
+            ],
+        ),
+        bae_util::test_files::place(),
+    )
+    .unwrap()
+    .tags
+    .delivery;
     assert_eq!(read.labels, ["Imprint Name"]);
     assert_eq!(read.copyrights, ["(C) 1999 Imprint Name (P) 1999 Imprint Name"]);
-    let read = LoftyFileTagReader
-        .read(&flac_with(&dir, &[("ORGANIZATION", "Other Imprint")]), bae_util::test_files::place())
-        .unwrap()
-        .delivery;
+    let read = read_tags_at(
+        &LoftyFileTagReader,
+        &flac_with(&dir, &[("ORGANIZATION", "Other Imprint")]),
+        bae_util::test_files::place(),
+    )
+    .unwrap()
+    .tags
+    .delivery;
     assert_eq!(read.labels, ["Other Imprint"]);
     assert_eq!(read.store, None);
-    let read = LoftyFileTagReader
-        .read(
-            &flac_with(&dir, &[("LABEL", "Imprint Name"), ("LABEL", "Second Imprint")]),
-            bae_util::test_files::place(),
-        )
-        .unwrap()
-        .delivery;
+    let read = read_tags_at(
+        &LoftyFileTagReader,
+        &flac_with(&dir, &[("LABEL", "Imprint Name"), ("LABEL", "Second Imprint")]),
+        bae_util::test_files::place(),
+    )
+    .unwrap()
+    .tags
+    .delivery;
     assert_eq!(read.labels, ["Imprint Name", "Second Imprint"]);
 }
 
@@ -290,17 +302,20 @@ fn a_tag_s_label_and_copyright_are_read() {
 #[test]
 fn bandcamp_s_comment_marks_a_bandcamp_download() {
     let dir = TestFolder::new();
-    let read = LoftyFileTagReader
-        .read(
-            &flac_with(&dir, &[("COMMENT", "Visit https://artistname.bandcamp.com")]),
-            bae_util::test_files::place(),
-        )
-        .unwrap();
-    assert_eq!(read.delivery.store, Some(StoreMarker::Bandcamp));
-    let read = LoftyFileTagReader
-        .read(&flac_with(&dir, &[("COMMENT", "Ripped with care")]), bae_util::test_files::place())
-        .unwrap();
-    assert_eq!(read.delivery.store, None);
+    let read = read_tags_at(
+        &LoftyFileTagReader,
+        &flac_with(&dir, &[("COMMENT", "Visit https://artistname.bandcamp.com")]),
+        bae_util::test_files::place(),
+    )
+    .unwrap();
+    assert_eq!(read.tags.delivery.store, Some(StoreMarker::Bandcamp));
+    let read = read_tags_at(
+        &LoftyFileTagReader,
+        &flac_with(&dir, &[("COMMENT", "Ripped with care")]),
+        bae_util::test_files::place(),
+    )
+    .unwrap();
+    assert_eq!(read.tags.delivery.store, None);
 }
 
 /// The atoms iTunes writes only into a purchase mark an iTunes purchase; its
@@ -309,15 +324,21 @@ fn bandcamp_s_comment_marks_a_bandcamp_download() {
 fn an_itunes_purchase_is_marked_by_its_purchase_atoms() {
     let dir = TestFolder::new();
     for atom in [*b"purd", *b"apID", *b"ownr"] {
-        let read = LoftyFileTagReader
-            .read(&m4a_with(&dir, &[(atom, "placeholder")]), bae_util::test_files::place())
-            .unwrap();
-        assert_eq!(read.delivery.store, Some(StoreMarker::ITunesPurchase), "{atom:?}");
-    }
-    let read = LoftyFileTagReader
-        .read(&m4a_with(&dir, &[(*b"cnID", "1")]), bae_util::test_files::place())
+        let read = read_tags_at(
+            &LoftyFileTagReader,
+            &m4a_with(&dir, &[(atom, "placeholder")]),
+            bae_util::test_files::place(),
+        )
         .unwrap();
-    assert_eq!(read.delivery.store, None);
+        assert_eq!(read.tags.delivery.store, Some(StoreMarker::ITunesPurchase), "{atom:?}");
+    }
+    let read = read_tags_at(
+        &LoftyFileTagReader,
+        &m4a_with(&dir, &[(*b"cnID", "1")]),
+        bae_util::test_files::place(),
+    )
+    .unwrap();
+    assert_eq!(read.tags.delivery.store, None);
 }
 
 /// Every value of a multi-valued comment is its own: two `ARTIST` comments
@@ -325,22 +346,22 @@ fn an_itunes_purchase_is_marked_by_its_purchase_atoms() {
 #[test]
 fn every_artist_a_file_names_is_read() {
     let dir = TestFolder::new();
-    let read = LoftyFileTagReader
-        .read(
-            &flac_with(
-                &dir,
-                &[
-                    ("ARTIST", "Artist Alpha"),
-                    ("ARTIST", "Artist Beta"),
-                    ("ARTIST", "Artist Alpha"),
-                    ("ALBUMARTIST", "Artist Alpha"),
-                    ("ALBUMARTIST", " "),
-                ],
-            ),
-            bae_util::test_files::place(),
-        )
-        .unwrap()
-        .tags;
+    let read = read_tags_at(
+        &LoftyFileTagReader,
+        &flac_with(
+            &dir,
+            &[
+                ("ARTIST", "Artist Alpha"),
+                ("ARTIST", "Artist Beta"),
+                ("ARTIST", "Artist Alpha"),
+                ("ALBUMARTIST", "Artist Alpha"),
+                ("ALBUMARTIST", " "),
+            ],
+        ),
+        bae_util::test_files::place(),
+    )
+    .unwrap()
+    .tags;
     assert_eq!(read.track_artists, ["Artist Alpha", "Artist Beta"]);
     assert_eq!(read.album_artists, ["Artist Alpha"]);
 }
@@ -351,26 +372,29 @@ fn every_artist_a_file_names_is_read() {
 #[test]
 fn every_year_a_file_s_dates_name_is_read() {
     let dir = TestFolder::new();
-    let read = LoftyFileTagReader
-        .read(
-            &flac_with(
-                &dir,
-                &[
-                    ("DATE", "2005-03-01"),
-                    ("ORIGINALDATE", "1971"),
-                    ("RELEASEDATE", "2005"),
-                    ("YEAR", "notayear"),
-                ],
-            ),
-            bae_util::test_files::place(),
-        )
-        .unwrap()
-        .tags;
+    let read = read_tags_at(
+        &LoftyFileTagReader,
+        &flac_with(
+            &dir,
+            &[
+                ("DATE", "2005-03-01"),
+                ("ORIGINALDATE", "1971"),
+                ("RELEASEDATE", "2005"),
+                ("YEAR", "notayear"),
+            ],
+        ),
+        bae_util::test_files::place(),
+    )
+    .unwrap()
+    .tags;
     assert_eq!(read.years, [2005, 1971]);
-    let read = LoftyFileTagReader
-        .read(&flac_with(&dir, &[("TITLE", "Track Alpha")]), bae_util::test_files::place())
-        .unwrap()
-        .tags;
+    let read = read_tags_at(
+        &LoftyFileTagReader,
+        &flac_with(&dir, &[("TITLE", "Track Alpha")]),
+        bae_util::test_files::place(),
+    )
+    .unwrap()
+    .tags;
     assert!(read.years.is_empty());
 }
 
@@ -391,11 +415,14 @@ fn a_date_names_each_year_it_writes() {
 fn the_compilation_flag_is_read() {
     let dir = TestFolder::new();
     let flagged = |value: &str| {
-        LoftyFileTagReader
-            .read(&flac_with(&dir, &[("COMPILATION", value)]), bae_util::test_files::place())
-            .unwrap()
-            .tags
-            .compilation
+        read_tags_at(
+            &LoftyFileTagReader,
+            &flac_with(&dir, &[("COMPILATION", value)]),
+            bae_util::test_files::place(),
+        )
+        .unwrap()
+        .tags
+        .compilation
     };
     assert!(flagged("1"));
     assert!(!flagged("0"));
@@ -432,15 +459,13 @@ fn copy_with_picture(
 fn embedded_pictures(
     path: &std::path::Path,
 ) -> Result<Vec<(Vec<u8>, ContentType, CoverImageType)>, crate::file_tag_reader::TagReadFailure> {
-    use crate::file_tag_reader::FileTagReader;
-    crate::file_tag_reader::LoftyFileTagReader.read(path, bae_util::test_files::place()).map(
-        |read| {
+    read_tags_at(&crate::file_tag_reader::LoftyFileTagReader, path, bae_util::test_files::place())
+        .map(|read| {
             read.pictures
                 .into_iter()
                 .map(|read| (read.picture.data, read.picture.content_type, read.picture_type))
                 .collect()
-        },
-    )
+        })
 }
 
 /// An embedded front cover is read and mapped to its `ContentType`.
@@ -580,8 +605,10 @@ fn a_read_tells_tags_that_do_not_parse_from_a_file_that_cannot_be_read() {
     let garbage = dir.write("01.flac", vec![7u8; 4096]);
     let missing = dir.path().join("02.flac");
 
-    let garbage_read = LoftyFileTagReader.read(&garbage, bae_util::test_files::place()).map(|_| ());
-    let missing_read = LoftyFileTagReader.read(&missing, bae_util::test_files::place()).map(|_| ());
+    let garbage_read =
+        read_tags_at(&LoftyFileTagReader, &garbage, bae_util::test_files::place()).map(|_| ());
+    let missing_read =
+        read_tags_at(&LoftyFileTagReader, &missing, bae_util::test_files::place()).map(|_| ());
 
     assert!(matches!(garbage_read, Err(TagReadFailure::Unparseable(_))), "{garbage_read:?}");
     // 2 is the system's "no such file" on every platform bae runs on.

@@ -23,12 +23,14 @@ use bae_import_base::CandidateKey;
 use bae_store::WriteStatements;
 pub use folder_readings::folder_release_decisions;
 pub(super) use folder_readings::{store_folder_reading, validate_decision_key_ownership};
+use member_songs::member_songs;
 use std::path::{Path, PathBuf};
 
 pub mod entry;
 pub mod facts;
 pub mod folder_readings;
 pub mod fragments;
+mod member_songs;
 pub mod row_fragments;
 pub use entry::{
     listed_entry_of, load_candidate_entry_on, require_editable_files_on, require_workable_on,
@@ -348,6 +350,9 @@ fn rebuild_grouping(
             return Ok(changes);
         }
     };
+    // The release's run reads its tracks' tags from the rows, so the release
+    // takes its members'.
+    let songs = member_songs(sql, &members)?;
     let composed = bae_import_base::grouping::compose(
         key,
         &root,
@@ -449,7 +454,17 @@ fn rebuild_grouping(
         EntrySource::Grouping,
     )?;
     match written {
-        folder_scans::EntryWrite::Stored { .. } => changes.written.push(item),
+        folder_scans::EntryWrite::Stored { .. } => {
+            if let ScanItem::Valid(release) = &item {
+                folder_scans::tag_snapshot::replace_candidate_file_tag_snapshot(
+                    sql,
+                    &root,
+                    key,
+                    &songs.reading_of(release),
+                )?;
+            }
+            changes.written.push(item);
+        }
         folder_scans::EntryWrite::Unchanged => {}
         // Only an item seeded as unchanged finds its entry moved.
         folder_scans::EntryWrite::Moved => {

@@ -14,12 +14,13 @@ use bae_util::task_failure::{caught_sync, Bug};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// How far a pass has got through the folders directly under its root.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FoldersWalked {
     /// It listed the root, which has this many folders directly under it.
     Listed(usize),
-    /// It read through one of them, having said everything that one yields.
-    Read,
+    /// It read through the one at this path, having said everything that one
+    /// yields.
+    Read(PathBuf),
 }
 
 /// What the walk of one folder under the root says to the calling thread.
@@ -99,7 +100,10 @@ where
             None,
             &[],
         )? {
-            emit_projected_nodes(vec![node], &mut on_item);
+            emit_projected_nodes(vec![node], &mut |item| {
+                reads.handed_over();
+                on_item(item)
+            });
         }
     }
     Ok(())
@@ -172,7 +176,12 @@ where
                             &walk,
                             folder,
                             &mut |directory| say(Said::Directory(directory)),
-                            &mut |item| say(Said::Item(item)),
+                            &mut |item| {
+                                if matches!(item, WalkItem::Entry(_)) {
+                                    scan.reads.handed_over();
+                                }
+                                say(Said::Item(item))
+                            },
                         )
                         .map(|scanned| match scanned.contains_audio {
                             true => Vec::new(),
@@ -200,7 +209,7 @@ where
                 Said::Item(item) => on_item(item),
                 Said::Read { index, lent: Ok(files) } => {
                     lent[index] = Some(files);
-                    on_folders(FoldersWalked::Read);
+                    on_folders(FoldersWalked::Read(scan.root.join(&folders[index])));
                 }
                 // A folder stopped by an earlier failure says it was
                 // cancelled; the pass fails with what stopped it.

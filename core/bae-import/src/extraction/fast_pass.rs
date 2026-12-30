@@ -1,21 +1,18 @@
-//! The fast pass: every signal a folder yields without OCR, gathered in one
-//! blocking call, plus the artwork to read afterwards.
+//! The fast pass: every signal a folder yields without OCR, gathered from what
+//! its scan stored, plus the artwork to read afterwards. It opens no file.
 
 use super::candidate_text::{extract_folder_brackets, parse_filename_stem, Source, SourcedLine};
+use crate::document_reading::{Document, TextReading};
+use crate::file_tag_snapshot::FileTagFact;
 use crate::folder_scanner::{CategorizedFiles, FileRole};
-use crate::left_out::{FolderInputs, InputRead, LeftOut};
+use crate::left_out::FolderInputs;
 use crate::rip_reading::read_rip_artifacts;
 use bae_catalogs::{AudioOrigin, AudioSource, DownloadProof};
 use bae_identify::signals::{AudioFacts, DiscIdSignal, SourcedValue};
-use bae_records::DocumentKind;
 use bae_types::barcode::Barcode;
-use coven::{FileLease, LeasePlace};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use tracing::debug;
-
-/// Maximum size read from a single `.txt` file.
-const MAX_TEXT_FILE_BYTES: u64 = 100 * 1024;
 
 /// One image the artwork pass will read, and where its bytes are.
 #[derive(Debug, Clone)]
@@ -96,15 +93,17 @@ fn cue_barcodes(categorized: &CategorizedFiles) -> Vec<SourcedValue> {
         .collect()
 }
 
-/// Read every non-OCR source. Blocking. A file that cannot be read is left
-/// out through `inputs`, and the pass goes on with the others. Bytes that
-/// read but state nothing (tags that do not parse, text with no names) add
-/// nothing. Fails only where the scan's stored audio facts give no track
-/// lengths.
+/// Gather every non-OCR source from what the scan stored: `categorized`'s
+/// files with what it read of their documents, and `songs`, the tags it read
+/// of its audio files, one for each, in their order. Bytes that read but state
+/// nothing (tags that do not parse, text with no names) add nothing, and so
+/// does a document the scan left out. A sheet whose disc cannot be hashed is
+/// left out through `inputs`. Fails only where the scan's stored audio facts
+/// give no track lengths.
 pub(super) fn gather_non_ocr_sources(
     folders: &[PathBuf],
     categorized: &CategorizedFiles,
-    lease: &FileLease,
+    songs: &[FileTagFact],
     inputs: &FolderInputs,
 ) -> Result<FastPass, crate::ImportError> {
     let mut pass = FastPass::empty();
@@ -133,7 +132,7 @@ pub(super) fn gather_non_ocr_sources(
     // Rip evidence, disc ID, CUE barcodes and the audio facts all come off
     // one scan.
     pass.audio = crate::probe::audio_facts(categorized)?;
-    let rip = read_rip_artifacts(categorized, lease, inputs);
+    let rip = read_rip_artifacts(categorized, inputs);
     pass.origin = rip.origin;
     pass.disc_id = rip.disc_id.into_signal();
     pass.cue_barcodes = cue_barcodes(categorized);
@@ -156,41 +155,33 @@ pub(super) fn gather_non_ocr_sources(
     }
 
     // The audio's own tags: their album, artists and label feed the pool, and
-    // their ISRCs are looked up. A file whose tags do not parse states nothing;
-    // a file that cannot be read fails the pass.
-    let audio_files: Vec<_> = categorized.audio().cloned().collect();
-    let files = crate::file_tag_snapshot::read_delivered_file_tags(
-        &audio_files,
-        &crate::file_tag_reader::LoftyFileTagReader,
-        lease,
-        inputs,
-    );
+    // their ISRCs are looked up. A file whose tags do not parse states nothing.
     // Each file's ISRCs, as `isrc::code` reads its tag, in the files'
     // order; a value that reads as no code adds nothing.
-    pass.isrcs = files
+    pass.isrcs = songs
         .iter()
-        .flat_map(|file| &file.delivery.isrcs)
+        .flat_map(|song| &song.tags.stated().delivery.isrcs)
         .filter_map(|isrc| bae_catalogs::isrc::code(isrc))
         .collect();
-    pass.track_titles = track_titles(categorized, &files);
+    pass.track_titles = track_titles(categorized, songs);
     // A file a ripper made reading a disc outweighs a tag, which can
     // be copied.
     if pass.origin.source.is_none() {
-        pass.origin.source = download_proof(&files, categorized, inputs).map(AudioSource::Download);
+        pass.origin.source = download_proof(songs, categorized).map(AudioSource::Download);
     }
     let mut seen = HashSet::new();
-    for file in &files {
-        let tagged = file.fact.tags.stated();
+    for song in songs {
+        let tagged = song.tags.stated();
         for value in tagged
             .album_title
             .iter()
             .chain(&tagged.album_artists)
             .chain(&tagged.track_artists)
-            .chain(&file.delivery.labels)
+            .chain(&tagged.delivery.labels)
         {
             if seen.insert(value.clone()) {
                 pass.lines.push(SourcedLine::new(
-                    Source::FileTag { file_id: file.fact.observation.relative_path.clone() },
+                    Source::FileTag { file_id: song.observation.relative_path.clone() },
                     value.clone(),
                 ));
             }
@@ -198,20 +189,20 @@ pub(super) fn gather_non_ocr_sources(
     }
 
     // Text files feed the pool one line at a time.
-    for path in text_file_paths(categorized) {
-        let Some(text) = inputs.read(InputRead::TextFile, &path, || {
-            read_capped_text(&path, lease.place_blocking()).map_err(|error| LeftOut::of(&error))
-        }) else {
+    for entry in &categorized.files {
+        let FileRole::Document(Document::Text(reading)) = &entry.role else {
             continue;
         };
-        for line in text.lines() {
-            let trimmed = line.trim();
-            if !trimmed.is_empty() {
-                pass.lines.push(SourcedLine::new(
-                    Source::TextFile { path: path.clone() },
-                    trimmed.to_string(),
-                ));
+        match reading.as_ref().expect("a scan reads each text file of a release it offers") {
+            TextReading::Lines(lines) => {
+                for line in lines {
+                    pass.lines.push(SourcedLine::new(
+                        Source::TextFile { path: entry.file.version.path.clone() },
+                        line.clone(),
+                    ));
+                }
             }
+            TextReading::LeftOut(_) => {}
         }
     }
 
@@ -237,20 +228,14 @@ pub(super) fn gather_non_ocr_sources(
 /// (`TrackNumbers::or_file_name`). A folder whose files are not
 /// numbered lays them out in an order nothing states, and titles in that
 /// order would tell a tracklist listing them otherwise apart for no reason.
-fn track_titles(
-    categorized: &CategorizedFiles,
-    files: &[crate::file_tag_snapshot::DeliveredFileTags],
-) -> Vec<String> {
+fn track_titles(categorized: &CategorizedFiles, songs: &[FileTagFact]) -> Vec<String> {
     let mut titles = Vec::new();
     let mut previous: Option<(Option<u32>, u32)> = None;
     for unit in crate::audio_layout::audio_units(categorized) {
         let crate::AudioFile::Standalone { file_id } = unit else {
             return Vec::new();
         };
-        let fact = files
-            .iter()
-            .map(|file| &file.fact)
-            .find(|fact| fact.observation.relative_path == file_id);
+        let fact = songs.iter().find(|fact| fact.observation.relative_path == file_id);
         let numbers = match fact {
             Some(fact) => fact.tags.stated().numbers,
             None => crate::track_numbers::TrackNumbers::unstated(),
@@ -306,58 +291,36 @@ fn cue_sheet_names(sheet: &crate::cue_sheet::CueSheet) -> Vec<String> {
     out
 }
 
-/// Text documents only; logs hold no names, playlists only the audio's, and
-/// sheets are read parsed.
-fn text_file_paths(categorized: &CategorizedFiles) -> Vec<PathBuf> {
-    categorized.documents_of(DocumentKind::Text).map(|f| f.version.path.clone()).collect()
-}
-
-/// Read a text file, capped and decoded whatever its encoding. A file that
-/// cannot be opened or read, one that left the folder after the scan
-/// included, is an error.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "file system: reads the person's folder before coven records its files"
-)]
-fn read_capped_text(path: &Path, place: LeasePlace) -> std::io::Result<String> {
-    use std::io::Read;
-
-    let file = place.open(path)?;
-    let mut buf = Vec::new();
-    (&*file).take(MAX_TEXT_FILE_BYTES).read_to_end(&mut buf)?;
-    Ok(bae_util::text_encoding::decode_text(&buf).text)
-}
-
 /// What proves the audio a download, from its tags: a store's own marker on a
 /// track, or on every track what a label delivers with a download — an ISRC,
 /// a phonographic copyright line and the label — where no rip document or
-/// track sheet says a disc was read. A rip document `inputs` left out says
-/// nothing. `files` are the audio files whose tags were read, so a delivery
-/// set is on every track only where they are all of them.
-fn download_proof(
-    files: &[crate::file_tag_snapshot::DeliveredFileTags],
-    categorized: &CategorizedFiles,
-    inputs: &FolderInputs,
-) -> Option<DownloadProof> {
-    if let Some((marker, file)) = files.iter().find_map(|file| {
-        file.delivery.store.map(|marker| (marker, file.fact.observation.relative_path.clone()))
+/// track sheet says a disc was read. A rip document the scan left out says
+/// nothing. `songs` are the tags of the audio files, so a delivery set is on
+/// every track only where they are all of them.
+fn download_proof(songs: &[FileTagFact], categorized: &CategorizedFiles) -> Option<DownloadProof> {
+    if let Some((marker, file)) = songs.iter().find_map(|song| {
+        song.tags
+            .stated()
+            .delivery
+            .store
+            .map(|marker| (marker, song.observation.relative_path.clone()))
     }) {
         return Some(DownloadProof::Store { marker, file });
     }
-    let read_off_a_disc = categorized.files.iter().any(|entry| match entry.role {
-        FileRole::TrackSheet { .. } | FileRole::Document { kind: DocumentKind::CueSheet } => true,
-        FileRole::Document { kind: DocumentKind::RipLog | DocumentKind::AccurateRipReport } => {
-            !inputs.left_out(&entry.file.version.path)
+    let read_off_a_disc = categorized.files.iter().any(|entry| match &entry.role {
+        FileRole::TrackSheet { .. } | FileRole::Document(Document::CueSheet) => true,
+        FileRole::Document(document @ (Document::RipLog(_) | Document::AccurateRipReport(_))) => {
+            document.left_out().is_none()
         }
         _ => false,
     });
-    let delivered = !files.is_empty()
-        && files.len() == categorized.audio().count()
-        && files.iter().all(|file| {
-            !file.delivery.isrcs.is_empty()
-                && !file.delivery.labels.is_empty()
-                && file
-                    .delivery
+    let delivered = !songs.is_empty()
+        && songs.len() == categorized.audio().count()
+        && songs.iter().all(|song| {
+            let delivery = &song.tags.stated().delivery;
+            !delivery.isrcs.is_empty()
+                && !delivery.labels.is_empty()
+                && delivery
                     .copyrights
                     .iter()
                     .any(|line| bae_catalogs::rip::states_phonographic_copyright(line))

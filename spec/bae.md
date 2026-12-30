@@ -3032,12 +3032,19 @@ left. For a folder bae is not watching, the hover text is the words above for
 the directory bae could not watch. On a network folder, the line saying how bae
 checks it follows either. bae raises no alert for either.
 
-**What a scan reads.** A scan reads each file once. For each track it checks
-whether bae can play it and reads its tags, which place it in play order, name
-a broken folder, and start a new release's draft, picture included. A folder
-this device imported gets no draft: its release is the library's. A folder read again within the same scan, such as disc
-folders read as one release after each was read on its own, reads none of its
-files again. A track that can't be read at all — the file won't open, or a
+**What a scan reads.** A scan reads each file once, and opens a track once:
+from that one open it checks whether bae can play the track and reads its tags,
+which place it in play order, name a broken folder, and start a new release's
+draft, picture included. The scan keeps with the tags what the file's label or
+store wrote there, its ISRCs, labels, copyright lines and store marker, which
+identification reads (§3.3). Once it has judged a folder importable, it reads
+each rip log, AccurateRip report and text file and keeps what identification
+takes of it, and does the same for those among the files beside releases that
+a release can take. A folder that can't be imported is never identified, so
+its logs, reports and text files aren't read. A folder this device imported
+gets no draft: its release is the library's. A folder read again within the
+same scan, such as disc folders read as one release after each was read on its
+own, reads none of its files again. A track that can't be read at all — the file won't open, or a
 read of it fails partway, as when a network share goes away, whether the probe
 or the tag read meets it, and whether the tags are read to place the track or to seed its folder's draft — fails the pass with the file's name and the
 system's error; that says nothing about the file, so the pass keeps nothing
@@ -3048,13 +3055,21 @@ A rescan, such as the one every desktop launch makes of each watched folder,
 takes what the last scan of the folder stored for each file whose path, size
 and modification time are unchanged (§2.7): a track's stream and tags, or why
 its tags don't parse, whether an image is damaged, what a CUE sheet parses to,
-and what a broken folder's tags call it. Tags that don't parse, such as a
-comment block cut short, are a fact of the file as it is, so a track whose tags
-don't parse is not read again until it changes. It opens only the files that are new or changed, so a rescan of a
-folder nothing in has changed opens none. A release's draft takes each
-unchanged track's tags, and the picture they embed, from the reading stored
-for the release, and reads only its new or changed tracks; the stored picture
-is read back only when the track it came from is unchanged. For a file
+what a rip log, AccurateRip report or text file said, and what a broken
+folder's tags call it. Tags that don't parse, such as a comment block cut
+short, are a fact of the file as it is, so a track whose tags don't parse is
+not read again until it changes, and neither is a log, report or text file
+that is no use (§3.3). A rescan reads again a file whose read failed, and
+stores what the file says then, though the file is the same. A rescan opens
+only those files and the ones that are new or changed, so a rescan of a folder nothing in has
+changed, where each file was read, opens none. A release's draft takes each
+unchanged track's tags, and the picture they embed, from what is stored for
+that version of the file, under whichever release stored it, and reads only its
+new or changed tracks. So reading the same tracks as part of another release,
+as when a folder is read as one release or takes the files of the folder around
+it, or when the person changes how a folder reads, opens no track. A release
+the person combines takes its folders' stored tags, pictures and readings in
+the write that builds it, under each folder's names. For a file
 decision (the person binds, places or ignores a CUE sheet) and for Reset to
 file metadata, bae reads each audio file's size and modification time from
 disk. bae takes an unchanged track's tags from the stored reading and reads
@@ -3062,6 +3077,21 @@ again the tags of a track whose modification time changed. When a track's size
 changed, bae refuses the decision or the reset until a rescan. A rescan leaves a
 release whose files are all unchanged exactly as it was. A store that says two
 different things about one file fails the scan.
+
+**The pictures a pass keeps.** A pass keeps the pictures of the tracks it has
+read until it stores the releases that take those tracks, one copy for the
+tracks that embed the same picture. A tentative release whose files a stored release
+already reads stores nothing, so bae keeps its pictures for the release that
+reads them next. Once bae has read a folder directly under the watched folder
+and stored its releases, bae drops the pictures it still keeps for that
+folder. A scan of a whole watched folder stores
+releases while it reads. While it keeps more than 64 MB of pictures and a
+release it has read is still to be stored, it starts reading the tracks of no
+further release; a release it has started, it finishes, so one release alone
+can keep more. The wait ends when the scan is cancelled, and when a write
+fails: the scan then reads no further release, and stores the failure as the
+folder's. A pass that reads one folder again stores it in one write, and keeps
+its pictures until then.
 
 A scan of a watched folder, and a pass that reads one folder below it again
 after a change on disk, begin with one composed statement that reads what the
@@ -3074,14 +3104,13 @@ folder to read again is the highest one above the changed folder that holds no
 other release and no download, or the changed folder itself when the one above
 it holds one. bae then reads the file decisions made for the releases
 that the folder yields. Before the pass writes a batch of releases, one statement
-reads what the store has for each of them. The statement takes the audio files
-the pass found, and reads a stored picture only when the track it came from is
-among them unchanged. For a release with an entry stored at its key, the
-statement reads that entry and no tags; when an entry turns out to differ from
-the release the pass found, the same statement runs once more, in the same
-snapshot, and reads the tags that release's draft starts from. After the pass
-takes the lock to write a batch, one statement reads the batch's file decisions
-again. A file decision reads every release that reads its files with one
+reads what the store has for each of them: for a release with an entry stored at
+its key, that entry and no tags. For every other release, and for one whose
+entry turns out to differ from the release the pass found, a second statement,
+in the same snapshot, reads the tags and pictures stored for the versions of the
+files the pass found, without the tracks whose pictures the pass still keeps.
+After the pass takes the lock to write a batch, one statement reads the batch's
+file decisions again. A file decision reads every release that reads its files with one
 statement.
 
 **Edge cases.**
@@ -3672,9 +3701,10 @@ of:
 **An input bae can't read.** One input of a folder, or of a library release,
 that bae can't read never stops identification: bae leaves it out and
 identifies the release from every other input, as it would a folder without
-it. The inputs are each rip log, AccurateRip report, text file, image and
-audio file's tags, the Disc ID of a CUE sheet, and, for a library release,
-each file bae reads and its cover. bae leaves an input out when it can't read
+it. The inputs are each rip log, AccurateRip report, text file and image, the
+Disc ID of a CUE sheet, and, for a library release, each file bae reads and its
+cover. A folder's scan reads its logs, reports and text files (§3.1), and
+identification reads the others. bae leaves an input out when it can't read
 it, such as a file on a drive that fails or a rip log over the size bae reads
 whole; when reading it panics; and when it describes no disc bae can hash: a
 rip log whose table of contents has a line that doesn't read as a track row,
@@ -3683,11 +3713,18 @@ can't lay out as a disc, such as one naming an audio file with no measured lengt
 bae never uses part of an input it leaves out, since the Disc ID of only the
 rows that read would name another disc: such a rip log gives no Disc ID and
 proves no rip, and such a CUE sheet gives no Disc ID, while its tracks still
-lay out the folder. An audio file whose tags bae can't read states none, and
-its name places and titles its track. bae logs each input it leaves out with
-its path and the error, and reports it to the crash reporter (§11.2). bae
-doesn't keep a folder's reading that left an input out for later runs, so the
-next run reads that input again. A rip log with no table of contents at all
+lay out the folder. A track whose tags don't parse states nothing in a folder's
+match, and its name places and titles it; a track that can't be read fails the
+scan (§3.1). bae logs each input it leaves out with its path and the error, and
+reports it to the crash reporter (§11.2). The scan stores that it left out a
+log, report or text file. The next scan of the folder reads again a file whose
+read failed, as on a drive that fails or when reading it panics, so a Retry
+before then takes what the scan stored. bae reports once a file that is no use,
+such as a log whose table of contents describes no disc or a file over the size
+bae reads whole, and reads it again when it changes. Neither fails the scan or
+stops identification. bae doesn't keep, for later runs, a folder's reading
+that left out an input identification reads itself, so the next run reads that
+input again. A rip log with no table of contents at all
 states no disc, which is no error. A failed lookup at a catalog is no input of
 the folder: the run shows it and offers Retry. An error of the library
 database, or of the run itself, is no input's, and fails the run: Find online
@@ -3697,13 +3734,14 @@ holding audio of more than 32 bits per sample is one bae can't import (§3.1),
 so identification never reads it.
 
 Until bae quits, a later run uses what an earlier one read of a folder again
-while the folder's files, and the person's decisions about its CUE sheets, are
-the same. A run after such a decision reads the folder again, because the
-decision can change its Disc IDs.
+while the folder's files, what the scan stored of them and the person's
+decisions about its CUE sheets are the same. A run after such a decision reads
+the folder again, because the decision can change its Disc IDs.
 
-Identification reads the audio's tags from the files itself, so the scan's
-stored reading keeps none of the ISRCs, labels, copyright lines or store
-markers: nothing else uses them.
+Identifying a folder opens no track, rip log, report or text file: it takes
+what the scan stored of them. Each run works out a CUE sheet's Disc ID from the
+stored sheet, the person's decisions about it and the lengths the scan
+measured. Identifying a library release reads the release's files.
 
 Text in the files is often in a code page older than Unicode. A CUE sheet, a
 rip log or a text file is decoded from its bytes: a byte order mark names its
@@ -13364,12 +13402,12 @@ makes them, and no trigger follows them.
 | `folder_discovery` | when each folder was first seen, and its date |
 | `folder_scan_generation_sequence`, `folder_scan_roots`, `folder_scan_directory` | each watched folder's last scan, with how it ended once it stored that, and the directories it saw; whether a pass is reading the folder is in `folder_scan_held` (§3.1). The schema seeds the one row of `folder_scan_generation_sequence`, which numbers the scans, and a scan fails when that row is missing |
 | `folder_scan_held` | what bae holds of each folder's scan that no scan stores (a pass reading it, or a failure its scan could not store); it lasts only as long as the process, so the library empties it as it opens (§3.1) |
-| `scan_candidate`, `scan_candidate_file`, `scan_candidate_part` | the candidates a scan found, their files and their folders, and for each the image the folder's cover rules pick when bae reads no tags (its blank cover, which the scan writes with its files) and, for a broken one, why bae can't import it (which the scan also writes with its files), with an index on each watched folder's candidates by the folder each reads its files from; each file by its name in the release and its path, a BLOB of coven's bytes for it |
-| `scan_candidate_tag_snapshot`, `scan_candidate_file_tag` | the tags read from a candidate's audio that place, name and seed it (no ISRCs, labels, copyright lines or store markers, §3.3), or for a file whose tags don't parse, why |
+| `scan_candidate`, `scan_candidate_file`, `scan_candidate_part` | the candidates a scan found, their files and their folders, and for each the image the folder's cover rules pick when bae reads no tags (its blank cover, which the scan writes with its files) and, for a broken one, why bae can't import it (which the scan also writes with its files), with an index on each watched folder's candidates by the folder each reads its files from; each file by its name in the release and its path, a BLOB of coven's bytes for it, and, for a rip log, AccurateRip report or text file, what the scan read of it for identification (§3.3) |
+| `scan_candidate_tag_snapshot`, `scan_candidate_file_tag` | the tags read from a candidate's audio that place, name and seed it, with the ISRCs, labels, copyright lines and store marker identification reads (§3.3), or for a file whose tags don't parse, why |
 | `scan_candidate_embedded_picture`, `scan_candidate_file_picture` | each distinct picture the tags of a candidate's audio embed, by the SHA-256 of its bytes, with its content type, its bytes and its place in the order each first appears; and each picture of each audio file's tag, at its place in the tag, with the type that tag gives it |
 | `import_picture_copy`, `import_embedded_picture_copy` | the copies of a candidate's pictures that this device made, one for each version of an image file (or each hash of an embedded picture) and each step, deleted with the candidate: when a scan stops finding it, when it is imported and when it is set aside; never synced |
 | `scan_skipped_file`, `scan_skipped_tags` | a broken folder's files as the scan read them, and what its tags call it; two of its files can show one name, so each is unique by its path |
-| `scan_sidecar`, `scan_sidecar_file` | files under a folder no release owns, each unique by its path, and the folders a download is running into, whose files are not stored |
+| `scan_sidecar`, `scan_sidecar_file` | files under a folder no release owns, each unique by its path, with the same readings as a release's for the logs, reports and text files among those a release can take, and the folders a download is running into, whose files are not stored |
 | `scan_cue_sheet`, `scan_cue_track`, `scan_cue_index`, `scan_sheet_audio_file` | parsed CUE sheets and the audio each `FILE` line resolved to |
 | `scan_candidate_unit`, `scan_candidate_sheet_offer` | each candidate's audio units in play order with each unit's length and preview range and the audio file its pregap is in, and each CUE `FILE` line's offered audio, written with its files |
 

@@ -352,6 +352,7 @@ impl ImportServiceHandle {
             Arc::new(crate::folder_scanner::FileReads::new(
                 self.services.file_tags.clone(),
                 self.services.files.clone(),
+                crate::left_out::FolderInputs::new(self.services.diagnostics.clone(), None),
             )),
             &std::collections::HashSet::new(),
         )

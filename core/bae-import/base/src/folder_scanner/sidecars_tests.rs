@@ -3,6 +3,7 @@
 //! them invalid.
 
 use super::*;
+use crate::document_reading::{Document, TextReading};
 use crate::folder_scanner::tests::*;
 use bae_util::test_files::TestFolder;
 
@@ -61,7 +62,12 @@ fn a_folder_kept_as_separate_releases_says_its_own_files() {
             .collect::<Vec<_>>(),
         [
             ("cover.jpg", &FileRole::Artwork),
-            ("Scans/booklet.txt", &FileRole::Document { kind: DocumentKind::Text })
+            (
+                "Scans/booklet.txt",
+                &FileRole::Document(Document::Text(Some(TextReading::Lines(vec![
+                    "notes".to_string()
+                ]))))
+            )
         ]
     );
     assert!(files.iter().all(|entry| entry.file.version.path.starts_with(&album)));
@@ -226,7 +232,12 @@ fn a_damaged_image_is_carried_in_the_sidecar_as_one() {
             .collect::<Vec<_>>(),
         [
             ("cover.jpg", &FileRole::DamagedImage),
-            ("Scans/booklet.txt", &FileRole::Document { kind: DocumentKind::Text })
+            (
+                "Scans/booklet.txt",
+                &FileRole::Document(Document::Text(Some(TextReading::Lines(vec![
+                    "notes".to_string()
+                ]))))
+            )
         ]
     );
 }

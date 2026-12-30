@@ -7,13 +7,16 @@
 use super::fragments::{ScanItems, Sidecars, SnapshotFileTags};
 use super::read::{CandidateRow, CoveredFolders};
 use super::sidecar::sidecar_of;
-use super::tag_snapshot::{stored_snapshot, track_readings};
+use super::tag_snapshot::{stored_songs, track_readings};
 use super::*;
 use bae_import_base::file_tag_reader::FileTagReader;
-use bae_import_base::file_tag_snapshot::{FileObservation, FileTagSnapshot, TagReading};
+use bae_import_base::file_tag_snapshot::{
+    DistinctPictures, FileObservation, FileTagSnapshot, TagReading,
+};
 use bae_import_base::folder_scanner::{
     FileReads, FileVersion, FolderEntry, FolderReleaseDecisions, ScanItem, StoredCandidateEdits,
 };
+use bae_import_base::left_out::FolderInputs;
 use bae_store::statement_rows;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -167,14 +170,15 @@ impl ImportTables {
     /// folder reading below the root, by path below it; and what the root's
     /// scans stored about each file they read — its entries, its folders'
     /// sidecars and the tags read from its releases' tracks — for a pass that
-    /// reads any other track's tags through `tags` and opens each file in a
-    /// place of `files`. A store that says two things about one file fails
-    /// the read.
+    /// reads any other track's tags through `tags`, opens each file in a
+    /// place of `files` and tells `inputs` of a file it can't use. A store that
+    /// says two things about one file fails the read.
     pub async fn load_known_of_root(
         &self,
         watched_folder_path: &Path,
         tags: Arc<dyn FileTagReader>,
         files: coven::FileBudget,
+        inputs: FolderInputs,
     ) -> Result<
         (StoredCandidateEdits, FolderReleaseDecisions, FileReads),
         bae_import_base::ImportError,
@@ -185,7 +189,7 @@ impl ImportTables {
             KnownOfRootRowsParams { root: coven::path_bytes(&root), below_first, below_past };
         self.store
             .read(move |sql| Ok(statement_rows(&sql, &request)?))
-            .process(move |rows| known_of_root(&root, rows, tags, files))
+            .process(move |rows| known_of_root(&root, rows, tags, files, inputs))
             .await
     }
 
@@ -197,15 +201,16 @@ impl ImportTables {
     /// releases and its sidecar the same way however either one reads, so
     /// nothing from it up changes.
     ///
-    /// With it comes what a scan read of each of its files. The same `tags` and
-    /// `files` as [`Self::load_known_of_root`] takes read a track whose tags the
-    /// store does not hold.
+    /// With it comes what a scan read of each of its files. The same `tags`,
+    /// `files` and `inputs` as [`Self::load_known_of_root`] takes read a file
+    /// whose reading the store does not hold.
     pub async fn load_stored_folder(
         &self,
         watched_folder_path: &Path,
         folder: &Path,
         tags: Arc<dyn FileTagReader>,
         files: coven::FileBudget,
+        inputs: FolderInputs,
     ) -> Result<(StoredFolder, FileReads), bae_import_base::ImportError> {
         let root = watched_folder_path.to_path_buf();
         let climb: Vec<Climbed> = folder
@@ -227,50 +232,48 @@ impl ImportTables {
         };
         self.store
             .read(move |sql| Ok(statement_rows(&sql, &request)?))
-            .process(move |rows| stored_folder(&root, rows, tags, files))
+            .process(move |rows| stored_folder(&root, rows, tags, files, inputs))
             .await
     }
 
     /// What the store holds that seeds each of `items`, in their order. An
     /// item stored at a key in `moved` is read for its seed whatever its
-    /// entry says: that entry changed after a read found it unchanged.
+    /// entry says: that entry changed after a read found it unchanged. The
+    /// pass keeps the pictures of the tracks `keeps_pictures` says it does.
     ///
-    /// One statement reads them all. For an item whose key holds an entry
-    /// that may be the item, it reads that entry and nothing of its tags, so
-    /// a pass over unchanged releases loads no picture; where the entry turns
-    /// out to be another, the statement runs once more, in the same
-    /// snapshot, for what seeds those items.
+    /// One statement reads what each item's key holds. For an item whose key
+    /// holds an entry that may be the item, it reads that entry and nothing of
+    /// its tags, so a pass over unchanged releases loads no picture. A second
+    /// statement, in the same snapshot, reads for every other item what the
+    /// store holds of the tags and pictures of its tracks, under whatever key
+    /// each track's file version is stored; it takes no track whose pictures
+    /// the pass keeps.
     pub async fn load_scan_batch_readings(
         &self,
         items: &[ScanItem],
         moved: &HashSet<CandidateKey>,
+        keeps_pictures: impl Fn(&FileVersion) -> bool,
     ) -> Result<Vec<ScanItemReadings>, DbError> {
         let wanted: Vec<Option<CandidateWanted>> =
-            items.iter().map(|item| CandidateWanted::of(item, moved)).collect();
+            items.iter().map(|item| CandidateWanted::of(item, moved, &keeps_pictures)).collect();
         self.store
             .read(move |sql| {
                 let asked: Vec<Asked<'_>> = wanted
                     .iter()
                     .enumerate()
                     .filter_map(|(at, wanted)| {
-                        let candidate = wanted.as_ref()?;
-                        Some(Asked { at, candidate, may_be_unchanged: candidate.may_be_unchanged })
+                        wanted.as_ref().map(|candidate| Asked { at, candidate })
                     })
                     .collect();
-                let first = read_batch(&sql, &asked)?;
-                let again: Vec<Asked<'_>> = asked
-                    .iter()
-                    .filter(|asked| matches!(first.get(&asked.at), Some(None)))
-                    .map(|asked| Asked { may_be_unchanged: false, ..*asked })
-                    .collect();
-                let mut read = first;
-                read.extend(read_batch(&sql, &again)?);
+                let mut read = read_batch(&sql, &asked)?;
+                let seeded: Vec<Asked<'_>> =
+                    asked.iter().filter(|asked| !read.contains_key(&asked.at)).copied().collect();
+                read.extend(read_songs(&sql, &seeded)?);
                 Ok((0..wanted.len())
                     .map(|at| match read.remove(&at) {
                         // An item with no files to read tags from.
                         None => ScanItemReadings::Stored(None),
-                        Some(reading) => reading
-                            .expect("an item read for its seed has one after the second read"),
+                        Some(reading) => reading,
                     })
                     .collect())
             })
@@ -324,10 +327,11 @@ impl KnownEntries {
         self,
         tags: Arc<dyn FileTagReader>,
         files: coven::FileBudget,
+        inputs: FolderInputs,
     ) -> Result<(Vec<FolderEntry>, FileReads), bae_import_base::ImportError> {
         let Self { mut entries, sidecars, tags: read_tags } = self;
         entries.extend(sidecars);
-        let reads = FileReads::stored(&entries, &read_tags, tags, files)?;
+        let reads = FileReads::stored(&entries, &read_tags, tags, files, inputs)?;
         Ok((entries, reads))
     }
 }
@@ -338,6 +342,7 @@ fn known_of_root(
     rows: Vec<KnownOfRootRowsRow>,
     tags: Arc<dyn FileTagReader>,
     files: coven::FileBudget,
+    inputs: FolderInputs,
 ) -> Result<(StoredCandidateEdits, FolderReleaseDecisions, FileReads), bae_import_base::ImportError>
 {
     let mut known = KnownEntries::default();
@@ -348,7 +353,7 @@ fn known_of_root(
         edits.extend(row.decided);
         groupings.extend(row.anchored);
     }
-    let (_, reads) = known.reads(tags, files)?;
+    let (_, reads) = known.reads(tags, files, inputs)?;
     Ok((
         StoredCandidateEdits::new(crate::import_state::file_decision_rows::edits_by_hash(edits)?),
         crate::release_groupings::folder_release_decisions(root, groupings)?,
@@ -363,6 +368,7 @@ fn stored_folder(
     rows: Vec<StoredFolderRowsRow>,
     tags: Arc<dyn FileTagReader>,
     files: coven::FileBudget,
+    inputs: FolderInputs,
 ) -> Result<(StoredFolder, FileReads), bae_import_base::ImportError> {
     let read_folder =
         rows.first().expect("the read gives a row of the folder it is of").read_folder.clone();
@@ -373,7 +379,7 @@ fn stored_folder(
         known.take(row.item, &row.file_tags, row.sidecar, row.root_generation)?;
         groupings.extend(row.anchored);
     }
-    let (entries, reads) = known.reads(tags, files)?;
+    let (entries, reads) = known.reads(tags, files, inputs)?;
     let decisions = crate::release_groupings::folder_release_decisions(root, groupings)?;
     Ok((StoredFolder { folder, entries, decisions }, reads))
 }
@@ -385,9 +391,9 @@ pub enum ScanItemReadings {
     /// The entry stored at the item's key is exactly the item: its write
     /// keeps that entry and takes no seed.
     Unchanged,
-    /// The tag reading stored for the item's candidate, when it reads the
-    /// same files: none for an item with no tracks or no such reading. Its
-    /// pictures are loaded only for the files that are unchanged.
+    /// The tags and pictures the store holds of the item's tracks, at the
+    /// versions it holds them, without the tracks whose pictures the pass
+    /// keeps: none for an item with no tracks or nothing stored of them.
     Stored(Option<FileTagSnapshot>),
 }
 
@@ -396,20 +402,24 @@ pub struct CandidateWanted {
     item: ScanItem,
     watched_folder_path: PathBuf,
     key: CandidateKey,
-    file_root: PathBuf,
-    /// The candidate's audio files as the scan read them.
-    audio_files: Vec<FileObservation>,
+    /// The candidate's audio files whose pictures the pass doesn't keep, in
+    /// the candidate's order, each as the scan read it.
+    songs: Vec<(FileObservation, FileVersion)>,
     coverage: bae_import_base::folder_scanner::Coverage,
     /// Whether the item is tentative, so a settled entry may already read it.
     tentative: bool,
     /// Whether the entry stored at its key may be the item: false once that
-    /// entry proved another.
+    /// entry changed after a read found it so.
     may_be_unchanged: bool,
 }
 
 impl CandidateWanted {
     /// None for an item with no files to read tags from.
-    pub fn of(item: &ScanItem, moved: &HashSet<CandidateKey>) -> Option<Self> {
+    pub fn of(
+        item: &ScanItem,
+        moved: &HashSet<CandidateKey>,
+        keeps_pictures: &impl Fn(&FileVersion) -> bool,
+    ) -> Option<Self> {
         let (ScanItem::Discovered(candidate) | ScanItem::Valid(candidate)) = item else {
             return None;
         };
@@ -419,45 +429,44 @@ impl CandidateWanted {
             may_be_unchanged: !moved.contains(&key),
             watched_folder_path: candidate.watched_folder_path.clone(),
             key,
-            file_root: candidate.file_root.clone(),
-            audio_files: candidate.files.audio().map(FileObservation::scanned).collect(),
+            songs: candidate
+                .files
+                .audio()
+                .filter(|file| !keeps_pictures(&file.version))
+                .map(|file| (FileObservation::scanned(file), file.version.clone()))
+                .collect(),
             coverage: item.coverage(),
             tentative: matches!(item, ScanItem::Discovered(_)),
         })
     }
 }
 
-/// One candidate a run of [`ScanBatchReadings`] asks after.
+/// One candidate of a batch.
 #[derive(Clone, Copy)]
 pub struct Asked<'a> {
     /// The item's place in the batch.
     at: usize,
     candidate: &'a CandidateWanted,
-    /// Whether this run reads the entry at its key, to tell whether it is the
-    /// item, rather than what seeds it.
-    may_be_unchanged: bool,
 }
 
 /// One candidate as an element of [`ScanBatchReadings`]' `wanted` array, its
 /// paths and key in hex.
 #[derive(serde::Serialize)]
-pub struct WantedElement<'a> {
+pub struct WantedElement {
     /// The item's place in the batch.
     at: usize,
     root: String,
     key: String,
-    file_root: String,
     folder: String,
     above: String,
     below_first: Option<String>,
     below_past: Option<String>,
     tentative: bool,
     may_be_unchanged: bool,
-    audio: &'a [FileObservation],
 }
 
-impl<'a> WantedElement<'a> {
-    pub fn of(asked: &Asked<'a>) -> Self {
+impl WantedElement {
+    pub fn of(asked: &Asked<'_>) -> Self {
         let wanted = asked.candidate;
         let covered = CoveredFolders::of(&wanted.watched_folder_path, &wanted.coverage);
         let (below_first, below_past) = covered.below.unzip();
@@ -465,14 +474,12 @@ impl<'a> WantedElement<'a> {
             at: asked.at,
             root: hex::encode(covered.root),
             key: hex::encode(wanted.key.as_bytes()),
-            file_root: hex::encode(coven::path_bytes(&wanted.file_root)),
             folder: hex::encode(covered.folder),
             above: covered.above,
             below_first: below_first.map(hex::encode),
             below_past: below_past.map(hex::encode),
             tentative: wanted.tentative,
-            may_be_unchanged: asked.may_be_unchanged,
-            audio: &wanted.audio_files,
+            may_be_unchanged: wanted.may_be_unchanged,
         }
     }
 }
@@ -492,7 +499,7 @@ coven::read!(
                 FROM json_each(:wanted) AS covered
                 WHERE covered.value ->> 'tentative')) AS reader
         ) AS settled,
-        stored.*, tags.*
+        stored.*
     FROM json_each(:wanted) AS asked
     LEFT JOIN @crate::folder_scans::fragments::ScanItems(keys: (
         SELECT DISTINCT unhex(unchanged.value ->> 'key') AS candidate_key
@@ -500,60 +507,158 @@ coven::read!(
         WHERE unchanged.value ->> 'may_be_unchanged')) AS stored
         ON stored.path = unhex(asked.value ->> 'key')
         AND (asked.value ->> 'may_be_unchanged') AND stored.source_kind = 'folder'
-    LEFT JOIN @crate::folder_scans::fragments::TagSnapshot(wanted: (
-        SELECT seeded.value ->> 'at' AS at, entry.path AS candidate_key,
-            seeded.value ->> 'audio' AS found
-        FROM json_each(:wanted) AS seeded
-        JOIN scan_candidate AS entry
-            ON entry.watched_folder_path = unhex(seeded.value ->> 'root')
-            AND entry.path = unhex(seeded.value ->> 'key')
-            AND entry.file_root = unhex(seeded.value ->> 'file_root')
-        WHERE NOT seeded.value ->> 'may_be_unchanged')) AS tags
-        ON tags.snapshot_at = asked.value ->> 'at'
 "#
 );
 
-/// Read the candidates of `asked` in one statement, by their places in the
-/// batch: `None` for a candidate whose entry may have been the item and is
-/// another.
+/// Read what each candidate of `asked` holds at its key, in one statement, by
+/// their places in the batch: the candidates left out of the answer take a
+/// seed.
 fn read_batch(
     sql: &ReadContext<'_>,
     asked: &[Asked<'_>],
-) -> Result<HashMap<usize, Option<ScanItemReadings>>, DbError> {
+) -> Result<HashMap<usize, ScanItemReadings>, DbError> {
     if asked.is_empty() {
         return Ok(HashMap::new());
     }
-    let elements: Vec<WantedElement<'_>> = asked.iter().map(WantedElement::of).collect();
+    let elements: Vec<WantedElement> = asked.iter().map(WantedElement::of).collect();
     let request = ScanBatchReadingsParams {
         wanted: serde_json::to_string(&elements)
             .map_err(|error| DbError::encode("the candidates to read seeds of", error))?,
     };
     let by_place: HashMap<usize, &Asked<'_>> =
         asked.iter().map(|asked| (asked.at, asked)).collect();
-    statement_rows(sql, &request)?
-        .into_iter()
-        .map(|row| {
-            let ScanBatchReadingsRow { at, settled, stored, tags } = row;
+    let mut answered = HashMap::new();
+    for row in statement_rows(sql, &request)? {
+        let ScanBatchReadingsRow { at, settled, stored } = row;
+        let asked = usize::try_from(at)
+            .ok()
+            .and_then(|at| by_place.get(&at))
+            .expect("each row is of a candidate the statement asked after");
+        let candidate = asked.candidate;
+        if candidate.tentative && settled {
+            answered.insert(asked.at, ScanItemReadings::Settled);
+            continue;
+        }
+        let Some(stored) = stored.filter(|_| candidate.may_be_unchanged) else {
+            continue;
+        };
+        if CandidateRow::of(stored)?.item()?.item == candidate.item {
+            answered.insert(asked.at, ScanItemReadings::Unchanged);
+        }
+    }
+    Ok(answered)
+}
+
+/// One candidate's tracks as an element of [`StoredSongs`]' `wanted` array,
+/// their paths in hex.
+#[derive(serde::Serialize)]
+pub struct WantedSongs {
+    /// The item's place in the batch.
+    at: usize,
+    songs: Vec<WantedSong>,
+}
+
+/// One version of a track.
+#[derive(serde::Serialize)]
+pub struct WantedSong {
+    path: String,
+    size: u64,
+    modified_at_ns: i64,
+}
+
+// The tag readings that hold a file version of each item of `wanted`: for each
+// version one candidate that stored it, and each such candidate's snapshot with
+// the pictures of the versions it was taken for.
+coven::read!(
+    StoredSongs(wanted: String) { at: i64 },
+    r#"
+    SELECT tags.snapshot_at AS at, tags.*
+    FROM @crate::folder_scans::fragments::TagSnapshot(wanted: (
+        SELECT source.at AS at, source.candidate_key AS candidate_key,
+            json_group_array(json_object('relative_path', source.relative_path,
+                'size', source.file_size, 'modified_at_ns', source.modified_at_ns)) AS found
+        FROM (
+            SELECT item.value ->> 'at' AS at, MIN(file.candidate_path) AS candidate_key,
+                file.relative_path AS relative_path, tag.file_size AS file_size,
+                tag.modified_at_ns AS modified_at_ns
+            FROM json_each(:wanted) AS item
+            CROSS JOIN json_each(item.value, '$.songs') AS song
+            CROSS JOIN scan_candidate_file AS file
+                ON file.absolute_path = unhex(song.value ->> 'path')
+            CROSS JOIN scan_candidate_file_tag AS tag
+                ON tag.watched_folder_path = file.watched_folder_path
+                AND tag.candidate_path = file.candidate_path
+                AND tag.relative_path = file.relative_path
+            WHERE tag.file_size = song.value ->> 'size'
+                AND tag.modified_at_ns = song.value ->> 'modified_at_ns'
+            GROUP BY item.value ->> 'at', song.value ->> 'path'
+        ) AS source
+        GROUP BY source.at, source.candidate_key)) AS tags
+"#
+);
+
+/// What seeds each candidate of `asked`, by its place in the batch: what the
+/// store holds of its tracks, read in one statement.
+fn read_songs(
+    sql: &ReadContext<'_>,
+    asked: &[Asked<'_>],
+) -> Result<HashMap<usize, ScanItemReadings>, DbError> {
+    let elements: Vec<WantedSongs> = asked
+        .iter()
+        .filter(|asked| !asked.candidate.songs.is_empty())
+        .map(|asked| WantedSongs {
+            at: asked.at,
+            songs: asked
+                .candidate
+                .songs
+                .iter()
+                .map(|(_, version)| WantedSong {
+                    path: hex::encode(coven::path_bytes(&version.path)),
+                    size: version.size,
+                    modified_at_ns: version.modified_at_ns,
+                })
+                .collect(),
+        })
+        .collect();
+    let mut held: HashMap<usize, HashMap<FileVersion, _>> = HashMap::new();
+    if !elements.is_empty() {
+        let request = StoredSongsParams {
+            wanted: serde_json::to_string(&elements)
+                .map_err(|error| DbError::encode("the tracks to read the tags of", error))?,
+        };
+        let by_place: HashMap<usize, &Asked<'_>> =
+            asked.iter().map(|asked| (asked.at, asked)).collect();
+        for row in statement_rows(sql, &request)? {
+            let StoredSongsRow { at, tags } = row;
             let asked = usize::try_from(at)
                 .ok()
                 .and_then(|at| by_place.get(&at))
                 .expect("each row is of a candidate the statement asked after");
-            let candidate = asked.candidate;
-            let reading = if candidate.tentative && settled {
-                Some(ScanItemReadings::Settled)
-            } else if asked.may_be_unchanged {
-                match stored {
-                    None => Some(ScanItemReadings::Stored(None)),
-                    Some(stored) => (CandidateRow::of(stored)?.item()?.item == candidate.item)
-                        .then_some(ScanItemReadings::Unchanged),
+            held.entry(asked.at).or_default().extend(stored_songs(&asked.candidate.key, tags)?);
+        }
+    }
+    Ok(asked
+        .iter()
+        .map(|asked| {
+            let songs = held.remove(&asked.at).unwrap_or_default();
+            let mut files = Vec::new();
+            let mut pictures = DistinctPictures::default();
+            for (observation, version) in &asked.candidate.songs {
+                let Some(song) = songs.get(version) else {
+                    continue;
+                };
+                for picture in &song.pictures {
+                    pictures.add(picture);
                 }
-            } else {
-                let reading = tags.map(|tags| stored_snapshot(&candidate.key, tags)).transpose()?;
-                Some(ScanItemReadings::Stored(reading))
-            };
-            Ok((asked.at, reading))
+                let mut fact = song.fact.clone();
+                fact.observation = observation.clone();
+                files.push(fact);
+            }
+            let reading = (!files.is_empty())
+                .then(|| FileTagSnapshot { files, pictures: pictures.into_pictures() });
+            (asked.at, ScanItemReadings::Stored(reading))
         })
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]

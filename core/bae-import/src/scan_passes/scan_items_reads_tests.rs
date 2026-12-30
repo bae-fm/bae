@@ -23,6 +23,7 @@ async fn reads_to_store(
     let reads = Arc::new(crate::folder_scanner::FileReads::new(
         Arc::new(crate::file_tag_reader::LoftyFileTagReader),
         coven::FileBudget::for_test(),
+        bae_import_base::left_out::unreported_inputs(),
     ));
     let before = test.db.reads_asked();
     let stored = store_scan_items(
@@ -66,17 +67,17 @@ async fn a_batch_of_scan_items_reads_the_store_as_often_as_one_item() {
 /// Reads each track's tags from the file, and answers as if every track
 /// embedded a picture of `bytes` bytes: what a library of tagged albums
 /// stores for each release.
-struct PictureTagReader {
-    bytes: usize,
+pub(super) struct PictureTagReader {
+    pub(super) bytes: usize,
 }
 
 impl crate::file_tag_reader::FileTagReader for PictureTagReader {
     fn read(
         &self,
         path: &Path,
-        place: coven::LeasePlace,
+        file: &mut std::fs::File,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
-        let mut read = crate::file_tag_reader::LoftyFileTagReader.read(path, place)?;
+        let mut read = crate::file_tag_reader::LoftyFileTagReader.read(path, file)?;
         read.pictures = vec![crate::file_tag_snapshot::TagPictureRead::test_jpeg(
             vec![0xD8; self.bytes],
             bae_catalogs::remote_image::CoverImageType::Front,
@@ -129,13 +130,19 @@ async fn an_unchanged_release_is_not_seeded_and_its_picture_is_not_loaded() {
     assert_eq!(items.len(), 3, "every release was scanned");
     let counter = services.store.track_work_for_test().await.unwrap();
     let known = tables
-        .load_known_of_root(&root, services.file_tags.clone(), services.files.clone())
+        .load_known_of_root(
+            &root,
+            services.file_tags.clone(),
+            services.files.clone(),
+            bae_import_base::left_out::unreported_inputs(),
+        )
         .await
         .unwrap();
     assert_eq!(counter.take().app_read_statements, 1, "one statement reads the root");
     let reads = Arc::new(known.2);
 
-    let readings = tables.load_scan_batch_readings(&items, &HashSet::new()).await.unwrap();
+    let readings =
+        tables.load_scan_batch_readings(&items, &HashSet::new(), |_| false).await.unwrap();
     assert_eq!(counter.take().app_read_statements, 1, "one statement reads unchanged items");
     let seeds =
         scan_item_seeds(tables, &services.diagnostics, &items, reads.clone(), &HashSet::new())
@@ -149,8 +156,13 @@ async fn an_unchanged_release_is_not_seeded_and_its_picture_is_not_loaded() {
 
     let moved = HashSet::from([items[0].key()]);
     counter.take();
-    let readings = tables.load_scan_batch_readings(&items, &moved).await.unwrap();
-    assert_eq!(counter.take().app_read_statements, 1, "one statement reads a moved item's seed");
+    let readings = tables.load_scan_batch_readings(&items, &moved, |_| false).await.unwrap();
+    assert_eq!(
+        counter.take().app_read_statements,
+        2,
+        "a moved item's seed takes the statement that reads the entries and the one that reads \
+         the songs"
+    );
     assert_eq!(picture_bytes(&readings), PICTURE_BYTES, "the moved entry's picture is loaded");
 }
 
@@ -186,13 +198,15 @@ async fn a_changed_cover_source_track_does_not_load_the_stored_picture() {
     };
 
     let all_changed = tables
-        .load_scan_batch_readings(&with_tracks_changed(&[0, 1]), &HashSet::new())
+        .load_scan_batch_readings(&with_tracks_changed(&[0, 1]), &HashSet::new(), |_| false)
         .await
         .unwrap();
     assert_eq!(picture_bytes(&all_changed), 0, "a picture only changed tracks embed is not loaded");
     let counter = services.store.track_work_for_test().await.unwrap();
-    let other_changed =
-        tables.load_scan_batch_readings(&with_tracks_changed(&[1]), &HashSet::new()).await.unwrap();
+    let other_changed = tables
+        .load_scan_batch_readings(&with_tracks_changed(&[1]), &HashSet::new(), |_| false)
+        .await
+        .unwrap();
     assert_eq!(
         counter.take().app_read_statements,
         2,
@@ -247,7 +261,12 @@ async fn an_entry_changed_between_the_read_and_the_write_is_read_again() {
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
     let reads = Arc::new(
         tables
-            .load_known_of_root(&root, services.file_tags.clone(), services.files.clone())
+            .load_known_of_root(
+                &root,
+                services.file_tags.clone(),
+                services.files.clone(),
+                bae_import_base::left_out::unreported_inputs(),
+            )
             .await
             .unwrap()
             .2,
@@ -331,6 +350,7 @@ async fn an_entry_an_earlier_write_of_its_batch_replaces_is_seeded_and_stored() 
     let reads = Arc::new(crate::folder_scanner::FileReads::new(
         Arc::new(crate::file_tag_reader::LoftyFileTagReader),
         coven::FileBudget::for_test(),
+        bae_import_base::left_out::unreported_inputs(),
     ));
 
     let stored = tokio::time::timeout(
@@ -360,7 +380,7 @@ impl crate::file_tag_reader::FileTagReader for VanishedShareTagReader {
     fn read(
         &self,
         path: &Path,
-        _place: coven::LeasePlace,
+        _file: &mut std::fs::File,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         Err(crate::file_tag_reader::TagReadFailure::Fault {
             detail: format!("failed to read tags from {}: the share went away", path.display()),
@@ -402,6 +422,7 @@ async fn a_folder_whose_tags_cannot_be_read_for_its_draft_fails_its_seed() {
         Arc::new(crate::folder_scanner::FileReads::new(
             Arc::new(VanishedShareTagReader),
             coven::FileBudget::for_test(),
+            bae_import_base::left_out::unreported_inputs(),
         )),
         &HashSet::new(),
     )

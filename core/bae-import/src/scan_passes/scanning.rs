@@ -97,9 +97,9 @@ fn refusal_is_a_bug(error: &bae_store::DbError) -> bool {
     }
 }
 
-/// Start `walk` on the blocking pool. A pass that stops waiting for it, on
-/// an error of its own, leaves it to run to its end, and a panic in it or in
-/// its threads goes to `diagnostics`.
+/// Start `walk` on the blocking pool. A pass that ends on an error of its own
+/// stops waiting for it and cancels the walk's own cancellation, which stops
+/// it. A panic in it or in its threads goes to `diagnostics`.
 fn start_folder_walk(
     diagnostics: &bae_diagnostics::Diagnostics,
     walk: impl FnOnce() -> FolderWalkOutcome + Send + 'static,
@@ -175,6 +175,7 @@ impl ScanEnded {
 /// coordinator to hold, and reported when the refusal is a bug.
 pub(super) async fn rescan_and_reconcile(
     root: &Path,
+    runtime: &tokio::runtime::Handle,
     scan: &ScanServices,
     cancellation: &crate::folder_scanner::ScanCancellation,
 ) -> ScanEnded {
@@ -202,7 +203,7 @@ pub(super) async fn rescan_and_reconcile(
     // stored status says it failed.
     let outcome = bae_util::task_failure::caught(
         "scan a watched folder",
-        walk_and_reconcile(root, generation, scan, cancellation, count),
+        walk_and_reconcile(root, runtime, generation, volume, scan, cancellation, count),
     )
     .await
     .unwrap_or_else(|bug| Err(TaskFailed::Panicked(services.diagnostics.panicked(bug)).into()));
@@ -250,7 +251,9 @@ async fn begin_scan(
 /// record its own.
 async fn walk_and_reconcile(
     root: &Path,
+    runtime: &tokio::runtime::Handle,
     generation: u64,
+    volume: crate::VolumeKind,
     scan: &ScanServices,
     cancellation: &crate::folder_scanner::ScanCancellation,
     count: crate::scan_counts::PassCount,
@@ -267,13 +270,22 @@ async fn walk_and_reconcile(
     // pass over this root read of each file, so this one opens only the files
     // that are new or changed since, and what this one reads, which the
     // drafts of the releases it finds are seeded from.
-    let (stored_edits, decisions, reads) =
-        tables.load_known_of_root(root, services.file_tags.clone(), services.files.clone()).await?;
-    let reads = Arc::new(reads);
+    let inputs = crate::left_out::FolderInputs::new(services.diagnostics.clone(), Some(volume));
+    let (stored_edits, decisions, reads) = tables
+        .load_known_of_root(root, services.file_tags.clone(), services.files.clone(), inputs)
+        .await?;
+    // This pass stores what the walk finds while it walks, so the walk waits
+    // for its writes once it keeps too many pictures.
+    let reads = Arc::new(reads.storing_as_it_reads(runtime.clone(), scan.held_cover_bytes));
     let walk_reads = reads.clone();
     let root_buf = root.to_path_buf();
     let dropped_item_root = root.to_path_buf();
-    let walk_cancellation = cancellation.clone();
+    // The walk stops once this pass stops storing what it hands over, however
+    // that ends: its own cancellation, so a write that fails here still fails
+    // the scan rather than read as the pass cancelled.
+    let walk_cancellation = cancellation.child();
+    let _stop_walk = walk_cancellation.cancel_on_drop();
+    let stop_walk = walk_cancellation.clone();
     let walk_watcher = scan.folder_watcher.clone();
     let walk_root = root.to_path_buf();
     let directories = services.directories.clone();
@@ -328,10 +340,11 @@ async fn walk_and_reconcile(
                     }
                 },
                 |item| {
-                    // The receiver outlives the walk except when this scan has
-                    // already bailed out (an added-state lookup failed) or the
-                    // service is shutting down — in both cases there is nothing left
-                    // to emit to, and the walk has no way to stop early.
+                    // The receiver is gone only once this pass has ended
+                    // on an error or the service is shutting down. The pass's
+                    // end cancels the walk's cancellation, so the walk stops
+                    // at its next check, and an item it says before then is
+                    // dropped.
                     if walked_tx.blocking_send(Walked::Item(item)).is_err() {
                         debug!(
                             "scanned candidate dropped: no receiver for {}",
@@ -367,7 +380,7 @@ async fn walk_and_reconcile(
         // once for the items waiting rather than once for each.
         let mut waiting = Vec::new();
         // The folders read, which count once what they yielded is stored.
-        let mut folders_read = 0;
+        let mut folders_read = Vec::new();
         let mut next = Some(first);
         while let Some(walked) = next {
             match walked {
@@ -375,7 +388,9 @@ async fn walk_and_reconcile(
                 Walked::Folders(crate::folder_scanner::FoldersWalked::Listed(folders)) => {
                     count.listed(folders)
                 }
-                Walked::Folders(crate::folder_scanner::FoldersWalked::Read) => folders_read += 1,
+                Walked::Folders(crate::folder_scanner::FoldersWalked::Read(folder)) => {
+                    folders_read.push(folder)
+                }
             }
             next =
                 if waiting.len() < SCAN_ITEMS_WAITING { walked_rx.try_recv().ok() } else { None };
@@ -409,7 +424,7 @@ async fn walk_and_reconcile(
             .await?
             {
                 cancel_and_join_folder_walk(
-                    cancellation,
+                    &stop_walk,
                     &mut walked_rx,
                     walk,
                     &services.diagnostics,
@@ -430,11 +445,15 @@ async fn walk_and_reconcile(
         )
         .await?
         {
-            cancel_and_join_folder_walk(cancellation, &mut walked_rx, walk, &services.diagnostics)
+            cancel_and_join_folder_walk(&stop_walk, &mut walked_rx, walk, &services.diagnostics)
                 .await?;
             return Ok(());
         }
-        count.read(folders_read);
+        // Nothing of a folder read through is still to be stored.
+        for folder in &folders_read {
+            reads.forget_pictures_below(folder);
+        }
+        count.read(u32::try_from(folders_read.len()).expect("a root's folder count fits u32"));
     }
 
     // The walk finished (or failed) once its sender dropped and closed the

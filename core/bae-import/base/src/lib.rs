@@ -19,6 +19,7 @@ pub mod cover_art;
 #[doc(hidden)]
 pub mod cue_sheet;
 pub mod discid;
+pub mod document_reading;
 pub mod error;
 pub mod file_evidence;
 pub mod file_metadata_seed;

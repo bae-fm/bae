@@ -229,6 +229,22 @@ pub trait ReadableFile: Send {
     fn size(&self) -> std::io::Result<u64>;
 }
 
+/// A file its caller keeps open, which a reader borrows and leaves at whatever
+/// position it read to.
+impl<F: ReadableFile + ?Sized> ReadableFile for &mut F {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        (**self).read(buf)
+    }
+
+    fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
+        (**self).seek(to)
+    }
+
+    fn size(&self) -> std::io::Result<u64> {
+        (**self).size()
+    }
+}
+
 impl ReadableFile for Box<dyn ReadableFile> {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         (**self).read(buf)
@@ -261,8 +277,8 @@ impl ReadableFile for coven::LeasedFile<std::fs::File> {
 /// A file FFmpeg reads through the object Rust opened it with, so FFmpeg
 /// opens nothing by name: a name that isn't UTF-8, or one FFmpeg's own file
 /// protocol can't spell on Windows, opens like any other.
-pub(super) struct FileAvioContext {
-    file: Box<dyn ReadableFile>,
+pub(super) struct FileAvioContext<'a> {
+    file: Box<dyn ReadableFile + 'a>,
     /// The first read of the file that failed, if one did. FFmpeg only sees
     /// an I/O error code from the read callback, and what it makes of one
     /// depends on where it lands (a probe that reads nothing is "Invalid data
@@ -271,8 +287,8 @@ pub(super) struct FileAvioContext {
     read_error: Option<std::io::Error>,
 }
 
-impl FileAvioContext {
-    pub(super) fn new(file: Box<dyn ReadableFile>) -> Self {
+impl<'a> FileAvioContext<'a> {
+    pub(super) fn new(file: Box<dyn ReadableFile + 'a>) -> Self {
         Self { file, read_error: None }
     }
 
@@ -288,7 +304,7 @@ pub(super) unsafe extern "C" fn file_avio_read_callback(
     buf: *mut u8,
     buf_size: c_int,
 ) -> c_int {
-    let ctx = &mut *(opaque as *mut FileAvioContext);
+    let ctx = &mut *(opaque as *mut FileAvioContext<'_>);
     let output = std::slice::from_raw_parts_mut(buf, buf_size as usize);
     loop {
         match ctx.file.read(output) {
@@ -311,7 +327,7 @@ pub(super) unsafe extern "C" fn file_avio_seek_callback(
     offset: i64,
     whence: c_int,
 ) -> i64 {
-    let ctx = &mut *(opaque as *mut FileAvioContext);
+    let ctx = &mut *(opaque as *mut FileAvioContext<'_>);
     let position = if whence == ffmpeg_sys_next::AVSEEK_SIZE as c_int {
         ctx.file.size()
     } else {

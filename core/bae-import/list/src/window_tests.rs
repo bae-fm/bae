@@ -624,7 +624,11 @@ async fn a_linked_row_is_read_without_opening_its_folders_files() {
                 },
                 CandidateFile {
                     file: ScannedFile::new(log.clone(), "rip.log".into(), 1_000, 1),
-                    role: FileRole::Document { kind: bae_records::DocumentKind::RipLog },
+                    role: FileRole::Document(bae_import_base::document_reading::Document::RipLog(
+                        Some(bae_import_base::document_reading::LogReading::WithoutContents {
+                            accuraterip_found: false,
+                        }),
+                    )),
                 },
             ],
             parts: Vec::new(),

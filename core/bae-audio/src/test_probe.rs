@@ -9,8 +9,8 @@ use std::path::Path;
 /// [`probe_audio`] over the file at `path`; a file that won't open is the
 /// probe's `Io` error.
 pub fn probe_file(path: &Path) -> Result<ProbeResult, ProbeError> {
-    let file = open_in(lease().place_blocking(), path).map_err(ProbeError::Io)?;
-    probe_audio(file, path)
+    let mut file = open_in(lease().place_blocking(), path).map_err(ProbeError::Io)?;
+    probe_audio(&mut file, path)
 }
 
 /// [`crate::seek_landing_bytes`] over the file at `path`, with the places it
