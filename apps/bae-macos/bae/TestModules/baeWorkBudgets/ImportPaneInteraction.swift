@@ -193,6 +193,9 @@ enum ImportPaneInteraction: Hashable {
     case skipAfterLaterRefusedTitle
     /// *Retry* on a catalog a typed search failed on asks it again.
     case retryCatalogSearch
+    /// *Retry* under a match whose cover could not be fetched asks for the
+    /// cover again.
+    case retryFailedCover
     /// A click on a Discogs data notice of the import pane, Find online's or
     /// the draft's, opens the page with the data.
     case openDiscogsNotice

@@ -156,17 +156,19 @@ struct FindOnlineCommandTests {
                         > run.textFrame(Self.secondPressing).minY
                 )
 
-                try HostedInput.click(
-                    try run.control("Retry"),
-                    in: run.window
-                )
-                try await run.settled("the cover to be asked for again") {
-                    run.calls(Self.retryCoverCall).count == 1
+                let retry = try run.control("Retry")
+                let over = try await run.overBudget(
+                    .importPane(.retryFailedCover),
+                    settling: "the cover to be asked for again",
+                    until: { run.calls(Self.retryCoverCall).count == 1 }
+                ) {
+                    try HostedInput.click(retry, in: run.window)
                 }
                 #expect(
                     run.calls(Self.retryCoverCall)
                         == [ImportPaneFixture.encodedKey]
                 )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
 
                 Self.oweMatches(
                     [PreviewData.searchGroupExactBridge],

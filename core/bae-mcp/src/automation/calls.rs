@@ -295,7 +295,8 @@ impl Automation {
 
     /// Start an import of a candidate from what it stores, to where the stored
     /// import destination says; while the release its run picked is read in full,
-    /// it imports once that read stores the pick.
+    /// or that pick's cover is fetched, it imports once the pick is stored and
+    /// the fetch has ended.
     pub(crate) async fn start_import(
         &self,
         candidate_key: String,

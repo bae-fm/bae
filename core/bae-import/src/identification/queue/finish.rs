@@ -9,10 +9,10 @@ use super::*;
 pub(super) async fn finish(
     context: &Context,
     queue: &mut Queue,
-    done: Finished,
-) -> Option<crate::tables::PickCoverFetch> {
-    let cover = match &done.settled {
-        Settled::Stored { cover, .. } => cover.clone(),
+    mut done: Finished,
+) -> Option<crate::pick_cover_fetches::RunningPickCover> {
+    let cover = match &mut done.settled {
+        Settled::Stored { cover, .. } => cover.take(),
         _ => None,
     };
     let Some(index) = queue.settling_job(&done.identity, &done.representative_key, done.run) else {
@@ -21,7 +21,7 @@ pub(super) async fn finish(
             done.representative_key
         );
         // The Import was asked of this run, which another has replaced.
-        if matches!(done.settled, Settled::Stored { import_asked: true, cover: None, .. }) {
+        if cover.is_none() && matches!(done.settled, Settled::Stored { import_asked: true, .. }) {
             info!(
                 "identification: {}'s run was replaced; the Import asked of it is dropped",
                 done.representative_key
@@ -35,10 +35,10 @@ pub(super) async fn finish(
         super::withdraw(context, key).await;
     }
     match done.settled {
-        Settled::Stored { picked_unattended, import_asked, cover: pick_cover } => {
+        Settled::Stored { picked_unattended, import_asked, cover: _ } => {
             info!("identification: stored the verdict for {}", done.representative_key);
             // A stored row with no pick imports nothing, whoever asked.
-            if pick_cover.is_some() {
+            if cover.is_some() {
                 info!("identification: fetching the cover of {}'s pick", done.representative_key);
             } else if picked_unattended {
                 context

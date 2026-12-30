@@ -6,6 +6,8 @@ Identify: the Back button and Identify, the Discogs bar, a `MacNotice` with Open
 
 `busy` is MusicBrainz keeping the identification run, the typed search or the release reads of *Not sure* waiting: a `MacProgress` that says "MusicBrainz is busy. Waiting…", once for the page, under the notices and above the two sections.
 
+`coverFailure` and `coverError` are why the cover of the picked pressing could not be fetched. Either follows what a `found` run found and has a Retry that fetches the cover alone. `coverFailure` is a catalog that did not answer, drawn as a failed lookup's warning line. `coverError` is any other failure, a danger `MacNotice` with Retry and Details.
+
 `runFailure`, `matchesFailure` and `searchFailure` are why a read failed: a danger `MacNotice` with Details and no Retry, in that read's place. `runFailure` fills Automatic, `matchesFailure` stands where the children of a `found` run go, and `searchFailure` follows the children of Search.
 
 Automatic draws itself from its run's state (`automatic`), as the app's MacFindOnline draws from the run:

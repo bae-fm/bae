@@ -35,7 +35,7 @@ extension MacFindOnline {
             onOpenSettings: {},
             onToggleLookup: { _ in },
             onRetryFailed: onRetryFailed,
-            onRetryCover: nil,
+            onRetryCover: {},
             onEditTitleSearch: { _, _ in },
             onSelect: { _ in },
             onKeepOwnDraft: keepsOwnDraft ? {} : nil,

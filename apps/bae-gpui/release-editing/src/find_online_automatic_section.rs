@@ -12,13 +12,13 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    ButtonKind, ButtonSize, ButtonTone, FailureNotice, GpuiButton, GpuiDivider, NoticeLook,
-    WindowAction,
+    ButtonKind, ButtonSize, ButtonTone, FailureNotice, GpuiButton, GpuiDivider, NoticeAction,
+    NoticeLook, WindowAction,
 };
 use bae_gpui_search_signals::SignalBadgeStyle;
 use bae_gpui_services::{candidate_pane_state::CandidatePaneState, identify_state::IdentifyFacts};
 use gpui::{
-    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    div, AnyElement, App, AppContext, Context, ElementId, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, ScrollHandle, SharedString, StatefulInteractiveElement,
     Styled, Window,
 };
@@ -350,14 +350,19 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             return None;
         };
         let retry = self.actions.candidate.as_ref()?.retry_cover.clone();
+        let off = self.shown.importing || !self.shown.enabled;
         match failure {
             BridgeCoverFailure::Lookup { failure } => {
                 let lines = FindOnlineFailureLines {
                     failures: std::slice::from_ref(failure),
                     follows_band: true,
                     retry_focus: &self.focus.retry,
+                    retry_off: off,
                 };
-                Some(lines.element(theme, strings, move |window, cx| retry(window, cx), cx))
+                // The lines take in the space under what the matches close with, as the
+                // board's section body does.
+                let lines = lines.element(theme, strings, move |window, cx| retry(window, cx), cx);
+                Some(div().w_full().mb(-ThemeSpace::GROUP).child(lines).into_any_element())
             }
             BridgeCoverFailure::Other { error } => {
                 let error = error.display_error(strings)?.rewording(|line| {
@@ -368,23 +373,27 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                     title: None,
                     error: &error,
                     look: NoticeLook::Filled(Default::default()),
-                    retry: Some((retry, &self.focus.retry)),
+                    retry: None,
                     details_focus: self.focus.cover_details.clone(),
                 };
                 let stack = self.window.stack.downgrade();
+                let mut notice = notice.notice_worded(strings, stack, &self.window.strings);
+                // The cover can be asked for again whatever stopped its fetch.
+                let control = Control::new(
+                    (ElementId::from("find-online-cover-error"), "retry"),
+                    text!(strings, Localizable, "Retry").into_owned(),
+                    &self.focus.retry,
+                )
+                .enabled(!off);
+                notice.action =
+                    Some(NoticeAction::new(control, move |window, cx| retry(window, cx)));
                 Some(
                     div()
                         .w_full()
                         .px(ThemeSpace::GROUP)
                         .pt(ThemeSpace::GROUP)
                         .debug_selector(|| "find-online-cover-error".into())
-                        .child(notice.element_worded(
-                            strings,
-                            stack,
-                            &self.window.strings,
-                            theme,
-                            cx,
-                        ))
+                        .child(notice.element(theme, strings, cx))
                         .into_any_element(),
                 )
             }
@@ -447,6 +456,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                         failures,
                         follows_band: true,
                         retry_focus: &self.focus.retry,
+                        retry_off: false,
                     };
                     lines.push(failures.element(
                         theme,
@@ -491,6 +501,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                         failures: &found.all,
                         follows_band: self.band.is_some(),
                         retry_focus: &self.focus.retry,
+                        retry_off: false,
                     };
                     lines.push(failures.element(
                         theme,

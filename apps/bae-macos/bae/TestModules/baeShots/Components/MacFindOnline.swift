@@ -243,6 +243,30 @@ extension ShotScene {
                 showsNarrowedOut: true
             ),
             findOnlineScene(
+                "mac.component.find-online.cover-failed",
+                height: 347,
+                state: try PreviewData.searchStatePressingBoard(
+                    coverFailure: .lookup(
+                        failure: BridgeCatalogFailure(
+                            source: .musicBrainz,
+                            failure: .timeout
+                        )
+                    )
+                )
+            ),
+            findOnlineScene(
+                "mac.component.find-online.cover-not-kept",
+                height: 317,
+                state: try PreviewData.searchStatePressingBoard(
+                    coverFailure: .other(
+                        error: .Diagnostic(
+                            category: .database,
+                            detail: "the library is locked"
+                        )
+                    )
+                )
+            ),
+            findOnlineScene(
                 "mac.component.find-online.sole-match-no-tracks",
                 height: 291,
                 state: try PreviewData.searchStatePressingBoard(

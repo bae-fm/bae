@@ -215,13 +215,15 @@ async fn a_verdict_is_refused_for_a_claimed_candidate() {
 
     fixture.import.claim_candidate_for_import(&key, "import-1").await;
 
-    assert_eq!(
-        fixture
-            .import
-            .save_candidate_verdict_if_current(&key, IdentifyRunId::for_test(1), &row())
-            .await
-            .unwrap(),
-        crate::VerdictWrite::Refused,
+    assert!(
+        matches!(
+            fixture
+                .import
+                .save_candidate_verdict_if_current(&key, IdentifyRunId::for_test(1), &row())
+                .await
+                .unwrap(),
+            crate::VerdictWrite::Refused
+        ),
         "a claimed candidate refuses a verdict"
     );
 }

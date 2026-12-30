@@ -300,7 +300,7 @@
           ? h('button', { type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: 'bae-plainbtn bae-mono bae-warning', style: { flex: 'none' } }, 'Choose audio…')
           : h('button', Object.assign({ type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: 'bae-plainbtn bae-mono bae-muted' }, name('a')), words('a', bound)));
     }
-    // Find online: Back (a button) and Identify, the Discogs bar, `commandFailure` (why the pane's last command failed), `busy` (MusicBrainz keeps the identification run or the typed search waiting), then Automatic and Search, each heading a button that opens its section, one open at a time; the open section's heading is the current one, as the Mac marks it selected. `automatic`: the Automatic run's state, `not-started`, `working`, `failed`, `nothing-found` or `found` (the default); `chips`, `titleSearch` and `offered`: its identifier band (MacIdentifierBand). `sentence`: why the folder waits on the person, heading Automatic over a rule. The children fill Search when it is open, and follow the band in Automatic, or follow Search manually when nothing was found. `runFailure`, `matchesFailure` and `searchFailure`: why the read of the run's state, of the matches or of the typed search failed, in a notice with Details in that read's place. `pane`: on Windows and Linux, the form an editor shows it in, at a set height.
+    // Find online: Back (a button) and Identify, the Discogs bar, `commandFailure` (why the pane's last command failed), `busy` (MusicBrainz keeps the identification run or the typed search waiting), then Automatic and Search, each heading a button that opens its section, one open at a time; the open section's heading is the current one, as the Mac marks it selected. `automatic`: the Automatic run's state, `not-started`, `working`, `failed`, `nothing-found` or `found` (the default); `chips`, `titleSearch` and `offered`: its identifier band (MacIdentifierBand). `sentence`: why the folder waits on the person, heading Automatic over a rule. The children fill Search when it is open, and follow the band in Automatic, or follow Search manually when nothing was found. `coverFailure` and `coverError`: why the cover of the picked pressing could not be fetched, under what the run found, with a Retry of that fetch: `coverFailure`, a catalog that did not answer, as a warning line, and `coverError`, any other failure, in a notice with Details. `runFailure`, `matchesFailure` and `searchFailure`: why the read of the run's state, of the matches or of the typed search failed, in a notice with Details in that read's place. `pane`: on Windows and Linux, the form an editor shows it in, at a set height.
     function FindOnline(props) {
       var open = props.open || 'Automatic';
       var disclose = function (label, trailing, body) {
@@ -310,6 +310,10 @@
       };
       var k = kids(props.children);
       var auto = props.automatic || 'found';
+      // The picked pressing's cover that could not be fetched.
+      var cover = props.coverFailure ? failureLines('cover', [props.coverFailure])
+        : props.coverError ? h(P.Notice, { key: 'cover', tone: 'danger', title: props.coverError, secondary: 'Details', action: 'Retry' })
+        : null;
       // A read that failed, stated where what it reads would show.
       var readFailure = function (why) { return why ? h(P.Notice, { key: 'read', tone: 'danger', title: why, secondary: 'Details' }) : null; };
       // Above the sections, one block: the Discogs bar, the shared notice with its title, what to do, Open settings and the × that dismisses it; then the pane's failed command, the shared notice with Details; then, while MusicBrainz turns everyone away, the progress line that says so.
@@ -324,12 +328,12 @@
         notices.length ? h('div', { className: 'bae-m-fo-notices' }, notices) : null,
         // Automatic's header ends in what its run has to say: the spinner while it works, the warning glyph when it failed, 0 when nothing matched.
         disclose('Automatic', auto === 'working' ? h(P.Spinner, { size: 11 }) : auto === 'failed' || auto === 'failure-lines' || auto === 'error' ? h(StatusGlyph, { tone: 'warning', set: P.glyphs, size: 'small', weight: 'semibold', label: 'Failed' }) : auto === 'nothing-found' ? h(StatusChip, null, '0') : auto === 'queued' ? h(Glyph, { set: P.glyphs, name: 'clock', size: 'small', className: 'bae-muted', label: 'Queued' }) : auto === 'no-signals' || auto === 'awaiting-catalog' ? h('span', { className: 'bae-m-idchip-dashmark', role: 'img', 'aria-label': 'Nothing to run' }) : null,
-        open !== 'Automatic' ? null : props.runFailure ? h('div', { className: 'bae-m-fo-body' }, readFailure(props.runFailure)) : auto !== 'unread' ? h('div', { className: 'bae-m-fo-body' }, automaticContent(auto, props.sentence, props.chips ? { chips: props.chips, titleSearch: props.titleSearch, offered: props.offered, scanning: props.scanning } : null, readFailure(props.matchesFailure) || k, props.failures)) : null),
+        open !== 'Automatic' ? null : props.runFailure ? h('div', { className: 'bae-m-fo-body' }, readFailure(props.runFailure)) : auto !== 'unread' ? h('div', { className: 'bae-m-fo-body' }, automaticContent(auto, props.sentence, props.chips ? { chips: props.chips, titleSearch: props.titleSearch, offered: props.offered, scanning: props.scanning } : null, readFailure(props.matchesFailure) || k, props.failures, cover)) : null),
         h('div', { className: 'bae-divider' }),
         disclose('Search', null, h('div', { className: 'bae-m-fo-body' }, k, readFailure(props.searchFailure))));
     }
     // Automatic's section from its run's state: before any run, Search manually alone; otherwise the sentence over a rule, the run's identifier band (`band`, the band's props) over a rule, then No results, Search manually and the children (the way to answer) when nothing matched, or else the children (what the run found).
-    function automaticContent(auto, sentence, band, found, failures) {
+    function automaticContent(auto, sentence, band, found, failures, cover) {
       var searchManually = function (key) { return h(P.Button, { key: key }, 'Search manually'); };
       var zone = function (key, below, content) { return h('div', { key: key, className: cx('bae-m-fo-empty', below ? 'bae-m-fo-empty-below' : 'bae-m-fo-empty-alone') }, content); };
       if (auto === 'not-started') return zone('z', false, searchManually('s'));
@@ -347,8 +351,13 @@
         // A catalog number to turn on is all the folder offers: the band's chips, and below them only the way to answer.
         auto === 'awaiting-catalog' ? h('div', { key: 'a', className: 'bae-m-fo-empty bae-m-fo-empty-below' }, found) : null,
         // A lookup failed and the ones that answered found nothing: each failure no chip shows, a line each, with one Retry beneath.
-        auto === 'failure-lines' ? h('div', { key: 'l', className: 'bae-m-fo-failures' }, String(failures || '').split('|').filter(Boolean).map(function (f) { return h('div', { key: f, className: 'bae-m-fo-failure' }, h(StatusGlyph, { tone: 'warning', set: P.glyphs, size: 'small', weight: 'semibold', label: 'Failed' }), h('span', null, f)); }), h(P.Button, { kind: 'borderless' }, 'Retry')) : null,
-        auto === 'nothing-found' || auto === 'awaiting-catalog' || auto === 'failure-lines' ? null : h(React.Fragment, { key: 'f' }, found)];
+        auto === 'failure-lines' ? failureLines('l', String(failures || '').split('|').filter(Boolean)) : null,
+        auto === 'nothing-found' || auto === 'awaiting-catalog' || auto === 'failure-lines' ? null : h(React.Fragment, { key: 'f' }, found),
+        cover];
+    }
+    // Why lookups failed, a warning line each, with one Retry beneath.
+    function failureLines(key, lines) {
+      return h('div', { key: key, className: 'bae-m-fo-failures' }, lines.map(function (f) { return h('div', { key: f, className: 'bae-m-fo-failure' }, h(StatusGlyph, { tone: 'warning', set: P.glyphs, size: 'small', weight: 'semibold', label: 'Failed' }), h('span', null, f)); }), h(P.Button, { kind: 'borderless' }, 'Retry'));
     }
     // One identifier the folder's files state, in one of three looks (`state`): `off`, an outline, for an identifier the run leaves out, struck out or not yet put in, such as a catalog number the folder offers that no release confirms; `on` (the default), the hover fill, for one the run asks about; `found`, the accent's tint, for one that found releases. `dash`: a dash after the label for an identifier the files leave out, with no fill and no ring.
     // The label is in the chip type, the value on a dark inset of the chip's fill in the detail type. A chip of several values (" · "-separated, the files' ISRCs) shows the first, then a +N button that opens a popover listing every one, a line each; `moreShown` draws that popover open, after the chip. The band sets `moreOpen` instead, which shows the button open and leaves the popover to the band.

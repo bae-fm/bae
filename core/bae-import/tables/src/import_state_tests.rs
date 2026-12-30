@@ -45,11 +45,13 @@ pub async fn cover_as_read(
     tables: &crate::ImportTables,
     content_hash: &str,
 ) -> crate::preparations::CoverAsRead {
-    let preparation = crate::preparations::stored_preparation(tables, content_hash)
+    let read = tables
+        .load_candidate_preparation(content_hash)
         .await
         .unwrap()
         .expect("the candidate has a stored preparation");
-    crate::preparations::CoverAsRead::of(&preparation, preparation.file_edits.revision)
+    let stored = crate::preparations::stored_of(read).expect("the candidate is not imported");
+    crate::preparations::CoverAsRead::of(&stored, stored.preparation.file_edits.revision)
 }
 
 /// The stored draft and the metadata revision it stands at: what a file

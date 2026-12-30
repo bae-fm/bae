@@ -332,7 +332,15 @@ impl Queue {
                     context.import.cancel_identification(representative).await,
                 );
             }
-            JobState::Settling { abandon, .. } => abandon.cancel(),
+            // The settle gives its answer up unless its write has begun. That
+            // write then finds the run ended, so it records no cover to fetch.
+            JobState::Settling { representative, abandon, .. } => {
+                abandon.cancel();
+                first_failure(
+                    &mut ended,
+                    context.import.cancel_identification(representative).await,
+                );
+            }
         }
         for key in job.keys() {
             first_failure(&mut ended, context.import.withdraw_identification(&key).await);
@@ -499,15 +507,13 @@ pub(super) async fn run(
     let settle_token = token.child_token();
     let fetch_token = token.child_token();
     // The covers a closed library left to fetch.
-    match context.tables.pick_covers_to_fetch().await {
+    match context.import.pick_covers_left_to_fetch().await {
         Ok(fetches) => {
             for fetch in fetches {
                 fetch_cover(context, &fetch_token, &mut fetching, fetch);
             }
         }
-        Err(error) => {
-            record(context, "Read the covers of picks left to fetch", None, Err(error.into()))
-        }
+        Err(error) => record(context, "Read the covers of picks left to fetch", None, Err(error)),
     }
 
     loop {
@@ -526,9 +532,10 @@ pub(super) async fn run(
                 )]
                 let _ = taken.send(());
             }
-            let (done, waiting) = std::mem::take(&mut waiting_for_drain)
-                .into_iter()
-                .partition(|(drain, _)| queue.is_drained(*drain) && fetching.is_empty());
+            let (done, waiting) =
+                std::mem::take(&mut waiting_for_drain).into_iter().partition(|(drain, _)| {
+                    queue.is_drained(*drain) && settling.is_empty() && fetching.is_empty()
+                });
             waiting_for_drain = waiting;
             for (_, drained) in done {
                 #[expect(
@@ -640,7 +647,7 @@ fn fetch_cover(
     context: &Context,
     token: &CancellationToken,
     fetching: &mut JoinSet<()>,
-    fetch: crate::tables::PickCoverFetch,
+    fetch: crate::pick_cover_fetches::RunningPickCover,
 ) {
     let import = context.import.clone();
     let token = token.clone();

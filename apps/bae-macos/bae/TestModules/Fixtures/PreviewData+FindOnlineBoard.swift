@@ -155,7 +155,8 @@ extension PreviewData {
         usIsBeingRead: Bool = false,
         offersEurope: Bool = false,
         catalogCandidates: [BridgeCatalogCandidate] = [],
-        folderCheck: BridgeFolderCheck? = nil
+        folderCheck: BridgeFolderCheck? = nil,
+        coverFailure: BridgeCoverFailure? = nil
     ) throws -> ImportSearchState {
         let group = try pressingBoardGroup(
             excluded: excluded,
@@ -173,7 +174,7 @@ extension PreviewData {
                 ),
                 folderCheck: folderCheck,
                 offersSharedAlbum: false,
-                coverFailure: nil
+                coverFailure: coverFailure
             ),
             groups: [group],
             signals: settledSignals

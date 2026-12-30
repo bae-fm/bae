@@ -28,12 +28,13 @@
 //! run that stores an auto-importable verdict, however it was admitted, ends
 //! the identification with that write.
 //!
-//! The loop then fetches the cover of the pick, as a task of its own that no
-//! identification waits on: those a person retries, and, as the library opens,
-//! those a closed library left to fetch. The candidate's import is decided
-//! when its cover's fetch ends, or at the verdict's write when the pick offers
-//! no cover: it starts when "Import automatically when identified" is on, or
-//! when a person asked for it meanwhile.
+//! The loop then fetches the cover of each pick a verdict stores, of each
+//! failed fetch a person retries, and, as the library opens, of each pick that
+//! a closed library left to fetch, each as a task that no identification waits
+//! on. The candidate's import is decided when its cover's fetch ends, or at the
+//! verdict's write when the pick offers no cover: it starts when "Import
+//! automatically when identified" is on, or when a person asked for it
+//! meanwhile.
 
 use super::folder_scanner::FolderCandidate;
 use crate::extraction::ExtractionSource;
@@ -95,7 +96,7 @@ enum Command {
     /// A person cancelled every identification the queue holds.
     CancelAll { done: tokio::sync::oneshot::Sender<Result<(), crate::ImportError>> },
     /// A person retried a pick's cover: fetch it.
-    FetchCover(crate::tables::PickCoverFetch),
+    FetchCover(crate::pick_cover_fetches::RunningPickCover),
     /// Say when every release found so far has been admitted and every job
     /// `drain` names has ended.
     #[cfg(any(test, feature = "test-utils"))]

@@ -96,20 +96,28 @@ pub struct CoverAsRead {
 }
 
 impl CoverAsRead {
-    /// The cover of `preparation`, over the files at `file_edit_revision`.
-    pub fn of(preparation: &CandidatePreparation, file_edit_revision: u64) -> Self {
+    /// The cover of `stored`, over the files at `file_edit_revision`.
+    pub fn of(stored: &StoredPreparation, file_edit_revision: u64) -> Self {
         Self {
-            content_hash: preparation.content_hash.clone(),
-            file_edit_revision,
-            cover: preparation.metadata.cover.as_ref().map(PreparedCover::selection),
-            provenance: preparation.metadata.provenance.clone(),
-            fetching: preparation.pick_cover.as_ref().and_then(|pick| match pick.state {
+            fetching: stored.pick_cover.as_ref().and_then(|pick| match pick.state {
                 PickCoverState::ToFetch { .. } => Some(CoverSelection::Remote(
                     pick.cover.image.clone(),
                     pick.cover.source.catalog(),
                 )),
                 PickCoverState::Failed { .. } => None,
             }),
+            ..Self::of_draft(&stored.preparation, file_edit_revision)
+        }
+    }
+
+    /// What the draft of `preparation` says of its cover.
+    fn of_draft(preparation: &CandidatePreparation, file_edit_revision: u64) -> Self {
+        Self {
+            content_hash: preparation.content_hash.clone(),
+            file_edit_revision,
+            cover: preparation.metadata.cover.as_ref().map(PreparedCover::selection),
+            provenance: preparation.metadata.provenance.clone(),
+            fetching: None,
         }
     }
 
@@ -120,7 +128,7 @@ impl CoverAsRead {
         &self,
         preparation: &CandidatePreparation,
     ) -> Result<(), bae_import_base::ImportError> {
-        let stored = Self::of(preparation, self.file_edit_revision);
+        let stored = Self::of_draft(preparation, self.file_edit_revision);
         let new_source = stored.provenance.is_some() && stored.provenance != self.provenance;
         let fetched = self.fetching.is_some() && stored.cover == self.fetching;
         if (stored.cover != self.cover && !fetched) || new_source {
@@ -159,9 +167,6 @@ pub struct CandidatePreparation {
     /// The signals identification settled on, or `None` when nothing has
     /// extracted them.
     pub signals: Option<Signals>,
-    /// The cover of the picked pressing that the draft does not have. A
-    /// decision about the candidate drops it.
-    pub pick_cover: Option<PickCover>,
 }
 
 impl CandidatePreparation {
@@ -187,6 +192,9 @@ pub struct StoredPreparation {
     pub lookup_choices: bae_identify::LookupChoices,
     /// The album a person picked for it to join, which only a pick writes.
     pub album_pick: bae_import_base::AlbumPick,
+    /// The cover of the picked pressing that the draft does not have, which a
+    /// save writes only when it says what becomes of it.
+    pub pick_cover: Option<PickCover>,
 }
 
 /// The candidate `content_hash`'s whole stored state, or `None` for a hash no

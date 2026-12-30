@@ -210,7 +210,7 @@ impl ImportServiceHandle {
         // Asked under the lock the end of a cover's fetch is written under, so
         // the fetch carries the ask out, or has ended and the draft imports as
         // it stands.
-        if self.services.tables.ask_import_after_pick_cover(&content_hash, candidate_key).await? {
+        if self.asked_import_after_pick_cover(&content_hash, candidate_key).await? {
             info!("{candidate_key} imports once the cover of its pick is fetched");
             return Ok(ImportStart::WhenPickReady);
         }

@@ -871,6 +871,7 @@ impl ImportTables {
                         &member.key(),
                         &bae_import_base::candidate_standing::IdentificationChange::Ended,
                     )?;
+                    super::import_state::delete_pick_cover_of_candidate(sql, &member.key())?;
                 }
                 let mut changes = rebuild_grouping(sql, &key)?;
                 if changes

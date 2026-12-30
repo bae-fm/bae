@@ -173,11 +173,13 @@ async fn a_picker_marks_the_draft_s_chosen_cover() {
     };
 
     let chosen_back = marks(read(&store, &key, None).await);
-    let preparation = bae_import::tables::preparations::stored_preparation(&tables, &content_hash)
+    let read_back = tables
+        .load_candidate_preparation(&content_hash)
         .await
         .unwrap()
         .expect("the candidate is stored");
-    let as_read = bae_import::CoverAsRead::of(&preparation, 0);
+    let stored = bae_import::tables::preparations::stored_of(read_back).unwrap();
+    let as_read = bae_import::CoverAsRead::of(&stored, 0);
     let front = bae_import::cover_art::PreparedCover::Embedded(front_hash);
     tables.set_prepared_cover(&key, &as_read, &front).await.unwrap();
     let chosen_front = marks(read(&store, &key, None).await);

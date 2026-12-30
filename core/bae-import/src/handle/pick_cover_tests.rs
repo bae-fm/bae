@@ -512,3 +512,100 @@ async fn a_library_closed_after_a_failed_download_fetches_nothing_when_opened() 
     })
     .await;
 }
+
+/// Removing the folder that a cover is to fetch for ends the fetch, while
+/// another folder of the same files stays.
+#[tokio::test(flavor = "multi_thread")]
+async fn removing_the_identified_copy_during_the_download_ends_the_fetch() {
+    let fixture = Fixture::new("cover-copy-removed").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let copy = fixture.disc_id_candidate("Copy");
+    for folder in [&dir, &copy] {
+        fixture.temp.write(folder.join(FOLDERS_OWN), cover_png());
+    }
+    fixture.route_disc_id_match(&dir, "mb-cover", "rg-cover", 2);
+    fixture.provider.route(COVER, 200, cover_png());
+    fixture.scan(2).await;
+    let content_hash = fixture.content_hash(&dir);
+    assert_eq!(fixture.content_hash(&copy), content_hash, "the folders hold the same files");
+    identify_with_cover_held(&fixture, &dir).await;
+
+    std::fs::remove_dir_all(&dir).unwrap();
+    fixture.rescan(&fixture.import, 1).await;
+
+    assert_eq!(fixture.tables().load_pick_cover(&content_hash).await.unwrap(), None);
+    fixture.finish_reading().await;
+    assert!(is_the_folders_own(&draft_cover(&fixture, &copy).await));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn combining_the_release_during_the_download_ends_the_fetch() {
+    let fixture = Fixture::importing("cover-combined").await;
+    let other = fixture.barcode_candidate("Other");
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    fixture.temp.write(dir.join(FOLDERS_OWN), cover_png());
+    fixture.route_disc_id_match(&dir, "mb-cover", "rg-cover", 2);
+    fixture.provider.route(COVER, 200, cover_png());
+    fixture.scan(2).await;
+    let content_hash = fixture.content_hash(&dir);
+    let key = crate::CandidateKey::folder(&dir);
+    identify_with_cover_held(&fixture, &dir).await;
+    let mut events = fixture.import.every_event();
+    fixture.import.start_import(&key).await.unwrap();
+
+    fixture
+        .import
+        .combine_candidates(vec![key.clone(), crate::CandidateKey::folder(&other)])
+        .await
+        .unwrap();
+
+    assert_eq!(fixture.tables().load_pick_cover(&content_hash).await.unwrap(), None);
+    fixture.finish_reading().await;
+    assert_no_import(&fixture, &mut events, &key, "the release was combined").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_retry_is_refused_while_the_release_imports() {
+    let fixture = Fixture::new("cover-retry-importing").await;
+    let (dir, key) = matchable(&fixture, 500, b"server error".to_vec()).await;
+    identify(&fixture, &dir).await;
+    fixture.import.claim_candidate_for_import(&key, "import-1").await;
+    let asked = fixture.provider.requests().len();
+
+    assert_eq!(
+        fixture.identification().pane_retry_cover(key.clone()).await.unwrap(),
+        crate::PaneOutcome::Failed
+    );
+    drained(&fixture).await;
+
+    assert_eq!(fixture.provider.requests().len(), asked, "nothing is fetched");
+    assert!(
+        matches!(
+            pick_cover(&fixture, &dir).await.map(|pick| pick.state),
+            Some(PickCoverState::Failed { .. })
+        ),
+        "the failure stays"
+    );
+}
+
+/// An import does not wait for a fetch that stopped without storing how it
+/// ended.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_goes_ahead_when_the_fetch_s_end_cannot_be_stored() {
+    let fixture = Fixture::importing("cover-end-unstored").await;
+    let (dir, key) = matchable(&fixture, 200, cover_png()).await;
+    identify_with_cover_held(&fixture, &dir).await;
+    let mut events = fixture.import.every_event();
+    fixture.import.start_import(&key).await.unwrap();
+    crate::tables::ImportTables::refuse_remote_covers_for_test(fixture.temp.path()).await;
+    crate::tables::ImportTables::refuse_pick_cover_changes_for_test(fixture.temp.path()).await;
+
+    fixture.provider.release();
+
+    assert!(matches!(
+        imported_cover(&fixture, &mut events, &key).await,
+        Some(bae_records::CoverSource::ReleaseFile { .. })
+    ));
+}

@@ -15,7 +15,7 @@ use bae_import_base::candidate_standing::{CandidateStateRefusal, MetadataAuthor}
 pub use preparation::{stored_of, stored_preparation, StoredPreparation};
 pub use preparation::{CandidateAsRead, CandidatePreparation, CoverAsRead};
 
-use crate::{CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved};
+use crate::{CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved, PickCoverChange};
 use crate::{DbCandidateIdentifyResult, ImportTables, NewImportCandidateVerdict};
 use bae_import_base::folder_scanner::CandidateFileEdits;
 use bae_import_base::ImportError;
@@ -77,7 +77,7 @@ impl ImportTables {
         };
         Ok(matches!(
             self.save_candidate_preparation(prep, expected, extras).await?,
-            CandidateSaved::Landed(_)
+            CandidateSaved::Landed { .. }
         ))
     }
 
@@ -114,14 +114,16 @@ impl ImportTables {
         });
         prep.signals = Some(verdict.signals.clone());
         // The cover of an earlier pick is no part of this answer.
-        prep.pick_cover = None;
+        let mut pick_cover = PickCoverChange::End;
         if let Some(pick) = &verdict.pick {
-            prep.pick_cover = pick.cover.clone().map(|cover| crate::PickCover {
-                fetch_id: ids.new_id().to_string(),
-                candidate_key: verdict.candidate_key.clone(),
-                cover,
-                state: crate::PickCoverState::ToFetch { import_asked: false, retried: false },
-            });
+            if let Some(cover) = &pick.cover {
+                pick_cover = PickCoverChange::Fetch(crate::PickCover {
+                    fetch_id: ids.new_id().to_string(),
+                    candidate_key: verdict.candidate_key.clone(),
+                    cover: cover.clone(),
+                    state: crate::PickCoverState::ToFetch { import_asked: false, retried: false },
+                });
+            }
             prep.author = MetadataAuthor::Identification;
             prep.link = Some(bae_import_base::ReleaseLink::Pressing(pick.link.clone()));
             let mut metadata = pick.metadata.clone();
@@ -132,6 +134,7 @@ impl ImportTables {
         }
         let extras = CandidateSaveExtras {
             releases: verdict.releases.clone(),
+            pick_cover: Some(pick_cover),
             ..CandidateSaveExtras::default()
         };
         Ok(Some((prep, expected, extras)))
@@ -187,14 +190,14 @@ impl ImportTables {
         // applied metadata and its source are independent of that verdict.
         prep.identification = None;
         prep.signals = None;
-        prep.pick_cover = None;
         prep.metadata.draft = draft;
         let extras = CandidateSaveExtras {
             reshaped_files: Some(settled_candidates.to_vec()),
+            pick_cover: Some(PickCoverChange::End),
             ..CandidateSaveExtras::default()
         };
         match self.save_candidate_preparation(prep, expected, extras).await? {
-            CandidateSaved::Landed(candidates) => Ok((next_revision, candidates)),
+            CandidateSaved::Landed { reshaped, .. } => Ok((next_revision, reshaped)),
             CandidateSaved::Superseded => {
                 Err(CandidateAsRead::files_moved(&read.content_hash, read.file_edit_revision))
             }
@@ -252,7 +255,7 @@ impl ImportTables {
         let extras =
             CandidateSaveExtras { releases: releases.to_vec(), ..CandidateSaveExtras::default() };
         match self.save_candidate_preparation(prep, expected, extras).await? {
-            CandidateSaved::Landed(_) => Ok(()),
+            CandidateSaved::Landed { .. } => Ok(()),
             CandidateSaved::Superseded => {
                 Err(CandidateStateRefusal::Superseded(content_hash.to_string()).into())
             }
@@ -344,7 +347,6 @@ impl ImportTables {
         prep.link = Some(bae_import_base::ReleaseLink::Album(link.clone()));
         prep.candidate_key = candidate_key.clone();
         prep.author = MetadataAuthor::Person;
-        prep.pick_cover = None;
         prep.metadata.draft = draft;
         prep.metadata_revision += 1;
         let revision = prep.metadata_revision;
@@ -353,10 +355,11 @@ impl ImportTables {
         let extras = CandidateSaveExtras {
             ends_identification: true,
             releases,
+            pick_cover: Some(PickCoverChange::End),
             ..CandidateSaveExtras::default()
         };
         match self.save_candidate_preparation(prep, expected, extras).await? {
-            CandidateSaved::Landed(_) => Ok(revision),
+            CandidateSaved::Landed { .. } => Ok(revision),
             CandidateSaved::Superseded => {
                 Err(CandidateStateRefusal::Superseded(read.content_hash.clone()).into())
             }
@@ -398,7 +401,6 @@ impl ImportTables {
         read: &CandidateAsRead,
     ) -> Result<u64, ImportError> {
         prep.link = None;
-        prep.pick_cover = None;
         if let Some(identification) = prep.identification.as_mut() {
             identification.kept_own_draft = true;
         }
@@ -409,10 +411,17 @@ impl ImportTables {
         };
         let revision = prep.metadata_revision;
         match self
-            .save_candidate_preparation(prep, expected, CandidateSaveExtras::default())
+            .save_candidate_preparation(
+                prep,
+                expected,
+                CandidateSaveExtras {
+                    pick_cover: Some(PickCoverChange::End),
+                    ..CandidateSaveExtras::default()
+                },
+            )
             .await?
         {
-            CandidateSaved::Landed(_) => Ok(revision),
+            CandidateSaved::Landed { .. } => Ok(revision),
             CandidateSaved::Superseded => {
                 Err(CandidateStateRefusal::Superseded(read.content_hash.clone()).into())
             }
@@ -485,7 +494,6 @@ impl ImportTables {
         };
         prep.candidate_key = candidate_key.clone();
         prep.author = MetadataAuthor::Person;
-        prep.pick_cover = None;
         prep.metadata = metadata;
         prep.metadata_revision += 1;
         let revision = prep.metadata_revision;
@@ -496,9 +504,10 @@ impl ImportTables {
             reshaped_files: None,
             ends_identification: true,
             releases,
+            pick_cover: Some(PickCoverChange::End),
         };
         match self.save_candidate_preparation(prep, expected, extras).await? {
-            CandidateSaved::Landed(_) => Ok(revision),
+            CandidateSaved::Landed { .. } => Ok(revision),
             CandidateSaved::Superseded => {
                 Err(CandidateStateRefusal::Superseded(content_hash).into())
             }

@@ -22,6 +22,8 @@ pub(crate) struct FindOnlineFailureLines<'a> {
     /// Whether the band and its rule are drawn above the lines.
     pub follows_band: bool,
     pub retry_focus: &'a FocusHandle,
+    /// Whether *Retry* takes no press, as while the release imports.
+    pub retry_off: bool,
 }
 
 impl FindOnlineFailureLines<'_> {
@@ -47,7 +49,8 @@ impl FindOnlineFailureLines<'_> {
         let retry =
             GpuiButton::new(ButtonKind::Borderless, ButtonSize::Regular, ButtonTone::Inherited)
                 .element(
-                    Control::new("find-online-retry-failures", label, self.retry_focus),
+                    Control::new("find-online-retry-failures", label, self.retry_focus)
+                        .enabled(!self.retry_off),
                     theme,
                     ButtonAction::Press,
                     retry,

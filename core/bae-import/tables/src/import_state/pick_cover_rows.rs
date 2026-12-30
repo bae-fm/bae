@@ -76,7 +76,7 @@ pub struct EndedPickCover {
 impl EndedPickCover {
     /// What ending `pick` leaves to decide; `None` for one that was not to
     /// fetch, whose import was decided when it failed.
-    pub(crate) fn of(pick: &PickCover) -> Option<Self> {
+    pub fn of(pick: &PickCover) -> Option<Self> {
         match pick.state {
             PickCoverState::ToFetch { import_asked, retried } => {
                 Some(Self { candidate_key: pick.candidate_key.clone(), import_asked, retried })
@@ -95,9 +95,9 @@ pub struct PickCoverFetch {
 
 // Each pick's cover as one JSON value, by the content hash it is of.
 coven::fragment!(
-    PickCoverRow { pick_cover: String, pick_cover_hash: sql },
+    PickCoverRow { pick_cover: String, pick_cover_hash: sql, pick_cover_to_fetch: sql },
     r#"
-    SELECT pick.content_hash AS pick_cover_hash,
+    SELECT pick.content_hash AS pick_cover_hash, pick.error IS NULL AS pick_cover_to_fetch,
         json_object('fetch_id', pick.fetch_id, 'candidate_key', hex(pick.candidate_key),
             'cover', json(pick.cover), 'import_asked', pick.import_asked,
             'retried', pick.retried, 'error', pick.error, 'category', pick.category)
@@ -128,14 +128,10 @@ coven::read!(
 coven::read!(
     PickCoversToFetch { content_hash: String, pick_cover: String },
     r#"
-    SELECT pick.content_hash,
-        json_object('fetch_id', pick.fetch_id, 'candidate_key', hex(pick.candidate_key),
-            'cover', json(pick.cover), 'import_asked', pick.import_asked,
-            'retried', pick.retried, 'error', pick.error, 'category', pick.category)
-            AS pick_cover
-    FROM import_candidate_pick_cover AS pick
-    WHERE pick.error IS NULL
-    ORDER BY pick.content_hash
+    SELECT pick.pick_cover_hash AS content_hash, pick.pick_cover
+    FROM @crate::import_state::pick_cover_rows::PickCoverRow AS pick
+    WHERE pick.pick_cover_to_fetch
+    ORDER BY pick.pick_cover_hash
 "#
 );
 
@@ -237,15 +233,13 @@ fn load_pick_cover_on(
         .transpose()
 }
 
-/// Store `pick` as the cover of the content `content_hash`'s pick, or none.
+/// Store `pick` as the cover of the content `content_hash`'s pick.
 pub(super) fn store_pick_cover(
     sql: &WriteContext<'_>,
     content_hash: &str,
-    pick: Option<&PickCover>,
+    pick: &PickCover,
 ) -> Result<(), DbError> {
-    let Some(PickCover { fetch_id, candidate_key, cover, state }) = pick else {
-        return delete_pick_cover(sql, content_hash);
-    };
+    let PickCover { fetch_id, candidate_key, cover, state } = pick;
     let cover =
         serde_json::to_string(cover).map_err(|error| DbError::encode("a pick's cover", error))?;
     let (import_asked, retried, error, category) = match state {
@@ -273,6 +267,17 @@ pub(super) fn store_pick_cover(
 pub(super) fn delete_pick_cover(sql: &WriteContext<'_>, content_hash: &str) -> Result<(), DbError> {
     sql.run(&DeletePickCoverParams { content_hash })?;
     Ok(())
+}
+
+/// Forget the cover of the content `content_hash`'s pick, and return what its
+/// fetch leaves to decide; `None` when none was to fetch.
+pub(super) fn end_pick_cover_on(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+) -> Result<Option<EndedPickCover>, DbError> {
+    let ended = load_pick_cover_on(sql, content_hash)?.as_ref().and_then(EndedPickCover::of);
+    delete_pick_cover(sql, content_hash)?;
+    Ok(ended)
 }
 
 /// Ask for the candidate at `candidate_key` to be imported once the fetch of
@@ -315,7 +320,6 @@ impl ImportTables {
     }
 
     /// The pick's cover of the content `content_hash`.
-    #[cfg(any(test, feature = "test-utils"))]
     pub async fn load_pick_cover(&self, content_hash: &str) -> Result<Option<PickCover>, DbError> {
         let content_hash = content_hash.to_string();
         self.store.read(move |sql| load_pick_cover_on(&sql, &content_hash)).await
@@ -369,7 +373,7 @@ impl ImportTables {
                     PickCoverFetched::Nothing => delete_pick_cover(sql, &content_hash)?,
                     PickCoverFetched::Failed(error) => {
                         pick.state = PickCoverState::Failed { error: error.clone() };
-                        store_pick_cover(sql, &content_hash, Some(&pick))?;
+                        store_pick_cover(sql, &content_hash, &pick)?;
                     }
                 }
                 Ok(Some(ended))
@@ -400,9 +404,28 @@ impl ImportTables {
                 pick.fetch_id = fetch_id.clone();
                 pick.candidate_key = candidate_key.clone();
                 pick.state = PickCoverState::ToFetch { import_asked: false, retried: true };
-                store_pick_cover(sql, &content_hash, Some(&pick))?;
+                store_pick_cover(sql, &content_hash, &pick)?;
                 Ok(Some(PickCoverFetch { content_hash: content_hash.clone(), pick }))
             })
             .await
+    }
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+impl crate::ImportTables {
+    /// Refuse every change of a stored cover of a pick, in the library file in
+    /// `directory`, as a full disk would.
+    pub async fn refuse_pick_cover_changes_for_test(directory: &std::path::Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "import_candidate_pick_cover",
+                "CREATE TRIGGER refuse_pick_cover_changes BEFORE UPDATE ON \
+                 import_candidate_pick_cover \
+                 BEGIN SELECT RAISE(ABORT, 'planted: the disk is full'); END;",
+            )
+        })
+        .await;
     }
 }

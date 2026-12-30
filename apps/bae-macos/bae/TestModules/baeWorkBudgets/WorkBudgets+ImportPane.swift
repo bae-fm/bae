@@ -56,6 +56,7 @@ extension WorkBudgets {
         changeImportCoverExceptions,
         openDraftFailureDetailsExceptions,
         openFindOnlineFailureDetailsExceptions,
+        retryFailedCoverExceptions,
         importOverTypedTitleExceptions,
         importAfterLaterTitleExceptions,
         importOverPendingResetExceptions,
@@ -431,6 +432,16 @@ extension WorkBudgets {
             ]
         )
     }
+
+    static let retryFailedCoverExceptions = exceptions(
+        of: .importPane(.retryFailedCover),
+        [
+            (
+                "the Retry button redraws for its pressed state and release",
+                ["MacBorderlessButtonStyle.Face": [.body: 2]]
+            )
+        ]
+    )
 
     static let removeTwoAlbumArtistsTurns = TurnException(
         interaction: .importPane(.removeTwoAlbumArtists),

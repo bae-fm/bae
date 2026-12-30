@@ -273,6 +273,12 @@ pub struct IdentificationMove {
 }
 
 impl IdentificationMove {
+    /// Whether this move ended what `run` had going for the candidate.
+    pub fn ended_run(&self, run: IdentifyRunId) -> bool {
+        self.after.is_none()
+            && self.before.as_ref().and_then(|before| before.stage.run()) == Some(run)
+    }
+
     /// Whether a person asked for an Import of the answer this move ended.
     pub fn ended_with_import_asked(&self) -> bool {
         self.after.is_none()

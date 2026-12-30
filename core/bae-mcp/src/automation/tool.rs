@@ -138,7 +138,7 @@ impl AutomationTool {
         AutomationToolDescriptor {
             tool: AutomationTool::ImportStart,
             name: "import_start",
-            description: "Start an import of a candidate from what it stores: its pick, its metadata edits, its track rows and its cover, to where the stored import destination says. While the release the candidate's run picked is read in full, the candidate imports once that read stores the pick",
+            description: "Start an import of a candidate from what it stores: its pick, its metadata edits, its track rows and its cover, to where the stored import destination says. While the release the candidate's run picked is read in full, or that pick's cover is fetched, the candidate imports once the pick is stored and the fetch has ended, whether the cover arrived or not",
             schema: Some(schema_object::<CandidateKeyInput>),
         },
         AutomationToolDescriptor {

@@ -244,8 +244,9 @@ struct FindOnlineAutomaticSection: View {
     }
 
     /// The pick's cover could not be fetched: why, with the retry of that
-    /// fetch alone. A catalog that did not answer reads as a failed lookup
-    /// does, and any other failure as the cover gallery's does.
+    /// fetch alone, which is off while the release imports. A catalog that did
+    /// not answer reads as a failed lookup does, and any other failure as the
+    /// cover gallery's does.
     @ViewBuilder
     private var coverFailure: some View {
         if let onRetryCover, let failure = state.coverFailure {
@@ -256,14 +257,20 @@ struct FindOnlineAutomaticSection: View {
                     followsBand: true,
                     onRetry: onRetryCover
                 )
+                .disabled(state.isImporting)
+                // The list pads what closes it by a group, which the lines
+                // take in, as the board's section body does.
+                .padding(-ThemeSpace.group)
             case .other(let error):
                 if let shown = CoverGalleryState.lookupFailure(error) {
                     MacNotice(
                         error: shown,
-                        action: ErrorAction(perform: onRetryCover)
+                        action: ErrorAction(
+                            isDisabled: state.isImporting,
+                            perform: onRetryCover
+                        )
                     )
-                    .padding(.horizontal, ThemeSpace.group)
-                    .padding(.top, ThemeSpace.group)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

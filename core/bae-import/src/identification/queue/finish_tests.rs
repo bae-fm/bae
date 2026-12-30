@@ -465,3 +465,57 @@ async fn a_row_whose_pick_is_being_read_is_identified() {
     fixture.finish_reading().await;
     assert!(!pane_reads_pick().await, "once the pick is stored, the pane shows none being read");
 }
+
+/// What happens to a run while its pick is being stored.
+enum GivenUp {
+    Cancelled,
+    IdentifiedAgain,
+}
+
+/// A run given up once the write of its pick has begun leaves the match that
+/// the write stores, with no cover to fetch and no import.
+async fn a_run_given_up_while_its_pick_is_stored(name: &str, given_up: GivenUp) {
+    let fixture = Fixture::importing(name).await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.route_disc_id_match(&dir, "mb-given-up", "rg-given-up", 2);
+    fixture.scan(1).await;
+    let mut events = fixture.import.every_event();
+
+    let held = fixture.import.folder_state_commit().lock("hold for a test").await;
+    fixture.start_explicit_lookup(&dir);
+    fixture.commit_waiters_reach(1).await;
+    if let GivenUp::IdentifiedAgain = given_up {
+        fixture.start_explicit_lookup(&dir);
+        fixture.commit_waiters_reach(2).await;
+    }
+    // Gives up the run whose write waits, which is the second when there are
+    // two, so that neither imports on its own.
+    fixture.identification().cancel(vec![key.clone()]).await.unwrap();
+    fixture.set_import_when_identified(true).await;
+    drop(held);
+    fixture.finish_reading().await;
+
+    let stored = fixture.stored_for(&dir).await.expect("the candidate's row");
+    assert!(stored.identify.is_some(), "the write that had begun stores the match");
+    assert_eq!(
+        fixture.tables().load_pick_cover(&fixture.content_hash(&dir)).await.unwrap(),
+        None,
+        "no cover is left to fetch"
+    );
+    let requests = fixture.provider.requests();
+    assert!(!requests.iter().any(|request| request.contains("/front")), "{requests:?}");
+    assert_no_import(&fixture, &mut events, &key, "the run was given up").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_cancelled_while_its_pick_is_stored_leaves_no_cover_to_fetch() {
+    a_run_given_up_while_its_pick_is_stored("cancelled-while-stored", GivenUp::Cancelled).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_replaced_while_its_pick_is_stored_leaves_no_cover_to_fetch() {
+    a_run_given_up_while_its_pick_is_stored("replaced-while-stored", GivenUp::IdentifiedAgain)
+        .await;
+}

@@ -35,7 +35,7 @@ impl ImportServiceHandle {
         let (candidate, stored) = self.metadata_write_base(candidate_key).await?;
         // Read before the download, so that the write can tell what changed
         // during it.
-        let read = crate::CoverAsRead::of(&stored.preparation, candidate.file_edit_revision);
+        let read = crate::CoverAsRead::of(&stored, candidate.file_edit_revision);
         let cover = match cover {
             crate::CoverSelection::Remote(image, source) => {
                 let fetched = self

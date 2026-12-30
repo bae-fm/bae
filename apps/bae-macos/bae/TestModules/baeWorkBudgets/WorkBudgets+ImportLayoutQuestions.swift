@@ -208,6 +208,7 @@ extension WorkBudgets {
         .importPane(.skipOverOtherFoldersWrite): 0,
         .importPane(.skipAfterLaterRefusedTitle): 0,
         .importPane(.retryCatalogSearch): 0,
+        .importPane(.retryFailedCover): 0,
         .importPane(.openDiscogsNotice): 0,
         // The table lays out again with the row set aside and, under it, the
         // Discogs data notice.

@@ -84,6 +84,7 @@ impl TestService {
             import_cancels: crate::import_cancel::ImportCancels::new(),
             diagnostics: service.diagnostics.clone(),
             closing: tokio_util::sync::CancellationToken::new(),
+            pick_cover_fetches: Default::default(),
         }
     }
 

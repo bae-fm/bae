@@ -4361,13 +4361,14 @@ folder again.
 
 A pick's cover that does not arrive leaves the pick, the draft with the
 cover it had, and the row Identified. The pane says why under the releases,
-with a *Retry* that fetches the cover alone. A catalog that did not answer is
-a line like a failed lookup's ("MusicBrainz did not answer in time."). Any
-other failure is in the cover picker's words, with *Details* where it has
-causes ("Failed to load covers: Cover Art Archive sent an answer bae cannot
-read."), and bae's own failure to keep the picture is also reported as a bug.
-A catalog with no picture at the address ends the fetch and says nothing. bae
-stores the failure, so opening the library doesn't fetch that cover again.
+with a *Retry* that fetches the cover alone. The *Retry* is off while the
+release imports. A catalog that did not answer is a line like a failed
+lookup's ("MusicBrainz did not answer in time."). Any other failure is in the
+cover picker's words, with *Details* where it has causes ("Failed to load
+covers: Cover Art Archive sent an answer bae cannot read."), and bae's own
+failure to keep the picture is also reported as a bug. A catalog with no
+picture at the address ends the fetch and says nothing. bae stores the
+failure, so opening the library doesn't fetch that cover again.
 
 When the run doesn't pick, the pane says why: nothing found, several
 pressings, a record that couldn't be read, or a tracklist that couldn't be
@@ -4902,31 +4903,33 @@ catalog's covers to offer. The fetch finds the covers of the candidate's link:
 its claimed releases' covers for a pressing, the covers each catalog shows for
 the album for an album, and none for a candidate linked to nothing. bae reads
 the link once for the request and stores the answer against that same link.
-The cover of a pressing that identification picks is
-fetched once the pick is stored, and written into the draft. bae stores that
-it is to fetch in the write that stores the pick, so a library closed during
-the fetch fetches it when it opens. Another pick, the files' own tags, a
-cleared draft, a linked album, keeping their own draft, unlinking, another
-cover, a file decision, a new identification, a skip and a removal end the
-fetch, and take a failed fetch's line and *Retry* with them. An edit of the
-draft's fields or tracks does neither. A cover the person picks is fetched
-when they save it. An import starts only once the fetch has ended, so the
-import never asks a catalog for the cover. A cover is a catalog's image, or
-one of the folder's images in a format bae can store, or an
-embedded picture its tags hold, as the scan read them. When the person saves a draft naming a
-file the scan did not store as an image, an image in another format, or
-a picture the tags do not hold, bae refuses the draft, and the cover stays as
-it was. Dropping one of the folder's images on the pane's cover makes it the
-cover, or bae refuses it by the same rule. On Windows and Linux the cover
-takes no other drop: a picture dragged from another folder, or a file dragged
-from another program, changes nothing. When the cover is missing, the
-pane shows no text or invitation to add an image.
-The artists' pictures
-are not part of the draft: nothing before the import shows them, and many
-drafts are never imported, so a pick or an edit fetches none, and bae downloads
-them after the write (§2.3, *A person's data*). An artist image or an avatar that syncs through coven
-is stored as a JPEG of at most 600 pixels on a side (below). A cover is
-no one size: it keeps two copies of its picture, and the picture itself (§4.1).
+bae fetches the cover of a pressing that identification picks after it stores
+the pick, and then writes the cover into the draft. The write that stores the
+pick also records that the cover is still to fetch, so when the library closes
+during the fetch, bae fetches the cover the next time the library opens.
+Another pick, the files' own tags, a cleared draft, a linked album, keeping
+their own draft, unlinking, another cover, a file decision, a new
+identification, combining the release, a skip and a removal end the fetch, and
+take a failed fetch's line and *Retry* with them. An edit of the draft's
+fields or tracks does neither. When the person identifies the folder again, or
+cancels, while bae is still storing a run's pick, bae records no cover to
+fetch for that pick. bae fetches a cover the person picks when they save it.
+An import starts only once the fetch has ended, so the import never asks a
+catalog for the cover. A cover is a catalog's image, or one of the folder's
+images in a format bae can store, or an embedded picture its tags hold, as the
+scan read them. When the person saves a draft naming a file the scan did not
+store as an image, an image in another format, or a picture the tags do not
+hold, bae refuses the draft, and the cover stays as it was. Dropping one of
+the folder's images on the pane's cover makes it the cover, or bae refuses it
+by the same rule. On Windows and Linux the cover takes no other drop: a
+picture dragged from another folder, or a file dragged from another program,
+changes nothing. When the cover is missing, the pane shows no text or
+invitation to add an image. The artists' pictures are not part of the draft:
+nothing before the import shows them, and many drafts are never imported, so a
+pick or an edit fetches none, and bae downloads them after the write (§2.3, *A
+person's data*). An artist image or an avatar that syncs through coven is
+stored as a JPEG of at most 600 pixels on a side (below). A cover is no one
+size: it keeps two copies of its picture, and the picture itself (§4.1).
 
 The Mac shows a candidate's folder images and the pictures embedded in its tags as
 copies that core makes, and its app never reads those files. A screen asks core
@@ -13474,7 +13477,7 @@ Keyed by the candidate's content hash.
 | `import_candidate_release_link`, `import_candidate_release_link_partner`, `import_candidate_release_link_album` | the pressing or album the candidate is linked to |
 | `import_candidate_claimed_record`, `import_candidate_offered_cover` | what the link claims (§3.5, §3.7): the records its claimed releases describe it by, merged, or a linked album's albums; and the covers a linked pressing offers the picker, in order. They follow each later store of a claimed release or change to the albums kept for its album, and go with the link |
 | `import_candidate_pane_failure` | the pane's last command, when it failed, and why |
-| `import_candidate_pick_cover` | the cover of the pressing identification picked, while the draft does not have it: the picture as its catalog offers it, an id that names the fetch, the copy of the files that an import after it is of, and either, while it is to fetch, whether Import was asked of it and whether the person retried it, or how it failed. The verdict's write stores the row; the fetch's end, a decision about the candidate, a new identification, a removal and an import delete it in their own writes |
+| `import_candidate_pick_cover` | the cover of the pressing identification picked, while the draft does not have it: the picture as its catalog offers it, an id that names the fetch, the copy of the files that an import after it is of, and either, while it is to fetch, whether Import was asked of it and whether the person retried it, or how it failed. The verdict's write stores the row. A fetch that gets the picture, or finds none at the address, deletes it, and a fetch that fails writes how it failed into it. A decision about the candidate, a new identification, a removal and an import delete it in their own writes |
 | `import_candidate_failure` | why the last import failed: the failure's category and its causes |
 
 This device keeps its own cover fetches for each candidate.

@@ -3,7 +3,7 @@
 use super::*;
 
 /// What one verdict write did.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug)]
 pub(crate) enum VerdictWrite {
     /// The candidate can no longer be answered, or its files are not the ones
     /// the run read.
@@ -12,7 +12,7 @@ pub(crate) enum VerdictWrite {
     /// answer picks unattended was read, for the candidate to be imported once
     /// it was stored. `cover` is the pick's, still to fetch, which carries
     /// that ask.
-    Stored { import_asked: bool, cover: Option<crate::tables::PickCoverFetch> },
+    Stored { import_asked: bool, cover: Option<crate::pick_cover_fetches::RunningPickCover> },
 }
 
 impl ImportServiceHandle {
@@ -47,7 +47,7 @@ impl ImportServiceHandle {
             match this.save_candidate_verdict_if_current_write(&candidate_key, &row, run).await {
                 Ok(Some(landed)) => Ok(VerdictWrite::Stored {
                     import_asked: landed.ended.ended_with_import_asked(),
-                    cover: landed.cover,
+                    cover: landed.cover.map(|fetch| this.services.pick_cover_fetches.run(fetch)),
                 }),
                 Ok(None) => {
                     this.runtime.end_identification_answer(&candidate_key, run).await?;

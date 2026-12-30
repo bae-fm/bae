@@ -52,6 +52,20 @@ pub struct CandidateSaveExtras {
     /// the same write, and the rest are not (a release is stored only while
     /// something names it).
     pub releases: Vec<bae_catalogs::source_release::SourceRelease>,
+    /// What the save does with the cover of identification's pick. A save
+    /// that says nothing leaves it as it is, so that it cannot store again
+    /// one that a decision deleted since the save's load.
+    pub pick_cover: Option<PickCoverChange>,
+}
+
+/// What a save that decides about the cover of identification's pick does
+/// with it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PickCoverChange {
+    /// The save ends the fetch, or clears a failed one.
+    End,
+    /// The save stores an identification's pick, whose cover is to fetch.
+    Fetch(crate::PickCover),
 }
 
 /// What a run's verdict save did.
@@ -77,8 +91,14 @@ pub struct RunVerdictLanded {
 /// What a save did.
 #[derive(Debug)]
 pub enum CandidateSaved {
-    /// Every row landed. Carries the scanned candidates a reshape rewrote.
-    Landed(Vec<FolderCandidate>),
+    /// Every row landed.
+    Landed {
+        /// The scanned candidates a reshape rewrote.
+        reshaped: Vec<FolderCandidate>,
+        /// What the fetch that the save ended leaves to decide; `None` when
+        /// it ended no cover still to fetch.
+        ended_fetch: Option<crate::EndedPickCover>,
+    },
     /// The stored revisions had moved past the expectation between the load
     /// and this write; nothing was written.
     Superseded,
@@ -220,10 +240,10 @@ fn preparation_of(row: Preparation) -> Result<CandidatePreparationRead, DbError>
             link: state.release_link,
             identification: state.identify,
             signals: state.signals,
-            pick_cover: state.pick_cover,
         },
         lookup_choices: state.lookup_choices,
         album_pick: super::album_pick_rows::album_pick_of(pick),
+        pick_cover: state.pick_cover,
     })))
 }
 
@@ -356,9 +376,14 @@ pub(super) fn save_preparation_on(
     if stored.link != prep.link {
         super::release_link_rows::store_release_link(sql, content_hash, prep.link.as_ref())?;
     }
-    if stored.pick_cover != prep.pick_cover {
-        super::pick_cover_rows::store_pick_cover(sql, content_hash, prep.pick_cover.as_ref())?;
-    }
+    let ended_fetch = match &extras.pick_cover {
+        None => None,
+        Some(PickCoverChange::End) => super::pick_cover_rows::end_pick_cover_on(sql, content_hash)?,
+        Some(PickCoverChange::Fetch(pick)) => {
+            super::pick_cover_rows::store_pick_cover(sql, content_hash, pick)?;
+            None
+        }
+    };
     // `validate` has already refused an author the provenance cannot have.
     super::draft_store::store_draft(
         sql,
@@ -432,7 +457,7 @@ pub(super) fn save_preparation_on(
             &bae_import_base::candidate_standing::IdentificationChange::Ended,
         )?;
     }
-    Ok(CandidateSaved::Landed(reshaped))
+    Ok(CandidateSaved::Landed { reshaped, ended_fetch })
 }
 
 impl ImportTables {
@@ -543,16 +568,28 @@ impl ImportTables {
                     return Ok(RunVerdictSaved::Superseded);
                 }
                 match save_preparation_on(&sql, &prep, &expected, &extras)? {
-                    CandidateSaved::Landed(_) => {
+                    CandidateSaved::Landed { .. } => {
                         let ended = super::change_identification_on(
                             &sql,
                             &candidate_key,
                             &bae_import_base::candidate_standing::IdentificationChange::AnswerEnded { run },
                         )?;
-                        let cover = prep.pick_cover.clone().map(|pick| crate::PickCoverFetch {
-                            content_hash: prep.content_hash.clone(),
-                            pick,
-                        });
+                        // A run that the candidate has moved off, by a new
+                        // identification or a cancel, leaves no cover to
+                        // fetch.
+                        let cover = match &extras.pick_cover {
+                            Some(PickCoverChange::Fetch(pick)) if ended.ended_run(run) => {
+                                Some(crate::PickCoverFetch {
+                                    content_hash: prep.content_hash.clone(),
+                                    pick: pick.clone(),
+                                })
+                            }
+                            Some(PickCoverChange::Fetch(_)) => {
+                                super::pick_cover_rows::delete_pick_cover(&sql, &prep.content_hash)?;
+                                None
+                            }
+                            Some(PickCoverChange::End) | None => None,
+                        };
                         // An Import asked while the pick was read waits on
                         // for the cover, when one is to fetch.
                         if ended.ended_with_import_asked() && cover.is_some() {

@@ -3,7 +3,9 @@
 //! saves it whole under the next metadata revision.
 
 use crate::preparations::{CandidateAsRead, CandidatePreparation, CoverAsRead};
-use crate::{CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved, ImportTables};
+use crate::{
+    CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved, ImportTables, PickCoverChange,
+};
 use bae_import_base::candidate_standing::{CandidateStateRefusal, TrackEditRefusal};
 use bae_import_base::CandidateDraft;
 use bae_import_base::TrackPersonAssignments;
@@ -22,23 +24,19 @@ impl ImportTables {
         cover: &bae_import_base::cover_art::PreparedCover,
     ) -> Result<(u64, Option<crate::EndedPickCover>), bae_import_base::ImportError> {
         let cover = cover.clone();
-        let mut ended = None;
-        let ending = &mut ended;
-        let revision = self
-            .edit_candidate(
-                candidate_path,
-                &read.content_hash,
-                read.file_edit_revision,
-                None,
-                move |prep| {
-                    read.verify(prep)?;
-                    prep.metadata.cover = Some(cover);
-                    *ending = prep.pick_cover.take().as_ref().and_then(crate::EndedPickCover::of);
-                    Ok(())
-                },
-            )
-            .await?;
-        Ok((revision, ended))
+        self.edit_candidate(
+            candidate_path,
+            &read.content_hash,
+            read.file_edit_revision,
+            None,
+            Some(PickCoverChange::End),
+            move |prep| {
+                read.verify(prep)?;
+                prep.metadata.cover = Some(cover);
+                Ok(())
+            },
+        )
+        .await
     }
 
     /// An album field, typed or chosen, which stands on its own: it carries no prepared
@@ -59,12 +57,14 @@ impl ImportTables {
             content_hash,
             expected_file_edit_revision,
             None,
+            None,
             move |prep| {
                 edit.apply(&mut prep.metadata.draft, &mut || ids.new_id().to_string())?;
                 Ok(())
             },
         )
         .await
+        .map(|(revision, _)| revision)
     }
 
     /// Make `edit` to the album artists stored for the candidate. An edit that
@@ -84,6 +84,7 @@ impl ImportTables {
             content_hash,
             expected_file_edit_revision,
             None,
+            None,
             move |prep| {
                 let draft = &mut prep.metadata.draft;
                 let mut credits = std::mem::take(&mut draft.album_person_assignments);
@@ -97,6 +98,7 @@ impl ImportTables {
             },
         )
         .await
+        .map(|(revision, _)| revision)
     }
 
     /// Make `change` to the stored mapping-table row `id`. Refused when no row
@@ -115,9 +117,11 @@ impl ImportTables {
             content_hash,
             expected_file_edit_revision,
             None,
+            None,
             move |prep| apply_track_change(&mut prep.metadata.draft, id, file, change),
         )
         .await
+        .map(|(revision, _)| revision)
     }
 
     /// Replace the candidate's ordered album-artist override. An empty list is
@@ -170,9 +174,11 @@ impl ImportTables {
             &read.content_hash,
             read.file_edit_revision,
             Some(read.metadata_revision),
+            None,
             change,
         )
         .await
+        .map(|(revision, _)| revision)
     }
 
     /// Load one candidate, change its metadata, and save it whole under the
@@ -192,8 +198,9 @@ impl ImportTables {
         content_hash: &str,
         expected_file_edit_revision: u64,
         expected_metadata_revision: Option<u64>,
+        pick_cover: Option<PickCoverChange>,
         change: impl FnOnce(&mut CandidatePreparation) -> Result<(), bae_import_base::ImportError>,
-    ) -> Result<u64, bae_import_base::ImportError> {
+    ) -> Result<(u64, Option<crate::EndedPickCover>), bae_import_base::ImportError> {
         let mut prep = self
             .load_stored(content_hash)
             .await?
@@ -219,10 +226,14 @@ impl ImportTables {
         prep.metadata_revision += 1;
         let revision = prep.metadata_revision;
         match self
-            .save_candidate_preparation(prep, expected, CandidateSaveExtras::default())
+            .save_candidate_preparation(
+                prep,
+                expected,
+                CandidateSaveExtras { pick_cover, ..CandidateSaveExtras::default() },
+            )
             .await?
         {
-            CandidateSaved::Landed(_) => Ok(revision),
+            CandidateSaved::Landed { ended_fetch, .. } => Ok((revision, ended_fetch)),
             CandidateSaved::Superseded => {
                 Err(CandidateStateRefusal::Superseded(content_hash.to_string()).into())
             }

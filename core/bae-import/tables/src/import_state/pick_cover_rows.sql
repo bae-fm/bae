@@ -26,15 +26,18 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     CHECK ((category IS NULL) = (error IS NULL))
 ) STRICT;
 
--- A candidate that leaves the scan, with no other copy of its files in it,
--- takes its pick's cover with it.
+-- A candidate that leaves the scan takes its pick's cover with it: one to
+-- fetch for an import of that candidate, or any when no other copy of its
+-- files stays.
 CREATE TRIGGER IF NOT EXISTS import_candidate_pick_cover_leaves_with_its_files
 AFTER DELETE ON scan_candidate
 WHEN OLD.content_hash IS NOT NULL
 BEGIN
     DELETE FROM import_candidate_pick_cover
     WHERE content_hash = OLD.content_hash
-      AND NOT EXISTS (SELECT 1 FROM scan_candidate AS kept WHERE kept.content_hash = OLD.content_hash);
+      AND ((candidate_key = OLD.path AND error IS NULL)
+           OR NOT EXISTS (
+               SELECT 1 FROM scan_candidate AS kept WHERE kept.content_hash = OLD.content_hash));
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_candidate_pick_cover_leaves_with_files_read_again

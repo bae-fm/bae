@@ -5,14 +5,14 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     theme::ThemeRadius, BridgeAgreements, BridgeArtworkImageNumber, BridgeCandidateCards,
     BridgeCandidateRuntimeSnapshot, BridgeCatalog, BridgeCatalogCandidate, BridgeCatalogFailure,
-    BridgeCatalogStep, BridgeChipLook, BridgeCoverImageSource, BridgeCoverImageType,
-    BridgeCoverLabel, BridgeDiscIdRow, BridgeDiscIdStep, BridgeError, BridgeErrorCategory,
-    BridgeFailureLines, BridgeFolderCheck, BridgeIdentifierKind, BridgeIdentifyRun,
-    BridgeIdentifyState, BridgeInternalFailure, BridgeLookupFailure, BridgeLookupState,
-    BridgeMedium, BridgeNeedsYouReason, BridgePaneCommand, BridgePaneFailure, BridgePressing,
-    BridgeRegion, BridgeReleaseArea, BridgeRemoteCover, BridgeRemoteImageSet, BridgeSearchCards,
-    BridgeSearchHead, BridgeSearchSources, BridgeSearchStep, BridgeShownIdentifyState,
-    BridgeSignals, BridgeTextSignal,
+    BridgeCatalogStep, BridgeChipLook, BridgeCoverFailure, BridgeCoverImageSource,
+    BridgeCoverImageType, BridgeCoverLabel, BridgeDiscIdRow, BridgeDiscIdStep, BridgeError,
+    BridgeErrorCategory, BridgeFailureLines, BridgeFolderCheck, BridgeIdentifierKind,
+    BridgeIdentifyRun, BridgeIdentifyState, BridgeInternalFailure, BridgeLookupFailure,
+    BridgeLookupState, BridgeMedium, BridgeNeedsYouReason, BridgePaneCommand, BridgePaneFailure,
+    BridgePressing, BridgeRegion, BridgeReleaseArea, BridgeRemoteCover, BridgeRemoteImageSet,
+    BridgeSearchCards, BridgeSearchHead, BridgeSearchSources, BridgeSearchStep,
+    BridgeShownIdentifyState, BridgeSignals, BridgeTextSignal,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::FakeImages;
@@ -222,6 +222,15 @@ fn found(mut run: BridgeIdentifyRun, narrowed_out_count: u32) -> BridgeIdentifyS
     }
 }
 
+/// A sole match whose pick's cover could not be fetched.
+fn cover_failed(failure: BridgeCoverFailure) -> Board {
+    let mut state = found(without_offered(stated()), 0);
+    if let BridgeIdentifyState::Found { cover_failure, .. } = &mut state {
+        *cover_failure = Some(failure);
+    }
+    board(Some(state), vec![first()])
+}
+
 fn nothing_found() -> BridgeIdentifyState {
     BridgeIdentifyState::NotFoundAnywhere { run: Some(stated()) }
 }
@@ -303,7 +312,7 @@ fn artwork_read() -> Board {
     built
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 28] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 30] = [
     component("gpui.component.find-online.default", |window, cx| {
         draw(
             "find-online-default",
@@ -520,6 +529,34 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 28] = [
     }),
     component("gpui.component.find-online.set-aside-shown", |window, cx| {
         draw("find-online-set-aside-shown", || narrowed(true), window, cx)
+    }),
+    component("gpui.component.find-online.cover-failed", |window, cx| {
+        draw(
+            "find-online-cover-failed",
+            || {
+                cover_failed(BridgeCoverFailure::Lookup {
+                    failure: timed_out(BridgeCatalog::MusicBrainz),
+                })
+            },
+            window,
+            cx,
+        )
+    }),
+    component("gpui.component.find-online.cover-not-kept", |window, cx| {
+        draw(
+            "find-online-cover-not-kept",
+            || {
+                cover_failed(BridgeCoverFailure::Other {
+                    error: BridgeError::Diagnostic {
+                        category: BridgeErrorCategory::Database,
+                        detail: "the library is locked".into(),
+                        fields: Vec::new(),
+                    },
+                })
+            },
+            window,
+            cx,
+        )
     }),
     component("gpui.component.find-online.sole-match-no-tracks", |window, cx| {
         draw(

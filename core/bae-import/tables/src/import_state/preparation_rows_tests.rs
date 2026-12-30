@@ -91,7 +91,7 @@ async fn preparation_reshape_stores_complete_tags_after_their_file_rows() {
         )
         .await
         .unwrap();
-    assert!(matches!(result, crate::CandidateSaved::Landed(_)));
+    assert!(matches!(result, crate::CandidateSaved::Landed { .. }));
     let stored = tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap();
     assert_eq!(stored.entry.candidate.file_edit_revision, 1);
     assert_eq!(stored.snapshot, Some(reading));

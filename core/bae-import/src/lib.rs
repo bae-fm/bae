@@ -52,6 +52,7 @@ pub use bae_import_base::track_table::{
     TrackArtistDisplay, TrackAudition, TrackSource, TrackTableRow, TrackTableRun, TrackTableSide,
 };
 pub use metadata_source_switch::stop_asking_metadata_source;
+mod pick_cover_fetches;
 mod pictures;
 pub use bae_import_base::probe;
 pub use bae_import_base::reading_draft;
@@ -138,6 +139,8 @@ pub(crate) struct ImportServices {
     /// cancel: shared by the handle that claims and cancels them and the
     /// worker that runs them.
     import_cancels: import_cancel::ImportCancels,
+    /// The fetches of picks' covers running now, which an import waits for.
+    pick_cover_fetches: pick_cover_fetches::PickCoverFetches,
     /// Where a panic in import or scan work is reported as the bug it is.
     diagnostics: bae_diagnostics::Diagnostics,
     /// Cancelled when the library closes, before its store does: the live
@@ -179,6 +182,7 @@ impl ImportServices {
             folder_state_commit: folder_state_commit::FolderStateCommit::new(),
             scan_counter: scan_counts::ScanCounter::new(),
             import_cancels: import_cancel::ImportCancels::new(),
+            pick_cover_fetches: pick_cover_fetches::PickCoverFetches::default(),
             diagnostics,
             closing,
         }

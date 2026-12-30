@@ -15,7 +15,7 @@ pub(super) enum Settled {
         /// release was read.
         import_asked: bool,
         /// The pick's cover, still to fetch: the import waits for it.
-        cover: Option<crate::tables::PickCoverFetch>,
+        cover: Option<crate::pick_cover_fetches::RunningPickCover>,
     },
     /// The write ran and refused the answer: the candidate can no longer be
     /// answered, or its files are not the ones the run read.

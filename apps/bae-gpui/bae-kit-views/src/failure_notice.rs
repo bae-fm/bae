@@ -177,6 +177,17 @@ impl FailureNotice<'_> {
         self.drawn(None, words, presentations, strings, theme, cx)
     }
 
+    /// The notice that [`Self::element_worded`] draws, for a caller that changes its button
+    /// before drawing it.
+    pub fn notice_worded(
+        self,
+        words: &Strings,
+        presentations: WeakEntity<Presentations>,
+        strings: &Entity<Strings>,
+    ) -> GpuiNotice {
+        self.built(None, words, presentations, strings)
+    }
+
     fn drawn(
         self,
         advice: Option<SharedString>,
@@ -186,6 +197,16 @@ impl FailureNotice<'_> {
         theme: GpuiTheme,
         cx: &App,
     ) -> AnyElement {
+        self.built(advice, words, presentations, strings).element(theme, words, cx)
+    }
+
+    fn built(
+        self,
+        advice: Option<SharedString>,
+        words: &Strings,
+        presentations: WeakEntity<Presentations>,
+        strings: &Entity<Strings>,
+    ) -> GpuiNotice {
         let Self { id, title, error, look, retry, details_focus } = self;
         // The words the *Details* alert is headed by.
         let said = title.clone().unwrap_or_else(|| error.line.clone().into());
@@ -214,6 +235,6 @@ impl FailureNotice<'_> {
                     open,
                 }
             });
-        notice.element(theme, words, cx)
+        notice
     }
 }
