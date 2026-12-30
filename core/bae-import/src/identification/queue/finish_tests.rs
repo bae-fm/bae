@@ -38,7 +38,7 @@ impl Fixture {
 
         let commit = self.import.folder_state_commit();
         let held = commit.lock("hold for a test").await;
-        let asking = tokio::spawn({
+        let asking = bae_util::test_spawn::task({
             let import = self.import.clone();
             let key = key.clone();
             async move {
@@ -51,7 +51,7 @@ impl Fixture {
         self.commit_waiters_reach(1).await;
         // Behind the ask and ahead of the run's write, to read what the ask
         // left before the write ends the run.
-        let between = tokio::spawn({
+        let between = bae_util::test_spawn::task({
             let commit = commit.clone();
             async move { commit.lock("look between the ask and the write").await }
         });
@@ -509,7 +509,7 @@ async fn a_run_replaced_while_its_pick_is_stored_leaves_no_cover_to_fetch() {
     fixture.start_explicit_lookup(&dir);
     fixture.commit_waiters_reach(1).await;
     // Between the two runs' writes, to read what the first one left.
-    let between = tokio::spawn({
+    let between = bae_util::test_spawn::task({
         let commit = commit.clone();
         async move { commit.lock("look between the two writes").await }
     });

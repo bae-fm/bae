@@ -531,7 +531,7 @@ async fn removing_the_identified_copy_during_the_download_ends_the_fetch() {
     assert_eq!(fixture.content_hash(&copy), content_hash, "the folders hold the same files");
     identify_with_cover_held(&fixture, &dir).await;
 
-    std::fs::remove_dir_all(&dir).unwrap();
+    fixture.temp.remove(&dir);
     fixture.rescan(&fixture.import, 1).await;
 
     assert_eq!(fixture.tables().load_pick_cover(&content_hash).await.unwrap(), None);
