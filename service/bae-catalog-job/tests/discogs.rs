@@ -12,7 +12,8 @@ const MASTERS: &str = r#"<master id="10"><main_release>1</main_release><artists>
 
 const RELEASES: &str = r#"<release id="1" status="Accepted"><artists><artist><id>1</id><name>Various</name></artist></artists><title>Compilation &amp; Friends</title><labels><label name="Label Records (2)" catno="LR 001" id="5"/></labels><formats><format name="CD" qty="1" text=""><descriptions><description>Compilation</description></descriptions></format></formats><country>Europe</country><released>1999-05-00</released><notes>Matrix &quot;A1&quot; &#38; more.
 Second line.</notes><master_id is_main_release="true">10</master_id><tracklist><track><position>1</position><title>First Song</title><duration>3:00</duration><artists><artist><id>3</id><name>Track Artist Delta</name></artist></artists></track><track><position></position><title>Part Two</title></track><track><position>2</position><title>Second Song</title></track></tracklist><identifiers><identifier type="Barcode" value="0 12345 67890 5"/><identifier type="Matrix / Runout" value="XYZ"/></identifiers><companies><company><id>7</id><name>Pressing Plant</name></company></companies></release>
-<release id="2" status="Accepted"><artists><artist><id>2</id><name>Artist Alpha (3)</name><anv>A. Alpha</anv><join>&amp;</join></artist><artist><id>4</id><name>Artist Beta</name></artist></artists><title>Single Title</title><labels><label name="Other" catno="none" id="6"/></labels><released>?</released><tracklist><track><position>A</position><title>Side</title></track></tracklist></release>"#;
+<release id="2" status="Accepted"><artists><artist><id>2</id><name>Artist Alpha (3)</name><anv>A. Alpha</anv><join>&amp;</join></artist><artist><id>4</id><name>Artist Beta</name></artist></artists><title>Single Title</title><labels><label name="Other" catno="none" id="6"/></labels><released>?</released><tracklist><track><position>A</position><title>Side</title></track></tracklist></release>
+<release id="3" status="Accepted"><artists><artist><id>5</id><name>Artist Gamma</name></artist></artists><title>Orphan Title</title><master_id is_main_release="false">12</master_id><tracklist><track><position>1</position><title>Only</title></track></tracklist></release>"#;
 
 /// The data, published once for this file's tests.
 static PUBLISHED: OnceCell<Objects> = OnceCell::const_new();
@@ -110,5 +111,15 @@ async fn a_result_states_what_the_dump_says_of_the_release() {
 async fn what_the_dump_lacks_is_not_found() {
     let test = published().await;
     let missing = test.discogs().get_release("999", CallClass::REQUESTED).await;
+    assert!(matches!(missing, Err(DiscogsError::NotFound)), "{missing:?}");
+}
+
+#[tokio::test]
+async fn a_master_the_dump_of_masters_lacks_is_not_found() {
+    let test = published().await;
+    let discogs = test.discogs();
+    let (release, _) = discogs.get_release("3", CallClass::REQUESTED).await.unwrap();
+    assert_eq!(release.master_id.as_deref(), Some("12"));
+    let missing = discogs.get_master("12", CallClass::REQUESTED).await;
     assert!(matches!(missing, Err(DiscogsError::NotFound)), "{missing:?}");
 }
