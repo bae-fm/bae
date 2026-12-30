@@ -18,7 +18,7 @@ fn remote_with_copies(url: &str) -> PreparedCover {
         ),
         source: Catalog::MusicBrainz,
         fetched: fetched_bytes(),
-        fetch_id: None,
+        pick_fetch: None,
     }
 }
 
@@ -47,7 +47,7 @@ async fn a_cover_choice_round_trips_in_every_shape() {
             ),
             source: Catalog::Discogs,
             fetched: fetched_bytes(),
-            fetch_id: None,
+            pick_fetch: None,
         },
         remote_with_copies("https://example.invalid/front"),
     ] {
@@ -92,7 +92,7 @@ fn remote_cover() -> PreparedCover {
             bytes: vec![1, 2, 3, 4],
             content_type: bae_util::content_type::ContentType::Jpeg,
         },
-        fetch_id: None,
+        pick_fetch: None,
     }
 }
 

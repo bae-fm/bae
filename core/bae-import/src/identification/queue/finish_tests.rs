@@ -515,12 +515,16 @@ async fn a_run_cancelled_while_its_pick_is_stored_gets_its_cover_and_no_import()
     assert_no_import(&fixture, &mut events, &key, "the run was cancelled").await;
 }
 
+/// A later run admitted while the first run's pick is stored keeps that pick's
+/// cover to fetch, which imports nothing.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_run_replaced_while_its_pick_is_stored_leaves_no_cover_to_fetch() {
+async fn a_run_replaced_while_its_pick_is_stored_keeps_its_cover_to_fetch() {
     let fixture = Fixture::importing("replaced-while-stored").await;
     fixture.set_identify_automatically(false).await;
     let dir = fixture.disc_id_candidate("Album");
     fixture.route_disc_id_match(&dir, "mb-replaced", "rg-replaced", 2);
+    fixture.provider.route("/release-group/rg-replaced/front", 200, cover_png());
+    fixture.provider.hold("/release-group/rg-replaced/front");
     fixture.scan(1).await;
     let commit = fixture.import.folder_state_commit();
 
@@ -538,13 +542,18 @@ async fn a_run_replaced_while_its_pick_is_stored_leaves_no_cover_to_fetch() {
     drop(held);
     let between = between.await.expect("the lock is taken");
 
-    assert_eq!(
-        fixture.tables().load_pick_cover(&fixture.content_hash(&dir)).await.unwrap(),
-        None,
-        "the replaced run records no cover to fetch"
-    );
+    let pick = fixture.tables().load_pick_cover(&fixture.content_hash(&dir)).await.unwrap();
+    let pick = pick.expect("the replaced run's pick has its cover to fetch");
+    assert!(!pick.automatic_import, "which imports nothing");
     drop(between);
     fixture.finish_reading().await;
+
+    let pane = fixture.pane(&dir).await.expect("the candidate reads back");
+    let cover = pane.draft().and_then(|draft| draft.cover.clone()).expect("a cover");
+    assert!(
+        matches!(cover.selection(), crate::CoverSelection::Remote(..)),
+        "the pick's cover arrives: {cover:?}"
+    );
 }
 
 /// A run whose start could not be written leaves its release waiting, and its

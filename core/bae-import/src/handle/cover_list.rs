@@ -26,16 +26,16 @@ enum Tried {
 }
 
 impl ImportServiceHandle {
-    /// The first of `covers` that gives a picture, with its bytes, or `None`
-    /// where no entry has one. Each entry is told to `steps` as it is tried,
+    /// The first of `covers` that gives a picture, with that entry and the
+    /// picture's bytes, or `None` where no entry has one. Each entry is told to `steps` as it is tried,
     /// and a request to discogs.com is admitted as `class`. A picture that
     /// fails to download ends the list with its failure.
-    pub(super) async fn first_picture(
+    pub(super) async fn first_picture<'a>(
         &self,
-        covers: &[CoverEntry],
+        covers: &'a [CoverEntry],
         steps: &crate::CatalogApplySteps,
         class: CallClass,
-    ) -> Result<Option<(RemoteCover, RemoteImage)>, CoverListFailure> {
+    ) -> Result<Option<(&'a CoverEntry, RemoteCover, RemoteImage)>, CoverListFailure> {
         let mut unlisted = None;
         for entry in covers {
             let catalog = entry.catalog();
@@ -46,7 +46,7 @@ impl ImportServiceHandle {
                 .await
                 .map_err(|error| CoverListFailure { catalog, error })?;
             match tried {
-                Tried::Picture(cover, image) => return Ok(Some((cover, image))),
+                Tried::Picture(cover, image) => return Ok(Some((entry, cover, image))),
                 Tried::NoPicture => {}
                 Tried::ListFailed(error) => unlisted = Some(CoverListFailure { catalog, error }),
             }

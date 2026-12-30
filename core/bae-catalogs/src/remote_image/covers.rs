@@ -245,6 +245,15 @@ pub enum CoverEntry {
 }
 
 impl CoverEntry {
+    /// Whether `other` is this entry of a list: a picture by its address,
+    /// unlisted pictures by their page.
+    pub fn is_same_entry(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Picture(this), Self::Picture(other)) => this.image.url == other.image.url,
+            (this, other) => this == other,
+        }
+    }
+
     /// The picture, where the entry is one.
     pub fn picture(&self) -> Option<&RemoteCover> {
         match self {

@@ -89,20 +89,24 @@ pub struct CoverAsRead {
     pub cover: Option<CoverSelection>,
     /// What the draft was read from.
     pub provenance: Option<MetadataProvenance>,
-    /// The fetch of identification's pick that was still running, whose cover
-    /// may be put in the draft meanwhile: a pick replaces it as it does the
-    /// cover it read. Which picture that is, the fetch finds out.
-    pub fetching: Option<String>,
+    /// The fetches of identification's pick that were still running, whose
+    /// picture may be put in the draft meanwhile: a pick replaces it as it
+    /// does the cover it read. Which picture that is, the fetch finds out.
+    pub fetching: Vec<String>,
 }
 
 impl CoverAsRead {
     /// The cover of `stored`, over the files at `file_edit_revision`.
     pub fn of(stored: &StoredPreparation, file_edit_revision: u64) -> Self {
         Self {
-            fetching: stored.pick_cover.as_ref().and_then(|pick| match pick.state {
-                PickCoverState::ToFetch { .. } => Some(pick.fetch_id.clone()),
-                PickCoverState::Failed { .. } => None,
-            }),
+            fetching: stored
+                .pick_cover
+                .as_ref()
+                .filter(|pick| matches!(pick.state, PickCoverState::ToFetch { .. }))
+                .map(|pick| {
+                    pick.replaced.iter().chain(std::iter::once(&pick.fetch_id)).cloned().collect()
+                })
+                .unwrap_or_default(),
             ..Self::of_draft(&stored.preparation, file_edit_revision)
         }
     }
@@ -114,7 +118,7 @@ impl CoverAsRead {
             file_edit_revision,
             cover: preparation.metadata.cover.as_ref().map(PreparedCover::selection),
             provenance: preparation.metadata.provenance.clone(),
-            fetching: None,
+            fetching: Vec::new(),
         }
     }
 
@@ -127,11 +131,12 @@ impl CoverAsRead {
     ) -> Result<(), bae_import_base::ImportError> {
         let stored = Self::of_draft(preparation, self.file_edit_revision);
         let new_source = stored.provenance.is_some() && stored.provenance != self.provenance;
-        let fetched = self.fetching.is_some()
-            && matches!(
-                &preparation.metadata.cover,
-                Some(PreparedCover::Remote { fetch_id, .. }) if *fetch_id == self.fetching
-            );
+        let fetched = preparation
+            .metadata
+            .cover
+            .as_ref()
+            .and_then(PreparedCover::pick_fetch)
+            .is_some_and(|brought| self.fetching.contains(&brought.fetch_id));
         if (stored.cover != self.cover && !fetched) || new_source {
             return Err(bae_import_base::candidate_standing::CandidateStateRefusal::CoverChanged(
                 self.content_hash.clone(),

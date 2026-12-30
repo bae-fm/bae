@@ -256,8 +256,8 @@ async fn a_cover_retried_before_its_check_ended_may_still_import() {
         .expect("the check lands");
 
     let pick = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is still to fetch");
-    assert!(!pick.unchecked);
-    assert_eq!(pick.state, crate::PickCoverState::ToFetch { import_asked: false, retried: false });
+    assert!(pick.automatic_import);
+    assert_eq!(pick.state, crate::PickCoverState::ToFetch { import_asked: false });
 }
 
 /// A picture a catalog offers at `url`.
@@ -285,7 +285,10 @@ async fn end_fetch_with(
             bytes: vec![1, 2, 3],
             content_type: bae_util::content_type::ContentType::Jpeg,
         },
-        fetch_id: Some(fetch.fetch_id.clone()),
+        pick_fetch: Some(bae_import_base::cover_art::PickFetch {
+            fetch_id: fetch.fetch_id.clone(),
+            entry: cover.clone().into(),
+        }),
     };
     tables
         .end_pick_cover_fetch(hash, &fetch.fetch_id, crate::PickCoverFetched::Image(picture))
@@ -383,11 +386,12 @@ async fn a_cover_picked_while_the_fetch_runs_replaces_what_the_fetch_brought() {
     assert_eq!(stored.metadata.cover, Some(persons));
 }
 
-/// A new identification deletes the fetch of the pick's cover, running or
-/// failed, and leaves the owed check: an answer that picks the same covers
-/// fetches them.
+/// A new identification keeps the fetch of the pick's cover, running or
+/// failed, which now starts no import, and leaves the owed check: an answer of
+/// its run that picks the same covers fetches them, beside a fetch still
+/// running.
 #[tokio::test]
-async fn covers_whose_fetch_a_new_identification_deleted_are_fetched_again() {
+async fn a_new_identification_keeps_the_cover_s_fetch_and_stops_its_import() {
     for failed in [false, true] {
         let cover = offered_at("https://img/own");
         let (db, _tmp, hash) = owing_a_check(Some(cover.clone())).await;
@@ -395,6 +399,7 @@ async fn covers_whose_fetch_a_new_identification_deleted_are_fetched_again() {
         if failed {
             end_fetch(&tables, &hash, failed_fetch()).await;
         }
+        let first = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
         let files = bae_import_base::candidate_standing::CandidateFiles {
             content_hash: hash.clone(),
             file_edit_revision: 0,
@@ -404,13 +409,19 @@ async fn covers_whose_fetch_a_new_identification_deleted_are_fetched_again() {
             admission: bae_import_base::candidate_standing::Admission::Requested,
         };
         tables.change_candidate_identifications(vec![(pane_candidate_key(), admit)]).await.unwrap();
-        assert_eq!(tables.load_pick_cover(&hash).await.unwrap(), None);
+
+        let kept = tables.load_pick_cover(&hash).await.unwrap().expect("the fetch is kept");
+        assert_eq!(kept.fetch_id, first.fetch_id, "{failed}");
+        assert!(!kept.automatic_import, "{failed}");
 
         let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread);
         assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
 
         let fetch = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is to fetch");
         assert!(matches!(fetch.state, crate::PickCoverState::ToFetch { .. }), "{failed}");
+        assert_ne!(fetch.fetch_id, first.fetch_id, "{failed}");
+        let replaced = if failed { Vec::new() } else { vec![first.fetch_id] };
+        assert_eq!(fetch.replaced, replaced, "{failed}");
     }
 }
 

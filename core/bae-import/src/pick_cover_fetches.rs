@@ -5,12 +5,13 @@
 
 use crate::tables::PickCoverFetch;
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
+use tokio::sync::watch;
 
 /// The running fetches. Clones share the one set.
 #[derive(Debug, Clone)]
 pub(crate) struct PickCoverFetches {
-    running: Arc<Mutex<Running>>,
+    running: Arc<watch::Sender<Running>>,
 }
 
 #[derive(Debug, Default)]
@@ -23,45 +24,47 @@ struct Running {
 
 impl PickCoverFetches {
     pub(crate) fn new() -> Self {
-        Self { running: Arc::new(Mutex::new(Running::default())) }
+        Self { running: Arc::new(watch::Sender::new(Running::default())) }
     }
 
     /// `fetch`, running until what this returns is dropped. Called where the
     /// fetch's record is stored, under the folder-state commit lock, so that
     /// no import sees the record without its fetch running.
     pub(crate) fn run(&self, fetch: PickCoverFetch) -> RunningPickCover {
-        self.lock().fetch_ids.insert(fetch.pick.fetch_id.clone());
+        self.running.send_modify(|running| {
+            running.fetch_ids.insert(fetch.pick.fetch_id.clone());
+        });
         self.running(fetch)
     }
 
     /// Run the fetches a closed library `left` to run, and from now on count
     /// as running those alone that are. One that already runs is not run
     /// again.
-    pub(crate) fn resume(&self, left: Vec<PickCoverFetch>) -> Vec<RunningPickCover> {
-        let mut running = self.lock();
-        running.resumed = true;
-        left.into_iter()
-            .filter(|fetch| running.fetch_ids.insert(fetch.pick.fetch_id.clone()))
-            .map(|fetch| self.running(fetch))
-            .collect()
+    pub(crate) fn resume(&self, mut left: Vec<PickCoverFetch>) -> Vec<RunningPickCover> {
+        self.running.send_modify(|running| {
+            running.resumed = true;
+            left.retain(|fetch| running.fetch_ids.insert(fetch.pick.fetch_id.clone()));
+        });
+        left.into_iter().map(|fetch| self.running(fetch)).collect()
     }
 
     pub(crate) fn is_running(&self, fetch_id: &str) -> bool {
-        let running = self.lock();
+        let running = self.running.borrow();
         !running.resumed || running.fetch_ids.contains(fetch_id)
+    }
+
+    /// Resolves once none of `fetch_ids` is running.
+    pub(crate) async fn ended(&self, fetch_ids: &[String]) {
+        self.running
+            .subscribe()
+            .wait_for(|running| fetch_ids.iter().all(|id| !running.fetch_ids.contains(id)))
+            .await
+            .expect("this holds the sender of the running pick cover fetches");
     }
 
     fn running(&self, fetch: PickCoverFetch) -> RunningPickCover {
         RunningPickCover { fetch, setting_may_import: true, running: self.running.clone() }
     }
-
-    fn lock(&self) -> MutexGuard<'_, Running> {
-        locked(&self.running)
-    }
-}
-
-fn locked(running: &Mutex<Running>) -> MutexGuard<'_, Running> {
-    running.lock().expect("the running pick cover fetches' lock is poisoned")
 }
 
 /// One running fetch, which stops running when this is dropped.
@@ -69,7 +72,7 @@ fn locked(running: &Mutex<Running>) -> MutexGuard<'_, Running> {
 pub(crate) struct RunningPickCover {
     fetch: PickCoverFetch,
     setting_may_import: bool,
-    running: Arc<Mutex<Running>>,
+    running: Arc<watch::Sender<Running>>,
 }
 
 impl RunningPickCover {
@@ -92,6 +95,8 @@ impl RunningPickCover {
 
 impl Drop for RunningPickCover {
     fn drop(&mut self) {
-        locked(&self.running).fetch_ids.remove(&self.fetch.pick.fetch_id);
+        self.running.send_modify(|running| {
+            running.fetch_ids.remove(&self.fetch.pick.fetch_id);
+        });
     }
 }

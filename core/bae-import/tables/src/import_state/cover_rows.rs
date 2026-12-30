@@ -5,10 +5,10 @@
 
 use super::*;
 use crate::downscaled_copies::copies_of;
-use bae_catalogs::remote_image::RemoteImageSet;
-use bae_import_base::cover_art::PreparedCover;
+use bae_catalogs::remote_image::{CoverEntry, RemoteImageSet};
+use bae_import_base::cover_art::{PickFetch, PreparedCover};
 use bae_import_base::CoverSelection;
-use bae_store::WriteStatements as _;
+use bae_store::{statement_optional, WriteStatements as _};
 use bae_util::content_type::ContentType;
 
 /// What one cover selection names, as its row states it: the kind, and
@@ -60,18 +60,20 @@ coven::write!(
         source: Option<&'p str>,
         content_type: Option<&'p str>,
         fetch_id: Option<&'p str>,
+        entry: Option<String>,
         bytes: Option<&'p [u8]>,
     ),
     r#"
     INSERT INTO import_candidate_cover
-        (content_hash, kind, file_id, embedded_hash, url, source, content_type, fetch_id, bytes)
+        (content_hash, kind, file_id, embedded_hash, url, source, content_type, fetch_id, entry,
+        bytes)
     VALUES (:content_hash, :kind, :file_id, :embedded_hash, :url, :source, :content_type,
-        :fetch_id, :bytes)
+        :fetch_id, :entry, :bytes)
     ON CONFLICT (content_hash) DO UPDATE SET
         kind = excluded.kind, file_id = excluded.file_id,
         embedded_hash = excluded.embedded_hash, url = excluded.url,
         source = excluded.source, content_type = excluded.content_type,
-        fetch_id = excluded.fetch_id, bytes = excluded.bytes
+        fetch_id = excluded.fetch_id, entry = excluded.entry, bytes = excluded.bytes
 "#
 );
 
@@ -121,12 +123,17 @@ pub(super) fn save_cover(
 ) -> Result<(), DbError> {
     let selection = cover.selection();
     let columns = cover_columns(&selection);
-    let (fetched, fetch_id) = match cover {
-        PreparedCover::Remote { fetched, fetch_id, .. } => {
-            (Some((fetched.content_type.as_str(), fetched.bytes.as_slice())), fetch_id.as_deref())
+    let fetched = match cover {
+        PreparedCover::Remote { fetched, .. } => {
+            Some((fetched.content_type.as_str(), fetched.bytes.as_slice()))
         }
-        PreparedCover::Local(_) | PreparedCover::Embedded(_) => (None, None),
+        PreparedCover::Local(_) | PreparedCover::Embedded(_) => None,
     };
+    let pick_fetch = cover.pick_fetch();
+    let entry = pick_fetch
+        .map(|pick_fetch| serde_json::to_string(&pick_fetch.entry))
+        .transpose()
+        .map_err(|error| DbError::encode("the entry a cover's fetch took", error))?;
     // The copies reference the previous choice's address, which the upsert
     // replaces, so they go first.
     sql.run(&DeleteCoverCopiesParams { content_hash })?;
@@ -138,7 +145,8 @@ pub(super) fn save_cover(
         url: columns.url,
         source: columns.source,
         content_type: fetched.map(|(content_type, _)| content_type),
-        fetch_id,
+        fetch_id: pick_fetch.map(|pick_fetch| pick_fetch.fetch_id.as_str()),
+        entry,
         bytes: fetched.map(|(_, bytes)| bytes),
     })?;
     if let PreparedCover::Remote { image, .. } = cover {
@@ -158,6 +166,34 @@ pub(super) fn save_cover(
 pub(super) fn delete_cover(sql: &WriteContext<'_>, content_hash: &str) -> Result<(), DbError> {
     sql.run(&DeleteCoverParams { content_hash })?;
     Ok(())
+}
+
+// The entry of a pick's covers that gave the candidate's cover.
+coven::read!(
+    CoverEntryOf(content_hash: String) { entry: Option<String> },
+    r#"
+    SELECT cover.entry
+    FROM import_candidate_cover AS cover
+    WHERE cover.content_hash = :content_hash
+"#
+);
+
+fn entry_of(json: &str) -> Result<CoverEntry, DbError> {
+    serde_json::from_str(json)
+        .map_err(|error| DbError::unreadable_json("the entry a cover's fetch took", json, error))
+}
+
+/// The entry of a pick's covers that gave the cover the candidate
+/// `content_hash` has; `None` for one with no cover from a pick's fetch.
+pub(super) fn load_cover_entry_on(
+    sql: &impl bae_store::ReadStatements,
+    content_hash: &str,
+) -> Result<Option<CoverEntry>, DbError> {
+    let request = CoverEntryOfParams { content_hash: content_hash.to_string() };
+    statement_optional(sql, &request)?
+        .and_then(|row| row.entry)
+        .map(|entry| entry_of(&entry))
+        .transpose()
 }
 
 /// One candidate's chosen cover as SQLite holds it, with the copies the
@@ -225,6 +261,7 @@ coven::fragment!(
         prepared_copies: String,
         prepared_content_type: Option<String>,
         prepared_fetch_id: Option<String>,
+        prepared_entry: Option<String>,
         prepared_bytes: Option<Vec<u8>>,
         prepared_hash: sql
     },
@@ -239,7 +276,7 @@ coven::fragment!(
          WHERE copy.content_hash = cover.content_hash AND copy.image_url = cover.url)
             AS prepared_copies,
         cover.content_type AS prepared_content_type, cover.fetch_id AS prepared_fetch_id,
-        cover.bytes AS prepared_bytes
+        cover.entry AS prepared_entry, cover.bytes AS prepared_bytes
     FROM import_candidate_cover AS cover
 "#
 );
@@ -258,6 +295,7 @@ impl ChosenCover {
             prepared_copies,
             prepared_content_type,
             prepared_fetch_id,
+            prepared_entry,
             prepared_bytes,
             ..
         } = self;
@@ -287,7 +325,20 @@ impl ChosenCover {
                     content_type: ContentType::from_mime(&content_type),
                     bytes,
                 };
-                PreparedCover::Remote { image, source, fetched, fetch_id: prepared_fetch_id }
+                // The table's CHECK keeps the two filled together.
+                let pick_fetch = match (prepared_fetch_id, prepared_entry) {
+                    (Some(fetch_id), Some(entry)) => {
+                        Some(PickFetch { fetch_id, entry: entry_of(&entry)? })
+                    }
+                    (None, None) => None,
+                    _ => {
+                        return Err(DbError::unreadable(
+                            "the pick fetch of a remote import_candidate_cover",
+                            image.url,
+                        ))
+                    }
+                };
+                PreparedCover::Remote { image, source, fetched, pick_fetch }
             }
         })
     }

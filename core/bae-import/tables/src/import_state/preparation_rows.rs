@@ -85,8 +85,9 @@ pub enum PickCoverChange {
     /// The save ends the fetch, or clears a failed one.
     End,
     /// The save stores an identification's pick, whose cover is to fetch.
+    /// The write names the fetches it replaces.
     Fetch(crate::PickCover),
-    /// The save's check picked the cover already recorded, fetched or not:
+    /// The save's check picked the covers already recorded, fetched or not:
     /// the record stays, and its fetch may start an automatic import.
     Checked,
 }
@@ -428,7 +429,7 @@ pub(super) fn save_preparation_on(
         }
         Some(PickCoverChange::End) => super::pick_cover_rows::end_pick_cover_on(sql, content_hash)?,
         Some(PickCoverChange::Fetch(pick)) => {
-            super::pick_cover_rows::store_pick_cover(sql, content_hash, pick)?;
+            super::pick_cover_rows::replace_pick_cover(sql, content_hash, pick)?;
             None
         }
     };
@@ -518,6 +519,19 @@ pub(super) fn save_preparation_on(
         )?;
     }
     Ok(CandidateSaved::Landed { reshaped, ended_fetch })
+}
+
+/// The fetch that a verdict's save stored, for its caller to run.
+fn stored_fetch_on(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+    extras: &CandidateSaveExtras,
+) -> Result<Option<crate::PickCoverFetch>, DbError> {
+    if !matches!(extras.pick_cover, Some(PickCoverChange::Fetch(_))) {
+        return Ok(None);
+    }
+    Ok(super::pick_cover_rows::load_pick_cover_on(sql, content_hash)?
+        .map(|pick| crate::PickCoverFetch { content_hash: content_hash.to_string(), pick }))
 }
 
 impl ImportTables {
@@ -638,22 +652,13 @@ impl ImportTables {
                             &candidate_key,
                             &bae_import_base::candidate_standing::IdentificationChange::AnswerEnded { run },
                         )?;
-                        // A run that the candidate has moved off, by a new
-                        // identification or a cancel, leaves no cover to
-                        // fetch.
-                        let cover = match &extras.pick_cover {
-                            Some(PickCoverChange::Fetch(pick)) if ended.ended_run(run) => {
-                                Some(crate::PickCoverFetch {
-                                    content_hash: prep.content_hash.clone(),
-                                    pick: pick.clone(),
-                                })
-                            }
-                            Some(PickCoverChange::Fetch(_)) => {
-                                super::pick_cover_rows::delete_pick_cover(&sql, &prep.content_hash)?;
-                                None
-                            }
-                            Some(PickCoverChange::End | PickCoverChange::Checked) | None => None,
-                        };
+                        // The pick of a run that the candidate has moved off,
+                        // by a new identification or a cancel, gets its cover
+                        // and imports nothing.
+                        if !ended.ended_run(run) {
+                            super::pick_cover_rows::hold_pick_cover_import(&sql, &prep.content_hash)?;
+                        }
+                        let cover = stored_fetch_on(&sql, &prep.content_hash, &extras)?;
                         // An Import asked while the pick was read is the
                         // person's decision, which does not wait for the
                         // pictures.
@@ -701,13 +706,16 @@ impl ImportTables {
                 }
                 match save_preparation_on(&sql, &prep, &expected, &extras)? {
                     CandidateSaved::Landed { .. } => {
-                        let cover = match &extras.pick_cover {
-                            Some(PickCoverChange::Fetch(pick)) => Some(crate::PickCoverFetch {
-                                content_hash: prep.content_hash.clone(),
-                                pick: pick.clone(),
-                            }),
-                            Some(PickCoverChange::End | PickCoverChange::Checked) | None => None,
-                        };
+                        // A later run admitted since the check started: the
+                        // fetch starts no import.
+                        let standing = super::load_standing_on(&sql, &candidate_key)?;
+                        if standing.identification.is_some_and(|stored| stored.stage.in_flight()) {
+                            super::pick_cover_rows::hold_pick_cover_import(
+                                &sql,
+                                &prep.content_hash,
+                            )?;
+                        }
+                        let cover = stored_fetch_on(&sql, &prep.content_hash, &extras)?;
                         let to_fetch =
                             super::pick_cover_rows::load_pick_cover_on(&sql, &prep.content_hash)?
                                 .filter(|pick| {

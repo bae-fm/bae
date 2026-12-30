@@ -29,9 +29,9 @@ CREATE TABLE IF NOT EXISTS import_identify_run_musicbrainz_wait (
 ) STRICT;
 
 -- Each run of a folder candidate's identification that started, and whether
--- its answer is refused: a combine or a separation replaced the candidate, or
--- the run started when it was cancelled or its candidate no longer waited for
--- it. The row outlives the run's standing and its published rows, so the write
+-- its answer is refused: a combine or a separation replaced the candidate, a
+-- person asked to import it once its pick's cover arrives, or the run started
+-- when it was cancelled or its candidate no longer waited for it. The row outlives the run's standing and its published rows, so the write
 -- of an answer and of a failure read it however late they come. The write that
 -- stores the run's answer deletes it, and the table is emptied as the library
 -- opens.

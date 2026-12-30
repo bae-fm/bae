@@ -12,6 +12,7 @@ pub mod pane_edits;
 pub mod preparation;
 
 use bae_import_base::candidate_standing::{CandidateStateRefusal, MetadataAuthor};
+use bae_import_base::cover_art::PreparedCover;
 pub use preparation::{stored_of, stored_preparation, StoredPreparation};
 pub use preparation::{CandidateAsRead, CandidatePreparation, CoverAsRead};
 
@@ -170,37 +171,44 @@ impl ImportTables {
         let before = (prep.metadata.clone(), prep.author);
         let unread = verdict.pictures == AnswerPictures::Unread;
         let broke = matches!(verdict.verdict, bae_identify::TerminalVerdict::Error { .. });
-        // The cover of an earlier pick is no part of this answer, unless the
-        // answer picks the same one.
-        let mut pick_cover = Some(PickCoverChange::End);
+        let mut pick_cover = None;
         let mut cover_fetch_ended = false;
         if let Some(pick) = &verdict.pick {
             let mut metadata = pick.metadata.clone();
             name_pressing_rows(&mut metadata, &prep.metadata, ids);
-            // Whether the owed answer picked these covers and their fetch is
-            // stored or ended: the candidate then has its cover or is getting
-            // it. A write that deletes an unfinished fetch leaves neither.
+            // Whether the owed answer picked these covers, and their fetch
+            // ended, or is stored and this is that answer's check: the
+            // candidate then has its cover or is getting it. A later run
+            // fetches again, and the fetch it replaces goes on beside its own.
+            let checks = matches!(verdict.pictures, AnswerPictures::Check { .. });
             let same_covers = owed_pick.is_some_and(|owed| {
                 cover_fetch_ended = owed.cover_fetch_ended && owed.covers == pick.covers;
-                owed.covers == pick.covers && (fetch_stored || owed.cover_fetch_ended)
+                owed.covers == pick.covers && (owed.cover_fetch_ended || (checks && fetch_stored))
             });
-            if same_covers {
-                metadata.cover = prep.metadata.cover.clone();
-                pick_cover = (!unread).then_some(PickCoverChange::Checked);
+            // A picture that a fetch brought for an entry of this list too is
+            // the pick's, whichever answer's fetch it was.
+            let brought = prep.metadata.cover.as_ref().and_then(PreparedCover::pick_fetch);
+            let kept = brought.is_some_and(|brought| {
+                pick.covers.iter().any(|entry| entry.is_same_entry(&brought.entry))
+            });
+            metadata.cover = if same_covers || kept {
+                prep.metadata.cover.clone()
             } else {
-                metadata.cover = earlier.metadata.cover.clone();
-                if !pick.covers.is_empty() {
-                    pick_cover = Some(PickCoverChange::Fetch(crate::PickCover {
-                        fetch_id: ids.new_id().to_string(),
-                        candidate_key: verdict.candidate_key.clone(),
-                        covers: pick.covers.clone(),
-                        state: crate::PickCoverState::ToFetch {
-                            import_asked: false,
-                            retried: false,
-                        },
-                        unchecked: unread,
-                    }));
-                }
+                earlier.metadata.cover.clone()
+            };
+            if same_covers {
+                pick_cover = (!unread).then_some(PickCoverChange::Checked);
+            } else if pick.covers.is_empty() {
+                pick_cover = Some(PickCoverChange::End);
+            } else {
+                pick_cover = Some(PickCoverChange::Fetch(crate::PickCover {
+                    fetch_id: ids.new_id().to_string(),
+                    candidate_key: verdict.candidate_key.clone(),
+                    covers: pick.covers.clone(),
+                    replaced: Vec::new(),
+                    state: crate::PickCoverState::ToFetch { import_asked: false },
+                    automatic_import: !unread,
+                }));
             }
             prep.author = MetadataAuthor::Identification;
             prep.link = Some(bae_import_base::ReleaseLink::Pressing(pick.link.clone()));
@@ -210,9 +218,19 @@ impl ImportTables {
                 prep.metadata_revision += 1;
             }
         } else if owed_by.is_some() && !broke {
+            // The draft goes back to what it was. A candidate that keeps its
+            // link keeps its pick, with the picture that arrived for it since
+            // and the fetch of one; another loses the pick and its cover.
+            let keeps_pick = prep.link == earlier.link;
+            let arrived = prep.metadata.cover.take().filter(|cover| cover.pick_fetch().is_some());
             prep.metadata = earlier.metadata.clone();
             prep.author = earlier.author;
             prep.link = earlier.link.clone();
+            if keeps_pick {
+                prep.metadata.cover = arrived.or(prep.metadata.cover);
+            } else {
+                pick_cover = Some(PickCoverChange::End);
+            }
             if before != (prep.metadata.clone(), prep.author) {
                 prep.metadata_revision += 1;
             }
@@ -539,7 +557,7 @@ impl ImportTables {
         read: &CandidateAsRead,
         snapshot: &bae_import_base::file_tag_snapshot::FileTagSnapshot,
         draft: &bae_import_base::CandidateDraft,
-        cover: Option<&bae_import_base::cover_art::PreparedCover>,
+        cover: Option<&PreparedCover>,
         ids: &dyn coven::IdSource,
     ) -> Result<u64, ImportError> {
         let prep = self.loaded_at(read).await?;

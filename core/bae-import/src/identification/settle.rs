@@ -26,8 +26,8 @@ pub(super) enum Settled {
     /// The write ran and did not land.
     WriteFailed { error: String },
     /// The run's answer is refused, as after a combine or a separation
-    /// replaced its release: nothing of it is stored, and whatever stopped the
-    /// settle is no failure.
+    /// replaced its release, or a person's Import: nothing of it is stored,
+    /// and whatever stopped the settle is no failure.
     RunEnded,
     /// No write was asked for.
     NoWrite(NoWrite),
@@ -183,8 +183,8 @@ pub(super) async fn settle_answer(
 }
 
 /// [`Settled::RunEnded`] in place of `settled`, whose answer is refused: a
-/// combine or a separation replaced the run's release, so whatever stopped the
-/// settle is no failure and logs no error. What it was is logged all the
+/// combine or a separation replaced the run's release, or a person asked to
+/// import it, so whatever stopped the settle is no failure and logs no error. What it was is logged all the
 /// same, an error of the store's or of bae's own as a warning.
 pub(super) fn run_ended(key: &crate::CandidateKey, settled: Settled) -> Settled {
     match settled {
@@ -489,8 +489,8 @@ pub(super) async fn save(
         Ok(crate::VerdictWrite::Refused) => {
             info!(
                 "identification: refused the verdict for {candidate_key}: it can no longer be \
-                 answered, its files are not the ones the run read, or a combine or a \
-                 separation ended the run"
+                 answered, its files are not the ones the run read, or a combine, a \
+                 separation or an Import ended the run"
             );
             Settled::Refused
         }

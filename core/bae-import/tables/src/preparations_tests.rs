@@ -44,7 +44,7 @@ fn remote_cover(url: &str, byte: u8) -> PreparedCover {
         image: bae_catalogs::remote_image::RemoteImageSet::original(url.to_string()),
         source: Catalog::Discogs,
         fetched: image(byte),
-        fetch_id: None,
+        pick_fetch: None,
     }
 }
 
@@ -591,7 +591,7 @@ async fn metadata_apply_and_clear_preserve_every_physical_decision() {
         ),
         source: Catalog::MusicBrainz,
         fetched: image(1),
-        fetch_id: None,
+        pick_fetch: None,
     };
     PaneControls::of_pane_candidate(&db).choose_cover(&hash, &chosen).await.unwrap();
     let mut blank = bae_import_base::pane::blank_candidate_draft(&pane_candidate()).release_edit();

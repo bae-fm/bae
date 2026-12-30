@@ -10,9 +10,11 @@ CREATE TABLE IF NOT EXISTS import_candidate_cover (
     url          TEXT,
     source       TEXT CHECK (source IS NULL OR source IN ('musicbrainz', 'discogs')),
     content_type TEXT,
-    -- The fetch of a pick's cover that put a catalog's picture here; NULL for
-    -- a cover a person chose.
+    -- The fetch of a pick's cover that put a catalog's picture here, and the
+    -- entry of that fetch's list that gave it, as a JSON `CoverEntry`; both
+    -- NULL for a cover a person chose.
     fetch_id     TEXT,
+    entry        TEXT CHECK (entry IS NULL OR json_valid(entry)),
     -- Last: SQLite reads a row's columns in order, so a read of the columns
     -- before it need not load the image.
     bytes        BLOB,
@@ -26,6 +28,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_cover (
     CHECK ((kind = 'remote') = (content_type IS NOT NULL)),
     CHECK ((kind = 'remote') = (bytes IS NOT NULL)),
     CHECK (fetch_id IS NULL OR kind = 'remote'),
+    CHECK ((entry IS NULL) = (fetch_id IS NULL)),
     -- Referenced by import_candidate_cover_copy; only a remote cover has a url.
     UNIQUE (content_hash, url)
 ) STRICT;

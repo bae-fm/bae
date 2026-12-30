@@ -16,7 +16,8 @@
 //!
 //! Beside it, `import_candidate_run` has each run of a folder candidate that
 //! started and whether its answer is refused, which a combine or a separation
-//! sets for the candidates it replaces.
+//! sets for the candidates it replaces, and an Import asked over a later run
+//! for its candidate.
 //! Its tables are `run_rows.sql`, which every device's library holds.
 
 use super::signal_rows::{store_signals, StoredPaneSignals, StoredSignals};
@@ -271,7 +272,8 @@ pub(super) fn forget_run_on(sql: &WriteContext<'_>, run: IdentifyRunId) -> Resul
 }
 
 /// Refuse the answer of every run of `key` that has started, inside the write
-/// of a combine or a separation that replaces the candidate.
+/// of a combine or a separation that replaces the candidate, or of a person's
+/// Import that waits for its pick's cover.
 pub(super) fn refuse_runs_of_on(sql: &WriteContext<'_>, key: &CandidateKey) -> Result<(), DbError> {
     sql.run(&RefuseCandidateRunsParams { key })?;
     Ok(())

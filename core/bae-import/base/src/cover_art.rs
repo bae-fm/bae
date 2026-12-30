@@ -5,7 +5,7 @@
 
 use crate::folder_scanner::ScannedFile;
 use bae_catalogs::catalog::Catalog;
-use bae_catalogs::remote_image::RemoteImageSet;
+use bae_catalogs::remote_image::{CoverEntry, RemoteImageSet};
 use bae_diagnostics::kind_only_error;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::content_type_hint::ContentTypeHint;
@@ -154,6 +154,18 @@ impl TypedError for PictureError {
     }
 }
 
+/// The fetch of a pick's cover that put a picture in a draft.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PickFetch {
+    /// Which fetch, which tells a person's pick made while it ran that the
+    /// picture it brought is the one to replace.
+    pub fetch_id: String,
+    /// The entry of the pick's covers that gave the picture, which says
+    /// whether another list of covers has it too. The picture of an unlisted
+    /// Discogs page has an address that does not name the page.
+    pub entry: CoverEntry,
+}
+
 /// The cover a candidate's draft holds: a [`CoverSelection`] with whatever
 /// the import needs to store it without asking anyone again. A catalog's
 /// image carries the bytes fetched for it, so no draft holds a remote cover
@@ -167,10 +179,9 @@ pub enum PreparedCover {
         image: RemoteImageSet,
         source: Catalog,
         fetched: bae_catalogs::remote_image::RemoteImage,
-        /// The fetch of a pick's cover that brought the picture, which tells
-        /// a person's pick made while it ran that the picture it brought is
-        /// the one to replace; `None` for a cover a person chose.
-        fetch_id: Option<String>,
+        /// The fetch of a pick's cover that brought the picture; `None` for a
+        /// cover a person chose.
+        pick_fetch: Option<PickFetch>,
     },
     /// Local file in the album folder (relative path from album root)
     Local(String),
@@ -179,6 +190,14 @@ pub enum PreparedCover {
 }
 
 impl PreparedCover {
+    /// The fetch of a pick's cover that brought the picture.
+    pub fn pick_fetch(&self) -> Option<&PickFetch> {
+        match self {
+            Self::Remote { pick_fetch, .. } => pick_fetch.as_ref(),
+            Self::Local(_) | Self::Embedded(_) => None,
+        }
+    }
+
     /// What the cover names, without the bytes it carries.
     pub fn selection(&self) -> CoverSelection {
         match self {

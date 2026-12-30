@@ -794,7 +794,7 @@ async fn pane_with_catalog_cover() -> (
             bytes: cover_png(),
             content_type: bae_util::content_type::ContentType::Png,
         },
-        fetch_id: None,
+        pick_fetch: None,
     };
     (handle, tmp, key, hash, images, cover)
 }
@@ -854,7 +854,7 @@ async fn a_cover_picked_while_another_downloads_stays() {
             bytes: cover_png(),
             content_type: bae_util::content_type::ContentType::Png,
         },
-        fetch_id: None,
+        pick_fetch: None,
     };
     // The draft starts on a catalog's cover, so the folder image picked during
     // the download replaces it.

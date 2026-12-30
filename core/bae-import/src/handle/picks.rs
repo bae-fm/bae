@@ -186,11 +186,11 @@ impl ImportServiceHandle {
             .first_picture(&covers, steps, CallClass::AWAITED)
             .await
             .map_err(|failed| failed.error)?;
-        Ok(picture.map(|(remote, fetched)| crate::cover_art::PreparedCover::Remote {
+        Ok(picture.map(|(_, remote, fetched)| crate::cover_art::PreparedCover::Remote {
             image: remote.image,
             source: remote.source.catalog(),
             fetched,
-            fetch_id: None,
+            pick_fetch: None,
         }))
     }
 

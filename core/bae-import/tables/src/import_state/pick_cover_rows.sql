@@ -2,10 +2,11 @@
 -- does not have it: still to fetch, or failed. The verdict's write stores the
 -- row beside the draft, and the fetch writes the picture into the draft only
 -- while the row it started from (`fetch_id`) is still stored. A person's
--- decision about the candidate, a new identification, a skip, a removal and an
--- import each delete the row in their own write. Without an error the cover is
--- to fetch, which a library that opens does; with one it failed, and stays so
--- until the person retries it.
+-- decision about the candidate, a skip, a removal and an import each delete the
+-- row in their own write. A later run of identification keeps it, and stops
+-- its fetch from starting an import. Without an error the cover is to fetch,
+-- which a library that opens does; with one it failed, and stays so until the
+-- person retries it.
 CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     content_hash  TEXT PRIMARY KEY,
     fetch_id      TEXT NOT NULL,
@@ -14,14 +15,18 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     -- The covers to try in their order until one gives a picture, as a JSON
     -- array of `CoverEntry`.
     covers        TEXT NOT NULL CHECK (json_valid(covers) AND json_array_length(covers) > 0),
+    -- The fetches that this one replaced, as a JSON array of their ids, which
+    -- may still run: the draft takes a picture one of them brings where
+    -- `covers` has its entry.
+    replaced      TEXT NOT NULL CHECK (json_valid(replaced)),
     -- While to fetch: whether a person asked for the candidate to be imported
-    -- once the fetch ends, and whether the person retried a failed fetch.
+    -- once the fetch ends.
     import_asked  INTEGER CHECK (import_asked IN (0, 1)),
-    retried       INTEGER CHECK (retried IN (0, 1)),
-    -- Whether the answer that picked the pressing is still to be checked
-    -- against the folder's pictures, which the fetch starts no automatic
-    -- import after. A decision that ends the check leaves it set.
-    unchecked     INTEGER NOT NULL CHECK (unchecked IN (0, 1)),
+    -- Whether "Import automatically when identified" may import once the fetch
+    -- ends: not while the answer that picked is still to be checked against the
+    -- folder's pictures, after a decision ended that check, after the person
+    -- retried a failed fetch, or after a later run was admitted.
+    automatic_import INTEGER NOT NULL CHECK (automatic_import IN (0, 1)),
     -- How the fetch failed: the error chain and its category, and the catalog
     -- of the entry it failed at, where it failed at one.
     error         TEXT,
@@ -29,7 +34,6 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     failed_catalog TEXT CHECK (failed_catalog IN ('musicbrainz', 'discogs')),
     FOREIGN KEY (content_hash) REFERENCES import_candidate_state (content_hash) ON DELETE CASCADE,
     CHECK ((import_asked IS NULL) = (error IS NOT NULL)),
-    CHECK ((retried IS NULL) = (error IS NOT NULL)),
     CHECK ((category IS NULL) = (error IS NULL)),
     CHECK (failed_catalog IS NULL OR error IS NOT NULL)
 ) STRICT;

@@ -25,7 +25,7 @@ async fn a_pane_edit_without_a_candidate_row_is_refused() {
                     file_edit_revision: 0,
                     cover: None,
                     provenance: None,
-                    fetching: None,
+                    fetching: Vec::new(),
                 },
                 &bae_import_base::cover_art::PreparedCover::Local("cover.jpg".to_string()),
             )
@@ -122,7 +122,7 @@ async fn a_stale_remote_cover_write_leaves_the_current_selection_and_bytes() {
             bytes: vec![1, 2, 3],
             content_type: bae_util::content_type::ContentType::Jpeg,
         },
-        fetch_id: None,
+        pick_fetch: None,
     };
     crate::ImportTables::new(db.clone())
         .set_prepared_cover(&pane_candidate_key(), &read, &current_cover)
@@ -138,7 +138,7 @@ async fn a_stale_remote_cover_write_leaves_the_current_selection_and_bytes() {
             bytes: vec![4, 5, 6],
             content_type: bae_util::content_type::ContentType::Png,
         },
-        fetch_id: None,
+        pick_fetch: None,
     };
     crate::ImportTables::new(db.clone())
         .set_prepared_cover(&pane_candidate_key(), &read, &stale_cover)

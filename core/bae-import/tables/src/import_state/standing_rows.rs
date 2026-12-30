@@ -488,10 +488,11 @@ pub fn change_identification_on(
     candidate_key: &CandidateKey,
     change: &IdentificationChange,
 ) -> Result<IdentificationMove, DbError> {
-    // A new identification of the files replaces the pick whose cover they
-    // were still to get.
+    // A new identification of the files keeps the pick they have, and its
+    // cover's fetch, which now starts no import: only the new run's answer
+    // does.
     if let IdentificationChange::Admit { files, .. } = change {
-        super::pick_cover_rows::delete_pick_cover(sql, &files.content_hash)?;
+        super::pick_cover_rows::hold_pick_cover_import(sql, &files.content_hash)?;
     }
     // A decision that ends the candidate's identification ends the check its
     // answer is owed too.

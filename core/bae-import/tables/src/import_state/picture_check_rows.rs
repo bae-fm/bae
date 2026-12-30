@@ -12,7 +12,7 @@ use bae_catalogs::remote_image::{CoverEntry, RemoteImage, RemoteImageSet};
 use bae_import_base::candidate_standing::{
     CandidateFiles, IdentificationChange, MetadataAuthor, SaveFailure,
 };
-use bae_import_base::cover_art::PreparedCover;
+use bae_import_base::cover_art::{PickFetch, PreparedCover};
 use bae_import_base::{
     CandidateDraft, CandidateKey, CandidateMetadataDraft, Credited, MetadataProvenance,
     PersonAssignment, ReleaseLink, TrackPersonAssignments,
@@ -86,7 +86,7 @@ enum StoredEarlierCover {
         image: RemoteImageSet,
         source: Catalog,
         content_type: String,
-        fetch_id: Option<String>,
+        pick_fetch: Option<PickFetch>,
     },
     Local(String),
     Embedded(String),
@@ -234,12 +234,12 @@ pub(super) fn store_picture_check_on(
         Some(PreparedCover::Embedded(hash)) => {
             (Some(StoredEarlierCover::Embedded(hash.clone())), None)
         }
-        Some(PreparedCover::Remote { image, source, fetched, fetch_id }) => (
+        Some(PreparedCover::Remote { image, source, fetched, pick_fetch }) => (
             Some(StoredEarlierCover::Remote {
                 image: image.clone(),
                 source: *source,
                 content_type: fetched.content_type.as_str().to_string(),
-                fetch_id: fetch_id.clone(),
+                pick_fetch: pick_fetch.clone(),
             }),
             Some(fetched.bytes.as_slice()),
         ),
@@ -332,7 +332,7 @@ pub(super) fn load_picture_check_on(
         None => None,
         Some(StoredEarlierCover::Local(file_id)) => Some(PreparedCover::Local(file_id)),
         Some(StoredEarlierCover::Embedded(hash)) => Some(PreparedCover::Embedded(hash)),
-        Some(StoredEarlierCover::Remote { image, source, content_type, fetch_id }) => {
+        Some(StoredEarlierCover::Remote { image, source, content_type, pick_fetch }) => {
             let bytes = row.earlier_cover.ok_or_else(|| {
                 DbError::unreadable("the bytes of an earlier catalog cover", &image.url)
             })?;
@@ -341,7 +341,7 @@ pub(super) fn load_picture_check_on(
                 image,
                 source,
                 fetched: RemoteImage { content_type, bytes },
-                fetch_id,
+                pick_fetch,
             })
         }
     };

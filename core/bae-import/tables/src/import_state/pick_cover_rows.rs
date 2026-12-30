@@ -8,6 +8,7 @@ use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::CoverEntry;
 use bae_catalogs::search::SourceFailure;
 use bae_diagnostics::{category_column, UiError, UiErrorCategory};
+use bae_import_base::candidate_standing::IdentificationChange;
 use bae_import_base::cover_art::PreparedCover;
 use bae_store::{statement_optional, statement_rows, WriteStatements as _};
 
@@ -21,11 +22,16 @@ pub struct PickCover {
     /// The covers to try, in their order, until one gives a picture; never
     /// empty (`bae_catalogs::source_release::pick_covers`).
     pub covers: Vec<CoverEntry>,
+    /// The fetches that this one replaced and that may still run: the draft
+    /// takes a picture one of them brings where `covers` has its entry, so
+    /// this fetch's end is stored after theirs.
+    pub replaced: Vec<String>,
     pub state: PickCoverState,
-    /// The answer that picked the pressing is still to be checked against the
-    /// folder's pictures, or a decision ended that check: the fetch starts no
-    /// automatic import.
-    pub unchecked: bool,
+    /// Whether "Import automatically when identified" may import once the
+    /// fetch ends: not while the answer that picked the pressing is still to
+    /// be checked against the folder's pictures, after a decision ended that
+    /// check, after the person retried, or after a later run was admitted.
+    pub automatic_import: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -34,9 +40,6 @@ pub enum PickCoverState {
         /// A person asked for the candidate to be imported once the fetch
         /// ends.
         import_asked: bool,
-        /// The person retried a fetch that failed, which "Import
-        /// automatically when identified" starts no import after.
-        retried: bool,
     },
     Failed {
         error: UiError,
@@ -83,8 +86,7 @@ pub enum PickCoverFetched {
 pub struct EndedPickCover {
     pub candidate_key: bae_import_base::CandidateKey,
     pub import_asked: bool,
-    pub retried: bool,
-    pub unchecked: bool,
+    pub automatic_import: bool,
 }
 
 impl EndedPickCover {
@@ -92,11 +94,10 @@ impl EndedPickCover {
     /// fetch, whose import was decided when it failed.
     pub fn of(pick: &PickCover) -> Option<Self> {
         match pick.state {
-            PickCoverState::ToFetch { import_asked, retried } => Some(Self {
+            PickCoverState::ToFetch { import_asked } => Some(Self {
                 candidate_key: pick.candidate_key.clone(),
                 import_asked,
-                retried,
-                unchecked: pick.unchecked,
+                automatic_import: pick.automatic_import,
             }),
             PickCoverState::Failed { .. } => None,
         }
@@ -116,8 +117,9 @@ coven::fragment!(
     r#"
     SELECT pick.content_hash AS pick_cover_hash, pick.error IS NULL AS pick_cover_to_fetch,
         json_object('fetch_id', pick.fetch_id, 'candidate_key', hex(pick.candidate_key),
-            'covers', json(pick.covers), 'import_asked', pick.import_asked,
-            'retried', pick.retried, 'unchecked', pick.unchecked, 'error', pick.error,
+            'covers', json(pick.covers), 'replaced', json(pick.replaced),
+            'import_asked', pick.import_asked, 'automatic_import', pick.automatic_import,
+            'error', pick.error,
             'category', pick.category, 'failed_catalog', pick.failed_catalog)
             AS pick_cover
     FROM import_candidate_pick_cover AS pick
@@ -159,32 +161,41 @@ coven::write!(
         fetch_id: &'p str,
         candidate_key: &'p bae_import_base::CandidateKey,
         covers: String,
+        replaced: String,
         import_asked: Option<bool>,
-        retried: Option<bool>,
-        unchecked: bool,
+        automatic_import: bool,
         error: Option<&'p str>,
         category: Option<String>,
         failed_catalog: Option<&'static str>,
     ),
     r#"
     INSERT INTO import_candidate_pick_cover
-        (content_hash, fetch_id, candidate_key, covers, import_asked, retried, unchecked, error,
-         category, failed_catalog)
-    VALUES (:content_hash, :fetch_id, :candidate_key, :covers, :import_asked, :retried, :unchecked,
-        :error, :category, :failed_catalog)
+        (content_hash, fetch_id, candidate_key, covers, replaced, import_asked, automatic_import,
+         error, category, failed_catalog)
+    VALUES (:content_hash, :fetch_id, :candidate_key, :covers, :replaced, :import_asked,
+        :automatic_import, :error, :category, :failed_catalog)
     ON CONFLICT (content_hash) DO UPDATE SET
         fetch_id = excluded.fetch_id, candidate_key = excluded.candidate_key,
-        covers = excluded.covers, import_asked = excluded.import_asked,
-        retried = excluded.retried, unchecked = excluded.unchecked, error = excluded.error,
-        category = excluded.category, failed_catalog = excluded.failed_catalog
+        covers = excluded.covers, replaced = excluded.replaced,
+        import_asked = excluded.import_asked, automatic_import = excluded.automatic_import,
+        error = excluded.error, category = excluded.category,
+        failed_catalog = excluded.failed_catalog
 "#
 );
 
 coven::write!(
     MarkPickCoverChecked(content_hash: &'p str),
     r#"
+    UPDATE import_candidate_pick_cover SET automatic_import = 1
+    WHERE content_hash = :content_hash
+"#
+);
+
+coven::write!(
+    HoldPickCoverImport(content_hash: &'p str),
+    r#"
     UPDATE import_candidate_pick_cover
-    SET unchecked = 0, retried = CASE WHEN error IS NULL THEN 0 END
+    SET automatic_import = 0, import_asked = CASE WHEN error IS NULL THEN 0 END
     WHERE content_hash = :content_hash
 "#
 );
@@ -247,9 +258,9 @@ struct StoredPickCover {
     fetch_id: String,
     candidate_key: String,
     covers: Vec<CoverEntry>,
+    replaced: Vec<String>,
     import_asked: Option<i64>,
-    retried: Option<i64>,
-    unchecked: i64,
+    automatic_import: i64,
     error: Option<String>,
     category: Option<String>,
     failed_catalog: Option<String>,
@@ -269,11 +280,11 @@ pub(super) fn pick_cover_of(json: &str) -> Result<PickCover, DbError> {
             })
         })
         .transpose()?;
-    let state = match (stored.import_asked, stored.retried, stored.error, stored.category) {
-        (Some(import_asked), Some(retried), None, None) => {
-            PickCoverState::ToFetch { import_asked: import_asked != 0, retried: retried != 0 }
+    let state = match (stored.import_asked, stored.error, stored.category) {
+        (Some(import_asked), None, None) => {
+            PickCoverState::ToFetch { import_asked: import_asked != 0 }
         }
-        (None, None, Some(error), Some(category)) => PickCoverState::Failed {
+        (None, Some(error), Some(category)) => PickCoverState::Failed {
             error: super::error_of(error, &category, "import_candidate_pick_cover.category")?,
             catalog: failed_catalog,
         },
@@ -283,8 +294,9 @@ pub(super) fn pick_cover_of(json: &str) -> Result<PickCover, DbError> {
         fetch_id: stored.fetch_id,
         candidate_key: candidate_key.into(),
         covers: stored.covers,
+        replaced: stored.replaced,
         state,
-        unchecked: stored.unchecked != 0,
+        automatic_import: stored.automatic_import != 0,
     })
 }
 
@@ -305,18 +317,17 @@ pub(super) fn store_pick_cover(
     content_hash: &str,
     pick: &PickCover,
 ) -> Result<(), DbError> {
-    let PickCover { fetch_id, candidate_key, covers, state, unchecked } = pick;
+    let PickCover { fetch_id, candidate_key, covers, replaced, state, automatic_import } = pick;
     let covers =
         serde_json::to_string(covers).map_err(|error| DbError::encode("a pick's covers", error))?;
-    let (import_asked, retried, error, category, failed_catalog) = match state {
-        PickCoverState::ToFetch { import_asked, retried } => {
-            (Some(*import_asked), Some(*retried), None, None, None)
-        }
+    let replaced = serde_json::to_string(replaced)
+        .map_err(|error| DbError::encode("the fetches a pick's cover fetch replaced", error))?;
+    let (import_asked, error, category, failed_catalog) = match state {
+        PickCoverState::ToFetch { import_asked } => (Some(*import_asked), None, None, None),
         PickCoverState::Failed {
             error: UiError::Diagnostic { category, detail, fields: _ },
             catalog,
         } => (
-            None,
             None,
             Some(detail.as_str()),
             Some(category_column(category.clone())),
@@ -328,13 +339,64 @@ pub(super) fn store_pick_cover(
         fetch_id,
         candidate_key,
         covers,
+        replaced,
         import_asked,
-        retried,
-        unchecked: *unchecked,
+        automatic_import: *automatic_import,
         error,
         category,
         failed_catalog,
     })?;
+    Ok(())
+}
+
+/// Store `pick` over the cover of the content `content_hash`'s pick, as the
+/// answer that picked it does: a fetch still to end that it replaces stays one
+/// whose picture the draft takes.
+pub(super) fn replace_pick_cover(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+    pick: &PickCover,
+) -> Result<(), DbError> {
+    let mut pick = pick.clone();
+    if let Some(old) = load_pick_cover_on(sql, content_hash)? {
+        if matches!(old.state, PickCoverState::ToFetch { .. }) {
+            pick.replaced = old.replaced;
+            pick.replaced.push(old.fetch_id);
+        }
+    }
+    store_pick_cover(sql, content_hash, &pick)
+}
+
+/// Put `picture`, which a fetch of `pick`'s covers or one it replaced brought,
+/// in the draft, unless `pick`'s list does not have its entry, or the draft
+/// has the picture of an entry before it.
+fn take_pick_picture(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+    pick: &PickCover,
+    picture: &PreparedCover,
+) -> Result<(), DbError> {
+    let place =
+        |entry: &CoverEntry| pick.covers.iter().position(|cover| cover.is_same_entry(entry));
+    let brought = picture.pick_fetch().and_then(|fetch| place(&fetch.entry));
+    let Some(brought) = brought else {
+        return Ok(());
+    };
+    let kept = super::cover_rows::load_cover_entry_on(sql, content_hash)?;
+    if kept.as_ref().and_then(place).is_some_and(|kept| kept < brought) {
+        return Ok(());
+    }
+    super::cover_rows::save_cover(sql, content_hash, picture)
+}
+
+/// Stop the fetch of the cover of the content `content_hash`'s pick from
+/// starting an import, as a later run of identification does: an Import asked
+/// before it is dropped with the automatic one.
+pub(super) fn hold_pick_cover_import(
+    sql: &WriteContext<'_>,
+    content_hash: &str,
+) -> Result<(), DbError> {
+    sql.run(&HoldPickCoverImportParams { content_hash })?;
     Ok(())
 }
 
@@ -444,24 +506,50 @@ impl ImportTables {
 
     /// Ask for the candidate at `candidate_key` to be imported once its
     /// pick's cover is fetched; `false`, asking nothing, when no cover of the
-    /// content `content_hash` is to fetch.
+    /// content `content_hash` is to fetch. With `refuse_identifying`, refused
+    /// while the candidate is being identified.
     pub async fn ask_import_after_pick_cover(
         &self,
         content_hash: &str,
         candidate_key: &bae_import_base::CandidateKey,
-    ) -> Result<bool, DbError> {
+        refuse_identifying: bool,
+    ) -> Result<bool, bae_import_base::ImportError> {
         let content_hash = content_hash.to_string();
         let candidate_key = candidate_key.clone();
         self.store
-            .write(move |sql| ask_import_after_pick_cover_on(&sql, &content_hash, &candidate_key))
+            .write(move |sql| {
+                let sql = &sql;
+                let to_fetch = load_pick_cover_on(sql, &content_hash)?
+                    .is_some_and(|pick| matches!(pick.state, PickCoverState::ToFetch { .. }));
+                if to_fetch && refuse_identifying {
+                    let standing = super::load_standing_on(sql, &candidate_key)?;
+                    if standing.identification.is_some_and(|stored| stored.stage.in_flight()) {
+                        return Err(bae_import_base::ImportError::CandidateBeingIdentified);
+                    }
+                }
+                let asked = ask_import_after_pick_cover_on(sql, &content_hash, &candidate_key)?;
+                // The person's decision ends a later run, whose answer would
+                // replace what they asked to import.
+                if asked {
+                    super::run_rows::refuse_runs_of_on(sql, &candidate_key)?;
+                    super::change_identification_on(
+                        sql,
+                        &candidate_key,
+                        &IdentificationChange::Ended,
+                    )?;
+                }
+                Ok(asked)
+            })
             .await
     }
 
     /// End the fetch `fetch_id` of the cover of the content `content_hash`
-    /// with `fetched`, in one write: the picture goes into the draft, and a
-    /// failure into the row. `None`, writing nothing, when that fetch is not
-    /// to fetch any more: a decision ended it. The draft's other edits since
-    /// the pick do not.
+    /// with `fetched`, in one write: the picture goes into the draft, unless
+    /// the draft has the picture of an entry before it, and a failure into the
+    /// row. `None`, writing nothing, when that fetch is not to fetch any more:
+    /// a decision ended it. The draft's other edits since the pick do not. A
+    /// fetch that another replaced leaves its picture alone to store, and
+    /// decides nothing.
     pub async fn end_pick_cover_fetch(
         &self,
         content_hash: &str,
@@ -477,14 +565,19 @@ impl ImportTables {
                     return Ok::<_, DbError>(None);
                 };
                 if pick.fetch_id != fetch_id {
+                    if let PickCoverFetched::Image(picture) = &fetched {
+                        if pick.replaced.contains(&fetch_id) {
+                            take_pick_picture(sql, &content_hash, &pick, picture)?;
+                        }
+                    }
                     return Ok(None);
                 }
                 let Some(ended) = EndedPickCover::of(&pick) else {
                     return Ok(None);
                 };
                 match &fetched {
-                    PickCoverFetched::Image(cover) => {
-                        super::cover_rows::save_cover(sql, &content_hash, cover)?;
+                    PickCoverFetched::Image(picture) => {
+                        take_pick_picture(sql, &content_hash, &pick, picture)?;
                         delete_pick_cover(sql, &content_hash)?;
                         super::picture_check_rows::mark_cover_fetch_ended_on(sql, &content_hash)?;
                     }
@@ -525,7 +618,8 @@ impl ImportTables {
                 }
                 pick.fetch_id = fetch_id.clone();
                 pick.candidate_key = candidate_key.clone();
-                pick.state = PickCoverState::ToFetch { import_asked: false, retried: true };
+                pick.state = PickCoverState::ToFetch { import_asked: false };
+                pick.automatic_import = false;
                 store_pick_cover(sql, &content_hash, &pick)?;
                 Ok(Some(PickCoverFetch { content_hash: content_hash.clone(), pick }))
             })

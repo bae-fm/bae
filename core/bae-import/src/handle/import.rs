@@ -210,7 +210,14 @@ impl ImportServiceHandle {
         // Asked under the lock the end of a cover's fetch is written under, so
         // the fetch carries the ask out, or has ended and the draft imports as
         // it stands.
-        if self.asked_import_after_pick_cover(&content_hash, candidate_key).await? {
+        let refuse_identifying = match request {
+            ImportRequest::Candidate => false,
+            ImportRequest::Selection => true,
+        };
+        if self
+            .asked_import_after_pick_cover(&content_hash, candidate_key, refuse_identifying)
+            .await?
+        {
             info!("{candidate_key} imports once the cover of its pick is fetched");
             return Ok(ImportStart::WhenPickReady);
         }
@@ -288,10 +295,6 @@ impl ImportServiceHandle {
         // changing it before the claim. Once claimed, the candidate is not
         // identification's to answer: the claim ends its run in the same
         // write, and its work stops.
-        let refuse_identifying = match request {
-            ImportRequest::Candidate => false,
-            ImportRequest::Selection => true,
-        };
         self.runtime
             .claim_scanned_for_import(
                 candidate_key,

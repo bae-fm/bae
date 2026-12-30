@@ -112,7 +112,7 @@ async fn pictures(library: &import::Library) {
                 image: cover(url).image,
                 source: Catalog::MusicBrainz,
                 fetched: bytes,
-                fetch_id: None,
+                pick_fetch: None,
             };
             let pane = PaneControls::of(&library.db, &candidate);
             pane.choose_cover(&hash, &chosen).await.unwrap();

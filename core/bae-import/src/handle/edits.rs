@@ -41,7 +41,7 @@ impl ImportServiceHandle {
                 let fetched = self
                     .unless_stopped(self.services.remote_images.fetch_required(&image.url))
                     .await??;
-                crate::cover_art::PreparedCover::Remote { image, source, fetched, fetch_id: None }
+                crate::cover_art::PreparedCover::Remote { image, source, fetched, pick_fetch: None }
             }
             crate::CoverSelection::Local(file_id) => {
                 crate::cover_art::PreparedCover::Local(file_id)

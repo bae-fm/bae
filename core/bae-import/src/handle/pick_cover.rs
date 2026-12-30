@@ -3,7 +3,7 @@
 
 use super::cover_list::CoverListFailure;
 use super::*;
-use crate::cover_art::PreparedCover;
+use crate::cover_art::{PickFetch, PreparedCover};
 use crate::pick_cover_fetches::RunningPickCover;
 use crate::tables::{EndedPickCover, PickCoverFetch, PickCoverFetched};
 use bae_catalogs::rate_limiter::CallClass;
@@ -18,17 +18,24 @@ const STORE_PICK_COVER: &str = "store the cover of an identification's pick";
 impl ImportServiceHandle {
     /// Run `running`: fetch its cover from its catalog, write it into the
     /// candidate's draft, or the failure into its record, and import the
-    /// candidate when that was asked or is automatic. A decision about the
-    /// candidate made meanwhile ends the fetch: nothing is written. `stop`
-    /// gives the download up and leaves the cover to fetch.
+    /// candidate when that was asked or is automatic. The end is stored after
+    /// that of each fetch this one replaced, so that it is decided over the
+    /// pictures they bring. A decision about the candidate made meanwhile ends
+    /// the fetch: nothing is written. `stop` gives the download up and leaves
+    /// the cover to fetch.
     pub(crate) async fn fetch_pick_cover(
         &self,
         running: RunningPickCover,
         stop: &CancellationToken,
     ) {
         let fetch = running.fetch().clone();
-        let download =
-            bae_util::task_failure::caught(FETCH_PICK_COVER, self.download_pick_cover(&fetch));
+        let download = async {
+            let downloaded =
+                bae_util::task_failure::caught(FETCH_PICK_COVER, self.download_pick_cover(&fetch))
+                    .await;
+            self.services.pick_cover_fetches.ended(&fetch.pick.replaced).await;
+            downloaded
+        };
         let Some(downloaded) = stop.run_until_cancelled(download).await else {
             return;
         };
@@ -47,7 +54,8 @@ impl ImportServiceHandle {
             Ok(Ok(Some(ended))) => {
                 self.import_after_pick_cover(ended, running.setting_may_import()).await
             }
-            // A decision about the candidate ended the fetch.
+            // A decision about the candidate ended the fetch, or another
+            // replaced it.
             Ok(Ok(None)) => {}
             // The failure that made it store a failed fetch is reported, and
             // that write failed too.
@@ -68,11 +76,14 @@ impl ImportServiceHandle {
     async fn download_pick_cover(&self, fetch: &PickCoverFetch) -> PickCoverFetched {
         let steps = crate::CatalogApplySteps::unread();
         match self.first_picture(&fetch.pick.covers, &steps, CallClass::REQUESTED).await {
-            Ok(Some((cover, fetched))) => PickCoverFetched::Image(PreparedCover::Remote {
+            Ok(Some((entry, cover, fetched))) => PickCoverFetched::Image(PreparedCover::Remote {
                 image: cover.image,
                 source: cover.source.catalog(),
                 fetched,
-                fetch_id: Some(fetch.pick.fetch_id.clone()),
+                pick_fetch: Some(PickFetch {
+                    fetch_id: fetch.pick.fetch_id.clone(),
+                    entry: entry.clone(),
+                }),
             }),
             Ok(None) => PickCoverFetched::Nothing,
             Err(CoverListFailure { catalog, error }) => {
@@ -181,12 +192,15 @@ impl ImportServiceHandle {
 
     /// Ask for the candidate at `candidate_key` to be imported once the fetch
     /// of its pick's cover ends; `false`, asking nothing, when none is running.
-    /// The caller holds the folder-state commit lock, under which a fetch's
-    /// end is stored.
+    /// The ask ends a later run of identification, and with
+    /// `refuse_identifying` it is refused while one is under way. The caller
+    /// holds the folder-state commit lock, under which a fetch's end is
+    /// stored.
     pub(crate) async fn asked_import_after_pick_cover(
         &self,
         content_hash: &str,
         candidate_key: &crate::CandidateKey,
+        refuse_identifying: bool,
     ) -> Result<bool, crate::ImportError> {
         let Some(pick) = self.services.tables.load_pick_cover(content_hash).await? else {
             return Ok(false);
@@ -194,7 +208,16 @@ impl ImportServiceHandle {
         if !self.services.pick_cover_fetches.is_running(&pick.fetch_id) {
             return Ok(false);
         }
-        Ok(self.services.tables.ask_import_after_pick_cover(content_hash, candidate_key).await?)
+        let asked = self
+            .services
+            .tables
+            .ask_import_after_pick_cover(content_hash, candidate_key, refuse_identifying)
+            .await?;
+        if asked {
+            self.identification_ended(candidate_key).await;
+            self.announce_metadata_changed(candidate_key.clone());
+        }
+        Ok(asked)
     }
 
     /// The fetches that a closed library left to run, now running. When they
@@ -239,15 +262,14 @@ impl ImportServiceHandle {
     }
 
     /// Decide on the import of a candidate whose pick's cover fetch ended. A
-    /// retried fetch, and one of an answer that is still to be checked against
-    /// the folder's pictures, imports only when a person asked for the import
-    /// while it ran.
+    /// fetch that may start no automatic import imports only when a person
+    /// asked for the import while it ran.
     pub(crate) async fn import_after_pick_cover(
         &self,
         ended: EndedPickCover,
         setting_may_import: bool,
     ) {
-        let setting_counts = setting_may_import && !ended.retried && !ended.unchecked;
+        let setting_counts = setting_may_import && ended.automatic_import;
         self.import_when_identified(&ended.candidate_key, ended.import_asked, setting_counts).await;
     }
 

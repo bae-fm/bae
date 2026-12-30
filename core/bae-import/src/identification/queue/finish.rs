@@ -44,9 +44,9 @@ pub(super) async fn finish(
         }
         return;
     };
-    // A combine or a separation replaced the run's release before the queue
-    // heard so: the release leaves the job, and the rest wait for a run of
-    // their own.
+    // A combine or a separation replaced the run's release, or a person asked
+    // to import it, before the queue heard so: the release leaves the job, and
+    // the rest wait for a run of their own.
     if matches!(settled, Settled::RunEnded) {
         queue.leave_job(context, index, &answered.representative_key, true).await;
         return;

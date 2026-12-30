@@ -10,6 +10,9 @@ use bae_identify::{CoverFailure, IdentifyStateView};
 use bae_util::test_channels::HANG_GUARD;
 use std::path::{Path, PathBuf};
 
+#[path = "pick_cover_order_tests.rs"]
+mod orders;
+
 /// The address of the cover that the matched release's group offers.
 const COVER: &str = "/release-group/rg-cover/front";
 
@@ -486,7 +489,7 @@ async fn a_library_closed_during_the_download_fetches_and_imports_when_opened() 
     assert!(
         matches!(
             pick_cover(&fixture, &dir).await.map(|pick| pick.state),
-            Some(PickCoverState::ToFetch { import_asked: true, retried: false })
+            Some(PickCoverState::ToFetch { import_asked: true })
         ),
         "the closed library keeps the cover to fetch and the asked import"
     );
