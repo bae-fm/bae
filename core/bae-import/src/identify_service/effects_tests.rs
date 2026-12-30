@@ -4,18 +4,20 @@
 use super::*;
 use crate::identification::tests::*;
 use crate::identify_service::tests::setup_inner_over;
-use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::rate_limiter::CallPriority;
 use bae_catalogs::reading::ReadAudio;
 use bae_catalogs::records::LookupRef;
-use bae_catalogs::search::SourceTracks;
+use bae_catalogs::search::{SourceFailure, SourceTracks};
 use bae_catalogs::test_releases::{
     discogs_search_json, mb_barcode_search_json, mb_barcode_search_json_placed, mb_release_json,
     mb_release_json_with_catalog,
 };
-use bae_identify::TerminalVerdict;
+use bae_catalogs::LookupFailure;
+use bae_identify::{IdentifyFailure, TerminalVerdict};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_host::FakeHost;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 // What a run asks the catalogs by catalog number, read off the requests the
@@ -837,4 +839,103 @@ async fn a_discogs_only_row_asks_musicbrainz_by_its_address_once() {
     offered.sort();
     assert_eq!(offered, vec!["70000401", "mb-linked"]);
     assert_eq!(findings.pressings, vec![0, 0], "the two are one pressing");
+}
+
+// A Discogs release MusicBrainz links that Discogs has no page for.
+
+/// Identify a disc ID candidate on both catalogs: its one MusicBrainz release
+/// prints [`PAIRED_BARCODE`] and links the Discogs release 70000401, whose
+/// page Discogs answers with `status`; a Discogs search by the barcode returns
+/// `searched`.
+async fn identified_with_a_linked_page(
+    name: &str,
+    status: u16,
+    searched: &str,
+) -> (Fixture, PathBuf) {
+    let fixture = Fixture::new(name).await;
+    fixture.use_discogs().await;
+    let dir = fixture.disc_id_candidate("Album");
+    let probed = fixture.probed_total_ms(&dir);
+    let mut disc: serde_json::Value = serde_json::from_str(&discid_json_stating_barcode(
+        "mb-linking",
+        "rg-linking",
+        &[probed, 0],
+        PAIRED_BARCODE,
+    ))
+    .expect("the disc ID fixture parses");
+    disc["releases"][0]["relations"] = serde_json::json!([
+        { "url": { "resource": "https://www.discogs.com/release/70000401" } }
+    ]);
+    fixture.provider.route("/discid/", 200, disc.to_string());
+    fixture.provider.route("/release-group/rg-linking?", 200, r#"{"id":"rg-linking"}"#);
+    fixture.provider.route("/releases/70000401", status, "{}");
+    fixture.provider.route("/database/search", 200, searched);
+    fixture.scan(1).await;
+
+    fixture.drain_automatic().await;
+    (fixture, dir)
+}
+
+/// The releases the run's verdict stored for `dir` matched, each with its
+/// pressing row.
+async fn matched_rows(fixture: &Fixture, dir: &Path) -> Vec<(String, u32)> {
+    let row = fixture.stored_for(dir).await.expect("the candidate stores a row");
+    let TerminalVerdict::Found { findings, .. } = &identify_result(&row).verdict else {
+        panic!("expected a Found verdict, got {:?}", identify_result(&row).verdict);
+    };
+    let mut rows: Vec<(String, u32)> = findings
+        .matches
+        .iter()
+        .zip(&findings.pressings)
+        .map(|(result, row)| (result.release_id.clone(), *row))
+        .collect();
+    rows.sort();
+    rows
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_linked_page_discogs_lacks_is_searched_for_by_barcode() {
+    let (fixture, dir) = identified_with_a_linked_page(
+        "linked-gone-found",
+        404,
+        &discogs_search_json("70000402", PAIRED_BARCODE),
+    )
+    .await;
+
+    assert_eq!(
+        matched_rows(&fixture, &dir).await,
+        vec![("70000402".to_string(), 0), ("mb-linking".to_string(), 0)],
+        "{:?}",
+        fixture.provider.requests()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_match_stands_where_discogs_lacks_the_linked_page_and_finds_nothing() {
+    let (fixture, dir) =
+        identified_with_a_linked_page("linked-gone-alone", 404, r#"{"results":[]}"#).await;
+
+    assert_eq!(matched_rows(&fixture, &dir).await, vec![("mb-linking".to_string(), 0)]);
+    assert_eq!(requests_naming(&fixture, "/database/search", "barcode").len(), 1);
+}
+
+/// A refused read of the linked page says nothing about the link: the run
+/// fails, and searches Discogs for nothing in its place.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_refused_read_of_a_linked_page_fails_the_run() {
+    let (fixture, dir) =
+        identified_with_a_linked_page("linked-refused", 403, r#"{"results":[]}"#).await;
+
+    let row = fixture.stored_for(&dir).await.expect("the candidate stores a row");
+    let TerminalVerdict::Failed { failures, .. } = &identify_result(&row).verdict else {
+        panic!("expected a Failed verdict, got {:?}", identify_result(&row).verdict);
+    };
+    assert!(
+        failures.contains(&IdentifyFailure::Pressing(SourceFailure {
+            source: Catalog::Discogs,
+            failure: LookupFailure::Provider { status: Some(403) },
+        })),
+        "{failures:?}"
+    );
+    assert_eq!(requests_naming(&fixture, "/database/search", "barcode").len(), 0);
 }

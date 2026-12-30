@@ -8,7 +8,8 @@ use crate::state::tests::*;
 use crate::state::*;
 use crate::IdentifyFailure;
 use bae_catalogs::album_links::AlbumLinks;
-use bae_catalogs::records::LookupRef;
+use bae_catalogs::records::{LookupRef, MetadataRef};
+use bae_catalogs::search::SourceFailure;
 use bae_catalogs::LookupFailure;
 /// An offered row whose page names no Discogs release and which prints no
 /// barcode is looked up on Discogs by its catalog number, under its label
@@ -521,4 +522,134 @@ fn a_linked_release_already_found_is_read_where_it_joins_the_row() {
     let (linked, _, row) = rows.iter().find(|(result, _, _)| result.release_id == "mb-9").unwrap();
     assert_eq!(*row, rows.iter().find(|(r, _, _)| r.release_id == "dg-1").unwrap().2);
     assert!(linked.source_tracks.is_some(), "the copy found earlier has its document");
+}
+
+// A release that a page names and the catalog has no page for.
+
+/// The barcode the releases of [`linked_from`] print.
+const LINKED_BARCODE: &str = "5012345678900";
+
+/// `result` printing [`LINKED_BARCODE`].
+fn with_barcode(result: MetadataResult) -> MetadataResult {
+    MetadataResult { barcodes: vec![LINKED_BARCODE.to_string()], ..result }
+}
+
+/// A MusicBrainz release's document naming the Discogs releases `links`.
+fn linking_releases(links: &[&str]) -> ReleaseDocument {
+    ReleaseDocument {
+        links: links.iter().map(|id| MetadataRef::new(DG.catalog(), *id).unwrap()).collect(),
+        ..plain_document(&[])
+    }
+}
+
+/// A disc ID run that offers `mb-1`, which prints [`LINKED_BARCODE`] and
+/// whose page names the Discogs releases `links`, landed where each pressing
+/// lookup comes to what `pressing` says.
+fn linked_from(
+    links: &[&str],
+    pressing: impl Fn(&PressingKey) -> Result<PressingAnswer, LookupFailure>,
+) -> (IdentifyState, Asked) {
+    let reading = disc_run_reading(vec![with_barcode(mk_result("mb-1", Some("g")))], Vec::new());
+    let (state, _, asked) = answer_rounds_with(
+        reading,
+        |release| match release.catalog() {
+            LookupCatalog::MusicBrainz => linking_releases(links),
+            _ => plain_document(&[]),
+        },
+        |_, key| pressing(key),
+    );
+    (state, asked)
+}
+
+fn linked(id: &str) -> (LookupCatalog, PressingKey) {
+    (DG, PressingKey::Link { release: LookupRef::new(DG, id) })
+}
+
+fn searched_by_barcode() -> (LookupCatalog, PressingKey) {
+    (DG, PressingKey::Barcode { barcode: LINKED_BARCODE.to_string() })
+}
+
+fn found(results: Vec<MetadataResult>) -> Result<PressingAnswer, LookupFailure> {
+    Ok(PressingAnswer::Releases(results))
+}
+
+/// The row of `release_id` on the list of a found state.
+fn row_of(state: &IdentifyState, release_id: &str) -> u32 {
+    let rows = rows_of(state);
+    rows.iter()
+        .find(|(result, _, _)| result.release_id == release_id)
+        .unwrap_or_else(|| panic!("{release_id} is on the list: {rows:?}"))
+        .2
+}
+
+#[test]
+fn a_link_that_leads_nowhere_is_searched_for_by_barcode() {
+    let (state, asked) = linked_from(&["dg-gone"], |key| match key {
+        PressingKey::Link { .. } => Ok(PressingAnswer::NoPage),
+        _ => found(vec![with_barcode(discogs_pair("dg-2", Some("7")))]),
+    });
+    assert_eq!(asked.pressings, vec![linked("dg-gone"), searched_by_barcode()]);
+    assert_eq!(row_of(&state, "dg-2"), row_of(&state, "mb-1"));
+}
+
+#[test]
+fn a_match_stands_where_its_link_leads_nowhere_and_no_search_finds_it() {
+    let (state, asked) = linked_from(&["dg-gone"], |key| match key {
+        PressingKey::Link { .. } => Ok(PressingAnswer::NoPage),
+        _ => found(Vec::new()),
+    });
+    assert_eq!(asked.pressings, vec![linked("dg-gone"), searched_by_barcode()]);
+    // `rows_of` takes a found state alone, so the run has no failure.
+    let rows = rows_of(&state);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+}
+
+/// A failed read says nothing about the link, so a run whose read of the
+/// linked release ends in `failure` fails and searches nothing in its place.
+fn fails_without_a_search(failure: LookupFailure) {
+    let (state, asked) = linked_from(&["dg-1"], |_| Err(failure.clone()));
+    assert_eq!(asked.pressings, vec![linked("dg-1")]);
+    assert_eq!(
+        pressing_failures(&state),
+        vec![IdentifyFailure::Pressing(SourceFailure { source: DG.catalog(), failure })]
+    );
+}
+
+#[test]
+fn a_refused_read_of_a_link_fails_the_run() {
+    fails_without_a_search(LookupFailure::Provider { status: Some(403) });
+}
+
+#[test]
+fn a_link_that_cannot_be_reached_fails_the_run() {
+    fails_without_a_search(LookupFailure::Network);
+}
+
+#[test]
+fn the_next_release_a_page_names_is_asked_for_where_the_first_has_no_page() {
+    let (state, asked) = linked_from(&["dg-gone", "dg-2"], |key| match key {
+        PressingKey::Link { release } if release.key() == "dg-2" => {
+            found(vec![discogs_pair("dg-2", Some("7"))])
+        }
+        PressingKey::Link { .. } => Ok(PressingAnswer::NoPage),
+        other => panic!("a link is left to ask for, got {other:?}"),
+    });
+    assert_eq!(asked.pressings, vec![linked("dg-gone"), linked("dg-2")]);
+    assert_eq!(row_of(&state, "dg-2"), row_of(&state, "mb-1"));
+}
+
+#[test]
+fn two_releases_naming_one_release_that_has_no_page_read_it_once() {
+    use bae_types::pressing::Packaging::{Digipak, JewelCase};
+    let reading = disc_run_reading(
+        vec![packed_in(MB, "mb-1", "g", JewelCase), packed_in(MB, "mb-2", "g", Digipak)],
+        Vec::new(),
+    );
+    let (state, _, asked) = answer_rounds_with(
+        reading,
+        |_| linking_releases(&["dg-gone"]),
+        |_, _| Ok(PressingAnswer::NoPage),
+    );
+    assert_eq!(asked.pressings, vec![linked("dg-gone")]);
+    assert_eq!(rows_of(&state).len(), 2);
 }

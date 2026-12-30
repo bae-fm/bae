@@ -360,7 +360,7 @@ fn a_rows_number_searched_under_its_artist_is_not_looked_up_again() {
 fn a_rows_number_is_looked_up_on_musicbrainz_under_no_artist() {
     let row = vec![credited(DG, "dg-1", "Artist Name", "Label", "AB-100")];
     assert_eq!(
-        crate::state::pressings::keys_of(&row, &[MB, DG]),
+        crate::state::pressings::keys_of(&row, &[MB, DG], &[]),
         vec![(
             MB,
             PressingKey::CatalogNumber {

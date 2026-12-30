@@ -14,11 +14,10 @@
 //! the ranking is what narrows. A round that asks nothing is the last.
 
 use super::numbers::catalog_searches_due;
-use super::pressings::{keys_of, FullRead, FullReadState, PressingKey, PressingLookup};
-use super::{
-    combined, BarcodeProgress, CatalogProgress, DocumentReading, Effect, LookupState,
-    SignalsContext,
+use super::pressings::{
+    keys_of, FullRead, FullReadState, PressingKey, PressingLookup, PressingState,
 };
+use super::{combined, BarcodeProgress, CatalogProgress, DocumentReading, Effect, SignalsContext};
 use crate::documents::ReleaseToRead;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::LookupRef;
@@ -77,7 +76,7 @@ pub(super) fn next_round(
                 },
             }
         }
-        for (source, key) in keys_of(row, &context.providers) {
+        for (source, key) in keys_of(row, &context.providers, &context.pressings) {
             if !searched && !matches!(key, PressingKey::Link { .. }) {
                 continue;
             }
@@ -103,7 +102,7 @@ pub(super) fn next_round(
                 }
             };
             if !asked && !answered {
-                pressings.push(PressingLookup { source, key, state: LookupState::LookingUp });
+                pressings.push(PressingLookup { source, key, state: PressingState::LookingUp });
             }
         }
     }

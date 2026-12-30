@@ -5,7 +5,7 @@
 use super::*;
 use crate::documents::{ReleaseDocument, ReleaseReading};
 use crate::signals::{BarcodeSignal, DiscIdSignal, PaneSignals, Signals, SourcedValue, TextSignal};
-use crate::state::PressingKey;
+use crate::state::{PressingAnswer, PressingKey};
 use crate::LookupChoices;
 use bae_catalogs::album_links::AlbumLinks;
 use bae_catalogs::catalog::LookupCatalog;
@@ -33,9 +33,11 @@ pub(super) fn step(state: IdentifyState, event: IdentifyEvent) -> (IdentifyState
                     })
                     .collect(),
             },
-            Effect::LookupPressing { source, key } => {
-                IdentifyEvent::PressingLookupAnswered { source, key, outcome: Ok(Vec::new()) }
-            }
+            Effect::LookupPressing { source, key } => IdentifyEvent::PressingLookupAnswered {
+                source,
+                key,
+                outcome: Ok(PressingAnswer::Releases(Vec::new())),
+            },
             _ => unreachable!("the position is of a read or a pressing lookup"),
         };
         let (next, more) = super::step(state, answer);
@@ -649,9 +651,21 @@ pub(super) struct Asked {
 /// pressing lookup with what `pressing` finds. Returns where the run lands, the effects it asks
 /// for past these, and what it asked.
 pub(super) fn answer_rounds(
-    (mut state, mut effects): (IdentifyState, Vec<Effect>),
+    reading: (IdentifyState, Vec<Effect>),
     document: impl Fn(&LookupRef) -> ReleaseDocument,
     pressing: impl Fn(LookupCatalog, &PressingKey) -> Vec<MetadataResult>,
+) -> (IdentifyState, Vec<Effect>, Asked) {
+    answer_rounds_with(reading, document, |source, key| {
+        Ok(PressingAnswer::Releases(pressing(source, key)))
+    })
+}
+
+/// [`answer_rounds`] where each pressing lookup comes to what `pressing`
+/// says: releases, no page for a linked release, or a failure.
+pub(super) fn answer_rounds_with(
+    (mut state, mut effects): (IdentifyState, Vec<Effect>),
+    document: impl Fn(&LookupRef) -> ReleaseDocument,
+    pressing: impl Fn(LookupCatalog, &PressingKey) -> Result<PressingAnswer, LookupFailure>,
 ) -> (IdentifyState, Vec<Effect>, Asked) {
     let mut asked = Asked::default();
     while let Some(at) = effects.iter().position(|effect| {
@@ -683,7 +697,7 @@ pub(super) fn answer_rounds(
             }
             Effect::LookupPressing { source, key } => {
                 asked.pressings.push((source, key.clone()));
-                let outcome = Ok(pressing(source, &key));
+                let outcome = pressing(source, &key);
                 IdentifyEvent::PressingLookupAnswered { source, key, outcome }
             }
             _ => unreachable!("the position is of a read or a pressing lookup"),

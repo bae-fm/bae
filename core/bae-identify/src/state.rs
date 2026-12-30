@@ -236,7 +236,7 @@ pub enum IdentifyEvent {
     PressingLookupAnswered {
         source: LookupCatalog,
         key: PressingKey,
-        outcome: LookupOutcome,
+        outcome: Result<PressingAnswer, LookupFailure>,
     },
 
     /// The documents `Effect::ReadReleases` asked for, record by record.
@@ -778,7 +778,9 @@ use numbers::start_catalog_progress;
 pub(crate) use numbers::CatalogSearch;
 pub use numbers::{CatalogLookup, CatalogProgress};
 pub use pass::Pass;
-pub use pressings::{FullRead, FullReadState, PressingKey, PressingLookup};
+pub use pressings::{
+    FullRead, FullReadState, PressingAnswer, PressingKey, PressingLookup, PressingState,
+};
 use progress::{start_barcode_progress, start_discid_progress, start_isrc_progress};
 pub use progress::{
     BarcodeProgress, DiscIdAnswer, DiscidProgress, IsrcProgress, LookupResults, LookupState,

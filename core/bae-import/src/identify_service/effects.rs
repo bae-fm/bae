@@ -2,17 +2,19 @@
 //! the run is cancelled.
 
 use super::*;
-use bae_catalogs::search::{CatalogNumberSearch, SearchQuery, SourceLookup};
+use bae_catalogs::search::{CatalogNumberSearch, SearchQuery};
 use bae_catalogs::Failure;
 use bae_identify::documents::ReleaseToRead;
-use bae_identify::state::{Effect, LookupOutcome, PressingKey};
+use bae_identify::state::{Effect, PressingAnswer, PressingKey};
 
 /// What one provider's lookup came to: the provider's answer, or how bae
 /// broke on its way there or back — a request it could not make, an answer it
 /// could not read.
-fn outcome_of(lookup: SourceLookup) -> Result<LookupOutcome, InternalFailure> {
+fn outcome_of<T>(
+    lookup: Result<T, Failure>,
+) -> Result<Result<T, bae_catalogs::LookupFailure>, InternalFailure> {
     match lookup {
-        Ok(results) => Ok(Ok(results)),
+        Ok(answer) => Ok(Ok(answer)),
         Err(Failure::Lookup(failure)) => Ok(Err(failure)),
         Err(Failure::Internal(failure)) => Err(failure),
     }
@@ -20,10 +22,10 @@ fn outcome_of(lookup: SourceLookup) -> Result<LookupOutcome, InternalFailure> {
 
 /// Send what a lookup came to: `answered` with the provider's answer, or the
 /// run's end where bae broke.
-fn emit_answer(
+fn emit_answer<T>(
     tx: &mpsc::UnboundedSender<IdentifyEvent>,
-    answer: Result<LookupOutcome, InternalFailure>,
-    answered: impl FnOnce(LookupOutcome) -> IdentifyEvent,
+    answer: Result<Result<T, bae_catalogs::LookupFailure>, InternalFailure>,
+    answered: impl FnOnce(Result<T, bae_catalogs::LookupFailure>) -> IdentifyEvent,
 ) {
     match answer {
         Ok(outcome) => emit_step(tx, answered(outcome)),
@@ -256,21 +258,20 @@ pub(super) fn dispatch_effect(
             spawn_until_cancelled(&tasks, &token, &broke_tx, async move {
                 let lookup = match &key {
                     PressingKey::Link { release } => {
-                        let read = ReleaseToRead::ReleaseLookup(release.clone());
-                        let Some(stored) =
-                            read_release(&release_reads, &read, &run, class, &event_tx).await
-                        else {
-                            return;
-                        };
-                        // Read, not held: the documents read for the
-                        // rows the run offers hold what it stores.
-                        stored
-                            .map(|stored| {
-                                vec![bae_catalogs::search::MetadataResult::of_release(
-                                    &stored.release,
-                                )]
-                            })
-                            .map_err(Failure::Lookup)
+                        let depth = bae_catalogs::payloads::ReadDepth::Identification;
+                        match release_reads.release(release, depth, class, Some(&run)).await {
+                            // Read, not held: the documents read for the
+                            // rows the run offers hold what it stores.
+                            Ok(stored) => Ok(PressingAnswer::Releases(vec![
+                                bae_catalogs::search::MetadataResult::of_release(&stored.release),
+                            ])),
+                            // The catalog has no page for the release the
+                            // link names, which is its answer.
+                            Err(crate::ImportError::Catalog(error)) if error.is_absent() => {
+                                Ok(PressingAnswer::NoPage)
+                            }
+                            Err(error) => Err(read_failure(release, error)),
+                        }
                     }
                     PressingKey::Barcode { barcode } => {
                         let query = SearchQuery::Barcode { barcode: barcode.clone() };
@@ -289,6 +290,7 @@ pub(super) fn dispatch_effect(
                                 .await
                         }
                         .await
+                        .map(PressingAnswer::Releases)
                     }
                     PressingKey::CatalogNumber { number, label, artist } => {
                         let query = CatalogNumberSearch {
@@ -311,6 +313,7 @@ pub(super) fn dispatch_effect(
                                 .await
                         }
                         .await
+                        .map(PressingAnswer::Releases)
                     }
                 };
                 let answer = outcome_of(lookup);

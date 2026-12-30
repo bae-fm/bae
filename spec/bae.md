@@ -3966,7 +3966,9 @@ album in that request fails.
 When a catalog answers 404 for a page that a release's pages link, bae takes
 that as the catalog's answer and does not read the release again for that
 page. When the catalog answers 404 for the release's own page, the read
-fails.
+fails, except where a run looks a pressing up by the release that a page
+names: there the 404 is the catalog's answer too, and the lookup does not fail
+(step 3 of *Rounds*, below).
 
 While bae runs, it keeps for each source of each catalog the 512 answers it used most
 recently, pages and 404s but no errors; searches and lookups take places among
@@ -4175,9 +4177,15 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    of it, by the release its page names there, or where it names none, by
    every barcode it prints and every catalog number it prints under a label,
    each asked on its own, and a catalog number on Discogs under the artist it
-   credits. bae treats a code that two records write differently as one
-   barcode and looks it up once. bae looks up no value that names no product:
-   one with characters other than digits, spaces and hyphens, one with fewer
+   credits. Where the catalog answers 404 for a release that the page names,
+   bae leaves that release out and asks for the next one that the page names
+   on that catalog, and where none is left it searches by those barcodes and
+   catalog numbers, in the same run. The same holds for the release that
+   MusicBrainz named above. A pressing that none of these finds stays without
+   a record on that catalog. bae treats a code that two records write
+   differently as one barcode and looks it up once. bae looks up no value that
+   names no product: one with characters other than digits, spaces and
+   hyphens, one with fewer
    than eight digits, one that repeats a single digit, or a number that a shop
    assigns itself. Discogs lists every code on a sleeve as a barcode, mastering
    codes and matrix numbers included, and bae keeps those codes in what it
