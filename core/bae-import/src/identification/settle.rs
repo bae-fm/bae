@@ -22,24 +22,28 @@ pub(super) enum Settled {
     Refused,
     /// The write ran and did not land.
     WriteFailed { error: String },
-    /// No write was asked for: the answer was given up.
+    /// No write was asked for.
+    NoWrite(NoWrite),
+}
+
+/// Why no write was asked for an answer.
+#[derive(Debug)]
+pub(super) enum NoWrite {
+    /// The answer was given up.
     Abandoned,
-    /// No write was asked for: the answer could not be turned into a row.
+    /// The answer could not be turned into a row.
     Unwritable { error: String },
-    /// No write was asked for: the release the verdict picks could not be
-    /// read into the folder's draft, which another run would fail the same
-    /// way.
+    /// The release the verdict picks could not be read into the folder's
+    /// draft, which another run would fail the same way.
     Inapplicable { error: String },
 }
 
-/// What one settled answer reports back to the driver loop.
-pub(super) struct Finished {
-    /// The identity of the job the answer settles.
+/// The run whose answer is settled, and the job that it answers.
+pub(super) struct AnsweredRun {
+    /// The identity of the job.
     pub(super) identity: CandidateFiles,
     pub(super) representative_key: crate::CandidateKey,
-    /// The run whose answer this is.
     pub(super) run: IdentifyRunId,
-    pub(super) settled: Settled,
 }
 
 enum SettledLead {
@@ -59,45 +63,37 @@ enum SettledLead {
 /// One settle of an answer, as its failure names it.
 pub(super) const SETTLE_ANSWER: &str = "settle an identification answer";
 
-/// What `settle` says became of the answer of `run` for the job `identity`,
-/// whose representative is `representative_key`. A settle that panics is
+/// What `settle` says became of a run's answer. A settle that panics is
 /// reported, and fails the job's identification as a write that did not land
 /// does.
 pub(super) async fn settled_or_failed(
     context: &Context,
-    identity: CandidateFiles,
-    representative_key: crate::CandidateKey,
-    run: IdentifyRunId,
-    settle: impl std::future::Future<Output = Finished>,
-) -> Finished {
-    bae_util::task_failure::caught(SETTLE_ANSWER, settle).await.unwrap_or_else(|failed| Finished {
-        identity,
-        representative_key,
-        run,
-        settled: Settled::WriteFailed { error: context.diagnostics.panicked(failed).to_string() },
+    settle: impl std::future::Future<Output = Settled>,
+) -> Settled {
+    bae_util::task_failure::caught(SETTLE_ANSWER, settle).await.unwrap_or_else(|failed| {
+        Settled::WriteFailed { error: context.diagnostics.panicked(failed).to_string() }
     })
 }
 
 /// Settle one run's terminal answer and say what became of it, ending the
 /// runtime's pending save for an answer that never reached a write.
 pub(super) async fn settle_answer(
-    context: Context,
-    identity: CandidateFiles,
-    candidate: FolderCandidate,
+    context: &Context,
+    candidate: &FolderCandidate,
     run: IdentifyRunId,
     state: IdentifyState,
-    token: CancellationToken,
-) -> Finished {
+    token: &CancellationToken,
+) -> Settled {
     let representative_key = candidate.key();
-    let settled = settle_verdict(&context, &candidate, run, state, &token).await;
-    let files = CandidateFiles::of(&candidate);
+    let settled = settle_verdict(context, candidate, run, state, token).await;
+    let files = CandidateFiles::of(candidate);
     let ended = match &settled {
         // A write that ran ended its own pending save.
         Settled::Stored { .. } | Settled::Refused | Settled::WriteFailed { .. } => Ok(()),
-        Settled::Abandoned => {
+        Settled::NoWrite(NoWrite::Abandoned) => {
             context.import.end_identification_answer(&representative_key, run).await
         }
-        Settled::Unwritable { error } => {
+        Settled::NoWrite(NoWrite::Unwritable { error }) => {
             context
                 .import
                 .fail_identification(
@@ -108,7 +104,7 @@ pub(super) async fn settle_answer(
                 )
                 .await
         }
-        Settled::Inapplicable { error } => {
+        Settled::NoWrite(NoWrite::Inapplicable { error }) => {
             context
                 .import
                 .fail_identification(
@@ -121,12 +117,12 @@ pub(super) async fn settle_answer(
         }
     };
     super::queue::record(
-        &context,
+        context,
         "End a representative candidate's identification after a failed verdict write",
         Some(&representative_key),
         ended,
     );
-    Finished { identity, representative_key, run, settled }
+    settled
 }
 
 /// Turn one candidate's terminal state into a write, or say why none ran.
@@ -142,8 +138,8 @@ async fn settle_verdict(
     // cancelled.
     let read = token.run_until_cancelled(verdict_to_save(context, candidate, run, state)).await;
     let VerdictToSave { verdict, signals, pick, releases } = match read {
-        None => return Settled::Abandoned,
-        Some(Err(settled)) => return settled,
+        None => return Settled::NoWrite(NoWrite::Abandoned),
+        Some(Err(reason)) => return Settled::NoWrite(reason),
         Some(Ok(to_save)) => to_save,
     };
     save(context, token, run, candidate, &verdict, signals, pick, releases).await
@@ -164,7 +160,7 @@ async fn verdict_to_save(
     candidate: &FolderCandidate,
     run: IdentifyRunId,
     state: IdentifyState,
-) -> Result<VerdictToSave, Settled> {
+) -> Result<VerdictToSave, NoWrite> {
     let audio = state.read_audio();
     // The text the run judged its rows against, which the verdict does not
     // keep: what the pick's year falls back on.
@@ -178,16 +174,13 @@ async fn verdict_to_save(
     let signals = match context.import.candidate_run_signals(&candidate.key(), run).await {
         Ok(Some(signals)) => signals,
         Ok(None) => {
-            return Err(Settled::Unwritable {
+            return Err(NoWrite::Unwritable {
                 error: format!("{} reached a verdict with no settled signals", candidate.key()),
             })
         }
-        Err(error) => return Err(Settled::Unwritable { error: error.to_string() }),
+        Err(error) => return Err(NoWrite::Unwritable { error: error.to_string() }),
     };
-    let settled_lead = match settle_lead(context, &verdict, &releases, &text).await {
-        Ok(settled_lead) => settled_lead,
-        Err(settled) => return Err(settled),
-    };
+    let settled_lead = settle_lead(context, &verdict, &releases, &text).await?;
 
     let pick = match settled_lead {
         SettledLead::NoExternalRelease => None,
@@ -222,7 +215,7 @@ async fn lead_metadata(
     audio: &bae_catalogs::reading::ReadAudio,
     release: &bae_catalogs::source_release::SourceRelease,
     pressing_year: Option<i32>,
-) -> Result<crate::CandidateMetadataDraft, Settled> {
+) -> Result<crate::CandidateMetadataDraft, NoWrite> {
     let current = match crate::tables::preparations::stored_preparation(
         &context.tables,
         &candidate.files.content_hash(),
@@ -231,16 +224,16 @@ async fn lead_metadata(
     {
         Ok(Some(current)) => current,
         Ok(None) => {
-            return Err(Settled::Unwritable {
+            return Err(NoWrite::Unwritable {
                 error: format!("{} has no stored draft", candidate.key()),
             })
         }
-        Err(error) => return Err(Settled::Unwritable { error: error.to_string() }),
+        Err(error) => return Err(NoWrite::Unwritable { error: error.to_string() }),
     };
     // Files decided otherwise since the run read them make this an answer
     // for files the candidate no longer has.
     if !current.file_edits.is_at_revision(candidate.file_edit_revision) {
-        return Err(Settled::Abandoned);
+        return Err(NoWrite::Abandoned);
     }
     let reading = match release.read(audio) {
         Ok(values) => Ok(values),
@@ -262,7 +255,7 @@ async fn lead_metadata(
                 "identification: {} matched a release its draft cannot be read from: {error}",
                 candidate.key()
             );
-            Settled::Inapplicable { error: error.to_string() }
+            NoWrite::Inapplicable { error: error.to_string() }
         })?;
     Ok(crate::external_metadata_with_cover(source_draft, release, None))
 }
@@ -284,7 +277,7 @@ pub(super) async fn save(
     releases: Vec<bae_catalogs::source_release::SourceRelease>,
 ) -> Settled {
     if token.is_cancelled() {
-        return Settled::Abandoned;
+        return Settled::NoWrite(NoWrite::Abandoned);
     }
     let candidate_key = candidate.key();
     // Only the verdict's unattended pick is ever applied, so an applied
@@ -320,9 +313,9 @@ async fn prepared_by_run(
     context: &Context,
     run_reads: &[bae_catalogs::source_release::SourceRelease],
     release: &bae_catalogs::records::LookupRef,
-) -> Result<bae_catalogs::source_release::PreparedRelease, Settled> {
+) -> Result<bae_catalogs::source_release::PreparedRelease, NoWrite> {
     let Some(read) = run_reads.iter().find(|read| read.release == *release) else {
-        return Err(Settled::Unwritable {
+        return Err(NoWrite::Unwritable {
             error: format!(
                 "the verdict picks {} release {} its run did not read",
                 release.catalog().as_str(),
@@ -334,7 +327,7 @@ async fn prepared_by_run(
         .tables
         .prepared_release(read.clone())
         .await
-        .map_err(|error| Settled::Unwritable { error: error.to_string() })
+        .map_err(|error| NoWrite::Unwritable { error: error.to_string() })
 }
 
 /// Settle a candidate's lead: the releases of the pressing the verdict picks
@@ -345,7 +338,7 @@ async fn settle_lead(
     verdict: &TerminalVerdict,
     run_reads: &[bae_catalogs::source_release::SourceRelease],
     text: &bae_identify::CandidateText,
-) -> Result<SettledLead, Settled> {
+) -> Result<SettledLead, NoWrite> {
     let TerminalVerdict::Found { findings, track_count, .. } = verdict else {
         return Ok(SettledLead::NoExternalRelease);
     };

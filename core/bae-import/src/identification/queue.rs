@@ -482,6 +482,7 @@ pub(super) async fn run(
     token: &CancellationToken,
     bus: &mut crate::ImportEvents,
     commands: &mut mpsc::UnboundedReceiver<Command>,
+    retried_covers: &mut mpsc::UnboundedReceiver<crate::pick_cover_fetches::RunningPickCover>,
 ) {
     let mut queue = Queue::default();
     // The work whose calls the catalogs admit as awaited. Nothing is awaited
@@ -492,7 +493,7 @@ pub(super) async fn run(
     let mut waiting_for_drain: Vec<(super::Drain, tokio::sync::oneshot::Sender<()>)> = Vec::new();
     #[cfg(any(test, feature = "test-utils"))]
     let mut commands_taken: Vec<tokio::sync::oneshot::Sender<()>> = Vec::new();
-    let mut settling = JoinSet::<Finished>::new();
+    let mut settling = JoinSet::<(AnsweredRun, Settled)>::new();
     let mut fetching = JoinSet::<()>::new();
     // Shutdown cancels the settles and the covers' downloads and waits for
     // them rather than aborting a durable write.
@@ -555,6 +556,11 @@ pub(super) async fn run(
                 }
                 return;
             }
+            // Heard before the commands: a test's wait for the queue to drain,
+            // sent after a retry, then finds its fetch running.
+            Some(fetch) = retried_covers.recv() => {
+                fetch_cover(context, &fetch_token, &mut fetching, fetch);
+            }
             Some(command) = commands.recv() => {
                 // Every event sent before the command is on the bus by now, and
                 // is heard first: a decision announced before a request must
@@ -566,9 +572,6 @@ pub(super) async fn run(
                         request(context, &mut queue, candidate_key).await;
                     }
                     Command::Shown { was, now } => queue.show(was, now),
-                    Command::FetchCover(fetch) => {
-                        fetch_cover(context, &fetch_token, &mut fetching, fetch);
-                    }
                     Command::Cancel { candidate_keys, done } => {
                         let mut cancelled = Ok(());
                         for key in &candidate_keys {
@@ -603,10 +606,8 @@ pub(super) async fn run(
             // A settle catches its own panic, so only its runtime ending can
             // fail its join.
             Some(result) = settling.join_next() => match result {
-                Ok(done) => {
-                    if let Some(fetch) = finish(context, &mut queue, done).await {
-                        fetch_cover(context, &fetch_token, &mut fetching, fetch);
-                    }
+                Ok((answered, settled)) => {
+                    finish(context, &mut queue, &fetch_token, &mut fetching, answered, settled).await;
                 }
                 Err(error) => {
                     context.diagnostics.bug(TaskFailed::of_join(SETTLE_ANSWER, error));

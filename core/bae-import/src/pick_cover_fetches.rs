@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 /// The running fetches. Clones share the one set.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub(crate) struct PickCoverFetches {
     running: Arc<Mutex<Running>>,
 }
@@ -22,6 +22,10 @@ struct Running {
 }
 
 impl PickCoverFetches {
+    pub(crate) fn new() -> Self {
+        Self { running: Arc::new(Mutex::new(Running::default())) }
+    }
+
     /// `fetch`, running until what this returns is dropped. Called where the
     /// fetch's record is stored, under the folder-state commit lock, so that
     /// no import sees the record without its fetch running.
@@ -48,26 +52,46 @@ impl PickCoverFetches {
     }
 
     fn running(&self, fetch: PickCoverFetch) -> RunningPickCover {
-        RunningPickCover { fetch, setting_may_import: true, fetches: self.clone() }
+        RunningPickCover { fetch, setting_may_import: true, running: self.running.clone() }
     }
 
     fn lock(&self) -> MutexGuard<'_, Running> {
-        self.running.lock().expect("the running pick cover fetches' lock is poisoned")
+        locked(&self.running)
     }
+}
+
+fn locked(running: &Mutex<Running>) -> MutexGuard<'_, Running> {
+    running.lock().expect("the running pick cover fetches' lock is poisoned")
 }
 
 /// One running fetch, which stops running when this is dropped.
 #[derive(Debug)]
 pub(crate) struct RunningPickCover {
-    pub(crate) fetch: PickCoverFetch,
+    fetch: PickCoverFetch,
+    setting_may_import: bool,
+    running: Arc<Mutex<Running>>,
+}
+
+impl RunningPickCover {
+    pub(crate) fn fetch(&self) -> &PickCoverFetch {
+        &self.fetch
+    }
+
     /// Whether "Import automatically when identified" may import the
     /// candidate when this fetch ends.
-    pub(crate) setting_may_import: bool,
-    fetches: PickCoverFetches,
+    pub(crate) fn setting_may_import(&self) -> bool {
+        self.setting_may_import
+    }
+
+    /// Leave the candidate where the setting would import it when this fetch
+    /// ends.
+    pub(crate) fn keep_setting_from_importing(&mut self) {
+        self.setting_may_import = false;
+    }
 }
 
 impl Drop for RunningPickCover {
     fn drop(&mut self) {
-        self.fetches.lock().fetch_ids.remove(&self.fetch.pick.fetch_id);
+        locked(&self.running).fetch_ids.remove(&self.fetch.pick.fetch_id);
     }
 }

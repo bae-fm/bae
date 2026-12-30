@@ -9,6 +9,8 @@ pub struct IdentificationHandle {
     tasks: TaskTracker,
     executor_thread: Arc<Mutex<Option<bae_diagnostics::ReportedThread>>>,
     commands: mpsc::UnboundedSender<Command>,
+    /// The covers of picks a person retried, running, for the queue to fetch.
+    retried_covers: mpsc::UnboundedSender<crate::pick_cover_fetches::RunningPickCover>,
     /// The import service the queue runs over, for the pane's identification
     /// commands.
     import: ImportServiceHandle,
@@ -20,6 +22,7 @@ impl IdentificationHandle {
         tasks: TaskTracker,
         executor_thread: bae_diagnostics::ReportedThread,
         commands: mpsc::UnboundedSender<Command>,
+        retried_covers: mpsc::UnboundedSender<crate::pick_cover_fetches::RunningPickCover>,
         import: ImportServiceHandle,
     ) -> Self {
         Self {
@@ -27,6 +30,7 @@ impl IdentificationHandle {
             tasks,
             executor_thread: Arc::new(Mutex::new(Some(executor_thread))),
             commands,
+            retried_covers,
             import,
         }
     }
@@ -112,7 +116,7 @@ impl IdentificationHandle {
                 if let Some(fetch) = self.import.retry_pick_cover(&candidate_key).await? {
                     // A stopped queue leaves it to fetch, for the next
                     // library to open.
-                    if self.commands.send(Command::FetchCover(fetch)).is_err() {
+                    if self.retried_covers.send(fetch).is_err() {
                         warn!(
                             "identification: the queue has stopped; {candidate_key}'s cover is \
                              fetched when the library opens again"

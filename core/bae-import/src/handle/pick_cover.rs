@@ -25,7 +25,7 @@ impl ImportServiceHandle {
         running: RunningPickCover,
         stop: &CancellationToken,
     ) {
-        let fetch = running.fetch.clone();
+        let fetch = running.fetch().clone();
         let download =
             bae_util::task_failure::caught(FETCH_PICK_COVER, self.download_pick_cover(&fetch));
         let Some(downloaded) = stop.run_until_cancelled(download).await else {
@@ -43,7 +43,7 @@ impl ImportServiceHandle {
         );
         match store.await {
             Ok(Ok(Some(ended))) => {
-                self.import_after_pick_cover(ended, running.setting_may_import).await
+                self.import_after_pick_cover(ended, running.setting_may_import()).await
             }
             // A decision about the candidate ended the fetch.
             Ok(Ok(None)) => {}
@@ -134,8 +134,8 @@ impl ImportServiceHandle {
     /// The fetch is over though its end could not be stored: the import that
     /// waited for it, asked or automatic, goes ahead with the draft's cover.
     async fn give_up_pick_cover(&self, running: RunningPickCover) {
-        let fetch = running.fetch.clone();
-        let setting_may_import = running.setting_may_import;
+        let fetch = running.fetch().clone();
+        let setting_may_import = running.setting_may_import();
         // An ask made before the fetch stops is read here, and one made after
         // it starts an import at once. The record stays to fetch, and no
         // Import waits for it.
@@ -160,8 +160,8 @@ impl ImportServiceHandle {
 
     /// Import nothing when `running` ends, unless a person asks from now on.
     pub(crate) async fn import_nothing_after(&self, running: &mut RunningPickCover) {
-        running.setting_may_import = false;
-        self.forget_asked_imports(Some(&running.fetch.content_hash)).await;
+        running.keep_setting_from_importing();
+        self.forget_asked_imports(Some(&running.fetch().content_hash)).await;
     }
 
     /// Forget that Import was asked of the cover to fetch of `content_hash`,

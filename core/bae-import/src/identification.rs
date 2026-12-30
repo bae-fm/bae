@@ -95,8 +95,6 @@ enum Command {
     },
     /// A person cancelled every identification the queue holds.
     CancelAll { done: tokio::sync::oneshot::Sender<Result<(), crate::ImportError>> },
-    /// A person retried a pick's cover: fetch it.
-    FetchCover(crate::pick_cover_fetches::RunningPickCover),
     /// Say when every release found so far has been admitted and every job
     /// `drain` names has ended.
     #[cfg(any(test, feature = "test-utils"))]
@@ -133,6 +131,7 @@ pub(crate) fn start(
     let mut bus =
         context.import.take_event_feed().expect("one identification queue per import service");
     let (command_tx, mut command_rx) = mpsc::unbounded_channel();
+    let (retried_cover_tx, mut retried_cover_rx) = mpsc::unbounded_channel();
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -149,7 +148,13 @@ pub(crate) fn start(
         async move {
             let ran = bae_util::task_failure::caught(
                 "run the identification queue",
-                queue::run(&loop_context, &loop_token, &mut bus, &mut command_rx),
+                queue::run(
+                    &loop_context,
+                    &loop_token,
+                    &mut bus,
+                    &mut command_rx,
+                    &mut retried_cover_rx,
+                ),
             )
             .await;
             // A queue that panicked is reported and stopped as a shutdown
@@ -180,7 +185,14 @@ pub(crate) fn start(
         )
         .expect("identification queue executor thread");
 
-    IdentificationHandle::new(token, tasks, executor_thread, command_tx, context.import.clone())
+    IdentificationHandle::new(
+        token,
+        tasks,
+        executor_thread,
+        command_tx,
+        retried_cover_tx,
+        context.import.clone(),
+    )
 }
 
 #[cfg(test)]

@@ -182,7 +182,7 @@ impl ImportServices {
             folder_state_commit: folder_state_commit::FolderStateCommit::new(),
             scan_counter: scan_counts::ScanCounter::new(),
             import_cancels: import_cancel::ImportCancels::new(),
-            pick_cover_fetches: pick_cover_fetches::PickCoverFetches::default(),
+            pick_cover_fetches: pick_cover_fetches::PickCoverFetches::new(),
             diagnostics,
             closing,
         }

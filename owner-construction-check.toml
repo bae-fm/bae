@@ -778,6 +778,10 @@ non_owner_types = [
     "bae_import::watching::coordinator::CoordinatorEvent",
     "bae_diagnostics::WorkerMessage",
     "bae_import::identification::Command",
+    # What became of one identification's answer, with the fetch of its pick's
+    # cover, which the queue then runs.
+    "bae_import::handle::verdict_write::VerdictWrite",
+    "bae_import::identification::settle::Settled",
     # What one scan pass or one folder reading is asked to do.
     "bae_import::watching::active_roots::RootPass",
     "bae_import::watching::active_roots::FolderReadingRequest",
@@ -1728,6 +1732,8 @@ task_types = [
 # unfinished, and a watch on the counts.
 "bae_import::scan_counts::PassCount" = "bae_import::scan_counts::ScanCounter"
 "bae_import::scan_counts::ScanCountsWatch" = "bae_import::scan_counts::ScanCounter"
+# One running fetch of a pick's cover, in the set of running fetches until it is dropped.
+"bae_import::pick_cover_fetches::RunningPickCover" = "bae_import::pick_cover_fetches::PickCoverFetches"
 # One running piece of work's share, in the registry while the work holds it,
 # and a watch on every running share or on one key's.
 "bae_util::running_shares::RunningShare" = "bae_util::running_shares::RunningShares"
@@ -2295,6 +2301,8 @@ task_types = [
 # The imports a person can cancel are tracked in one shared set, built with the import
 # services.
 "core/bae-import/src/import_cancel.rs" = ["ImportCancels::new"]
+# The running fetches of picks' covers are one shared set, built with the import services.
+"core/bae-import/src/pick_cover_fetches.rs" = ["PickCoverFetches::new"]
 # An owner's constructor builds the owner and the parts it holds that nothing
 # else shares.
 "core/bae-import/src/watching/folder_watcher.rs" = ["FolderWatcher::new"]

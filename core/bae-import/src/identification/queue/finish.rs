@@ -3,65 +3,77 @@
 
 use super::*;
 
-/// What one settled answer does to the job it answered. Returns the cover its
-/// stored pick is still to get, which the queue fetches whatever became of the
-/// job: the import that waits for it is decided when the fetch ends.
+/// What one settled answer does to the job it answered. The cover its stored
+/// pick is still to get is fetched in `fetching`, whatever became of the job:
+/// the import that waits for it is decided when the fetch ends.
 pub(super) async fn finish(
     context: &Context,
     queue: &mut Queue,
-    mut done: Finished,
-) -> Option<crate::pick_cover_fetches::RunningPickCover> {
-    let mut cover = match &mut done.settled {
+    fetch_token: &CancellationToken,
+    fetching: &mut JoinSet<()>,
+    answered: AnsweredRun,
+    mut settled: Settled,
+) {
+    let cover = match &mut settled {
         Settled::Stored { cover, .. } => cover.take(),
         _ => None,
     };
-    let Some(index) = queue.settling_job(&done.identity, &done.representative_key, done.run) else {
+    let Some(index) =
+        queue.settling_job(&answered.identity, &answered.representative_key, answered.run)
+    else {
         debug!(
             "identification: {} settled for a job the queue has moved off",
-            done.representative_key
+            answered.representative_key
         );
         // The person cancelled after the write of this run's pick had begun,
         // or asked to identify it again. A stored match still gets its cover,
         // and nothing imports it.
-        if let Some(cover) = &mut cover {
-            context.import.import_nothing_after(cover).await;
+        if let Some(mut cover) = cover {
+            context.import.import_nothing_after(&mut cover).await;
+            fetch_cover(context, fetch_token, fetching, cover);
         }
-        if matches!(done.settled, Settled::Stored { import_asked: true, .. }) {
+        if matches!(settled, Settled::Stored { import_asked: true, .. }) {
             info!(
                 "identification: the queue moved off {}'s run; the Import asked of it is dropped",
-                done.representative_key
+                answered.representative_key
             );
         }
-        return cover;
+        return;
     };
     let job = queue.jobs.remove(index).expect("the located job exists");
     let marks = job.marks();
     for (key, _) in &marks {
         super::withdraw(context, key).await;
     }
-    match done.settled {
+    match settled {
         Settled::Stored { picked_unattended, import_asked, cover: _ } => {
-            info!("identification: stored the verdict for {}", done.representative_key);
+            info!("identification: stored the verdict for {}", answered.representative_key);
             // A stored row with no pick imports nothing, whoever asked.
             if cover.is_some() {
-                info!("identification: fetching the cover of {}'s pick", done.representative_key);
+                info!(
+                    "identification: fetching the cover of {}'s pick",
+                    answered.representative_key
+                );
             } else if picked_unattended {
                 context
                     .import
-                    .import_when_identified(&done.representative_key, import_asked, true)
+                    .import_when_identified(&answered.representative_key, import_asked, true)
                     .await;
             } else if import_asked {
                 info!(
                     "identification: {} stored no pick; the Import asked of it is dropped",
-                    done.representative_key
+                    answered.representative_key
                 );
             }
         }
         // Nothing was stored, and nothing runs again on its own.
-        Settled::Refused | Settled::Abandoned => {
-            info!("identification: {} stored no answer; its job is over", done.representative_key);
+        Settled::Refused | Settled::NoWrite(NoWrite::Abandoned) => {
+            info!(
+                "identification: {} stored no answer; its job is over",
+                answered.representative_key
+            );
         }
-        Settled::WriteFailed { error } | Settled::Unwritable { error } => {
+        Settled::WriteFailed { error } | Settled::NoWrite(NoWrite::Unwritable { error }) => {
             for (key, files) in &marks {
                 super::record(
                     context,
@@ -71,7 +83,7 @@ pub(super) async fn finish(
                         .import
                         .fail_identification(
                             key,
-                            done.run,
+                            answered.run,
                             files,
                             crate::SaveFailure::NotWritten { error: error.clone() },
                         )
@@ -79,7 +91,7 @@ pub(super) async fn finish(
                 );
             }
         }
-        Settled::Inapplicable { error } => {
+        Settled::NoWrite(NoWrite::Inapplicable { error }) => {
             for (key, files) in &marks {
                 super::record(
                     context,
@@ -89,7 +101,7 @@ pub(super) async fn finish(
                         .import
                         .fail_identification(
                             key,
-                            done.run,
+                            answered.run,
                             files,
                             crate::SaveFailure::Inapplicable { error: error.clone() },
                         )
@@ -98,7 +110,9 @@ pub(super) async fn finish(
             }
         }
     }
-    cover
+    if let Some(cover) = cover {
+        fetch_cover(context, fetch_token, fetching, cover);
+    }
 }
 
 #[cfg(test)]

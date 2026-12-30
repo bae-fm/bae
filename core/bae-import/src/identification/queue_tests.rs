@@ -417,11 +417,13 @@ async fn a_decision_announced_before_a_request_leaves_the_requested_run_going() 
     let (drained, answered) = tokio::sync::oneshot::channel();
     commands.send(Command::AwaitDrained { drain: Drain::Every, drained }).unwrap();
 
+    let (_retried, mut retried_covers) = tokio::sync::mpsc::unbounded_channel();
+
     let context = fixture.context();
     let token = CancellationToken::new();
     let loop_token = token.clone();
     let queue = bae_util::test_spawn::task(async move {
-        super::run(&context, &loop_token, &mut bus, &mut asked).await;
+        super::run(&context, &loop_token, &mut bus, &mut asked, &mut retried_covers).await;
     });
     tokio::time::timeout(HANG_GUARD, answered)
         .await

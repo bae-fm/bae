@@ -11,7 +11,7 @@ pub(super) async fn handle_events(
     context: &Context,
     queue: &mut Queue,
     settle_token: &CancellationToken,
-    settling: &mut JoinSet<Finished>,
+    settling: &mut JoinSet<(AnsweredRun, Settled)>,
     events: Vec<ImportEvent>,
 ) {
     let mut found: Vec<crate::CandidateKey> = Vec::new();
@@ -80,7 +80,7 @@ async fn handle_event(
     context: &Context,
     queue: &mut Queue,
     settle_token: &CancellationToken,
-    settling: &mut JoinSet<Finished>,
+    settling: &mut JoinSet<(AnsweredRun, Settled)>,
     event: ImportEvent,
 ) {
     match event {
@@ -134,7 +134,7 @@ async fn advance(
     context: &Context,
     queue: &mut Queue,
     settle_token: &CancellationToken,
-    settling: &mut JoinSet<Finished>,
+    settling: &mut JoinSet<(AnsweredRun, Settled)>,
     key: &crate::CandidateKey,
     run: IdentifyRunId,
     state: IdentifyState,
@@ -170,15 +170,12 @@ async fn advance(
         reason = "the settle catches its own panic, and the queue joins every settle in its set and tells of a failed join"
     )]
     settling.spawn(async move {
-        let representative_key = candidate.key();
-        settled_or_failed(
+        let settled = settled_or_failed(
             &context,
-            identity.clone(),
-            representative_key,
-            run,
-            settle_answer(context.clone(), identity, candidate, run, state, settle_token),
+            settle_answer(&context, &candidate, run, state, &settle_token),
         )
-        .await
+        .await;
+        (AnsweredRun { identity, representative_key: candidate.key(), run }, settled)
     });
 }
 

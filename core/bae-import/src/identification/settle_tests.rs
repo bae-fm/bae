@@ -719,7 +719,7 @@ async fn a_cancelled_candidate_writes_no_row() {
             Vec::new(),
         )
         .await,
-        Settled::Abandoned
+        Settled::NoWrite(NoWrite::Abandoned)
     ));
     assert!(
         fixture.stored().await.values().all(|row| row.identify.is_none()),
@@ -768,17 +768,16 @@ async fn a_verdict_with_no_signals_reports_a_finalization_failure() {
     let candidate: crate::folder_scanner::FolderCandidate =
         synthetic_candidate("/missing-signals", 321);
 
-    let finished = settle_answer(
-        fixture.context(),
-        crate::CandidateFiles::of(&candidate),
-        candidate,
+    let settled = settle_answer(
+        &fixture.context(),
+        &candidate,
         IdentifyRunId::for_test(1),
         TerminalVerdict::NotFoundAnywhere { ledger: None }.standing_for_tests(),
-        CancellationToken::new(),
+        &CancellationToken::new(),
     )
     .await;
 
-    assert!(matches!(finished.settled, Settled::Unwritable { .. }));
+    assert!(matches!(settled, Settled::NoWrite(NoWrite::Unwritable { .. })));
     assert!(fixture.stored().await.is_empty());
 }
 
@@ -788,22 +787,12 @@ async fn a_verdict_with_no_signals_reports_a_finalization_failure() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_settle_that_panics_fails_as_an_answer_not_written() {
     let fixture = Fixture::new("settle-panics").await;
-    let candidate: crate::folder_scanner::FolderCandidate =
-        synthetic_candidate("/settle-panics", 321);
 
-    let finished = settled_or_failed(
-        &fixture.context(),
-        crate::CandidateFiles::of(&candidate),
-        candidate.key(),
-        IdentifyRunId::for_test(1),
-        async { panic!("the settle broke") },
-    )
-    .await;
+    let settled = settled_or_failed(&fixture.context(), async { panic!("the settle broke") }).await;
 
-    assert_eq!(finished.representative_key, candidate.key());
     assert!(
         matches!(
-            &finished.settled,
+            &settled,
             Settled::WriteFailed { error }
                 if error == "settle an identification answer panicked: the settle broke"
         ),
