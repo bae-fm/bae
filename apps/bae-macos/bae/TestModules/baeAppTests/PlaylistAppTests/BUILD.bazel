@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "PlaylistDragTests.swift",
         "PlaylistEntryListResizeTests.swift",
+        "PlaylistInteractionTests+Sheets.swift",
         "PlaylistInteractionTests.swift",
         "ReorderDragStepTests.swift",
     ],
