@@ -45,19 +45,30 @@ impl ImportServiceHandle {
     /// [`Self::unless_stopped`]. Fails with [`crate::ImportError::Stopped`]
     /// once the service has stopped, and as an internal error when the task
     /// panicked, which is reported as a bug, or the runtime is gone.
-    pub(crate) async fn committed<V>(
+    ///
+    /// The write is boxed before the returned future exists. An async function
+    /// holds the futures it awaits, and a debug build's poll frames hold them
+    /// again, several times each: a write kept by value, up to 30 KB, would
+    /// take that much of the stack in each function above it.
+    pub(crate) fn committed<V>(
         &self,
         write: impl std::future::Future<Output = Result<V, crate::ImportError>> + Send + 'static,
-    ) -> Result<V, crate::ImportError>
+    ) -> impl std::future::Future<Output = Result<V, crate::ImportError>> + Send + '_
     where
         V: Send + 'static,
     {
-        let ran = self.tasks.run_tracked("a candidate write", |_stop| write, |ended| ended).await;
-        match ran {
-            Ok(Ok(written)) => written,
-            Ok(Err(bug)) => Err(bae_util::task_failure::TaskFailed::Panicked(bug).into()),
-            Err(bae_diagnostics::TrackedRunError::Closed(_)) => Err(crate::ImportError::Stopped),
-            Err(bae_diagnostics::TrackedRunError::Unfinished(failed)) => Err(failed.into()),
+        let write = Box::pin(write);
+        async move {
+            let ran =
+                self.tasks.run_tracked("a candidate write", |_stop| write, |ended| ended).await;
+            match ran {
+                Ok(Ok(written)) => written,
+                Ok(Err(bug)) => Err(bae_util::task_failure::TaskFailed::Panicked(bug).into()),
+                Err(bae_diagnostics::TrackedRunError::Closed(_)) => {
+                    Err(crate::ImportError::Stopped)
+                }
+                Err(bae_diagnostics::TrackedRunError::Unfinished(failed)) => Err(failed.into()),
+            }
         }
     }
 

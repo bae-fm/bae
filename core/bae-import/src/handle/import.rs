@@ -400,11 +400,13 @@ impl ImportServiceHandle {
         command.candidate_key = candidate_key;
         let content_hash = categorized.content_hash();
         if let Some(link) = command.pick.clone() {
-            self.pick_candidate_release_write(
+            // Boxed, as `committed` boxes a pane's pick: unboxed, the async
+            // functions above it overflow a test thread's stack.
+            Box::pin(self.pick_candidate_release_write(
                 command.candidate_key.clone(),
                 link,
                 &crate::CatalogApplySteps::unread(),
-            )
+            ))
             .await?;
         }
         if command.read_file_tags {
