@@ -142,15 +142,15 @@ async fn a_search_by_an_artist_alone_leaves_its_empty_title_out() {
     assert_eq!(found(&published().await, params).await, [2]);
 }
 
-/// The dump states no id for a credit with no artist page, which Discogs
-/// answers as 0.
+/// The dump states no id for a credit with no artist page or for a label with
+/// no label page. bae reads each as no id.
 #[tokio::test]
 async fn a_credit_and_a_label_without_ids_are_read() {
     let test = published().await;
     let (release, _) = test.discogs().get_release("3", CallClass::REQUESTED).await.unwrap();
     let credits = release.extraartists.unwrap();
     assert_eq!(credits[0].name, "Unlinked Engineer");
-    assert_eq!(credits[0].id.as_deref(), Some("0"));
+    assert_eq!(credits[0].id, None);
     assert_eq!(release.labels[0].name(), Some("Nameless Records"));
     assert_eq!(release.labels[0].discogs_label_id(), None);
 }
