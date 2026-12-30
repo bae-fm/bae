@@ -3,6 +3,7 @@
 
 use super::*;
 use bae_catalogs::providers::Awaiting;
+use bae_catalogs::sources::AskFrom;
 use futures_util::StreamExt as _;
 use std::collections::{BTreeSet, VecDeque};
 use tokio::task::JoinSet;
@@ -42,6 +43,9 @@ enum JobState {
     Running {
         representative: crate::CandidateKey,
         run: IdentifyRunId,
+        /// Where the run's lookups start in each catalog's order: at the
+        /// next source once the run is in its second pass.
+        asks_from: AskFrom,
     },
     Settling {
         representative: crate::CandidateKey,
@@ -79,13 +83,25 @@ impl Job {
         self.members.iter().map(|member| member.candidate.key()).collect()
     }
 
-    /// Whether a run of this job holds one of the queue's slots. A settling
-    /// job holds none: its run has answered, and reading the release the
-    /// answer picks runs beside the queue rather than ahead of the next run.
+    /// Whether a run of this job holds one of the queue's slots, which a run
+    /// holds in its first pass. A run in its second pass has read the
+    /// folder's files and only asks sources, which may keep it waiting for a
+    /// long time, so it holds none. A settling job holds none either: its run
+    /// has answered, and reading the release the answer picks runs beside the
+    /// queue rather than ahead of the next run.
     fn holds_a_slot(&self) -> bool {
         match self.state {
-            JobState::Running { .. } => true,
-            JobState::Waiting | JobState::Settling { .. } => false,
+            JobState::Running { asks_from: AskFrom::First, .. } => true,
+            JobState::Running { asks_from: AskFrom::Next, .. }
+            | JobState::Waiting
+            | JobState::Settling { .. } => false,
+        }
+    }
+
+    /// Its running run reported that its lookups start `from` there.
+    fn run_asks_from(&mut self, from: AskFrom) {
+        if let JobState::Running { asks_from, .. } = &mut self.state {
+            *asks_from = from;
         }
     }
 
@@ -199,8 +215,9 @@ impl Queue {
         }
     }
 
-    /// How many jobs hold a slot: the ones whose runs are going.
-    fn running_count(&self) -> usize {
+    /// How many jobs hold a slot: the ones whose runs are in their first
+    /// pass.
+    fn held_slots(&self) -> usize {
         self.jobs.iter().filter(|job| job.holds_a_slot()).count()
     }
 
@@ -402,7 +419,7 @@ impl Queue {
     /// The waiting job a person has open, else the one nearest the front,
     /// while a slot is free.
     fn next_waiting(&self) -> Option<usize> {
-        if self.running_count() >= MAX_IN_FLIGHT {
+        if self.held_slots() >= MAX_IN_FLIGHT {
             return None;
         }
         let waiting = |job: &Job| matches!(job.state, JobState::Waiting);
@@ -790,7 +807,8 @@ async fn fill_slots(context: &Context, queue: &mut Queue) {
         let index = queue
             .index_of_identity(&identity)
             .expect("the job that just started is the one that was selected");
-        queue.jobs[index].state = JobState::Running { representative: key, run };
+        queue.jobs[index].state =
+            JobState::Running { representative: key, run, asks_from: AskFrom::First };
     }
 }
 
@@ -801,3 +819,7 @@ mod tests;
 #[cfg(test)]
 #[path = "queue_cancel_tests.rs"]
 mod cancel_tests;
+
+#[cfg(test)]
+#[path = "queue/pass_tests.rs"]
+mod pass_tests;

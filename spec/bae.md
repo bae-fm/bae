@@ -4136,7 +4136,17 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    reads no release again and commits the records stored for what its link
    claims (§3.5, §3.7). The Disc ID lookup
    asks for the release's artist relations, so the release read from its
-   answer states the artists it credits as roles. Runs go four at a time.
+   answer states the artists it credits as roles. Runs go four at a time,
+   which limits the work bae does on this device, such as reading pictures. A
+   run in its second pass (*Which source is asked*, above) takes none of the
+   four places: it has read the folder's files and only asks sources, whose
+   rates space its requests. The next waiting run starts as the run enters
+   that pass, so a folder that the first sources don't have can wait for the
+   next ones, such as a busy musicbrainz.org, without holding another folder
+   up. A run in its first pass keeps its place also while a source keeps it
+   waiting: with musicbrainz.org asked first, or in a build with no mirrors,
+   each folder needs the same source, so more runs at once would bring no
+   answer sooner.
    A complete read of a Discogs release asks MusicBrainz in one request
    which of its releases links the release's page and which of its release
    groups links the master's, since the release's page names its master; a

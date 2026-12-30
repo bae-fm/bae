@@ -23,7 +23,7 @@ async fn refused_candidate(fixture: &Fixture) -> crate::CandidateKey {
 
 /// Return once the list's row for `key` says MusicBrainz is busy, or once it
 /// no longer does, as `busy` says.
-async fn await_row(fixture: &Fixture, key: &crate::CandidateKey, busy: bool) {
+pub(super) async fn await_row(fixture: &Fixture, key: &crate::CandidateKey, busy: bool) {
     let line = Some(TriageRowStatus::Line { line: TriageStateLine::MusicBrainzBusy });
     tokio::time::timeout(
         HANG_GUARD,

@@ -31,8 +31,10 @@
 //! One loop runs the queue for the library's lifetime: it fills the slots,
 //! follows the import bus's events in the order they were sent, found
 //! releases among them, and hands each answer to a settle task, which reads
-//! the matched pressing and writes the verdict. A settle holds no slot: the
-//! next run starts as soon as one answers. The queue is the only writer of
+//! the matched pressing and writes the verdict. A settle holds no slot, and
+//! neither does a run in its second pass, which asks each catalog's next
+//! source: the next waiting job starts as soon as a run answers or enters
+//! that pass. The queue is the only writer of
 //! verdicts. A result writes the draft only when it found one release, and a
 //! run that stores an auto-importable verdict, however it was admitted, ends
 //! the identification with that write.
@@ -70,8 +72,10 @@ pub use handle::{IdentificationHandle, ShownCandidate};
 use queue::Queue;
 use settle::*;
 
-/// How many runs go at once: a cap on local work such as OCR, since the
-/// provider rate limiter already paces the network. Settles run beside them.
+/// How many runs in their first pass go at once: a cap on local work such as
+/// OCR, since the provider rate limiter already paces the network. Settles
+/// and the runs in their second pass, which only ask sources, run beside
+/// them.
 pub const MAX_IN_FLIGHT: usize = 4;
 
 /// The services the queue runs on.

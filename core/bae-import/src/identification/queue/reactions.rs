@@ -163,10 +163,11 @@ async fn advance(
         checks::join(context, queue, key).await;
         return;
     }
+    let job = &mut queue.jobs[index];
     if !state.is_terminal() {
+        job.run_asks_from(state.asks_from());
         return;
     }
-    let job = &mut queue.jobs[index];
     let identity = job.identity.clone();
     let candidate = job
         .members
