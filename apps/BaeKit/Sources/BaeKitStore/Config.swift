@@ -7,10 +7,8 @@ public struct Config: Equatable {
     public let libraryId: String
     public let libraryPath: String
     public let discogsTokenStatus: BridgeDiscogsTokenStatus
-    /// Whether Discogs can't be asked for want of a key: discogs.com is
-    /// switched on without a usable one and no other source of Discogs is
-    /// asked. Core decides it; the notice and the Add Discogs key buttons read
-    /// this, not the status.
+    /// Whether discogs.com is the server Discogs is asked at, picked, or in a
+    /// build with no mirrors switched on, and there is no working key.
     public let discogsKeyNeeded: Bool
     public let pauseBetweenSides: Bool
     /// How this device's playback evens out loudness.
@@ -36,14 +34,12 @@ public struct Config: Equatable {
     /// Where an import goes, shown and changed in the import pane and
     /// Settings; core reads it as each import starts.
     public let importDestination: BridgeImportDestination
-    /// Where each catalog is asked, one entry for each catalog with its
-    /// sources in the order the library asks them. Core folds the person's
-    /// choice and the source's credentials into one availability, so the
-    /// switches in Settings render this rather than working out "on and
-    /// reachable" themselves.
-    public let lookupCatalogs: [BridgeCatalogSources]
-    /// Whether this build asks a mirror of each catalog besides the catalog's
-    /// own service.
+    /// How the library asks each catalog, one entry for each in the catalogs'
+    /// order: the server picked, or none for one switched off, which only a
+    /// build with no mirrors does, and whether its switch can be moved there.
+    public let lookupCatalogs: [BridgeLookupCatalogSetting]
+    /// Whether this build has a mirror of each catalog, which the person can
+    /// pick in place of the catalog's own service.
     public let hasMirrors: Bool
     /// Whether any catalog is asked, core's answer: with none, Find online
     /// has nothing to search and says so.

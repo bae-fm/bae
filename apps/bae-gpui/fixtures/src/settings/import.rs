@@ -1,9 +1,9 @@
 //! Libraries whose Import pane shots and tests draw, each with cloud storage.
 
 use bae_gpui_bae_kit::{
-    BridgeCatalogService, BridgeCatalogSource, BridgeCatalogSources, BridgeConfig,
-    BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus, BridgeError, BridgeErrorCategory,
-    BridgeLookupCatalog, BridgeRecordedStorage, BridgeSourceAvailability, BridgeStorageLocation,
+    BridgeCatalogServer, BridgeConfig, BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus,
+    BridgeError, BridgeErrorCategory, BridgeLookupCatalog, BridgeLookupCatalogSetting,
+    BridgeRecordedStorage, BridgeStorageLocation,
 };
 use bae_gpui_fake_core::{with_storage, FakeBridgeHost, FakeLibrary};
 
@@ -34,160 +34,122 @@ fn config(library: &mut FakeLibrary) -> &mut BridgeConfig {
     library.config.as_mut().expect("the fixture has a config")
 }
 
-/// Sets the switches of the two catalogs, each as its availability and whether it can be moved.
-pub fn set_catalogs(
-    library: &mut FakeLibrary,
-    music_brainz: (BridgeSourceAvailability, bool),
-    discogs: (BridgeSourceAvailability, bool),
-) {
+/// Sets the switches of the two catalogs of a build with no mirrors, each as whether it is on and
+/// whether it can be moved.
+pub fn set_catalogs(library: &mut FakeLibrary, music_brainz: (bool, bool), discogs: (bool, bool)) {
     let catalogs =
         [(BridgeLookupCatalog::MusicBrainz, music_brainz), (BridgeLookupCatalog::Discogs, discogs)];
     let config = config(library);
     config.lookup_catalogs = catalogs
-        .map(|(catalog, (availability, can_change))| BridgeCatalogSources {
+        .map(|(catalog, (on, can_switch))| BridgeLookupCatalogSetting {
             catalog,
-            sources: vec![BridgeCatalogSource {
-                service: BridgeCatalogService::Official,
-                availability,
-                can_change,
-            }],
+            server: on.then_some(BridgeCatalogServer::Official),
+            can_switch,
         })
         .into();
-    config.discogs_key_needed = discogs.0 == BridgeSourceAvailability::NotConfigured;
+    say_whether_a_key_is_needed(config);
 }
 
 /// Sets what the config says of the Discogs key.
 pub fn set_key_status(library: &mut FakeLibrary, status: BridgeDiscogsTokenStatus) {
     let config = config(library);
     config.discogs_token_status = status;
-    let usable =
-        matches!(status, BridgeDiscogsTokenStatus::Valid | BridgeDiscogsTokenStatus::Unvalidated);
-    // As core answers it: discogs.com is on and wants a key.
+    say_whether_a_key_is_needed(config);
+}
+
+/// As core answers it: discogs.com is the server picked and wants a key.
+fn say_whether_a_key_is_needed(config: &mut BridgeConfig) {
+    let usable = matches!(
+        config.discogs_token_status,
+        BridgeDiscogsTokenStatus::Valid | BridgeDiscogsTokenStatus::Unvalidated
+    );
     config.discogs_key_needed = !usable
-        && config
-            .lookup_catalogs
-            .iter()
-            .filter(|list| list.catalog == BridgeLookupCatalog::Discogs)
-            .flat_map(|list| &list.sources)
-            .any(|source| source.availability != BridgeSourceAvailability::Off);
+        && config.lookup_catalogs.iter().any(|setting| {
+            setting.catalog == BridgeLookupCatalog::Discogs
+                && setting.server == Some(BridgeCatalogServer::Official)
+        });
 }
 
 /// Both catalogs on, with a saved key that Discogs gave `status`.
 pub fn saved_key(status: BridgeDiscogsTokenStatus) -> FakeLibrary {
     let mut library = synced_library();
-    let on = (BridgeSourceAvailability::On, true);
-    set_catalogs(&mut library, on, on);
+    set_catalogs(&mut library, (true, true), (true, true));
     set_key_status(&mut library, status);
     library.discogs.lock().expect("the fake's key").token = Some(SAVED_KEY.into());
     library
 }
 
-/// The settings of a build with mirrors, which asks each catalog's mirror first, with the sources
-/// in `on` switched on and discogs.com with no key.
-pub fn set_sources(library: &mut FakeLibrary, on: &[(BridgeLookupCatalog, BridgeCatalogService)]) {
-    let catalogs = [BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs];
-    let services = [BridgeCatalogService::Mirror, BridgeCatalogService::Official];
-    let config = config(library);
-    config.lookup_catalogs = catalogs
-        .map(|catalog| {
-            let sources = services
-                .map(|service| {
-                    let is_on = on.contains(&(catalog, service));
-                    let needs_key = catalog == BridgeLookupCatalog::Discogs
-                        && service == BridgeCatalogService::Official;
-                    let availability = match (is_on, needs_key) {
-                        (false, _) => BridgeSourceAvailability::Off,
-                        (true, true) => BridgeSourceAvailability::NotConfigured,
-                        (true, false) => BridgeSourceAvailability::On,
-                    };
-                    let can_change = !(is_on && on.len() == 1);
-                    BridgeCatalogSource { service, availability, can_change }
-                })
-                .into();
-            BridgeCatalogSources { catalog, sources }
-        })
-        .into();
-    config.has_mirrors = true;
-    config.discogs_key_needed = false;
-}
-
-/// A library of a build with mirrors, synced to S3, with each source on and no key.
+/// A library of a build with mirrors, synced to S3, with each catalog asked at its mirror and no
+/// key.
 pub fn mirrored_library() -> FakeLibrary {
     let mut library = synced_library();
     add_mirrors(&mut library);
     library
 }
 
-/// Gives `library`'s catalogs a mirror each, asked first and switched on, as a build with mirrors
-/// lists them.
+/// Gives `library` the settings of a build with mirrors, with each catalog asked at its mirror.
 pub fn add_mirrors(library: &mut FakeLibrary) {
     let config = config(library);
-    for list in &mut config.lookup_catalogs {
-        for own in &mut list.sources {
-            own.can_change = true;
-        }
-        let mirror = BridgeCatalogSource {
-            service: BridgeCatalogService::Mirror,
-            availability: BridgeSourceAvailability::On,
-            can_change: true,
-        };
-        list.sources.insert(0, mirror);
+    for setting in &mut config.lookup_catalogs {
+        setting.server = Some(BridgeCatalogServer::Mirror);
+        setting.can_switch = true;
     }
     config.has_mirrors = true;
-    config.discogs_key_needed = false;
+    say_whether_a_key_is_needed(config);
 }
 
-/// The host of `library` with mirrors, as the boards draw Import settings.
-fn mirrored(mut library: FakeLibrary) -> FakeBridgeHost {
+/// Picks discogs.com for Discogs in `library`.
+pub fn pick_discogs_com(library: &mut FakeLibrary) {
+    let config = config(library);
+    for setting in &mut config.lookup_catalogs {
+        if setting.catalog == BridgeLookupCatalog::Discogs {
+            setting.server = Some(BridgeCatalogServer::Official);
+        }
+    }
+    say_whether_a_key_is_needed(config);
+}
+
+/// The host of `library` with mirrors and discogs.com picked, as the boards draw the Discogs key.
+fn asking_discogs_com(mut library: FakeLibrary) -> FakeBridgeHost {
     add_mirrors(&mut library);
+    pick_discogs_com(&mut library);
     FakeBridgeHost::with_library(library)
 }
 
-/// Each mirror and musicbrainz.org asked, and discogs.com off.
-pub fn discogs_off() -> FakeBridgeHost {
-    let mut library = synced_library();
-    set_catalogs(
-        &mut library,
-        (BridgeSourceAvailability::On, true),
-        (BridgeSourceAvailability::Off, true),
-    );
-    mirrored(library)
-}
-
-/// discogs.com switched on with no key.
-pub fn no_key() -> FakeBridgeHost {
+/// Each catalog asked at its mirror, as a new library has them.
+pub fn mirrors_picked() -> FakeBridgeHost {
     FakeBridgeHost::with_library(mirrored_library())
 }
 
-/// discogs.com switched on with no key, where a save is not answered.
+/// discogs.com picked with no key.
+pub fn no_key() -> FakeBridgeHost {
+    asking_discogs_com(synced_library())
+}
+
+/// discogs.com picked with no key, where a save is not answered.
 pub fn checking_key() -> FakeBridgeHost {
     let host = no_key();
     host.line.hold("save_discogs_token");
     host
 }
 
-/// discogs.com switched on with no key, where Discogs turns the key down.
+/// discogs.com picked with no key, where Discogs turns the key down.
 pub fn rejecting_key() -> FakeBridgeHost {
     let library = synced_library();
     library.discogs.lock().expect("the fake's key").save = BridgeDiscogsSaveOutcome::Rejected;
-    mirrored(library)
+    asking_discogs_com(library)
 }
 
 /// A working key, with automatic import on.
 pub fn connected() -> FakeBridgeHost {
     let mut library = saved_key(BridgeDiscogsTokenStatus::Valid);
     config(&mut library).import_when_identified = true;
-    mirrored(library)
-}
-
-/// A working key, with automatic import off.
-pub fn connected_importing_by_hand() -> FakeBridgeHost {
-    mirrored(saved_key(BridgeDiscogsTokenStatus::Valid))
+    asking_discogs_com(library)
 }
 
 /// A saved key that Discogs has not checked.
 pub fn unvalidated() -> FakeBridgeHost {
-    mirrored(saved_key(BridgeDiscogsTokenStatus::Unvalidated))
+    asking_discogs_com(saved_key(BridgeDiscogsTokenStatus::Unvalidated))
 }
 
 /// A saved key that the keyring does not give back.
@@ -195,7 +157,7 @@ pub fn unreadable() -> FakeBridgeHost {
     let library = saved_key(BridgeDiscogsTokenStatus::Unvalidated);
     library.discogs.lock().expect("the fake's key").read_refusal =
         Some(BridgeError::diagnostic(BridgeErrorCategory::KeyringLocked, "The keyring is locked"));
-    mirrored(library)
+    asking_discogs_com(library)
 }
 
 /// A build with no mirrors, with Discogs switched on and no key.

@@ -1,41 +1,24 @@
 use crate::types::{
-    BridgeCatalogService, BridgeCatalogSource, BridgeCatalogSources, BridgeNamePatternError,
-    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFilenamePiece, BridgeSaveFilenameValue,
-    BridgeSaveFolderPiece, BridgeSaveFolderValue, BridgeSavePreset, BridgeSaveQuality,
-    BridgeSourceAvailability,
+    BridgeCatalogServer, BridgeLookupCatalogSetting, BridgeNamePatternError, BridgeSaveBitDepth,
+    BridgeSaveCodec, BridgeSaveFilenamePiece, BridgeSaveFilenameValue, BridgeSaveFolderPiece,
+    BridgeSaveFolderValue, BridgeSavePreset, BridgeSaveQuality,
 };
 use bae_bridge_shared::BridgeLookupCatalog;
 
 mirror_enum! {
-    BridgeSourceAvailability = bae_preferences::SourceAvailability,
-    from_core: pub(crate) fn,
-    variants: { On, Off, NotConfigured },
-}
-
-mirror_enum! {
-    BridgeCatalogService = bae_catalogs::sources::CatalogService,
+    BridgeCatalogServer = bae_catalogs::servers::CatalogServer,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: { Mirror, Official },
 }
 
-impl BridgeCatalogSources {
-    pub(crate) fn from_core(catalog: bae_preferences::LookupCatalogSettings) -> Self {
-        let bae_preferences::LookupCatalogSettings { catalog, sources } = catalog;
+impl BridgeLookupCatalogSetting {
+    pub(crate) fn from_core(setting: bae_preferences::LookupCatalogSettings) -> Self {
+        let bae_preferences::LookupCatalogSettings { catalog, server, can_switch } = setting;
         Self {
             catalog: BridgeLookupCatalog::from_core(catalog),
-            sources: sources.into_iter().map(BridgeCatalogSource::from_core).collect(),
-        }
-    }
-}
-
-impl BridgeCatalogSource {
-    fn from_core(source: bae_preferences::LookupSourceSetting) -> Self {
-        let bae_preferences::LookupSourceSetting { service, availability, can_change } = source;
-        Self {
-            service: BridgeCatalogService::from_core(service),
-            availability: BridgeSourceAvailability::from_core(availability),
-            can_change,
+            server: server.map(BridgeCatalogServer::from_core),
+            can_switch,
         }
     }
 }

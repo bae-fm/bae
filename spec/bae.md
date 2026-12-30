@@ -614,8 +614,9 @@ iOS yet.
 bae builds in two editions from one source:
 
 - **bae** signs in to Dropbox and OneDrive, uses iCloud on Apple
-  devices, sends typed telemetry (§11.2), and asks bae's mirrors of
-  MusicBrainz and Discogs (§10) before the catalogs' own services (§3.4).
+  devices, sends typed telemetry (§11.2), and asks MusicBrainz and Discogs
+  at bae's mirrors of them (§10) unless the person picks a catalog's own
+  service (§3.4).
 - **baeium** uses S3-compatible storage only, sends no telemetry, has no
   mirrors (its code holds no address of the service), and needs
   nothing proprietary to build or run. On iOS it works with a free personal
@@ -1726,9 +1727,10 @@ library people share, a *Suggested* label follows, over those people. A
 *Search* label follows, over the search field (placeholder "Find a person, or
 type a new name"). While the person searches, the library people it finds
 come next, then the people MusicBrainz and Discogs list under the typed name
-whose record no library person links (the first five of each catalog whose own
-service is switched on and can be asked, discogs.com only with a stored Discogs
-key; never a mirror, §3.4), and last comes an
+whose record no library person links (the first five of each catalog, asked at
+its own service and never at a mirror: discogs.com only with a stored Discogs
+key, and in baeium each catalog only while it is switched on, §3.4), and last
+comes an
 *Add “…” as a new person* row for the typed name. Return in the search field
 adds the typed name, as that row does. The library is searched 200 ms after
 the last key and the catalogs 500 ms after it. The people the search and the catalogs
@@ -3848,131 +3850,106 @@ each word of the two but the stop words, such as "the" and "and", and the
 words without a letter or a digit, such as "&" and "/". The words may match in
 any order. A name with no other word keeps its words.
 
-**The sources.** bae asks each catalog at two sources: bae's mirror of the
-catalog (§10) and the catalog's own service, musicbrainz.org or discogs.com.
-Each source has a switch, and the person chooses which of a catalog's two
-comes first. Until they choose, both mirrors are on and first,
-musicbrainz.org is on and second, and discogs.com is off and second. baeium
-has no mirrors (§1.2): it asks musicbrainz.org and discogs.com, each on until
-the person switches it off. The `preferences` row stores what the person
-chose, and a choice they haven't made takes the edition's default (Appendix C).
-The person can't switch off the last source that bae can ask, and bae can't
-ask discogs.com without a working key. A library left with no source it can
-ask, its last one having lost its key, has nothing to search, and Find online
-says so.
+**The servers.** bae asks each catalog at one server: bae's mirror of the
+catalog (§10) or the catalog's own service, musicbrainz.org or discogs.com.
+The person picks one of the two for each catalog, and until they do, bae asks
+the mirror. baeium has no mirrors (§1.2): it asks musicbrainz.org and
+discogs.com, each on until the person switches it off. The `preferences` row
+stores what the person chose (Appendix C). In baeium the person can't switch
+off the last catalog that bae can ask, and a library left with no catalog it
+can ask, its last one having lost its key, has nothing to search, and Find
+online says so.
 
-On macOS, Windows and Linux, Import settings shows *Identify automatically* and,
-under it, *In each list below, bae asks the top one first, and the next if that
-finds nothing.* A section for *MusicBrainz* and one for *Discogs* follow, each
-listing the catalog's two sources in the order bae asks them. Each source has a
-grip, its name (*bae mirror*, *musicbrainz.org* or *discogs.com*), a note and a
-switch. The mirrors' notes say how often bae updates them: *Updated twice a
-week.* for MusicBrainz and *Updated once a month.* for Discogs. The note of
-musicbrainz.org is *Has the newest releases, but can be slow.*, and that of
-discogs.com is *Has the newest releases, and pictures.*, with *Key saved.* after
-it while a key works. Dragging a grip onto the catalog's other source changes the
-order, and so do the up and down arrow keys while the grip has the keyboard. A
-screen reader moves a row too: on macOS with the grip's *Move up* and *Move
-down* actions, on Windows and Linux by pressing the grip. The switch of the last
-source that bae can ask doesn't move. A moved row stays in its new place while
-bae writes the order, and when the write fails the rows go back to the stored
-order and the window shows the error, as for a switch. baeium asks one source of
-each catalog, so its Import settings has one box with *Identify automatically*,
-*Search MusicBrainz* and *Search Discogs*.
+On macOS, Windows and Linux, Import settings shows *Identify automatically*
+and, under it, the menus *MusicBrainz server* and *Discogs server*. Each has
+two choices: *bae mirror*, and the site's name, *musicbrainz.org* or
+*discogs.com*. While discogs.com is picked, the row *Discogs key* is under the
+Discogs menu. A menu shows the new choice while bae writes it, and when the
+write fails the menu shows the stored one again and the window shows the
+error, as for a switch. baeium's Import settings has one box with *Identify
+automatically*, *Search MusicBrainz* and *Search Discogs*.
 
 bae never sends a mirror the Discogs key, and a mirror's answer says nothing
 about the key. bae leaves no gap between its requests to a mirror. When a
 mirror turns a request away, bae waits as long as the answer says and sends the
 request again.
 
-**Which source is asked.** bae asks a catalog's sources in the person's
-order. A run makes a first pass, which asks the first source of each catalog,
-with the rounds below and the title search. When that pass ends with no release
-found on either catalog, also when some of its lookups failed, a second pass
-asks the next sources the same questions. It repeats no request that the next
-source already answered or failed in the first pass. MusicBrainz's lookup of a
-Discogs page that finds no release is an answer, and the first pass doesn't ask
-the next source for it. A match on either catalog ends the run after one pass:
-many lookups of a folder that has a match find nothing on one catalog, and each
-would otherwise wait for the next source.
+**Which server is asked.** What bae asks a catalog while it finds and reads
+releases goes to the server picked and to no other: a run, a check against the
+pictures, a typed search, a page read by its id, the links of a Discogs page
+and MCP's catalog search. "Nothing found" is the answer, and so is a 404 for a
+page. A request that fails after its retries, or a server bae can't reach, is
+a failure of the catalog, which names the catalog and says how the request
+failed.
 
-The rules below are for each catalog by itself, in a run and outside one:
+A run takes the servers once, when it starts, and a change of them affects
+what starts after it. MCP's catalog search asks the server picked. When the
+catalog can't be asked, it fails: saying that Discogs needs a key when
+discogs.com is picked without a working one, and in baeium, for a catalog
+switched off, that the catalog is switched off in Import settings.
 
-- A typed search asks the next source of a catalog when the first finds
-  nothing.
-- When the first source answers 404 for a page that bae reads by its id, bae
-  asks the next source for the page.
-- When a source fails a request after its retries, or bae can't reach it, bae
-  asks the next one, and takes that answer, "nothing found" included. A lookup
-  fails when each source of its catalog that bae can ask has failed it. The
-  failure names the catalog and says how the last source asked failed.
-- While musicbrainz.org turns everyone away and a mirror comes after it, bae
-  asks the mirror without waiting. When the mirror fails a request and
-  musicbrainz.org turns everyone away, in either order, bae waits for
-  musicbrainz.org.
+Some things only the catalogs' own services answer: people's pages, their Link
+sheet's search, artists' lists, the reading of an album on those lists that the
+library lacks, with the pages it follows, a person's pictures, and the search
+behind an artist picker. In bae they don't depend on the servers picked:
+musicbrainz.org is asked, and discogs.com when a key is stored for it. In
+baeium the two switches decide. The reading of a listed album asks the album's
+own catalog, and the other catalog's own service when that one can be asked.
 
-A run takes the switches and the order once, when it starts, and a change of
-them affects what starts after it. MCP's catalog search follows the typed
-search's rule with the person's switches and order. When the catalog has no
-source that can be asked, it fails: saying that Discogs needs a key when
-discogs.com is on without a working one, and otherwise that the catalog is
-switched off in Import settings.
+discogs.com needs an API key, and bae doesn't ask it without one. bae keeps
+the key in the system keyring. In bae, picking the mirror of Discogs keeps the
+key and hides its row, and picking discogs.com shows the row again. bae asks no
+question for it, and has no way to delete a key, only to replace it. Saving a
+key leaves the server picked as it is, so a save still running when the person
+picks the mirror stores the key and leaves the mirror picked. In baeium,
+Discogs's switch moves without a key: switched on with none, Discogs waits for
+one, and switching it off clears its key. When a key is saved, Settings first
+asks *Turn off Discogs?*. Saving a key switches Discogs on.
 
-Some things only the catalogs' own services answer, whatever the order and the
-switches: people's pages, their Link sheet's search, artists' lists, and the
-reading of an album on those lists that the library lacks, with the pages it
-follows. discogs.com answers these when it has a key. The reading of a listed
-album asks the album's own catalog, and the other catalog's own service when
-that one is on and can be asked. The search behind an artist picker asks each
-catalog's own service that is on and can be asked.
+On macOS, Windows and Linux, Import settings shows the key field in the row
+*Discogs key* while discogs.com is picked, in each state of the key, and a key
+that works shows the field and nothing else. baeium shows the field under
+*Search Discogs* while that switch is on and no key works, and *Key saved*
+under the switch while one does. The field starts with the stored key, in plain
+text, and takes the keyboard when it shows without a working key. On Windows
+and Linux, a stored key that bae cannot read shows why, with *Retry*. Saving a
+key, or checking a stored one again, asks Discogs whether it works, and the
+key's setting says so while it asks, with Save off until Discogs answers. On
+macOS, Windows and Linux, a save goes on when the person leaves the pane, picks
+the mirror or, in baeium, switches Discogs off, and a key Discogs rejects or a
+save that fails after either shows in an alert; leaving the pane ends a check
+of the stored key. When a check cannot reach Discogs, bae keeps the key and
+marks it unvalidated. On macOS, Windows and Linux, Import settings shows *Key
+not checked*, says “Your key is saved.” and offers *Check now* to ask Discogs
+again. On these platforms bae also asks again each time it opens the library,
+unless the mirror of Discogs is picked, and shows no alert when that check
+fails. *Discogs wants a key* when discogs.com is the server picked, or in
+baeium switched on, without a working key. While Discogs wants a key, Find
+online says so in a notice above its two sections, whose *Open settings* opens
+Settings on Import; the person can put the notice away until the library
+closes. When Discogs rejects a key, Import settings shows *Invalid key* beside
+the key field. bae rejects a key that no request can carry, such as one with a
+line break in it, the same way, without asking Discogs. If Discogs answers with
+no verdict on the key (an error status or an unreadable reply), bae stores no
+verdict and reports the error. A call with the stored key that Discogs answers
+401 marks it rejected, and one it answers confirms a key not yet checked. What
+a check or a call says of a key is recorded only while that key is still the
+one stored: an answer about a key replaced since leaves the new key as its own
+save recorded it. A Discogs label or artist name loses the " (2)" Discogs adds
+to tell two of one name apart: the id tells them apart, and the name is what a
+release prints. On macOS, Windows and Linux, baeium's Import settings says
+under its box, after *Searching both MusicBrainz and Discogs helps bae
+recognise more of your albums automatically.*, what each catalog is, with its
+name a link to its site. MusicBrainz's paragraph also says that it needs no
+account or key, and that of Discogs links to the page that gives a free API key
+and says where bae keeps the key. A screen reader reads each of these links as
+a link, and a link underlines under the pointer.
 
-discogs.com needs an API key, and bae doesn't ask it without one. Its switch
-moves without a key: switched on with none, discogs.com waits for one, and
-switching it off clears its key. When a key is saved, Settings first asks *Turn
-off discogs.com?*, or *Turn off Discogs?* in baeium. Switching the mirror of
-Discogs off keeps the key. Saving a key switches discogs.com on. bae keeps the key in
-the system keyring. On macOS, Windows and Linux, Import settings shows the key
-field under discogs.com, or under *Search Discogs* in baeium, while that switch
-is on. The field takes the keyboard as it shows, and it starts with the stored
-key. On Windows and Linux, a stored key that bae cannot read shows why,
-with *Retry*. Saving a key, or checking a stored one again, asks Discogs whether
-it works, and the key's setting says so while it asks, with Save off until
-Discogs answers. On macOS, Windows and Linux, a save goes on when the person
-leaves the pane or switches discogs.com off, and a key Discogs rejects or a save
-that fails after either shows in an alert; leaving the pane ends a check of the
-stored key. When a
-check cannot reach Discogs, bae keeps the key and marks it unvalidated. On
-macOS, Windows and Linux, Import settings shows *Key not checked*, says
-“Your key is saved.” and offers *Check now* to ask Discogs again. On these
-platforms bae also asks again each time it opens the library, and shows no
-alert when that check fails. *Discogs wants a key* when discogs.com is on
-without a working key and no other source of Discogs can be asked, so not
-while the mirror of Discogs is on. While Discogs wants a key, Find online says
-so in a notice above its two sections, whose *Open settings* opens Settings on
-Import; the person can put the notice away until the library closes.
-When Discogs rejects a key, Import settings shows *Invalid key* beside the key
-field. bae rejects a key that no request can carry, such as one with a line
-break in it, the same way, without asking Discogs. If Discogs answers with no verdict on the key (an error status or an
-unreadable reply), bae stores no verdict and reports the error. A call
-with the stored key that Discogs answers 401 marks it rejected, and one it
-answers confirms a key not yet checked. What a check or a call says of
-a key is recorded only while that key is still the one stored: an answer
-about a key replaced since leaves the new key as its own save recorded it. A
-Discogs label or artist name
-loses the " (2)" Discogs adds to tell two of one name apart: the
-id tells them apart, and the name is what a release prints. On macOS, Windows
-and Linux, Import settings says under each catalog's list what the catalog is,
-with its name a link to its site. MusicBrainz's paragraph also says that it needs
-no account or key, and that of Discogs links to the page that gives a free API
-key and says where bae keeps the key. In baeium, the two paragraphs are under the
-box, after *Searching both MusicBrainz and Discogs helps bae recognise more of
-your albums automatically.* A screen reader reads each of these links as a link,
-and a link underlines under the pointer.
-While bae finds releases, a catalog with no source switched on is asked
-nothing: a read of a release asks its own catalog, and of the documents its
-pages link, only those on a catalog with a source switched on; the rest it
-names as not asked, and a later read asks them once their catalog is switched
-on. musicbrainz.org is asked no more than once every 1.2 seconds, under
+While bae finds releases, a catalog that can't be asked, discogs.com picked
+without a working key or a catalog switched off in baeium, is asked nothing: a
+read of a release asks its own catalog, and of the documents its pages link,
+only those on a catalog that can be asked; the rest it names as not asked, and
+a later read asks them once their catalog can be asked. musicbrainz.org is asked no more than once every 1.2 seconds, under
 the rate it allows. bae asks Wikidata at most once a second, for up to 50
 waiting albums in one request. When a Wikidata request fails, the lookup of each
 album in that request fails.
@@ -3984,7 +3961,7 @@ fails, except where a run looks a pressing up by the release that a page
 names: there the 404 is the catalog's answer too, and the lookup does not fail
 (step 3 of *Rounds*, below).
 
-While bae runs, it keeps for each source of each catalog the 512 answers it used most
+While bae runs, it keeps for each server of each catalog the 512 answers it used most
 recently, pages and 404s but no errors; searches and lookups take places among
 them too. For Wikidata, bae keeps 512 answers about albums and, apart from
 them, 512 answers about people, their Wikipedia summaries among them. When an
@@ -4003,8 +3980,7 @@ dropped, and after bae starts again for each page the release links.
 musicbrainz.org turns a request away either for this address's own rate or
 because its servers are too busy for all of their clients. When it turns a
 request away, bae sends that request again until MusicBrainz answers, so
-neither kind of refusal fails a lookup, except that musicbrainz.org asked
-first gives way to a mirror that comes after it (above). For its own rate bae waits as long as
+neither kind of refusal fails a lookup. For its own rate bae waits as long as
 the refusal asks. While the servers turn everyone away, bae doubles its wait
 after each further refusal until MusicBrainz answers, from at least a second to
 at most a minute.
@@ -4017,13 +3993,13 @@ Waiting…" once, above the automatic lookups and the typed search. For the run'
 wait, the candidate's Found row says it on its line too (§3.3). Each of these
 lines goes away once MusicBrainz answers. No run, search or *Not sure* fails for
 this, however long the wait lasts. Whatever ends the run ends the run's wait, a
-new search or switching musicbrainz.org off ends the search's wait, and the
-reads' wait ends with them.
+new search, picking the mirror of MusicBrainz or switching it off ends the
+search's wait, and the reads' wait ends with them.
 
-**Switching a source off** starts each live run again with the sources left. A
-live typed search keeps what it found: a catalog's part that is still
-searching the source asks the catalog's other one, and a part whose catalog
-has no source left closes, its results with it.
+**Picking another server**, or switching a catalog off in baeium, starts each
+live run again with what is asked now. A live typed search keeps what it found:
+a catalog's part that is still searching asks the server now picked, and a part
+whose catalog can't be asked closes, its results with it.
 
 **The check against the pictures.** A match doesn't wait for the pictures. A
 run of a candidate whose pictures bae hasn't read takes every clue that needs
@@ -4105,11 +4081,11 @@ A check that can't finish:
   keeps the check.
 
 Closing bae keeps every owed check, and opening the library queues them again.
-For a candidate with no picture, the first answer is final. Switching a source
-off starts a check under way again with the sources left. Identifying a library
+For a candidate with no picture, the first answer is final. Picking another
+server, or switching a catalog off, starts a check under way again. Identifying a library
 release again reads its pictures before it answers.
 
-**Which lookups go first.** Each source's calls wait in four lines, and the
+**Which lookups go first.** Each server's calls wait in four lines, and the
 next call allowed goes to the first line holding one, oldest first within it:
 
 1. **Awaited**: a person is looking at the screen the call fills. A typed
@@ -4133,7 +4109,7 @@ still waiting its turn (runs go four at a time, below), it starts next, ahead
 of every other waiting run, and every lookup of its runs, those already waiting
 included, goes in the Awaited line. When the pane shows another candidate or
 closes, its lookups go back to their own line, behind the calls that were
-there before them. The spacing and any wait the source asks for hold every
+there before them. The spacing and any wait the server asks for hold every
 line together. A Wikidata request takes the first line's albums first and
 fills up from the lines after it.
 
@@ -4169,15 +4145,8 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    asks for the release's artist relations, so the release read from its
    answer states the artists it credits as roles. Runs go four at a time,
    which limits the work bae does on this device, such as reading pictures. A
-   run in its second pass (*Which source is asked*, above) takes none of the
-   four places: it has read the folder's files and only asks sources, whose
-   rates space its requests. The next waiting run starts as the run enters
-   that pass, so a folder that the first sources don't have can wait for the
-   next ones, such as a busy musicbrainz.org, without holding another folder
-   up. A run in its first pass keeps its place also while a source keeps it
-   waiting: with musicbrainz.org asked first, or in a build with no mirrors,
-   each folder needs the same source, so more runs at once would bring no
-   answer sooner.
+   run keeps its place also while a server keeps it waiting: each folder needs
+   the same servers, so more runs at once would bring no answer sooner.
    A complete read of a Discogs release asks MusicBrainz in one request
    which of its releases links the release's page and which of its release
    groups links the master's, since the release's page names its master; a
@@ -5020,9 +4989,10 @@ of a claimed release, or of its album, the picker offers it. A MusicBrainz
 release group a kept statement joins to a claimed
 release offers its front image after that release's own album images. The picker
 asks discogs.com for the pictures of each claimed Discogs release and master
-read from a mirror, when it opens. With discogs.com off, the picker offers the
-other pictures and shows no error. With it on and no working key, and no other
-picture to offer, the picker says that Discogs needs a key in Import settings.
+read from a mirror, when it opens and discogs.com is the server picked. With
+the mirror picked, or Discogs switched off, the picker offers the other
+pictures and shows no error. With discogs.com picked and no working key, and no
+other picture to offer, the picker says that Discogs needs a key in Import settings.
 A 404 from discogs.com for the pictures of a release or master means that the
 page lists none, as after discogs.com deletes or merges a page that the mirror
 still has: the picker offers the other pictures. A request that fails another
@@ -5036,10 +5006,10 @@ release group, tried only when nothing before it is stated or gave a picture.
 A mirror doesn't say whether the Cover Art Archive has a picture of a release,
 so such a cover keeps its place among them. A Discogs release or master read
 from a mirror lists no pictures, so it keeps its place too, and when the fetch
-comes to it, and not before, bae asks discogs.com for what it lists, also when
-discogs.com is the second source. A run's reads ask discogs.com for no
+comes to it, and not before, bae asks discogs.com for what it lists, when
+discogs.com is the server picked. A run's reads ask discogs.com for no
 picture. bae goes on to the next cover when there is no picture at an address,
-when discogs.com can't be asked, and when its request for a list of pictures
+when discogs.com isn't picked or can't be asked, and when its request for a list of pictures
 fails. A 404 for the pictures of a release or master is not a failed request:
 it means that the page lists none, so bae goes on, and when no later cover
 gives a picture the pick keeps the cover it has, the folder's own or none. A
@@ -5139,10 +5109,11 @@ says what happened in the words Find online uses (§3.5): "Failed to load covers
 Could not reach Discogs.". An answer bae cannot read names the service too:
 "Failed to load covers: Cover Art Archive sent an answer bae cannot read.". The
 Cover Art Archive goes by its own name there, not by MusicBrainz's. A release's lookup of
-catalog pictures does not ask discogs.com while it is off, or has no working key,
-and offers the other catalogs' pictures. When discogs.com is on and they offer
-none, the reason says that Discogs needs a key in Import settings; with
-discogs.com off it shows no reason. A 404 from discogs.com for the pictures of
+catalog pictures does not ask discogs.com while the mirror of Discogs is
+picked, while Discogs is switched off, or while it has no working key, and
+offers the other catalogs' pictures. When discogs.com is picked and they offer
+none, the reason says that Discogs needs a key in Import settings; with the
+mirror picked or Discogs off it shows no reason. A 404 from discogs.com for the pictures of
 a release or master means that this page alone lists none: after a master's 404
 the lookup keeps the release's pictures, and after a release's 404 it asks for
 the pictures of the master that the release's record names. Other failures stay
@@ -11672,8 +11643,8 @@ The rule has these exceptions:
 ## 10. The catalog service
 
 bae has a web service that answers MusicBrainz and Discogs requests from their
-public data, at `mirror.bae.fm`. bae asks it as its mirror of each catalog
-(§3.4). baeium doesn't, and holds no address of it (§1.2).
+public data, at `mirror.bae.fm`. bae asks it for each catalog unless the person
+picks the catalog's own service (§3.4). baeium doesn't, and holds no address of it (§1.2).
 
 **What the service answers.** Each request that finding, reading and importing a
 release makes, in the catalog's own format, with no key and no wait between
@@ -11817,7 +11788,7 @@ composition root work.
 | bae-import-base | shared | import, desktop only: the values import's domains and the import service share, and the reading of a folder: the candidate key and the watched folders' paths, the drafts, the folder scanner, file tags and their snapshots, cue sheets, Disc IDs, rip readings, a candidate's documents and left-out inputs, audio layout and probes, cover art, triage, the track table and the mapping table, the groupings' values, the pane's session values and its draft, import failures, scan statuses, catalog sessions, the stored standings of a candidate with their runtime snapshot, and `ImportError` with every type it names. It writes none of the library's data. |
 | bae-import-tables | domain | import's tables, desktop only: watched folders, skipped candidates, folder scans, picture copies, import origin, release groupings, source releases, catalog apply steps, release sheet decisions, candidate state, credit resolutions and the release edit's reads, with `ImportTables`, a candidate's preparations and the part of the schema these tables make |
 | bae-import-list | domain | the import list, desktop only: its tables, triggers, reads and writes, its values and the pane's values its reads build, with its owner `ImportList` |
-| bae-import | domain | import, desktop only: the import service over the parts below it: `ImportServices`, the event bus, scan passes and watching, extraction, identification and its queue, a candidate's runtime and its work, loudness measurement, release reads, the import worker that runs each commit and writes a candidate's release into the store, pictures, the release editor, which opens a library release's form, applies a catalog, the files' tags or cleared values to it and saves it, and edits a release's metadata and pressing, and stopping what asks a metadata source when it is switched off |
+| bae-import | domain | import, desktop only: the import service over the parts below it: `ImportServices`, the event bus, scan passes and watching, extraction, identification and its queue, a candidate's runtime and its work, loudness measurement, release reads, the import worker that runs each commit and writes a candidate's release into the store, pictures, the release editor, which opens a library release's form, applies a catalog, the files' tags or cleared values to it and saves it, and edits a release's metadata and pressing, and asking the catalogs again for what is live when another server is picked or a catalog is switched off |
 | bae-playback | domain | playback: the service that plays the queue on this device's output or a remote renderer, the queue, its resume point and play history as the store keeps them, the outputs it plays on, the preview player, and the renderer session a connected Cast or UPnP device is driven through |
 | bae-identify | shared | identification, desktop only: the reducer that asks every key a candidate's signals put in effect and ranks what the catalogs return, the release groups and pressing evidence it ranks by, the view a surface shows of a run, and the verdict a finished run stores |
 | bae-track-audio | shared | reading a track's stored audio for a decode, for playback, a save or export, import's loudness pass and a transcode: the readers that fill a sparse buffer from a release file, which they open through a `ReleaseFileSource` their caller passes in, or from a local file its caller opened, with no dependency on bae-records and no store or owner held, what of the buffers a decode reads, where a decode of a track's stream starts in each of its segments, the streams a client outside playback reads a track through (a release file's bytes, or the track decoded from its first sample), the stretch of a file a preview plays, and why a read failed |
@@ -11836,7 +11807,7 @@ composition root work.
 | bae-local-cache | domain | the local cache: the viewer's tiles and the catalog images found while importing, which this device makes or downloads and never syncs, in one table, `cached_entry`, with a budget for each kind: the tile cache, which cuts a picture's tiles once with bae-pictures and keeps them, and the catalog image cache, which downloads an image once with bae-catalogs and keeps the answer |
 | bae-util | shared | what the other crates build on, with no library vocabulary and nothing else in bae beneath it: content types, duration labels, outbound HTTP and its retries, error text, the natural order of names and the folding library search compares text by, stored images, text encodings, the embedded-server lifecycle, the log subscriber every app installs |
 | bae-types | shared | the domain values the catalogs, identification and the library share: what a pressing is and the words the apps show its facts in, how two pieces of written text name one thing, how a barcode is read, what a track's stored audio resolves to (its segments, where each sits in its file, and the frames a scrub starts at), a library image as a client takes it, and how Discogs writes a name |
-| bae-bridge | interface: the apps | the host that opens the library, the handle that closes it and gives the apps access to the albums, release editing, import, people, playback, playlists, search, settings, sync and transfers areas, and the remaining uniffi exports, with the types it writes by hand and the records of bae-views' reads, which the crate's records macro passes it to declare for uniffi. The remaining exports, and the area crates', call the part of the open library (`OpenLibrary`) that answers each one, and the desktop apps' settings calls for the MCP and Subsonic servers call bae-app-desktop's services. A call goes through the apps' library service (`AppServices` here, and each area's services) when the service adds something for the apps: a live read the screens pull, which closing the library ends, a read of the interface's own, or one call composed of several parts, such as the tiles the viewer zooms a picture from, the tracks an add to Up Next or a playlist names, switching a metadata source off and a bulk action on the import list's selection. The apps pull list pages, list counts and keyed fast values through its concrete subscriptions. |
+| bae-bridge | interface: the apps | the host that opens the library, the handle that closes it and gives the apps access to the albums, release editing, import, people, playback, playlists, search, settings, sync and transfers areas, and the remaining uniffi exports, with the types it writes by hand and the records of bae-views' reads, which the crate's records macro passes it to declare for uniffi. The remaining exports, and the area crates', call the part of the open library (`OpenLibrary`) that answers each one, and the desktop apps' settings calls for the MCP and Subsonic servers call bae-app-desktop's services. A call goes through the apps' library service (`AppServices` here, and each area's services) when the service adds something for the apps: a live read the screens pull, which closing the library ends, a read of the interface's own, or one call composed of several parts, such as the tiles the viewer zooms a picture from, the tracks an add to Up Next or a playlist names, picking a catalog's server and a bulk action on the import list's selection. The apps pull list pages, list counts and keyed fast values through its concrete subscriptions. |
 | bae-bridge-shared | interface: the apps | what the whole of the apps' interface uses, with its uniffi exports: the error the calls fail with and its categories, the runtime the calls run on, the code that delivers live reads, details and keyed fast values, and each long list's view, which keeps the window around the rows on screen, the cancellation an app sends a running call, the fragments several areas read, the order core reads the tracks a person picks in a list in, the state a setup call says it stands at, the declaration of each stream of fast values, and the records and enums that several screens hand the apps, including the artist and composer rows, the track table and file rows with their CUE sheet choices that Mac import and the release editor both show, how an artist field stands to the library, the album a draft files under, and the apply of a catalog release that the app follows, and how soon the app wants a picture it asked for. The bridge and its area crates use it |
 | bae-bridge-motion | interface: the apps | the springs that the desktop apps move their screens on, with their shapes, and the rectangle that their motions place things with. For the apps' motion tests, which a release compiles without, it also has the record of what one display frame shows of a scrolled view and the checks that judge a run of such frames. The album grid's crate, `bae-bridge-playback` and the GPUI app use it, and so does the Mac app |
 | bae-bridge-album-grid | interface: the apps | the album grid's layout and motion, as functions of what an app measures and knows of the list: its rows, the slot on top and how it carries into another list, the open detail's place, which spring a change of layout moves on and where each slot starts and ends that motion. For the apps' motion tests, which a release compiles without, it also has the record of what one display frame shows of the grid's detail and heading, beside the shared record of `bae-bridge-motion`, and the checks that judge them. The GPUI app calls it. The Mac app calls it for the columns, the rows and their slots, the slot on top, the scroll and heading, the open detail's place, and the spring of a change with where the open detail starts it and where each leaving slot starts and ends it; it finds where a card or a heading starts by its album or artist itself. Its motion tests call the checks |
@@ -13897,7 +13868,7 @@ Beside them, keyed by the candidate's key as the import list names it:
 | `import_identify_run` | each identify run in flight, the key it identifies and whether it is the check of an answer, which has no standing and which only the typed search reads. How the run stands is stored in the shape of the verdict it may end on (A.6), owned by the run instead of by a candidate's files: a verdict row, `running` while its lookups are out, with the ledger as it stands (clues still being read or scanned, cells queued or looking up, a title search waiting) and the releases its answers so far combine to as match rows, then the answer it reached while that is written; beside them the signals it last read, scans still going included, and how its rows stand against the text of those signals. A folder candidate's run has its rows only while its standing names the run, so no candidate shows a run its standing does not name, or a standing whose run published nothing. A library release's re-identify run, which has no standing, keeps its rows until it ends or the release's sheet closes. The pane and the release editor's search show the queue's wait or the run's state while identification does something for the key (for a re-identify session, its latest run in flight, else its latest answer), else the state of the candidate's stored verdict, else Idle, and show a verdict the same way in both. Every row a run owns goes with its row here, and the table is emptied as the library opens |
 | `import_identify_run_musicbrainz_wait` | the identify runs that MusicBrainz keeps waiting by turning everyone away (§3.5). A run has its row only while one of its lookups waits, and the write that stores the run's answer deletes it |
 | `import_candidate_run` | each run of a folder's identification that started since the library opened, the candidate it is of, and whether bae refuses its answer: a combine or a separation replaced the candidate (§3.1), the person asked to import it while its first pick's cover was still to fetch (§3.7), or the run started when it was cancelled or its candidate no longer waited for it. A row outlives the run's standing, so the write of an answer and the write of a failure both read it. The write that stores the run's answer deletes it, and the table is emptied as the library opens |
-| `import_candidate_search`, `import_candidate_search_source`, `import_candidate_search_pick`, `import_candidate_search_pick_album` | a person's typed search for a candidate (§3.5): the query as columns by mode (artist and album, catalog number, or barcode), and each catalog's part of it in the catalogs' order: not asked (switched off, or needing a credential the library lacks), searching, answered with the releases it returned (match rows the search owns, A.6), or failed (the catalog's failure with its HTTP status, or the error chain of bae breaking). A searching MusicBrainz part also says while MusicBrainz keeps it waiting by turning everyone away (§3.5), which the write of its answer and switching MusicBrainz off end. Each answer, pick and switch lays the whole list of the search's releases out again in its own write, and stores each release's pressing row, its card and its place among its row's records, the text of each card and what each row lists (A.6), and that write also stores what the grouping rules decide for each card: its place among the cards (the card with the best row first), its sections (one for each album where it holds two albums of one catalog), the place of each row in its section (by the year its lead record states), its cover and the catalogs it names. The search stands searching while a part is, else failed when a part failed, else no matches when a part answered and no part returned a release, else found. bae writes each catalog's answer in a write of its own, and only to a part still searching, of the search bae asked it for: a new search for the key replaces the row on a run number never used again and cancels the replaced search's lookups, so bae writes nothing for an answer to the replaced search, a second answer, or one for a part switched off. Retry puts only the failed parts back to searching, on the same run. Switching a catalog off closes its part of every search and deletes what it returned. A pick of a MusicBrainz release on the list stores what its documents state its album is on the other catalog, and the write lays the list out with every pick together: each MusicBrainz row holds the album bae works out for its group from every pick and the list; a release the list does not hold, a partner the pick claims included, is none of the search's. A folder candidate's search is of the files it names and goes in the scan write that leaves the candidate with other files or none; a library release's names none. Every row a search owns goes with its row, and the table is emptied as the library opens |
+| `import_candidate_search`, `import_candidate_search_source`, `import_candidate_search_pick`, `import_candidate_search_pick_album` | a person's typed search for a candidate (§3.5): the query as columns by mode (artist and album, catalog number, or barcode), and each catalog's part of it in the catalogs' order: not asked (switched off, or needing a credential the library lacks), searching, answered with the releases it returned (match rows the search owns, A.6), or failed (the catalog's failure with its HTTP status, or the error chain of bae breaking). A searching MusicBrainz part also says while MusicBrainz keeps it waiting by turning everyone away (§3.5), which the write of its answer, picking the mirror of MusicBrainz and switching it off end. Each answer, pick and switch lays the whole list of the search's releases out again in its own write, and stores each release's pressing row, its card and its place among its row's records, the text of each card and what each row lists (A.6), and that write also stores what the grouping rules decide for each card: its place among the cards (the card with the best row first), its sections (one for each album where it holds two albums of one catalog), the place of each row in its section (by the year its lead record states), its cover and the catalogs it names. The search stands searching while a part is, else failed when a part failed, else no matches when a part answered and no part returned a release, else found. bae writes each catalog's answer in a write of its own, and only to a part still searching, of the search bae asked it for: a new search for the key replaces the row on a run number never used again and cancels the replaced search's lookups, so bae writes nothing for an answer to the replaced search, a second answer, or one for a part switched off. Retry puts only the failed parts back to searching, on the same run. Switching a catalog off closes its part of every search and deletes what it returned. A pick of a MusicBrainz release on the list stores what its documents state its album is on the other catalog, and the write lays the list out with every pick together: each MusicBrainz row holds the album bae works out for its group from every pick and the list; a release the list does not hold, a partner the pick claims included, is none of the search's. A folder candidate's search is of the files it names and goes in the scan write that leaves the candidate with other files or none; a library release's names none. Every row a search owns goes with its row, and the table is emptied as the library opens |
 
 Beside the drafts, keyed by a credit's folded name and catalog ids:
 
@@ -14171,8 +14142,7 @@ which reads only the concern it uses.
 | `import_destination` | cloud | where an import goes: this device or the cloud. The import editor and bulk import both offer this choice. Settings offers it as Import to and disables it while automatic import is off. With no cloud storage, imports stay on this device and the app hides the choice. |
 | `identify_automatically` | on | identifying found releases on their own |
 | `import_when_identified` | off | importing what a final answer picks unattended |
-| `ask_musicbrainz_mirror`, `ask_musicbrainz_official`, `ask_discogs_mirror`, `ask_discogs_official` | bae: on, on, on, off; baeium: the two official services on | which sources of each catalog are asked (§3.4). A choice the person has not made is NULL and takes the edition's default. baeium has no mirrors. A stored Discogs key's state requires `ask_discogs_official` on: recording a key's state switches discogs.com on, and switching it off clears the state, each in one write |
-| `musicbrainz_first`, `discogs_first` | the mirror | which of a catalog's two sources is asked first; NULL takes the default |
+| `musicbrainz_server`, `discogs_server` | the mirror; in baeium the official service | the server each catalog is asked at (§3.4): `mirror`, `official` or `off`, and NULL while the person has not chosen. bae writes `mirror` and `official`, and reads NULL and `off` as the mirror. baeium, which has no mirrors, writes `official` and `off`, and reads NULL and `mirror` as the official service |
 | `cast_enabled` | off | playing on other devices, the switch Play on other devices |
 | `cast_transcode_format` | MP3 | what a receiver gets when a track needs converting |
 | `mcp_enabled`, `mcp_port` | off, 47777 | the MCP server; its token is in the keyring |
@@ -14521,7 +14491,7 @@ detail:
 | `FilenamePatternInvalid`, `FolderPatternInvalid` | fixes the file or folder name pattern in Settings: a save named by a pattern that can't make a name wrote nothing, and the detail says why |
 | `WatchedFolderOverlap` | watches another folder: the one they asked for lies in a watched folder, or holds one that bae started watching while it added theirs, and the detail names both |
 | `CandidateImportInProgress`, `CandidateBeingIdentified` | waits |
-| `DiscogsKeyMissing` | adds a Discogs API key in Import settings: a lookup needed discogs.com, which is switched on, and this device has no key bae can use |
+| `DiscogsKeyMissing` | adds a Discogs API key in Import settings: a lookup needed discogs.com, which is the server picked, or in baeium switched on, and this device has no key bae can use |
 | `NoCatalogAsked` | sets up a metadata source in Import settings before searching |
 | `FilesAlreadyImported` | finds the release this device already imported from these files; they aren't imported again |
 | `AlbumGone` | picks another album or New album: the album the import files under was deleted after the import was prepared, and nothing was written |

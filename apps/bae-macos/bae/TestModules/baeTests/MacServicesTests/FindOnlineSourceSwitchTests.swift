@@ -8,26 +8,29 @@ import Testing
 @testable import MacServices
 @testable import baeTestSupport
 
-/// The per-source switches in Settings › Import, and what the Find online pane
-/// says when they leave nothing to ask.
+/// The catalog controls in Settings › Import, a switch in a build without
+/// mirrors and a menu of servers in one with them, and what the Find online
+/// pane says when they leave nothing to ask.
 @MainActor
 @Suite("The metadata source switches")
 struct FindOnlineSourceSwitchTests {
-    /// The settings tab's checkboxes write through an Importer call that
-    /// passes the source and the value it is being set to straight through.
-    /// Absolute, not a flip, so two windows disagreeing cannot leave the
-    /// setting inverted.
+    /// The settings tab's controls write through Importer calls that pass the
+    /// catalog and the value it is being set to straight through. Absolute,
+    /// not a flip, so two windows disagreeing cannot leave the setting
+    /// inverted.
     @Test("the write carries the source and the value it is being set to")
     func theWriteCarriesTheValueItIsSetTo() async throws {
         let recorder = SourceSwitchRecorder()
         let importer = recorder.importer
 
-        try await importer.setMetadataSourceEnabled(.discogs, .official, false)
-        try await importer.setMetadataSourceEnabled(.musicBrainz, .mirror, true)
+        try await importer.setCatalogEnabled(.discogs, false)
+        try await importer.setCatalogServer(.musicBrainz, .official)
 
-        #expect(recorder.writes.map(\.source) == [.discogs, .musicBrainz])
-        #expect(recorder.writes.map(\.service) == [.official, .mirror])
-        #expect(recorder.writes.map(\.enabled) == [false, true])
+        #expect(
+            recorder.writes == [
+                .enabled(.discogs, false), .server(.musicBrainz, .official),
+            ]
+        )
     }
 
     /// A refusal from core reaches the surface, which is what puts the checkbox
@@ -38,15 +41,11 @@ struct FindOnlineSourceSwitchTests {
         recorder.refusal = StubError.notImplemented
 
         await #expect(throws: StubError.self) {
-            try await recorder.importer.setMetadataSourceEnabled(
-                .discogs,
-                .official,
-                false
-            )
+            try await recorder.importer.setCatalogEnabled(.discogs, false)
         }
     }
 
-    /// Every string these switches introduced ships translated everywhere the
+    /// Every string these controls introduced ships translated everywhere the
     /// rest of the catalog does.
     @Test("the source-switch strings ship in every locale")
     func theSourceSwitchStringsShipInEveryLocale() throws {
@@ -64,8 +63,10 @@ struct FindOnlineSourceSwitchTests {
         for key in [
             "Search %@",
             "bae mirror",
-            "Move %@, %@",
-            "Turn off discogs.com?",
+            "MusicBrainz server",
+            "Discogs server",
+            "Discogs key",
+            "Turn off Discogs?",
             "No source to search",
             "Add %@ to find more pressings",
             "Many regional releases, reissues and vinyl pressings are only on %@. Tokens are free: create one in your %@ account settings.",
@@ -75,14 +76,13 @@ struct FindOnlineSourceSwitchTests {
     }
 }
 
-/// Collects what the source checkboxes write, and optionally refuses the way
+/// Collects what the catalog controls write, and optionally refuses the way
 /// core does when a write would leave nothing to ask.
 @MainActor
 private final class SourceSwitchRecorder {
-    struct Write {
-        let source: BridgeLookupCatalog
-        let service: BridgeCatalogService
-        let enabled: Bool
+    enum Write: Equatable {
+        case enabled(BridgeLookupCatalog, Bool)
+        case server(BridgeLookupCatalog, BridgeCatalogServer)
     }
 
     var writes: [Write] = []
@@ -90,11 +90,13 @@ private final class SourceSwitchRecorder {
 
     var importer: Importer {
         Importer(
-            setMetadataSourceEnabled: { [self] source, service, enabled in
+            setCatalogServer: { [self] catalog, server in
                 if let refusal { throw refusal }
-                writes.append(
-                    Write(source: source, service: service, enabled: enabled)
-                )
+                writes.append(.server(catalog, server))
+            },
+            setCatalogEnabled: { [self] catalog, enabled in
+                if let refusal { throw refusal }
+                writes.append(.enabled(catalog, enabled))
             }
         )
     }

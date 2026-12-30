@@ -25,7 +25,7 @@ mod screens;
 mod services;
 mod types;
 
-pub use app_services::{LiveSaveChoice, MetadataSourceSwitchError, SettingsServices};
+pub use app_services::{CatalogChoiceError, LiveSaveChoice, SettingsServices};
 pub use feeds::{BeforeResetDeletionChange, BeforeResetDeletionStream};
 pub use membership::*;
 pub use screens::*;

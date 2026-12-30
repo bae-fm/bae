@@ -26,7 +26,6 @@ use crate::LookupChoices;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::LookupRef;
 use bae_catalogs::search::{MetadataResult, SourceFailure};
-use bae_catalogs::sources::AskFrom;
 use bae_catalogs::{InternalFailure, LookupFailure};
 
 /// One candidate's identify state. Every settled state carries the ledger its
@@ -85,12 +84,6 @@ pub enum IdentifyState {
 }
 
 impl IdentifyState {
-    /// Where in each catalog's order the lookups a run in this state asks
-    /// start: at the first source, or in its second pass at the next.
-    pub fn asks_from(&self) -> AskFrom {
-        self.context().map_or(AskFrom::First, |context| context.pass.asks_from())
-    }
-
     /// The carried context; `None` only for `Idle`.
     fn context(&self) -> Option<&SignalsContext> {
         match self {
@@ -182,9 +175,6 @@ pub enum IdentifyEvent {
     /// different one is a different run.
     Started {
         providers: Vec<LookupCatalog>,
-        /// The catalogs of `providers` with a source after their first, which
-        /// a second pass asks.
-        next_sources: Vec<LookupCatalog>,
         choices: LookupChoices,
         title_search: Option<TitleSearch>,
     },
@@ -318,11 +308,8 @@ pub fn step(state: IdentifyState, event: IdentifyEvent) -> (IdentifyState, Vec<E
     }
 
     match (state, event) {
-        (
-            IdentifyState::Idle,
-            IdentifyEvent::Started { providers, next_sources, choices, title_search },
-        ) => {
-            let context = SignalsContext::started(providers, next_sources, choices, title_search);
+        (IdentifyState::Idle, IdentifyEvent::Started { providers, choices, title_search }) => {
+            let context = SignalsContext::started(providers, choices, title_search);
             // Picked numbers are looked up at once, without waiting for a
             // snapshot to offer them again.
             let mut effects = Vec::new();
@@ -602,14 +589,8 @@ fn apply_signals(
 /// Once every step has settled, record the results and combine them into a
 /// terminal state; until then, stay in `Triangulating`.
 fn settle_if_ready(state: IdentifyState) -> (IdentifyState, Vec<Effect>) {
-    let IdentifyState::Triangulating {
-        mut discid,
-        mut barcode,
-        catalog,
-        mut isrc,
-        mut search,
-        mut context,
-    } = state
+    let IdentifyState::Triangulating { discid, barcode, catalog, isrc, search, mut context } =
+        state
     else {
         return (state, vec![]);
     };
@@ -627,28 +608,6 @@ fn settle_if_ready(state: IdentifyState) -> (IdentifyState, Vec<Effect>) {
     }
 
     context.record_results(&discid, &barcode, &catalog, &isrc);
-
-    // The second pass's identifiers are in: where they name nothing, the next
-    // sources are asked the title.
-    if context.pass == Pass::SecondIdentifiers {
-        context.pass = Pass::SecondRest;
-        if !search::identifiers_answered(&context) {
-            let effects = pass::ask_next_title(&context, &mut search);
-            if !effects.is_empty() {
-                return (
-                    IdentifyState::Triangulating {
-                        discid,
-                        barcode,
-                        catalog,
-                        isrc,
-                        search,
-                        context,
-                    },
-                    effects,
-                );
-            }
-        }
-    }
 
     // The title search goes out now or never.
     let search = if matches!(search, SearchProgress::Pending) {
@@ -686,32 +645,12 @@ fn settle_if_ready(state: IdentifyState) -> (IdentifyState, Vec<Effect>) {
             vec![],
         );
     }
-    let (mut catalog, effects) = rounds::next_round(&mut context, catalog, &barcode);
+    let (catalog, effects) = rounds::next_round(&mut context, catalog, &barcode);
     if !effects.is_empty() {
         return (
             IdentifyState::Triangulating { discid, barcode, catalog, isrc, search, context },
             effects,
         );
-    }
-    // The first pass has nothing left to ask. Where it found no release on
-    // either catalog, the second asks the next sources.
-    if context.pass == Pass::First
-        && !context.next_sources.is_empty()
-        && context.lookup_results().all().next().is_none()
-    {
-        context.pass = Pass::SecondIdentifiers;
-        let effects = pass::ask_next_identifiers(
-            &context,
-            &mut discid,
-            &mut barcode,
-            &mut catalog,
-            &mut isrc,
-        );
-        let state =
-            IdentifyState::Triangulating { discid, barcode, catalog, isrc, search, context };
-        // Where no identifier is to be asked again, the pass goes on to the
-        // title at once.
-        return if effects.is_empty() { settle_if_ready(state) } else { (state, effects) };
     }
     context.documents = DocumentReading::Read(context.documents.read().to_vec());
     let kept = context.album_links_to_keep();
@@ -762,7 +701,6 @@ fn re_derive(context: SignalsContext, ledger: Option<IdentifyRunView>) -> Identi
 
 mod context;
 mod numbers;
-mod pass;
 mod pressings;
 mod progress;
 mod rounds;
@@ -777,7 +715,6 @@ use numbers::start_catalog_progress;
 #[cfg(test)]
 pub(crate) use numbers::CatalogSearch;
 pub use numbers::{CatalogLookup, CatalogProgress};
-pub use pass::Pass;
 pub use pressings::{
     FullRead, FullReadState, PressingAnswer, PressingKey, PressingLookup, PressingState,
 };

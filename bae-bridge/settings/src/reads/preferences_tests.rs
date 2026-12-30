@@ -1,11 +1,9 @@
 //! This device's preferences, as the settings screens read them.
 
 use super::*;
-use crate::types::{
-    BridgeAlbumHeadDetail, BridgeCatalogService, BridgeLoudness, BridgeSourceAvailability,
-};
+use crate::types::{BridgeAlbumHeadDetail, BridgeCatalogServer, BridgeLoudness};
 use bae_bridge_shared::{BridgeCastTranscodeFormat, BridgeImportDestination, BridgeLookupCatalog};
-use bae_preferences::{Preferences, PreferencesRow};
+use bae_preferences::{Preferences, PreferencesRow, ServerChoice};
 use bae_store::test_fixtures::temp_db;
 
 const DIRECTORY: &str = "/library";
@@ -28,12 +26,12 @@ async fn set(store: &Store, edit: impl FnOnce(&mut Preferences) + Send + 'static
 
 /// What a build without mirrors shows.
 async fn shown(store: &Store) -> crate::types::BridgeConfig {
-    config(store, std::path::Path::new(DIRECTORY), BuildSources::Official).await.unwrap()
+    config(store, std::path::Path::new(DIRECTORY), BuildServers::Official).await.unwrap()
 }
 
 /// What a build with mirrors shows.
 async fn shown_with_mirrors(store: &Store) -> crate::types::BridgeConfig {
-    config(store, std::path::Path::new(DIRECTORY), BuildSources::MirrorsAndOfficial).await.unwrap()
+    config(store, std::path::Path::new(DIRECTORY), BuildServers::MirrorsAndOfficial).await.unwrap()
 }
 
 #[tokio::test]
@@ -127,93 +125,82 @@ async fn each_preference_shows_as_set() {
     );
 }
 
-/// Each source's switch as the settings show it: its catalog, service, state
-/// and whether it moves.
-fn switches(
+/// Each catalog as the settings show it: the catalog, the server it is asked
+/// at and whether its switch moves.
+fn catalogs(
     config: &crate::types::BridgeConfig,
-) -> Vec<(BridgeLookupCatalog, BridgeCatalogService, BridgeSourceAvailability, bool)> {
+) -> Vec<(BridgeLookupCatalog, Option<BridgeCatalogServer>, bool)> {
     config
         .lookup_catalogs
         .iter()
-        .flat_map(|catalog| {
-            catalog.sources.iter().map(|source| {
-                (catalog.catalog, source.service, source.availability, source.can_change)
-            })
-        })
+        .map(|setting| (setting.catalog, setting.server, setting.can_switch))
         .collect()
 }
 
-/// A build with no mirrors offers the official services alone, and the
-/// sources follow the switches and the Discogs key.
+/// A build with no mirrors shows each catalog's switch, and needs a Discogs
+/// key while Discogs is on.
 #[tokio::test]
-async fn a_build_without_mirrors_shows_the_official_services() {
-    use BridgeCatalogService::Official;
+async fn a_build_without_mirrors_shows_a_switch_for_each_catalog() {
+    use BridgeCatalogServer::Official;
     use BridgeLookupCatalog::{Discogs, MusicBrainz};
-    use BridgeSourceAvailability::{NotConfigured, On};
 
     let (store, _tmp) = library().await;
     let config = shown(&store).await;
     assert!(!config.has_mirrors);
     assert_eq!(
-        switches(&config),
-        [(MusicBrainz, Official, On, false), (Discogs, Official, NotConfigured, true)]
+        catalogs(&config),
+        [(MusicBrainz, Some(Official), false), (Discogs, Some(Official), true)]
     );
     assert!(config.discogs_key_needed);
 
-    set(&store, |prefs| prefs.record_discogs_key(DiscogsValidation::Unvalidated)).await;
+    set(&store, |prefs| {
+        prefs.record_discogs_key(BuildServers::Official, DiscogsValidation::Unvalidated)
+    })
+    .await;
     let config = shown(&store).await;
     assert_eq!(config.discogs_token_status, BridgeDiscogsTokenStatus::Unvalidated);
     assert!(!config.discogs_key_needed);
     assert_eq!(
-        switches(&config),
-        [(MusicBrainz, Official, On, true), (Discogs, Official, On, true)]
+        catalogs(&config),
+        [(MusicBrainz, Some(Official), true), (Discogs, Some(Official), true)]
     );
 
     set(&store, |prefs| {
-        prefs.record_discogs_key(DiscogsValidation::Rejected);
-        prefs.identification.catalogs.musicbrainz.official = Some(false);
+        prefs.record_discogs_key(BuildServers::Official, DiscogsValidation::Rejected);
+        prefs.identification.catalogs.musicbrainz = Some(ServerChoice::Off);
     })
     .await;
     let config = shown(&store).await;
     assert_eq!(config.discogs_token_status, BridgeDiscogsTokenStatus::Rejected);
+    assert_eq!(config.lookup_catalogs[0].server, None);
     assert!(!config.has_source_to_search);
 }
 
-/// A build with mirrors lists each catalog's sources in the person's order,
-/// and needs no Discogs key while the mirror of Discogs is on.
+/// A build with mirrors shows the server picked for each catalog, the mirror
+/// until the person picks one, and needs a Discogs key only while discogs.com
+/// is picked.
 #[tokio::test]
-async fn a_build_with_mirrors_shows_each_catalogs_sources_in_order() {
-    use BridgeCatalogService::{Mirror, Official};
+async fn a_build_with_mirrors_shows_the_server_picked_for_each_catalog() {
+    use BridgeCatalogServer::{Mirror, Official};
     use BridgeLookupCatalog::{Discogs, MusicBrainz};
-    use BridgeSourceAvailability::{NotConfigured, Off, On};
 
     let (store, _tmp) = library().await;
-    set(&store, |prefs| {
-        prefs.identification.catalogs.musicbrainz.first =
-            Some(bae_catalogs::sources::CatalogService::Official);
-    })
-    .await;
     let config = shown_with_mirrors(&store).await;
     assert!(config.has_mirrors);
     assert_eq!(
-        switches(&config),
-        [
-            (MusicBrainz, Official, On, true),
-            (MusicBrainz, Mirror, On, true),
-            (Discogs, Mirror, On, true),
-            (Discogs, Official, Off, true),
-        ]
+        catalogs(&config),
+        [(MusicBrainz, Some(Mirror), true), (Discogs, Some(Mirror), true)]
     );
     assert!(!config.discogs_key_needed);
 
+    set(&store, |prefs| prefs.identification.catalogs.discogs = Some(ServerChoice::Official)).await;
+    let config = shown_with_mirrors(&store).await;
+    assert_eq!(config.lookup_catalogs[1].server, Some(Official));
+    assert!(config.discogs_key_needed);
+
     set(&store, |prefs| {
-        prefs.identification.catalogs.discogs.official = Some(true);
+        prefs.record_discogs_key(BuildServers::MirrorsAndOfficial, DiscogsValidation::Unvalidated)
     })
     .await;
-    let config = shown_with_mirrors(&store).await;
-    assert_eq!(switches(&config)[3], (Discogs, Official, NotConfigured, true));
-    assert!(!config.discogs_key_needed, "the mirror answers for Discogs");
-
-    set(&store, |prefs| prefs.identification.catalogs.discogs.mirror = Some(false)).await;
-    assert!(shown_with_mirrors(&store).await.discogs_key_needed);
+    assert!(!shown_with_mirrors(&store).await.discogs_key_needed);
 }

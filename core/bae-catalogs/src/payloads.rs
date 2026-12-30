@@ -336,7 +336,7 @@ impl ReleasePayloads {
     }
 }
 
-pub(crate) use traversal::{fetch_documents, read_disc_id_release, ReadOrders};
+pub(crate) use traversal::{fetch_documents, read_disc_id_release, ReadServers};
 
 #[cfg(test)]
 #[path = "payloads_tests.rs"]

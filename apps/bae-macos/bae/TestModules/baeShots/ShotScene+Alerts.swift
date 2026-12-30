@@ -97,36 +97,10 @@ extension ShotScene {
             },
         ] + settingsPaneAlertScenes + devicesAlertScenes + overWindowAlertScenes
 
-    /// The alerts the Import and Save as panes raise, over the Settings
-    /// window on that pane.
+    /// The alerts the Save as pane raises, over the Settings window on that
+    /// pane.
     private static var settingsPaneAlertScenes: [ShotScene] {
         [
-            ShotScene(
-                id: "mac.settings.import.turn-off-discogs",
-                size: CGSize(width: 690, height: 600),
-                frame: .window(title: "Settings", titleBar: .hidden)
-            ) {
-                ShotStage(
-                    OverWindow.alert(
-                        TurnOffDiscogsConfirmation.alert(besideAMirror: true) {
-                        },
-                        over: SettingsWindowShot(
-                            on: .import,
-                            page: MacSettingsImport()
-                                .environment(
-                                    ShotScene.importConfig(
-                                        discogs: .on,
-                                        status: .valid
-                                    )
-                                )
-                                .environment(Discogs.stub())
-                                .environment(Importer.stub())
-                                .environment(UiStore())
-                        )
-                    )
-                )
-                .awaitingAlert()
-            },
             ShotScene(
                 id: "mac.settings.save-as.delete-format",
                 size: CGSize(width: 690, height: 600),
@@ -139,7 +113,7 @@ extension ShotScene {
                     )
                 )
                 .awaitingAlert()
-            },
+            }
         ]
     }
 

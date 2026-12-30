@@ -24,25 +24,15 @@
                 importWhenIdentified: false,
                 importDestination: .cloud,
                 lookupCatalogs: [
-                    BridgeCatalogSources(
+                    BridgeLookupCatalogSetting(
                         catalog: .musicBrainz,
-                        sources: [
-                            BridgeCatalogSource(
-                                service: .official,
-                                availability: .on,
-                                canChange: false
-                            )
-                        ]
+                        server: .official,
+                        canSwitch: false
                     ),
-                    BridgeCatalogSources(
+                    BridgeLookupCatalogSetting(
                         catalog: .discogs,
-                        sources: [
-                            BridgeCatalogSource(
-                                service: .official,
-                                availability: .notConfigured,
-                                canChange: true
-                            )
-                        ]
+                        server: .official,
+                        canSwitch: true
                     ),
                 ],
                 hasMirrors: false,

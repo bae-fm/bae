@@ -8,10 +8,11 @@ import SwiftUI
 @testable import SettingsWindow
 @testable import ShotStaging
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 
 extension ShotScene {
-    /// Import settings as a new library has them: each mirror and
-    /// musicbrainz.org asked, discogs.com off, and automatic import off.
+    /// Import settings as a new library has them: each catalog asked at the
+    /// bae mirror, and automatic import off.
     static var importSettingsScene: ShotScene {
         ShotScene(
             id: "mac.settings.import",
@@ -19,22 +20,22 @@ extension ShotScene {
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             importStage(
-                config: importConfig(discogs: .off, status: .notConfigured)
+                config: importConfig(discogs: .mirror, status: .notConfigured)
             )
         }
     }
 
-    /// Import settings with discogs.com on, no key saved and automatic import
-    /// off.
+    /// Import settings with discogs.com picked, no key saved and automatic
+    /// import off.
     static var importNoKeyScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.no-key",
-            size: CGSize(width: 690, height: 700),
+            size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             importStage(
                 config: importConfig(
-                    discogs: .notConfigured,
+                    discogs: .official,
                     status: .notConfigured
                 ),
                 // The key field takes the keyboard as it shows.
@@ -43,20 +44,24 @@ extension ShotScene {
         }
     }
 
-    /// Import settings with discogs.com's key saved, so no key field shows,
-    /// and importing when identified on.
+    /// Import settings with discogs.com picked and its key saved, in the
+    /// field, and importing when identified on.
     static var importDiscogsConnectedScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.discogs-connected",
             size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            importStage(
-                config: importConfig(
-                    discogs: .on,
-                    status: .valid,
-                    importWhenIdentified: true
-                )
+            ShotStage(
+                importWindow(
+                    config: importConfig(
+                        discogs: .official,
+                        status: .valid,
+                        importWhenIdentified: true
+                    ),
+                    discogs: savedKey
+                ),
+                isDrawn: showsTheSavedKey
             )
         }
     }
@@ -66,20 +71,17 @@ extension ShotScene {
     static var importSettingsKeyRejectedScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.key-rejected",
-            size: CGSize(width: 690, height: 750),
+            size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             let key = StoredKey()
             return ShotStage(
                 importWindow(
                     config: importConfig(
-                        discogs: .notConfigured,
+                        discogs: .official,
                         status: .rejected
                     ),
-                    discogs: Discogs(
-                        revalidateDiscogsToken: {},
-                        getDiscogsToken: { "3f9c0d1e7a2b45c8" }
-                    )
+                    discogs: savedKey
                 ),
                 isDrawn: key.isAtRest(in:)
             )
@@ -90,11 +92,18 @@ extension ShotScene {
     static var importSettingsKeyUnvalidatedScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.key-unvalidated",
-            size: CGSize(width: 690, height: 720),
+            size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            importStage(
-                config: importConfig(discogs: .on, status: .unvalidated)
+            ShotStage(
+                importWindow(
+                    config: importConfig(
+                        discogs: .official,
+                        status: .unvalidated
+                    ),
+                    discogs: savedKey
+                ),
+                isDrawn: showsTheSavedKey
             )
         }
     }
@@ -104,12 +113,15 @@ extension ShotScene {
     static var importSettingsKeyUnreadableScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.unreadable",
-            size: CGSize(width: 690, height: 790),
+            size: CGSize(width: 690, height: 650),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             ShotStage(
                 importWindow(
-                    config: importConfig(discogs: .on, status: .unvalidated),
+                    config: importConfig(
+                        discogs: .official,
+                        status: .unvalidated
+                    ),
                     discogs: Discogs(
                         revalidateDiscogsToken: {},
                         getDiscogsToken: {
@@ -123,7 +135,7 @@ extension ShotScene {
                 isDrawn: { host in
                     showsTheFailedRead(
                         host,
-                        size: CGSize(width: 690, height: 790)
+                        size: CGSize(width: 690, height: 650)
                     )
                 }
             )
@@ -149,21 +161,40 @@ extension ShotScene {
         }
     }
 
-    /// The library of the Import boards, which has the mirrors, with
-    /// discogs.com as `discogs` and its key as `status`.
+    /// The library of the Import boards, which has the mirrors, with Discogs
+    /// asked at `discogs` and its key as `status`.
     static func importConfig(
-        discogs: BridgeSourceAvailability,
+        discogs: BridgeCatalogServer,
         status: BridgeDiscogsTokenStatus,
         importWhenIdentified: Bool = false
     ) -> ConfigStore {
         PreviewData.makeConfigStore(
             libraryFullWidth: false,
+            musicBrainz: .mirror,
             discogs: discogs,
             discogsTokenStatus: status,
             mirrors: true,
             importWhenIdentified: importWhenIdentified,
             storage: PreviewData.previewStorage
         )
+    }
+
+    /// Discogs with a key saved, which the field reads back.
+    private static var savedKey: Discogs {
+        Discogs(
+            revalidateDiscogsToken: {},
+            getDiscogsToken: { savedKeyText }
+        )
+    }
+
+    private nonisolated static let savedKeyText = "3f9c0d1e7a2b45c8"
+
+    /// Whether a field of `host` shows the saved key.
+    private static func showsTheSavedKey(_ host: NSView) -> Bool {
+        if let field = host as? NSTextField, field.stringValue == savedKeyText {
+            return true
+        }
+        return host.subviews.contains(where: showsTheSavedKey)
     }
 
     /// Import settings over `config`, which the shot takes once `isDrawn`
@@ -211,12 +242,12 @@ extension ShotScene {
         )
     }
 
-    /// Import settings while Discogs checks a key just typed: no key is
-    /// stored yet, the field has the key, and the check never answers.
+    /// Import settings while Discogs checks a key just saved: no key was
+    /// stored, the field has the key, and the save never answers.
     static var importSettingsCheckingKeyScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.checking-key",
-            size: CGSize(width: 690, height: 730),
+            size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             let key = TypedKey("3f9c0d1e7a2b45c8")
@@ -226,42 +257,53 @@ extension ShotScene {
                     page: MacSettingsImport()
                         .environment(
                             importConfig(
-                                discogs: .notConfigured,
+                                discogs: .official,
                                 status: .notConfigured
                             )
                         )
                         .environment(
                             Discogs(
-                                revalidateDiscogsToken: {
+                                saveDiscogsToken: { _ in
                                     try await Task.sleep(for: .seconds(86_400))
+                                    throw CancellationError()
                                 },
+                                revalidateDiscogsToken: {},
                                 getDiscogsToken: { nil }
                             )
                         )
                         .environment(Importer.stub())
                         .environment(UiStore())
                 ),
-                isDrawn: key.isTyped(in:)
+                isDrawn: key.isBeingSaved(in:)
             )
         }
     }
 }
 
-/// A key a shot types into the field that takes the keyboard by itself.
+/// A key a shot types into the field that takes the keyboard by itself, and
+/// saves.
 @MainActor
 private final class TypedKey {
     private let key: String
     private var typed = false
+    private var saved = false
 
     init(_ key: String) {
         self.key = key
     }
 
     /// Types the key once the field of `host` has the keyboard, as a person
-    /// would, and then leaves the field, as the board draws it; true once
-    /// that is done.
-    func isTyped(in host: NSView) -> Bool {
-        if typed { return true }
+    /// would, leaves the field, as the board draws it, and presses Save; true
+    /// once the pane says that it checks the key.
+    func isBeingSaved(in host: NSView) -> Bool {
+        if saved {
+            return ShotScene.elementLabels(in: host, size: host.bounds.size)
+                .contains(String(localized: "Checking the key with Discogs…"))
+        }
+        if typed {
+            pressSave(in: host)
+            return false
+        }
         guard let editor = host.window?.firstResponder as? NSTextView else {
             return false
         }
@@ -275,6 +317,24 @@ private final class TypedKey {
         host.window?.makeFirstResponder(nil)
         typed = true
         return false
+    }
+
+    private func pressSave(in host: NSView) {
+        guard let window = host.window,
+            let nodes = try? AccessibilityTree.layerNodes(in: window),
+            let save = nodes.first(where: {
+                $0.role == NSAccessibility.Role.button.rawValue
+                    && $0.enabled
+                    && $0.controlName == String(localized: "Save")
+            })
+        else { return }
+        do {
+            try HostedInput.click(save, in: window)
+        }
+        catch {
+            preconditionFailure("Cannot press Save: \(error)")
+        }
+        saved = true
     }
 }
 

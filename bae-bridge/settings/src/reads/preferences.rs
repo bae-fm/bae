@@ -1,9 +1,9 @@
 //! This device's preferences for the library, as the settings screens and the
 //! controls that follow a preference show them.
 
-use crate::types::{BridgeCatalogSources, BridgeDiscogsTokenStatus, BridgeSubsonicNetwork};
+use crate::types::{BridgeDiscogsTokenStatus, BridgeLookupCatalogSetting, BridgeSubsonicNetwork};
 use bae_bridge_shared::BridgeSidePauseCountdown;
-use bae_catalogs::sources::BuildSources;
+use bae_catalogs::servers::BuildServers;
 use bae_preferences::{DiscogsTokenStatus, DiscogsValidation, LookupCatalogPreferences};
 use bae_store::{DbError, Store};
 
@@ -49,15 +49,11 @@ coven::fragment!(
 // Where the person chose each catalog is asked.
 coven::fragment!(
     ShownCatalogChoices {
-        ask_musicbrainz_mirror: Option<bool>,
-        ask_musicbrainz_official: Option<bool>,
-        ask_discogs_mirror: Option<bool>,
-        ask_discogs_official: Option<bool>
+        musicbrainz_server: Option<bae_preferences::ServerChoice>,
+        discogs_server: Option<bae_preferences::ServerChoice>
     },
     r#"
-    SELECT stored.ask_musicbrainz_mirror, stored.ask_musicbrainz_official,
-        stored.ask_discogs_mirror, stored.ask_discogs_official,
-        stored.musicbrainz_first, stored.discogs_first
+    SELECT stored.musicbrainz_server, stored.discogs_server
     FROM @bae_preferences::fragments::StoredPreferences AS stored
 "#
 );
@@ -101,13 +97,13 @@ coven::read!(
         import_when_identified,
         import_destination: bae_bridge_shared::BridgeImportDestination =
             bae_bridge_shared::BridgeImportDestination::from_core(import_destination),
-        lookup_catalogs: Vec<crate::types::BridgeCatalogSources> =
-            crate::reads::preferences::lookup_catalogs(choices, has_mirrors, discogs_key)?,
+        lookup_catalogs: Vec<crate::types::BridgeLookupCatalogSetting> =
+            crate::reads::preferences::lookup_catalogs(choices, has_mirrors, discogs_key),
         has_mirrors,
         has_source_to_search: bool =
-            crate::reads::preferences::has_source_to_search(choices, has_mirrors, discogs_key)?,
+            crate::reads::preferences::has_source_to_search(choices, has_mirrors, discogs_key),
         discogs_key_needed: bool =
-            crate::reads::preferences::discogs_key_needed(choices, has_mirrors, discogs_key)?,
+            crate::reads::preferences::discogs_key_needed(choices, has_mirrors, discogs_key),
         show_remaining_time,
         library_full_width,
         album_head_detail: crate::types::BridgeAlbumHeadDetail =
@@ -154,66 +150,57 @@ pub(crate) fn subsonic_network(
         .map(BridgeSubsonicNetwork::from_core)
 }
 
-/// The sources Find online asks, from the person's choices, the stored Discogs
-/// key and whether the app's build has mirrors.
-fn sources(
-    choices: ShownCatalogChoices,
+/// The person's choices and the servers of the app's build, from what the row
+/// stores and whether the build has mirrors.
+fn choices_in_build(
+    shown: ShownCatalogChoices,
     has_mirrors: bool,
-    discogs_key: Option<DiscogsValidation>,
-) -> Result<Vec<bae_preferences::ServiceAvailability>, DbError> {
-    let ShownCatalogChoices {
-        ask_musicbrainz_mirror,
-        ask_musicbrainz_official,
-        ask_discogs_mirror,
-        ask_discogs_official,
-        musicbrainz_first,
-        discogs_first,
-    } = choices;
-    let choices = LookupCatalogPreferences {
-        musicbrainz: bae_preferences::stored_catalog_choices(
-            ask_musicbrainz_mirror,
-            ask_musicbrainz_official,
-            musicbrainz_first,
-        )?,
-        discogs: bae_preferences::stored_catalog_choices(
-            ask_discogs_mirror,
-            ask_discogs_official,
-            discogs_first,
-        )?,
-    };
-    let build = if has_mirrors { BuildSources::MirrorsAndOfficial } else { BuildSources::Official };
-    Ok(bae_preferences::metadata_sources(&choices, build, discogs_key))
+) -> (LookupCatalogPreferences, BuildServers) {
+    let ShownCatalogChoices { musicbrainz_server, discogs_server } = shown;
+    let choices =
+        LookupCatalogPreferences { musicbrainz: musicbrainz_server, discogs: discogs_server };
+    let build = if has_mirrors { BuildServers::MirrorsAndOfficial } else { BuildServers::Official };
+    (choices, build)
 }
 
 pub(crate) fn lookup_catalogs(
-    choices: ShownCatalogChoices,
+    shown: ShownCatalogChoices,
     has_mirrors: bool,
     discogs_key: Option<DiscogsValidation>,
-) -> Result<Vec<BridgeCatalogSources>, DbError> {
-    let sources = sources(choices, has_mirrors, discogs_key)?;
-    Ok(bae_preferences::lookup_catalog_settings(&sources)
+) -> Vec<BridgeLookupCatalogSetting> {
+    let (choices, build) = choices_in_build(shown, has_mirrors);
+    bae_preferences::lookup_catalog_settings(&choices, build, discogs_key)
         .into_iter()
-        .map(BridgeCatalogSources::from_core)
-        .collect())
+        .map(BridgeLookupCatalogSetting::from_core)
+        .collect()
 }
 
+/// Whether any catalog can be asked, by core's answer.
 pub(crate) fn has_source_to_search(
-    choices: ShownCatalogChoices,
+    shown: ShownCatalogChoices,
     has_mirrors: bool,
     discogs_key: Option<DiscogsValidation>,
-) -> Result<bool, DbError> {
-    let sources = sources(choices, has_mirrors, discogs_key)?;
-    Ok(bae_preferences::asks_a_source(&bae_preferences::catalog_availability(&sources)))
+) -> bool {
+    let (choices, build) = choices_in_build(shown, has_mirrors);
+    bae_preferences::asks_a_source(&bae_preferences::catalog_availability(
+        &choices,
+        build,
+        discogs_key,
+    ))
 }
 
 /// Whether Discogs wants a key, by core's answer.
 pub(crate) fn discogs_key_needed(
-    choices: ShownCatalogChoices,
+    shown: ShownCatalogChoices,
     has_mirrors: bool,
     discogs_key: Option<DiscogsValidation>,
-) -> Result<bool, DbError> {
-    let sources = sources(choices, has_mirrors, discogs_key)?;
-    Ok(bae_preferences::discogs_wants_a_key(&bae_preferences::catalog_availability(&sources)))
+) -> bool {
+    let (choices, build) = choices_in_build(shown, has_mirrors);
+    bae_preferences::discogs_wants_a_key(&bae_preferences::catalog_availability(
+        &choices,
+        build,
+        discogs_key,
+    ))
 }
 
 pub(crate) fn discogs_token_status(
@@ -227,16 +214,16 @@ pub(crate) fn max_concurrent_transfers() -> u32 {
 }
 
 /// What the read takes of the library `store` holds, kept in `library_path`,
-/// in a build with `build`'s catalog sources.
+/// in a build with `build`'s servers.
 fn read_of(
     store: &Store,
     library_path: &std::path::Path,
-    build: BuildSources,
+    build: BuildServers,
 ) -> PreferencesShownParams {
     PreferencesShownParams {
         library: store.store_id().to_string(),
         directory: library_path.to_string_lossy().to_string(),
-        mirrors: build == BuildSources::MirrorsAndOfficial,
+        mirrors: build == BuildServers::MirrorsAndOfficial,
     }
 }
 
@@ -251,7 +238,7 @@ fn preferences_of(rows: Vec<PreferencesShownRow>) -> Result<crate::types::Bridge
 pub async fn config(
     store: &Store,
     library_path: &std::path::Path,
-    build: BuildSources,
+    build: BuildServers,
 ) -> Result<crate::types::BridgeConfig, DbError> {
     let params = read_of(store, library_path, build);
     store.read(move |sql| preferences_of(bae_store::statement_rows(&sql, &params)?)).await
@@ -262,7 +249,7 @@ pub async fn config(
 pub fn subscribe_config(
     store: &Store,
     library_path: &std::path::Path,
-    build: BuildSources,
+    build: BuildServers,
 ) -> coven::LiveQuery<crate::types::BridgeConfig, DbError> {
     store.subscribe(read_of(store, library_path, build)).process(preferences_of)
 }

@@ -6,7 +6,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeAlbumPick, BridgeAudioFile, BridgeBarcodeChange, BridgeCandidateEditField,
-    BridgeCatalogApply, BridgeCatalogApplyStep, BridgeCatalogService, BridgeCoverSelection,
+    BridgeCatalogApply, BridgeCatalogApplyStep, BridgeCatalogServer, BridgeCoverSelection,
     BridgeCreditsEdit, BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportDestination,
     BridgeLabelChange, BridgeLookupCatalog, BridgeLookupChoiceEdit, BridgePaneOutcome,
     BridgePressingFactEdit, BridgePressingLink, BridgeSearchQuery, BridgeSheetPlace,
@@ -255,21 +255,20 @@ impl Importer for FakeImporter {
         self.settings.config.set_identify_automatically(enabled).await
     }
 
-    async fn set_metadata_source_enabled(
+    async fn set_catalog_server(
         self: Arc<Self>,
-        source: BridgeLookupCatalog,
-        service: BridgeCatalogService,
-        enabled: bool,
+        catalog: BridgeLookupCatalog,
+        server: BridgeCatalogServer,
     ) -> Result<(), BridgeError> {
-        self.settings.config.set_metadata_source_enabled(source, service, enabled).await
+        self.settings.config.set_catalog_server(catalog, server).await
     }
 
-    async fn set_metadata_source_first(
+    async fn set_catalog_enabled(
         self: Arc<Self>,
-        source: BridgeLookupCatalog,
-        service: BridgeCatalogService,
+        catalog: BridgeLookupCatalog,
+        enabled: bool,
     ) -> Result<(), BridgeError> {
-        self.settings.config.set_metadata_source_first(source, service).await
+        self.settings.config.set_catalog_enabled(catalog, enabled).await
     }
 
     async fn set_import_when_identified(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {

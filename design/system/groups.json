@@ -166,8 +166,7 @@
             "name": "Rows",
             "about": "A box's rows.",
             "components": [
-              "MacRow",
-              "MacGripRow"
+              "MacRow"
             ]
           },
           {
@@ -1533,8 +1532,7 @@
             "name": "Rows",
             "about": "A box's rows.",
             "components": [
-              "GpuiRow",
-              "GpuiGripRow"
+              "GpuiRow"
             ]
           }
         ]

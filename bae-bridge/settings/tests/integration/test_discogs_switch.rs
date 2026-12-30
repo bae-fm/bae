@@ -1,8 +1,6 @@
 use bae_catalogs::catalog::LookupCatalog;
-use bae_catalogs::sources::{BuildSources, CatalogService};
+use bae_catalogs::servers::BuildServers;
 use bae_preferences::{DiscogsValidation, SourceAvailability};
-
-const OFFICIAL: CatalogService = CatalogService::Official;
 
 /// A library at `dir` holding a Discogs key Discogs accepted.
 fn library_with_a_key(
@@ -26,10 +24,7 @@ fn switching_discogs_off_clears_its_key() {
     let (library, services) = library_with_a_key(&runtime, dir.path());
 
     runtime.block_on(async {
-        services
-            .set_metadata_source_enabled(LookupCatalog::Discogs, OFFICIAL, false)
-            .await
-            .unwrap();
+        services.set_catalog_enabled(LookupCatalog::Discogs, false).await.unwrap();
 
         let preferences = library.manager().preferences().await.unwrap();
         assert_eq!(preferences.discogs, None, "the key's state is gone");
@@ -38,7 +33,7 @@ fn switching_discogs_off_clears_its_key() {
             None,
             "so are its bytes"
         );
-        let catalogs = preferences.catalog_availability(BuildSources::Official);
+        let catalogs = preferences.catalog_availability(BuildServers::Official);
         assert_eq!(catalogs[1].state, SourceAvailability::Off);
     });
 }
@@ -51,13 +46,10 @@ fn a_refused_switch_keeps_the_key() {
     let (library, services) = library_with_a_key(&runtime, dir.path());
 
     runtime.block_on(async {
-        services
-            .set_metadata_source_enabled(LookupCatalog::MusicBrainz, OFFICIAL, false)
-            .await
-            .unwrap();
+        services.set_catalog_enabled(LookupCatalog::MusicBrainz, false).await.unwrap();
 
         services
-            .set_metadata_source_enabled(LookupCatalog::Discogs, OFFICIAL, false)
+            .set_catalog_enabled(LookupCatalog::Discogs, false)
             .await
             .expect_err("Discogs is the only source left to search");
 
@@ -77,15 +69,12 @@ fn switching_discogs_on_without_a_key_waits_for_one() {
     let (_, services) = crate::start_services(&runtime, &library);
 
     runtime.block_on(async {
-        services
-            .set_metadata_source_enabled(LookupCatalog::Discogs, OFFICIAL, false)
-            .await
-            .unwrap();
+        services.set_catalog_enabled(LookupCatalog::Discogs, false).await.unwrap();
 
-        services.set_metadata_source_enabled(LookupCatalog::Discogs, OFFICIAL, true).await.unwrap();
+        services.set_catalog_enabled(LookupCatalog::Discogs, true).await.unwrap();
 
         let preferences = library.manager().preferences().await.unwrap();
-        let catalogs = preferences.catalog_availability(BuildSources::Official);
+        let catalogs = preferences.catalog_availability(BuildServers::Official);
         assert_eq!(catalogs[1].state, SourceAvailability::NotConfigured);
     });
 }

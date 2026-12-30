@@ -3,11 +3,11 @@
 
 mod personal;
 
-/// Why switching a metadata source on or off failed: the preference was
-/// refused or could not be written, or the searches asking the source could
-/// not be closed after it was.
+/// Why picking a catalog's server, or switching a catalog on or off, failed:
+/// the preference was refused or could not be written, or what was asking the
+/// catalog could not be started again after it was.
 #[derive(Debug, thiserror::Error)]
-pub enum MetadataSourceSwitchError {
+pub enum CatalogChoiceError {
     #[error(transparent)]
     Preference(#[from] bae_preferences::PreferencesError),
     #[error(transparent)]
@@ -38,7 +38,7 @@ impl SettingsServices {
         crate::reads::preferences::config(
             self.library.store(),
             &manager.library_path(),
-            self.library.build_sources(),
+            self.library.build_servers(),
         )
         .await
     }
@@ -52,7 +52,7 @@ impl SettingsServices {
         manager.values_until_closed(crate::reads::preferences::subscribe_config(
             self.library.store(),
             &manager.library_path(),
-            self.library.build_sources(),
+            self.library.build_servers(),
         ))
     }
 
@@ -115,34 +115,73 @@ impl SettingsServices {
         ))
     }
 
-    /// Switch one source of a catalog on or off — the switch on the Find online
-    /// header and in Settings, which are two views of this one preference.
+    /// Ask `catalog` at `server`, the pick in Import settings' menu.
     ///
-    /// Written here rather than delegated, because switching a source off is
-    /// not only a preference: everything already asking it has to stop, which
-    /// import does once the preference is written.
-    pub async fn set_metadata_source_enabled(
+    /// Written here rather than delegated, because the pick is not only a
+    /// preference: what is asking the server picked until now has to start
+    /// again, which import does once the preference is written.
+    pub async fn set_catalog_server(
         &self,
         catalog: bae_catalogs::catalog::LookupCatalog,
-        service: bae_catalogs::sources::CatalogService,
+        server: bae_catalogs::servers::CatalogServer,
+    ) -> Result<(), CatalogChoiceError> {
+        let build = self.library.build_servers();
+        let another = self.library.preferences().set_catalog_server(build, catalog, server).await?;
+        #[cfg(desktop)]
+        bae_import::ask_as_picked(
+            self.library.import(),
+            self.library.identification(),
+            catalog,
+            another,
+        )
+        .await
+        .map_err(bae_app_base::LibraryError::from)?;
+        #[cfg(not(desktop))]
+        let _ = another;
+        Ok(())
+    }
+
+    /// Switch `catalog` on or off, the switch of a build with no mirrors.
+    /// Switching Discogs off also removes its key, the last thing done.
+    pub async fn set_catalog_enabled(
+        &self,
+        catalog: bae_catalogs::catalog::LookupCatalog,
         enabled: bool,
-    ) -> Result<(), MetadataSourceSwitchError> {
-        let build = self.library.build_sources();
-        self.library
-            .preferences()
-            .set_metadata_source_enabled(build, catalog, service, enabled)
-            .await?;
+    ) -> Result<(), CatalogChoiceError> {
+        let build = self.library.build_servers();
+        self.library.preferences().set_catalog_enabled(build, catalog, enabled).await?;
         #[cfg(desktop)]
         if !enabled {
-            bae_import::stop_asking_metadata_source(
-                self.library.import(),
-                self.library.identification(),
-                catalog,
-                service,
-            )
-            .await
-            .map_err(bae_app_base::LibraryError::from)?;
+            self.ask_as_now_picked(catalog).await?;
+            // Switching Discogs off is how its key goes: the preference, which
+            // clears the key's state, is written (and any refusal made) before
+            // the key is removed from the keyring, so a refused switch keeps
+            // the key, and a removal that fails is told to the person, who
+            // switches it off again.
+            if catalog == bae_catalogs::catalog::LookupCatalog::Discogs {
+                self.library
+                    .import()
+                    .remove_discogs_token()
+                    .await
+                    .map_err(bae_app_base::LibraryError::from)?;
+            }
         }
+        Ok(())
+    }
+
+    /// Start again what is asking `catalog`, after its preference is written.
+    #[cfg(desktop)]
+    async fn ask_as_now_picked(
+        &self,
+        catalog: bae_catalogs::catalog::LookupCatalog,
+    ) -> Result<(), CatalogChoiceError> {
+        bae_import::ask_as_now_picked(
+            self.library.import(),
+            self.library.identification(),
+            catalog,
+        )
+        .await
+        .map_err(bae_app_base::LibraryError::from)?;
         Ok(())
     }
 

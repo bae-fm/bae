@@ -13,10 +13,10 @@ use bae_gpui_bae_kit::{
     BridgeFolderScans, BridgeImportCounts, BridgeImportFastValue, BridgeImportFastValueChange,
     BridgeImportListCount, BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening,
     BridgeImportListOrder, BridgeImportListRequest, BridgeImportListView,
-    BridgeImportListViewChange, BridgeImportQueueSummary, BridgeLookupCatalog, BridgePendingFilter,
+    BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilter,
     BridgePendingFilterEntry, BridgePictureFit, BridgeReleaseUploadTransfer, BridgeRingLine,
     BridgeSelectionActionProgress, BridgeSelectionOffer, BridgeSelectionSummary,
-    BridgeSingleSelection, BridgeSourceAvailability, BridgeSyncIndicator, BridgeTransfersFastValue,
+    BridgeSingleSelection, BridgeSyncIndicator, BridgeTransfersFastValue,
     BridgeTransfersFastValueChange, BridgeTriageTab, BridgeTriageTabCounts, BridgeUnwatchedCause,
     BridgeUnwatchedReason, BridgeUploadBar, BridgeWatchedFolder, BridgeWatchedFolderScanStatus,
 };
@@ -89,8 +89,7 @@ fn page(rows: Vec<BridgeImportListItem>) -> FakeImportListPage {
 fn library() -> FakeLibrary {
     let mut library = main_window::library();
     sync_to_s3(&mut library);
-    let on = (BridgeSourceAvailability::On, true);
-    set_catalogs(&mut library, on, on);
+    set_catalogs(&mut library, (true, true), (true, true));
     set_key_status(&mut library, BridgeDiscogsTokenStatus::Valid);
     for (name, art) in PICTURES {
         let source = BridgeCoverImageSource::Local { file: rows::scanned(name) };
@@ -262,15 +261,6 @@ pub fn unreadable_list() -> FakeLibrary {
 /// Takes the Discogs key away, so that the library asks MusicBrainz alone.
 pub fn remove_discogs_key(library: &mut FakeLibrary) {
     set_key_status(library, BridgeDiscogsTokenStatus::NotConfigured);
-    let config = library.config.as_mut().expect("the fixture has settings");
-    let discogs = config
-        .lookup_catalogs
-        .iter_mut()
-        .filter(|list| list.catalog == BridgeLookupCatalog::Discogs)
-        .flat_map(|list| &mut list.sources);
-    for source in discogs {
-        source.availability = BridgeSourceAvailability::NotConfigured;
-    }
 }
 
 /// Has core refuse the read of Northbound's cover at the size the lightbox of a window `width`

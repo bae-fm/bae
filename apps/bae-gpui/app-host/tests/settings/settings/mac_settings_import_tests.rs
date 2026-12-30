@@ -1,5 +1,5 @@
 //! The Import pane's switches, its import destination, its Discogs key and the links under its
-//! sources.
+//! switches.
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
@@ -209,7 +209,7 @@ async fn disabling_music_brainz_keeps_discogs_enabled(_cx: &mut TestAppContext) 
 
     let budget = writes_once("disabling_music_brainz_keeps_discogs_enabled");
     settings.interaction(budget, |window| window.click("settings-search-musicbrainz"));
-    assert_eq!(settings.writes("set_metadata_source_enabled"), ["MusicBrainz, Official, false"]);
+    assert_eq!(settings.writes("set_catalog_enabled"), ["MusicBrainz, false"]);
     assert!(!is_on(&mut settings, "Search MusicBrainz"));
     assert!(is_on(&mut settings, "Search Discogs"));
     assert!(!enabled(&mut settings.window, "Search Discogs"));
@@ -223,7 +223,7 @@ async fn disabling_discogs_without_a_key_keeps_music_brainz_enabled(_cx: &mut Te
     let budget = WorkBudget::discrete("disabling_discogs_without_a_key_keeps_music_brainz_enabled")
         .allow_draws(4, KEY_BUTTON_DRAW);
     settings.interaction(budget, |window| window.click("settings-search-discogs"));
-    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, Official, false"]);
+    assert_eq!(settings.writes("set_catalog_enabled"), ["Discogs, false"]);
     assert!(!is_on(&mut settings, "Search Discogs"));
     assert!(is_on(&mut settings, "Search MusicBrainz"));
     assert_eq!(settings.window.alert_message(), None);
@@ -239,7 +239,7 @@ async fn disabling_discogs_with_a_key_asks_first(_cx: &mut TestAppContext) {
     settings.read_aloud();
     assert_eq!(settings.window.alert_message().as_deref(), Some("bae will delete your saved key."));
     settings.node("AlertDialog", "Turn off Discogs?");
-    assert!(settings.writes("set_metadata_source_enabled").is_empty());
+    assert!(settings.writes("set_catalog_enabled").is_empty());
     settings.finish();
 }
 
@@ -253,7 +253,7 @@ async fn cancelling_turn_off_keeps_discogs_on(_cx: &mut TestAppContext) {
     settings.interaction(budget, |window| press_words(window, "Cancel"));
     settings.read_aloud();
     assert_eq!(settings.window.alert_message(), None);
-    assert!(settings.writes("set_metadata_source_enabled").is_empty());
+    assert!(settings.writes("set_catalog_enabled").is_empty());
     assert!(is_on(&mut settings, "Search Discogs"));
     settings.finish();
 }
@@ -270,7 +270,7 @@ async fn turning_off_after_another_window_selects_a_pane(_cx: &mut TestAppContex
 
     let budget = writes_once("turning_off_after_another_window_selects_a_pane");
     settings.interaction(budget, |window| press_words(window, "Turn off"));
-    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, Official, false"]);
+    assert_eq!(settings.writes("set_catalog_enabled"), ["Discogs, false"]);
     settings.read_aloud();
     assert_eq!(settings.window.alert_message(), None);
     settings.show_page("settings-pane-5");
@@ -283,11 +283,12 @@ async fn turning_off_after_another_window_selects_a_pane(_cx: &mut TestAppContex
 async fn the_pane_reads_its_controls_in_order(_cx: &mut TestAppContext) {
     let mut library = fixture::saved_key(BridgeDiscogsTokenStatus::Valid);
     fixture::add_mirrors(&mut library);
+    fixture::pick_discogs_com(&mut library);
     let mut settings = open_import(library).await;
     settings.read_aloud();
     let controls = settings.window.read_aria().into_iter().filter_map(|node| {
         let role = node["role"].as_str()?;
-        if !matches!(role, "Switch" | "Button" | "ComboBox") {
+        if !matches!(role, "Switch" | "Button" | "ComboBox" | "TextInput") {
             return None;
         }
         node["label"].as_str().map(str::to_owned)
@@ -297,14 +298,10 @@ async fn the_pane_reads_its_controls_in_order(_cx: &mut TestAppContext) {
         controls,
         [
             "Identify automatically",
-            "Move bae mirror, MusicBrainz",
-            "bae mirror, MusicBrainz",
-            "Move musicbrainz.org, MusicBrainz",
-            "musicbrainz.org, MusicBrainz",
-            "Move bae mirror, Discogs",
-            "bae mirror, Discogs",
-            "Move discogs.com, Discogs",
-            "discogs.com, Discogs",
+            "MusicBrainz server",
+            "Discogs server",
+            "Discogs key",
+            "Save",
             "Import automatically when identified",
             "Import to",
         ]
@@ -325,7 +322,7 @@ async fn confirming_discogs_off_clears_the_saved_key(_cx: &mut TestAppContext) {
         "the press and release, core's answer, and the main window behind with Add Discogs key…",
     );
     settings.interaction(budget, |window| press_words(window, "Turn off"));
-    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, Official, false"]);
+    assert_eq!(settings.writes("set_catalog_enabled"), ["Discogs, false"]);
     // The key's rows go with the switch, so there is no key to check.
     assert_eq!(settings.writes("revalidate_discogs_token").len(), checks);
     assert!(!is_on(&mut settings, "Search Discogs"));
@@ -607,7 +604,7 @@ fn key_link_boxes(pane: &mut PaneWindow) -> Vec<Bounds<Pixels>> {
 
 #[gpui::test]
 async fn clicking_a_link_opens_its_page(_cx: &mut TestAppContext) {
-    let library = fixture::mirrored_library();
+    let library = fixture::synced_library();
     let config = library.config.expect("the fixture has a config");
     let mut pane = PaneWindow::open("en-US", config).await;
 
@@ -615,7 +612,7 @@ async fn clicking_a_link_opens_its_page(_cx: &mut TestAppContext) {
         .window
         .painted_semantics()
         .into_iter()
-        .find(|(semantics, _)| semantics.label.as_deref() == Some("free API key"))
+        .find(|(semantics, _)| semantics.label.as_deref() == Some("get your free API key"))
         .map(|(_, bounds)| bounds)
         .expect("the pane paints the key's link");
     pane.click_on_link("clicking_a_link_opens_its_page", link.center());

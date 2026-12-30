@@ -1,35 +1,31 @@
-use super::{is_the_only_asked_source, ServiceAvailability, SourceAvailability};
-use bae_catalogs::{catalog::LookupCatalog, sources::CatalogService};
+use super::{catalog_availability, is_the_only_asked_catalog};
+use crate::{DiscogsValidation, LookupCatalogPreferences};
+use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::servers::{BuildServers, CatalogServer};
 
-/// One catalog's sources, in the order the library asks them.
+/// How one catalog is asked, as a settings screen offers it.
 pub struct LookupCatalogSettings {
     pub catalog: LookupCatalog,
-    pub sources: Vec<LookupSourceSetting>,
+    /// The server it is asked at, or none where it is switched off.
+    pub server: Option<CatalogServer>,
+    /// Whether switching it off would leave a catalog to ask.
+    pub can_switch: bool,
 }
 
-/// A source's switch and whether changing it would leave a source to ask.
-pub struct LookupSourceSetting {
-    pub service: CatalogService,
-    pub availability: SourceAvailability,
-    pub can_change: bool,
-}
-
-/// The switches of `sources`, catalog by catalog, as a settings screen offers
-/// them.
-pub fn lookup_catalog_settings(sources: &[ServiceAvailability]) -> Vec<LookupCatalogSettings> {
+/// How each catalog is asked in a build with `build`'s servers, from the
+/// person's choices and the stored Discogs key.
+pub fn lookup_catalog_settings(
+    choices: &LookupCatalogPreferences,
+    build: BuildServers,
+    discogs: Option<DiscogsValidation>,
+) -> Vec<LookupCatalogSettings> {
+    let availability = catalog_availability(choices, build, discogs);
     LookupCatalog::ALL
         .into_iter()
         .map(|catalog| LookupCatalogSettings {
             catalog,
-            sources: sources
-                .iter()
-                .filter(|entry| entry.catalog == catalog)
-                .map(|entry| LookupSourceSetting {
-                    service: entry.service,
-                    availability: entry.state,
-                    can_change: !is_the_only_asked_source(sources, catalog, entry.service),
-                })
-                .collect(),
+            server: choices.server(build, catalog),
+            can_switch: !is_the_only_asked_catalog(&availability, catalog),
         })
         .collect()
 }

@@ -482,8 +482,8 @@ async fn a_candidate_with_no_catalog_to_ask_fails_its_identification() {
     fixture
         .parts
         .edit_preferences(|prefs| {
-            prefs.identification.catalogs.musicbrainz.official = Some(false);
-            prefs.identification.catalogs.discogs.official = Some(false);
+            prefs.identification.catalogs.musicbrainz = Some(bae_preferences::ServerChoice::Off);
+            prefs.identification.catalogs.discogs = Some(bae_preferences::ServerChoice::Off);
         })
         .await;
     let dir = fixture.disc_id_candidate("Album");

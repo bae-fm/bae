@@ -49,43 +49,34 @@ fn a_new_library_keeps_subsonic_off_on_this_machine() {
     assert_eq!(config.network, SubsonicNetwork::ThisMachine);
 }
 
-/// Each source and its state, in the order asked, as one line each.
-fn states(
-    prefs: &Preferences,
-    build: BuildSources,
-) -> Vec<(LookupCatalog, CatalogService, SourceAvailability)> {
-    prefs
-        .metadata_sources(build)
-        .into_iter()
-        .map(|entry| (entry.catalog, entry.service, entry.state))
-        .collect()
-}
-
 use bae_catalogs::catalog::LookupCatalog;
-use bae_catalogs::sources::{BuildSources, CatalogService};
+use bae_catalogs::servers::{BuildServers, CatalogServer};
 
 const MB: LookupCatalog = LookupCatalog::MusicBrainz;
 const DG: LookupCatalog = LookupCatalog::Discogs;
-const MIRROR: CatalogService = CatalogService::Mirror;
-const OFFICIAL: CatalogService = CatalogService::Official;
-const BAE: BuildSources = BuildSources::MirrorsAndOfficial;
-const BAEIUM: BuildSources = BuildSources::Official;
+const BAE: BuildServers = BuildServers::MirrorsAndOfficial;
+const BAEIUM: BuildServers = BuildServers::Official;
 
-/// Set the switch of one source.
-fn switch(prefs: &mut Preferences, catalog: LookupCatalog, service: CatalogService, on: bool) {
-    prefs.identification.catalogs.of_mut(catalog).set(service, on);
+/// Each catalog's server and state, MusicBrainz first.
+fn states(
+    prefs: &Preferences,
+    build: BuildServers,
+) -> Vec<(Option<CatalogServer>, SourceAvailability)> {
+    prefs
+        .catalog_availability(build)
+        .into_iter()
+        .map(|entry| (prefs.identification.catalogs.server(build, entry.catalog), entry.state))
+        .collect()
 }
 
-/// bae starts with both mirrors on and first, musicbrainz.org on and second,
-/// and discogs.com off and second.
+/// bae asks both mirrors until the person picks a server.
 #[test]
-fn baes_defaults_ask_the_mirrors_first_and_not_discogs_com() {
-    use SourceAvailability::{Off, On};
+fn baes_defaults_ask_both_mirrors() {
+    use SourceAvailability::On;
 
-    assert_eq!(
-        states(&Preferences::default(), BAE),
-        [(MB, MIRROR, On), (MB, OFFICIAL, On), (DG, MIRROR, On), (DG, OFFICIAL, Off)]
-    );
+    let prefs = Preferences::default();
+    let mirror = Some(CatalogServer::Mirror);
+    assert_eq!(states(&prefs, BAE), [(mirror, On), (mirror, On)]);
 }
 
 /// baeium has no mirrors, and starts with both official services on.
@@ -93,114 +84,98 @@ fn baes_defaults_ask_the_mirrors_first_and_not_discogs_com() {
 fn baeiums_defaults_ask_both_official_services() {
     use SourceAvailability::{NotConfigured, On};
 
+    let official = Some(CatalogServer::Official);
     assert_eq!(
         states(&Preferences::default(), BAEIUM),
-        [(MB, OFFICIAL, On), (DG, OFFICIAL, NotConfigured)]
+        [(official, On), (official, NotConfigured)]
     );
 }
 
-/// A choice the person made stays where the build's default differs.
+/// Each build reads a choice only the other one writes as its own default.
 #[test]
-fn a_choice_the_person_made_stays_over_the_default() {
-    use SourceAvailability::{NotConfigured, Off};
+fn a_choice_the_other_build_writes_reads_as_the_default() {
+    let server = |choice, build| {
+        let mut prefs = Preferences::default();
+        prefs.identification.catalogs.discogs = Some(choice);
+        prefs.identification.catalogs.server(build, DG)
+    };
 
-    let mut prefs = Preferences::default();
-    switch(&mut prefs, DG, OFFICIAL, true);
-    switch(&mut prefs, MB, MIRROR, false);
-    assert_eq!(states(&prefs, BAE)[3], (DG, OFFICIAL, NotConfigured));
-    assert_eq!(states(&prefs, BAE)[0], (MB, MIRROR, Off));
-
-    switch(&mut prefs, DG, OFFICIAL, false);
-    assert_eq!(states(&prefs, BAEIUM)[1], (DG, OFFICIAL, Off));
+    assert_eq!(server(ServerChoice::Off, BAE), Some(CatalogServer::Mirror));
+    assert_eq!(server(ServerChoice::Mirror, BAEIUM), Some(CatalogServer::Official));
+    assert_eq!(server(ServerChoice::Official, BAE), Some(CatalogServer::Official));
+    assert_eq!(server(ServerChoice::Off, BAEIUM), None);
 }
 
-/// The person's order puts a source first; a source the build lacks has no
-/// place in it.
+/// Recording a key leaves the server bae asks as it is, and switches Discogs
+/// on in baeium, where its switch is how a key comes and goes.
 #[test]
-fn the_person_chooses_which_source_is_asked_first() {
+fn recording_a_key_keeps_the_server_bae_asks() {
     let mut prefs = Preferences::default();
-    prefs.identification.catalogs.musicbrainz.first = Some(OFFICIAL);
+    prefs.record_discogs_key(BAE, DiscogsValidation::Valid);
+    assert_eq!(prefs.identification.catalogs.discogs, None);
 
-    assert_eq!(prefs.asked_sources(BAE).of(MB), [OFFICIAL, MIRROR]);
-    assert_eq!(prefs.asked_sources(BAE).of(DG), [MIRROR]);
-
-    prefs.identification.catalogs.musicbrainz.first = Some(MIRROR);
-    assert_eq!(prefs.asked_sources(BAEIUM).of(MB), [OFFICIAL]);
+    prefs.identification.catalogs.discogs = Some(ServerChoice::Off);
+    prefs.record_discogs_key(BAEIUM, DiscogsValidation::Valid);
+    assert_eq!(prefs.identification.catalogs.discogs, Some(ServerChoice::Official));
 }
 
-/// A stored key means that discogs.com is switched on. A rejected key is no
-/// key: switched on, discogs.com needs another.
+/// discogs.com wants a key while it is the server picked and has no working
+/// one. A rejected key is no working key.
 #[test]
-fn a_recorded_key_switches_discogs_com_on() {
-    use SourceAvailability::{NotConfigured, On};
-
-    let mut prefs = Preferences::default();
-    prefs.record_discogs_key(DiscogsValidation::Valid);
-    assert_eq!(states(&prefs, BAE)[3], (DG, OFFICIAL, On));
-
-    prefs.record_discogs_key(DiscogsValidation::Rejected);
-    assert_eq!(states(&prefs, BAE)[3], (DG, OFFICIAL, NotConfigured));
-}
-
-/// A catalog is asked while one of its sources is, and waits for a key only
-/// where none is and one switched on lacks it.
-#[test]
-fn a_catalog_needs_a_key_only_while_no_source_of_it_is_asked() {
+fn discogs_com_wants_a_key_only_while_it_is_picked() {
     use crate::discogs_wants_a_key;
-    use SourceAvailability::{NotConfigured, Off, On};
+    use SourceAvailability::{NotConfigured, On};
 
     let discogs = |prefs: &Preferences| prefs.catalog_availability(BAE)[1].state;
     let wants_a_key = |prefs: &Preferences| discogs_wants_a_key(&prefs.catalog_availability(BAE));
     let mut prefs = Preferences::default();
-    switch(&mut prefs, DG, OFFICIAL, true);
-    assert_eq!(discogs(&prefs), On, "the mirror answers");
+    assert!(!wants_a_key(&prefs), "the mirror needs none");
 
-    assert!(!wants_a_key(&prefs));
-
-    switch(&mut prefs, DG, MIRROR, false);
+    prefs.identification.catalogs.discogs = Some(ServerChoice::Official);
     assert_eq!(discogs(&prefs), NotConfigured);
     assert!(wants_a_key(&prefs));
+    assert_eq!(prefs.asked_servers(BAE).of(DG), None);
 
-    switch(&mut prefs, DG, OFFICIAL, false);
-    assert_eq!(discogs(&prefs), Off);
+    prefs.record_discogs_key(BAE, DiscogsValidation::Valid);
+    assert_eq!(discogs(&prefs), On);
     assert!(!wants_a_key(&prefs));
+    assert_eq!(prefs.asked_servers(BAE).of(DG), Some(CatalogServer::Official));
+
+    prefs.record_discogs_key(BAE, DiscogsValidation::Rejected);
+    assert!(wants_a_key(&prefs));
 }
 
-/// A switch moves unless its source is the only one still asked, since
-/// switching it off would leave nothing to ask. A source without its key is
+/// A switch moves unless its catalog is the only one still asked, since
+/// switching it off would leave nothing to ask. A catalog without its key is
 /// not asked, and its switch moves.
 #[test]
-fn a_switch_can_change_unless_it_is_the_last_source_asked() {
-    let can_change = |prefs: &Preferences| {
-        crate::lookup_catalog_settings(&prefs.metadata_sources(BAEIUM))
+fn a_switch_can_change_unless_its_catalog_is_the_last_one_asked() {
+    let can_switch = |prefs: &Preferences| {
+        crate::lookup_catalog_settings(&prefs.identification.catalogs, BAEIUM, prefs.discogs)
             .into_iter()
-            .flat_map(|catalog| {
-                let name = catalog.catalog;
-                catalog.sources.into_iter().map(move |source| (name, source.can_change))
-            })
+            .map(|setting| (setting.catalog, setting.can_switch))
             .collect::<Vec<_>>()
     };
     let mut prefs = Preferences::default();
-    assert_eq!(can_change(&prefs), [(MB, false), (DG, true)]);
+    assert_eq!(can_switch(&prefs), [(MB, false), (DG, true)]);
 
-    prefs.record_discogs_key(DiscogsValidation::Valid);
-    assert_eq!(can_change(&prefs), [(MB, true), (DG, true)]);
+    prefs.record_discogs_key(BAEIUM, DiscogsValidation::Valid);
+    assert_eq!(can_switch(&prefs), [(MB, true), (DG, true)]);
 }
 
-/// A library asks no source once every source is switched off or lacks what it
-/// needs.
+/// A library asks no catalog once each is switched off or lacks what it needs.
 #[test]
-fn a_library_with_every_source_off_or_unreachable_asks_none() {
+fn a_library_with_every_catalog_off_or_unreachable_asks_none() {
     use crate::asks_a_source;
 
     let asks = |prefs: &Preferences| asks_a_source(&prefs.catalog_availability(BAEIUM));
     let mut prefs = Preferences::default();
-    assert!(asks(&prefs), "a fresh library asks MusicBrainz");
+    assert!(asks(&prefs), "a new library asks MusicBrainz");
 
-    switch(&mut prefs, MB, OFFICIAL, false);
+    prefs.identification.catalogs.musicbrainz = Some(ServerChoice::Off);
     assert!(!asks(&prefs), "discogs.com has no key to be asked with");
 
-    prefs.record_discogs_key(DiscogsValidation::Valid);
+    prefs.record_discogs_key(BAEIUM, DiscogsValidation::Valid);
     assert!(asks(&prefs), "a key lets discogs.com be asked");
 }
 

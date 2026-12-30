@@ -1,7 +1,7 @@
 //! The Import pane: where bae looks albums up, the Discogs key, and what bae imports without
-//! asking. A build with mirrors lists each catalog's sources, and a build without them has one
-//! switch for each catalog. Each control writes through core and shows its choice until the write
-//! returns.
+//! asking. A build with mirrors has a menu of each catalog's servers, and a build without them has
+//! one switch for each catalog. Each control writes through core and shows its choice until the
+//! write returns.
 
 use std::{rc::Rc, sync::Arc};
 
@@ -11,17 +11,16 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeCatalogService, BridgeCatalogSource, BridgeConfig, BridgeDiscogsTokenStatus,
-    BridgeImportDestination, BridgeLookupCatalog, BridgeSourceAvailability, HeldWhileWriting,
+    BridgeCatalogServer, BridgeConfig, BridgeDiscogsTokenStatus, BridgeImportDestination,
+    BridgeLookupCatalog, BridgeLookupCatalogSetting, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest, GpuiRow,
-    GpuiSection, PopUpChoose,
+    control::Control, pop_up_entries, view_work_counter::ViewWorkCounter, AlertButtonRole,
+    AlertRequest, GpuiPopUpButton, GpuiRow, GpuiSection, PopUpChoose, PopUpEntry, PopUpOption,
 };
 use bae_gpui_components::{
-    link_under_pointer, BoxRow, GpuiBox, GpuiNote, GpuiQueueInsertLine, HoverLink, LinkBox,
-    OpenWebPage,
+    link_under_pointer, BoxRow, GpuiBox, GpuiNote, HoverLink, LinkBox, OpenWebPage,
 };
 use bae_gpui_release_editing::GpuiImportDestination;
 use bae_gpui_services::{
@@ -29,14 +28,12 @@ use bae_gpui_services::{
     web_links::OpenPage,
 };
 use gpui::{
-    div, prelude::FluentBuilder, App, AppContext, Context, DragMoveEvent, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
-    Window,
+    div, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
+    SharedString, Styled, Subscription, Window,
 };
 
 use crate::{
     discogs_key::DiscogsKey,
-    gpui_grip_row::{GpuiGripRow, RowMove},
     linked_paragraph::LinkedParagraph,
     pane_column::pane_column,
     setting_toggle_row::SettingToggleRow,
@@ -72,15 +69,11 @@ impl<H: DesktopServices> Clone for ImportPaneCalls<H> {
     }
 }
 
-/// Each source a switch turns, at its place in the pane's arrays.
-const SOURCES: [(BridgeLookupCatalog, BridgeCatalogService); 4] = [
-    (BridgeLookupCatalog::MusicBrainz, BridgeCatalogService::Mirror),
-    (BridgeLookupCatalog::MusicBrainz, BridgeCatalogService::Official),
-    (BridgeLookupCatalog::Discogs, BridgeCatalogService::Mirror),
-    (BridgeLookupCatalog::Discogs, BridgeCatalogService::Official),
-];
+/// The catalogs, at their places in the pane's arrays of catalogs.
+const CATALOGS: [BridgeLookupCatalog; 2] =
+    [BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs];
 
-/// The place of a catalog in the pane's arrays of catalogs.
+/// The place of a catalog in [`CATALOGS`].
 fn catalog_place(catalog: BridgeLookupCatalog) -> usize {
     match catalog {
         BridgeLookupCatalog::MusicBrainz => 0,
@@ -88,46 +81,29 @@ fn catalog_place(catalog: BridgeLookupCatalog) -> usize {
     }
 }
 
-/// The place of a source in [`SOURCES`].
-fn source_place(catalog: BridgeLookupCatalog, service: BridgeCatalogService) -> usize {
-    let service = match service {
-        BridgeCatalogService::Mirror => 0,
-        BridgeCatalogService::Official => 1,
-    };
-    catalog_place(catalog) * 2 + service
-}
-
-/// Whether the switch of `catalog`'s `service` is on, key or no key.
-pub(crate) fn is_on(
+/// How the config says `catalog` is asked.
+fn catalog_setting(
     config: &BridgeConfig,
     catalog: BridgeLookupCatalog,
-    service: BridgeCatalogService,
-) -> bool {
-    sources(config, catalog).iter().any(|source| {
-        source.service == service && source.availability != BridgeSourceAvailability::Off
-    })
-}
-
-/// The sources of `catalog`, in the order the config says bae asks them.
-fn sources(config: &BridgeConfig, catalog: BridgeLookupCatalog) -> &[BridgeCatalogSource] {
-    &config
+) -> &BridgeLookupCatalogSetting {
+    config
         .lookup_catalogs
         .iter()
-        .find(|list| list.catalog == catalog)
+        .find(|setting| setting.catalog == catalog)
         .expect("the config lists each catalog")
-        .sources
 }
 
-/// The source of `catalog` that the config says bae asks first.
-fn stored_first(config: &BridgeConfig, catalog: BridgeLookupCatalog) -> BridgeCatalogService {
-    sources(config, catalog).first().expect("a listed catalog has sources").service
+/// The server picked for `catalog` in a build with mirrors, which asks every catalog.
+fn server_picked(config: &BridgeConfig, catalog: BridgeLookupCatalog) -> BridgeCatalogServer {
+    catalog_setting(config, catalog).server.expect("a build with mirrors asks every catalog")
 }
 
 /// A setting that a switch turns.
 #[derive(Clone, Copy)]
 enum Setting {
     Identify,
-    Source(BridgeLookupCatalog, BridgeCatalogService),
+    /// Whether a build without mirrors asks a catalog at all.
+    Catalog(BridgeLookupCatalog),
     ImportWhenIdentified,
 }
 
@@ -135,7 +111,7 @@ impl Setting {
     fn stored(self, config: &BridgeConfig) -> bool {
         match self {
             Self::Identify => config.identify_automatically,
-            Self::Source(catalog, service) => is_on(config, catalog, service),
+            Self::Catalog(catalog) => catalog_setting(config, catalog).server.is_some(),
             Self::ImportWhenIdentified => config.import_when_identified,
         }
     }
@@ -145,10 +121,10 @@ impl Setting {
 #[derive(Default)]
 struct Holds {
     identify: Option<HeldWhileWriting<bool>>,
-    /// Each source's switch, at its place in [`SOURCES`].
-    sources: [Option<HeldWhileWriting<bool>>; 4],
-    /// The source of each catalog that the person moved first, at the catalog's place.
-    first: [Option<HeldWhileWriting<BridgeCatalogService>>; 2],
+    /// Each catalog's switch, at its place in [`CATALOGS`].
+    catalogs: [Option<HeldWhileWriting<bool>>; 2],
+    /// Each catalog's server, at its place in [`CATALOGS`].
+    servers: [Option<HeldWhileWriting<BridgeCatalogServer>>; 2],
     import_when_identified: Option<HeldWhileWriting<bool>>,
     destination: Option<HeldWhileWriting<BridgeImportDestination>>,
 }
@@ -157,7 +133,7 @@ impl Holds {
     fn switch(&self, setting: Setting) -> &Option<HeldWhileWriting<bool>> {
         match setting {
             Setting::Identify => &self.identify,
-            Setting::Source(catalog, service) => &self.sources[source_place(catalog, service)],
+            Setting::Catalog(catalog) => &self.catalogs[catalog_place(catalog)],
             Setting::ImportWhenIdentified => &self.import_when_identified,
         }
     }
@@ -166,19 +142,12 @@ impl Holds {
 /// The focus of each control of the pane.
 struct Focuses {
     identify: FocusHandle,
-    /// Each source's switch, at its place in [`SOURCES`].
-    sources: [FocusHandle; 4],
-    /// Each source's grip, at its place in [`SOURCES`].
-    grips: [FocusHandle; 4],
+    /// Each catalog's switch, at its place in [`CATALOGS`].
+    catalogs: [FocusHandle; 2],
+    /// Each catalog's menu of servers, at its place in [`CATALOGS`].
+    servers: [FocusHandle; 2],
     import_when_identified: FocusHandle,
     destination: FocusHandle,
-}
-
-/// What a drag of a source's row carries.
-#[derive(Clone, Copy)]
-struct SourceDrag {
-    catalog: BridgeLookupCatalog,
-    service: BridgeCatalogService,
 }
 
 pub struct GpuiSettingsImport<H: DesktopServices> {
@@ -188,8 +157,6 @@ pub struct GpuiSettingsImport<H: DesktopServices> {
     key: Entity<DiscogsKey<H::Settings>>,
     holds: Holds,
     focuses: Focuses,
-    /// The source whose row a drag of the catalog's other source is over.
-    target: Option<(BridgeLookupCatalog, BridgeCatalogService)>,
     /// The catalog's paragraph and the box of a link in it that the pointer is over.
     hovered: Option<(usize, LinkBox)>,
     _subscriptions: [Subscription; 5],
@@ -220,12 +187,11 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
             holds: Holds::default(),
             focuses: Focuses {
                 identify: cx.focus_handle(),
-                sources: std::array::from_fn(|_| cx.focus_handle()),
-                grips: std::array::from_fn(|_| cx.focus_handle()),
+                catalogs: std::array::from_fn(|_| cx.focus_handle()),
+                servers: std::array::from_fn(|_| cx.focus_handle()),
                 import_when_identified: cx.focus_handle(),
                 destination: cx.focus_handle(),
             },
-            target: None,
             hovered: None,
             _subscriptions: subscriptions,
         }
@@ -236,24 +202,17 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         held_or(self.holds.switch(setting), setting.stored(self.parts.config.read(cx)))
     }
 
-    /// The sources of `catalog` in the order drawn: core's, or the person's while its write runs.
-    fn shown_sources(&self, catalog: BridgeLookupCatalog, cx: &App) -> Vec<BridgeCatalogService> {
-        let config = self.parts.config.read(cx);
-        let mut shown: Vec<_> =
-            sources(config, catalog).iter().map(|source| source.service).collect();
-        if let Some(held) = &self.holds.first[catalog_place(catalog)] {
-            shown.sort_by_key(|service| service != held.value());
-        }
-        shown
+    /// The server `catalog`'s menu shows, as the person last picked while the write runs.
+    fn shown_server(&self, catalog: BridgeLookupCatalog, cx: &App) -> BridgeCatalogServer {
+        held_or(
+            &self.holds.servers[catalog_place(catalog)],
+            server_picked(self.parts.config.read(cx), catalog),
+        )
     }
 
-    /// Turns a switch. Turning discogs.com off with a key saved asks first, since that clears the
-    /// key.
+    /// Turns a switch. Turning Discogs off with a key saved asks first, since that clears the key.
     fn turn(&mut self, setting: Setting, on: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let discogs = matches!(
-            setting,
-            Setting::Source(BridgeLookupCatalog::Discogs, BridgeCatalogService::Official)
-        );
+        let discogs = matches!(setting, Setting::Catalog(BridgeLookupCatalog::Discogs));
         let saved = self.parts.config.read(cx).discogs_token_status
             != BridgeDiscogsTokenStatus::NotConfigured;
         if discogs && !on && saved {
@@ -268,23 +227,16 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         let pane = cx.weak_entity();
         let (importer, parts) = (self.calls.importer.clone(), self.parts.clone());
         let turn_off = Rc::new(move |_: &mut Window, cx: &mut App| {
-            let (discogs, official) =
-                (BridgeLookupCatalog::Discogs, BridgeCatalogService::Official);
-            let chosen = pane
-                .update(cx, |pane, cx| pane.choose(Setting::Source(discogs, official), false, cx));
+            let discogs = BridgeLookupCatalog::Discogs;
+            let chosen =
+                pane.update(cx, |pane, cx| pane.choose(Setting::Catalog(discogs), false, cx));
             if chosen.is_err() {
-                let write = importer.clone().set_metadata_source_enabled(discogs, official, false);
+                let write = importer.clone().set_catalog_enabled(discogs, false);
                 parts.send("Save a catalog's switch", write, cx);
             }
         });
-        let mirrors = self.parts.config.read(cx).has_mirrors;
         let strings = self.parts.strings.read(cx);
-        // With a mirror of Discogs, which bae goes on asking, the question names discogs.com.
-        let title = if mirrors {
-            text!(strings, Localizable, "Turn off discogs.com?")
-        } else {
-            text!(strings, Localizable, "Turn off Discogs?")
-        };
+        let title = text!(strings, Localizable, "Turn off Discogs?");
         let request = AlertRequest::confirmation(
             title.into_owned().into(),
             Some(
@@ -311,14 +263,12 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
                 let write = importer.set_identify_automatically(on);
                 switch.save(self, on, "Save Identify automatically", write, &parts, cx);
             }
-            Setting::Source(catalog, service) => {
-                let switch = match source_place(catalog, service) {
-                    0 => Self::source_switch::<0>(),
-                    1 => Self::source_switch::<1>(),
-                    2 => Self::source_switch::<2>(),
-                    _ => Self::source_switch::<3>(),
+            Setting::Catalog(catalog) => {
+                let switch = match catalog_place(catalog) {
+                    0 => Self::catalog_switch::<0>(),
+                    _ => Self::catalog_switch::<1>(),
                 };
-                let write = importer.set_metadata_source_enabled(catalog, service, on);
+                let write = importer.set_catalog_enabled(catalog, on);
                 switch.save(self, on, "Save a catalog's switch", write, &parts, cx);
             }
             Setting::ImportWhenIdentified => {
@@ -335,74 +285,37 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         }
     }
 
-    /// The setting that the switch of the source at `PLACE` in [`SOURCES`] writes.
-    fn source_switch<const PLACE: usize>() -> SettingWrite<Self, bool> {
+    /// The setting that the switch of the catalog at `PLACE` in [`CATALOGS`] writes.
+    fn catalog_switch<const PLACE: usize>() -> SettingWrite<Self, bool> {
         SettingWrite {
-            held: |pane: &mut Self| &mut pane.holds.sources[PLACE],
+            held: |pane: &mut Self| &mut pane.holds.catalogs[PLACE],
             stored: |pane: &Self, cx| {
-                let (catalog, service) = SOURCES[PLACE];
-                is_on(pane.parts.config.read(cx), catalog, service)
+                Setting::Catalog(CATALOGS[PLACE]).stored(pane.parts.config.read(cx))
             },
         }
     }
 
-    /// Moves the source as the person asks from its grip.
-    fn move_source(
+    /// Asks `catalog` at `server`.
+    fn pick_server(
         &mut self,
         catalog: BridgeLookupCatalog,
-        service: BridgeCatalogService,
-        step: RowMove,
+        server: BridgeCatalogServer,
         cx: &mut Context<Self>,
     ) {
-        let shown = self.shown_sources(catalog, cx);
-        let stays = match step {
-            RowMove::Up => shown.first() == Some(&service),
-            RowMove::Down => shown.last() == Some(&service),
-            RowMove::Press => false,
+        let pick = match catalog_place(catalog) {
+            0 => Self::server_pick::<0>(),
+            _ => Self::server_pick::<1>(),
         };
-        if !stays {
-            self.swap(catalog, cx);
-        }
-    }
-
-    /// Puts the second source of `catalog` first.
-    fn swap(&mut self, catalog: BridgeLookupCatalog, cx: &mut Context<Self>) {
-        let second = *self.shown_sources(catalog, cx).last().expect("a listed catalog has sources");
-        let order = match catalog_place(catalog) {
-            0 => Self::source_order::<0>(),
-            _ => Self::source_order::<1>(),
-        };
-        let write = self.calls.importer.clone().set_metadata_source_first(catalog, second);
+        let write = self.calls.importer.clone().set_catalog_server(catalog, server);
         let parts = self.parts.clone();
-        order.save(self, second, "Save a catalog's order", write, &parts, cx);
+        pick.save(self, server, "Save a catalog's server", write, &parts, cx);
     }
 
-    /// The order of the sources of the catalog at `PLACE`.
-    fn source_order<const PLACE: usize>() -> SettingWrite<Self, BridgeCatalogService> {
+    /// The server of the catalog at `PLACE` in [`CATALOGS`].
+    fn server_pick<const PLACE: usize>() -> SettingWrite<Self, BridgeCatalogServer> {
         SettingWrite {
-            held: |pane: &mut Self| &mut pane.holds.first[PLACE],
-            stored: |pane: &Self, cx| {
-                let (catalog, _) = SOURCES[PLACE * 2];
-                stored_first(pane.parts.config.read(cx), catalog)
-            },
-        }
-    }
-
-    /// Takes whether a drag of the catalog's other source is over the row of `row`.
-    fn drag_over(
-        &mut self,
-        row: (BridgeLookupCatalog, BridgeCatalogService),
-        over: bool,
-        cx: &mut Context<Self>,
-    ) {
-        let target = match (over, self.target == Some(row)) {
-            (true, _) => Some(row),
-            (false, true) => None,
-            (false, false) => self.target,
-        };
-        if target != self.target {
-            self.target = target;
-            cx.notify();
+            held: |pane: &mut Self| &mut pane.holds.servers[PLACE],
+            stored: |pane: &Self, cx| server_picked(pane.parts.config.read(cx), CATALOGS[PLACE]),
         }
     }
 
@@ -450,207 +363,123 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         self.toggle_row(control, Setting::Identify, Some(note), theme, cx)
     }
 
-    /// Identify automatically, then a list of each catalog's sources.
-    fn source_lists(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<GpuiSection> {
+    /// Identify automatically, then a box for each catalog's server.
+    fn server_menus(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<GpuiSection> {
         let theme = self.parts.theme.read(cx).theme();
         let identify = vec![self.identify_row(theme, cx)];
-        let strings = self.parts.strings.read(cx);
-        let footer: SharedString = text!(
-            strings,
-            Localizable,
-            "In each list below, bae asks the top one first, and the next if that finds nothing."
-        )
-        .into_owned()
-        .into();
-        let content = GpuiBox { rows: identify, empty: None }
-            .element(theme, strings, window, cx)
-            .into_any_element();
-        let mut sections = vec![GpuiSection {
-            eyebrow: None,
-            title: None,
-            content,
-            footer: Some(GpuiNote(footer).element(theme, cx).into_any_element()),
-        }];
-        let catalogs: Vec<_> =
-            self.parts.config.read(cx).lookup_catalogs.iter().map(|list| list.catalog).collect();
-        sections.extend(catalogs.into_iter().map(|catalog| self.source_list(catalog, window, cx)));
+        let mut sections =
+            vec![Self::section(identify, theme, self.parts.strings.read(cx), window, cx)];
+        sections.extend(CATALOGS.map(|catalog| self.server_box(catalog, theme, window, cx)));
         sections
     }
 
-    /// The section of `catalog`: its sources, discogs.com's key under it while it is on, and what
-    /// the catalog is.
-    fn source_list(
-        &self,
-        catalog: BridgeLookupCatalog,
-        window: &mut Window,
-        cx: &mut Context<Self>,
+    /// A section of one box of `rows`, with no heading or footer.
+    fn section(
+        rows: Vec<BoxRow>,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &Window,
+        cx: &App,
     ) -> GpuiSection {
-        let theme = self.parts.theme.read(cx).theme();
-        let shown = self.shown_sources(catalog, cx);
-        let rows = (0..shown.len())
-            .map(|index| self.source_row(catalog, &shown, index, theme, window, cx))
-            .collect();
-        let strings = self.parts.strings.read(cx);
-        let title: SharedString = catalog.name(strings).into_owned().into();
-        let words = match catalog {
-            BridgeLookupCatalog::MusicBrainz => music_brainz_words(strings),
-            BridgeLookupCatalog::Discogs => {
-                text!(strings, Core, "ui.gpui.settings.import.discogs_beside_mirror").into_owned()
-            }
-        };
         let content =
             GpuiBox { rows, empty: None }.element(theme, strings, window, cx).into_any_element();
-        GpuiSection {
-            eyebrow: None,
-            title: Some(title),
-            content,
-            footer: Some(self.paragraph(catalog, &words, theme, cx)),
-        }
+        GpuiSection { eyebrow: None, title: None, content, footer: None }
     }
 
-    /// The row of the source at `index` of `shown`, the sources `catalog` lists, which takes a
-    /// drop of the catalog's other source.
-    fn source_row(
+    /// The box of `catalog`: the menu of its servers, and discogs.com's key under it while
+    /// discogs.com is picked.
+    fn server_box(
         &self,
         catalog: BridgeLookupCatalog,
-        shown: &[BridgeCatalogService],
-        index: usize,
         theme: GpuiTheme,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> BoxRow {
-        let service = shown[index];
-        let place = source_place(catalog, service);
-        let setting = Setting::Source(catalog, service);
-        let on = self.shown(setting, cx);
-        let can_change = sources(self.parts.config.read(cx), catalog)
-            .iter()
-            .find(|source| source.service == service)
-            .expect("the drawn source is one the config lists")
-            .can_change;
-        let works =
-            self.parts.config.read(cx).discogs_token_status == BridgeDiscogsTokenStatus::Valid;
-        let strings = self.parts.strings.read(cx);
-        let title: SharedString = match (catalog, service) {
-            (_, BridgeCatalogService::Mirror) => {
-                text!(strings, Localizable, "bae mirror").into_owned().into()
-            }
-            (BridgeLookupCatalog::MusicBrainz, BridgeCatalogService::Official) => {
-                "musicbrainz.org".into()
-            }
-            (BridgeLookupCatalog::Discogs, BridgeCatalogService::Official) => "discogs.com".into(),
-        };
-        let note: SharedString = match (catalog, service) {
-            (BridgeLookupCatalog::MusicBrainz, BridgeCatalogService::Mirror) => {
-                text!(strings, Localizable, "Updated twice a week.")
-            }
-            (BridgeLookupCatalog::Discogs, BridgeCatalogService::Mirror) => {
-                text!(strings, Localizable, "Updated once a month.")
-            }
-            (BridgeLookupCatalog::MusicBrainz, BridgeCatalogService::Official) => {
-                text!(strings, Localizable, "Has the newest releases, but can be slow.")
-            }
-            (BridgeLookupCatalog::Discogs, BridgeCatalogService::Official) => {
-                if on && works {
-                    text!(strings, Localizable, "Has the newest releases, and pictures. Key saved.")
-                } else {
-                    text!(strings, Localizable, "Has the newest releases, and pictures.")
-                }
-            }
+    ) -> GpuiSection {
+        let picked = self.shown_server(catalog, cx);
+        let mut rows = vec![self.server_row(catalog, picked, theme, cx)];
+        if catalog == BridgeLookupCatalog::Discogs && picked == BridgeCatalogServer::Official {
+            rows.extend(self.key.update(cx, |key, cx| key.rows(theme, window, cx)));
         }
-        .into_owned()
-        .into();
-        let list = catalog.name(strings);
-        let switch_label: SharedString = format!("{title}, {list}").into();
-        let grip_label: SharedString =
-            text!(strings, Localizable, "Move %@, %@", title.as_ref(), list.as_ref())
-                .into_owned()
-                .into();
-        let ids = [
-            ("settings-source-musicbrainz-mirror", "settings-grip-musicbrainz-mirror"),
-            ("settings-source-musicbrainz-official", "settings-grip-musicbrainz-official"),
-            ("settings-source-discogs-mirror", "settings-grip-discogs-mirror"),
-            ("settings-source-discogs-official", "settings-grip-discogs-official"),
-        ];
-        let (switch_id, grip_id) = ids[place];
-        let (moved, turned) = (cx.weak_entity(), cx.weak_entity());
-        let mut row: GpuiRow = GpuiGripRow {
-            title,
-            note,
-            grip: Control::new(grip_id, grip_label, &self.focuses.grips[place]),
-            switch: Control::new(switch_id, switch_label, &self.focuses.sources[place])
-                .enabled(can_change),
-            on,
-        }
-        .row(
-            SourceDrag { catalog, service },
-            move |step, _, cx| {
-                // The grip of a closed pane is not on screen.
-                moved.update_unless_released(cx, |pane, cx| {
-                    pane.move_source(catalog, service, step, cx)
-                });
-            },
-            move |on, window, cx| {
-                // The switch of a closed pane is not on screen.
-                turned.update_unless_released(cx, |pane, cx| pane.turn(setting, on, window, cx));
-            },
-            theme,
-            cx,
-        );
-        row.corners = GpuiBox::corners(index == 0, index + 1 == shown.len());
-        let key = (catalog == BridgeLookupCatalog::Discogs
-            && service == BridgeCatalogService::Official
-            && on)
-            .then(|| self.key.update(cx, |key, cx| key.rows(theme, window, cx)))
-            .flatten();
-        let strings = self.parts.strings.read(cx);
-        let direction = bae_gpui_bae_kit::text_direction::TextDirection::translated(strings);
-        let row = row.element(theme, strings, cx);
-        let key = key.map(|key| key.element(direction, theme, cx));
-        let other = move |drag: &SourceDrag| drag.catalog == catalog && drag.service != service;
-        let marked = self.target == Some((catalog, service)) && cx.has_active_drag();
-        let line = marked.then(|| {
-            // The line shows where the dragged row would go: above the first row, below the last.
-            div()
-                .absolute()
-                .left_0()
-                .right_0()
-                .map(|line| if index == 0 { line.top_0() } else { line.bottom_0() })
-                .child(GpuiQueueInsertLine::element(theme))
-        });
-        let view = div()
-            .relative()
-            .flex()
-            .flex_col()
-            .child(row)
-            .children(key)
-            .children(line)
-            .on_drag_move(cx.listener(move |pane, event: &DragMoveEvent<SourceDrag>, _, cx| {
-                let over = other(event.drag(cx)) && event.bounds.contains(&event.event.position);
-                pane.drag_over((catalog, service), over, cx);
-            }))
-            .on_drop(cx.listener(move |pane, drag: &SourceDrag, _, cx| {
-                pane.drag_over((catalog, service), false, cx);
-                if other(drag) {
-                    pane.swap(catalog, cx);
-                }
-            }));
-        BoxRow::Control(view.into_any_element())
+        Self::section(rows, theme, self.parts.strings.read(cx), window, cx)
     }
 
-    /// Identify automatically and each catalog's switch in one box, with discogs.com's key under
-    /// the Discogs switch while it is on.
+    /// The row of the menu of `catalog`'s two servers.
+    fn server_row(
+        &self,
+        catalog: BridgeLookupCatalog,
+        picked: BridgeCatalogServer,
+        theme: GpuiTheme,
+        cx: &Context<Self>,
+    ) -> BoxRow {
+        let strings = self.parts.strings.read(cx);
+        let (id, title) = match catalog {
+            BridgeLookupCatalog::MusicBrainz => {
+                ("settings-server-musicbrainz", text!(strings, Localizable, "MusicBrainz server"))
+            }
+            BridgeLookupCatalog::Discogs => {
+                ("settings-server-discogs", text!(strings, Localizable, "Discogs server"))
+            }
+        };
+        let title: SharedString = title.into_owned().into();
+        let site = match catalog {
+            BridgeLookupCatalog::MusicBrainz => "musicbrainz.org",
+            BridgeLookupCatalog::Discogs => "discogs.com",
+        };
+        let choices: [(BridgeCatalogServer, SharedString); 2] = [
+            (
+                BridgeCatalogServer::Mirror,
+                text!(strings, Localizable, "bae mirror").into_owned().into(),
+            ),
+            (BridgeCatalogServer::Official, site.into()),
+        ];
+        let value = choices
+            .iter()
+            .find(|(server, _)| *server == picked)
+            .expect("the menu lists each server")
+            .1
+            .clone();
+        let pane = cx.weak_entity();
+        let select: PopUpChoose<BridgeCatalogServer> = Rc::new(move |&server, _, cx| {
+            // The menu of a closed pane is not on screen.
+            pane.update_unless_released(cx, |pane, cx| pane.pick_server(catalog, server, cx));
+        });
+        let focus = &self.focuses.servers[catalog_place(catalog)];
+        let popup = GpuiPopUpButton {
+            control: Control::new(id, title.clone(), focus),
+            value,
+            entries: Rc::new(move |_| {
+                let options = choices
+                    .iter()
+                    .map(|(value, title)| {
+                        PopUpEntry::Option(PopUpOption {
+                            value: *value,
+                            title: title.clone(),
+                            detail: None,
+                        })
+                    })
+                    .collect();
+                pop_up_entries(options, &picked, select.clone())
+            }),
+            native: false,
+            width: None,
+            stack: self.parts.presentations.clone(),
+            theme,
+        };
+        let mut row = GpuiRow::new(title);
+        row.controls.push(popup.into_any_element());
+        BoxRow::Row(Box::new(row))
+    }
+
+    /// Identify automatically and each catalog's switch in one box, with Discogs's key under the
+    /// Discogs switch while it is on.
     fn catalog_switches(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
         let catalogs = self.parts.config.read(cx).lookup_catalogs.clone();
         let mut rows = vec![self.identify_row(theme, cx)];
-        let switches = catalogs
-            .into_iter()
-            .flat_map(|list| list.sources.into_iter().map(move |source| (list.catalog, source)));
-        for (catalog, source) in switches {
-            let service = source.service;
-            let setting_of = Setting::Source(catalog, service);
-            let on = self.shown(setting_of, cx);
+        for setting in catalogs {
+            let catalog = setting.catalog;
+            let switch = Setting::Catalog(catalog);
+            let on = self.shown(switch, cx);
             let works =
                 self.parts.config.read(cx).discogs_token_status == BridgeDiscogsTokenStatus::Valid;
             let strings = self.parts.strings.read(cx);
@@ -663,12 +492,11 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
                 BridgeLookupCatalog::MusicBrainz => "settings-search-musicbrainz",
                 BridgeLookupCatalog::Discogs => "settings-search-discogs",
             };
-            let focus = &self.focuses.sources[source_place(catalog, service)];
-            let control = Control::new(id, title, focus).enabled(source.can_change);
-            rows.push(self.toggle_row(control, setting_of, saved, theme, cx));
+            let focus = &self.focuses.catalogs[catalog_place(catalog)];
+            let control = Control::new(id, title, focus).enabled(setting.can_switch);
+            rows.push(self.toggle_row(control, switch, saved, theme, cx));
             if catalog == BridgeLookupCatalog::Discogs && on {
-                let key = self.key.update(cx, |key, cx| key.rows(theme, window, cx));
-                rows.extend(key.map(BoxRow::Nested));
+                rows.extend(self.key.update(cx, |key, cx| key.rows(theme, window, cx)));
             }
         }
         let strings = self.parts.strings.read(cx);
@@ -799,7 +627,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
     }
 }
 
-/// What MusicBrainz is, which both editions say.
+/// What MusicBrainz is.
 fn music_brainz_words(strings: &Strings) -> String {
     text!(
         strings,
@@ -814,7 +642,7 @@ impl<H: DesktopServices> Render for GpuiSettingsImport<H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
         let mut sections = if self.parts.config.read(cx).has_mirrors {
-            self.source_lists(window, cx)
+            self.server_menus(window, cx)
         } else {
             vec![self.catalog_switches(window, cx)]
         };

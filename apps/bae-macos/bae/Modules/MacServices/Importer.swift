@@ -178,14 +178,13 @@ public final class Importer: Sendable, Observable {
         setIdentifyAutomatically:
             @escaping @MainActor @Sendable (Bool) async throws -> Void = { _ in
             },
-        setMetadataSourceEnabled:
+        setCatalogServer:
             @escaping @MainActor @Sendable (
-                BridgeLookupCatalog, BridgeCatalogService, Bool
-            ) async throws -> Void = { _, _, _ in },
-        setMetadataSourceFirst:
-            @escaping @MainActor @Sendable (
-                BridgeLookupCatalog, BridgeCatalogService
+                BridgeLookupCatalog, BridgeCatalogServer
             ) async throws -> Void = { _, _ in },
+        setCatalogEnabled:
+            @escaping @MainActor @Sendable (BridgeLookupCatalog, Bool)
+            async throws -> Void = { _, _ in },
         setImportWhenIdentified:
             @escaping @MainActor @Sendable (Bool) async throws -> Void = { _ in
             },
@@ -241,8 +240,8 @@ public final class Importer: Sendable, Observable {
             changeCandidateTrack: changeCandidateTrack,
             startImport: startImport,
             setIdentifyAutomatically: setIdentifyAutomatically,
-            setMetadataSourceEnabled: setMetadataSourceEnabled,
-            setMetadataSourceFirst: setMetadataSourceFirst,
+            setCatalogServer: setCatalogServer,
+            setCatalogEnabled: setCatalogEnabled,
             setImportWhenIdentified: setImportWhenIdentified,
             setImportDestination: setImportDestination
         )
@@ -686,25 +685,23 @@ extension Importer {
         try await operations.setIdentifyAutomatically(enabled)
     }
 
-    /// Switch one source of a catalog on or off, as its switch in Settings
-    /// does. Throws when core refuses, which is when it would leave nothing to
-    /// ask.
+    /// Ask a catalog at `server`, the pick in its menu in Settings.
     @MainActor
-    public func setMetadataSourceEnabled(
-        _ source: BridgeLookupCatalog,
-        _ service: BridgeCatalogService,
-        _ enabled: Bool
+    public func setCatalogServer(
+        _ catalog: BridgeLookupCatalog,
+        _ server: BridgeCatalogServer
     ) async throws {
-        try await operations.setMetadataSourceEnabled(source, service, enabled)
+        try await operations.setCatalogServer(catalog, server)
     }
 
-    /// Ask `service` first of a catalog's sources.
+    /// Switch a catalog on or off, as its switch in Settings does. Throws when
+    /// core refuses, which is when it would leave nothing to ask.
     @MainActor
-    public func setMetadataSourceFirst(
-        _ source: BridgeLookupCatalog,
-        _ service: BridgeCatalogService
+    public func setCatalogEnabled(
+        _ catalog: BridgeLookupCatalog,
+        _ enabled: Bool
     ) async throws {
-        try await operations.setMetadataSourceFirst(source, service)
+        try await operations.setCatalogEnabled(catalog, enabled)
     }
 
     /// Import what an automatic run identifies as needing nothing, or stop.

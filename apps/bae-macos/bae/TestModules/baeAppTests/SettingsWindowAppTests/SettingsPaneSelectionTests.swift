@@ -77,8 +77,6 @@ struct SettingsPaneSelectionTests {
             switch pane.interaction {
             case .settings(.openPlaybackSettings):
                 calls = [RecordedCall("startCastDiscovery", "settingsPage")]
-            case .settings(.openImportSettings):
-                calls = [RecordedCall("revalidateDiscogsToken")]
             default:
                 calls = []
             }

@@ -448,7 +448,7 @@ async fn settle_a_run_that_keeps_album_links(inner: &Arc<IdentifyServiceInner>) 
         key: crate::CandidateKey::test("k"),
         subject: RunSubject::Release,
         class: CallClass::REQUESTED,
-        sources: inner.catalogs.asked_now().await.unwrap(),
+        servers: inner.catalogs.asked_now().await.unwrap(),
         event_tx,
         token: CancellationToken::new(),
     };
@@ -515,14 +515,14 @@ async fn a_run_that_cannot_keep_what_it_read_ends_as_broken() {
     assert_eq!(reports[0].0, "keep what a run read of albums");
 }
 
-/// A run reads the sources this library asks once, at its start. So the run
-/// that replaces it is what a switched-off source reaches — the replacement
-/// asks what is left, and the source nobody asks any more is not asked again.
-/// This is the restart `SettingsServices::set_metadata_source_enabled` starts for
-/// every key `IdentifyService::running_keys` names.
+/// A run reads the catalogs this library asks once, at its start. So the run
+/// that replaces it is what a switched-off catalog reaches: the replacement
+/// asks what is left, and the catalog nobody asks any more is not asked again.
+/// [`crate::ask_as_now_picked`] starts that replacement for every identifying
+/// candidate.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_restarted_over_a_shorter_provider_list_asks_only_what_is_left() {
-    let fixture = Fixture::new("restart-drops-a-source").await;
+    let fixture = Fixture::new("restart-drops-a-catalog").await;
     fixture.use_discogs().await;
     fixture.import.register_artwork_analyzer(Arc::new(BarcodeAnalyzer {
         barcode: PAIRED_BARCODE.to_string(),
@@ -565,7 +565,7 @@ async fn a_run_restarted_over_a_shorter_provider_list_asks_only_what_is_left() {
     fixture
         .parts
         .edit_preferences(|prefs| {
-            prefs.identification.catalogs.discogs.official = Some(false);
+            prefs.identification.catalogs.discogs = Some(bae_preferences::ServerChoice::Off);
             prefs.discogs = None;
         })
         .await;
@@ -582,7 +582,7 @@ async fn a_run_restarted_over_a_shorter_provider_list_asks_only_what_is_left() {
     assert_eq!(
         matches.iter().map(|result| result.source).collect::<Vec<_>>(),
         vec![bae_catalogs::catalog::LookupCatalog::MusicBrainz],
-        "the run that stored the answer asked only the source still switched on"
+        "the run that stored the answer asked only the catalog still switched on"
     );
     assert_eq!(
         fixture.provider.count_containing("/database/search"),

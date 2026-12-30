@@ -160,11 +160,6 @@ pub enum MusicBrainzError {
     /// made.
     #[error("MusicBrainz was asked for nothing: {0}")]
     NothingAsked(&'static str),
-    /// MusicBrainz turns everyone away, and the call gave way rather than
-    /// wait: its caller asks another source. No caller outside the asking of
-    /// the sources sees it.
-    #[error("MusicBrainz is turning every client away")]
-    TurnedAway,
 }
 
 impl std::fmt::Debug for MusicBrainzError {
@@ -186,8 +181,7 @@ impl TypedError for MusicBrainzError {
                 Provider,
                 Other,
                 ErrorAnswer,
-                NothingAsked,
-                TurnedAway
+                NothingAsked
             }
         ));
         match self {
@@ -199,8 +193,7 @@ impl TypedError for MusicBrainzError {
             | Self::Provider { .. }
             | Self::Other(_)
             | Self::ErrorAnswer(_)
-            | Self::NothingAsked(_)
-            | Self::TurnedAway => {}
+            | Self::NothingAsked(_) => {}
         }
     }
 }
@@ -520,9 +513,7 @@ impl MusicBrainz {
     /// until the refusing window starts over, or longer and longer while the
     /// servers turn everyone away, and this one is sent again then, however
     /// often that takes — so a rate limit never reaches a caller as a failed
-    /// lookup, and only dropping the future ends the wait. A call that gives
-    /// way ([`CallClass::giving_way`]) is instead given back as
-    /// [`MusicBrainzError::TurnedAway`] while the servers turn everyone away.
+    /// lookup, and only dropping the future ends the wait.
     async fn send(
         &self,
         request: reqwest::Request,
@@ -530,9 +521,7 @@ impl MusicBrainz {
     ) -> Result<reqwest::Response, MusicBrainzError> {
         loop {
             let attempt = request.try_clone().expect("a MusicBrainz request has no streamed body");
-            let Some(admitted) = self.limiter.admission(class).await else {
-                return Err(MusicBrainzError::TurnedAway);
-            };
+            let admitted = self.limiter.wait(class).await;
             let response =
                 self.http.execute(attempt).await.map_err(MusicBrainzError::from_reqwest)?;
             let rate =
@@ -565,11 +554,7 @@ impl MusicBrainz {
                     wait.map_or_else(|| format!("{RATE_WINDOW:?}"), |wait| format!("{wait:?}"))
                 ),
                 // Logged as its row begins and ends.
-                RateAnswer::Overloaded { .. } => {
-                    if class.gives_way() {
-                        return Err(MusicBrainzError::TurnedAway);
-                    }
-                }
+                RateAnswer::Overloaded { .. } => {}
                 RateAnswer::Counted(_) | RateAnswer::Silent | RateAnswer::Failing => {
                     return Ok(response)
                 }

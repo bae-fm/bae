@@ -86,8 +86,8 @@ struct MacSettingsImportTests {
                 .settings(.toggleSettingsMusicBrainz),
                 calls: [
                     RecordedCall(
-                        "setMetadataSourceEnabled",
-                        "musicBrainz, official, false"
+                        "setCatalogEnabled",
+                        "musicBrainz, false"
                     )
                 ]
             ) {
@@ -109,8 +109,8 @@ struct MacSettingsImportTests {
                 .settings(.toggleSettingsDiscogs),
                 calls: [
                     RecordedCall(
-                        "setMetadataSourceEnabled",
-                        "discogs, official, false"
+                        "setCatalogEnabled",
+                        "discogs, false"
                     )
                 ]
             ) {
@@ -243,8 +243,8 @@ extension MacSettingsImportTests {
                         .settings(.confirmDisableSettingsDiscogs),
                         calls: [
                             RecordedCall(
-                                "setMetadataSourceEnabled",
-                                "discogs, official, false"
+                                "setCatalogEnabled",
+                                "discogs, false"
                             )
                         ]
                     ) {
@@ -381,8 +381,8 @@ extension MacSettingsImportTests {
             calls: [
                 RecordedCall("saveDiscogsToken", "refused-key"),
                 RecordedCall(
-                    "setMetadataSourceEnabled",
-                    "discogs, official, false"
+                    "setCatalogEnabled",
+                    "discogs, false"
                 ),
             ]
         ) {
@@ -536,8 +536,9 @@ extension MacSettingsImportTests {
 
     @Test("A screen reader reads the pane's controls from top to bottom")
     func thePaneReadsItsControlsInOrder() async throws {
-        var config = MacSettingsSourceTests.mirrored()
+        var config = MacSettingsServerTests.mirrored(discogs: .official)
         config.discogsTokenStatus = .valid
+        config.discogsKeyNeeded = false
         try await SettingsInteractionWindow.open(
             .import,
             config: config,
@@ -546,6 +547,7 @@ extension MacSettingsImportTests {
         ) { settings in
             let roles = [
                 kAXCheckBoxRole, kAXButtonRole, kAXPopUpButtonRole,
+                kAXTextFieldRole,
             ]
             let controls = try settings.nodes()
                 .filter { roles.contains($0.role) }
@@ -554,14 +556,10 @@ extension MacSettingsImportTests {
             #expect(
                 Array(controls) == [
                     "Identify automatically",
-                    "Move bae mirror, MusicBrainz",
-                    "bae mirror, MusicBrainz",
-                    "Move musicbrainz.org, MusicBrainz",
-                    "musicbrainz.org, MusicBrainz",
-                    "Move bae mirror, Discogs",
-                    "bae mirror, Discogs",
-                    "Move discogs.com, Discogs",
-                    "discogs.com, Discogs",
+                    "MusicBrainz server",
+                    "Discogs server",
+                    "Discogs key",
+                    "Save",
                     "Import automatically when identified",
                     "Import to",
                 ]
@@ -596,14 +594,12 @@ extension MacSettingsImportTests {
         }
     }
 
-    @Test("A click on a link under the Discogs sources opens its page")
+    @Test("A click on a link under the Discogs switch opens its page")
     func clickingALinkOpensItsPage() async throws {
         var opened: [String] = []
-        var config = MacSettingsSourceTests.mirrored()
-        config.discogsTokenStatus = .valid
         try await SettingsInteractionWindow.open(
             .import,
-            config: config,
+            config: configWithSavedKey,
             openURL: { address in
                 opened.append(address.absoluteString)
                 return .handled
@@ -612,17 +608,26 @@ extension MacSettingsImportTests {
             body: { settings in
                 try await settings.withKeyFocus {
                     try await settings.reveal(
-                        "free API key",
+                        "get your free API key",
                         role: NSAccessibility.Role.link.rawValue
                     )
                     let link = try settings.control(
-                        "free API key",
+                        "get your free API key",
                         role: NSAccessibility.Role.link.rawValue
                     )
                     try await settings.interact(
                         .settings(.openSettingsSourceLink)
                     ) {
-                        try settings.click(link)
+                        // The link's words wrap onto a second row, so the
+                        // click is two points into it, where they go on.
+                        try HostedInput.click(
+                            at: NSPoint(
+                                x: link.x + 2,
+                                y: settings.window.frame.height - link.y
+                                    - link.height * 0.75
+                            ),
+                            in: settings.window
+                        )
                     } check: {
                         #expect(opened == [Self.keyPage])
                     }
@@ -755,15 +760,10 @@ extension MacSettingsImportTests {
         config.discogsKeyNeeded = false
         config.lookupCatalogs = [BridgeLookupCatalog.musicBrainz, .discogs]
             .map {
-                BridgeCatalogSources(
+                BridgeLookupCatalogSetting(
                     catalog: $0,
-                    sources: [
-                        BridgeCatalogSource(
-                            service: .official,
-                            availability: .on,
-                            canChange: true
-                        )
-                    ]
+                    server: .official,
+                    canSwitch: true
                 )
             }
         return config

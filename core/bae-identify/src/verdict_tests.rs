@@ -17,8 +17,6 @@ fn mk_result(release_id: &str) -> MetadataResult {
 /// A bare context for `track_count` tracks.
 fn mk_context(track_count: u32) -> SignalsContext {
     SignalsContext {
-        next_sources: Vec::new(),
-        pass: crate::state::Pass::First,
         origin: bae_catalogs::AudioOrigin::default(),
         providers: Vec::new(),
         artwork: crate::signals::ArtworkScan::Absent,

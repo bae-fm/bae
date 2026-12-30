@@ -43,23 +43,6 @@ struct RedundantIconsHiddenTests {
         }
     }
 
-    @Test("a grip's glyph is not an element beside its name")
-    func grip() async throws {
-        let found = try await images(
-            in: MacGripRow(
-                title: "bae mirror",
-                note: "Updated twice a week.",
-                list: "MusicBrainz",
-                isOn: true,
-                canChange: true,
-                set: { _ in },
-                move: { _ in },
-                drag: { NSItemProvider() }
-            ) {}
-        )
-        #expect(found.isEmpty, "listed images \(found)")
-    }
-
     @Test("the close button's glyph is not an element beside its label")
     func closeButton() async throws {
         let found = try await images(in: MacCloseButton(onClose: {}))

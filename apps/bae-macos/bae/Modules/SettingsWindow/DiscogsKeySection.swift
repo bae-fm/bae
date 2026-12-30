@@ -12,12 +12,15 @@ import os.log
 
 private let logger = Logger.bae("DiscogsKey")
 
-/// The Discogs key under discogs.com's switch in Import settings, while the
-/// switch is on: the field that takes it, and what Discogs said of the key
-/// saved.
+/// The Discogs key in Import settings, while discogs.com is asked: the field
+/// that takes it, and what Discogs said of the key saved.
 struct DiscogsKeySection: View {
     @CountsBody(DiscogsKeySection.self)
     private var countsBody
+
+    /// Whether the key has a row of its own, as ``DiscogsSettingsContent``
+    /// takes it.
+    let hasOwnRow: Bool
 
     @Environment(Discogs.self)
     var discogs
@@ -60,6 +63,7 @@ struct DiscogsKeySection: View {
         Group {
             let content = DiscogsSettingsContent(
                 draft: $draft,
+                hasOwnRow: hasOwnRow,
                 status: configStore.config.discogsTokenStatus,
                 isValidating: runs > 0,
                 wasRejected: wasRejected,
@@ -72,12 +76,20 @@ struct DiscogsKeySection: View {
             // as rows, and a section with nothing to show has no row to hang it on.
             if !content.isBlank {
                 content
-                    .readTask {
+                    // Once core asks discogs.com: the row shows while a pick
+                    // of it is written, and core checks no key until then.
+                    .readTask(id: asksDiscogsCom, reads: asksDiscogsCom) {
+                        guard asksDiscogsCom else { return }
                         await seedDraftFromStoredKey()
                         // The pane closed while the key was read.
                         guard !Task.isCancelled else { return }
-                        // Core does nothing unless the stored key is unvalidated.
-                        revalidate()
+                        // Only a key that Discogs has not confirmed is
+                        // checked again, so no check shows for another.
+                        if configStore.config.discogsTokenStatus
+                            == .unvalidated
+                        {
+                            revalidate()
+                        }
                     }
                     .onChange(of: draft) { wasRejected = false }
                     .onDisappear { recheck.cancel() }
@@ -85,6 +97,13 @@ struct DiscogsKeySection: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// Whether the library's settings have discogs.com as Discogs's server.
+    private var asksDiscogsCom: Bool {
+        configStore.config.lookupCatalogs.contains {
+            $0.catalog == .discogs && $0.server == .official
+        }
     }
 
     /// Fills the draft with the stored key when one is configured.
@@ -197,15 +216,18 @@ struct DiscogsKeySection: View {
 
 // MARK: - DiscogsSettingsContent (pure leaf)
 
-/// The key's rows under the Discogs switch: the field and Save, or what Discogs
-/// said of the saved key, the check with Discogs while it runs, and any error
-/// from the last action.
+/// The key's rows: the field and Save, what Discogs said of the saved key, the
+/// check with Discogs while it runs, and any error from the last action.
 struct DiscogsSettingsContent: View {
     @CountsBody(DiscogsSettingsContent.self)
     private var countsBody
 
     @Binding
     var draft: String
+    /// Whether the key has a row of its own, named Discogs key, whose field
+    /// shows in each state of the key: a build with mirrors. Without them the
+    /// rows are under Discogs's switch, and a saved key shows no field.
+    let hasOwnRow: Bool
     let status: BridgeDiscogsTokenStatus
     let isValidating: Bool
     /// Whether Discogs turned down the key just saved, which core did not store.
@@ -215,14 +237,15 @@ struct DiscogsSettingsContent: View {
     let onSave: () -> Void
     let onRecheck: () -> Void
 
-    /// Nothing to show: a working key, which the switch's row says, with no
-    /// check running and nothing gone wrong.
+    /// Nothing to show: under the switch, a working key, which the switch's row
+    /// says, with no check running and nothing gone wrong.
     var isBlank: Bool {
-        status == .valid && !isValidating && !wasRejected
+        !hasOwnRow && status == .valid && !isValidating && !wasRejected
             && saveError == nil && readError == nil
     }
 
-    private var takesKey: Bool {
+    /// Whether the library has no working key.
+    private var needsKey: Bool {
         status == .notConfigured || status == .rejected
     }
 
@@ -230,11 +253,36 @@ struct DiscogsSettingsContent: View {
         status == .rejected || wasRejected
     }
 
+    /// Whether anything is said of the key under its field.
+    private var hasNotes: Bool {
+        isInvalid || status == .unvalidated || isValidating
+            || saveError != nil || readError != nil
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.related) {
-            if takesKey {
-                keyInput
+        VStack(
+            alignment: .leading,
+            spacing: hasOwnRow ? ThemeSpace.compact : ThemeSpace.related
+        ) {
+            if hasOwnRow || needsKey {
+                keyRow
             }
+            if hasNotes {
+                // Under the key's own row, whose inset is a field's, what is
+                // said of the key keeps the space a box has under a block.
+                notes
+                    .padding(
+                        .bottom,
+                        hasOwnRow ? ThemeSpace.group - ThemeSpace.compact : 0
+                    )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .countsLayout(countsBody)
+    }
+
+    private var notes: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.related) {
             if isInvalid {
                 MacNotice(
                     title: String(localized: "Invalid key"),
@@ -273,20 +321,34 @@ struct DiscogsSettingsContent: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .countsLayout(countsBody)
     }
 
-    /// Key field and Save. The field takes the keyboard as it shows.
+    @ViewBuilder
+    private var keyRow: some View {
+        if hasOwnRow {
+            MacFieldRow("Discogs key", labelWidth: 100) { keyInput }
+        }
+        else {
+            MacFieldRow(withoutLabel: { keyInput })
+        }
+    }
+
+    /// Key field and Save. The field takes the keyboard as it shows without a
+    /// working key.
+    @ViewBuilder
     private var keyInput: some View {
-        MacFieldRow(withoutLabel: {
-            KeyField(
-                text: $draft,
-                label: String(localized: "API key"),
-                prompt: String(localized: "Your free Discogs key")
-            )
-            MacButton("Save", kind: .fieldAction, action: onSave)
-                .disabled(draft.isEmpty || isValidating)
-        })
+        KeyField(
+            text: $draft,
+            takesKeyboard: needsKey,
+            label: hasOwnRow
+                ? String(localized: "Discogs key")
+                : String(localized: "API key"),
+            // The row's own label names the field, so it stays blank there.
+            prompt: hasOwnRow
+                ? "" : String(localized: "Your free Discogs key")
+        )
+        MacButton("Save", kind: .fieldAction, action: onSave)
+            .disabled(draft.isEmpty || isValidating)
     }
 }
 
@@ -297,6 +359,8 @@ private struct KeyField: View {
 
     @Binding
     var text: String
+    /// Whether the field takes the keyboard as it shows.
+    let takesKeyboard: Bool
     let label: String
     let prompt: String
 
@@ -313,7 +377,7 @@ private struct KeyField: View {
             label: label,
             prompt: prompt
         )
-        .takesKeyboardWhenOn(focus)
+        .takesKeyboardWhenOn(takesKeyboard ? focus : nil)
         .modifier(FieldChrome(focused: focused, style: .boxed))
         .countsLayout(countsBody)
     }

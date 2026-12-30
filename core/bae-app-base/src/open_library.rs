@@ -287,15 +287,15 @@ impl OpenLibrary {
         &self.parts.providers
     }
 
-    /// The catalog sources the app's build has.
-    pub fn build_sources(&self) -> bae_catalogs::sources::BuildSources {
+    /// The catalog servers the app's build has.
+    pub fn build_servers(&self) -> bae_catalogs::servers::BuildServers {
         #[cfg(desktop)]
         {
-            self.parts.catalogs.build_sources()
+            self.parts.catalogs.build_servers()
         }
         #[cfg(not(desktop))]
         {
-            self.parts.providers.build_sources()
+            self.parts.providers.build_servers()
         }
     }
 

@@ -7,11 +7,11 @@ use crate::catalog::{parse_catalog_url, Catalog, CatalogPage, LookupCatalog};
 use crate::discogs::client::{DiscogsClient, DiscogsError, DiscogsSearchParams};
 use crate::musicbrainz::{self, MbReleaseResponse, ReleaseSearchParams, SearchRelease};
 use crate::parse_year;
-use crate::providers::{CatalogSession, Providers, SourceOrder};
+use crate::providers::{CatalogSession, Providers};
 use crate::rate_limiter::CallClass;
 use crate::records::{LookupRef, MetadataRef};
 use crate::remote_image::{CoverEntry, RemoteCover};
-use crate::sources::AskFrom;
+use crate::servers::CatalogServer;
 use crate::CatalogError;
 use crate::{Failure, LookupFailure};
 use bae_types::pressing::{
@@ -546,11 +546,11 @@ fn search_release_to_metadata(r: SearchRelease) -> MetadataResult {
 /// states its cover once a pick reads it.
 pub(crate) async fn search_mb(
     providers: &Providers,
-    order: &SourceOrder,
+    server: CatalogServer,
     params: ReleaseSearchParams,
     class: CallClass,
 ) -> Result<Vec<MetadataResult>, CatalogError> {
-    let releases = providers.musicbrainz_release_search(order, &params, class).await?;
+    let releases = providers.musicbrainz_release_search(server, &params, class).await?;
 
     Ok(releases.into_iter().map(search_release_to_metadata).collect())
 }
@@ -559,11 +559,11 @@ pub(crate) async fn search_mb(
 pub(crate) async fn search_discogs(
     providers: &Providers,
     official: Option<&DiscogsClient>,
-    order: &SourceOrder,
+    server: CatalogServer,
     params: DiscogsSearchParams,
     class: CallClass,
 ) -> Result<Vec<MetadataResult>, DiscogsError> {
-    let results = providers.discogs_search(official, order, &params, class).await?;
+    let results = providers.discogs_search(official, server, &params, class).await?;
     Ok(results.into_iter().map(discogs_search_result_to_metadata).collect())
 }
 
@@ -612,31 +612,6 @@ pub async fn search_source(
     lookup_of(search_provider(session, source, query, class).await, source, query)
 }
 
-/// [`search_provider`] of a search a person typed, or an automation client:
-/// where the catalog's first source finds nothing, the next one is asked.
-pub async fn search_typed(
-    session: &CatalogSession,
-    source: LookupCatalog,
-    query: &impl ProviderQuery,
-    class: CallClass,
-) -> Result<Vec<MetadataResult>, CatalogError> {
-    let found = search_provider(session, source, query, class).await?;
-    if found.is_empty() && session.sources().of(source).len() > 1 {
-        return search_provider(&session.asking(AskFrom::Next), source, query, class).await;
-    }
-    Ok(found)
-}
-
-/// [`search_typed`] in the typed failure a surface renders.
-pub async fn search_typed_source(
-    session: &CatalogSession,
-    source: LookupCatalog,
-    query: &impl ProviderQuery,
-    class: CallClass,
-) -> SourceLookup {
-    lookup_of(search_typed(session, source, query, class).await, source, query)
-}
-
 /// What a surface renders of `searched`, the answer to `query` of `source`.
 fn lookup_of(
     searched: Result<Vec<MetadataResult>, CatalogError>,
@@ -658,12 +633,12 @@ fn lookup_of(
 /// matches, which is what `NotFound` means on this endpoint too.
 pub(crate) async fn lookup_by_discid(
     providers: &Providers,
-    order: &SourceOrder,
+    server: CatalogServer,
     discid: &str,
     class: CallClass,
 ) -> Result<Vec<(MetadataResult, crate::payloads::DiscIdRelease)>, Failure> {
     let releases =
-        providers.musicbrainz_discid_releases(order, discid, class).await.map_err(|error| {
+        providers.musicbrainz_discid_releases(server, discid, class).await.map_err(|error| {
             mb_failure(&error, &format!("reading MusicBrainz's answer for Disc ID {discid}"))
         })?;
 
@@ -676,12 +651,12 @@ pub(crate) async fn lookup_by_discid(
 /// search returned under none of them answers nothing.
 pub(crate) async fn lookup_by_isrcs(
     providers: &Providers,
-    order: &SourceOrder,
+    server: CatalogServer,
     isrcs: &[String],
     class: CallClass,
 ) -> Result<Vec<MetadataResult>, Failure> {
     let recordings =
-        providers.musicbrainz_isrc_recordings(order, isrcs, class).await.map_err(|error| {
+        providers.musicbrainz_isrc_recordings(server, isrcs, class).await.map_err(|error| {
             mb_failure(&error, &format!("reading MusicBrainz's answer for ISRCs {isrcs:?}"))
         })?;
     Ok(isrc_releases_to_metadata(isrcs, recordings))

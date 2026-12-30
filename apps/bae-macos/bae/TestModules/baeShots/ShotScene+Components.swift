@@ -49,7 +49,6 @@ extension ShotScene {
             macArtistGroupHeadingScenes,
             macBackButtonScenes,
             macHelpTagScenes,
-            macGripRowScenes,
             macBoxScenes,
             macBrowseSplitScenes,
             macBulkActionRowScenes,

@@ -8,7 +8,6 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::musicbrainz::DiscogsPage;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::remote_image::RemoteCover;
-use bae_catalogs::sources::CatalogService;
 use bae_catalogs::CatalogError;
 use bae_types::picture_slot::PictureSlot;
 
@@ -140,7 +139,7 @@ impl ImportServiceHandle {
             self.services.catalogs.musicbrainz().pick_gallery_covers(primary, partners).await?;
         let mut discogs_unasked = false;
         for page in bae_catalogs::source_release::unlisted_discogs_pages(primary, partners) {
-            let session = self.services.catalogs.session().await?;
+            let session = self.services.catalogs.session_for(None).await?;
             match session.discogs_pictures(&page, CallClass::AWAITED).await {
                 Ok(pictures) => {
                     for cover in pictures {
@@ -154,32 +153,8 @@ impl ImportServiceHandle {
                 Err(error) => return Err(error.into()),
             }
         }
-        self.require_discogs_key(discogs_unasked, &covers).await?;
+        require_discogs_key(discogs_unasked, &covers)?;
         Ok(covers)
-    }
-
-    /// Fail a picker's lookup for the missing Discogs key where `unasked` says
-    /// discogs.com could not be asked for want of one, it is switched on, and
-    /// no other picture is offered. Switched off, it is not asked and nothing
-    /// is missing.
-    async fn require_discogs_key(
-        &self,
-        unasked: bool,
-        covers: &[RemoteCover],
-    ) -> Result<(), crate::ImportError> {
-        if !unasked || !covers.is_empty() {
-            return Ok(());
-        }
-        let preferences = bae_preferences::preferences(&self.services.store).await?;
-        let switched_on = preferences.identification.catalogs.is_on(
-            self.services.catalogs.build_sources(),
-            LookupCatalog::Discogs,
-            CatalogService::Official,
-        );
-        if switched_on {
-            return Err(CatalogError::DiscogsNotConfigured.into());
-        }
-        Ok(())
     }
 
     /// The covers that the catalogs named in the release's records offer, or
@@ -198,9 +173,9 @@ impl ImportServiceHandle {
     }
 
     /// Every image the lookup catalogs among `records` show for what each
-    /// record names, each once, in the records' order. Without a Discogs key
-    /// discogs.com is not asked, and the lookup fails for the missing key only
-    /// when it is switched on and no other record gives an image.
+    /// record names, each once, in the records' order. discogs.com is asked
+    /// when it is the server picked and has a key. Picked without one, the
+    /// lookup fails for the missing key when no other record gives an image.
     async fn records_gallery(
         &self,
         records: &[bae_catalogs::records::ReleaseRecord],
@@ -224,7 +199,7 @@ impl ImportServiceHandle {
                         .await
                 }
                 (ReleaseRecord::Pressing { release, album }, LookupCatalog::Discogs) => {
-                    let session = self.services.catalogs.session().await?;
+                    let session = self.services.catalogs.session_for(None).await?;
                     let album = album.as_ref().map(bae_catalogs::records::MetadataRef::key);
                     session.release_covers(release.key(), album, CallClass::AWAITED).await
                 }
@@ -236,7 +211,7 @@ impl ImportServiceHandle {
                         .await
                 }
                 (ReleaseRecord::Album { album }, LookupCatalog::Discogs) => {
-                    let session = self.services.catalogs.session().await?;
+                    let session = self.services.catalogs.session_for(None).await?;
                     let page = DiscogsPage::Master(album.key().to_string());
                     session.discogs_pictures(&page, CallClass::AWAITED).await
                 }
@@ -253,9 +228,19 @@ impl ImportServiceHandle {
                 bae_catalogs::remote_image::push_unique_cover(&mut covers, cover);
             }
         }
-        self.require_discogs_key(discogs_unasked, &covers).await?;
+        require_discogs_key(discogs_unasked, &covers)?;
         Ok(covers)
     }
+}
+
+/// Fail a lookup of covers for the missing Discogs key where `unasked` says
+/// discogs.com, the server picked, could not be asked for want of one, and no
+/// other picture is offered.
+fn require_discogs_key(unasked: bool, covers: &[RemoteCover]) -> Result<(), crate::ImportError> {
+    if unasked && covers.is_empty() {
+        return Err(CatalogError::DiscogsNotConfigured.into());
+    }
+    Ok(())
 }
 
 #[cfg(test)]

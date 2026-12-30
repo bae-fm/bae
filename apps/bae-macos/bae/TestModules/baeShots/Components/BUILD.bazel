@@ -61,7 +61,6 @@ bae_swift_test_library(
         "MacFolderPicker.swift",
         "MacFormField.swift",
         "MacFormHeading.swift",
-        "MacGripRow.swift",
         "MacHelpTag.swift",
         "MacIconButton.swift",
         "MacIdentifierBand.swift",

@@ -44,15 +44,15 @@ use bae_import_base::library_documents;
 pub use bae_import_base::library_documents::LibraryDocumentError;
 pub use bae_import_list::list;
 pub mod loudness;
-mod metadata_source_switch;
 pub use bae_import_base::mapping;
 pub use bae_import_base::pane;
 pub use bae_import_base::track_table::{
     MappingContainer, SheetBound, SheetGroup, SheetLine, SheetLineChoices, SheetLines,
     TrackArtistDisplay, TrackAudition, TrackSource, TrackTableRow, TrackTableRun, TrackTableSide,
 };
-pub use metadata_source_switch::stop_asking_metadata_source;
+pub use picked_servers::{ask_as_now_picked, ask_as_picked};
 mod pick_cover_fetches;
+mod picked_servers;
 mod pictures;
 pub use bae_import_base::probe;
 pub use bae_import_base::reading_draft;
@@ -201,7 +201,7 @@ pub use bae_import_base::candidate_standing::{
     ProvenanceContradiction, SaveFailure, SavingAnswer, ShownIdentifyState, ShownState,
 };
 pub use bae_import_base::catalog_sessions::{
-    CatalogSessionError, CatalogSessions, DiscogsKeyError, RunSources,
+    CatalogSessionError, CatalogSessions, DiscogsKeyError,
 };
 pub use bae_import_base::cover_art::CoverSelection;
 pub use bae_import_base::cover_art::{

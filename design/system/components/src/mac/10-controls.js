@@ -414,7 +414,6 @@
       return h('div', { className: cx('bae-m-row', props.nested && 'bae-m-row-nested', props.nested && props.off && 'bae-m-row-nested-off', !props.nested && props.off && 'bae-off', props.selected && 'bae-m-row-selected', props.action && 'bae-m-row-action', props.destructive && 'bae-m-row-destructive', props.wrapsValue && 'bae-m-row-wraps-value'), role: trail.length ? null : press.role, 'aria-label': tap && !trail.length && rowName ? rowName : null, 'aria-disabled': trail.length ? null : press['aria-disabled'], 'aria-current': trail.length ? null : press['aria-current'], onClick: props.onClick },
         // `avatar`: a person's name, whose picture (`avatarImage`) or initials lead the row.
         props.avatar != null ? h('span', { className: 'bae-m-row-lead' }, h(Avatar, { name: props.avatar, image: props.avatarImage, size: 28, set: P.glyphs })) : null,
-        props.grip ? h('span', { className: 'bae-m-row-lead' }, props.grip) : null,
         props.label == null ? null : h('span', Object.assign({ className: 'bae-m-row-label' }, trail.length ? press : null, trail.length && labelName ? { 'aria-label': labelName } : null),
           h('span', { className: 'bae-m-row-title' }, h('span', { className: props.strong ? 'bae-m-row-strong' : null }, props.label), props.tag ? h(StatusChip, null, props.tag) : null),
           props.note || copies.length ? h('span', { className: cx('bae-m-row-note', props.noteTone && 'bae-tone-' + props.noteTone) },
@@ -423,12 +422,6 @@
         props.value != null && props.value !== '' ? h('span', { className: cx('bae-m-row-value', props.tone && 'bae-tone-' + props.tone) }, props.tone ? h('span', { className: 'bae-dot', 'aria-hidden': true }) : null, props.value) : null,
         trail.length ? h('span', { className: 'bae-m-row-trail' }, trail) : null,
         chevron);
-    }
-    // A row the person drags by its grip to another place in its box, or moves with the arrow keys while the grip has the keyboard: a catalog's source in Import settings. `list` names what the rows are ordered in, which the grip's name says after the row's.
-    function GripRow(props) {
-      return h(Row, Object.assign({}, props, {
-        grip: h(Glyph, { set: P.glyphs, name: 'grip', size: 'medium', button: 'Move ' + props.label + ', ' + props.list, className: 'bae-m-grip' })
-      }));
     }
     // A window that walks through one step of joining or adding a device, centred in the window: a headline, an optional line under it, then the step's own content and its buttons (MacStepActions), a section apart. The buttons follow what they act on rather than sitting at the window's foot. The welcome window has no title bar text, so the headline is the only place that says where you are.
     function Step(props) {
@@ -512,7 +505,7 @@
         h('div', { className: 'bae-m-filename-add' }, 'Add:', split(props.add).map(function (t) { return h('button', { key: t, type: 'button', className: 'bae-plainbtn bae-m-tokenadd' }, t); })));
     }
     return { Window: Window, Alert: Alert, Sheet: Sheet, SheetFooter: SheetFooter, PopUpButton: PopUpButton, PopUpFace: PopUpFace,
-      GripRow: GripRow, Row: Row, Step: Step, StepActions: StepActions,
+      Row: Row, Step: Step, StepActions: StepActions,
       WelcomeWindow: WelcomeWindow, QRScanner: QRScanner, SettingsSidebar: SettingsSidebar, PageHeading: PageHeading,
       SettingsWindow: SettingsWindow, Nested: Nested, FieldRow: FieldRow, FileNameField: FileNameField,
       BackButton: BackButton, Item: Item, Button: Button,
@@ -533,4 +526,4 @@
   function macLights(inset, inactive) { return h('div', { className: cx('bae-m-lights', inset && 'bae-m-lights-inset', inactive && 'bae-m-lights-inactive'), 'aria-hidden': true }, h('span', null), h('span', null), h('span', null)); }
   var MacWelcomeWindow = MAC.WelcomeWindow, MacQRScanner = MAC.QRScanner, MacStep = MAC.Step, MacStepActions = MAC.StepActions;
   var MacSettingsSidebar = MAC.SettingsSidebar, MacPageHeading = MAC.PageHeading, MacSettingsWindow = MAC.SettingsWindow;
-  var MacNested = MAC.Nested, MacGripRow = MAC.GripRow, MacRow = MAC.Row, MacFieldRow = MAC.FieldRow, MacFileNameField = MAC.FileNameField;
+  var MacNested = MAC.Nested, MacRow = MAC.Row, MacFieldRow = MAC.FieldRow, MacFileNameField = MAC.FileNameField;

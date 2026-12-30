@@ -4,13 +4,11 @@ use bae_gpui_app_host::component_window::ComponentWindow;
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::GpuiCloseButton;
-use bae_gpui_fixtures::settings::import as fixture;
 use gpui::{
     div, Context, FocusHandle, IntoElement, ParentElement, Render, TestAppContext, Window,
     WindowAppearance,
 };
 
-use super::mac_settings_import_tests::open_import;
 use crate::test_strings::english;
 
 /// A close button alone in a window.
@@ -26,14 +24,6 @@ impl Render for CloseButtonAlone {
             GpuiCloseButton::element("close", &self.focus, theme, &english(), |_, _| {}, cx);
         ViewWorkCounter::root(div().child(button), cx)
     }
-}
-
-#[gpui::test]
-async fn grip(_cx: &mut TestAppContext) {
-    let mut settings = open_import(fixture::mirrored_library()).await;
-    let button = settings.node("Button", "Move bae mirror, MusicBrainz");
-    assert!(button["children"].is_null(), "the grip's glyph is listed: {button}");
-    settings.finish();
 }
 
 #[gpui::test]

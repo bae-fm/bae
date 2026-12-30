@@ -183,7 +183,7 @@ mod mac_settings_import_tests;
 
 mod mac_settings_playback_tests;
 
-mod mac_settings_source_tests;
+mod mac_settings_server_tests;
 
 mod mac_settings_transfers_tests;
 

@@ -2643,7 +2643,7 @@
    "y": 19204
   },
   "mac.settings.import.checking-key.dc.html": {
-   "h": 730,
+   "h": 600,
    "page": "settings",
    "title": "MacOS: Import, checking the key",
    "w": 690,
@@ -2651,7 +2651,7 @@
    "y": 19204
   },
   "mac.settings.import.no-key.dc.html": {
-   "h": 700,
+   "h": 600,
    "page": "settings",
    "title": "MacOS: Import, discogs.com on with no key saved",
    "w": 690,
@@ -2667,7 +2667,7 @@
    "y": 19204
   },
   "mac.settings.import.key-rejected.dc.html": {
-   "h": 750,
+   "h": 600,
    "page": "settings",
    "title": "MacOS: Import, key rejected",
    "w": 690,
@@ -2675,7 +2675,7 @@
    "y": 19204
   },
   "mac.settings.import.key-unvalidated.dc.html": {
-   "h": 720,
+   "h": 600,
    "page": "settings",
    "title": "MacOS: Import, key saved offline",
    "w": 690,
@@ -3378,14 +3378,6 @@
    "x": 6040,
    "y": 13720
   },
-  "mac.settings.import.turn-off-discogs.dc.html": {
-   "h": 600,
-   "page": "settings",
-   "title": "MacOS: Import, turning discogs.com off",
-   "w": 690,
-   "x": 4710,
-   "y": 19204
-  },
   "mac.settings.save-as.format-menu.dc.html": {
    "h": 600,
    "page": "settings",
@@ -3475,7 +3467,7 @@
    "y": 20496
   },
   "mac.settings.import.unreadable.dc.html": {
-   "h": 790,
+   "h": 650,
    "page": "settings",
    "title": "MacOS: Import, the saved key unreadable",
    "w": 690,
@@ -10283,7 +10275,7 @@
    "y": 4710
   },
   "gpui.settings.import.unreadable.dc.html": {
-   "h": 820,
+   "h": 650,
    "page": "gpui-settings",
    "title": "Windows and Linux: Import, the saved key unreadable",
    "w": 690,
@@ -10299,7 +10291,7 @@
    "y": 4710
   },
   "gpui.settings.import.no-key.dc.html": {
-   "h": 700,
+   "h": 600,
    "page": "gpui-settings",
    "title": "Windows and Linux: Import, discogs.com on with no key saved",
    "w": 690,
@@ -10307,7 +10299,7 @@
    "y": 4710
   },
   "gpui.settings.import.checking-key.dc.html": {
-   "h": 730,
+   "h": 600,
    "page": "gpui-settings",
    "title": "Windows and Linux: Import, checking the key",
    "w": 690,
@@ -10315,7 +10307,7 @@
    "y": 5710
   },
   "gpui.settings.import.key-rejected.dc.html": {
-   "h": 750,
+   "h": 600,
    "page": "gpui-settings",
    "title": "Windows and Linux: Import, key rejected",
    "w": 690,
@@ -10323,7 +10315,7 @@
    "y": 5710
   },
   "gpui.settings.import.key-unvalidated.dc.html": {
-   "h": 720,
+   "h": 600,
    "page": "gpui-settings",
    "title": "Windows and Linux: Import, key saved offline",
    "w": 690,
@@ -10336,14 +10328,6 @@
    "title": "Windows and Linux: Import, discogs.com with its key saved",
    "w": 690,
    "x": 2310,
-   "y": 5710
-  },
-  "gpui.settings.import.turn-off-discogs.dc.html": {
-   "h": 600,
-   "page": "gpui-settings",
-   "title": "Windows and Linux: Import, turning discogs.com off",
-   "w": 690,
-   "x": 3080,
    "y": 5710
   },
   "gpui.settings.save-as.dc.html": {
@@ -14223,7 +14207,6 @@
   "mac.settings.import.key-unvalidated.dc.html",
   "mac.settings.import.unreadable.dc.html",
   "mac.settings.import.baeium.dc.html",
-  "mac.settings.import.turn-off-discogs.dc.html",
   "mac.settings.save-as.dc.html",
   "mac.settings.save-as.format-menu.dc.html",
   "mac.settings.save-as.format-editor.dc.html",
@@ -15181,7 +15164,6 @@
   "gpui.settings.import.key-rejected.dc.html",
   "gpui.settings.import.key-unvalidated.dc.html",
   "gpui.settings.import.discogs-connected.dc.html",
-  "gpui.settings.import.turn-off-discogs.dc.html",
   "gpui.settings.save-as.dc.html",
   "gpui.settings.save-as.format-menu.dc.html",
   "gpui.settings.save-as.format-editor.dc.html",

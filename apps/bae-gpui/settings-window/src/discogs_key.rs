@@ -1,5 +1,7 @@
-//! The Discogs key under the switch of discogs.com while it is on: the field that takes it, and
-//! what Discogs said of the key saved.
+//! The Discogs key while discogs.com is asked: the field that takes it, and what Discogs said of
+//! the key saved. A build with mirrors gives the key a row of its own under Discogs's server,
+//! whose field shows in each state of the key, and a build without them nests the rows under
+//! Discogs's switch, where a saved key shows no field.
 
 use std::sync::Arc;
 
@@ -10,22 +12,35 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::GpuiTheme,
-    BridgeCatalogService, BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus, BridgeError,
-    BridgeLookupCatalog,
+    BridgeCatalogServer, BridgeConfig, BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus,
+    BridgeError, BridgeLookupCatalog,
 };
 use bae_gpui_bae_kit_services::LibrarySettings;
 use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, FailedReadNotice,
     FailureNotice, GpuiButton, GpuiNotice, GpuiSpinner, NoticeAction, NoticeHeading, NoticeLook,
 };
-use bae_gpui_components::{FieldRowLabel, GpuiFieldRow, GpuiNested, GpuiTextField, NestedPart};
+use bae_gpui_components::{
+    BoxRow, FieldRowLabel, GpuiFieldRow, GpuiNested, GpuiTextField, NestedPart,
+};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use gpui::{
-    px, App, Context, Entity, FocusHandle, Focusable, IntoElement, SharedString, Subscription,
-    Task, Window,
+    px, App, Context, Entity, FocusHandle, Focusable, IntoElement, Pixels, SharedString,
+    Subscription, Task, Window,
 };
 
-use crate::{settings_import::is_on, settings_pane_parts::SettingsPaneParts};
+use crate::settings_pane_parts::SettingsPaneParts;
+
+/// The width of the name before the key's field in a row of its own.
+const LABEL_WIDTH: Pixels = px(100.);
+
+/// Whether discogs.com is the server Discogs is asked at, key or no key.
+fn asks_discogs_com(config: &BridgeConfig) -> bool {
+    config.lookup_catalogs.iter().any(|setting| {
+        setting.catalog == BridgeLookupCatalog::Discogs
+            && setting.server == Some(BridgeCatalogServer::Official)
+    })
+}
 
 pub(crate) struct DiscogsKey<S: LibrarySettings> {
     parts: SettingsPaneParts,
@@ -55,8 +70,8 @@ pub(crate) struct DiscogsKey<S: LibrarySettings> {
     shows: bool,
     /// Whether the field shows, so that it takes the keyboard as this turns true.
     takes_keys: bool,
-    /// Whether discogs.com is switched on, so that turning it off forgets what was typed.
-    was_on: bool,
+    /// Whether discogs.com is asked, so that leaving it forgets what was typed.
+    was_asked: bool,
     _subscriptions: [Subscription; 2],
 }
 
@@ -70,8 +85,20 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         let strings = parts.strings.read(cx);
         let options = EditorOptions {
             id: "discogs-key".into(),
-            label: text!(strings, Localizable, "API key").into_owned().into(),
-            placeholder: text!(strings, Localizable, "Your free Discogs key").into_owned().into(),
+            // A library's build has mirrors or has none for as long as it is open.
+            label: if parts.config.read(cx).has_mirrors {
+                text!(strings, Localizable, "Discogs key")
+            } else {
+                text!(strings, Localizable, "API key")
+            }
+            .into_owned()
+            .into(),
+            // The row's own label names the field, so it stays blank there.
+            placeholder: if parts.config.read(cx).has_mirrors {
+                Default::default()
+            } else {
+                text!(strings, Localizable, "Your free Discogs key").into_owned().into()
+            },
             input: InputKind::Text,
         };
         let field = BoxedField::editor(
@@ -111,7 +138,7 @@ impl<S: LibrarySettings> DiscogsKey<S> {
             read_error: None,
             shows: false,
             takes_keys: false,
-            was_on: false,
+            was_asked: false,
             parts,
             _subscriptions: subscriptions,
         };
@@ -123,13 +150,18 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         self.parts.config.read(cx).discogs_token_status
     }
 
-    /// Whether discogs.com is switched on, key or no key.
-    fn is_on(&self, cx: &App) -> bool {
-        let config = self.parts.config.read(cx);
-        is_on(config, BridgeLookupCatalog::Discogs, BridgeCatalogService::Official)
+    /// Whether discogs.com is asked, key or no key.
+    fn is_asked(&self, cx: &App) -> bool {
+        asks_discogs_com(self.parts.config.read(cx))
     }
 
-    fn takes_key(&self, cx: &App) -> bool {
+    /// Whether the key has a row of its own.
+    fn has_own_row(&self, cx: &App) -> bool {
+        self.parts.config.read(cx).has_mirrors
+    }
+
+    /// Whether the library has no working key.
+    fn needs_key(&self, cx: &App) -> bool {
         matches!(
             self.status(cx),
             BridgeDiscogsTokenStatus::NotConfigured | BridgeDiscogsTokenStatus::Rejected
@@ -141,11 +173,12 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         self.saving || self.checking
     }
 
-    /// Nothing to show: discogs.com is off, or its key works, which the switch's row says, with
-    /// no check running and nothing gone wrong.
+    /// Nothing to show: discogs.com is not asked, or its key works, which the switch's row says,
+    /// with no check running and nothing gone wrong.
     fn is_blank(&self, cx: &App) -> bool {
-        !self.is_on(cx)
-            || (self.status(cx) == BridgeDiscogsTokenStatus::Valid
+        !self.is_asked(cx)
+            || (!self.has_own_row(cx)
+                && self.status(cx) == BridgeDiscogsTokenStatus::Valid
                 && !self.runs()
                 && !self.was_rejected
                 && self.save_error.is_none()
@@ -155,12 +188,12 @@ impl<S: LibrarySettings> DiscogsKey<S> {
     /// Takes what the config says now. The rows that start to show read the stored key, where one
     /// is saved, and check it, and the field that starts to take keys takes the keyboard.
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let on = self.is_on(cx);
-        if self.was_on && !on {
+        let asked = self.is_asked(cx);
+        if self.was_asked && !asked {
             self.forget(window, cx);
         }
-        self.was_on = on;
-        let takes_keys = on && self.takes_key(cx);
+        self.was_asked = asked;
+        let takes_keys = asked && self.needs_key(cx);
         if takes_keys && !self.takes_keys {
             self.field.focus_handle(cx).focus(window, cx);
         }
@@ -172,8 +205,8 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         self.shows = shows;
     }
 
-    /// Drops what was typed and what was said of the key, as discogs.com goes off and its key's
-    /// rows with it.
+    /// Drops what was typed and what was said of the key, as discogs.com stops being asked and
+    /// its key's rows go with it.
     fn forget(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.field.update(cx, |field, cx| field.set_text(String::new(), window, cx));
         self.has_draft = false;
@@ -298,8 +331,8 @@ impl<S: LibrarySettings> DiscogsKey<S> {
                     })
                 });
                 let kept = key.update(cx, |key, cx| key.saved(rejected, failure.clone(), cx));
-                // The pane closed, or discogs.com went off and took the key's rows with it, so
-                // the window's alert says what went wrong.
+                // The pane closed, or discogs.com stopped being asked and the key's rows went
+                // with it, so the window's alert says what went wrong.
                 if let (Err(_) | Ok(false), Some(failure)) = (kept, failure) {
                     ui.update(cx, |ui, cx| ui.show_error(window, failure, None, cx));
                 }
@@ -311,7 +344,7 @@ impl<S: LibrarySettings> DiscogsKey<S> {
     }
 
     /// Takes what a save ended with, and says whether the key's rows keep it, which they do
-    /// while discogs.com is on.
+    /// while discogs.com is asked.
     fn saved(
         &mut self,
         rejected: bool,
@@ -319,33 +352,33 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         cx: &mut Context<Self>,
     ) -> bool {
         self.saving = false;
-        let on = self.is_on(cx);
+        let asked = self.is_asked(cx);
         // A rejected key says so under the field, and every other failure in a notice of its own.
-        if on && rejected {
+        if asked && rejected {
             self.was_rejected = true;
-        } else if on {
+        } else if asked {
             self.save_error = failure;
         }
         self.shows = !self.is_blank(cx);
         cx.notify();
-        on
+        asked
     }
 
-    /// The key's rows under discogs.com's switch, or none while it is off or its key works.
+    /// The key's rows in Discogs's box, or none while discogs.com is not asked, or under its
+    /// switch while its key works.
     pub(crate) fn rows(
         &self,
         theme: GpuiTheme,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<GpuiNested> {
+    ) -> Vec<BoxRow> {
         if self.is_blank(cx) {
-            return None;
+            return Vec::new();
         }
         let status = self.status(cx);
+        let own_row = self.has_own_row(cx);
+        let field = (own_row || self.needs_key(cx)).then(|| self.field_row(theme, cx));
         let mut parts = Vec::new();
-        if self.takes_key(cx) {
-            parts.push(NestedPart::Field(self.field_row(theme, cx)));
-        }
         if status == BridgeDiscogsTokenStatus::Rejected || self.was_rejected {
             let strings = self.parts.strings.read(cx);
             let title: SharedString =
@@ -406,7 +439,19 @@ impl<S: LibrarySettings> DiscogsKey<S> {
                 cx,
             )));
         }
-        Some(GpuiNested { parts })
+        let mut rows = Vec::new();
+        match field {
+            Some(field) if own_row => {
+                let direction = TextDirection::translated(self.parts.strings.read(cx));
+                rows.push(BoxRow::Control(field.element(direction, theme, cx).into_any_element()));
+            }
+            Some(field) => parts.insert(0, NestedPart::Field(field)),
+            None => {}
+        }
+        if !parts.is_empty() {
+            rows.push(BoxRow::Nested(GpuiNested { parts }));
+        }
+        rows
     }
 
     /// The field and Save.
@@ -430,7 +475,14 @@ impl<S: LibrarySettings> DiscogsKey<S> {
                 );
         let field = GpuiTextField { label: None, editor: self.field.clone(), note: None }
             .element(None, direction, theme, cx);
-        GpuiFieldRow { label: FieldRowLabel::Hidden, field, after: Some(save) }
+        let label = if self.has_own_row(cx) {
+            let strings = self.parts.strings.read(cx);
+            let text = text!(strings, Localizable, "Discogs key").into_owned().into();
+            FieldRowLabel::Shown { text, width: LABEL_WIDTH }
+        } else {
+            FieldRowLabel::Hidden
+        };
+        GpuiFieldRow { label, field, after: Some(save) }
     }
 
     /// That the saved key has not been checked, with Check now.

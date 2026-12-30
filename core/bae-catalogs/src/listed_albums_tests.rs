@@ -30,8 +30,8 @@ fn release(id: &str, status: &str, date: &str) -> serde_json::Value {
 #[tokio::test]
 async fn a_listed_discogs_album_read_without_a_key_needs_one() {
     let fakes = FakeCatalogs::offline();
-    let off = crate::sources::AskedSources::new(Vec::new(), Vec::new());
-    let session = CatalogSession::with_sources(None, off, fakes.providers());
+    let off = crate::servers::AskedServers::default();
+    let session = CatalogSession::with_servers(None, off, fakes.providers());
     let class = CallClass::of_work(CallPriority::Background, fakes.providers().new_work());
 
     for key in ["42".to_string(), "7".to_string()]

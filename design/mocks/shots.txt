@@ -389,7 +389,6 @@ gpui.settings.import.discogs-connected
 gpui.settings.import.key-rejected
 gpui.settings.import.key-unvalidated
 gpui.settings.import.no-key
-gpui.settings.import.turn-off-discogs
 gpui.settings.import.unreadable
 gpui.settings.invite.cancel
 gpui.settings.invite.code
@@ -761,7 +760,6 @@ mac.settings.import.discogs-connected
 mac.settings.import.key-rejected
 mac.settings.import.key-unvalidated
 mac.settings.import.no-key
-mac.settings.import.turn-off-discogs
 mac.settings.import.unreadable
 mac.settings.invite.cancel
 mac.settings.invite.code

@@ -25,6 +25,7 @@ extension ShotScene {
                 MacNested {
                     DiscogsSettingsContent(
                         draft: .constant(""),
+                        hasOwnRow: false,
                         status: .rejected,
                         isValidating: false,
                         wasRejected: false,

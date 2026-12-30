@@ -5,10 +5,10 @@
 use crate::{
     validate_concurrency, AlbumHeadDetail, CastTranscodeFormat, ImportDestination, McpConfig,
     NamePattern, Numerals, PreferencesError, PreferencesRow, ReplayGainMode, SaveFilenamePattern,
-    SaveFolderPattern, SaveFormat, SaveQuality, SidePauseCountdown, SubsonicNetwork,
+    SaveFolderPattern, SaveFormat, SaveQuality, ServerChoice, SidePauseCountdown, SubsonicNetwork,
 };
 use bae_catalogs::catalog::LookupCatalog;
-use bae_catalogs::sources::{BuildSources, CatalogService};
+use bae_catalogs::servers::{BuildServers, CatalogServer};
 
 /// A preference the UI writes and nothing else reacts to: the write *is* the
 /// whole operation, and the row's live queries re-render whoever reads it.
@@ -118,54 +118,56 @@ impl PreferencesRow {
         .await
     }
 
-    /// Switch one source on or off, in a build with `build`'s sources. The
-    /// switch behind every place the sources are asked together.
+    /// Ask `catalog` at `server`, in a build with `build`'s servers, which has
+    /// mirrors. What starts after the write follows the pick. Whether that is
+    /// another server than the one picked until now.
+    pub async fn set_catalog_server(
+        &self,
+        build: BuildServers,
+        catalog: LookupCatalog,
+        server: CatalogServer,
+    ) -> Result<bool, PreferencesError> {
+        self.edit(move |prefs| {
+            let catalogs = &mut prefs.identification.catalogs;
+            let another = catalogs.server(build, catalog) != Some(server);
+            *catalogs.of_mut(catalog) = Some(ServerChoice::of(server));
+            Ok(another)
+        })
+        .await
+    }
+
+    /// Switch `catalog` on or off, in a build with `build`'s servers, which
+    /// has no mirrors.
     ///
-    /// Refused when switching the source off would leave nothing to ask: a
-    /// library that asks no source cannot look anything up, and the run that
+    /// Refused when switching the catalog off would leave nothing to ask: a
+    /// library that asks no catalog cannot look anything up, and the run that
     /// would report so has nothing to report about. The surface disables the
-    /// last remaining source's switch, so this is the backstop for two writes
+    /// last remaining catalog's switch, so this is the backstop for two writes
     /// racing, not the path a person takes.
     ///
-    /// Switching discogs.com off clears the stored key's state in the same
-    /// write. Writes the preference only: removing the key from the keyring,
-    /// and re-laying live runs and searches over the new list, are import's
-    /// job.
-    pub async fn set_metadata_source_enabled(
+    /// Switching Discogs off clears the stored key's state in the same write.
+    /// Writes the preference only: removing the key from the keyring, and
+    /// starting live runs and searches again, are import's job.
+    pub async fn set_catalog_enabled(
         &self,
-        build: BuildSources,
+        build: BuildServers,
         catalog: LookupCatalog,
-        service: CatalogService,
         enabled: bool,
     ) -> Result<(), PreferencesError> {
         self.edit(move |prefs| {
             if !enabled
-                && crate::is_the_only_asked_source(&prefs.metadata_sources(build), catalog, service)
+                && crate::is_the_only_asked_catalog(&prefs.catalog_availability(build), catalog)
             {
                 return Err(PreferencesError::Invalid(format!(
                     "{} is the only source left to search",
                     catalog.display_name()
                 )));
             }
-            prefs.identification.catalogs.of_mut(catalog).set(service, enabled);
-            if !enabled && (catalog, service) == (LookupCatalog::Discogs, CatalogService::Official)
-            {
+            let choice = if enabled { ServerChoice::Official } else { ServerChoice::Off };
+            *prefs.identification.catalogs.of_mut(catalog) = Some(choice);
+            if !enabled && catalog == LookupCatalog::Discogs {
                 prefs.discogs = None;
             }
-            Ok(())
-        })
-        .await
-    }
-
-    /// Ask `service` first of `catalog`'s sources. What starts after the write
-    /// follows the new order.
-    pub async fn set_metadata_source_first(
-        &self,
-        catalog: LookupCatalog,
-        service: CatalogService,
-    ) -> Result<(), PreferencesError> {
-        self.edit(move |prefs| {
-            prefs.identification.catalogs.of_mut(catalog).first = Some(service);
             Ok(())
         })
         .await

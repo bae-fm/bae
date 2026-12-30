@@ -64,34 +64,29 @@
             return config
         }
 
-        public override func setMetadataSourceEnabled(
-            source: BridgeLookupCatalog,
-            service: BridgeCatalogService,
-            enabled: Bool
+        public override func setCatalogServer(
+            catalog: BridgeLookupCatalog,
+            server: BridgeCatalogServer
         ) async throws {
             try await line.cancellableWrite(
-                "setMetadataSourceEnabled",
-                "\(source), \(service), \(enabled)"
+                "setCatalogServer",
+                "\(catalog), \(server)"
             ) {
-                try updateConfig {
-                    try setSource(source, service, enabled: enabled, in: &$0)
-                }
+                updateConfig { setServer(server, of: catalog, in: &$0) }
             }
         }
 
-        /// What a write of a catalog's order fails with, when a test sets it.
-        public let sourceOrderWriteError = Recorded<BridgeError?>(nil)
-
-        public override func setMetadataSourceFirst(
-            source: BridgeLookupCatalog,
-            service: BridgeCatalogService
+        public override func setCatalogEnabled(
+            catalog: BridgeLookupCatalog,
+            enabled: Bool
         ) async throws {
             try await line.cancellableWrite(
-                "setMetadataSourceFirst",
-                "\(source), \(service)"
+                "setCatalogEnabled",
+                "\(catalog), \(enabled)"
             ) {
-                if let error = sourceOrderWriteError.value { throw error }
-                updateConfig { setFirst(source, service, in: &$0) }
+                try updateConfig {
+                    try setEnabled(enabled, of: catalog, in: &$0)
+                }
             }
         }
 
@@ -380,30 +375,30 @@
             }
         }
 
-        private func setSource(
-            _ source: BridgeLookupCatalog,
-            _ service: BridgeCatalogService,
-            enabled: Bool,
+        private func setServer(
+            _ server: BridgeCatalogServer,
+            of catalog: BridgeLookupCatalog,
+            in config: inout BridgeConfig
+        ) {
+            let index = place(of: catalog, in: config)
+            config.lookupCatalogs[index].server = server
+            Self.updateCatalogChoices(&config)
+        }
+
+        private func setEnabled(
+            _ enabled: Bool,
+            of catalog: BridgeLookupCatalog,
             in config: inout BridgeConfig
         ) throws {
-            let (catalog, index) = place(of: source, service, in: config)
-            guard
-                enabled
-                    || config.lookupCatalogs[catalog].sources[index]
-                        .canChange
-            else {
+            let index = place(of: catalog, in: config)
+            guard enabled || config.lookupCatalogs[index].canSwitch else {
                 throw BridgeError.Diagnostic(
                     category: .config,
-                    detail: "\(source) is the only source left to search"
+                    detail: "\(catalog) is the only source left to search"
                 )
             }
-            let needsKey = source == .discogs && service == .official
-            config.lookupCatalogs[catalog].sources[index].availability =
-                enabled
-                ? (needsKey && !Self.isUsable(config.discogsTokenStatus)
-                    ? .notConfigured : .on)
-                : .off
-            if needsKey, !enabled {
+            config.lookupCatalogs[index].server = enabled ? .official : nil
+            if catalog == .discogs, !enabled {
                 #if os(macOS)
                     discogsToken.change { $0 = nil }
                 #endif
@@ -412,39 +407,19 @@
             Self.updateCatalogChoices(&config)
         }
 
-        /// Moves `service` of `source` to the head of that catalog's sources,
-        /// which keep their place among the others, as core lists them.
-        private func setFirst(
-            _ source: BridgeLookupCatalog,
-            _ service: BridgeCatalogService,
-            in config: inout BridgeConfig
-        ) {
-            let catalog = place(of: source, service, in: config).catalog
-            let listed = config.lookupCatalogs[catalog].sources
-            config.lookupCatalogs[catalog].sources =
-                listed.filter { $0.service == service }
-                + listed.filter { $0.service != service }
-        }
-
-        /// Where the settings list `service` of `source`, which the test must
-        /// have given.
+        /// Where the settings list `catalog`, which the test must have given.
         private func place(
-            of source: BridgeLookupCatalog,
-            _ service: BridgeCatalogService,
+            of catalog: BridgeLookupCatalog,
             in config: BridgeConfig
-        ) -> (catalog: Int, source: Int) {
+        ) -> Int {
             guard
-                let catalog = config.lookupCatalogs.firstIndex(where: {
-                    $0.catalog == source
-                }),
-                let index = config.lookupCatalogs[catalog].sources
-                    .firstIndex(
-                        where: { $0.service == service }
-                    )
+                let index = config.lookupCatalogs.firstIndex(where: {
+                    $0.catalog == catalog
+                })
             else {
-                preconditionFailure("the test gave no setting for \(source)")
+                preconditionFailure("the test gave no setting for \(catalog)")
             }
-            return (catalog, index)
+            return index
         }
 
         private static func isUsable(
@@ -454,25 +429,26 @@
         }
 
         private static func updateCatalogChoices(_ config: inout BridgeConfig) {
-            let asked = config.lookupCatalogs.flatMap { list in
-                list.sources.filter { $0.availability == .on }
-                    .map { _ in list.catalog }
-            }
+            let keyWorks = isUsable(config.discogsTokenStatus)
+            // discogs.com is asked only with a key that works.
+            let asked = config.lookupCatalogs
+                .filter { setting in
+                    switch (setting.catalog, setting.server) {
+                    case (_, nil): false
+                    case (.discogs, .official): keyWorks
+                    case (_, .mirror), (_, .official): true
+                    }
+                }
+                .map(\.catalog)
             config.hasSourceToSearch = !asked.isEmpty
             config.discogsKeyNeeded =
-                !asked.contains(.discogs)
-                && config.lookupCatalogs.contains { list in
-                    list.catalog == .discogs
-                        && list.sources.contains {
-                            $0.availability == .notConfigured
-                        }
+                !keyWorks
+                && config.lookupCatalogs.contains { setting in
+                    setting.catalog == .discogs && setting.server == .official
                 }
-            for catalog in config.lookupCatalogs.indices {
-                for index in config.lookupCatalogs[catalog].sources.indices {
-                    let source = config.lookupCatalogs[catalog].sources[index]
-                    config.lookupCatalogs[catalog].sources[index].canChange =
-                        asked.count != 1 || source.availability != .on
-                }
+            for index in config.lookupCatalogs.indices {
+                config.lookupCatalogs[index].canSwitch =
+                    asked != [config.lookupCatalogs[index].catalog]
             }
         }
 
@@ -483,19 +459,19 @@
             ) throws {
                 config.discogsTokenStatus = status
                 guard
-                    let catalog = config.lookupCatalogs.firstIndex(where: {
+                    let index = config.lookupCatalogs.firstIndex(where: {
                         $0.catalog == .discogs
-                    }),
-                    let index = config.lookupCatalogs[catalog].sources
-                        .firstIndex(where: { $0.service == .official })
+                    })
                 else {
                     throw line.fail(
-                        "The test's preferences have no discogs.com source."
+                        "The test's preferences have no Discogs setting."
                     )
                 }
-                // Saving a key switches discogs.com on, as core does.
-                config.lookupCatalogs[catalog].sources[index].availability =
-                    Self.isUsable(status) ? .on : .notConfigured
+                // Without mirrors, saving a key switches Discogs on, as core
+                // does.
+                if !config.hasMirrors {
+                    config.lookupCatalogs[index].server = .official
+                }
                 Self.updateCatalogChoices(&config)
             }
         #endif

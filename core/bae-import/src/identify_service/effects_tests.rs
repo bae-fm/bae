@@ -722,7 +722,7 @@ async fn read_two_releases(
     let asked = inner.catalogs.asked_now().await.unwrap();
     dispatch_effect(
         inner.clone(),
-        crate::RunSources { asked, from: bae_catalogs::sources::AskFrom::First },
+        asked,
         Effect::ReadReleases { releases, audio: ReadAudio::of_lengths(&[1_000]) },
         class,
         event_tx,

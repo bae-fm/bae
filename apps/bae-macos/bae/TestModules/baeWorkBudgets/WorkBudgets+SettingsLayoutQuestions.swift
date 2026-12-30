@@ -62,21 +62,12 @@ extension WorkBudgets {
         .settings(.confirmDisableSettingsCast): 59,
         .settings(.confirmDisableSettingsDiscogs): 130,
         .settings(.copySettingsSubsonicAddress): 0,
-        // The two rows take each other's places, and their switches and grips
-        // lay out with them.
-        .settings(.dragSettingsSource): 62,
-        .settings(.pressSettingsSourceArrowKey): 62,
-        .settings(.moveSettingsSourceByAction): 62,
-        // The rows move twice: to their new places and back.
-        .settings(.refuseSettingsSourceOrder): 124,
-        .settings(.pressLastSettingsSource): 0,
-        // The key's field leaves the box, which lays out again.
-        .settings(.turnOffSettingsSource): 13,
-        // The key's field comes into the box, which lays out again.
-        .settings(.turnOnSettingsSource): 49,
+        // The menu opens, then the key's row comes into the Discogs box or
+        // leaves it, which lays out again.
+        .settings(.pickSettingsServer): 87,
         .settings(.openSettingsSourceLink): 0,
         // The key's spinner comes into the box and leaves with its field.
-        .settings(.turnOffDiscogsWhileSavingKey): 19,
+        .settings(.turnOffDiscogsWhileSavingKey): 43,
         .settings(.openSettingsServerFailureDetails): 8,
         .settings(.copySettingsMcpToken): 17,
         .settings(.openSettingsSubsonicNetworkMenu): 49,
@@ -120,7 +111,7 @@ extension WorkBudgets {
         .settings(.retryMcpStatusRead): 0,
         // The two paragraphs under the box lay out again as it grows by the
         // refusal's notice.
-        .settings(.rejectSettingsDiscogsKey): 46,
+        .settings(.rejectSettingsDiscogsKey): 70,
         .saveFormat(.rename): 953,
         .saveFormat(.keepCodec): 39,
         .saveFormat(.keepBitrate): 29,

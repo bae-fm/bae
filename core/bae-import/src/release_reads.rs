@@ -1,10 +1,11 @@
 //! Reading a catalog release for import: from the release stored when
 //! something last read it, or fetched from its catalog.
 
-use crate::{CatalogApplyStep, CatalogApplySteps, CatalogSessions, ImportError, RunSources};
+use crate::{CatalogApplyStep, CatalogApplySteps, CatalogSessions, ImportError};
 use bae_catalogs::payloads::{DiscIdRelease, ReadDepth, ReleasePayloads};
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::records::LookupRef;
+use bae_catalogs::servers::AskedServers;
 use bae_catalogs::source_release::PreparedRelease;
 use std::future::Future;
 use std::pin::Pin;
@@ -31,12 +32,12 @@ pub(crate) fn test_tasks() -> bae_diagnostics::OwnedTasks {
 }
 
 /// What a read asks for: the release, how far it is read, how its calls are
-/// admitted, and the run it is for, whose sources it asks.
+/// admitted, and the run it is for, whose servers it asks.
 struct Wanted<'a> {
     release: &'a LookupRef,
     depth: ReadDepth,
     class: CallClass,
-    run: Option<&'a RunSources>,
+    run: Option<&'a AskedServers>,
 }
 
 /// Where import reads a catalog release: the store holding releases already
@@ -75,13 +76,13 @@ impl ReleaseReads {
     /// stored reading unless the new one is fuller (see
     /// [`bae_catalogs::source_release::Shortfall`]).
     /// Nothing is stored here: the write that names the release stores it. A
-    /// run reads at the sources of `run`.
+    /// run reads at the servers of `run`.
     pub(crate) async fn release(
         &self,
         release_ref: &LookupRef,
         depth: ReadDepth,
         class: CallClass,
-        run: Option<&RunSources>,
+        run: Option<&AskedServers>,
     ) -> Result<PreparedRelease, ImportError> {
         let wanted = Wanted { release: release_ref, depth, class, run };
         let read = |depth, class| self.fetch(release_ref, depth, class, run);
@@ -136,7 +137,7 @@ impl ReleaseReads {
         &self,
         answered: &DiscIdRelease,
         class: CallClass,
-        run: Option<&RunSources>,
+        run: Option<&AskedServers>,
     ) -> Result<PreparedRelease, ImportError> {
         let read = |depth, class| -> CatalogRead<'_> {
             match depth {
@@ -191,7 +192,7 @@ impl ReleaseReads {
         release: &'a LookupRef,
         depth: ReadDepth,
         class: CallClass,
-        run: Option<&'a RunSources>,
+        run: Option<&'a AskedServers>,
     ) -> CatalogRead<'a> {
         Box::pin(async move {
             let session = self.catalogs.session_for(run).await?;

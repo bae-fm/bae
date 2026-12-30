@@ -68,7 +68,6 @@ gpui_theme_assets(
         "design/system/assets/Symbols/chevron_left.svg",
         "design/system/assets/Symbols/chevron_right.svg",
         "design/system/assets/Symbols/content_copy.svg",
-        "design/system/assets/Symbols/drag_handle.svg",
         "design/system/assets/Symbols/error.svg",
         "design/system/assets/Symbols/expand_less.svg",
         "design/system/assets/Symbols/expand_more.svg",

@@ -37,51 +37,27 @@ mirror_enum! {
     variants: { Less, More },
 }
 
-/// Where a catalog is asked. Mirrors `bae_catalogs::sources::CatalogService`.
+/// Where a catalog is asked. Mirrors `bae_catalogs::servers::CatalogServer`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeCatalogService {
+pub enum BridgeCatalogServer {
     /// bae's mirror of the catalog.
     Mirror,
     /// The catalog's own service.
     Official,
 }
 
-/// Whether Find online asks one source, and when it does not, why not. Mirrors
-/// `bae_preferences::SourceAvailability`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeSourceAvailability {
-    /// Asked. Its switch is on.
-    On,
-    /// Switched off. Its switch is off, and turning it back on is all it takes
-    /// for a source that needs no credential.
-    Off,
-    /// Switched on, but the source needs a credential this library does not
-    /// hold, so it cannot be asked until one is supplied. Its switch renders
-    /// on, and the surface offers where to supply the credential.
-    NotConfigured,
-}
-
-/// One catalog's sources, in the order the library asks them, as the settings
-/// list them.
+/// How this library asks one catalog, as Import settings shows it: a menu of
+/// servers in a build with mirrors, a switch in a build without them.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeCatalogSources {
+pub struct BridgeLookupCatalogSetting {
     pub catalog: BridgeLookupCatalog,
-    pub sources: Vec<BridgeCatalogSource>,
-}
-
-/// One source of a catalog and whether this library asks it — one switch, as a
-/// surface draws it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeCatalogSource {
-    pub service: BridgeCatalogService,
-    pub availability: BridgeSourceAvailability,
-    /// Whether this switch can be moved at all. Core's answer: it cannot when
-    /// the source is the only one still being asked, which core refuses to
-    /// leave nothing behind. A missing credential never holds a switch. A
-    /// surface greys the switch out on this rather than working the case out
-    /// for itself, so it is disabled on exactly the writes core would turn
-    /// down.
-    pub can_change: bool,
+    /// The server it is asked at, or none where it is switched off, which only
+    /// a build with no mirrors does.
+    pub server: Option<BridgeCatalogServer>,
+    /// Whether its switch can be moved: it cannot when the catalog is the only
+    /// one still asked, which core refuses to switch off. A missing key never
+    /// holds a switch.
+    pub can_switch: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

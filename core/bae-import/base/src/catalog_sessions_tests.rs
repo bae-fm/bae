@@ -1,6 +1,6 @@
 use super::*;
 use bae_catalogs::musicbrainz::DiscogsPage;
-use bae_catalogs::sources::CatalogService;
+use bae_catalogs::servers::{BuildServers, CatalogServer};
 use bae_util::test_files::TestFolder;
 
 /// Sessions over a fresh library whose keyring is in memory, asking
@@ -21,7 +21,7 @@ async fn asks_discogs(sessions: &CatalogSessions) -> bool {
 async fn record_validation(db: &Store, validation: DiscogsValidation) {
     bae_preferences::PreferencesRow::new(db.clone())
         .edit(move |prefs| {
-            prefs.record_discogs_key(validation);
+            prefs.record_discogs_key(BuildServers::Official, validation);
             Ok(())
         })
         .await
@@ -53,18 +53,13 @@ async fn a_switched_off_catalog_is_not_asked() {
     sessions.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
     let preferences = bae_preferences::PreferencesRow::new(db.clone());
     let switch = |catalog, enabled| {
-        preferences.set_metadata_source_enabled(
-            BuildSources::Official,
-            catalog,
-            CatalogService::Official,
-            enabled,
-        )
+        preferences.set_catalog_enabled(BuildServers::Official, catalog, enabled)
     };
 
     switch(LookupCatalog::Discogs, false).await.unwrap();
     assert_eq!(sessions.session().await.unwrap().asked(), [LookupCatalog::MusicBrainz]);
 
-    // Switching discogs.com off cleared the key's state.
+    // Switching Discogs off cleared the key's state.
     switch(LookupCatalog::Discogs, true).await.unwrap();
     sessions.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
     switch(LookupCatalog::MusicBrainz, false).await.unwrap();
@@ -142,11 +137,57 @@ async fn discogs_validation_signals_confirm_and_reject() {
     assert_eq!(stored_validation(&db).await, Some(DiscogsValidation::Valid));
 }
 
+/// Sessions over a fresh library of a build with mirrors, whose mirrors and
+/// discogs.com `host` stands in for.
+async fn mirrored_sessions_over(
+    host: &bae_util::test_host::FakeHost,
+) -> (CatalogSessions, Store, TestFolder) {
+    const MIRROR: &str = "https://mirror.test";
+    let http = bae_util::http::Http::for_test()
+        .serve("api.discogs.com", host.base_url())
+        .serve("mirror.test", host.base_url());
+    let providers = providers_over(http.clone()).with_test_mirrors(
+        Arc::new(bae_catalogs::musicbrainz::MusicBrainz::mirror_for_test(http.clone(), MIRROR)),
+        Arc::new(bae_catalogs::discogs::client::Discogs::mirror_for_test(http, MIRROR)),
+    );
+    sessions_with(providers, Arc::default()).await
+}
+
+/// Pick the server Discogs is asked at, in a build with mirrors.
+async fn pick_discogs_server(db: &Store, server: CatalogServer) {
+    bae_preferences::PreferencesRow::new(db.clone())
+        .set_catalog_server(BuildServers::MirrorsAndOfficial, LookupCatalog::Discogs, server)
+        .await
+        .unwrap();
+}
+
 /// Sessions over a fresh library asking a Discogs that `host` stands in for,
 /// reporting bugs to `bugs`.
-#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn sessions_over(
     host: &bae_util::test_host::FakeHost,
+    bugs: Arc<bae_diagnostics::RecordingBugReporter>,
+) -> (CatalogSessions, Store, TestFolder) {
+    let http = bae_util::http::Http::for_test().serve("api.discogs.com", host.base_url());
+    sessions_with(providers_over(http), bugs).await
+}
+
+/// Providers of a build with no mirrors, asking over `http`.
+fn providers_over(http: bae_util::http::Http) -> Providers {
+    Providers::for_test(
+        http.clone(),
+        Arc::new(bae_catalogs::musicbrainz::MusicBrainz::for_test(http.clone())),
+        Arc::new(bae_catalogs::discogs::client::Discogs::new(
+            http.clone(),
+            bae_diagnostics::Diagnostics::noop(),
+        )),
+        Arc::new(bae_catalogs::wikidata::Wikidata::for_test(http)),
+    )
+}
+
+/// Sessions over a fresh library asking `providers`, reporting bugs to `bugs`.
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
+async fn sessions_with(
+    providers: Providers,
     bugs: Arc<bae_diagnostics::RecordingBugReporter>,
 ) -> (CatalogSessions, Store, TestFolder) {
     let temp_dir = TestFolder::new();
@@ -156,16 +197,6 @@ async fn sessions_over(
         Arc::new(coven::SystemClock),
     )
     .await;
-    let http = bae_util::http::Http::for_test().serve("api.discogs.com", host.base_url());
-    let providers = Providers::for_test(
-        http.clone(),
-        Arc::new(bae_catalogs::musicbrainz::MusicBrainz::for_test(http.clone())),
-        Arc::new(bae_catalogs::discogs::client::Discogs::new(
-            http.clone(),
-            bae_diagnostics::Diagnostics::noop(),
-        )),
-        Arc::new(bae_catalogs::wikidata::Wikidata::for_test(http)),
-    );
     let sessions = CatalogSessions::new(
         providers,
         db.clone(),
@@ -174,6 +205,70 @@ async fn sessions_over(
         tokio::runtime::Handle::current(),
     );
     (sessions, db, temp_dir)
+}
+
+/// With the mirror of Discogs picked, checking a key Discogs has not
+/// confirmed asks nothing: a mirror takes no key, and discogs.com is not
+/// asked. Picking discogs.com lets the check run.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_recheck_asks_nothing_while_the_mirror_is_picked() {
+    let host = bae_util::test_host::FakeHost::start().await;
+    host.route("/database/search", 200, r#"{"results":[]}"#);
+    let (sessions, db, _temp_dir) = mirrored_sessions_over(&host).await;
+    sessions.store_discogs_key("the-key", DiscogsValidation::Unvalidated).await.unwrap();
+
+    assert!(sessions.revalidate_discogs_key().await.unwrap().is_none());
+    assert!(host.requests().is_empty(), "{:?}", host.requests());
+
+    pick_discogs_server(&db, CatalogServer::Official).await;
+
+    let check = sessions.revalidate_discogs_key().await.unwrap();
+    assert!(matches!(check, Some(DiscogsCheck::Valid)), "{check:?}");
+    assert_eq!(stored_validation(&db).await, Some(DiscogsValidation::Valid));
+}
+
+/// Picking the mirror keeps the key and its state, and picking discogs.com
+/// again asks with it.
+#[tokio::test]
+async fn the_key_survives_a_change_to_the_mirror_and_back() {
+    let host = bae_util::test_host::FakeHost::start().await;
+    let (sessions, db, _temp_dir) = mirrored_sessions_over(&host).await;
+    pick_discogs_server(&db, CatalogServer::Official).await;
+    sessions.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
+    let asked_at = || async { sessions.asked_now().await.unwrap().of(LookupCatalog::Discogs) };
+
+    pick_discogs_server(&db, CatalogServer::Mirror).await;
+    assert_eq!(asked_at().await, Some(CatalogServer::Mirror));
+    assert_eq!(db.host_secret(DISCOGS_API_KEY).unwrap().as_deref(), Some("the-key"));
+    assert_eq!(stored_validation(&db).await, Some(DiscogsValidation::Valid));
+
+    pick_discogs_server(&db, CatalogServer::Official).await;
+    assert_eq!(asked_at().await, Some(CatalogServer::Official));
+}
+
+/// A save still running when the person picks the mirror stores the key, and
+/// leaves the mirror picked.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_save_that_ends_after_the_mirror_was_picked_leaves_it_picked() {
+    let host = bae_util::test_host::FakeHost::start().await;
+    host.route("/database/search", 200, r#"{"results":[]}"#);
+    host.hold("/database/search");
+    let (sessions, db, _temp_dir) = mirrored_sessions_over(&host).await;
+    pick_discogs_server(&db, CatalogServer::Official).await;
+
+    let saving = {
+        let sessions = sessions.clone();
+        bae_util::test_spawn::task(async move { sessions.save_discogs_key("the-key").await })
+    };
+    host.wait_for_request("/database/search", 1).await;
+    pick_discogs_server(&db, CatalogServer::Mirror).await;
+    host.release();
+    saving.await.unwrap().unwrap();
+
+    let stored = bae_preferences::preferences(&db).await.unwrap();
+    assert_eq!(stored.identification.catalogs.discogs, Some(bae_preferences::ServerChoice::Mirror));
+    assert_eq!(stored.discogs, Some(DiscogsValidation::Valid));
+    assert_eq!(db.host_secret(DISCOGS_API_KEY).unwrap().as_deref(), Some("the-key"));
 }
 
 const REJECTED: &str = r#"{"message": "Invalid consumer token."}"#;

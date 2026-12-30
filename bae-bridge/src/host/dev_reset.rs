@@ -169,6 +169,14 @@ impl BridgeHost {
         app.sync().save_storage(profile.sync_config, &|progress| steps.storage(progress)).await?;
 
         tracing::info!("dev reset: saving the Discogs key");
+        // The key is for discogs.com, so the dev library asks Discogs there.
+        settings
+            .clone()
+            .set_catalog_server(
+                bae_bridge_shared::BridgeLookupCatalog::Discogs,
+                bae_bridge_settings::BridgeCatalogServer::Official,
+            )
+            .await?;
         match settings.save_discogs_token(profile.discogs_token).await? {
             bae_bridge_settings::BridgeDiscogsSaveOutcome::Rejected => {
                 Err(BridgeError::config("dev reset: Discogs rejected the profile's token"))

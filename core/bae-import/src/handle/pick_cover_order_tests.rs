@@ -280,11 +280,15 @@ async fn another_list_keeps_an_unlisted_page_s_picture(running: bool) {
     let mirror = bae_util::test_host::FakeHost::start().await;
     let (fixture, dir) = mirrored_matchable(&mirror, 404).await;
     if running {
-        fixture.provider.hold(DISCOGS_FRONT);
+        // discogs.com is picked while the pick waits for the release's own cover.
+        fixture.provider.hold_each(&[OWN_FRONT, DISCOGS_FRONT]);
         fixture.start_explicit_lookup(&dir);
+        fixture.provider.wait_for_request(OWN_FRONT, 1).await;
+        pick_discogs_server(&fixture, bae_catalogs::servers::CatalogServer::Official).await;
+        fixture.provider.let_one_through();
         fixture.provider.wait_for_request(DISCOGS_FRONT, 1).await;
     } else {
-        identify(&fixture, &dir).await;
+        identify_and_pick_discogs_com(&fixture, &dir).await;
     }
     let unlisted = offered(&fixture, &dir)
         .await

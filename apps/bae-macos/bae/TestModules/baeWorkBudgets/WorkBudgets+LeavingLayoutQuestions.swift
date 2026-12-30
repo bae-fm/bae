@@ -7,7 +7,7 @@ extension WorkBudgets {
         .leaving(.closeAlbumPageWhileSavingTrack): 39,
         .leaving(.closeAlbumPageWhileSavingHeart): 0,
         .leaving(.closeAlbumPageWhileOpeningEditor): 0,
-        .leaving(.leaveImportPaneWhileSavingKey): 213,
+        .leaving(.leaveImportPaneWhileSavingKey): 237,
         .leaving(.leaveAutomationPaneWhileSaving): 210,
         .leaving(.switchMcpWhileRotatingToken): 26,
         .leaving(.closeSaveFormatWhileRenaming): 0,

@@ -95,6 +95,17 @@ impl SearchLookups {
             .collect()
     }
 
+    /// Cancel the lookup of `catalog` in `key`'s search `run`, which stays
+    /// listed as under way until another takes its place. A newer search's
+    /// lookup is left to run.
+    fn cancel(&self, key: &crate::CandidateKey, run: SearchRun, catalog: LookupCatalog) {
+        let searches = self.0.lock().expect("search lookups lock poisoned");
+        let of_run = searches.get(key).filter(|lookups| lookups.run.number() == run.number());
+        if let Some(stop) = of_run.and_then(|lookups| lookups.asking.get(&catalog)) {
+            stop.cancel();
+        }
+    }
+
     /// Give up every lookup of `catalog` under way.
     fn give_up(&self, catalog: LookupCatalog) {
         let mut searches = self.0.lock().expect("search lookups lock poisoned");
@@ -160,7 +171,7 @@ impl ImportServiceHandle {
     ) -> Result<Vec<bae_preferences::CatalogAvailability>, bae_store::DbError> {
         Ok(bae_preferences::preferences(&self.services.store)
             .await?
-            .catalog_availability(self.services.catalogs.build_sources()))
+            .catalog_availability(self.services.catalogs.build_servers()))
     }
 
     /// Whether the library asks `catalog`, as the preferences stand.
@@ -177,13 +188,14 @@ impl ImportServiceHandle {
             .state)
     }
 
-    /// A source of `catalog` has been switched off. A search still asking the
-    /// catalog asks it again, at the sources left. Where none is left to ask,
-    /// the catalog's part of every search closes, wherever the person is
-    /// looking, and the releases it returned go.
+    /// Another server was picked for `catalog`, or the catalog was switched
+    /// off. A search still asking the catalog asks it again, at the server now
+    /// picked. Where the catalog can't be asked, its part of every search
+    /// closes, wherever the person is looking, and the releases it returned
+    /// go.
     ///
     /// Called after the preference is written, so every search started from
-    /// here on is started without the source and has nothing to close.
+    /// here on reads it.
     pub async fn stop_asking_source(
         &self,
         catalog: LookupCatalog,
@@ -194,7 +206,9 @@ impl ImportServiceHandle {
         }
         for AskedPart { key, query, run } in self.searches.asking(catalog) {
             // The lookup given up may have been waiting on musicbrainz.org;
-            // the one that replaces it says so where it waits too.
+            // the one that replaces it says so where it waits too. It ends
+            // first, so that it says nothing after the word is cleared.
+            self.searches.cancel(&key, run, catalog);
             if catalog == LookupCatalog::MusicBrainz {
                 self.services.tables.set_candidate_search_musicbrainz_busy(run, false).await?;
             }
@@ -239,7 +253,7 @@ impl ImportServiceHandle {
                         ))
                     })?;
                     let asking =
-                        bae_catalogs::search::search_typed_source(&session, source, &query, class);
+                        bae_catalogs::search::search_source(&session, source, &query, class);
                     // The landing of the answer ends what the last of these
                     // writes says.
                     let asked = catalogs
@@ -282,9 +296,8 @@ impl ImportServiceHandle {
     /// results into release-group cards in one call.
     ///
     /// The one-shot path: an automation client names the catalog, waits for the
-    /// answer, and holds no run of its own. It asks the catalog's sources as
-    /// the person switched and ordered them, and fails where none can be
-    /// asked. A person's search is a run — [`Self::start_candidate_search`] —
+    /// answer, and holds no run of its own. It asks the catalog at the server
+    /// the person picked, and fails where the catalog can't be asked. A person's search is a run — [`Self::start_candidate_search`] —
     /// because its two catalogs land separately and the pane draws each as it
     /// does.
     pub async fn search_with_status(
@@ -305,7 +318,7 @@ impl ImportServiceHandle {
                 return Err(CatalogError::SwitchedOff { catalog: source.catalog() }.into())
             }
         }
-        let results = bae_catalogs::search::search_typed(
+        let results = bae_catalogs::search::search_provider(
             &self.services.catalogs.search_session(source).await?,
             source,
             &query,

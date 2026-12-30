@@ -8,15 +8,14 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::{window, Draw};
 use crate::shot;
 
-pub(super) const SCENES: [Scene<Draw>; 9] = [
-    shot("gpui.settings.import", discogs_off),
+pub(super) const SCENES: [Scene<Draw>; 8] = [
+    shot("gpui.settings.import", mirrors_picked),
     shot("gpui.settings.import.baeium", baeium),
     shot("gpui.settings.import.checking-key", checking_key),
     shot("gpui.settings.import.discogs-connected", connected),
     shot("gpui.settings.import.key-rejected", key_rejected),
     shot("gpui.settings.import.key-unvalidated", key_unvalidated),
     shot("gpui.settings.import.no-key", no_key),
-    shot("gpui.settings.import.turn-off-discogs", turn_off_discogs),
     shot("gpui.settings.import.unreadable", unreadable),
 ];
 
@@ -36,12 +35,12 @@ fn pane(
     window(renderer, name, board, host, &[IMPORT])
 }
 
-fn discogs_off(
+fn mirrors_picked(
     renderer: &ShotRenderer,
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    pane(renderer, name, board, fixture::discogs_off())
+    pane(renderer, name, board, fixture::mirrors_picked())
 }
 
 fn checking_key(
@@ -74,15 +73,6 @@ fn key_unvalidated(
 
 fn no_key(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     pane(renderer, name, board, fixture::no_key())
-}
-
-fn turn_off_discogs(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    let steps = [IMPORT, WindowStep::ClickAndLeave("discogs.com, Discogs")];
-    window(renderer, name, board, fixture::connected_importing_by_hand(), &steps)
 }
 
 fn unreadable(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

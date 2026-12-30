@@ -1,8 +1,9 @@
 use crate::folder_scanner::{FolderReleaseDecision, FolderReleaseDecisionKey};
 use crate::types::{ImportCommand, ImportProgress};
 use crate::watched_folder::WatchedFolder;
+use bae_catalogs::catalog::LookupCatalog;
 use bae_util::worker_thread::WorkerThread;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 use tracing::{debug, info, warn};
@@ -83,9 +84,18 @@ pub struct ImportServiceHandle {
     tasks: bae_diagnostics::OwnedTasks,
     /// The typed search whose lookups are under way for each candidate.
     searches: search::SearchLookups,
+    /// The catalogs whose picked server the live work has not started again
+    /// on: starting it has not ended, or failed.
+    restarts_owed: Arc<std::sync::Mutex<HashSet<LookupCatalog>>>,
 }
 
 impl ImportServiceHandle {
+    /// The catalogs whose picked server the live work has not started again
+    /// on.
+    pub(crate) fn restarts_owed(&self) -> std::sync::MutexGuard<'_, HashSet<LookupCatalog>> {
+        self.restarts_owed.lock().expect("owed restarts lock poisoned")
+    }
+
     /// The commit lock, for a test that holds a write back.
     #[cfg(test)]
     pub(crate) fn folder_state_commit(&self) -> &crate::FolderStateCommit {
@@ -149,6 +159,7 @@ impl ImportServiceHandle {
         Self {
             tasks,
             searches: search::SearchLookups::new(),
+            restarts_owed: Default::default(),
             pictures,
             worker,
             services,

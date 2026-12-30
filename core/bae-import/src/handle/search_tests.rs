@@ -232,28 +232,10 @@ fn found(groups: &[bae_identify::release_group::ReleaseGroup]) -> Vec<String> {
     chosen_rows(groups).into_iter().map(|(release_id, _)| release_id).collect()
 }
 
-/// Switches one source of `catalog` off in a build with mirrors, as its switch
-/// in Settings does.
-async fn switch_off(
-    fixture: &Fixture,
-    catalog: LookupCatalog,
-    service: bae_catalogs::sources::CatalogService,
-) {
-    bae_preferences::PreferencesRow::new(fixture.db.clone())
-        .set_metadata_source_enabled(
-            bae_catalogs::sources::BuildSources::MirrorsAndOfficial,
-            catalog,
-            service,
-            false,
-        )
-        .await
-        .unwrap();
-}
-
-/// MCP's catalog search asks the next source where the first finds nothing,
-/// and says of a catalog with no source switched on that it is off.
+/// MCP's catalog search asks the server picked and no other, and its empty
+/// answer is the answer.
 #[tokio::test(flavor = "multi_thread")]
-async fn mcps_search_asks_the_next_source_and_says_a_catalog_is_off() {
+async fn mcps_search_asks_the_picked_server_alone() {
     let mirror = bae_util::test_host::FakeHost::start().await;
     mirror.route("/ws/2/release?query", 200, r#"{"releases":[]}"#);
     let fixture = Fixture::mirrored(&mirror).await;
@@ -261,13 +243,28 @@ async fn mcps_search_asks_the_next_source_and_says_a_catalog_is_off() {
     let query = SearchQuery::General { artist: "Artist".to_string(), album: "Album".to_string() };
 
     let results =
-        fixture.import.search_with_status(query.clone(), LookupCatalog::MusicBrainz).await.unwrap();
+        fixture.import.search_with_status(query, LookupCatalog::MusicBrainz).await.unwrap();
 
-    assert_eq!(found(&results.groups), ["mb-official"]);
+    assert!(results.groups.is_empty(), "{:?}", found(&results.groups));
+    assert!(fixture.provider.requests().is_empty(), "{:?}", fixture.provider.requests());
+}
 
-    switch_off(&fixture, LookupCatalog::Discogs, bae_catalogs::sources::CatalogService::Mirror)
-        .await;
+/// MCP's catalog search says of a catalog that is switched off that it is.
+#[tokio::test(flavor = "multi_thread")]
+async fn mcps_search_says_a_catalog_is_off() {
+    let fixture = Fixture::new("search-switched-off").await;
+    bae_preferences::PreferencesRow::new(fixture.db.clone())
+        .set_catalog_enabled(
+            bae_catalogs::servers::BuildServers::Official,
+            LookupCatalog::Discogs,
+            false,
+        )
+        .await
+        .unwrap();
+    let query = SearchQuery::General { artist: "Artist".to_string(), album: "Album".to_string() };
+
     let refused = fixture.import.search_with_status(query, LookupCatalog::Discogs).await;
+
     assert!(
         matches!(
             refused,
@@ -278,39 +275,35 @@ async fn mcps_search_asks_the_next_source_and_says_a_catalog_is_off() {
     );
 }
 
-/// Switching musicbrainz.org off while a typed search goes on keeps what the
-/// mirror answered.
+/// Picking another server while a typed search waits on the one picked until
+/// now asks the new one.
 #[tokio::test(flavor = "multi_thread")]
-async fn switching_a_source_off_keeps_what_the_other_source_answered() {
+async fn picking_another_server_asks_a_live_search_again_on_it() {
     let mirror = bae_util::test_host::FakeHost::start().await;
     mirror.route("/ws/2/release?query", 200, mb_search_json("mb-mirrored", "rg-mirrored"));
     mirror.route("/database/search", 200, r#"{"results":[]}"#);
-    // The search goes on while Discogs' part waits.
-    mirror.hold("/database/search");
+    mirror.hold("/ws/2/release?query");
     let fixture = Fixture::mirrored(&mirror).await;
     fixture.set_identify_automatically(false).await;
+    fixture.provider.route("/release?", 200, mb_search_json("mb-official", "rg-official"));
     let dir = fixture.disc_id_candidate("Album");
     let key = crate::CandidateKey::folder(&dir);
     fixture.scan(1).await;
     search_for(&fixture, &key, "Album").await;
-    fixture.await_search_cards(&key, |groups| found(groups) == ["mb-mirrored"]).await;
+    mirror.wait_for_request("/ws/2/release?query", 1).await;
 
-    let official = bae_catalogs::sources::CatalogService::Official;
-    switch_off(&fixture, LookupCatalog::MusicBrainz, official).await;
-    crate::stop_asking_metadata_source(
-        &fixture.import,
-        fixture.identification(),
-        LookupCatalog::MusicBrainz,
-        official,
-    )
-    .await
-    .unwrap();
+    bae_preferences::PreferencesRow::new(fixture.db.clone())
+        .set_catalog_server(
+            bae_catalogs::servers::BuildServers::MirrorsAndOfficial,
+            LookupCatalog::MusicBrainz,
+            bae_catalogs::servers::CatalogServer::Official,
+        )
+        .await
+        .unwrap();
+    crate::ask_as_now_picked(&fixture.import, fixture.identification(), LookupCatalog::MusicBrainz)
+        .await
+        .unwrap();
 
-    fixture
-        .await_search_sources(&key, |parts| {
-            matches!(parts.get(&LookupCatalog::MusicBrainz), Some(crate::SourceSearch::Done))
-        })
-        .await;
-    fixture.await_search_cards(&key, |groups| found(groups) == ["mb-mirrored"]).await;
+    fixture.await_search_cards(&key, |groups| found(groups) == ["mb-official"]).await;
     mirror.release();
 }

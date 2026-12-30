@@ -1,8 +1,8 @@
 use super::*;
 use crate::discogs::client::DiscogsClient;
-use crate::providers::{Providers, SourceOrder};
+use crate::providers::Providers;
+use crate::servers::CatalogServer;
 use crate::source_release::UnfetchedReason;
-use crate::sources::CatalogService;
 use crate::LookupFailure;
 use bae_diagnostics::UiErrorCategory;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -367,11 +367,11 @@ enum Fetched {
     /// The document is on a catalog this walk does not ask.
     NotAsked,
     /// The same entity was asked for under another key in this walk and its
-    /// source failed, this way.
+    /// server failed, this way.
     FailedEarlier(LookupFailure),
 }
 
-/// How a document's source failed to give it, or `None` for a failure of
+/// How a document's server failed to give it, or `None` for a failure of
 /// bae's own, such as a request it could not build. A document bae could not
 /// read is its catalog's error: the walk goes on without it, and a later read
 /// asks again.
@@ -385,18 +385,15 @@ fn page_failure(error: &CatalogError) -> Option<LookupFailure> {
     }
 }
 
-/// The order a walk asks each catalog's sources in, and none for a catalog it
-/// does not ask.
-pub(crate) struct ReadOrders {
-    /// Where a page is read by its id.
-    pub(crate) musicbrainz: Option<SourceOrder>,
-    /// Where MusicBrainz is asked what links a Discogs page. A source that
-    /// links nothing has answered, so a run's second pass asks the next one
-    /// here.
-    pub(crate) links: Option<SourceOrder>,
-    pub(crate) discogs: Option<SourceOrder>,
-    /// Whether discogs.com is switched on with no key to ask it with, which is
-    /// why a read with no source of Discogs has none.
+/// The server a walk asks each catalog at, and none for a catalog it does not
+/// ask.
+pub(crate) struct ReadServers {
+    /// Where a MusicBrainz page is read by its id, and where MusicBrainz is
+    /// asked what links a Discogs page.
+    pub(crate) musicbrainz: Option<CatalogServer>,
+    pub(crate) discogs: Option<CatalogServer>,
+    /// Whether discogs.com is the server picked with no key to ask it with,
+    /// which is why a read with no server of Discogs has none.
     pub(crate) discogs_wants_key: bool,
 }
 
@@ -405,7 +402,7 @@ struct FetchDocuments<'a> {
     /// The client asking discogs.com with the library's key, when there is
     /// one.
     discogs: Option<&'a DiscogsClient>,
-    orders: ReadOrders,
+    servers: ReadServers,
     class: CallClass,
     /// What another key for a page already asked for comes to. A lookup by
     /// Discogs address leads to a MusicBrainz page the walk may reach by its
@@ -413,7 +410,7 @@ struct FetchDocuments<'a> {
     answers: HashMap<DocumentKey, Fetched>,
 }
 
-/// A document a source gave, and, for a Discogs one, whether that source
+/// A document a server gave, and, for a Discogs one, whether that server
 /// lists its pictures.
 #[derive(Clone)]
 struct Document {
@@ -426,8 +423,8 @@ impl Document {
         Self { json, lists_pictures: true }
     }
 
-    fn discogs(json: String, answered: CatalogService) -> Self {
-        Self { json, lists_pictures: answered == CatalogService::Official }
+    fn discogs(json: String, server: CatalogServer) -> Self {
+        Self { json, lists_pictures: server == CatalogServer::Official }
     }
 }
 
@@ -435,10 +432,10 @@ impl<'a> FetchDocuments<'a> {
     fn new(
         providers: &'a Providers,
         discogs: Option<&'a DiscogsClient>,
-        orders: ReadOrders,
+        servers: ReadServers,
         class: CallClass,
     ) -> Self {
-        Self { providers, discogs, orders, class, answers: HashMap::new() }
+        Self { providers, discogs, servers, class, answers: HashMap::new() }
     }
 
     /// The page of `source` under `id` as its catalog answers it, or `None`
@@ -446,34 +443,34 @@ impl<'a> FetchDocuments<'a> {
     async fn ask(&self, source: PayloadSource, id: &str) -> Result<Option<Document>, CatalogError> {
         let document = match source {
             PayloadSource::MusicBrainz => {
-                let Some(order) = &self.orders.musicbrainz else {
+                let Some(server) = self.servers.musicbrainz else {
                     return Ok(None);
                 };
-                Document::of(self.providers.musicbrainz_release(order, id, self.class).await?.1)
+                Document::of(self.providers.musicbrainz_release(server, id, self.class).await?.1)
             }
             PayloadSource::MusicBrainzReleaseGroup => {
-                let Some(order) = &self.orders.musicbrainz else {
+                let Some(server) = self.servers.musicbrainz else {
                     return Ok(None);
                 };
                 let json =
-                    self.providers.musicbrainz_release_group_json(order, id, self.class).await?;
+                    self.providers.musicbrainz_release_group_json(server, id, self.class).await?;
                 Document::of(json)
             }
             PayloadSource::Discogs => {
-                let Some(order) = &self.orders.discogs else {
+                let Some(server) = self.servers.discogs else {
                     return Ok(None);
                 };
-                let ((_, json), answered) =
-                    self.providers.discogs_release(self.discogs, order, id, self.class).await?;
-                Document::discogs(json, answered)
+                let (_, json) =
+                    self.providers.discogs_release(self.discogs, server, id, self.class).await?;
+                Document::discogs(json, server)
             }
             PayloadSource::DiscogsMaster => {
-                let Some(order) = &self.orders.discogs else {
+                let Some(server) = self.servers.discogs else {
                     return Ok(None);
                 };
-                let ((_, json), answered) =
-                    self.providers.discogs_master(self.discogs, order, id, self.class).await?;
-                Document::discogs(json, answered)
+                let (_, json) =
+                    self.providers.discogs_master(self.discogs, server, id, self.class).await?;
+                Document::discogs(json, server)
             }
             PayloadSource::MusicBrainzDiscogsXref | PayloadSource::MusicBrainzDiscogsMasterXref => {
                 unreachable!("a lookup by Discogs address is asked with the walk's others")
@@ -518,10 +515,11 @@ impl<'a> FetchDocuments<'a> {
         &mut self,
         pages: &[DiscogsPage],
     ) -> Result<Vec<(DiscogsPage, Result<Fetched, CatalogError>)>, CatalogError> {
-        let Some(links) = &self.orders.links else {
+        let Some(server) = self.servers.musicbrainz else {
             return Ok(pages.iter().map(|page| (page.clone(), Ok(Fetched::NotAsked))).collect());
         };
-        let mut linked = self.providers.musicbrainz_discogs_pages(links, pages, self.class).await?;
+        let mut linked =
+            self.providers.musicbrainz_discogs_pages(server, pages, self.class).await?;
         let mut answers = Vec::with_capacity(pages.len());
         for page in pages {
             let fetched = match linked.remove(page).as_deref() {
@@ -550,22 +548,22 @@ impl<'a> FetchDocuments<'a> {
 }
 
 /// The documents `release` links to, as far as `depth` follows them, asked of
-/// `providers` in `orders`, with `discogs` for discogs.com.
+/// `providers` at `servers`, with `discogs` for discogs.com.
 pub(crate) async fn fetch_documents(
     providers: &Providers,
     discogs: Option<&DiscogsClient>,
-    orders: ReadOrders,
+    servers: ReadServers,
     release: &LookupRef,
     depth: ReadDepth,
     class: CallClass,
 ) -> Result<ReleasePayloads, CatalogError> {
-    let mut fetcher = FetchDocuments::new(providers, discogs, orders, class);
+    let mut fetcher = FetchDocuments::new(providers, discogs, servers, class);
     // The read fails where its release's own page does, a catalog that has no
     // such page included. The walk asks its release's own catalog, so only a
-    // Discogs release with no source to ask leaves it unasked.
+    // Discogs release with no server to ask leaves it unasked.
     let source = PayloadSource::release_of(release.catalog());
     let Some(anchor) = fetcher.ask(source, release.key()).await? else {
-        return Err(crate::providers::no_discogs_source(fetcher.orders.discogs_wants_key));
+        return Err(crate::providers::no_discogs_server(fetcher.servers.discogs_wants_key));
     };
     let json = anchor.json.clone();
     let lists_pictures = anchor.lists_pictures;
@@ -586,7 +584,7 @@ pub(crate) async fn fetch_documents(
 pub(crate) async fn read_disc_id_release(
     providers: &Providers,
     discogs: Option<&DiscogsClient>,
-    orders: ReadOrders,
+    servers: ReadServers,
     answered: &DiscIdRelease,
     class: CallClass,
 ) -> Result<ReleasePayloads, CatalogError> {
@@ -598,7 +596,7 @@ pub(crate) async fn read_disc_id_release(
         release.key().to_string(),
         UnfetchedReason::StoppedShort,
     );
-    walk(FetchDocuments::new(providers, discogs, orders, class), traversal).await
+    walk(FetchDocuments::new(providers, discogs, servers, class), traversal).await
 }
 
 /// Ask for every document `traversal` follows, and finish it.

@@ -43,15 +43,11 @@ CREATE TABLE IF NOT EXISTS preferences (
     -- run picks unattended is imported.
     identify_automatically INTEGER NOT NULL CHECK (identify_automatically IN (0, 1)),
     import_when_identified INTEGER NOT NULL CHECK (import_when_identified IN (0, 1)),
-    -- Where identification asks each catalog: a switch for our mirror and one
-    -- for the catalog's own service, and which of the two is asked first. NULL
-    -- is a choice the person has not made, where the build's default counts.
-    ask_musicbrainz_mirror   INTEGER CHECK (ask_musicbrainz_mirror IN (0, 1)),
-    ask_musicbrainz_official INTEGER CHECK (ask_musicbrainz_official IN (0, 1)),
-    ask_discogs_mirror       INTEGER CHECK (ask_discogs_mirror IN (0, 1)),
-    ask_discogs_official     INTEGER CHECK (ask_discogs_official IN (0, 1)),
-    musicbrainz_first        TEXT CHECK (musicbrainz_first IN ('mirror', 'official')),
-    discogs_first            TEXT CHECK (discogs_first IN ('mirror', 'official')),
+    -- The server each catalog is asked at (§3.4): our mirror of it, the
+    -- catalog's own service, or none. NULL is a choice the person has not
+    -- made, where the build's default counts.
+    musicbrainz_server TEXT CHECK (musicbrainz_server IN ('mirror', 'official', 'off')),
+    discogs_server     TEXT CHECK (discogs_server IN ('mirror', 'official', 'off')),
     cast_enabled          INTEGER NOT NULL CHECK (cast_enabled IN (0, 1)),
     cast_transcode_format TEXT NOT NULL CHECK (cast_transcode_format IN ('mp3', 'wav')),
     -- The MCP server; its token is in the keyring.
@@ -81,9 +77,7 @@ CREATE TABLE IF NOT EXISTS preferences (
     CHECK ((folder_pattern_error IS 'forbidden_character')
            = (folder_pattern_character IS NOT NULL)),
     CHECK ((subsonic_network = 'interface') = (subsonic_network_interface IS NOT NULL)),
-    CHECK (subsonic_network_interface IS NULL OR subsonic_network_interface <> ''),
-    -- A stored key means that discogs.com is switched on.
-    CHECK (discogs_key IS NULL OR ask_discogs_official IS 1)
+    CHECK (subsonic_network_interface IS NULL OR subsonic_network_interface <> '')
 ) STRICT;
 
 -- The save presets, in the order the settings list them (§4.6). The settings

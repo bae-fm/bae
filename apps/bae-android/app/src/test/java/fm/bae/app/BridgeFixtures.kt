@@ -32,18 +32,16 @@ import uniffi.bae_bridge_search.BridgeSearchSectionCounts
 import uniffi.bae_bridge_settings.BridgeAlbumHeadDetail
 import uniffi.bae_bridge_settings.BridgeCacheLimit
 import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
-import uniffi.bae_bridge_settings.BridgeCatalogService
-import uniffi.bae_bridge_settings.BridgeCatalogSource
-import uniffi.bae_bridge_settings.BridgeCatalogSources
+import uniffi.bae_bridge_settings.BridgeCatalogServer
 import uniffi.bae_bridge_settings.BridgeConfig
 import uniffi.bae_bridge_settings.BridgeDeviceStorage
 import uniffi.bae_bridge_settings.BridgeDiscogsTokenStatus
+import uniffi.bae_bridge_settings.BridgeLookupCatalogSetting
 import uniffi.bae_bridge_settings.BridgeLoudness
 import uniffi.bae_bridge_settings.BridgeMcpConfig
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_settings.BridgeRecordedStorage
 import uniffi.bae_bridge_settings.BridgeSaveExtras
-import uniffi.bae_bridge_settings.BridgeSourceAvailability
 import uniffi.bae_bridge_settings.BridgeStorageKind
 import uniffi.bae_bridge_settings.BridgeStoragePart
 import uniffi.bae_bridge_settings.BridgeSubsonicConfig
@@ -449,27 +447,15 @@ object BridgeFixtures {
             // switch cannot be moved either.
             lookupCatalogs =
                 listOf(
-                    BridgeCatalogSources(
+                    BridgeLookupCatalogSetting(
                         catalog = BridgeLookupCatalog.MUSIC_BRAINZ,
-                        sources =
-                            listOf(
-                                BridgeCatalogSource(
-                                    service = BridgeCatalogService.OFFICIAL,
-                                    availability = BridgeSourceAvailability.ON,
-                                    canChange = false,
-                                ),
-                            ),
+                        server = BridgeCatalogServer.OFFICIAL,
+                        canSwitch = false,
                     ),
-                    BridgeCatalogSources(
+                    BridgeLookupCatalogSetting(
                         catalog = BridgeLookupCatalog.DISCOGS,
-                        sources =
-                            listOf(
-                                BridgeCatalogSource(
-                                    service = BridgeCatalogService.OFFICIAL,
-                                    availability = BridgeSourceAvailability.NOT_CONFIGURED,
-                                    canChange = false,
-                                ),
-                            ),
+                        server = BridgeCatalogServer.OFFICIAL,
+                        canSwitch = true,
                     ),
                 ),
             hasMirrors = false,

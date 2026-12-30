@@ -100,8 +100,6 @@ mod gpui_file_row;
 mod gpui_find_online;
 mod gpui_folder_picker;
 #[cfg(target_os = "linux")]
-mod gpui_grip_row;
-#[cfg(target_os = "linux")]
 mod gpui_help_tag;
 #[cfg(target_os = "linux")]
 mod gpui_icon_button;
@@ -548,7 +546,6 @@ mod scenes {
             &super::gpui_main_window::SCENES,
             &super::gpui_popover::SCENES,
             &super::gpui_help_tag::SCENES,
-            &super::gpui_grip_row::SCENES,
             &super::gpui_more_menu::SCENES,
             &super::gpui_pop_up_button::SCENES,
             &super::gpui_save_panel_format::SCENES,

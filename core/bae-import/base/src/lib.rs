@@ -60,7 +60,7 @@ pub use candidate_standing::{
     IdentificationInFlight, IdentificationRuntime, IdentifyRunId, ImportInFlight, MetadataAuthor,
     ProvenanceContradiction, SaveFailure, SavingAnswer, ShownIdentifyState, ShownState,
 };
-pub use catalog_sessions::{CatalogSessionError, CatalogSessions, DiscogsKeyError, RunSources};
+pub use catalog_sessions::{CatalogSessionError, CatalogSessions, DiscogsKeyError};
 pub use cover_art::CoverSelection;
 pub use cover_art::{CoverChoice, CoverImageSource, CoverRefusal, ImportPicture, PictureError};
 pub use error::ImportError;

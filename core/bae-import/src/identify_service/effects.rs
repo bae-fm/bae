@@ -3,6 +3,7 @@
 
 use super::*;
 use bae_catalogs::search::{CatalogNumberSearch, SearchQuery};
+use bae_catalogs::servers::AskedServers;
 use bae_catalogs::Failure;
 use bae_identify::documents::ReleaseToRead;
 use bae_identify::state::{Effect, PressingAnswer, PressingKey};
@@ -40,7 +41,7 @@ fn emit_answer<T>(
 async fn lookup_and_resolve(
     disc_id: &str,
     catalogs: &crate::CatalogSessions,
-    run: &crate::RunSources,
+    run: &AskedServers,
     class: CallClass,
 ) -> Result<bae_identify::DiscIdAnswer, Failure> {
     let session = musicbrainz_session(catalogs, run).await?;
@@ -52,7 +53,7 @@ async fn lookup_and_resolve(
 /// The session a run asks MusicBrainz with.
 async fn musicbrainz_session(
     catalogs: &crate::CatalogSessions,
-    run: &crate::RunSources,
+    run: &AskedServers,
 ) -> Result<bae_catalogs::providers::CatalogSession, Failure> {
     catalogs
         .search_session_for(LookupCatalog::MusicBrainz, Some(run))
@@ -94,10 +95,10 @@ fn spawn_until_cancelled(
 }
 
 /// Carry out `effect`, asking the catalogs and reading releases at `run`'s
-/// sources, from where its pass starts.
+/// servers.
 pub(super) fn dispatch_effect(
     inner: Arc<IdentifyServiceInner>,
-    run: crate::RunSources,
+    run: AskedServers,
     effect: Effect,
     class: CallClass,
     event_tx: mpsc::UnboundedSender<IdentifyEvent>,
@@ -377,7 +378,7 @@ fn read_failure(release: &bae_catalogs::records::LookupRef, error: crate::Import
 async fn read_release(
     release_reads: &crate::ReleaseReads,
     read: &ReleaseToRead,
-    run: &crate::RunSources,
+    run: &AskedServers,
     class: CallClass,
     event_tx: &mpsc::UnboundedSender<IdentifyEvent>,
 ) -> Option<Result<bae_catalogs::source_release::PreparedRelease, bae_catalogs::LookupFailure>> {

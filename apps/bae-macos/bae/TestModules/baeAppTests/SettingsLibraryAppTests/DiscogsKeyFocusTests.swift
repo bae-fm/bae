@@ -53,6 +53,7 @@ struct DiscogsKeyFocusTests {
         try await SnapshotTestSupport.withHostedWindow(
             DiscogsSettingsContent(
                 draft: .constant(""),
+                hasOwnRow: false,
                 status: .notConfigured,
                 isValidating: false,
                 wasRejected: false,
@@ -147,6 +148,7 @@ private struct TypedKeyRows: View {
         var key = key
         DiscogsSettingsContent(
             draft: $key.draft,
+            hasOwnRow: false,
             status: .notConfigured,
             isValidating: false,
             wasRejected: false,

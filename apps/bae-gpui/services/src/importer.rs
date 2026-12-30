@@ -6,7 +6,7 @@ use std::{collections::BTreeSet, future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumPick, BridgeAudioFile, BridgeBarcodeChange, BridgeCandidateEditField,
-    BridgeCatalogApply, BridgeCatalogService, BridgeCoverSelection, BridgeCreditsEdit, BridgeError,
+    BridgeCatalogApply, BridgeCatalogServer, BridgeCoverSelection, BridgeCreditsEdit, BridgeError,
     BridgeFolderReleaseDecisionKey, BridgeImport, BridgeImportDestination, BridgeLabelChange,
     BridgeLookupCatalog, BridgeLookupChoiceEdit, BridgePaneOutcome, BridgePressingFactEdit,
     BridgePressingLink, BridgeSearchQuery, BridgeSettings, BridgeSheetPlace, BridgeTrackChange,
@@ -242,15 +242,10 @@ importer! {
     /// Fetch what the catalogs offer the library release's cover picker and store it.
     fn refresh_release_covers(release_id: String) -> () = import.refresh_release_covers;
     fn set_identify_automatically(enabled: bool) -> () = settings.set_identify_automatically;
-    fn set_metadata_source_enabled(
-        source: BridgeLookupCatalog,
-        service: BridgeCatalogService,
-        enabled: bool
-    ) -> () = settings.set_metadata_source_enabled;
-    fn set_metadata_source_first(
-        source: BridgeLookupCatalog,
-        service: BridgeCatalogService
-    ) -> () = settings.set_metadata_source_first;
+    fn set_catalog_server(catalog: BridgeLookupCatalog, server: BridgeCatalogServer) -> () =
+        settings.set_catalog_server;
+    fn set_catalog_enabled(catalog: BridgeLookupCatalog, enabled: bool) -> () =
+        settings.set_catalog_enabled;
     fn set_import_when_identified(enabled: bool) -> () = settings.set_import_when_identified;
     fn set_import_destination(destination: BridgeImportDestination) -> () =
         settings.set_import_destination;

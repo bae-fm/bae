@@ -3885,13 +3885,11 @@ reason = "One GPUI test checks what several Mac tests check."
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldFocusTests.swift::aFieldThatTakesTheKeyboardHasItWheneverItIsOn",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/DiscogsKeyFocusTests.swift::theKeyFieldTakesTheKeyboard",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/MacSettingsSourceTests.swift::theKeyFieldGoesAndComesWithDiscogsCom",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/settings/settings/discogs_key_focus_tests.rs::the_key_field_takes_the_keyboard",
-    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_source_tests.rs::the_key_field_goes_and_comes_with_discogs_com",
 ]
-reason = "The GPUI app checks on its Discogs key field that a field takes the keyboard as it appears and as it comes back."
+reason = "The GPUI app checks on its Discogs key field that a field takes the keyboard as it appears."
 
 [[pair]]
 mac = [

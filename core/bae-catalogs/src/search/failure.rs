@@ -67,10 +67,6 @@ pub(crate) fn musicbrainz_failure(error: &MusicBrainzError) -> RequestFailure {
         }
         MusicBrainzError::NothingAsked(_) => RequestFailure::Other(UiErrorCategory::Internal),
         MusicBrainzError::Other(_) => RequestFailure::Unreadable,
-        // MusicBrainz's 503 to everyone.
-        MusicBrainzError::TurnedAway => {
-            RequestFailure::Catalog(LookupFailure::Provider { status: Some(503) })
-        }
     }
 }
 

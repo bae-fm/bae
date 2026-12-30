@@ -6,7 +6,6 @@ mod cloud_home_setup;
 mod device_change;
 mod discogs_key;
 mod gpui_folder_picker;
-mod gpui_grip_row;
 mod gpui_invite;
 mod gpui_invite_fields;
 mod gpui_invite_parts;
@@ -65,7 +64,6 @@ pub use admin_changes_section::AdminChangesSection;
 pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses};
 pub use cloud_home_setup::{cloud_home_setup, restore_code_printer};
 pub use gpui_folder_picker::GpuiFolderPicker;
-pub use gpui_grip_row::{GpuiGripRow, RowMove};
 pub use gpui_invite_fields::{GpuiInviteFields, InviteAccessFields, InviteChoice};
 pub use gpui_invite_parts::GpuiInviteParts;
 pub use gpui_library_avatar_menu_no_cloud_home::{

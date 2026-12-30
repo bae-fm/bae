@@ -66,7 +66,7 @@ impl ImportServiceHandle {
         let pictures = match entry {
             CoverEntry::Picture(cover) => std::slice::from_ref(cover),
             CoverEntry::UnlistedDiscogs(page) => {
-                let session = self.services.catalogs.session().await?;
+                let session = self.services.catalogs.session_for(None).await?;
                 match session.discogs_pictures(page, class).await {
                     Ok(pictures) => {
                         listed = pictures;

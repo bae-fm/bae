@@ -72,7 +72,7 @@ impl SearchProgress {
 
 /// Whether the disc IDs, the barcodes or the catalog numbers in effect named a
 /// release.
-pub(super) fn identifiers_answered(context: &SignalsContext) -> bool {
+fn identifiers_answered(context: &SignalsContext) -> bool {
     !context.disc.results().is_empty()
         || !context.barcode.results.is_empty()
         || !context.catalog.active_results().is_empty()

@@ -52,38 +52,21 @@ pub struct CallClass {
     priority: CallPriority,
     /// The work the call is part of.
     work: Option<CallWork>,
-    /// Whether the call gives way while the provider turns everyone away,
-    /// rather than waiting it out: its caller has another source to ask.
-    gives_way: bool,
 }
 
 impl CallClass {
     /// A call a person is looking at.
-    pub const AWAITED: Self =
-        Self { priority: CallPriority::Awaited, work: None, gives_way: false };
+    pub const AWAITED: Self = Self { priority: CallPriority::Awaited, work: None };
     /// A call a person asked for and is not watching.
-    pub const REQUESTED: Self =
-        Self { priority: CallPriority::Requested, work: None, gives_way: false };
+    pub const REQUESTED: Self = Self { priority: CallPriority::Requested, work: None };
     /// A call nobody asked for, of no work in particular: a test's. Background
     /// work in the app is always some work a person can come to await.
     #[cfg(any(test, feature = "test-utils"))]
-    pub const BACKGROUND: Self =
-        Self { priority: CallPriority::Background, work: None, gives_way: false };
+    pub const BACKGROUND: Self = Self { priority: CallPriority::Background, work: None };
 
     /// A call of `work`, admitted at `priority` while nobody awaits the work.
     pub fn of_work(priority: CallPriority, work: CallWork) -> Self {
-        Self { priority, work: Some(work), gives_way: false }
-    }
-
-    /// This class for a call whose caller has another source to ask: it is
-    /// not made, or not sent again, while the provider turns everyone away.
-    pub(crate) fn giving_way(self) -> Self {
-        Self { gives_way: true, ..self }
-    }
-
-    /// Whether the call gives way while the provider turns everyone away.
-    pub(crate) fn gives_way(self) -> bool {
-        self.gives_way
+        Self { priority, work: Some(work) }
     }
 
     /// This class as part of a piece of work, with that work: its own, or
@@ -463,20 +446,8 @@ impl RateLimiter {
     /// actually made. The call is in flight until the returned [`Admitted`] is
     /// answered or dropped.
     pub async fn wait(&self, class: CallClass) -> Admitted<'_> {
-        self.admission(class)
-            .await
-            .expect("a call that does not give way is admitted however long it waits")
-    }
-
-    /// [`Self::wait`], except that a call that gives way
-    /// ([`CallClass::giving_way`]) gives its place up, and answers `None`,
-    /// while the provider turns everyone away.
-    pub(crate) async fn admission(&self, class: CallClass) -> Option<Admitted<'_>> {
-        if class.gives_way() && self.turning_everyone_away() {
-            return None;
-        }
         if let Some(admission) = self.admit_when_idle() {
-            return Some(Admitted::new(self, admission));
+            return Admitted::new(self, admission);
         }
 
         let mut ticket = Ticket::take(self, class);
@@ -487,14 +458,11 @@ impl RateLimiter {
             tokio::pin!(advanced);
             advanced.as_mut().enable();
 
-            if class.gives_way() && self.turning_everyone_away() {
-                return None;
-            }
             match self.ticket_turn(ticket.id) {
                 Turn::Admitted(admission) => {
                     ticket.queued = false;
                     self.advanced.notify_waiters();
-                    return Some(Admitted::new(self, admission));
+                    return Admitted::new(self, admission);
                 }
                 Turn::NotBefore(opens) => {
                     let wait = opens.saturating_sub(self.clock.elapsed());
@@ -506,12 +474,6 @@ impl RateLimiter {
                 Turn::Behind => advanced.await,
             }
         }
-    }
-
-    /// Whether a row of refusals of everyone holds every call now.
-    fn turning_everyone_away(&self) -> bool {
-        let now = self.clock.elapsed();
-        self.lock().row.as_ref().is_some_and(|row| row.holds_until > now)
     }
 
     fn admit_when_idle(&self) -> Option<u64> {
@@ -585,10 +547,7 @@ impl RateLimiter {
             _ => None,
         };
         self.callers.set_row_stands(inner.row.is_some());
-        // A call that gives way is never kept waiting by a row, so its work
-        // is not held up by one either.
-        let held_up_work = class.work.filter(|_| !class.gives_way());
-        Calling::join(&self.callers, held_up_work, abandoned)
+        Calling::join(&self.callers, class.work, abandoned)
     }
 
     /// Return once a row of refusals of everyone keeps `work` waiting, with

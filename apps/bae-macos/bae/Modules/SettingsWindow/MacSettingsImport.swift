@@ -6,10 +6,10 @@ import MacServices
 import ReleaseEditing
 import SwiftUI
 
-/// Import metadata defaults and the sources bae looks albums up in; every
-/// control writes through core and redraws from config. A build with mirrors
-/// lists each catalog's sources, and a build without them has one switch for
-/// each catalog.
+/// Import metadata defaults and where bae looks albums up; every control
+/// writes through core and redraws from config. A build with mirrors has a
+/// menu of the servers of each catalog, and a build without them has one
+/// switch for each catalog.
 struct MacSettingsImport: View {
     @CountsBody(MacSettingsImport.self)
     private var countsBody
@@ -21,14 +21,14 @@ struct MacSettingsImport: View {
     @Environment(\.commandCount)
     private var commandCount
 
-    /// Set while the person is asked to confirm turning discogs.com off, which
-    /// clears its saved key: whether a mirror of Discogs is beside it.
+    /// Set while the person is asked to confirm turning Discogs off, which
+    /// clears its saved key.
     @State
-    private var asksBesideAMirror: Bool?
-    /// Keeps its identity, so that the sources are left as they are while the
+    private var isAskingToTurnDiscogsOff = false
+    /// Keeps its identity, so that the switches are left as they are while the
     /// question shows.
     @State
-    private var ask = LatestActionSlot<@MainActor (Bool) -> Void>()
+    private var ask = LatestActionSlot<@MainActor () -> Void>()
 
     // The pane reads nothing of the config, and its views hand their boxes
     // values that compare, so that a setting that arrives runs the views that
@@ -36,37 +36,26 @@ struct MacSettingsImport: View {
     var body: some View {
         SettingsPane(.import) {
             Form {
-                MacImportSources(
-                    askToTurnDiscogsOff: ask.keep { asksBesideAMirror = $0 }
+                MacImportCatalogs(
+                    askToTurnDiscogsOff: ask.keep {
+                        isAskingToTurnDiscogsOff = true
+                    }
                 )
                 MacImportWhenIdentifiedSection()
             }
             .formStyle(.settings)
         }
-        .macAlert(isPresented: asks) {
-            TurnOffDiscogsConfirmation.alert(
-                besideAMirror: asksBesideAMirror == true
-            ) {
+        .macAlert(isPresented: $isAskingToTurnDiscogsOff) {
+            TurnOffDiscogsConfirmation.alert {
                 turnDiscogsOff()
             }
         }
         .countsLayout(countsBody)
     }
 
-    private var asks: Binding<Bool> {
-        Binding(
-            get: { asksBesideAMirror != nil },
-            set: { if !$0 { asksBesideAMirror = nil } }
-        )
-    }
-
     private func turnDiscogsOff() {
         writeSetting(counting: commandCount, showingErrorsIn: uiStore) {
-            try await importer.setMetadataSourceEnabled(
-                .discogs,
-                .official,
-                false
-            )
+            try await importer.setCatalogEnabled(.discogs, false)
         }
     }
 }
@@ -85,9 +74,9 @@ private func writeSetting(
     }
 }
 
-/// Identify automatically and the sources bae looks albums up in.
-private struct MacImportSources: View {
-    @CountsBody(MacImportSources.self)
+/// Identify automatically, then where bae looks albums up.
+private struct MacImportCatalogs: View {
+    @CountsBody(MacImportCatalogs.self)
     private var countsBody
 
     @Environment(ConfigStore.self)
@@ -99,22 +88,21 @@ private struct MacImportSources: View {
     @Environment(\.commandCount)
     private var commandCount
 
-    /// Asks before discogs.com is turned off, told whether a mirror of
-    /// Discogs is beside it.
-    let askToTurnDiscogsOff: LatestAction<@MainActor (Bool) -> Void>
+    /// Asks before Discogs is turned off.
+    let askToTurnDiscogsOff: LatestAction<@MainActor () -> Void>
 
     /// The rows' actions keep their identity, so that a box whose values stay
     /// as they were is left as it is.
     @State
     private var identifying = LatestActionSlot<@MainActor (Bool) -> Void>()
     @State
-    private var turning = LatestActionSlot<MacCatalogSources.Turn>()
+    private var picking = LatestActionSlot<MacCatalogServerSection.Pick>()
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         if configStore.config.hasMirrors {
-            sourceLists
+            serverMenus
         }
         else {
             catalogSwitches
@@ -128,36 +116,42 @@ private struct MacImportSources: View {
         )
     }
 
-    /// Identify automatically, then a list of each catalog's sources.
+    /// Identify automatically, then a box for each catalog's server.
     @ViewBuilder
-    private var sourceLists: some View {
+    private var serverMenus: some View {
         MacSection {
             identifyRow
-        } footer: {
-            Text(
-                "In each list below, bae asks the top one first, and the next if that finds nothing."
+        }
+        ForEach(configStore.config.lookupCatalogs, id: \.catalog) { setting in
+            MacCatalogServerSection(
+                catalog: setting.catalog,
+                server: serverPicked(setting),
+                pick: picking.keep(pickServer)
             )
         }
-        MacCatalogSections(
-            catalogs: configStore.config.lookupCatalogs.map(\.catalog),
-            turn: turning.keep(turn)
-        )
+    }
+
+    private func serverPicked(_ setting: BridgeLookupCatalogSetting)
+        -> BridgeCatalogServer
+    {
+        guard let server = setting.server else {
+            preconditionFailure("a build with mirrors asks every catalog")
+        }
+        return server
     }
 
     /// Identify automatically and each catalog's switch in one box, with
-    /// discogs.com's key under the Discogs switch while it is on.
+    /// Discogs's key under the Discogs switch while it is on.
     private var catalogSwitches: some View {
         MacSection {
             identifyRow
             ForEach(configStore.config.lookupCatalogs, id: \.catalog) {
-                list in
-                ForEach(list.sources, id: \.service) { source in
-                    catalogSwitch(list.catalog, source)
-                    if list.catalog == .discogs, isOn(source) {
-                        // The key belongs to the Discogs switch above it.
-                        MacNested {
-                            DiscogsKeySection()
-                        }
+                setting in
+                catalogSwitch(setting)
+                if setting.catalog == .discogs, setting.server != nil {
+                    // The key belongs to the Discogs switch above it.
+                    MacNested {
+                        DiscogsKeySection(hasOwnRow: false)
                     }
                 }
             }
@@ -170,51 +164,45 @@ private struct MacImportSources: View {
         }
     }
 
-    private func catalogSwitch(
-        _ catalog: BridgeLookupCatalog,
-        _ source: BridgeCatalogSource
-    ) -> some View {
+    private func catalogSwitch(_ setting: BridgeLookupCatalogSetting)
+        -> some View
+    {
         let title: LocalizedStringKey =
-            "Search \(bridgeLookupCatalogName(catalog: catalog))"
+            "Search \(bridgeLookupCatalogName(catalog: setting.catalog))"
+        let isOn = setting.server != nil
         let keySaved =
-            catalog == .discogs && isOn(source)
+            setting.catalog == .discogs && isOn
             && configStore.config.discogsTokenStatus == .valid
         return SettingToggleRow(
             title: title,
             note: keySaved ? "Key saved" : nil,
-            isOn: isOn(source),
-            set: { turn(catalog, source, $0) },
-            canChange: source.canChange
+            isOn: isOn,
+            set: { turn(setting.catalog, $0) },
+            canChange: setting.canSwitch
         )
     }
 
-    /// Whether the person has the source switched on, key or no key.
-    private func isOn(_ source: BridgeCatalogSource) -> Bool {
-        source.availability != .off
-    }
-
-    /// Turns a source's switch. Turning discogs.com off with a key saved asks
+    /// Turns a catalog's switch. Turning Discogs off with a key saved asks
     /// first, since that clears the key.
-    private func turn(
-        _ catalog: BridgeLookupCatalog,
-        _ source: BridgeCatalogSource,
-        _ enabled: Bool
-    ) {
+    private func turn(_ catalog: BridgeLookupCatalog, _ enabled: Bool) {
         let clearsKey =
-            !enabled && catalog == .discogs && source.service == .official
+            !enabled && catalog == .discogs
             && configStore.config.discogsTokenStatus != .notConfigured
         if clearsKey {
-            askToTurnDiscogsOff.run(configStore.config.hasMirrors)
+            askToTurnDiscogsOff.run()
         }
         else {
             write {
-                try await importer.setMetadataSourceEnabled(
-                    catalog,
-                    source.service,
-                    enabled
-                )
+                try await importer.setCatalogEnabled(catalog, enabled)
             }
         }
+    }
+
+    private func pickServer(
+        _ catalog: BridgeLookupCatalog,
+        _ server: BridgeCatalogServer
+    ) async throws {
+        try await importer.setCatalogServer(catalog, server)
     }
 
     private func setIdentifyAutomatically(_ enabled: Bool) {
@@ -230,19 +218,119 @@ private struct MacImportSources: View {
     }
 }
 
-/// A section for each catalog's sources.
-private struct MacCatalogSections: View {
-    @CountsBody(MacCatalogSections.self)
+/// One catalog's box: the menu of its servers, and discogs.com's key under it
+/// while discogs.com is picked.
+private struct MacCatalogServerSection: View {
+    @CountsBody(MacCatalogServerSection.self)
     private var countsBody
 
-    let catalogs: [BridgeLookupCatalog]
-    let turn: LatestAction<MacCatalogSources.Turn>
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
+
+    let catalog: BridgeLookupCatalog
+    /// What the library's settings have.
+    let server: BridgeCatalogServer
+    let pick: LatestAction<Pick>
+
+    /// The server picked while its write runs.
+    @State
+    private var held: HeldWhileWriting<BridgeCatalogServer>?
+    /// Keeps its identity, so that the menu's row is left as it is while its
+    /// server is.
+    @State
+    private var choosing =
+        LatestActionSlot<@MainActor (BridgeCatalogServer) -> Void>()
+
+    /// Writes the server the person picks for a catalog.
+    typealias Pick =
+        @MainActor (BridgeLookupCatalog, BridgeCatalogServer) async throws
+        -> Void
+
+    private var shown: BridgeCatalogServer {
+        held?.value ?? server
+    }
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        ForEach(catalogs, id: \.self) { catalog in
-            MacCatalogSources(catalog: catalog, turn: turn)
+        MacSection {
+            MacCatalogServerRow(
+                catalog: catalog,
+                server: shown,
+                choose: choosing.keep(choose)
+            )
+            if catalog == .discogs, shown == .official {
+                // One view whatever the key's rows are, so that a change of
+                // them runs no box of the form again.
+                VStack(spacing: 0) {
+                    DiscogsKeySection(hasOwnRow: true)
+                }
+                // A row that holds a field, inset as the other field rows are.
+                .settingsRowInset(ThemeSpace.compact)
+            }
+        }
+    }
+
+    private func choose(_ chosen: BridgeCatalogServer) {
+        let send = pick.run
+        let catalog = catalog
+        HeldWhileWriting.start(&held, holding: chosen)
+        UnansweredCommand.task(counting: commandCount) {
+            do {
+                try await send(catalog, chosen)
+            }
+            catch {
+                uiStore.showError(error)
+            }
+            HeldWhileWriting.end(&held)
+        }
+    }
+}
+
+/// The menu of the two servers a catalog can be asked at.
+private struct MacCatalogServerRow: View {
+    @CountsBody(MacCatalogServerRow.self)
+    private var countsBody
+
+    let catalog: BridgeLookupCatalog
+    let server: BridgeCatalogServer
+    let choose: LatestAction<@MainActor (BridgeCatalogServer) -> Void>
+
+    var body: some View {
+        MacRow(title) {
+            MacPopUpButton(
+                title,
+                selection: server,
+                select: { choose.run($0) }
+            ) {
+                MacPopUpOption(
+                    "bae mirror",
+                    value: BridgeCatalogServer.mirror
+                )
+                MacPopUpOption(
+                    verbatim: site,
+                    value: BridgeCatalogServer.official
+                )
+            }
+            .fixedSize()
+        }
+        .countsLayout(countsBody)
+    }
+
+    private var title: LocalizedStringKey {
+        switch catalog {
+        case .musicBrainz: "MusicBrainz server"
+        case .discogs: "Discogs server"
+        }
+    }
+
+    /// The catalog's own site, which is its name in the menu.
+    private var site: String {
+        switch catalog {
+        case .musicBrainz: "musicbrainz.org"
+        case .discogs: "discogs.com"
         }
     }
 }
@@ -352,20 +440,16 @@ private struct MacImportWhenIdentifiedRows: View {
     }
 }
 
-/// The alert that asks before discogs.com is turned off and its saved key
-/// cleared.
+/// The alert that asks before Discogs is turned off and its saved key
+/// cleared, in a build with no mirrors.
 enum TurnOffDiscogsConfirmation {
-    /// The alert; Turn off runs `onTurnOff`. With a mirror of Discogs, which
-    /// bae goes on asking, the title names discogs.com alone.
+    /// The alert; Turn off runs `onTurnOff`.
     static func alert(
-        besideAMirror: Bool,
         onTurnOff: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                besideAMirror
-                    ? String(localized: "Turn off discogs.com?")
-                    : String(localized: "Turn off Discogs?"),
+                String(localized: "Turn off Discogs?"),
                 message: String(localized: "bae will delete your saved key.")
             ),
             [

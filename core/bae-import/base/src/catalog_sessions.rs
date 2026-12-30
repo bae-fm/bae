@@ -14,7 +14,7 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::discogs::client::{DiscogsClient, DiscogsError, DiscogsKeySignal};
 use bae_catalogs::providers::{Awaiting, CatalogSession, DiscogsCheck, Providers};
 use bae_catalogs::rate_limiter::{CallClass, CallWork};
-use bae_catalogs::sources::{AskFrom, AskedSources, BuildSources};
+use bae_catalogs::servers::{AskedServers, BuildServers, CatalogServer};
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_diagnostics::{lock_or_crash, Diagnostics};
 use bae_preferences::DiscogsValidation;
@@ -107,20 +107,13 @@ pub struct CatalogSessions {
     writes: Arc<std::sync::Mutex<Vec<bae_diagnostics::ReportedTask>>>,
 }
 
-/// The sources a run took when it started, and where in each catalog's order
-/// its lookups start now.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RunSources {
-    pub asked: AskedSources,
-    pub from: AskFrom,
-}
-
-/// `session` with its lookups starting where `run`'s do, when a run asks.
-fn starting_as(session: CatalogSession, run: Option<&RunSources>) -> CatalogSession {
-    match run {
-        Some(run) => session.asking(run.from),
-        None => session,
-    }
+/// What a session asks discogs.com for, which says when it reads the key.
+#[derive(Clone, Copy)]
+enum KeyFor {
+    /// The servers that releases are matched against.
+    PickedServers,
+    /// What only the catalogs' own services answer.
+    OwnServices,
 }
 
 /// The stored Discogs key as the sessions hold it.
@@ -156,15 +149,15 @@ impl CatalogSessions {
         }
     }
 
-    /// The sources the app's build has.
-    pub fn build_sources(&self) -> BuildSources {
-        self.providers.build_sources()
+    /// The servers the app's build has.
+    pub fn build_servers(&self) -> BuildServers {
+        self.providers.build_servers()
     }
 
-    /// The sources as the person has them now: what a run takes once, when it
+    /// The servers as the person has them now: what a run takes once, when it
     /// starts.
-    pub async fn asked_now(&self) -> Result<AskedSources, DbError> {
-        Ok(bae_preferences::preferences(&self.store).await?.asked_sources(self.build_sources()))
+    pub async fn asked_now(&self) -> Result<AskedServers, DbError> {
+        Ok(bae_preferences::preferences(&self.store).await?.asked_servers(self.build_servers()))
     }
 
     /// Return once MusicBrainz keeps a call of `work` waiting, or once it no
@@ -188,45 +181,63 @@ impl CatalogSessions {
         self.providers.saying_musicbrainz_waits(work, asking, say).await
     }
 
-    /// The catalogs as this library may ask them right now: at the sources the
-    /// person has switched on, in their order, and discogs.com as the stored
-    /// key allows. No client while no key is stored or the stored one was
-    /// rejected. Otherwise the one client for the stored key, built the first
-    /// time it is needed — reading the key off the keyring once rather than on
-    /// every call — and reused until the key is set or cleared.
+    /// The catalogs for what only their own services answer: people, the
+    /// artists' lists and the reading of an album on them. The session holds
+    /// the client for the stored key whatever server is picked: no client
+    /// while no key is stored or the stored one was rejected. Otherwise the
+    /// one client for the stored key, built the first time it is needed —
+    /// reading the key off the keyring once rather than on every call — and
+    /// reused until the key is set or cleared.
     pub async fn session(&self) -> Result<CatalogSession, CatalogSessionError> {
-        self.session_for(None).await
+        self.session_reading(None, KeyFor::OwnServices).await
     }
 
-    /// [`Self::session`], for a run at the sources it took.
+    /// The catalogs that releases are matched against, at the servers `run`
+    /// took, or else those the person has picked now. [`Self::session`]'s
+    /// client, only where discogs.com is one of those servers: matching at the
+    /// mirror reads no keyring.
     pub async fn session_for(
         &self,
-        run: Option<&RunSources>,
+        run: Option<&AskedServers>,
+    ) -> Result<CatalogSession, CatalogSessionError> {
+        self.session_reading(run, KeyFor::PickedServers).await
+    }
+
+    async fn session_reading(
+        &self,
+        run: Option<&AskedServers>,
+        key_for: KeyFor,
     ) -> Result<CatalogSession, CatalogSessionError> {
         // Held while the stored key is read, so a key being set or cleared is
         // seen whole or not at all.
         let mut key = self.discogs.lock().await;
         let preferences = bae_preferences::preferences(&self.store).await?;
         let asked = match run {
-            Some(run) => run.asked.clone(),
-            None => preferences.asked_sources(self.build_sources()),
+            Some(run) => *run,
+            None => preferences.picked_servers(self.build_servers()),
         };
-        let session = if matches!(preferences.discogs, None | Some(DiscogsValidation::Rejected)) {
-            CatalogSession::with_sources(None, asked, self.providers.clone())
-        } else {
+        let reads_key = match key_for {
+            KeyFor::OwnServices => true,
+            KeyFor::PickedServers => {
+                asked.of(LookupCatalog::Discogs) == Some(CatalogServer::Official)
+            }
+        };
+        let stored = !matches!(preferences.discogs, None | Some(DiscogsValidation::Rejected));
+        Ok(if reads_key && stored {
             self.session_with(&mut key, asked)?
-        };
-        Ok(starting_as(session, run))
+        } else {
+            CatalogSession::with_servers(None, asked, self.providers.clone())
+        })
     }
 
-    /// A session asking the sources of `asked`, discogs.com with the client for
+    /// A session asking the servers of `asked`, discogs.com with the client for
     /// the stored key, built the first time it is needed with an observer
     /// recording what each call proves about that key; one without discogs.com
     /// while the keyring holds no key.
     fn session_with(
         &self,
         key: &mut DiscogsKey,
-        asked: AskedSources,
+        asked: AskedServers,
     ) -> Result<CatalogSession, coven::KeyError> {
         if key.client.is_none() {
             // The client reports from its request path; recording the signal
@@ -263,7 +274,7 @@ impl CatalogSessions {
                 .host_secret(DISCOGS_API_KEY)?
                 .map(|stored| Arc::new(self.providers.discogs_client(stored, Some(observer))));
         }
-        Ok(CatalogSession::with_sources(key.client.clone(), asked, self.providers.clone()))
+        Ok(CatalogSession::with_servers(key.client.clone(), asked, self.providers.clone()))
     }
 
     /// Wait until every signal write started so far has ended: what closing
@@ -291,20 +302,19 @@ impl CatalogSessions {
         self.search_session_for(catalog, None).await
     }
 
-    /// [`Self::search_session`], for a run at the sources it took.
+    /// [`Self::search_session`], for a run at the servers it took.
     pub async fn search_session_for(
         &self,
         catalog: LookupCatalog,
-        run: Option<&RunSources>,
+        run: Option<&AskedServers>,
     ) -> Result<CatalogSession, CatalogSessionError> {
         match catalog {
             LookupCatalog::MusicBrainz => {
                 let asked = match run {
-                    Some(run) => run.asked.clone(),
+                    Some(run) => *run,
                     None => self.asked_now().await?,
                 };
-                let session = CatalogSession::with_sources(None, asked, self.providers.clone());
-                Ok(starting_as(session, run))
+                Ok(CatalogSession::with_servers(None, asked, self.providers.clone()))
             }
             LookupCatalog::Discogs => self.session_for(run).await,
         }
@@ -368,9 +378,10 @@ impl CatalogSessions {
                     store.set_host_secret(DISCOGS_API_KEY, &token)
                 })
                 .await??;
+            let build = self.build_servers();
             self.preferences
                 .edit(move |prefs| {
-                    prefs.record_discogs_key(validation);
+                    prefs.record_discogs_key(build, validation);
                     Ok(())
                 })
                 .await?;
@@ -426,21 +437,23 @@ impl CatalogSessions {
         Ok(check)
     }
 
-    /// Check the stored key against Discogs again when it is `Unvalidated`,
-    /// and record what Discogs said while that key is still the one stored.
-    /// `None`, asking nothing, while no key is stored or it is in any other
-    /// state. An answer that is no verdict on the key leaves it as it is and
-    /// fails.
+    /// Check the stored key against Discogs again when it is `Unvalidated` and
+    /// discogs.com is the server picked, and record what Discogs said while
+    /// that key is still the one stored. `None`, asking nothing, while no key
+    /// is stored, it is in any other state, or our mirror is picked. An answer
+    /// that is no verdict on the key leaves it as it is and fails.
     pub async fn revalidate_discogs_key(&self) -> Result<Option<DiscogsCheck>, DiscogsKeyError> {
         let (session, generation) = {
             let mut key = self.discogs.lock().await;
             let preferences = bae_preferences::preferences(&self.store)
                 .await
                 .map_err(bae_preferences::PreferencesError::from)?;
-            if preferences.discogs != Some(DiscogsValidation::Unvalidated) {
+            let asked = preferences.asked_servers(self.build_servers());
+            if preferences.discogs != Some(DiscogsValidation::Unvalidated)
+                || asked.of(LookupCatalog::Discogs) != Some(CatalogServer::Official)
+            {
                 return Ok(None);
             }
-            let asked = preferences.asked_sources(self.build_sources());
             (self.session_with(&mut key, asked)?, key.generation)
         };
         let check = session

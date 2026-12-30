@@ -1,12 +1,12 @@
-//! Which source a request goes to, and which one next.
+//! Which server a request goes to, and that no other one is asked.
 
 use crate::catalog::{Catalog, LookupCatalog};
 use crate::discogs::client::Discogs;
-use crate::musicbrainz::MusicBrainz;
+use crate::musicbrainz::{DiscogsPage, MusicBrainz};
 use crate::providers::{CatalogSession, Providers};
 use crate::rate_limiter::CallClass;
-use crate::search::{search_typed, SearchQuery};
-use crate::sources::{AskedSources, CatalogService};
+use crate::search::{search_provider, SearchQuery};
+use crate::servers::{AskedServers, CatalogServer};
 use crate::test_releases::{discogs_search_json, mb_barcode_search_json};
 use crate::wikidata::Wikidata;
 use bae_util::http::Http;
@@ -52,27 +52,36 @@ fn providers_over(http: Http) -> Providers {
 }
 
 impl Hosts {
-    /// A session asking each catalog's sources in the order of `order`, with a
-    /// Discogs key.
-    fn session(&self, order: [CatalogService; 2]) -> CatalogSession {
+    /// A session asking both catalogs at `server`, with a Discogs key.
+    fn session(&self, server: CatalogServer) -> CatalogSession {
         let client = Arc::new(self.providers.discogs_client("the-key".to_string(), None));
-        CatalogSession::with_sources(
+        CatalogSession::with_servers(
             Some(client),
-            AskedSources::new(order.to_vec(), order.to_vec()),
+            AskedServers::new(Some(server), Some(server)),
             self.providers.clone(),
         )
     }
+
+    /// The host of `server`, and the one of the other server.
+    fn picked_and_other(&self, server: CatalogServer) -> (&FakeHost, &FakeHost) {
+        match server {
+            CatalogServer::Mirror => (&self.mirror, &self.official),
+            CatalogServer::Official => (&self.official, &self.mirror),
+        }
+    }
 }
 
-const MIRROR_FIRST: [CatalogService; 2] = [CatalogService::Mirror, CatalogService::Official];
-const OFFICIAL_FIRST: [CatalogService; 2] = [CatalogService::Official, CatalogService::Mirror];
+const SERVERS: [CatalogServer; 2] = [CatalogServer::Mirror, CatalogServer::Official];
 
-/// The releases a typed barcode search of `catalog` finds, by their ids.
+fn barcode() -> SearchQuery {
+    SearchQuery::Barcode { barcode: BARCODE.to_string() }
+}
+
+/// The releases a barcode search of `catalog` finds, by their ids.
 async fn search(session: &CatalogSession, catalog: LookupCatalog) -> Vec<String> {
-    let query = SearchQuery::Barcode { barcode: BARCODE.to_string() };
-    search_typed(session, catalog, &query, CallClass::AWAITED)
+    search_provider(session, catalog, &barcode(), CallClass::AWAITED)
         .await
-        .expect("a source answers")
+        .expect("the server answers")
         .into_iter()
         .map(|result| result.release_id)
         .collect()
@@ -84,101 +93,121 @@ fn mb_answer(release_id: &str) -> String {
 
 const NOTHING_AT_MUSICBRAINZ: &str = r#"{"releases":[]}"#;
 
-/// What the first source finds is the answer, and the next is not asked.
-#[tokio::test]
-async fn the_first_source_that_finds_something_answers() {
+/// What the picked server finds is the answer, and the other one is not asked.
+async fn check_the_picked_server_answers(server: CatalogServer) {
     let hosts = hosts().await;
-    hosts.mirror.route("/ws/2/release?", 200, mb_answer("mirrored"));
+    let (picked, other) = hosts.picked_and_other(server);
+    picked.route("/ws/2/release?", 200, mb_answer("found"));
 
-    let found = search(&hosts.session(MIRROR_FIRST), LookupCatalog::MusicBrainz).await;
+    let found = search(&hosts.session(server), LookupCatalog::MusicBrainz).await;
 
-    assert_eq!(found, ["mirrored"]);
-    assert_eq!(hosts.official.requests(), Vec::<String>::new());
+    assert_eq!(found, ["found"], "{server:?}");
+    assert_eq!(other.requests(), Vec::<String>::new(), "{server:?}");
 }
 
-/// A typed search asks the next source where the first finds nothing.
 #[tokio::test]
-async fn a_typed_search_asks_the_next_source_where_the_first_finds_nothing() {
-    let hosts = hosts().await;
-    hosts.mirror.route("/ws/2/release?", 200, NOTHING_AT_MUSICBRAINZ);
-    hosts.official.route("/ws/2/release?", 200, mb_answer("official"));
-
-    let found = search(&hosts.session(MIRROR_FIRST), LookupCatalog::MusicBrainz).await;
-
-    assert_eq!(found, ["official"]);
-    assert_eq!(hosts.mirror.count_containing("/ws/2/release?"), 1);
+async fn the_picked_mirror_answers() {
+    check_the_picked_server_answers(CatalogServer::Mirror).await;
 }
 
-/// The order is the person's: the official service first, the mirror after it.
 #[tokio::test]
-async fn the_order_can_be_reversed() {
-    let hosts = hosts().await;
-    hosts.official.route("/ws/2/release?", 200, mb_answer("official"));
-
-    let found = search(&hosts.session(OFFICIAL_FIRST), LookupCatalog::MusicBrainz).await;
-
-    assert_eq!(found, ["official"]);
-    assert_eq!(hosts.mirror.requests(), Vec::<String>::new());
+async fn the_picked_official_service_answers() {
+    check_the_picked_server_answers(CatalogServer::Official).await;
 }
 
-/// A source that fails a request is followed by the next one, whose answer
-/// counts, "nothing found" included.
-#[tokio::test]
-async fn a_source_that_fails_is_followed_by_the_next() {
+/// Nothing found is the answer: the other server is not asked.
+async fn check_an_empty_search_asks_no_other_server(server: CatalogServer) {
     let hosts = hosts().await;
-    hosts.mirror.route("/ws/2/release?", 500, "{}");
-    hosts.official.route("/ws/2/release?", 200, NOTHING_AT_MUSICBRAINZ);
+    let (picked, other) = hosts.picked_and_other(server);
+    picked.route("/ws/2/release?", 200, NOTHING_AT_MUSICBRAINZ);
+    picked.route("/database/search", 200, r#"{"results":[]}"#);
+    let session = hosts.session(server);
 
-    let found = search(&hosts.session(MIRROR_FIRST), LookupCatalog::MusicBrainz).await;
+    for catalog in LookupCatalog::ALL {
+        assert_eq!(search(&session, catalog).await, Vec::<String>::new(), "{server:?}");
+    }
 
-    assert_eq!(found, Vec::<String>::new());
-    assert!(hosts.official.count_containing("/ws/2/release?") >= 1);
+    assert_eq!(other.requests(), Vec::<String>::new(), "{server:?}");
 }
 
-/// A search fails when every source of the catalog fails it.
 #[tokio::test]
-async fn a_search_fails_when_every_source_fails_it() {
-    let hosts = hosts().await;
-    hosts.mirror.route("/ws/2/release?", 500, "{}");
-    hosts.official.route("/ws/2/release?", 500, "{}");
-    let query = SearchQuery::Barcode { barcode: BARCODE.to_string() };
+async fn a_search_the_mirror_finds_nothing_for_asks_no_other_server() {
+    check_an_empty_search_asks_no_other_server(CatalogServer::Mirror).await;
+}
 
-    let found = search_typed(
-        &hosts.session(MIRROR_FIRST),
+#[tokio::test]
+async fn a_search_an_official_service_finds_nothing_for_asks_no_other_server() {
+    check_an_empty_search_asks_no_other_server(CatalogServer::Official).await;
+}
+
+/// A server that fails is a failure of the catalog.
+async fn check_a_failed_search_fails(server: CatalogServer) {
+    let waits = Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(
+        std::time::UNIX_EPOCH,
+    ))));
+    let hosts = hosts_over(Http::for_test().on_clock(waits)).await;
+    let (picked, other) = hosts.picked_and_other(server);
+    picked.route("/ws/2/release?", 500, "{}");
+
+    let found = search_provider(
+        &hosts.session(server),
         LookupCatalog::MusicBrainz,
-        &query,
+        &barcode(),
         CallClass::AWAITED,
     )
     .await;
 
-    assert!(found.is_err(), "{found:?}");
+    assert!(found.is_err(), "{server:?}: {found:?}");
+    assert_eq!(other.requests(), Vec::<String>::new(), "{server:?}");
 }
 
-/// musicbrainz.org asked first and turning everyone away is not waited for
-/// while a mirror comes after it.
 #[tokio::test]
-async fn a_busy_musicbrainz_asked_first_gives_way_to_the_mirror() {
-    let hosts = hosts().await;
-    hosts.official.reroute_with_headers("/ws/2/release?", 503, "X-RateLimit-Zone: global\r\n");
-    hosts.mirror.route("/ws/2/release?", 200, mb_answer("mirrored"));
-
-    let found = search(&hosts.session(OFFICIAL_FIRST), LookupCatalog::MusicBrainz).await;
-
-    assert_eq!(found, ["mirrored"]);
-    assert_eq!(hosts.official.count_containing("/ws/2/release?"), 1);
+async fn a_search_the_mirror_fails_fails() {
+    check_a_failed_search_fails(CatalogServer::Mirror).await;
 }
 
-/// Where the mirror fails a request and musicbrainz.org turns everyone away, in
-/// either order, the search waits for musicbrainz.org: being turned away is no
-/// failure.
-async fn waits_for_a_busy_musicbrainz(order: [CatalogService; 2]) {
+#[tokio::test]
+async fn a_search_an_official_service_fails_fails() {
+    check_a_failed_search_fails(CatalogServer::Official).await;
+}
+
+/// A page the picked server answers 404 for is not asked of the other one.
+async fn check_a_missing_page_is_asked_nowhere_else(server: CatalogServer) {
+    let hosts = hosts().await;
+    let (picked, other) = hosts.picked_and_other(server);
+    picked.route("/ws/2/release/", 404, r#"{"error":"Not Found"}"#);
+    let release = crate::records::LookupRef::new(LookupCatalog::MusicBrainz, "lacked");
+
+    let read = hosts
+        .session(server)
+        .fetch_payloads(&release, crate::payloads::ReadDepth::Complete, CallClass::AWAITED)
+        .await;
+
+    assert!(read.as_ref().is_err_and(crate::CatalogError::is_absent), "{server:?}");
+    assert_eq!(picked.count_containing("/ws/2/release/lacked"), 1, "{server:?}");
+    assert_eq!(other.requests(), Vec::<String>::new(), "{server:?}");
+}
+
+#[tokio::test]
+async fn a_page_the_mirror_lacks_is_asked_nowhere_else() {
+    check_a_missing_page_is_asked_nowhere_else(CatalogServer::Mirror).await;
+}
+
+#[tokio::test]
+async fn a_page_an_official_service_lacks_is_asked_nowhere_else() {
+    check_a_missing_page_is_asked_nowhere_else(CatalogServer::Official).await;
+}
+
+/// musicbrainz.org turning everyone away is waited out where it is picked:
+/// being turned away is no failure, and the mirror is not asked.
+#[tokio::test]
+async fn a_busy_musicbrainz_is_waited_for() {
     // Each wait passes as it is armed.
     let waits =
         Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH))));
     let hosts = hosts_over(Http::for_test().on_clock(waits)).await;
-    hosts.mirror.route("/ws/2/release?", 500, "{}");
     hosts.official.reroute_with_headers("/ws/2/release?", 503, "X-RateLimit-Zone: global\r\n");
-    let session = hosts.session(order);
+    let session = hosts.session(CatalogServer::Official);
 
     let searching =
         bae_util::test_spawn::task(
@@ -188,16 +217,90 @@ async fn waits_for_a_busy_musicbrainz(order: [CatalogService; 2]) {
     hosts.official.reroute("/ws/2/release?", 200, mb_answer("official"));
 
     assert_eq!(searching.await.expect("the search ends"), ["official"]);
+    assert_eq!(hosts.mirror.requests(), Vec::<String>::new());
+}
+
+/// With the mirrors picked, the covers of releases are not asked of
+/// discogs.com, though the library holds a key.
+#[tokio::test]
+async fn the_mirrors_picked_ask_discogs_com_no_picture() {
+    let hosts = hosts().await;
+    let session = hosts.session(CatalogServer::Mirror);
+    let page = DiscogsPage::Release("70000001".to_string());
+
+    let listed = session.discogs_pictures(&page, CallClass::AWAITED).await.unwrap();
+    let covers = session.release_covers("70000001", None, CallClass::AWAITED).await.unwrap();
+
+    assert!(listed.is_empty() && covers.is_empty(), "{listed:?} {covers:?}");
+    assert_eq!(hosts.official.requests(), Vec::<String>::new());
+    assert_eq!(hosts.mirror.requests(), Vec::<String>::new());
+}
+
+/// The mirrors don't answer a search for people, so the catalogs' own
+/// services do whatever is picked: discogs.com where the library holds a key.
+async fn check_people_are_searched_on_the_own_services(keyed: bool) {
+    let hosts = hosts().await;
+    hosts.official.route("/ws/2/artist", 200, r#"{"artists":[]}"#);
+    hosts.official.route("/database/search", 200, r#"{"results":[]}"#);
+    let client =
+        keyed.then(|| Arc::new(hosts.providers.discogs_client("the-key".to_string(), None)));
+    let picked = AskedServers::new(Some(CatalogServer::Mirror), Some(CatalogServer::Mirror));
+    let session = CatalogSession::with_servers(client, picked, hosts.providers.clone());
+    let (states, _state) =
+        tokio::sync::watch::channel(crate::artist_search::CatalogPeopleState::Searching {
+            musicbrainz_busy: false,
+        });
+
+    session.ask_people_search("Test Artist", &states).await;
+
+    assert_eq!(hosts.official.count_containing("/ws/2/artist"), 1, "keyed: {keyed}");
+    let discogs = hosts.official.count_containing("/database/search");
+    assert_eq!(discogs, usize::from(keyed), "keyed: {keyed}");
+    assert_eq!(hosts.mirror.requests(), Vec::<String>::new(), "keyed: {keyed}");
 }
 
 #[tokio::test]
-async fn a_busy_musicbrainz_after_a_failed_mirror_is_waited_for() {
-    waits_for_a_busy_musicbrainz(MIRROR_FIRST).await;
+async fn people_are_searched_on_musicbrainz_org_without_a_key() {
+    check_people_are_searched_on_the_own_services(false).await;
 }
 
 #[tokio::test]
-async fn a_busy_musicbrainz_before_a_failed_mirror_is_waited_for() {
-    waits_for_a_busy_musicbrainz(OFFICIAL_FIRST).await;
+async fn people_are_searched_on_both_own_services_with_a_key() {
+    check_people_are_searched_on_the_own_services(true).await;
+}
+
+/// A person's page asks the catalogs' own services too, whatever is picked:
+/// discogs.com where the library holds a key.
+async fn check_a_persons_records_are_asked_on_the_own_services(keyed: bool) {
+    let hosts = hosts().await;
+    let client =
+        keyed.then(|| Arc::new(hosts.providers.discogs_client("the-key".to_string(), None)));
+    let picked = AskedServers::new(Some(CatalogServer::Mirror), Some(CatalogServer::Mirror));
+    let session = CatalogSession::with_servers(client, picked, hosts.providers.clone());
+    let request = crate::person_sources::PersonSourcesRequest {
+        musicbrainz: Some("the-artist".to_string()),
+        discogs: Some("17".to_string()),
+        languages: vec!["en".to_string()],
+    };
+    let (states, _state) =
+        tokio::sync::watch::channel(crate::person_sources::SourcesSnapshot::asking(&request));
+
+    session.ask_person_sources(request, &states, CallClass::AWAITED).await;
+
+    assert_eq!(hosts.official.count_containing("/ws/2/artist/the-artist"), 1, "keyed: {keyed}");
+    let discogs = hosts.official.count_containing("/artists/17");
+    assert_eq!(discogs, usize::from(keyed), "keyed: {keyed}");
+    assert_eq!(hosts.mirror.requests(), Vec::<String>::new(), "keyed: {keyed}");
+}
+
+#[tokio::test]
+async fn a_persons_records_are_asked_on_musicbrainz_org_without_a_key() {
+    check_a_persons_records_are_asked_on_the_own_services(false).await;
+}
+
+#[tokio::test]
+async fn a_persons_records_are_asked_on_both_own_services_with_a_key() {
+    check_a_persons_records_are_asked_on_the_own_services(true).await;
 }
 
 /// A mirror is never sent the Discogs key, and discogs.com is.
@@ -210,28 +313,26 @@ async fn a_mirror_is_sent_no_key() {
         .serve("mirror.test", &mirror.origin);
     let providers = providers_over(http);
     let client = Arc::new(providers.discogs_client("the-key".to_string(), None));
-    let session = CatalogSession::with_sources(
-        Some(client),
-        AskedSources::new(Vec::new(), MIRROR_FIRST.to_vec()),
-        providers,
-    );
 
-    let found = search(&session, LookupCatalog::Discogs).await;
+    for server in SERVERS {
+        let picked = AskedServers::new(None, Some(server));
+        let session = CatalogSession::with_servers(Some(client.clone()), picked, providers.clone());
+        search(&session, LookupCatalog::Discogs).await;
+    }
 
-    assert_eq!(found, ["70000001"]);
     assert_eq!(mirror.seen(), [None]);
     assert_eq!(official.seen(), [Some("Discogs token=the-key".to_string())]);
 }
 
-/// A read of a Discogs release with no source of Discogs to ask says why: the
-/// person switched Discogs off, or discogs.com is on and wants a key.
+/// A read of a Discogs release with no server of Discogs to ask says why: the
+/// person switched Discogs off, or discogs.com is picked and wants a key.
 #[tokio::test]
-async fn a_read_with_no_source_of_discogs_says_why() {
+async fn a_read_with_no_server_of_discogs_says_why() {
     let providers = Providers::new(Http::for_test(), bae_diagnostics::Diagnostics::noop());
     let release = crate::records::LookupRef::new(LookupCatalog::Discogs, "1");
-    let read = |discogs: Vec<CatalogService>| {
-        let asked = AskedSources::new(Vec::new(), discogs);
-        let session = CatalogSession::with_sources(None, asked, providers.clone());
+    let read = |discogs: Option<CatalogServer>| {
+        let asked = AskedServers::new(None, discogs);
+        let session = CatalogSession::with_servers(None, asked, providers.clone());
         let release = release.clone();
         async move {
             session
@@ -244,12 +345,12 @@ async fn a_read_with_no_source_of_discogs_says_why() {
         }
     };
 
-    let off = read(Vec::new()).await;
+    let off = read(None).await;
     assert!(
         matches!(off, Err(crate::CatalogError::SwitchedOff { catalog: Catalog::Discogs })),
         "{off:?}"
     );
-    let keyless = read(vec![CatalogService::Official]).await;
+    let keyless = read(Some(CatalogServer::Official)).await;
     assert!(matches!(keyless, Err(crate::CatalogError::DiscogsNotConfigured)), "{keyless:?}");
 }
 

@@ -162,6 +162,10 @@ BODY_ONLY = {
     f"{APP}SettingsWindow/FormerDevicesDisclosure.swift:"
     "FormerDevicesDisclosure": SECTION,
     f"{APP}SettingsWindow/MacSettingsSaveAs.swift:FormatsSection": SECTION,
+    f"{APP}SettingsWindow/MacSettingsImport.swift:MacImportCatalogs": SECTION,
+    f"{APP}SettingsWindow/MacSettingsImport.swift:MacCatalogServerSection": (
+        SECTION
+    ),
     f"{APP}SettingsWindow/MacSettingsStorage.swift:AskBeforeUnpinningRow": (
         OWN_ROW
     ),
@@ -205,15 +209,6 @@ BODY_ONLY = {
     f"{APP}SettingsWindow/LoudnessSection.swift:LoudnessSection": SECTION,
     f"{APP}SettingsWindow/MacSettingsPlayback.swift:CastReceiversSection": SECTION,
     f"{APP}SettingsWindow/SettingToggleRow.swift:SettingToggleRow": OWN_ROW,
-    f"{APP}SettingsWindow/MacCatalogSources.swift:MacCatalogSources": SECTION,
-    f"{APP}SettingsWindow/MacCatalogSources.swift:MacSourceRows": OWN_ROW,
-    f"{APP}SettingsWindow/MacCatalogSources.swift:MacCatalogFooter": (
-        ONE_COUNTED_VIEW
-    ),
-    f"{APP}SettingsWindow/MacCatalogSources.swift:MacSourceRow": OWN_ROW,
-    f"{APP}SettingsWindow/MacGripRow.swift:MacGripRow": OWN_ROW,
-    f"{APP}SettingsWindow/MacSettingsImport.swift:MacImportSources": SECTION,
-    f"{APP}SettingsWindow/MacSettingsImport.swift:MacCatalogSections": SECTION,
     f"{APP}SettingsWindow/MacSettingsImport.swift:MacImportWhenIdentifiedSection": (
         SECTION
     ),

@@ -104,16 +104,8 @@ async fn every_preference_reads_back_as_set() {
             automatic: false,
             import_when_identified: true,
             catalogs: LookupCatalogPreferences {
-                musicbrainz: CatalogChoices {
-                    mirror: Some(false),
-                    official: Some(true),
-                    first: Some(bae_catalogs::sources::CatalogService::Official),
-                },
-                discogs: CatalogChoices {
-                    mirror: Some(true),
-                    official: Some(true),
-                    first: Some(bae_catalogs::sources::CatalogService::Mirror),
-                },
+                musicbrainz: Some(ServerChoice::Official),
+                discogs: Some(ServerChoice::Mirror),
             },
         },
         cast_enabled: true,
@@ -191,12 +183,13 @@ async fn each_choice_of_each_setting_reads_back() {
         Some(DiscogsValidation::Valid),
         Some(DiscogsValidation::Rejected),
     ] {
-        set(&db, move |prefs| {
-            prefs.identification.catalogs.discogs.official = Some(true);
-            prefs.discogs = discogs;
-        })
-        .await;
+        set(&db, move |prefs| prefs.discogs = discogs).await;
         assert_eq!(preferences(&db).await.unwrap().discogs, discogs);
+    }
+    for server in [ServerChoice::Mirror, ServerChoice::Official, ServerChoice::Off] {
+        set(&db, move |prefs| prefs.identification.catalogs.musicbrainz = Some(server)).await;
+        let stored = preferences(&db).await.unwrap().identification.catalogs.musicbrainz;
+        assert_eq!(stored, Some(server));
     }
     for destination in [ImportDestination::ThisDevice, ImportDestination::Cloud] {
         set(&db, move |prefs| prefs.import_destination = destination).await;
@@ -243,7 +236,7 @@ async fn the_live_query_follows_only_what_changes() {
     let refused = PreferencesRow::new(db.clone())
         .edit(|prefs| {
             prefs.cast_enabled = true;
-            Err(PreferencesError::Invalid("refused".to_string()))
+            Err::<(), _>(PreferencesError::Invalid("refused".to_string()))
         })
         .await;
     assert!(matches!(refused, Err(PreferencesError::Invalid(_))), "{refused:?}");

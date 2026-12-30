@@ -8,7 +8,7 @@ import uniffi.bae_bridge_settings.BridgeAddDeviceRequest
 import uniffi.bae_bridge_settings.BridgeAdminChangePlace
 import uniffi.bae_bridge_settings.BridgeAlbumHeadDetail
 import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
-import uniffi.bae_bridge_settings.BridgeCatalogService
+import uniffi.bae_bridge_settings.BridgeCatalogServer
 import uniffi.bae_bridge_settings.BridgeConfig
 import uniffi.bae_bridge_settings.BridgeDeviceCutOff
 import uniffi.bae_bridge_settings.BridgeDeviceRemoval
@@ -174,19 +174,18 @@ internal open class FakeSettings(
         unfaked("setMaxConcurrentUploads")
     }
 
-    override suspend fun setMetadataSourceEnabled(
-        source: BridgeLookupCatalog,
-        service: BridgeCatalogService,
-        enabled: Boolean,
+    override suspend fun setCatalogServer(
+        catalog: BridgeLookupCatalog,
+        server: BridgeCatalogServer,
     ) {
-        unfaked("setMetadataSourceEnabled")
+        unfaked("setCatalogServer")
     }
 
-    override suspend fun setMetadataSourceFirst(
-        source: BridgeLookupCatalog,
-        service: BridgeCatalogService,
+    override suspend fun setCatalogEnabled(
+        catalog: BridgeLookupCatalog,
+        enabled: Boolean,
     ) {
-        unfaked("setMetadataSourceFirst")
+        unfaked("setCatalogEnabled")
     }
 
     override suspend fun setLoudness(loudness: BridgeLoudness) {

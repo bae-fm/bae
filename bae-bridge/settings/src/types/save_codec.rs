@@ -83,11 +83,11 @@ pub enum BridgeSaveCodec {
 
 /// A metadata source's switch failed on its preference or on the searches it
 /// closes, each crossing as that error does.
-impl From<crate::MetadataSourceSwitchError> for BridgeError {
-    fn from(error: crate::MetadataSourceSwitchError) -> Self {
+impl From<crate::CatalogChoiceError> for BridgeError {
+    fn from(error: crate::CatalogChoiceError) -> Self {
         match error {
-            crate::MetadataSourceSwitchError::Preference(error) => error.into(),
-            crate::MetadataSourceSwitchError::Searches(error) => error.into(),
+            crate::CatalogChoiceError::Preference(error) => error.into(),
+            crate::CatalogChoiceError::Searches(error) => error.into(),
         }
     }
 }
