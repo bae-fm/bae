@@ -1,6 +1,6 @@
 //! The domain values bae's catalogs, identification, library and playback
-//! share, with only bae-util beneath them: what a pressing is, how two pieces
-//! of written text name one thing, how a barcode is read, an audio file's
+//! share, with only bae-util and bae-text beneath them: what a pressing is,
+//! how two pieces of written text name one thing, how a barcode is read, an audio file's
 //! format, a time within a track, the storage moves a release can make, a
 //! count the UI words from a catalog key, the share of a piece of work done,
 //! what a track's stored audio resolves to with where each of its segments

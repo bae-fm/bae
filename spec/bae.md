@@ -11750,7 +11750,7 @@ composition root work.
 | bae-mcp | interface: agents | the MCP server and its tools, with their JSON shapes |
 | bae-cast | interface over bae-playback: connects speakers to playback, and serves fetching receivers | the AirPlay, Google Cast and UPnP protocols and receiver discovery, which implement the renderer channel and the AirPlay sink that bae-playback defines, and the session server, which serves each track and cover through bae-audio-http under URLs of its own that carry its random key |
 | bae-mirror | shared | the macros that write field-for-field conversions |
-| bae-text | shared | the folding that text is compared after, with case and diacritics dropped, and the stop words, which say nothing about which album or artist a name is, with nothing else in bae beneath it, so that the catalog service uses them as bae-types does |
+| bae-text | shared | the function that drops case and diacritics from text before bae compares it, and the list of stop words, such as "the" and "and", which don't tell one album or artist from another. bae-text depends on no other bae crate, so the catalog service's WebAssembly module can use it, as bae-types does |
 | bae-catalog-service | catalog service | the code that answers the service's requests (§10) and the format of its files, with the reads of storage and the count of requests behind one trait |
 | bae-catalog-worker | catalog service | that code as a WebAssembly module, and the Worker's JavaScript that reads storage and counts requests for it |
 | bae-catalog-job | catalog service | the job that builds a catalog's files from its dump and updates the service |

@@ -98,6 +98,7 @@
 /core/bae-store/BUILD.bazel linguist-generated
 /core/bae-subsonic/BUILD.bazel linguist-generated
 /core/bae-sync-status/BUILD.bazel linguist-generated
+/core/bae-text/BUILD.bazel linguist-generated
 /tools/bae-theme/BUILD.bazel linguist-generated
 /core/bae-track-audio/BUILD.bazel linguist-generated
 /core/bae-transfers/BUILD.bazel linguist-generated
