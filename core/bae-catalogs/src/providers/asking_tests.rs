@@ -142,9 +142,8 @@ async fn a_search_an_official_service_finds_nothing_for_asks_no_other_server() {
 
 /// A server that fails is a failure of the catalog.
 async fn check_a_failed_search_fails(server: CatalogServer) {
-    let waits = Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(
-        std::time::UNIX_EPOCH,
-    ))));
+    let waits =
+        Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH))));
     let hosts = hosts_over(Http::for_test().on_clock(waits)).await;
     let (picked, other) = hosts.picked_and_other(server);
     picked.route("/ws/2/release?", 500, "{}");
