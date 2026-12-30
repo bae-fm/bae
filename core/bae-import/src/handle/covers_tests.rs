@@ -402,9 +402,11 @@ async fn discogs_library_release(
     (handle, tmp, records, stored.id)
 }
 
-/// The addresses of the pictures the catalogs offer the library release.
-async fn offered_to_release(handle: &ImportServiceHandle, release_id: &str) -> Vec<String> {
-    let covers = handle.release_covers(release_id).await.unwrap().expect("the release is linked");
+/// The addresses of the pictures the last fetch stored for the library
+/// release, in order.
+async fn stored_for_release(records: &bae_store::Store, release_id: &str) -> Vec<String> {
+    let lists = bae_records::test_fixtures::test_cover_lists(records);
+    let covers = lists.offered(release_id).await.unwrap();
     covers.into_iter().map(|cover| cover.image.url).collect()
 }
 
@@ -412,13 +414,13 @@ async fn offered_to_release(handle: &ImportServiceHandle, release_id: &str) -> V
 #[tokio::test(flavor = "multi_thread")]
 async fn a_master_discogs_com_no_longer_has_keeps_the_releases_pictures() {
     let host = FakeHost::start().await;
-    let (handle, _tmp, _records, release_id) = discogs_library_release(&host, 200, 404).await;
+    let (handle, _tmp, records, release_id) = discogs_library_release(&host, 200, 404).await;
 
     handle.refresh_release_covers(&release_id).await.unwrap();
 
-    let offered = offered_to_release(&handle, &release_id).await;
+    let stored = stored_for_release(&records, &release_id).await;
     shut_down(handle).await;
-    assert_eq!(offered, [RELEASE_PICTURE]);
+    assert_eq!(stored, [RELEASE_PICTURE]);
 }
 
 /// A release discogs.com no longer has names no master, so the master of the
@@ -426,13 +428,13 @@ async fn a_master_discogs_com_no_longer_has_keeps_the_releases_pictures() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_release_discogs_com_no_longer_has_offers_the_recorded_masters_pictures() {
     let host = FakeHost::start().await;
-    let (handle, _tmp, _records, release_id) = discogs_library_release(&host, 404, 200).await;
+    let (handle, _tmp, records, release_id) = discogs_library_release(&host, 404, 200).await;
 
     handle.refresh_release_covers(&release_id).await.unwrap();
 
-    let offered = offered_to_release(&handle, &release_id).await;
+    let stored = stored_for_release(&records, &release_id).await;
     shut_down(handle).await;
-    assert_eq!(offered, [MASTER_PICTURE]);
+    assert_eq!(stored, [MASTER_PICTURE]);
 }
 
 /// Another failure of a page's request is the lookup's, which stores nothing.

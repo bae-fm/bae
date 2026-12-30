@@ -64,6 +64,19 @@ coven::read!(
 "#
 );
 
+// The pictures the last fetch stored for the release `:release`, in the order
+// offered.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    ReleaseCoversOffered(release: String) { cover: String },
+    r#"
+    SELECT entry.cover
+    FROM @crate::release_cover_lists::ReleaseCoverEntry AS entry
+    WHERE entry.release_id = :release
+    ORDER BY entry.position
+"#
+);
+
 coven::write!(
     DeleteReleaseCoverFetch(release: &'p str),
     r#"DELETE FROM release_cover_fetch WHERE release_id = :release"#
@@ -189,6 +202,25 @@ impl ReleaseCoverLists {
                     &ReleaseCoverAnswerParams { release: release_id },
                 )?;
                 Ok(row.map(|row| row.linked))
+            })
+            .await
+    }
+
+    /// The pictures the last fetch stored for `release_id`, in the order
+    /// offered.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn offered(&self, release_id: &str) -> Result<Vec<RemoteCover>, DbError> {
+        let release = release_id.to_string();
+        self.store
+            .read(move |sql| {
+                bae_store::statement_rows(&sql, &ReleaseCoversOfferedParams { release })?
+                    .into_iter()
+                    .map(|row| {
+                        serde_json::from_str(&row.cover).map_err(|error| {
+                            DbError::unreadable_json("an offered cover", &row.cover, error)
+                        })
+                    })
+                    .collect()
             })
             .await
     }
