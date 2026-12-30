@@ -63,6 +63,7 @@ words bae puts on screen, and what each means, are in [words.md](words.md).
 - [7. Playback](#7-playback)
 - [8. Servers](#8-servers)
 - [9. Across the apps](#9-across-the-apps)
+- [10. The catalog service](#10-the-catalog-service)
 - [11. Crates and conventions](#11-crates-and-conventions)
 - [Appendix A. Schema](#appendix-a-schema)
 - [Appendix B. Synced tables](#appendix-b-synced-tables)
@@ -94,8 +95,8 @@ bae solves this in four steps:
   folder. bae reads them, measures them and plays them; it never copies, moves
   or rewrites them (§3, §4).
 - **It syncs the library.** The library syncs between the household's devices
-  using coven, through cloud storage the household already pays for. There is
-  no bae server (§6).
+  using coven, through cloud storage the household already pays for. No bae
+  server has the library or syncs it (§6).
 
 ### 1.1 Desktops and phones
 
@@ -11374,11 +11375,65 @@ The rule has these exceptions:
 
 ---
 
+## 10. The catalog service
+
+bae has a web service that answers MusicBrainz and Discogs requests from their
+public data, at `mirror.bae.fm`. The apps don't ask the service yet: they ask
+musicbrainz.org and discogs.com.
+
+**What the service answers.** Each request that finding, reading and importing a
+release makes, in the catalog's own format, with no key and no wait between
+requests:
+
+- MusicBrainz: the lookup of a release, of a release group, of a Disc ID and of
+  Discogs pages by their addresses; the release search by artist, title, label,
+  catalog number and barcode; and the recording search by ISRC.
+- Discogs: a release, a master, and the release search by words (`q`), title,
+  label, catalog number and barcode.
+
+People's pages and artists' lists come from the official services. A search by
+words finds a Discogs release by the artists of its tracks too, so a
+compilation is found by an artist on one of them. A search matches traditional
+and simplified Chinese characters to each other.
+
+**What the answers lack.** An answer has no release notes of MusicBrainz's (its
+annotations, which are licensed for non-commercial use), says nothing of a
+release's covers, so bae takes a cover as not stated, and has no Discogs
+pictures. Discogs' own notes on a release are public domain, and the answers
+have them. An answer also lacks the fields that bae doesn't read, such as the
+ids of types, release events, the language and script of a release, its data
+quality and ASIN, the ids of media and tracks, when a relationship began and
+ended, and a search's scores.
+
+**Refusals.** What the data doesn't have gets the catalog's 404. A failure of
+the service is a 500, never a 404 or an empty list, and names no rate limit
+zone. A path, a search field or a set of fields that the service doesn't
+support gets a 400, a search by year among them.
+
+**The limit on requests.** The service counts the requests of each internet
+address, each catalog by itself, and admits 1,000 in 10 seconds. Over the
+limit, a MusicBrainz request gets a 503 with `X-RateLimit-Zone: per-ip` and
+`Retry-After: 10`, and a Discogs request a 429 with `Retry-After: 10`.
+
+**No record.** The service keeps no record of who asked for what. The service
+logs its own failures, without the address or the request.
+
+**Updates.** A job updates MusicBrainz's data from each new full export, twice a
+week, and Discogs' from each monthly dump. The job checks the dump's checksums,
+builds the files, fails when one has an annotation or a list of covers, uploads
+them as a new version, looks up known releases in the version through the
+service, and then switches the service to the version with one write. Each
+catalog switches on its own. A request reads one version from its start to its
+end. A failed update leaves the service on the version it has, removes what the
+job uploaded and its local files, and adds an issue that says what failed. An
+update after one that was stopped removes what that one left. The job removes a
+version once no request can read it.
+
 ## 11. Crates and conventions
 
 ### 11.1 Crates
 
-Each bae crate is one of six kinds, and the Kind column of the table below
+Each bae crate is one of seven kinds, and the Kind column of the table below
 names each crate's kind. A crate whose parts are of two kinds names both.
 
 - **Domain.** A domain is the only code that writes a set of the library's
@@ -11416,6 +11471,10 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 - **App.** An app is a program that shows the library through the bridge.
   An app's crates use the bridge crates, the app's UI framework and the app's
   crates below them, and no other bae crate.
+- **Catalog service.** A crate of the catalog service (§10): its lookup code,
+  the Worker that runs it, or the job that updates its data. A crate of this
+  kind opens no library, uses shared crates and no domain or interface, and no
+  app's crate uses it.
 
 `deny.toml` lets only bae-app-desktop depend on bae-mcp and bae-subsonic,
 which it starts, and only bae-app-base depend on bae-cast, which it starts.
@@ -11455,7 +11514,7 @@ composition root work.
 | bae-pictures | shared | pictures through libvips: copies at fixed sizes, and the tiles a viewer zooms a picture from, each made from one read of the original in chunks a job stops between, with orientation and colour applied; the job that requests for one picture share; and how many reads a volume takes at once, and which waits first |
 | bae-local-cache | domain | the local cache: the viewer's tiles and the catalog images found while importing, which this device makes or downloads and never syncs, in one table, `cached_entry`, with a budget for each kind: the tile cache, which cuts a picture's tiles once with bae-pictures and keeps them, and the catalog image cache, which downloads an image once with bae-catalogs and keeps the answer |
 | bae-util | shared | what the other crates build on, with no library vocabulary and nothing else in bae beneath it: content types, duration labels, outbound HTTP and its retries, error text, the natural order of names and the folding library search compares text by, stored images, text encodings, the embedded-server lifecycle, the log subscriber every app installs |
-| bae-types | shared | the domain values the catalogs, identification and the library share: what a pressing is and the words the apps show its facts in, how two pieces of written text name one thing, how a barcode is read, what a track's stored audio resolves to (its segments, where each sits in its file, and the frames a scrub starts at), and a library image as a client takes it |
+| bae-types | shared | the domain values the catalogs, identification and the library share: what a pressing is and the words the apps show its facts in, how two pieces of written text name one thing, how a barcode is read, what a track's stored audio resolves to (its segments, where each sits in its file, and the frames a scrub starts at), a library image as a client takes it, and how Discogs writes a name |
 | bae-bridge | interface: the apps | the host that opens the library, the handle that closes it and gives the apps access to the albums, release editing, import, people, playback, playlists, search, settings, sync and transfers areas, and the remaining uniffi exports, with the types it writes by hand and the records of bae-views' reads, which the crate's records macro passes it to declare for uniffi. The remaining exports, and the area crates', call the part of the open library (`OpenLibrary`) that answers each one, and the desktop apps' settings calls for the MCP and Subsonic servers call bae-app-desktop's services. A call goes through the apps' library service (`AppServices` here, and each area's services) when the service adds something for the apps: a live read the screens pull, which closing the library ends, a read of the interface's own, or one call composed of several parts, such as the tiles the viewer zooms a picture from, the tracks an add to Up Next or a playlist names, switching a metadata source off and a bulk action on the import list's selection. The apps pull list pages, list counts and keyed fast values through its concrete subscriptions. |
 | bae-bridge-shared | interface: the apps | what the whole of the apps' interface uses, with its uniffi exports: the error the calls fail with and its categories, the runtime the calls run on, the code that delivers live reads, details and keyed fast values, and each long list's view, which keeps the window around the rows on screen, the cancellation an app sends a running call, the fragments several areas read, the order core reads the tracks a person picks in a list in, the state a setup call says it stands at, the declaration of each stream of fast values, and the records and enums that several screens hand the apps, including the artist and composer rows, the track table and file rows with their CUE sheet choices that Mac import and the release editor both show, how an artist field stands to the library, the album a draft files under, and the apply of a catalog release that the app follows, and how soon the app wants a picture it asked for. The bridge and its area crates use it |
 | bae-bridge-motion | interface: the apps | the springs that the desktop apps move their screens on, with their shapes, and the rectangle that their motions place things with. For the apps' motion tests, which a release compiles without, it also has the record of what one display frame shows of a scrolled view and the checks that judge a run of such frames. The album grid's crate, `bae-bridge-playback` and the GPUI app use it, and so does the Mac app |
@@ -11475,6 +11534,9 @@ composition root work.
 | bae-mcp | interface: agents | the MCP server and its tools, with their JSON shapes |
 | bae-cast | interface over bae-playback: connects speakers to playback, and serves fetching receivers | the AirPlay, Google Cast and UPnP protocols and receiver discovery, which implement the renderer channel and the AirPlay sink that bae-playback defines, and the session server, which serves each track and cover through bae-audio-http under URLs of its own that carry its random key |
 | bae-mirror | shared | the macros that write field-for-field conversions |
+| bae-catalog-service | catalog service | the code that answers the service's requests (§10) and the format of its files, with the reads of storage and the count of requests behind one trait |
+| bae-catalog-worker | catalog service | that code as a WebAssembly module, and the Worker's JavaScript that reads storage and counts requests for it |
+| bae-catalog-job | catalog service | the job that builds a catalog's files from its dump and updates the service |
 | bae-gen | build tool | what the generators share, with nothing beneath it but std: the write that leaves a generated file alone when its bytes did not change |
 | bae-loc | build tool | the string catalog: checks it and writes each platform's resources |
 | bae-app-icon | build tool | the Linux app's icons, drawn from the design system's sheep |
@@ -13173,6 +13235,12 @@ platform's tests pass. Each release has its build log attached, which shows what
 GitHub built and which tests ran and passed. A published release also has the
 source of the libraries that the LGPL covers, with the scripts that build them.
 On Linux that includes libfuse, which the AppImage runtime contains.
+
+The catalog service (§10) has a release of its own, which a person runs from the
+source it releases: the release deploys the service's Worker and installs the
+update job on one Mac, with a schedule that runs the job every day. A change to
+the format of the service's files releases the Worker before the job publishes
+files of the new format.
 
 ### 11.11 GitHub's check of main
 

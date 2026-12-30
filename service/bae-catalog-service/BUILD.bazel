@@ -1,0 +1,215 @@
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
+load("//bazel:rust_test.bzl", "rust_test")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library")
+
+package(default_visibility = ["//visibility:public"])
+
+check_srcs()
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-catalog-service",
+    crate_name = "bae_catalog_service",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.0.0-dev",
+    rustc_env = {"CARGO_PKG_NAME": "bae-catalog-service"} | MEMBER_RUSTC_ENV,
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:worker": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }) + MEMBER_RUSTC_FLAGS,
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:worker": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "@crates//:fast2s-0.3.1",
+            "@crates//:form_urlencoded-1.2.3",
+            "@crates//:futures-util-0.3.34",
+            "@crates//:ruzstd-0.9.1",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:unicode-normalization-0.1.25",
+        ],
+        "//bazel/config:dev_baeium": [
+            "@crates//:fast2s-0.3.1",
+            "@crates//:form_urlencoded-1.2.3",
+            "@crates//:futures-util-0.3.34",
+            "@crates//:ruzstd-0.9.1",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:unicode-normalization-0.1.25",
+        ],
+        "//bazel/config:dev_linux": [
+            "@crates//:fast2s-0.3.1",
+            "@crates//:form_urlencoded-1.2.3",
+            "@crates//:futures-util-0.3.34",
+            "@crates//:ruzstd-0.9.1",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:unicode-normalization-0.1.25",
+        ],
+        "//bazel/config:dev_windows": [
+            "@crates//:fast2s-0.3.1",
+            "@crates//:form_urlencoded-1.2.3",
+            "@crates//:futures-util-0.3.34",
+            "@crates//:ruzstd-0.9.1",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:unicode-normalization-0.1.25",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "@crates//:fast2s-0.3.1",
+            "@crates//:form_urlencoded-1.2.3",
+            "@crates//:futures-util-0.3.34",
+            "@crates//:ruzstd-0.9.1",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:unicode-normalization-0.1.25",
+        ],
+        "//bazel/config:worker": [
+            "@crates//:fast2s-0.3.1",
+            "@crates//:form_urlencoded-1.2.3",
+            "@crates//:futures-util-0.3.34",
+            "@crates//:ruzstd-0.9.1",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:unicode-normalization-0.1.25",
+        ],
+        "//bazel/config:app_lint": [
+            "@crates//:fast2s-0.3.1",
+            "@crates//:form_urlencoded-1.2.3",
+            "@crates//:futures-util-0.3.34",
+            "@crates//:ruzstd-0.9.1",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:unicode-normalization-0.1.25",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:worker": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
+        "//bazel/config:worker": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:worker": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-catalog-service",
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
+        "//conditions:default": {},
+    }),
+    data = [
+        "//:Cargo.toml",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
+        ":files",
+    ],
+    rustc_flags = MEMBER_RUSTC_FLAGS,
+    lint_config = ":lints",
+    size = "medium",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)

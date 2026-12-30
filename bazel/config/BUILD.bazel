@@ -36,6 +36,7 @@ string_flag(
         "android_baeium_opt",
         "phone_host",
         "phone_host_linux",
+        "worker",
         "app_lint",
     ],
 )
@@ -188,6 +189,12 @@ config_setting(
 config_setting(
     name = "phone_host_linux",
     flag_values = {":bridge": "phone_host_linux"},
+)
+
+# the catalog service's Worker
+config_setting(
+    name = "worker",
+    flag_values = {":bridge": "worker"},
 )
 
 # the workspace's libraries and binaries as the apps' releases build them

@@ -27,7 +27,6 @@ use bae_types::credit_role::{CreditRole, CreditedAs};
 
 use crate::catalog::LookupCatalog;
 use crate::discogs::client::{DiscogsClient, DiscogsListedRelease, DiscogsReleasesPage};
-use crate::discogs::documents::without_suffix;
 use crate::musicbrainz::{
     DiscogsPage, MbArtistCredit, MbListedRelease, MbListedReleaseGroup, MbListedWork, MbRelation,
     MbRoleRelation, MbRoleTarget, MusicBrainz, MusicBrainzError, LIST_BATCH,
@@ -35,6 +34,7 @@ use crate::musicbrainz::{
 use crate::rate_limiter::CallClass;
 use crate::remote_image::ARCHIVE;
 use crate::{parse_year, CatalogError};
+use bae_types::discogs_name::without_suffix;
 
 /// How many releases or recordings one call resolves.
 pub const ROLE_BATCH: usize = LIST_BATCH;

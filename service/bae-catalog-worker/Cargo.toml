@@ -1,0 +1,21 @@
+[package]
+name = "bae-catalog-worker"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_catalog_worker"
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+bae-catalog-service = { workspace = true }
+# The reads and answers cross to the JavaScript as JSON.
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

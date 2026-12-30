@@ -1,0 +1,31 @@
+[package]
+name = "bae-catalog-service"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_catalog_service"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+# Answers are JSON, and a Disc ID answer drops a member of each release.
+serde_json = { workspace = true }
+# Decompresses the blocks of a catalog's files. Pure Rust, so it compiles to
+# WebAssembly.
+ruzstd = { workspace = true }
+# Search words are decomposed so that accents drop out.
+unicode-normalization = { workspace = true }
+# A search matches traditional and simplified Chinese characters to each other.
+fast2s = { workspace = true }
+# A request's query string.
+form_urlencoded = { workspace = true }
+# The blocks of one answer are read at once.
+futures-util = { workspace = true, features = ["async-await-macro"] }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

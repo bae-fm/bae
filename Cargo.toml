@@ -94,6 +94,9 @@ members = [
     "apps/bae-gpui/welcome-screen",
     "apps/bae-gpui/work-budget-table",
     "apps/bae-gpui/work-budgets",
+    "service/bae-catalog-service",
+    "service/bae-catalog-worker",
+    "service/bae-catalog-job",
 ]
 resolver = "2"
 
@@ -239,6 +242,8 @@ bae-import = { path = "core/bae-import" }
 bae-loc = { path = "tools/bae-loc" }
 bae-mcp = { path = "core/bae-mcp" }
 bae-mirror = { path = "core/bae-mirror" }
+bae-catalog-service = { path = "service/bae-catalog-service" }
+bae-catalog-job = { path = "service/bae-catalog-job" }
 bae-playback = { path = "core/bae-playback" }
 bae-preferences = { path = "core/bae-preferences" }
 bae-subsonic = { path = "core/bae-subsonic" }
@@ -270,6 +275,19 @@ encoding_rs = "0.8"
 ffmpeg-next = { version = "8.1", default-features = false }
 ffmpeg-sys-next = { version = "8.1", default-features = false }
 flate2 = "=1.1.10"
+# The catalog service reads its files in WebAssembly, so its decompressor is
+# written in Rust. The job compresses them with zstd.
+ruzstd = "0.9"
+zstd = "0.14"
+# Reads the catalog dumps: MusicBrainz's tar.bz2 and Discogs' XML.
+bzip2 = "0.6"
+tar = { version = "0.4", default-features = false }
+quick-xml = "0.43"
+memchr = "2.8"
+rayon = "1.12"
+# Traditional Chinese characters to simplified ones.
+fast2s = "0.3"
+form_urlencoded = "1.2"
 ashpd = { version = "=0.14.3", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = "0.2"

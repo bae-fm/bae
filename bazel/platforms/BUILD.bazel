@@ -8,6 +8,15 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 
 package(default_visibility = ["//visibility:public"])
 
+# The catalog service's Worker, a WebAssembly module (bazel/catalog_service.bzl).
+platform(
+    name = "wasm32",
+    constraint_values = [
+        "@platforms//os:none",
+        "@platforms//cpu:wasm32",
+    ],
+)
+
 platform(
     name = "android_arm64",
     constraint_values = [
@@ -156,6 +165,18 @@ toolchain(
     target_compatible_with = [
         "@platforms//os:windows",
         "@rules_cc//cc/private/toolchain:msvc",
+    ],
+    toolchain = ":analysis",
+    toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",
+)
+
+# Rust links WebAssembly with a linker of its own, and no C compiler compiles
+# any of the Worker, so its C toolchain has no tools.
+toolchain(
+    name = "wasm32_cc",
+    target_compatible_with = [
+        "@platforms//os:none",
+        "@platforms//cpu:wasm32",
     ],
     toolchain = ":analysis",
     toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",

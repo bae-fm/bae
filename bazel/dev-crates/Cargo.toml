@@ -27,6 +27,7 @@ aead-0_5_2 = { package = "aead", version = "=0.5.2", default-features = false, f
 aead-0_6_1 = { package = "aead", version = "=0.6.1", default-features = false, features = ["alloc"] }
 aes-0_8_4 = { package = "aes", version = "=0.8.4", default-features = false }
 aes-gcm-0_10_3 = { package = "aes-gcm", version = "=0.10.3", default-features = false, features = ["aes", "alloc"] }
+ahash-0_7_9 = { package = "ahash", version = "=0.7.9", default-features = false }
 ahash-0_8_17 = { package = "ahash", version = "=0.8.17", default-features = false, features = ["compile-time-rng", "const-random", "std"] }
 aho-corasick-1_1_4 = { package = "aho-corasick", version = "=1.1.4", default-features = false, features = ["perf-literal", "std"] }
 allocator-api2-0_2_21 = { package = "allocator-api2", version = "=0.2.21", default-features = false, features = ["alloc"] }
@@ -60,6 +61,7 @@ base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = tr
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
 base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
+bincode-1_3_3 = { package = "bincode", version = "=1.3.3", default-features = false }
 bindgen-0_65_1 = { package = "bindgen", version = "=0.65.1", default-features = true, features = ["log", "logging", "runtime", "which", "which-rustfmt"] }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
 bindgen-0_73_2 = { package = "bindgen", version = "=0.73.2", default-features = false, features = ["runtime"] }
@@ -80,6 +82,7 @@ bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", def
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
+bzip2-0_6_1 = { package = "bzip2", version = "=0.6.1", default-features = true }
 calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
@@ -223,11 +226,13 @@ event-listener-strategy-0_5_4 = { package = "event-listener-strategy", version =
 exr-1_74_3 = { package = "exr", version = "=1.74.3", default-features = false, features = ["rayon"] }
 fallible-iterator-0_3_0 = { package = "fallible-iterator", version = "=0.3.0", default-features = true, features = ["alloc"] }
 fallible-streaming-iterator-0_1_9 = { package = "fallible-streaming-iterator", version = "=0.1.9", default-features = false }
+fast2s-0_3_1 = { package = "fast2s", version = "=0.3.1", default-features = false }
 fastrand-2_5_0 = { package = "fastrand", version = "=2.5.0", default-features = true, features = ["alloc", "std"] }
 fax-0_2_7 = { package = "fax", version = "=0.2.7", default-features = false }
 fdeflate-0_3_7 = { package = "fdeflate", version = "=0.3.7", default-features = false }
 ffmpeg-next-8_1_0 = { package = "ffmpeg-next", version = "=8.1.0", default-features = false, features = ["codec", "format", "software-resampling"] }
 ffmpeg-sys-next-8_1_0 = { package = "ffmpeg-sys-next", version = "=8.1.0", default-features = false, features = ["avcodec", "avformat", "swresample"] }
+filetime-0_2_30 = { package = "filetime", version = "=0.2.30", default-features = false }
 find-msvc-tools-0_1_18 = { package = "find-msvc-tools", version = "=0.1.18", default-features = false }
 fixed_decimal-0_7_3 = { package = "fixed_decimal", version = "=0.7.3", default-features = false }
 fixedbitset-0_5_9 = { package = "fixedbitset", version = "=0.5.9", default-features = false }
@@ -290,6 +295,7 @@ half-2_7_1 = { package = "half", version = "=2.7.1", default-features = true, fe
 harfrust-0_12_0 = { package = "harfrust", version = "=0.12.0", default-features = true, features = ["std"] }
 harfrust-0_5_2 = { package = "harfrust", version = "=0.5.2", default-features = false, features = ["std"] }
 hash32-0_3_1 = { package = "hash32", version = "=0.3.1", default-features = false }
+hashbrown-0_12_3 = { package = "hashbrown", version = "=0.12.3", default-features = true, features = ["ahash", "inline-more"] }
 hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = false, features = ["default-hasher"] }
 hashbrown-0_17_0 = { package = "hashbrown", version = "=0.17.0", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
 hashlink-0_12_2 = { package = "hashlink", version = "=0.12.2", default-features = false }
@@ -376,6 +382,7 @@ kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true
 lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 lazycell-1_3_0 = { package = "lazycell", version = "=1.3.0", default-features = false }
 lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
+libbz2-rs-sys-0_2_8 = { package = "libbz2-rs-sys", version = "=0.2.8", default-features = false, features = ["rust-allocator"] }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["extra_traits", "std"] }
 libloading-0_8_9 = { package = "libloading", version = "=0.8.9", default-features = false }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
@@ -510,6 +517,7 @@ qrcode-0_14_1 = { package = "qrcode", version = "=0.14.1", default-features = fa
 quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }
+quick-xml-0_43_0 = { package = "quick-xml", version = "=0.43.0", default-features = true }
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
@@ -566,6 +574,7 @@ rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version
 rustls-webpki-0_103_16 = { package = "rustls-webpki", version = "=0.103.16", default-features = false, features = ["alloc", "aws-lc-rs", "std"] }
 rustversion-1_0_22 = { package = "rustversion", version = "=1.0.22", default-features = false }
 rusty-fork-0_3_1 = { package = "rusty-fork", version = "=0.3.1", default-features = false, features = ["timeout", "wait-timeout"] }
+ruzstd-0_9_1 = { package = "ruzstd", version = "=0.9.1", default-features = true, features = ["hash", "std"] }
 rxing-0_9_4 = { package = "rxing", version = "=0.9.4", default-features = false, features = ["decoders", "encoding_rs", "multi_barcode_readers", "oned", "qrcode"] }
 rxing-one-d-proc-derive-0_9_2 = { package = "rxing-one-d-proc-derive", version = "=0.9.2", default-features = false }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
@@ -642,6 +651,7 @@ sys-locale-0_3_2 = { package = "sys-locale", version = "=0.3.2", default-feature
 system-configuration-0_7_0 = { package = "system-configuration", version = "=0.7.0", default-features = false }
 system-configuration-sys-0_6_0 = { package = "system-configuration-sys", version = "=0.6.0", default-features = false }
 taffy-0_16_1 = { package = "taffy", version = "=0.16.1", default-features = false, features = ["block_layout", "flexbox", "grid", "std", "taffy_tree"] }
+tar-0_4_47 = { package = "tar", version = "=0.4.47", default-features = false }
 target-features-0_1_6 = { package = "target-features", version = "=0.1.6", default-features = false }
 target-lexicon-0_13_5 = { package = "target-lexicon", version = "=0.13.5", default-features = true }
 tempfile-3_27_0 = { package = "tempfile", version = "=3.27.0", default-features = true, features = ["getrandom"] }
@@ -689,6 +699,7 @@ tracing-subscriber-0_3_22 = { package = "tracing-subscriber", version = "=0.3.22
 trait-variant-0_1_3 = { package = "trait-variant", version = "=0.1.3", default-features = false }
 try-lock-0_2_5 = { package = "try-lock", version = "=0.2.5", default-features = false }
 ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "core_maths", "glyph-names", "no-std-float", "opentype-layout", "std", "variable-fonts"] }
+twox-hash-2_1_5 = { package = "twox-hash", version = "=2.1.5", default-features = false, features = ["xxhash64"] }
 typeid-1_0_3 = { package = "typeid", version = "=1.0.3", default-features = false }
 typenum-1_20_1 = { package = "typenum", version = "=1.20.1", default-features = false, features = ["const-generics"] }
 unarray-0_1_4 = { package = "unarray", version = "=0.1.4", default-features = false }
@@ -773,9 +784,9 @@ zerovec-0_11_9 = { package = "zerovec", version = "=0.11.9", default-features = 
 zerovec-derive-0_11_7 = { package = "zerovec-derive", version = "=0.11.7", default-features = false }
 zgvariant_derive-2_0_0 = { package = "zgvariant_derive", version = "=2.0.0", default-features = false }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
-zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = false }
-zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "std"] }
-zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["std"] }
+zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = true, features = ["arrays", "legacy", "zdict_builder"] }
+zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "arrays", "legacy", "std", "zdict_builder"] }
+zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["legacy", "std", "zdict_builder"] }
 zune-core-0_5_1 = { package = "zune-core", version = "=0.5.1", default-features = false, features = ["std"] }
 zune-inflate-0_2_55 = { package = "zune-inflate", version = "=0.2.55", default-features = false, features = ["simd-adler32", "zlib"] }
 zune-jpeg-0_5_15 = { package = "zune-jpeg", version = "=0.5.15", default-features = true, features = ["neon", "std", "x86"] }
@@ -792,6 +803,7 @@ aead-0_5_2 = { package = "aead", version = "=0.5.2", default-features = false, f
 aead-0_6_1 = { package = "aead", version = "=0.6.1", default-features = false, features = ["alloc"] }
 aes-0_8_4 = { package = "aes", version = "=0.8.4", default-features = false }
 aes-gcm-0_10_3 = { package = "aes-gcm", version = "=0.10.3", default-features = false, features = ["aes", "alloc"] }
+ahash-0_7_9 = { package = "ahash", version = "=0.7.9", default-features = false }
 ahash-0_8_17 = { package = "ahash", version = "=0.8.17", default-features = false, features = ["compile-time-rng", "const-random", "std"] }
 aho-corasick-1_1_4 = { package = "aho-corasick", version = "=1.1.4", default-features = false, features = ["perf-literal", "std"] }
 allocator-api2-0_2_21 = { package = "allocator-api2", version = "=0.2.21", default-features = false, features = ["alloc"] }
@@ -824,6 +836,7 @@ base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = tr
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
 base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
+bincode-1_3_3 = { package = "bincode", version = "=1.3.3", default-features = false }
 bindgen-0_65_1 = { package = "bindgen", version = "=0.65.1", default-features = true, features = ["log", "logging", "runtime", "which", "which-rustfmt"] }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
 bindgen-0_73_2 = { package = "bindgen", version = "=0.73.2", default-features = false, features = ["runtime"] }
@@ -842,6 +855,7 @@ bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", def
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
+bzip2-0_6_1 = { package = "bzip2", version = "=0.6.1", default-features = true }
 calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
@@ -967,11 +981,13 @@ event-listener-strategy-0_5_4 = { package = "event-listener-strategy", version =
 exr-1_74_3 = { package = "exr", version = "=1.74.3", default-features = false, features = ["rayon"] }
 fallible-iterator-0_3_0 = { package = "fallible-iterator", version = "=0.3.0", default-features = true, features = ["alloc"] }
 fallible-streaming-iterator-0_1_9 = { package = "fallible-streaming-iterator", version = "=0.1.9", default-features = false }
+fast2s-0_3_1 = { package = "fast2s", version = "=0.3.1", default-features = false }
 fastrand-2_5_0 = { package = "fastrand", version = "=2.5.0", default-features = true, features = ["alloc", "std"] }
 fax-0_2_7 = { package = "fax", version = "=0.2.7", default-features = false }
 fdeflate-0_3_7 = { package = "fdeflate", version = "=0.3.7", default-features = false }
 ffmpeg-next-8_1_0 = { package = "ffmpeg-next", version = "=8.1.0", default-features = false, features = ["codec", "format", "software-resampling"] }
 ffmpeg-sys-next-8_1_0 = { package = "ffmpeg-sys-next", version = "=8.1.0", default-features = false, features = ["avcodec", "avformat", "swresample"] }
+filetime-0_2_30 = { package = "filetime", version = "=0.2.30", default-features = false }
 find-msvc-tools-0_1_18 = { package = "find-msvc-tools", version = "=0.1.18", default-features = false }
 fixed_decimal-0_7_3 = { package = "fixed_decimal", version = "=0.7.3", default-features = false }
 fixedbitset-0_5_9 = { package = "fixedbitset", version = "=0.5.9", default-features = false }
@@ -1030,6 +1046,7 @@ half-2_7_1 = { package = "half", version = "=2.7.1", default-features = true, fe
 harfrust-0_12_0 = { package = "harfrust", version = "=0.12.0", default-features = true, features = ["std"] }
 harfrust-0_5_2 = { package = "harfrust", version = "=0.5.2", default-features = false, features = ["std"] }
 hash32-0_3_1 = { package = "hash32", version = "=0.3.1", default-features = false }
+hashbrown-0_12_3 = { package = "hashbrown", version = "=0.12.3", default-features = true, features = ["ahash", "inline-more"] }
 hashbrown-0_15_5 = { package = "hashbrown", version = "=0.15.5", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
 hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = false, features = ["default-hasher"] }
 hashbrown-0_17_0 = { package = "hashbrown", version = "=0.17.0", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
@@ -1119,6 +1136,7 @@ kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true
 lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 lazycell-1_3_0 = { package = "lazycell", version = "=1.3.0", default-features = false }
 lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
+libbz2-rs-sys-0_2_8 = { package = "libbz2-rs-sys", version = "=0.2.8", default-features = false, features = ["rust-allocator"] }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["extra_traits", "std"] }
 libloading-0_8_9 = { package = "libloading", version = "=0.8.9", default-features = false }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
@@ -1227,6 +1245,7 @@ qrcode-0_14_1 = { package = "qrcode", version = "=0.14.1", default-features = fa
 quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }
+quick-xml-0_43_0 = { package = "quick-xml", version = "=0.43.0", default-features = true }
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
@@ -1283,6 +1302,7 @@ rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version
 rustls-webpki-0_103_16 = { package = "rustls-webpki", version = "=0.103.16", default-features = false, features = ["alloc", "aws-lc-rs", "std"] }
 rustversion-1_0_22 = { package = "rustversion", version = "=1.0.22", default-features = false }
 rusty-fork-0_3_1 = { package = "rusty-fork", version = "=0.3.1", default-features = false, features = ["timeout", "wait-timeout"] }
+ruzstd-0_9_1 = { package = "ruzstd", version = "=0.9.1", default-features = true, features = ["hash", "std"] }
 rxing-0_9_4 = { package = "rxing", version = "=0.9.4", default-features = false, features = ["decoders", "encoding_rs", "multi_barcode_readers", "oned", "qrcode"] }
 rxing-one-d-proc-derive-0_9_2 = { package = "rxing-one-d-proc-derive", version = "=0.9.2", default-features = false }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
@@ -1355,6 +1375,7 @@ synstructure-0_14_0 = { package = "synstructure", version = "=0.14.0", default-f
 sys-locale-0_3_2 = { package = "sys-locale", version = "=0.3.2", default-features = false }
 system-configuration-sys-0_6_0 = { package = "system-configuration-sys", version = "=0.6.0", default-features = false }
 taffy-0_16_1 = { package = "taffy", version = "=0.16.1", default-features = false, features = ["block_layout", "flexbox", "grid", "std", "taffy_tree"] }
+tar-0_4_47 = { package = "tar", version = "=0.4.47", default-features = false }
 target-features-0_1_6 = { package = "target-features", version = "=0.1.6", default-features = false }
 target-lexicon-0_13_5 = { package = "target-lexicon", version = "=0.13.5", default-features = true }
 tempfile-3_27_0 = { package = "tempfile", version = "=3.27.0", default-features = true, features = ["getrandom"] }
@@ -1405,6 +1426,7 @@ tracing-subscriber-0_3_22 = { package = "tracing-subscriber", version = "=0.3.22
 trait-variant-0_1_3 = { package = "trait-variant", version = "=0.1.3", default-features = false }
 try-lock-0_2_5 = { package = "try-lock", version = "=0.2.5", default-features = false }
 ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "core_maths", "glyph-names", "no-std-float", "opentype-layout", "std", "variable-fonts"] }
+twox-hash-2_1_5 = { package = "twox-hash", version = "=2.1.5", default-features = false, features = ["xxhash64"] }
 typed-path-0_12_4 = { package = "typed-path", version = "=0.12.4", default-features = true, features = ["std"] }
 typeid-1_0_3 = { package = "typeid", version = "=1.0.3", default-features = false }
 typenum-1_20_1 = { package = "typenum", version = "=1.20.1", default-features = false, features = ["const-generics"] }
@@ -1515,15 +1537,42 @@ zip-8_6_0 = { package = "zip", version = "=8.6.0", default-features = false, fea
 zlib-rs-0_6_8 = { package = "zlib-rs", version = "=0.6.8", default-features = false, features = ["rust-allocator", "std"] }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
 zopfli-0_8_4 = { package = "zopfli", version = "=0.8.4", default-features = true, features = ["gzip", "std", "zlib"] }
-zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = false }
-zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "std"] }
-zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["std"] }
+zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = true, features = ["arrays", "legacy", "zdict_builder"] }
+zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "arrays", "legacy", "std", "zdict_builder"] }
+zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["legacy", "std", "zdict_builder"] }
 zune-core-0_5_1 = { package = "zune-core", version = "=0.5.1", default-features = false, features = ["std"] }
 zune-inflate-0_2_55 = { package = "zune-inflate", version = "=0.2.55", default-features = false, features = ["simd-adler32", "zlib"] }
 zune-jpeg-0_5_15 = { package = "zune-jpeg", version = "=0.5.15", default-features = true, features = ["neon", "std", "x86"] }
 zvariant-5_15_2 = { package = "zvariant", version = "=5.15.2", default-features = true, features = ["enumflags2"] }
 zvariant_derive-5_15_1 = { package = "zvariant_derive", version = "=5.15.1", default-features = true }
 zvariant_utils-4_2_1 = { package = "zvariant_utils", version = "=4.2.1", default-features = true }
+
+[target.wasm32-unknown-unknown.dependencies]
+ahash-0_7_9 = { package = "ahash", version = "=0.7.9", default-features = false }
+bincode-1_3_3 = { package = "bincode", version = "=1.3.3", default-features = false }
+fast2s-0_3_1 = { package = "fast2s", version = "=0.3.1", default-features = false }
+form_urlencoded-1_2_3 = { package = "form_urlencoded", version = "=1.2.3", default-features = true, features = ["alloc", "std"] }
+futures-core-0_3_34 = { package = "futures-core", version = "=0.3.34", default-features = false, features = ["alloc", "std"] }
+futures-task-0_3_34 = { package = "futures-task", version = "=0.3.34", default-features = false, features = ["alloc", "std"] }
+futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-features = false, features = ["alloc", "async-await", "async-await-macro", "futures-macro", "slab", "std"] }
+hashbrown-0_12_3 = { package = "hashbrown", version = "=0.12.3", default-features = true, features = ["ahash", "inline-more"] }
+itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false }
+lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
+memchr-2_8_0 = { package = "memchr", version = "=2.8.0", default-features = false, features = ["alloc", "std"] }
+once_cell-1_21_4 = { package = "once_cell", version = "=1.21.4", default-features = false, features = ["alloc", "race"] }
+percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = false, features = ["alloc", "std"] }
+pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
+ruzstd-0_9_1 = { package = "ruzstd", version = "=0.9.1", default-features = true, features = ["hash", "std"] }
+serde-1_0_230 = { package = "serde", version = "=1.0.230", default-features = true, features = ["derive", "serde_derive", "std"] }
+serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-features = false, features = ["result", "std"] }
+serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["std"] }
+slab-0_4_12 = { package = "slab", version = "=0.4.12", default-features = false, features = ["std"] }
+thiserror-2_0_21 = { package = "thiserror", version = "=2.0.21", default-features = true, features = ["std"] }
+tinyvec-1_10_0 = { package = "tinyvec", version = "=1.10.0", default-features = true, features = ["alloc", "tinyvec_macros"] }
+tinyvec_macros-0_1_1 = { package = "tinyvec_macros", version = "=0.1.1", default-features = false }
+twox-hash-2_1_5 = { package = "twox-hash", version = "=2.1.5", default-features = false, features = ["xxhash64"] }
+unicode-normalization-0_1_25 = { package = "unicode-normalization", version = "=0.1.25", default-features = true, features = ["std"] }
+zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
 
 [target.x86_64-pc-windows-gnu.dependencies]
 accesskit-0_24_1 = { package = "accesskit", version = "=0.24.1", default-features = false, features = ["enumn"] }
@@ -2060,6 +2109,7 @@ aead-0_5_2 = { package = "aead", version = "=0.5.2", default-features = false, f
 aead-0_6_1 = { package = "aead", version = "=0.6.1", default-features = false, features = ["alloc"] }
 aes-0_8_4 = { package = "aes", version = "=0.8.4", default-features = false }
 aes-gcm-0_10_3 = { package = "aes-gcm", version = "=0.10.3", default-features = false, features = ["aes", "alloc"] }
+ahash-0_7_9 = { package = "ahash", version = "=0.7.9", default-features = false }
 ahash-0_8_17 = { package = "ahash", version = "=0.8.17", default-features = false, features = ["compile-time-rng", "const-random", "std"] }
 aho-corasick-1_1_4 = { package = "aho-corasick", version = "=1.1.4", default-features = false, features = ["perf-literal", "std"] }
 allocator-api2-0_2_21 = { package = "allocator-api2", version = "=0.2.21", default-features = false, features = ["alloc"] }
@@ -2092,6 +2142,7 @@ base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = tr
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
 base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
+bincode-1_3_3 = { package = "bincode", version = "=1.3.3", default-features = false }
 bindgen-0_65_1 = { package = "bindgen", version = "=0.65.1", default-features = true, features = ["log", "logging", "runtime", "which", "which-rustfmt"] }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
 bindgen-0_73_2 = { package = "bindgen", version = "=0.73.2", default-features = false, features = ["runtime"] }
@@ -2110,6 +2161,7 @@ bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", def
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
+bzip2-0_6_1 = { package = "bzip2", version = "=0.6.1", default-features = true }
 calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
@@ -2235,11 +2287,13 @@ event-listener-strategy-0_5_4 = { package = "event-listener-strategy", version =
 exr-1_74_3 = { package = "exr", version = "=1.74.3", default-features = false, features = ["rayon"] }
 fallible-iterator-0_3_0 = { package = "fallible-iterator", version = "=0.3.0", default-features = true, features = ["alloc"] }
 fallible-streaming-iterator-0_1_9 = { package = "fallible-streaming-iterator", version = "=0.1.9", default-features = false }
+fast2s-0_3_1 = { package = "fast2s", version = "=0.3.1", default-features = false }
 fastrand-2_5_0 = { package = "fastrand", version = "=2.5.0", default-features = true, features = ["alloc", "std"] }
 fax-0_2_7 = { package = "fax", version = "=0.2.7", default-features = false }
 fdeflate-0_3_7 = { package = "fdeflate", version = "=0.3.7", default-features = false }
 ffmpeg-next-8_1_0 = { package = "ffmpeg-next", version = "=8.1.0", default-features = false, features = ["codec", "format", "software-resampling"] }
 ffmpeg-sys-next-8_1_0 = { package = "ffmpeg-sys-next", version = "=8.1.0", default-features = false, features = ["avcodec", "avformat", "swresample"] }
+filetime-0_2_30 = { package = "filetime", version = "=0.2.30", default-features = false }
 find-msvc-tools-0_1_18 = { package = "find-msvc-tools", version = "=0.1.18", default-features = false }
 fixed_decimal-0_7_3 = { package = "fixed_decimal", version = "=0.7.3", default-features = false }
 fixedbitset-0_5_9 = { package = "fixedbitset", version = "=0.5.9", default-features = false }
@@ -2298,6 +2352,7 @@ half-2_7_1 = { package = "half", version = "=2.7.1", default-features = true, fe
 harfrust-0_12_0 = { package = "harfrust", version = "=0.12.0", default-features = true, features = ["std"] }
 harfrust-0_5_2 = { package = "harfrust", version = "=0.5.2", default-features = false, features = ["std"] }
 hash32-0_3_1 = { package = "hash32", version = "=0.3.1", default-features = false }
+hashbrown-0_12_3 = { package = "hashbrown", version = "=0.12.3", default-features = true, features = ["ahash", "inline-more"] }
 hashbrown-0_15_5 = { package = "hashbrown", version = "=0.15.5", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
 hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = false, features = ["default-hasher"] }
 hashbrown-0_17_0 = { package = "hashbrown", version = "=0.17.0", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
@@ -2387,6 +2442,7 @@ kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true
 lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 lazycell-1_3_0 = { package = "lazycell", version = "=1.3.0", default-features = false }
 lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
+libbz2-rs-sys-0_2_8 = { package = "libbz2-rs-sys", version = "=0.2.8", default-features = false, features = ["rust-allocator"] }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["extra_traits", "std"] }
 libloading-0_8_9 = { package = "libloading", version = "=0.8.9", default-features = false }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
@@ -2496,6 +2552,7 @@ qrcode-0_14_1 = { package = "qrcode", version = "=0.14.1", default-features = fa
 quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }
+quick-xml-0_43_0 = { package = "quick-xml", version = "=0.43.0", default-features = true }
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
@@ -2552,6 +2609,7 @@ rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version
 rustls-webpki-0_103_16 = { package = "rustls-webpki", version = "=0.103.16", default-features = false, features = ["alloc", "aws-lc-rs", "std"] }
 rustversion-1_0_22 = { package = "rustversion", version = "=1.0.22", default-features = false }
 rusty-fork-0_3_1 = { package = "rusty-fork", version = "=0.3.1", default-features = false, features = ["timeout", "wait-timeout"] }
+ruzstd-0_9_1 = { package = "ruzstd", version = "=0.9.1", default-features = true, features = ["hash", "std"] }
 rxing-0_9_4 = { package = "rxing", version = "=0.9.4", default-features = false, features = ["decoders", "encoding_rs", "multi_barcode_readers", "oned", "qrcode"] }
 rxing-one-d-proc-derive-0_9_2 = { package = "rxing-one-d-proc-derive", version = "=0.9.2", default-features = false }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
@@ -2624,6 +2682,7 @@ synstructure-0_14_0 = { package = "synstructure", version = "=0.14.0", default-f
 sys-locale-0_3_2 = { package = "sys-locale", version = "=0.3.2", default-features = false }
 system-configuration-sys-0_6_0 = { package = "system-configuration-sys", version = "=0.6.0", default-features = false }
 taffy-0_16_1 = { package = "taffy", version = "=0.16.1", default-features = false, features = ["block_layout", "flexbox", "grid", "std", "taffy_tree"] }
+tar-0_4_47 = { package = "tar", version = "=0.4.47", default-features = false }
 target-features-0_1_6 = { package = "target-features", version = "=0.1.6", default-features = false }
 target-lexicon-0_13_5 = { package = "target-lexicon", version = "=0.13.5", default-features = true }
 tempfile-3_27_0 = { package = "tempfile", version = "=3.27.0", default-features = true, features = ["getrandom"] }
@@ -2674,6 +2733,7 @@ tracing-subscriber-0_3_22 = { package = "tracing-subscriber", version = "=0.3.22
 trait-variant-0_1_3 = { package = "trait-variant", version = "=0.1.3", default-features = false }
 try-lock-0_2_5 = { package = "try-lock", version = "=0.2.5", default-features = false }
 ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "core_maths", "glyph-names", "no-std-float", "opentype-layout", "std", "variable-fonts"] }
+twox-hash-2_1_5 = { package = "twox-hash", version = "=2.1.5", default-features = false, features = ["xxhash64"] }
 typed-path-0_12_4 = { package = "typed-path", version = "=0.12.4", default-features = true, features = ["std"] }
 typeid-1_0_3 = { package = "typeid", version = "=1.0.3", default-features = false }
 typenum-1_20_1 = { package = "typenum", version = "=1.20.1", default-features = false, features = ["const-generics"] }
@@ -2784,9 +2844,9 @@ zip-8_6_0 = { package = "zip", version = "=8.6.0", default-features = false, fea
 zlib-rs-0_6_8 = { package = "zlib-rs", version = "=0.6.8", default-features = false, features = ["rust-allocator", "std"] }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
 zopfli-0_8_4 = { package = "zopfli", version = "=0.8.4", default-features = true, features = ["gzip", "std", "zlib"] }
-zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = false }
-zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "std"] }
-zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["std"] }
+zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = true, features = ["arrays", "legacy", "zdict_builder"] }
+zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "arrays", "legacy", "std", "zdict_builder"] }
+zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["legacy", "std", "zdict_builder"] }
 zune-core-0_5_1 = { package = "zune-core", version = "=0.5.1", default-features = false, features = ["std"] }
 zune-inflate-0_2_55 = { package = "zune-inflate", version = "=0.2.55", default-features = false, features = ["simd-adler32", "zlib"] }
 zune-jpeg-0_5_15 = { package = "zune-jpeg", version = "=0.5.15", default-features = true, features = ["neon", "std", "x86"] }
@@ -2806,6 +2866,7 @@ aead-0_6_1 = { package = "aead", version = "=0.6.1", default-features = false, f
 aes-0_8_4 = { package = "aes", version = "=0.8.4", default-features = false }
 aes-0_9_4 = { package = "aes", version = "=0.9.4", default-features = false, features = ["zeroize"] }
 aes-gcm-0_10_3 = { package = "aes-gcm", version = "=0.10.3", default-features = false, features = ["aes", "alloc"] }
+ahash-0_7_9 = { package = "ahash", version = "=0.7.9", default-features = false }
 ahash-0_8_17 = { package = "ahash", version = "=0.8.17", default-features = false, features = ["compile-time-rng", "const-random", "std"] }
 aho-corasick-1_1_4 = { package = "aho-corasick", version = "=1.1.4", default-features = false, features = ["perf-literal", "std"] }
 allocator-api2-0_2_21 = { package = "allocator-api2", version = "=0.2.21", default-features = false, features = ["alloc"] }
@@ -2852,6 +2913,7 @@ base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = tr
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
 base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false }
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
+bincode-1_3_3 = { package = "bincode", version = "=1.3.3", default-features = false }
 bindgen-0_65_1 = { package = "bindgen", version = "=0.65.1", default-features = true, features = ["log", "logging", "runtime", "which", "which-rustfmt"] }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
 bindgen-0_73_2 = { package = "bindgen", version = "=0.73.2", default-features = false, features = ["runtime"] }
@@ -2872,6 +2934,7 @@ bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", def
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
+bzip2-0_6_1 = { package = "bzip2", version = "=0.6.1", default-features = true }
 calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 calloop-0_14_5 = { package = "calloop", version = "=0.14.5", default-features = false }
 calloop-wayland-source-0_4_2 = { package = "calloop-wayland-source", version = "=0.4.2", default-features = false }
@@ -3006,12 +3069,14 @@ event-listener-strategy-0_5_4 = { package = "event-listener-strategy", version =
 exr-1_74_3 = { package = "exr", version = "=1.74.3", default-features = false, features = ["rayon"] }
 fallible-iterator-0_3_0 = { package = "fallible-iterator", version = "=0.3.0", default-features = true, features = ["alloc"] }
 fallible-streaming-iterator-0_1_9 = { package = "fallible-streaming-iterator", version = "=0.1.9", default-features = false }
+fast2s-0_3_1 = { package = "fast2s", version = "=0.3.1", default-features = false }
 fastrand-2_5_0 = { package = "fastrand", version = "=2.5.0", default-features = true, features = ["alloc", "std"] }
 fax-0_2_7 = { package = "fax", version = "=0.2.7", default-features = false }
 fdeflate-0_3_7 = { package = "fdeflate", version = "=0.3.7", default-features = false }
 ffmpeg-next-8_1_0 = { package = "ffmpeg-next", version = "=8.1.0", default-features = false, features = ["codec", "format", "software-resampling"] }
 ffmpeg-sys-next-8_1_0 = { package = "ffmpeg-sys-next", version = "=8.1.0", default-features = false, features = ["avcodec", "avformat", "swresample"] }
 filedescriptor-0_8_3 = { package = "filedescriptor", version = "=0.8.3", default-features = false }
+filetime-0_2_30 = { package = "filetime", version = "=0.2.30", default-features = false }
 find-msvc-tools-0_1_18 = { package = "find-msvc-tools", version = "=0.1.18", default-features = false }
 fixed_decimal-0_7_3 = { package = "fixed_decimal", version = "=0.7.3", default-features = false }
 fixedbitset-0_5_9 = { package = "fixedbitset", version = "=0.5.9", default-features = false }
@@ -3074,6 +3139,7 @@ half-2_7_1 = { package = "half", version = "=2.7.1", default-features = true, fe
 harfrust-0_12_0 = { package = "harfrust", version = "=0.12.0", default-features = true, features = ["std"] }
 harfrust-0_5_2 = { package = "harfrust", version = "=0.5.2", default-features = false, features = ["std"] }
 hash32-0_3_1 = { package = "hash32", version = "=0.3.1", default-features = false }
+hashbrown-0_12_3 = { package = "hashbrown", version = "=0.12.3", default-features = true, features = ["ahash", "inline-more"] }
 hashbrown-0_14_5 = { package = "hashbrown", version = "=0.14.5", default-features = false }
 hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
 hashbrown-0_17_0 = { package = "hashbrown", version = "=0.17.0", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
@@ -3164,6 +3230,7 @@ kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true
 lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false }
 lazycell-1_3_0 = { package = "lazycell", version = "=1.3.0", default-features = false }
 lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
+libbz2-rs-sys-0_2_8 = { package = "libbz2-rs-sys", version = "=0.2.8", default-features = false, features = ["rust-allocator"] }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["extra_traits", "std"] }
 libloading-0_8_9 = { package = "libloading", version = "=0.8.9", default-features = false }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
@@ -3297,6 +3364,7 @@ qrcode-0_14_1 = { package = "qrcode", version = "=0.14.1", default-features = fa
 quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }
+quick-xml-0_43_0 = { package = "quick-xml", version = "=0.43.0", default-features = true }
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
@@ -3356,6 +3424,7 @@ rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version
 rustls-webpki-0_103_16 = { package = "rustls-webpki", version = "=0.103.16", default-features = false, features = ["alloc", "aws-lc-rs", "std"] }
 rustversion-1_0_22 = { package = "rustversion", version = "=1.0.22", default-features = false }
 rusty-fork-0_3_1 = { package = "rusty-fork", version = "=0.3.1", default-features = false, features = ["timeout", "wait-timeout"] }
+ruzstd-0_9_1 = { package = "ruzstd", version = "=0.9.1", default-features = true, features = ["hash", "std"] }
 rxing-0_9_4 = { package = "rxing", version = "=0.9.4", default-features = false, features = ["decoders", "encoding_rs", "multi_barcode_readers", "oned", "qrcode"] }
 rxing-one-d-proc-derive-0_9_2 = { package = "rxing-one-d-proc-derive", version = "=0.9.2", default-features = false }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
@@ -3434,6 +3503,7 @@ synstructure-0_14_0 = { package = "synstructure", version = "=0.14.0", default-f
 sys-locale-0_3_2 = { package = "sys-locale", version = "=0.3.2", default-features = false }
 system-configuration-sys-0_6_0 = { package = "system-configuration-sys", version = "=0.6.0", default-features = false }
 taffy-0_16_1 = { package = "taffy", version = "=0.16.1", default-features = false, features = ["block_layout", "flexbox", "grid", "std", "taffy_tree"] }
+tar-0_4_47 = { package = "tar", version = "=0.4.47", default-features = false }
 target-features-0_1_6 = { package = "target-features", version = "=0.1.6", default-features = false }
 target-lexicon-0_13_5 = { package = "target-lexicon", version = "=0.13.5", default-features = true }
 tempfile-3_27_0 = { package = "tempfile", version = "=3.27.0", default-features = true, features = ["getrandom"] }
@@ -3482,6 +3552,7 @@ tracing-subscriber-0_3_22 = { package = "tracing-subscriber", version = "=0.3.22
 trait-variant-0_1_3 = { package = "trait-variant", version = "=0.1.3", default-features = false }
 try-lock-0_2_5 = { package = "try-lock", version = "=0.2.5", default-features = false }
 ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "core_maths", "glyph-names", "no-std-float", "opentype-layout", "std", "variable-fonts"] }
+twox-hash-2_1_5 = { package = "twox-hash", version = "=2.1.5", default-features = false, features = ["xxhash64"] }
 typed-path-0_12_4 = { package = "typed-path", version = "=0.12.4", default-features = true, features = ["std"] }
 typeid-1_0_3 = { package = "typeid", version = "=1.0.3", default-features = false }
 typenum-1_20_1 = { package = "typenum", version = "=1.20.1", default-features = false, features = ["const-generics"] }
@@ -3600,9 +3671,9 @@ zocket-0_3_0 = { package = "zocket", version = "=0.3.0", default-features = fals
 zopfli-0_8_4 = { package = "zopfli", version = "=0.8.4", default-features = true, features = ["gzip", "std", "zlib"] }
 zruntime-0_2_5 = { package = "zruntime", version = "=0.2.5", default-features = true, features = ["event", "helper", "runtime", "tracing"] }
 zruntime-0_3_1 = { package = "zruntime", version = "=0.3.1", default-features = false, features = ["broadcast", "event", "helper", "lock", "process", "runtime", "tcp", "tracing", "unblock", "unix"] }
-zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = false }
-zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "std"] }
-zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["std"] }
+zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = true, features = ["arrays", "legacy", "zdict_builder"] }
+zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "arrays", "legacy", "std", "zdict_builder"] }
+zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["legacy", "std", "zdict_builder"] }
 zune-core-0_5_1 = { package = "zune-core", version = "=0.5.1", default-features = false, features = ["std"] }
 zune-inflate-0_2_55 = { package = "zune-inflate", version = "=0.2.55", default-features = false, features = ["simd-adler32", "zlib"] }
 zune-jpeg-0_5_15 = { package = "zune-jpeg", version = "=0.5.15", default-features = true, features = ["neon", "std", "x86"] }

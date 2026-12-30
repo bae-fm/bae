@@ -257,6 +257,8 @@ register_toolchains("//bazel/platforms:windows_gnu_check_cc")
 
 register_toolchains("//bazel/platforms:windows_analysis_cc")
 
+register_toolchains("//bazel/platforms:wasm32_cc")
+
 # rust-toolchain.toml's channel, pinned by checksum.
 RUST_SHA256S = {
     "cargo-1.100.1-aarch64-apple-darwin.tar.xz": "cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f",
@@ -277,6 +279,7 @@ RUST_SHA256S = {
     "rust-std-1.100.1-aarch64-apple-ios.tar.xz": "48dc655243512242e75aa4d7c4006ae7d137acc25e0d03c340a029ff33f6dddc",
     "rust-std-1.100.1-aarch64-linux-android.tar.xz": "d9daf1a486f35c2fa586ec6404c523bdbb45fc5de4bb491a7e5f8c0f6b798e64",
     "rust-std-1.100.1-aarch64-unknown-linux-gnu.tar.xz": "0d3133492cb063e54073458f05dc59d7ec05a944f6942f47854b6aef74b6ec26",
+    "rust-std-1.100.1-wasm32-unknown-unknown.tar.xz": "8021de8ffd8f11cd1f745fc9ea3cb3f48f6f4de453684aea7fd6e6d75c37a1f1",
     "rust-std-1.100.1-x86_64-apple-darwin.tar.xz": "c3e882195d02fc6af0444a67e2929431f041d867ca1018a853acb61052108c4c",
     "rust-std-1.100.1-x86_64-pc-windows-gnu.tar.xz": "3a0f58898d137dd68c8cfc3533989914420d7f4135cde62fbefec2d9a83058d6",
     "rust-std-1.100.1-x86_64-pc-windows-msvc.tar.xz": "d0c5ef973943cc926f5d57716ffbaec82f94f30557da4607a668ba9b09b922a6",
@@ -305,6 +308,8 @@ rust.toolchain(
         "aarch64-apple-ios-sim",
         # The Mac release for Intel Macs.
         "x86_64-apple-darwin",
+        # The catalog service's Worker.
+        "wasm32-unknown-unknown",
     ],
     sha256s = RUST_SHA256S,
     # The Mac compiles, unless //bazel/rust:rust_exec names Linux.
@@ -417,6 +422,25 @@ rust.repository_set(
     ],
     target_settings = ["@@//bazel/rust:rust_exec_linux"],
     target_triple = "aarch64-unknown-linux-gnu",
+    versions = ["1.100.1"],
+)
+
+# The catalog service's Worker, which the box's compilers build too.
+rust.repository_set(
+    name = "rust_linux_x86_64_wasm32",
+    edition = "2021",
+    exec_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    exec_triple = "x86_64-unknown-linux-gnu",
+    sha256s = RUST_SHA256S,
+    target_compatible_with = [
+        "@platforms//cpu:wasm32",
+        "@platforms//os:none",
+    ],
+    target_settings = ["@@//bazel/rust:rust_exec_linux"],
+    target_triple = "wasm32-unknown-unknown",
     versions = ["1.100.1"],
 )
 

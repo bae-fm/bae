@@ -1,0 +1,58 @@
+[package]
+name = "bae-catalog-job"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_catalog_job"
+path = "src/lib.rs"
+
+[[bin]]
+name = "catalog-job"
+path = "src/main.rs"
+
+[dependencies]
+bae-catalog-service = { workspace = true }
+# How Discogs writes a name.
+bae-types = { workspace = true }
+bzip2 = { workspace = true }
+tar = { workspace = true }
+flate2 = { workspace = true }
+quick-xml = { workspace = true }
+zstd = { workspace = true }
+memchr = { workspace = true }
+rayon = { workspace = true }
+# MusicBrainz orders its relations by name, without accents.
+unicode-normalization = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# The dumps' checksums are SHA-256; R2 states each object's MD5.
+sha2 = { workspace = true }
+md5 = { workspace = true }
+# Downloads the dumps and calls Cloudflare's storage.
+reqwest = { workspace = true, features = ["json", "rustls"] }
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "process", "rt-multi-thread", "sync", "time"] }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+# A panic of the update is caught, so that it cleans up and reports.
+futures-util = { workspace = true }
+# The lock that keeps one update at a time.
+coven = { workspace = true }
+# The year Discogs lists its newest dump under.
+time = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+
+[dev-dependencies]
+bae-catalogs = { workspace = true, features = ["test-utils"] }
+bae-util = { workspace = true, features = ["test-utils"] }
+# The clock bae's clients wait on, which the tests read.
+coven = { workspace = true, features = ["test-utils"] }
+axum = { workspace = true, features = ["http1", "tokio", "query"] }
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "test-util"] }
+
+[lints]
+workspace = true

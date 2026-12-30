@@ -13,6 +13,7 @@ crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev
 # and of the Mac app's bridge, the release's exports;
 # and of bae-bridge/build-android-host.sh, debug;
 # and of bae-bridge/build-android-host.sh, debug;
+# and of the catalog service's Worker;
 # and of the workspace's libraries and binaries as the apps' releases build them;
 # and of every configuration's build tools.
 crate.from_cargo(
@@ -25,6 +26,7 @@ crate.from_cargo(
     supported_platform_triples = [
         "aarch64-apple-darwin",
         "aarch64-pc-windows-msvc",
+        "wasm32-unknown-unknown",
         "x86_64-pc-windows-gnu",
         "x86_64-pc-windows-msvc",
         "x86_64-unknown-linux-gnu",
@@ -102,6 +104,13 @@ crate.from_cargo(
 use_repo(crate, "crates_mac")
 
 # Build script toolchains and shared build tools for crates.
+crate.annotation(
+    crate = "ahash",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.7.9",
+)
+
 crate.annotation(
     crate = "ahash",
     build_script_use_cc_toolchain = "off",
@@ -250,10 +259,24 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "fast2s",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.3.1",
+)
+
+crate.annotation(
     crate = "ffmpeg-next",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
     version = "8.1.0",
+)
+
+crate.annotation(
+    crate = "filetime",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.2.30",
 )
 
 crate.annotation(

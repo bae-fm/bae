@@ -42,6 +42,9 @@ crate_order = [
     "bae-app-dir",
     "bae-pictures",
     "bae-catalogs",
+    "bae-catalog-service",
+    "bae-catalog-worker",
+    "bae-catalog-job",
     "bae-local-cache",
     "bae-records",
     "bae-members",
@@ -2813,6 +2816,13 @@ gates = [
         "sqlive_compose::WriteReturning",
     ] },
 ]
+
+[[capabilities.allowed]]
+path = "service/bae-catalog-job/tests/common/mod.rs"
+item = "serve"
+gate = "SQL text call"
+count = 1
+reason = "reads the query string of a request's URI with `Uri::query`"
 
 [[capabilities.allowed]]
 path = "core/bae-app-base/src/opening_tests.rs"

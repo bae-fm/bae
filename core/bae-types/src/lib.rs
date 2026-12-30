@@ -12,6 +12,7 @@ pub mod barcode;
 pub mod count_label;
 pub mod credit_role;
 pub mod credits;
+pub mod discogs_name;
 pub mod edit_validation;
 pub mod gallery_shown;
 pub mod library_image;

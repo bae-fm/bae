@@ -4,10 +4,10 @@
 
 use super::*;
 use crate::catalog::{Catalog, LookupCatalog};
-use crate::discogs::documents::without_suffix;
 use crate::discogs::markup::shown_text;
 use crate::person_sources::CatalogMembership;
 use crate::remote_image::served_address;
+use bae_types::discogs_name::without_suffix;
 use serde::Deserialize;
 
 /// One Discogs artist as a person's fields read it.
