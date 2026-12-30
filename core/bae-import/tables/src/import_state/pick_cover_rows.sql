@@ -26,6 +26,11 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     CHECK ((category IS NULL) = (error IS NULL))
 ) STRICT;
 
+-- The covers still to fetch, which a library that opens reads without the
+-- failed ones.
+CREATE INDEX IF NOT EXISTS import_candidate_pick_cover_to_fetch
+    ON import_candidate_pick_cover (content_hash) WHERE error IS NULL;
+
 -- A candidate that leaves the scan takes its pick's cover with it: one to
 -- fetch for an import of that candidate, or any when no other copy of its
 -- files stays.

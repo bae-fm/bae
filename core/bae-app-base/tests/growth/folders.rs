@@ -255,7 +255,6 @@ async fn artist_folders(library: &import::Library, artist: usize) {
     library
         .write(
             library.identifying_in(run, &folder(IDENTIFYING), "running")
-                + library.found(&folder(LOOKED_UP), 1, import::FITS)
                 + library.importing(&folder(5), "reading_files")
                 + library.import_failed(&folder(FAILED_IMPORT))
                 + library.skip(&folder(7))
