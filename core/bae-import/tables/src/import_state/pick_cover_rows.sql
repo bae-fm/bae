@@ -15,18 +15,21 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     -- The covers to try in their order until one gives a picture, as a JSON
     -- array of `CoverEntry`.
     covers        TEXT NOT NULL CHECK (json_valid(covers) AND json_array_length(covers) > 0),
-    -- The fetches that this one replaced, as a JSON array of their ids, which
-    -- may still run: the draft takes a picture one of them brings where
-    -- `covers` has its entry.
+    -- The fetches that this one replaced and that have not ended, as a JSON
+    -- array of each one's id and the covers of it that `covers` has too. The
+    -- draft takes a picture one of them brings, and a library that opens runs
+    -- them again.
     replaced      TEXT NOT NULL CHECK (json_valid(replaced)),
     -- While to fetch: whether a person asked for the candidate to be imported
     -- once the fetch ends.
     import_asked  INTEGER CHECK (import_asked IN (0, 1)),
     -- Whether "Import automatically when identified" may import once the fetch
-    -- ends: not while the answer that picked is still to be checked against the
-    -- folder's pictures, after a decision ended that check, after the person
-    -- retried a failed fetch, or after a later run was admitted.
-    automatic_import INTEGER NOT NULL CHECK (automatic_import IN (0, 1)),
+    -- ends. 'awaits_check': not while the answer that picked is still to be
+    -- checked against the folder's pictures, which that check's write lifts.
+    -- 'held': not after the person retried a failed fetch or cancelled an
+    -- identification, or after a later run was admitted.
+    automatic_import TEXT NOT NULL
+        CHECK (automatic_import IN ('allowed', 'awaits_check', 'held')),
     -- How the fetch failed: the error chain and its category, and the catalog
     -- of the entry it failed at, where it failed at one.
     error         TEXT,

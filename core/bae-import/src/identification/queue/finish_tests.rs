@@ -515,6 +515,44 @@ async fn a_run_cancelled_while_its_pick_is_stored_gets_its_cover_and_no_import()
     assert_no_import(&fixture, &mut events, &key, "the run was cancelled").await;
 }
 
+/// An Import asked while the write of a run's pick waits is asked of the cover
+/// that the write leaves to fetch, and taking the run off the queue for the ask
+/// keeps it asked.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_asked_behind_the_write_of_its_pick_waits_for_the_cover() {
+    let fixture = Fixture::importing("asked-behind-the-write").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.route_disc_id_match(&dir, "mb-behind", "rg-behind", 2);
+    fixture.provider.route("/release-group/rg-behind/front", 200, cover_png());
+    fixture.provider.hold("/release-group/rg-behind/front");
+    fixture.scan(1).await;
+    let mut events = fixture.import.every_event();
+    let commit = fixture.import.folder_state_commit();
+
+    let held = commit.lock("hold for a test").await;
+    fixture.start_explicit_lookup(&dir);
+    fixture.commit_waiters_reach(1).await;
+    let asking = bae_util::test_spawn::task({
+        let (import, key) = (fixture.import.clone(), key.clone());
+        async move { import.start_import(&key).await }
+    });
+    fixture.commit_waiters_reach(2).await;
+    drop(held);
+    let started = tokio::time::timeout(HANG_GUARD, asking)
+        .await
+        .expect("the ask returns")
+        .expect("the ask does not panic")
+        .expect("the import is asked for");
+    assert_eq!(started, crate::ImportStart::WhenPickReady);
+    fixture.provider.release();
+
+    let (imports, failure) = await_import_ending(&mut events, &key).await;
+    assert_eq!(imports.len(), 1, "one import of the candidate: {imports:?}");
+    assert_eq!(failure, None, "the import completes");
+}
+
 /// A later run admitted while the first run's pick is stored keeps that pick's
 /// cover to fetch, which imports nothing.
 #[tokio::test(flavor = "multi_thread")]
@@ -544,7 +582,8 @@ async fn a_run_replaced_while_its_pick_is_stored_keeps_its_cover_to_fetch() {
 
     let pick = fixture.tables().load_pick_cover(&fixture.content_hash(&dir)).await.unwrap();
     let pick = pick.expect("the replaced run's pick has its cover to fetch");
-    assert!(!pick.automatic_import, "which imports nothing");
+    let held = crate::tables::AutomaticImport::Held;
+    assert_eq!(pick.automatic_import, held, "which imports nothing");
     drop(between);
     fixture.finish_reading().await;
 

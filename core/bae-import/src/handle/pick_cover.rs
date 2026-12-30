@@ -3,9 +3,10 @@
 
 use super::cover_list::CoverListFailure;
 use super::*;
-use crate::cover_art::{PickFetch, PreparedCover};
 use crate::pick_cover_fetches::RunningPickCover;
-use crate::tables::{EndedPickCover, PickCoverFetch, PickCoverFetched};
+use crate::tables::{
+    AutomaticImport, EndedPickCover, PickCoverFetch, PickCoverFetched, PickPicture,
+};
 use bae_catalogs::rate_limiter::CallClass;
 use tokio_util::sync::CancellationToken;
 
@@ -33,7 +34,9 @@ impl ImportServiceHandle {
             let downloaded =
                 bae_util::task_failure::caught(FETCH_PICK_COVER, self.download_pick_cover(&fetch))
                     .await;
-            self.services.pick_cover_fetches.ended(&fetch.pick.replaced).await;
+            let replaced: Vec<&str> =
+                fetch.pick.replaced.iter().map(|replaced| replaced.fetch_id.as_str()).collect();
+            self.services.pick_cover_fetches.ended(&replaced).await;
             downloaded
         };
         let Some(downloaded) = stop.run_until_cancelled(download).await else {
@@ -76,14 +79,11 @@ impl ImportServiceHandle {
     async fn download_pick_cover(&self, fetch: &PickCoverFetch) -> PickCoverFetched {
         let steps = crate::CatalogApplySteps::unread();
         match self.first_picture(&fetch.pick.covers, &steps, CallClass::REQUESTED).await {
-            Ok(Some((entry, cover, fetched))) => PickCoverFetched::Image(PreparedCover::Remote {
+            Ok(Some((entry, cover, fetched))) => PickCoverFetched::Image(PickPicture {
+                entry: entry.clone(),
                 image: cover.image,
                 source: cover.source.catalog(),
                 fetched,
-                pick_fetch: Some(PickFetch {
-                    fetch_id: fetch.pick.fetch_id.clone(),
-                    entry: entry.clone(),
-                }),
             }),
             Ok(None) => PickCoverFetched::Nothing,
             Err(CoverListFailure { catalog, error }) => {
@@ -138,11 +138,19 @@ impl ImportServiceHandle {
         fetch: &PickCoverFetch,
         fetched: PickCoverFetched,
     ) -> Result<Option<EndedPickCover>, crate::ImportError> {
-        Ok(self
+        let end = self
             .services
             .tables
             .end_pick_cover_fetch(&fetch.content_hash, &fetch.pick.fetch_id, fetched)
-            .await?)
+            .await?;
+        if let Some(entry) = end.dropped {
+            debug!(
+                "identification: the list of {}'s pick does not have the cover {entry:?} that a \
+                 replaced fetch brought",
+                fetch.content_hash
+            );
+        }
+        Ok(end.ended)
     }
 
     /// The fetch is over though its end could not be stored: the import that
@@ -170,12 +178,6 @@ impl ImportServiceHandle {
             Ok(_) => {}
             Err(error) => self.report_cover_failure(&fetch, &error.into()),
         }
-    }
-
-    /// Import nothing when `running` ends, unless a person asks from now on.
-    pub(crate) async fn import_nothing_after(&self, running: &mut RunningPickCover) {
-        running.keep_setting_from_importing();
-        self.forget_asked_imports(Some(&running.fetch().content_hash)).await;
     }
 
     /// Forget that Import was asked of the cover to fetch of `content_hash`,
@@ -208,16 +210,19 @@ impl ImportServiceHandle {
         if !self.services.pick_cover_fetches.is_running(&pick.fetch_id) {
             return Ok(false);
         }
-        let asked = self
+        let Some(candidate_keys) = self
             .services
             .tables
             .ask_import_after_pick_cover(content_hash, candidate_key, refuse_identifying)
-            .await?;
-        if asked {
-            self.identification_ended(candidate_key).await;
-            self.announce_metadata_changed(candidate_key.clone());
+            .await?
+        else {
+            return Ok(false);
+        };
+        for key in &candidate_keys {
+            self.identification_ended(key).await;
         }
-        Ok(asked)
+        self.services.event_tx.send(ImportEvent::ImportAwaitsPickCover { candidate_keys });
+        Ok(true)
     }
 
     /// The fetches that a closed library left to run, now running. When they
@@ -269,7 +274,8 @@ impl ImportServiceHandle {
         ended: EndedPickCover,
         setting_may_import: bool,
     ) {
-        let setting_counts = setting_may_import && ended.automatic_import;
+        let setting_counts =
+            setting_may_import && ended.automatic_import == AutomaticImport::Allowed;
         self.import_when_identified(&ended.candidate_key, ended.import_asked, setting_counts).await;
     }
 

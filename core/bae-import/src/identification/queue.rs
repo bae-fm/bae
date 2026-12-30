@@ -365,6 +365,21 @@ impl Queue {
         }
     }
 
+    /// A person asked to import the files at `keys` once their pick's cover
+    /// arrives, which ended each one's identification in its own write: their
+    /// job leaves the queue whole, so that none of them is admitted again.
+    async fn drop_asked(&mut self, context: &Context, keys: &[crate::CandidateKey]) {
+        while let Some(index) = keys.iter().find_map(|key| self.index_of_key(key)) {
+            let job = self.jobs.remove(index).expect("the located job exists");
+            if let Some(representative) = job.running_representative() {
+                cancel(context, &representative).await;
+            }
+        }
+        for key in keys {
+            checks::follow_check(context, self, key).await;
+        }
+    }
+
     /// Take `key` off the queue and off its waiting mark.
     async fn withdraw(&mut self, context: &Context, key: &crate::CandidateKey) {
         self.take_out(context, key).await;
@@ -410,11 +425,29 @@ impl Queue {
                     context.import.cancel_identification(representative).await,
                 );
             }
-            JobState::Settling { abandon, .. } => abandon.cancel(),
+            // The write of an answer may have begun, which then stores its
+            // pick and no Import asked of it, the standing having ended.
+            JobState::Settling { abandon, representative, .. } => {
+                abandon.cancel();
+                first_failure(
+                    &mut ended,
+                    context.import.cancel_identification(representative).await,
+                );
+            }
         }
         for key in job.keys() {
             first_failure(&mut ended, context.import.withdraw_identification(&key).await);
         }
+        // A pick that the cancelled run or an earlier one stored imports
+        // nothing by the fetch of its cover.
+        first_failure(
+            &mut ended,
+            context
+                .tables
+                .hold_pick_cover_import(&job.identity.content_hash)
+                .await
+                .map_err(Into::into),
+        );
         // A cancel ends the run, and the check an earlier answer is owed goes
         // on.
         for key in job.keys() {

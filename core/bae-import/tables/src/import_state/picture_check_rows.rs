@@ -5,6 +5,7 @@
 //! before reading its pictures; the check reads them and answers again. Its
 //! tables are `picture_check_rows.sql`, which every device's library holds.
 
+use super::pick_cover_rows::StoredPickCover;
 use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::LookupRef;
@@ -50,6 +51,9 @@ pub struct EarlierState {
     pub metadata: CandidateMetadataDraft,
     pub author: MetadataAuthor,
     pub link: Option<ReleaseLink>,
+    /// The cover of the state's pick that its draft did not have: still to
+    /// fetch, or failed. Going back to the state stores it again.
+    pub pick_cover: Option<PickCover>,
 }
 
 impl EarlierState {
@@ -78,6 +82,7 @@ struct StoredEarlier {
     provenance: Option<MetadataProvenance>,
     link: Option<ReleaseLink>,
     cover: Option<StoredEarlierCover>,
+    pick_cover: Option<StoredPickCover>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -250,6 +255,7 @@ pub(super) fn store_picture_check_on(
         provenance: earlier.metadata.provenance.clone(),
         link: earlier.link.clone(),
         cover,
+        pick_cover: earlier.pick_cover.as_ref().map(StoredPickCover::of),
     };
     let stored = serde_json::to_string(&stored)
         .map_err(|error| DbError::encode("a candidate's earlier state", error))?;
@@ -366,6 +372,7 @@ pub(super) fn load_picture_check_on(
             },
             author: stored.author,
             link: stored.link,
+            pick_cover: stored.pick_cover.map(StoredPickCover::pick_cover).transpose()?,
         },
     }))
 }

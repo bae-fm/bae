@@ -16,6 +16,12 @@ pub enum ImportEvent {
         candidate_key: crate::CandidateKey,
         progress: ImportProgress,
     },
+    /// A person asked to import the files at `candidate_keys` once their
+    /// pick's cover arrives, which ended each one's identification in its own
+    /// write.
+    ImportAwaitsPickCover {
+        candidate_keys: Vec<crate::CandidateKey>,
+    },
     /// An identify run's new state, in full.
     IdentifyStateChanged {
         candidate_key: crate::CandidateKey,

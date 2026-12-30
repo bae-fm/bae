@@ -163,7 +163,7 @@ async fn covered(library: &import::Library) {
     let candidate = library.candidate(folder);
     let cover = lookups::cover_to_fetch(library, &candidate).await;
     let (hash, key) = (cover.content_hash.as_str(), candidate.key());
-    assert!(tables.ask_import_after_pick_cover(hash, &key, false).await.unwrap());
+    assert!(tables.ask_import_after_pick_cover(hash, &key, false).await.unwrap().is_some());
     tables.forget_imports_asked_after_pick_covers(Some(hash)).await.unwrap();
     lookups::end_fetch(library, &cover, PickCoverFetched::Nothing).await;
 

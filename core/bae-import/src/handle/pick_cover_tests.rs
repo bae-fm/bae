@@ -94,14 +94,9 @@ async fn assert_matched(fixture: &Fixture, dir: &Path, key: &crate::CandidateKey
     assert_eq!(live.row.standing, Some(crate::PendingStanding::Identified));
 }
 
-/// What the imported release's cover is made from, once the import `events`
-/// reports ends.
-async fn imported_cover(
-    fixture: &Fixture,
-    events: &mut crate::ImportEvents,
-    key: &crate::CandidateKey,
-) -> Option<bae_records::CoverSource> {
-    let release_id = tokio::time::timeout(HANG_GUARD, async {
+/// The release of `key` that the import `events` reports ends with.
+async fn imported_release(events: &mut crate::ImportEvents, key: &crate::CandidateKey) -> String {
+    tokio::time::timeout(HANG_GUARD, async {
         loop {
             let event = events.recv().await.expect("the import event bus stays open");
             let ImportEvent::ImportProgress { candidate_key, progress } = event else {
@@ -118,7 +113,17 @@ async fn imported_cover(
         }
     })
     .await
-    .expect("the import completes");
+    .expect("the import completes")
+}
+
+/// What the imported release's cover is made from, once the import `events`
+/// reports ends.
+async fn imported_cover(
+    fixture: &Fixture,
+    events: &mut crate::ImportEvents,
+    key: &crate::CandidateKey,
+) -> Option<bae_records::CoverSource> {
+    let release_id = imported_release(events, key).await;
     bae_records::test_fixtures::test_records(&fixture.db)
         .cover_source_for_test(&release_id)
         .await

@@ -154,7 +154,7 @@ pub(crate) async fn end_fetch(
     let PickCoverFetch { content_hash, pick } = cover;
     let ended =
         library.tables().end_pick_cover_fetch(content_hash, &pick.fetch_id, fetched).await.unwrap();
-    assert!(ended.is_some(), "the cover was to fetch");
+    assert!(ended.ended.is_some(), "the cover was to fetch");
 }
 
 /// Start to read a release of a catalog into a form. Returns the id of that.

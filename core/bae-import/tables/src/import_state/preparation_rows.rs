@@ -521,7 +521,7 @@ pub(super) fn save_preparation_on(
     Ok(CandidateSaved::Landed { reshaped, ended_fetch })
 }
 
-/// The fetch that a verdict's save stored, for its caller to run.
+/// The fetch that a verdict's save stored to run, for its caller to run.
 fn stored_fetch_on(
     sql: &WriteContext<'_>,
     content_hash: &str,
@@ -531,6 +531,7 @@ fn stored_fetch_on(
         return Ok(None);
     }
     Ok(super::pick_cover_rows::load_pick_cover_on(sql, content_hash)?
+        .filter(|pick| matches!(pick.state, crate::PickCoverState::ToFetch { .. }))
         .map(|pick| crate::PickCoverFetch { content_hash: content_hash.to_string(), pick }))
 }
 

@@ -9,7 +9,7 @@ use bae_catalogs::records::LookupRef;
 use bae_catalogs::remote_image::{
     CoverEntry, CoverLabel, CoverService, CoverStanding, RemoteCover, RemoteImageSet,
 };
-use bae_catalogs::test_releases::mb_search_json;
+use bae_catalogs::test_releases::{mb_release_json_with_catalog, mb_search_json};
 use bae_identify::LookupChoiceEdit;
 use tokio_util::sync::CancellationToken;
 
@@ -176,7 +176,7 @@ async fn a_picture_on_its_way_reaches_a_draft_whose_new_list_has_its_cover() {
 
     let answer = check_answer(&fixture, &dir, None, covers).await;
     let fetch = store_check(&fixture, &dir, &answer).await;
-    fixture.provider.wait_for_request(NEWER, 1).await;
+    fixture.import.services.pick_cover_fetches.waited_reaches(1).await;
     fixture.provider.release();
     ended(fetch).await;
     drained(&fixture).await;
@@ -186,6 +186,91 @@ async fn a_picture_on_its_way_reaches_a_draft_whose_new_list_has_its_cover() {
         pick_cover(&fixture, &dir).await.map(|pick| pick.state),
         Some(PickCoverState::Failed { .. })
     ));
+}
+
+/// An Import asked once the new fetch has failed, while it waits for the one it
+/// replaced, takes the picture that the replaced one brings.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_asked_while_a_replaced_fetch_runs_takes_its_picture() {
+    let fixture = Fixture::importing("order-list-asked").await;
+    let (dir, key) = matchable(&fixture, 200, cover_png()).await;
+    identify_with_cover_held(&fixture, &dir).await;
+    fixture.provider.route(NEWER, 500, b"server error".to_vec());
+    let covers = vec![newer(), offered(&fixture, &dir).await.remove(0)];
+    let answer = check_answer(&fixture, &dir, None, covers).await;
+    let fetch = store_check(&fixture, &dir, &answer).await;
+    fixture.import.services.pick_cover_fetches.waited_reaches(1).await;
+    let mut events = fixture.import.every_event();
+
+    assert_eq!(fixture.import.start_import(&key).await.unwrap(), crate::ImportStart::WhenPickReady);
+    fixture.provider.release();
+
+    assert!(matches!(
+        imported_cover(&fixture, &mut events, &key).await,
+        Some(bae_records::CoverSource::Original)
+    ));
+    ended(fetch).await;
+}
+
+/// A library closed while a fetch and the one it replaced both run runs both
+/// when it opens: the replaced one's picture stays where the new one fails.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reopened_library_runs_the_replaced_fetch_too() {
+    let fixture = Fixture::new("order-list-closed").await;
+    let (dir, _key) = matchable(&fixture, 200, cover_png()).await;
+    fixture.provider.route(NEWER, 500, b"server error".to_vec());
+    fixture.provider.hold_each(&[COVER, NEWER]);
+    fixture.start_explicit_lookup(&dir);
+    fixture.provider.wait_for_request(COVER, 1).await;
+    let covers = vec![newer(), offered(&fixture, &dir).await.remove(0)];
+    let answer = check_answer(&fixture, &dir, None, covers).await;
+    // Stored and never run, as a library closed at once leaves it.
+    let key = crate::CandidateKey::folder(&dir);
+    let written = fixture.import.save_check_verdict_if_current(&key, &answer).await.unwrap();
+    assert!(matches!(written, crate::CheckWrite::Stored { cover: Some(_), .. }));
+    drop(written);
+    close_library(&fixture).await;
+    fixture.provider.release();
+
+    let reopened = fixture.parts.start().await.unwrap();
+    let identification = reopened.start_identification_queue();
+    tokio::time::timeout(HANG_GUARD, identification.drained_for_test())
+        .await
+        .expect("the reopened library's fetches end");
+
+    assert!(is_the_catalogs(&draft_cover(&fixture, &dir).await));
+    assert!(matches!(
+        pick_cover(&fixture, &dir).await.map(|pick| pick.state),
+        Some(PickCoverState::Failed { .. })
+    ));
+    bae_util::test_spawn::on_blocking_pool(move || {
+        identification.stop();
+        reopened.stop_and_join();
+    })
+    .await;
+}
+
+/// A cover that the person picks while a replaced fetch runs stays: the
+/// replaced one's picture does not take its place.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_chosen_while_a_replaced_fetch_runs_stays() {
+    let fixture = Fixture::new("order-list-chosen").await;
+    let (dir, key) = matchable(&fixture, 200, cover_png()).await;
+    identify_with_cover_held(&fixture, &dir).await;
+    fixture.provider.route(NEWER, 500, b"server error".to_vec());
+    let covers = vec![newer(), offered(&fixture, &dir).await.remove(0)];
+    let answer = check_answer(&fixture, &dir, None, covers).await;
+    let fetch = store_check(&fixture, &dir, &answer).await;
+    fixture.import.services.pick_cover_fetches.waited_reaches(1).await;
+
+    let folders = crate::CoverSelection::Local(FOLDERS_OWN.to_string());
+    fixture.import.set_candidate_cover(&key, folders).await.unwrap();
+    fixture.provider.release();
+    ended(fetch).await;
+    drained(&fixture).await;
+
+    assert!(is_the_folders_own(&draft_cover(&fixture, &dir).await));
+    assert_eq!(pick_cover(&fixture, &dir).await, None);
 }
 
 /// The same for the picture of a Discogs release whose pictures a mirror
@@ -296,6 +381,9 @@ async fn a_cover_chosen_during_the_download_ends_the_fetch_and_the_check() {
     assert!(is_the_folders_own(&draft_cover(&fixture, &dir).await));
 }
 
+/// The catalog number of the release that a later run picks instead.
+const OTHERS_NUMBER: &str = "OTHER-1";
+
 /// What a later run, admitted while the first pick's cover downloads, comes
 /// to.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -385,7 +473,8 @@ async fn a_later_run_during_the_download(run: LaterRun, first_import: FirstImpor
         LaterRun::PicksAnother => {
             fixture.provider.route("/release?", 200, mb_search_json("mb-other", "rg-other"));
             let lengths = [fixture.probed_total_ms(&dir), 0];
-            let release = mb_release_json("mb-other", "rg-other", &lengths);
+            let release =
+                mb_release_json_with_catalog("mb-other", "rg-other", &lengths, OTHERS_NUMBER);
             fixture.provider.route("/release/mb-other?", 200, release);
             fixture.provider.route("/release-group/rg-other/front", 200, cover_png());
             search_by_title(&fixture, &dir).await;
@@ -412,10 +501,24 @@ async fn a_later_run_during_the_download(run: LaterRun, first_import: FirstImpor
             identification_over(&fixture, &key).await;
         }
     }
-    // The later run's own answer is the one that may import.
-    fixture.set_import_when_identified(false).await;
     fixture.finish_reading().await;
 
+    // The later run's own pick imports by the setting, once, with its cover.
+    let picked = matches!(run, LaterRun::PicksTheSame | LaterRun::PicksAnother);
+    if picked && first_import == FirstImport::Automatic {
+        let release_id = imported_release(&mut events, &key).await;
+        let records = bae_records::test_fixtures::test_records(&fixture.db);
+        let release = records.find_release_by_id(&release_id).await.unwrap().expect("imported");
+        let catalog_number = (run == LaterRun::PicksAnother).then_some(OTHERS_NUMBER);
+        let labels = &release.pressing.typed.labels;
+        assert_eq!(labels.iter().find_map(|label| label.catalog_number()), catalog_number);
+        assert_eq!(
+            records.cover_source_for_test(&release_id).await.unwrap(),
+            Some(bae_records::CoverSource::Original)
+        );
+        assert_no_import(&fixture, &mut events, &key, "the later pick's import ended").await;
+        return;
+    }
     let cover = draft_cover(&fixture, &dir).await;
     match run {
         LaterRun::PicksAnother => {
@@ -449,6 +552,41 @@ later_runs! {
     a_cancelled_later_run_drops_the_asked_import: Cancelled, Asked;
 }
 
+/// A library closed while a later run is under way, and opened again, fetches
+/// the first pick's cover and imports nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_library_closed_during_a_later_run_imports_nothing_when_opened() {
+    let fixture = Fixture::importing("order-closed-during-later-run").await;
+    let (dir, key) = unpictured_matchable(&fixture).await;
+    fixture.set_import_when_identified(true).await;
+    fixture.provider.hold_each(&[COVER, "/release?"]);
+    fixture.start_explicit_lookup(&dir);
+    fixture.provider.wait_for_request(COVER, 1).await;
+    search_by_title(&fixture, &dir).await;
+    fixture.provider.wait_for_request("/release?", 1).await;
+    close_library(&fixture).await;
+    fixture.provider.release();
+
+    let reopened = fixture.parts.start().await.unwrap();
+    let mut events = reopened.every_event();
+    let identification = reopened.start_identification_queue();
+    tokio::time::timeout(HANG_GUARD, identification.drained_for_test())
+        .await
+        .expect("the reopened library's fetch ends");
+    assert!(is_the_catalogs(&draft_cover(&fixture, &dir).await));
+    bae_util::test_spawn::on_blocking_pool(move || {
+        identification.stop();
+        reopened.stop_and_join();
+    })
+    .await;
+    // The closed library sends no more, so these are all the events there are.
+    while let Ok(event) = events.try_recv() {
+        if let ImportEvent::ImportProgress { candidate_key, progress } = event {
+            assert_ne!(candidate_key, key, "nothing imports it, got {progress:?}");
+        }
+    }
+}
+
 /// An Import asked while a later run is under way waits for the first pick's
 /// cover, and ends that run, whose answer would replace what was asked for.
 /// Import of a selection refuses a release being identified.
@@ -476,4 +614,78 @@ async fn an_import_asked_during_a_later_run_ends_it_and_waits_for_the_cover() {
         Some(bae_records::CoverSource::Original)
     ));
     drained(&fixture).await;
+}
+
+/// A later run's final answer picks another release after the first pick's
+/// picture arrived, and that release gives none: the draft keeps none of the
+/// first release's.
+async fn another_release_without_a_picture(name: &str, status: u16) {
+    let fixture = Fixture::new(name).await;
+    let (dir, _key) = unpictured_matchable(&fixture).await;
+    identify(&fixture, &dir).await;
+    assert!(is_the_catalogs(&draft_cover(&fixture, &dir).await));
+    fixture.provider.route("/release?", 200, mb_search_json("mb-other", "rg-other"));
+    let lengths = [fixture.probed_total_ms(&dir), 0];
+    let release = mb_release_json("mb-other", "rg-other", &lengths);
+    fixture.provider.route("/release/mb-other?", 200, release);
+    fixture.provider.route("/release-group/rg-other/front", status, b"no picture".to_vec());
+
+    search_by_title(&fixture, &dir).await;
+    fixture.await_state(&dir, |row| format!("{:?}", row.release_link).contains("mb-other")).await;
+    drained(&fixture).await;
+
+    let pane = fixture.pane(&dir).await.expect("the candidate reads back");
+    let cover = pane.draft().expect("a draft").cover.clone();
+    assert!(cover.is_none(), "{:?}", cover.map(|cover| cover.selection()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn another_release_whose_cover_fails_drops_the_first_picture() {
+    another_release_without_a_picture("order-other-fails", 500).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn another_release_with_no_cover_drops_the_first_picture() {
+    another_release_without_a_picture("order-other-none", 404).await;
+}
+
+/// An Import asked while a later run identifies two copies of the files ends
+/// the run of both, and neither is identified again before the import.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_asked_of_one_copy_ends_every_copy_s_identification() {
+    let fixture = Fixture::importing("order-asked-of-copies").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let copy = fixture.disc_id_candidate("Copy");
+    fixture.route_disc_id_match(&dir, "mb-cover", "rg-cover", 2);
+    fixture.provider.route(COVER, 200, cover_png());
+    fixture.scan(2).await;
+    let (key, other) = (crate::CandidateKey::folder(&dir), crate::CandidateKey::folder(&copy));
+    fixture.provider.hold_each(&[COVER, "/release?"]);
+    fixture.start_explicit_lookup(&dir);
+    fixture.provider.wait_for_request(COVER, 1).await;
+    search_by_title(&fixture, &dir).await;
+    fixture.provider.wait_for_request("/release?", 1).await;
+    fixture.start_explicit_lookup(&copy);
+    fixture
+        .await_facts(|facts| {
+            [&key, &other]
+                .iter()
+                .all(|key| facts.get(*key).is_some_and(|facts| facts.identification.is_some()))
+        })
+        .await;
+    let mut events = fixture.import.every_event();
+
+    assert_eq!(fixture.import.start_import(&key).await.unwrap(), crate::ImportStart::WhenPickReady);
+    identification_over(&fixture, &key).await;
+    identification_over(&fixture, &other).await;
+    let asked = fixture.provider.requests().len();
+    fixture.provider.release();
+
+    assert!(matches!(
+        imported_cover(&fixture, &mut events, &key).await,
+        Some(bae_records::CoverSource::Original)
+    ));
+    drained(&fixture).await;
+    assert_eq!(fixture.provider.requests().len(), asked, "neither copy is identified again");
 }

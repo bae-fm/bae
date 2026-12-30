@@ -4037,20 +4037,27 @@ pick, so it ends as a run that had read the pictures first would. So a picture's
 barcode that finds releases ends the need for the title search. When no single
 match is left, the draft, its author, its link and its cover go back to what
 they were, in the check and in a later run's answer while bae still owes the
-check. A check whose match, draft and cover come out the same changes
+check. When the pick from before the answer was still getting its cover, bae
+goes on getting it: a fetch of it that still runs goes on, and a picture that it
+has brought since stays on the draft. When another pick replaced that fetch and
+the draft has none of its pictures, bae fetches its covers again, and that fetch
+starts no import. A fetch that had failed stays failed, with its *Retry*. A
+check whose match, draft and cover come out the same changes
 none of them: it stores the clues and what each lookup answered. A check
 compares the covers its answer offers (§3.7, *The cover a pick fetches*) with
 those of the answer it is owed for, and not with the draft's cover, which may
 have come from a later one of them: two equal lists change neither the draft's
 cover nor a fetch that runs. When the lists differ, bae starts a fetch of the
-new one. A picture that an earlier fetch brought, or is still bringing, stays
-the draft's when the new list has its entry: a picture at that address, or the
-pictures of that Discogs release or master. The draft keeps it while the new
-fetch runs, and when that fetch fails or finds nothing. The new fetch's picture
-replaces it only when its entry comes before it in the new list. The new fetch
-ends after the earlier ones, so an import that waits for it takes their picture
-too. A picture whose entry the new list lacks goes, and one still on its way
-never reaches the draft.
+new list's covers. When the new list has the entry of a picture that an earlier
+fetch brought or is still downloading (a picture at that address, or the
+pictures of that Discogs release or master), the draft takes that picture, or
+keeps it. The draft has it while the new fetch runs, and also when that fetch
+fails or finds nothing. The new fetch's picture replaces it unless the older
+picture's entry comes first in the new list. bae stores the end of the new fetch
+after the ends of the earlier ones, so an import that waits for the new fetch
+takes their picture too. When the new list lacks a picture's entry, the draft's
+cover goes back to the one from before the answer's pick, and bae discards that
+picture when it arrives later.
 
 The person sees no identification in a check. A check takes none of the four
 places of a run, and no row, ring, count, busy line or pane state shows it: the
@@ -5167,26 +5174,33 @@ the link once for the request and stores the answer against that same link.
 bae fetches the cover of a pressing that identification picks after it stores
 the pick, and then writes the cover into the draft. The write that stores the
 pick also records that the cover is still to fetch, so when the library closes
-during the fetch, bae fetches the cover the next time the library opens. When
-bae cannot read then which covers are left to fetch, it forgets the imports
-asked of them, and their releases offer Import again. Another pick, the files'
+during the fetch, bae fetches the cover the next time the library opens, and
+runs again each replaced fetch that had not ended. When bae cannot read then
+which covers are left to fetch, it forgets the imports asked of them, and their
+releases offer Import again. Another pick, the files'
 own tags, a cleared draft, a linked album, keeping their own draft, unlinking,
 another cover, a file decision, combining the release, a skip and a removal end
 the fetch, and take a failed fetch's line and *Retry* with them. An edit of the
-draft's fields or tracks does neither, and nor does a later run of
-identification (Identify again, *Retry*, a changed clue). The first pick's
-fetch goes on after the later run is admitted, also when the person asks for
-that run while bae is still storing the first pick, but its end imports nothing:
-bae drops an Import asked before, and *Import automatically when identified*
-starts none. The later run's answer decides what follows. A run that picks a
-release fetches its covers, keeping a picture as a check does (§3.4). A run that
-stores no pick, fails or is cancelled leaves a candidate that keeps its first
-pick with that pick's cover on the draft, being fetched, or failed with its
-*Retry*. An Import that the person asks during a later run, while the first
-pick's cover is still to fetch, waits for that cover and ends the run, whose
-answer bae then doesn't store. Import of a selection refuses a release that bae
-is identifying. When the person cancels while bae is storing a run's pick, bae
-stores the match and fetches its cover, and imports nothing. When the person
+draft's fields or tracks does not end the fetch, and a failed fetch keeps its
+line. A later run of identification (Identify again, *Retry*, a changed clue)
+does not end it either. The first pick's fetch goes on after bae admits the
+later run, also when the person asks for that run while bae is still storing the
+first pick, but its end imports nothing: bae forgets an Import that the person
+asked before the later run, and *Import automatically when identified* starts
+none. The later run's answer decides what follows. When the run picks a release,
+bae fetches its covers and keeps a picture as a check does (§3.4). A picture of
+another release that the new list lacks leaves the draft, which has no cover
+until the new fetch brings one. When the run stores no pick, fails or is
+cancelled and the candidate keeps its first pick, bae keeps that pick's cover:
+on the draft, being fetched, or failed with its *Retry*. An Import that the
+person asks during a later run, before that run reads a pick of its own and
+while the first pick's cover is still to fetch, waits for that cover and ends
+the run for every copy of the files, and bae doesn't store the run's answer.
+Import of a selection refuses such a release. When the person cancels an
+identification, bae forgets an Import
+asked of the candidate, and a fetch of its pick's cover starts no import. When
+the person cancels while bae is storing a run's pick, bae stores the match and
+fetches its cover. When the person
 combines the release, or keeps it as separate releases, while bae identifies it
 (§3.1), bae stores nothing of that run's answer and fetches no cover, also when
 the release comes back before the answer is ready. bae fetches a
@@ -5329,9 +5343,11 @@ failed. The row then no longer offers Import. A draft that stores no pick,
 because it failed or was cancelled, imports nothing. Whatever ends the
 cover's fetch drops the waiting Import, except another cover: the import then
 goes ahead with the cover the person chose. So does an automatic import,
-unless the pick's answer owed a check (§3.4). A
-library closed during the fetch keeps whether Import was asked, and decides
-on the import when the fetch it resumes ends.
+unless the pick's answer owed a check (§3.4). A later run of identification that
+bae admits, and a cancel of an identification, end no fetch, but they drop the
+waiting Import, and the fetch starts no automatic one. A library closed during
+the fetch keeps whether Import was asked, and decides on the import when the
+fetch it resumes ends.
 
 A run whose step or lookup panics ends as bae's own error (§3.2),
 and is reported as a bug; the queue's place it held goes to the next run. A
@@ -13855,8 +13871,8 @@ Keyed by the candidate's content hash.
 | `import_candidate_release_link`, `import_candidate_release_link_partner`, `import_candidate_release_link_album` | the pressing or album the candidate is linked to |
 | `import_candidate_claimed_record`, `import_candidate_offered_cover` | what the link claims (§3.5, §3.7): the records its claimed releases describe it by, merged, or a linked album's albums; and the covers a linked pressing offers the picker, in order. They follow each later store of a claimed release or change to the albums kept for its album, and go with the link |
 | `import_candidate_pane_failure` | the pane's last command, when it failed, and why |
-| `import_candidate_picture_check`, `import_candidate_earlier_release` | the check a stored answer is owed against the folder's pictures (§3.4): an id that names it, the covers that the release the answer picked offers, in the order a fetch tries them (§3.7), where the answer picked one, whether a fetch of those covers ended, the draft, author, provenance, link and cover the candidate had before the pick, and the catalog releases that link and provenance name, which stay stored while the row does. The check's write and a person's decision about the candidate delete it |
-| `import_candidate_pick_cover` | the covers of the pressing identification picked, while the draft has none of them: the list in the order a fetch tries them (§3.7), each a picture as its catalog offers it or a Discogs release or master whose pictures are not listed; an id that names the fetch, the ids of the fetches it replaced that may still run, the copy of the files that an import after it is of, whether *Import automatically when identified* may import once it ends (not while the answer that picked is still to be checked against the pictures, nor after the person retried it or a later run was admitted), and either, while it is to fetch, whether Import was asked of it, or how it failed and the catalog of the cover it failed at. The verdict's write stores the row when the list has a cover. A fetch that gets a picture, or finds none in the list, deletes it, and a fetch that fails writes how it failed into it. A decision about the candidate, a removal and an import delete it in their own writes, and the write that admits a later run keeps it and stops it from starting an import. An index has the rows still to fetch |
+| `import_candidate_picture_check`, `import_candidate_earlier_release` | the check a stored answer is owed against the folder's pictures (§3.4): an id that names it, the covers that the release the answer picked offers, in the order a fetch tries them (§3.7), where the answer picked one, whether a fetch of those covers ended, the draft, author, provenance, link and cover the candidate had before the pick, with its row of `import_candidate_pick_cover` then, if it had one, and the catalog releases that link and provenance name, which stay stored while the row does. The check's write and a person's decision about the candidate delete it |
+| `import_candidate_pick_cover` | the covers of the pressing identification picked, while the draft has none of them: the list in the order a fetch tries them (§3.7), each a picture as its catalog offers it or a Discogs release or master whose pictures are not listed; an id that names the fetch; the fetches it replaced that have not ended, each with its id and the covers of it that this list has too, which a library that opens runs again; the copy of the files that an import after it is of; whether *Import automatically when identified* may import once it ends (`allowed`; `awaits_check` while the answer that picked is still to be checked against the pictures; `held` after the person retried the fetch or cancelled an identification, or after bae admitted a later run); and either, while it is to fetch, whether Import was asked of it, or how it failed and the catalog of the cover it failed at. The verdict's write stores the row when the list has a cover. A fetch that gets a picture, or finds none in the list, deletes it, and a fetch that fails writes how it failed into it. A decision about the candidate, a removal and an import delete it in their own writes. The write that admits a later run keeps it and stops it from starting an import. An index has the rows still to fetch |
 | `import_candidate_failure` | why the last import failed: the failure's category and its causes |
 
 This device keeps its own cover fetches for each candidate.

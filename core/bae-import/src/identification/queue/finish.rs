@@ -26,10 +26,11 @@ pub(super) async fn finish(
             answered.representative_key
         );
         // The person cancelled after the write of this run's pick had begun,
-        // or asked to identify it again. A stored match still gets its cover,
-        // and nothing imports it.
+        // asked to identify it again, or asked to import it. A stored match
+        // still gets its cover, and the setting imports nothing after it: the
+        // write that moved the job off dropped or kept an Import.
         if let Some(mut cover) = cover {
-            context.import.import_nothing_after(&mut cover).await;
+            cover.keep_setting_from_importing();
             fetch_cover(context, fetch_token, fetching, cover);
         }
         if matches!(settled, Settled::Stored { import_asked: true, .. }) {

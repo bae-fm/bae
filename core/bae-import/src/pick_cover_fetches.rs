@@ -20,6 +20,10 @@ struct Running {
     /// they are, a stored record to fetch counts as running.
     resumed: bool,
     fetch_ids: HashSet<String>,
+    /// How many fetches have waited for one they replaced, which a test
+    /// waits on.
+    #[cfg(test)]
+    waited: usize,
 }
 
 impl PickCoverFetches {
@@ -54,10 +58,25 @@ impl PickCoverFetches {
     }
 
     /// Resolves once none of `fetch_ids` is running.
-    pub(crate) async fn ended(&self, fetch_ids: &[String]) {
+    pub(crate) async fn ended(&self, fetch_ids: &[&str]) {
+        let mut changes = self.running.subscribe();
+        let ended = |running: &Running| fetch_ids.iter().all(|id| !running.fetch_ids.contains(*id));
+        #[cfg(test)]
+        if !ended(&changes.borrow()) {
+            self.running.send_modify(|running| running.waited += 1);
+        }
+        changes
+            .wait_for(ended)
+            .await
+            .expect("this holds the sender of the running pick cover fetches");
+    }
+
+    /// Resolves once `count` fetches have waited for one they replaced.
+    #[cfg(test)]
+    pub(crate) async fn waited_reaches(&self, count: usize) {
         self.running
             .subscribe()
-            .wait_for(|running| fetch_ids.iter().all(|id| !running.fetch_ids.contains(id)))
+            .wait_for(|running| running.waited >= count)
             .await
             .expect("this holds the sender of the running pick cover fetches");
     }

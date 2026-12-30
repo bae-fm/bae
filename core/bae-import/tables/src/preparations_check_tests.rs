@@ -91,6 +91,16 @@ fn picking_rel_1(
     cover: Option<bae_catalogs::remote_image::RemoteCover>,
     pictures: AnswerPictures,
 ) -> NewImportCandidateVerdict {
+    picking("rel-1", hash, cover, pictures)
+}
+
+/// A verdict of the pane candidate that picks `release_id` with `cover`.
+fn picking(
+    release_id: &str,
+    hash: &str,
+    cover: Option<bae_catalogs::remote_image::RemoteCover>,
+    pictures: AnswerPictures,
+) -> NewImportCandidateVerdict {
     NewImportCandidateVerdict {
         content_hash: hash.to_string(),
         file_edit_revision: 0,
@@ -98,10 +108,10 @@ fn picking_rel_1(
         verdict: sample_verdict(),
         signals: settled_signals(),
         pick: Some(crate::VerdictPick {
-            link: release_link("rel-1"),
+            link: release_link(release_id),
             metadata: bae_import_base::CandidateMetadataDraft {
                 draft: candidate_draft("Picked Album", "Artist"),
-                provenance: Some(release_pick("rel-1")),
+                provenance: Some(release_pick(release_id)),
                 cover: None,
             },
             covers: cover.into_iter().map(Into::into).collect(),
@@ -256,7 +266,7 @@ async fn a_cover_retried_before_its_check_ended_may_still_import() {
         .expect("the check lands");
 
     let pick = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is still to fetch");
-    assert!(pick.automatic_import);
+    assert_eq!(pick.automatic_import, crate::AutomaticImport::Allowed);
     assert_eq!(pick.state, crate::PickCoverState::ToFetch { import_asked: false });
 }
 
@@ -270,25 +280,23 @@ fn offered_at(url: &str) -> bae_catalogs::remote_image::RemoteCover {
     }
 }
 
-/// End the fetch of the pick's cover with the picture of `cover`, a later one
-/// of its covers than the first.
+/// End the fetch of the pick's cover with the picture of `cover`, which the
+/// entry `entry` of its list gave.
 async fn end_fetch_with(
     tables: &crate::ImportTables,
     hash: &str,
+    entry: bae_catalogs::remote_image::CoverEntry,
     cover: &bae_catalogs::remote_image::RemoteCover,
 ) {
     let fetch = tables.load_pick_cover(hash).await.unwrap().expect("a cover is to fetch");
-    let picture = bae_import_base::cover_art::PreparedCover::Remote {
+    let picture = crate::PickPicture {
+        entry,
         image: cover.image.clone(),
         source: cover.source.catalog(),
         fetched: bae_catalogs::remote_image::RemoteImage {
             bytes: vec![1, 2, 3],
             content_type: bae_util::content_type::ContentType::Jpeg,
         },
-        pick_fetch: Some(bae_import_base::cover_art::PickFetch {
-            fetch_id: fetch.fetch_id.clone(),
-            entry: cover.clone().into(),
-        }),
     };
     tables
         .end_pick_cover_fetch(hash, &fetch.fetch_id, crate::PickCoverFetched::Image(picture))
@@ -333,7 +341,7 @@ async fn a_check_of_the_same_covers_leaves_the_fetched_one_alone() {
         .store_verdict(&answer(&hash, AnswerPictures::Unread), &coven::UuidIds)
         .await
         .unwrap());
-    end_fetch_with(&tables, &hash, &album).await;
+    end_fetch_with(&tables, &hash, album.clone().into(), &album).await;
     let before =
         crate::preparations::stored_preparation(&tables, &hash).await.unwrap().expect("stored");
 
@@ -373,11 +381,14 @@ async fn a_cover_picked_while_the_fetch_runs_replaces_what_the_fetch_brought() {
     let (_, hash) = stored_pane_candidate(&db).await;
     let tables = crate::ImportTables::new(db.clone());
     let mut row = picking_rel_1(&hash, None, AnswerPictures::Read);
-    row.pick.as_mut().expect("a pick").covers = vec![own.into(), unlisted];
+    row.pick.as_mut().expect("a pick").covers = vec![own.into(), unlisted.clone()];
     assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
     let read = cover_as_read(&tables, &hash).await;
 
-    end_fetch_with(&tables, &hash, &listed).await;
+    end_fetch_with(&tables, &hash, unlisted, &listed).await;
+    let brought =
+        crate::preparations::stored_preparation(&tables, &hash).await.unwrap().expect("stored");
+    assert!(brought.metadata.cover.is_some());
     let persons = bae_import_base::cover_art::PreparedCover::Local("cover.jpg".to_string());
     tables.set_prepared_cover(&pane_candidate_key(), &read, &persons).await.unwrap();
 
@@ -386,42 +397,172 @@ async fn a_cover_picked_while_the_fetch_runs_replaces_what_the_fetch_brought() {
     assert_eq!(stored.metadata.cover, Some(persons));
 }
 
-/// A new identification keeps the fetch of the pick's cover, running or
-/// failed, which now starts no import, and leaves the owed check: an answer of
-/// its run that picks the same covers fetches them, beside a fetch still
-/// running.
+/// Admit a new identification of the pane candidate's files.
+async fn admit(tables: &crate::ImportTables, hash: &str) {
+    let files = bae_import_base::candidate_standing::CandidateFiles {
+        content_hash: hash.to_string(),
+        file_edit_revision: 0,
+    };
+    let admit = bae_import_base::candidate_standing::IdentificationChange::Admit {
+        files,
+        admission: bae_import_base::candidate_standing::Admission::Requested,
+    };
+    tables.change_candidate_identifications(vec![(pane_candidate_key(), admit)]).await.unwrap();
+}
+
+/// A pick's cover is stored, running or failed; a new identification is
+/// admitted, and its answer picks the same covers. Gives the fetch from before
+/// the admission and the one that the answer stored.
+async fn picked_again_by_a_later_run(failed: bool) -> (crate::PickCover, crate::PickCover) {
+    let cover = offered_at("https://img/own");
+    let (db, _tmp, hash) = owing_a_check(Some(cover.clone())).await;
+    let tables = crate::ImportTables::new(db.clone());
+    if failed {
+        end_fetch(&tables, &hash, failed_fetch()).await;
+    }
+    let first = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
+    admit(&tables, &hash).await;
+
+    let kept = tables.load_pick_cover(&hash).await.unwrap().expect("the fetch is kept");
+    assert_eq!(kept.fetch_id, first.fetch_id);
+    assert_eq!(kept.automatic_import, crate::AutomaticImport::Held);
+
+    let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread);
+    assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
+
+    let fetch = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is to fetch");
+    assert!(matches!(fetch.state, crate::PickCoverState::ToFetch { .. }));
+    assert_ne!(fetch.fetch_id, first.fetch_id);
+    (first, fetch)
+}
+
+/// A new identification keeps the running fetch of the pick's cover, which now
+/// starts no import: an answer of its run that picks the same covers fetches
+/// them beside that fetch.
 #[tokio::test]
-async fn a_new_identification_keeps_the_cover_s_fetch_and_stops_its_import() {
+async fn a_new_identification_keeps_the_running_fetch_of_a_cover_and_stops_its_import() {
+    let (first, fetch) = picked_again_by_a_later_run(false).await;
+    let replaced = crate::ReplacedPickFetch { fetch_id: first.fetch_id, covers: first.covers };
+    assert_eq!(fetch.replaced, [replaced]);
+}
+
+/// A new identification keeps the failed fetch of the pick's cover: an answer
+/// of its run that picks the same covers fetches them again.
+#[tokio::test]
+async fn a_new_identification_keeps_the_failed_fetch_of_a_cover_and_stops_its_import() {
+    let (_, fetch) = picked_again_by_a_later_run(true).await;
+    assert_eq!(fetch.replaced, []);
+}
+
+/// A later run holds back the import of the first pick's cover, which the
+/// check of that pick's answer does not lift.
+#[tokio::test]
+async fn a_check_does_not_lift_the_hold_of_a_later_run() {
+    let cover = offered_at("https://img/own");
+    let (db, _tmp, hash) = owing_a_check(Some(cover.clone())).await;
+    let tables = crate::ImportTables::new(db.clone());
+    admit(&tables, &hash).await;
+    let withdraw = bae_import_base::candidate_standing::IdentificationChange::Withdraw;
+    tables.change_candidate_identifications(vec![(pane_candidate_key(), withdraw)]).await.unwrap();
+
+    let owed = tables.load_picture_check(&hash).await.unwrap().expect("a check is owed");
+    let check =
+        picking_rel_1(&hash, Some(cover), AnswerPictures::Check { check_id: owed.check_id });
+    tables
+        .store_check_verdict(&check, &pane_candidate_key(), &coven::UuidIds)
+        .await
+        .unwrap()
+        .expect("the check lands");
+
+    let pick = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is still to fetch");
+    assert_eq!(pick.automatic_import, crate::AutomaticImport::Held);
+}
+
+/// Store the answer of the check that `hash` owes, which picks nothing.
+async fn check_picking_nothing(tables: &crate::ImportTables, hash: &str) {
+    let owed = tables.load_picture_check(hash).await.unwrap().expect("a check is owed");
+    let check = NewImportCandidateVerdict {
+        pick: None,
+        ..picking_rel_1(hash, None, AnswerPictures::Check { check_id: owed.check_id })
+    };
+    tables
+        .store_check_verdict(&check, &pane_candidate_key(), &coven::UuidIds)
+        .await
+        .unwrap()
+        .expect("the check lands");
+}
+
+/// A check that picks nothing goes back to a state that was still to get the
+/// cover of its pick, or had failed to, after another answer's pick replaced
+/// that fetch: the fetch is stored again, over the person's edit of that state.
+#[tokio::test]
+async fn a_check_with_no_pick_stores_the_earlier_pick_s_fetch_again() {
     for failed in [false, true] {
-        let cover = offered_at("https://img/own");
-        let (db, _tmp, hash) = owing_a_check(Some(cover.clone())).await;
+        let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+        fetched(&db, "rel-1").await;
+        fetched(&db, "rel-2").await;
+        let (_, hash) = stored_pane_candidate(&db).await;
         let tables = crate::ImportTables::new(db.clone());
+        let first = offered_at("https://img/first");
+        let answer = picking_rel_1(&hash, Some(first), AnswerPictures::Read);
+        assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
         if failed {
             end_fetch(&tables, &hash, failed_fetch()).await;
         }
-        let first = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
-        let files = bae_import_base::candidate_standing::CandidateFiles {
-            content_hash: hash.clone(),
-            file_edit_revision: 0,
-        };
-        let admit = bae_import_base::candidate_standing::IdentificationChange::Admit {
-            files,
-            admission: bae_import_base::candidate_standing::Admission::Requested,
-        };
-        tables.change_candidate_identifications(vec![(pane_candidate_key(), admit)]).await.unwrap();
+        let was = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
+        PaneControls::of_pane_candidate(&db)
+            .type_field(&hash, CandidateEditField::AlbumTitle, "Person's title")
+            .await
+            .unwrap();
+        let second = offered_at("https://img/second");
+        let answer = picking("rel-2", &hash, Some(second), AnswerPictures::Unread);
+        assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
+        let replaced_by = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
 
-        let kept = tables.load_pick_cover(&hash).await.unwrap().expect("the fetch is kept");
-        assert_eq!(kept.fetch_id, first.fetch_id, "{failed}");
-        assert!(!kept.automatic_import, "{failed}");
+        check_picking_nothing(&tables, &hash).await;
 
-        let row = picking_rel_1(&hash, Some(cover), AnswerPictures::Unread);
-        assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
+        let again = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
+        assert_eq!(again.covers, was.covers, "{failed}");
+        assert_eq!(again.state, was.state, "{failed}");
+        assert_eq!(again.automatic_import, crate::AutomaticImport::Held, "{failed}");
+        assert_ne!(again.fetch_id, was.fetch_id, "{failed}");
+        assert_ne!(again.fetch_id, replaced_by.fetch_id, "{failed}");
+        assert_eq!(
+            tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft.album_title,
+            "Person's title",
+            "{failed}"
+        );
+    }
+}
 
-        let fetch = tables.load_pick_cover(&hash).await.unwrap().expect("the cover is to fetch");
-        assert!(matches!(fetch.state, crate::PickCoverState::ToFetch { .. }), "{failed}");
-        assert_ne!(fetch.fetch_id, first.fetch_id, "{failed}");
-        let replaced = if failed { Vec::new() } else { vec![first.fetch_id] };
-        assert_eq!(fetch.replaced, replaced, "{failed}");
+/// A check that picks nothing goes back to a state with the person's cover,
+/// over the picture of a later pick and over the fetch of it.
+#[tokio::test]
+async fn a_check_with_no_pick_goes_back_to_the_person_s_cover() {
+    for arrived in [true, false] {
+        let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+        fetched(&db, "rel-1").await;
+        fetched(&db, "rel-2").await;
+        let (_, hash) = stored_pane_candidate(&db).await;
+        let tables = crate::ImportTables::new(db.clone());
+        let persons = bae_import_base::cover_art::PreparedCover::Local("cover.jpg".to_string());
+        PaneControls::of_pane_candidate(&db).choose_cover(&hash, &persons).await.unwrap();
+        let first = offered_at("https://img/first");
+        let answer = picking_rel_1(&hash, Some(first), AnswerPictures::Unread);
+        assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
+        let second = offered_at("https://img/second");
+        let answer = picking("rel-2", &hash, Some(second.clone()), AnswerPictures::Unread);
+        assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
+        if arrived {
+            end_fetch_with(&tables, &hash, second.clone().into(), &second).await;
+        }
+
+        check_picking_nothing(&tables, &hash).await;
+
+        let stored =
+            crate::preparations::stored_preparation(&tables, &hash).await.unwrap().expect("stored");
+        assert_eq!(stored.metadata.cover, Some(persons), "{arrived}");
+        assert_eq!(tables.load_pick_cover(&hash).await.unwrap(), None, "{arrived}");
     }
 }
 
@@ -438,4 +579,36 @@ async fn covers_whose_fetch_found_no_picture_are_not_fetched_again() {
     assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
 
     assert_eq!(tables.load_pick_cover(&hash).await.unwrap(), None);
+}
+
+/// An answer without a pick that changes no pick keeps the fetch of the pick's
+/// cover: one with no check owed, and bae's own failure with a check owed.
+#[tokio::test]
+async fn an_answer_that_leaves_the_pick_keeps_the_fetch_of_its_cover() {
+    for owed in [false, true] {
+        let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+        fetched(&db, "rel-1").await;
+        let (_, hash) = stored_pane_candidate(&db).await;
+        let tables = crate::ImportTables::new(db.clone());
+        let pictures = if owed { AnswerPictures::Unread } else { AnswerPictures::Read };
+        let answer = picking_rel_1(&hash, Some(offered_at("https://img/own")), pictures.clone());
+        assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
+        let was = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
+
+        let verdict = if owed {
+            let failure = bae_catalogs::InternalFailure { detail: "the disk is full".to_string() };
+            TerminalVerdict::Error { failure }
+        } else {
+            sample_verdict()
+        };
+        let later = NewImportCandidateVerdict {
+            verdict,
+            pick: None,
+            ..picking_rel_1(&hash, None, pictures)
+        };
+        assert!(tables.store_verdict(&later, &coven::UuidIds).await.unwrap());
+
+        let still = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is stored");
+        assert_eq!(still.fetch_id, was.fetch_id, "owed: {owed}");
+    }
 }

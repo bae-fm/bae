@@ -57,6 +57,7 @@ fn subject(event: &ImportEvent) -> Option<crate::CandidateKey> {
         ) => Some(candidate.key()),
         ImportEvent::Scan(ScanEvent::InvalidCandidate(candidate)) => Some(candidate.key()),
         ImportEvent::Scan(ScanEvent::WatchedFoldersChanged { .. } | ScanEvent::Finished) => None,
+        ImportEvent::ImportAwaitsPickCover { candidate_keys } => candidate_keys.first().cloned(),
     }
 }
 
@@ -120,6 +121,9 @@ async fn handle_event(
             if import_takes_candidate(&progress) =>
         {
             decided(context, queue, &candidate_key).await;
+        }
+        ImportEvent::ImportAwaitsPickCover { candidate_keys } => {
+            queue.drop_asked(context, &candidate_keys).await;
         }
         _ => {}
     }

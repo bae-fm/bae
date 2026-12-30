@@ -104,7 +104,8 @@ impl CoverAsRead {
                 .as_ref()
                 .filter(|pick| matches!(pick.state, PickCoverState::ToFetch { .. }))
                 .map(|pick| {
-                    pick.replaced.iter().chain(std::iter::once(&pick.fetch_id)).cloned().collect()
+                    let replaced = pick.replaced.iter().map(|replaced| replaced.fetch_id.clone());
+                    replaced.chain(std::iter::once(pick.fetch_id.clone())).collect()
                 })
                 .unwrap_or_default(),
             ..Self::of_draft(&stored.preparation, file_edit_revision)

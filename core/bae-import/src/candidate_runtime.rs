@@ -388,6 +388,8 @@ impl CandidateRuntime {
             // The driver stores the signals its run reads with the state it
             // reaches from them.
             ImportEvent::SignalsUpdated { .. } => {}
+            // The write the ask was made in changed the standing.
+            ImportEvent::ImportAwaitsPickCover { .. } => {}
             // These change rows, not runtime.
             ImportEvent::Scan(
                 ScanEvent::WatchedFoldersChanged { .. }

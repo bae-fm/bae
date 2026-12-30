@@ -45,15 +45,16 @@ pub use import_state::{
     NewImportCandidateVerdict, VerdictPick,
 };
 pub use import_state::{
+    AutomaticImport, EndedPickCover, PickCover, PickCoverEnd, PickCoverFetch, PickCoverFetched,
+    PickCoverState, PickPicture, ReplacedPickFetch,
+};
+pub use import_state::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
     CheckVerdictLanded, ImportCommitGuard, ImportExpectation, ImportPreparationRead, ImportRows,
     NewAlbum, PickCoverChange, PictureCheckChange, PictureCheckWrite, PreparedImportFile,
     RunVerdictLanded, RunVerdictSaved,
 };
 pub use import_state::{EarlierState, OwedPick, PictureCheck};
-pub use import_state::{
-    EndedPickCover, PickCover, PickCoverFetch, PickCoverFetched, PickCoverState,
-};
 pub use release_edit::{
     release_edit_form_on, release_edit_layout_on, release_save_inputs_unchanged_on,
     store_release_edit_sheet_decisions_on, EditorPartRead, ReleaseEditContext,

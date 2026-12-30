@@ -492,7 +492,7 @@ pub(super) async fn finish(
         // The queue dropped the check after the write of its pick had begun. A
         // stored match still gets its cover, and nothing imports it.
         if let CheckSettled::Stored { cover: Some(mut cover), .. } = settled {
-            context.import.import_nothing_after(&mut cover).await;
+            cover.keep_setting_from_importing();
             fetch_cover(context, fetch_token, fetching, cover);
         }
         return;
