@@ -114,7 +114,10 @@ pub(crate) mod import {
             &self.catalogs
         }
 
-        /// Start an import service, as opening the library does.
+        /// Start an import service, as opening the library does. An app
+        /// registers its picture reader once the library is open, so a test
+        /// that needs a final answer for a folder with pictures registers
+        /// one.
         #[expect(
             clippy::disallowed_methods,
             reason = "test code: it takes the runtime the test runs on"

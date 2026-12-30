@@ -70,6 +70,21 @@ impl ImportTables {
         )
     }
 
+    /// Store the verdict of a check of `candidate_key`'s stored answer
+    /// against its pictures; `None` when it was refused: the check is owed no
+    /// more, or the candidate can no longer be answered as these files.
+    pub async fn store_check_verdict(
+        &self,
+        verdict: &NewImportCandidateVerdict,
+        candidate_key: &bae_import_base::CandidateKey,
+        ids: &dyn coven::IdSource,
+    ) -> Result<Option<crate::CheckVerdictLanded>, ImportError> {
+        let Some((prep, expected, extras)) = self.verdict_save(verdict, ids).await? else {
+            return Ok(None);
+        };
+        self.save_check_verdict(prep, expected, extras, candidate_key.clone()).await
+    }
+
     /// Record a verdict no run of this process reached, as a seeded library
     /// or a test stores one: there is no run for its write to end.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
@@ -95,8 +110,12 @@ impl ImportTables {
     ///
     /// A verdict reached without the folder's pictures stores, beside what it
     /// writes, what the candidate had before it: the earlier state. While one
-    /// is stored, a verdict's pick builds on it, and a verdict with the
-    /// pictures that picks none goes back to it.
+    /// is stored, a verdict's pick builds on it, and a verdict that picks
+    /// none goes back to it, with the pictures or without them: the draft and
+    /// link of a release the folder no longer matches are not what an Import
+    /// takes. bae's own failure is no answer about the folder, so it leaves
+    /// the owed check, its earlier state and whether the pictures are read as
+    /// they are.
     async fn verdict_save(
         &self,
         verdict: &NewImportCandidateVerdict,
@@ -143,6 +162,7 @@ impl ImportTables {
         };
         let before = (prep.metadata.clone(), prep.author);
         let unread = verdict.pictures == AnswerPictures::Unread;
+        let broke = matches!(verdict.verdict, bae_identify::TerminalVerdict::Error { .. });
         // The cover of an earlier pick is no part of this answer, unless the
         // answer picks the same one.
         let mut pick_cover = Some(PickCoverChange::End);
@@ -182,7 +202,7 @@ impl ImportTables {
             if owed_by.is_none() || before != (prep.metadata.clone(), prep.author) {
                 prep.metadata_revision += 1;
             }
-        } else if owed_by.is_some() && !unread {
+        } else if owed_by.is_some() && !broke {
             prep.metadata = earlier.metadata.clone();
             prep.author = earlier.author;
             prep.link = earlier.link.clone();
@@ -190,19 +210,21 @@ impl ImportTables {
                 prep.metadata_revision += 1;
             }
         }
-        let change = if unread {
-            PictureCheckChange::Owe(PictureCheck {
+        let change = if broke {
+            None
+        } else if unread {
+            Some(PictureCheckChange::Owe(PictureCheck {
                 check_id: ids.new_id().to_string(),
                 picked: verdict.pick.is_some(),
                 earlier,
-            })
+            }))
         } else {
-            PictureCheckChange::Answered
+            Some(PictureCheckChange::Answered)
         };
         let extras = CandidateSaveExtras {
             releases: verdict.releases.clone(),
             pick_cover,
-            picture_check: Some(PictureCheckWrite { against: owed_by, change }),
+            picture_check: change.map(|change| PictureCheckWrite { against: owed_by, change }),
             ..CandidateSaveExtras::default()
         };
         Ok(Some((prep, expected, extras)))

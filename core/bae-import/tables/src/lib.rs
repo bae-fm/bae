@@ -41,16 +41,16 @@ pub use import_state::DbCandidatePaneRows;
 #[cfg(any(test, feature = "test-utils"))]
 pub use import_state::ImportClaim;
 pub use import_state::{
-    CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
-    ImportCommitGuard, ImportExpectation, ImportPreparationRead, ImportRows, NewAlbum,
-    PickCoverChange, PictureCheckChange, PictureCheckWrite, PreparedImportFile, RunVerdictLanded,
-    RunVerdictSaved,
-};
-pub use import_state::{
     AnswerPictures, DbCandidateIdentifyResult, DbImportCandidateState, ImportCommitError,
     NewImportCandidateVerdict, VerdictPick,
 };
-pub use import_state::{EarlierState, OwedPictureCheck, PictureCheck};
+pub use import_state::{
+    CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
+    CheckVerdictLanded, ImportCommitGuard, ImportExpectation, ImportPreparationRead, ImportRows,
+    NewAlbum, PickCoverChange, PictureCheckChange, PictureCheckWrite, PreparedImportFile,
+    RunVerdictLanded, RunVerdictSaved,
+};
+pub use import_state::{EarlierState, PictureCheck};
 pub use import_state::{
     EndedPickCover, PickCover, PickCoverFetch, PickCoverFetched, PickCoverState,
 };

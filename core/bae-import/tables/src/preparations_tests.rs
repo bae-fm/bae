@@ -13,6 +13,9 @@ use bae_import_base::CandidateEditField;
 use bae_import_base::CoverSelection;
 use bae_store::test_fixtures::empty_db;
 
+#[path = "preparations_check_tests.rs"]
+mod checks;
+
 fn image(byte: u8) -> bae_catalogs::remote_image::RemoteImage {
     bae_catalogs::remote_image::RemoteImage {
         bytes: vec![byte],

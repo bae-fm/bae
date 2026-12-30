@@ -191,6 +191,27 @@ pub(crate) fn validate_decision_key_ownership(
     Ok(())
 }
 
+/// End the checks owed to the releases read from `folder` or a folder below it
+/// under the watched folder `watched_folder_path`, inside the write of the
+/// person's decision about how that folder reads.
+pub(crate) fn end_picture_checks_at_or_below(
+    sql: &WriteContext<'_>,
+    watched_folder_path: &Path,
+    folder: &Path,
+) -> Result<(), DbError> {
+    let (below_first, below_past) = bae_import_base::watched_path::paths_below(folder);
+    let releases = ScannedReleasesAtOrBelowParams {
+        root: coven::path_bytes(watched_folder_path),
+        folder: coven::path_bytes(folder),
+        below_first,
+        below_past,
+    };
+    for release in bae_store::statement_rows(sql, &releases)? {
+        crate::import_state::delete_picture_check_of_candidate_on(sql, &release.path)?;
+    }
+    Ok(())
+}
+
 impl ImportTables {
     /// Store the reading a scan settled on for one folder under the grouping
     /// key the scan gave it, without a new scan generation. A user's reading

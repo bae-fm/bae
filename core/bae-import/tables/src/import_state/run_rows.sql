@@ -7,11 +7,15 @@
 -- write that starts it, a later one only while the standing still names it,
 -- and the triggers below delete it in the write that moves the standing off
 -- it. A library release's re-identify run, which has no standing, keeps its
--- row until it ends or its sheet closes. No run outlives the process, so the
--- table is emptied as the library opens, with the standings.
+-- row until it ends or its sheet closes. The run that checks a candidate's
+-- stored answer against its pictures has no standing either: its row goes
+-- when the check ends, the triggers below leave it, and no screen shows it as
+-- the candidate's run. No run outlives the process, so the table is emptied as
+-- the library opens, with the standings.
 CREATE TABLE IF NOT EXISTS import_identify_run (
     identify_run  INTEGER PRIMARY KEY CHECK (identify_run >= 0),
-    candidate_key BLOB NOT NULL
+    candidate_key BLOB NOT NULL,
+    picture_check INTEGER NOT NULL CHECK (picture_check IN (0, 1))
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS idx_import_identify_run_key ON import_identify_run (candidate_key);
@@ -29,11 +33,13 @@ AFTER UPDATE OF identify_run ON import_candidate_standing
 WHEN OLD.identify_run IS NOT NEW.identify_run
 BEGIN
     DELETE FROM import_identify_run
-    WHERE candidate_key = NEW.candidate_key AND identify_run IS NOT NEW.identify_run;
+    WHERE candidate_key = NEW.candidate_key AND identify_run IS NOT NEW.identify_run
+        AND picture_check = 0;
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_identify_run_on_standing_removed
 AFTER DELETE ON import_candidate_standing
 BEGIN
-    DELETE FROM import_identify_run WHERE candidate_key = OLD.candidate_key;
+    DELETE FROM import_identify_run
+    WHERE candidate_key = OLD.candidate_key AND picture_check = 0;
 END;

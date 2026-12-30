@@ -35,6 +35,9 @@ pub async fn stop_asking_metadata_source(
     for key in import.identifying_keys() {
         identification.rerun_identify(key);
     }
+    // A check against pictures in flight is no run a person asked for: it
+    // starts again as a check.
+    identification.restart_checks();
     // Switching Discogs off is how its key goes: the preference is written
     // (and any refusal made) before the key is cleared, so a refused switch
     // keeps the key, and a clear that fails is told to the person, who

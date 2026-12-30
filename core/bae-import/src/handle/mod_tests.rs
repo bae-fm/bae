@@ -218,6 +218,7 @@ pub(super) async fn run_signals(
         handle.new_identification_run(),
         key.clone(),
         crate::extraction::ExtractionSource::Candidate { candidate: release },
+        crate::extraction::Pictures::read_for_test(),
     );
     loop {
         let event = tokio::time::timeout(HANG_GUARD, events.recv())
@@ -816,20 +817,7 @@ pub(super) async fn store_not_found(handle: &ImportServiceHandle, hash: &str) {
                 file_edit_revision: prep.file_edits.revision,
                 candidate_key: crate::CandidateKey::from(Vec::new()),
                 verdict: bae_identify::TerminalVerdict::NotFoundAnywhere { ledger: None },
-                signals: bae_identify::signals::Signals {
-                    pane: bae_identify::signals::PaneSignals {
-                        origin: bae_catalogs::AudioOrigin::default(),
-                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                        barcode: bae_identify::signals::BarcodeSignal::Absent,
-                        text: bae_identify::signals::TextSignal::Settled {
-                            catalogs: Vec::new(),
-                            free_text: Vec::new(),
-                        },
-                        isrcs: Vec::new(),
-                        track_titles: Vec::new(),
-                    },
-                    text_pool: Vec::new(),
-                },
+                signals: settled_signals(),
                 pick: None,
                 releases: Vec::new(),
                 pictures: crate::tables::AnswerPictures::Read,
@@ -940,20 +928,7 @@ pub(super) async fn store_two_pressings_read_as(
                     track_count: 2,
                     ledger: None,
                 },
-                signals: bae_identify::signals::Signals {
-                    pane: bae_identify::signals::PaneSignals {
-                        origin: bae_catalogs::AudioOrigin::default(),
-                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                        barcode: bae_identify::signals::BarcodeSignal::Absent,
-                        text: bae_identify::signals::TextSignal::Settled {
-                            catalogs: Vec::new(),
-                            free_text: Vec::new(),
-                        },
-                        isrcs: Vec::new(),
-                        track_titles: Vec::new(),
-                    },
-                    text_pool: Vec::new(),
-                },
+                signals: settled_signals(),
                 pick: None,
                 releases,
                 pictures: crate::tables::AnswerPictures::Read,

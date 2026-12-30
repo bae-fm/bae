@@ -100,6 +100,30 @@ pub(crate) async fn link(library: &import::Library, candidate: &FolderCandidate,
 /// The MusicBrainz release that [`cover_to_fetch`]'s identification picks.
 const PICKED: &str = "mb-picked";
 
+/// The answer of an identification of `candidate` with a pick whose cover a
+/// catalog offers, reached on what `pictures` says of the folder's pictures.
+pub(crate) fn picked_answer(
+    candidate: &FolderCandidate,
+    pictures: AnswerPictures,
+) -> NewImportCandidateVerdict {
+    let mut verdict = concluding(
+        NewImportCandidateVerdict {
+            content_hash: candidate.files.content_hash(),
+            file_edit_revision: 0,
+            candidate_key: candidate.key(),
+            verdict: import::verdict(PICKED, None),
+            signals: extracted_signals(),
+            pick: None,
+            releases: vec![fetched_release(PICKED)],
+            pictures,
+        },
+        PICKED,
+    );
+    let pick = verdict.pick.as_mut().expect("the verdict has a pick");
+    pick.cover = Some(crate::saves::cover("https://covers.test/picked"));
+    verdict
+}
+
 /// Identify `candidate` with a pick whose cover a catalog offers, which is then
 /// still to fetch.
 pub(crate) async fn cover_to_fetch(
@@ -107,25 +131,18 @@ pub(crate) async fn cover_to_fetch(
     candidate: &FolderCandidate,
 ) -> PickCoverFetch {
     let tables = library.tables();
-    let content_hash = candidate.files.content_hash();
-    let mut verdict = concluding(
-        NewImportCandidateVerdict {
-            content_hash: content_hash.clone(),
-            file_edit_revision: 0,
-            candidate_key: candidate.key(),
-            verdict: import::verdict(PICKED, None),
-            signals: extracted_signals(),
-            pick: None,
-            releases: vec![fetched_release(PICKED)],
-            pictures: AnswerPictures::Read,
-        },
-        PICKED,
-    );
-    let pick = verdict.pick.as_mut().expect("the verdict has a pick");
-    pick.cover = Some(crate::saves::cover("https://covers.test/picked"));
+    let verdict = picked_answer(candidate, AnswerPictures::Read);
     assert!(tables.store_verdict(&verdict, &coven::UuidIds).await.unwrap());
+    let content_hash = verdict.content_hash;
     let pick = tables.load_pick_cover(&content_hash).await.unwrap();
     PickCoverFetch { content_hash, pick: pick.expect("the pick's cover is to fetch") }
+}
+
+/// Answer `candidate` before reading its pictures, so that it owes a check
+/// against them.
+pub(crate) async fn owe_check(library: &import::Library, candidate: &FolderCandidate) {
+    let verdict = picked_answer(candidate, AnswerPictures::Unread);
+    assert!(library.tables().store_verdict(&verdict, &coven::UuidIds).await.unwrap());
 }
 
 /// End `cover`'s fetch with `fetched`.

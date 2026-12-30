@@ -257,7 +257,9 @@ pub async fn start_library_services(
             &closing,
         );
         // Queue-wide identification runs whether or not anyone has the Import
-        // section open: opening a view is not what starts it.
+        // section open: opening a view is not what starts it. Its checks of
+        // answers against their pictures wait for the picture reader, which
+        // the app registers once the library is open.
         let identification = import.start_identification_queue();
         Ok(OpenLibrary::new(
             manager,

@@ -149,6 +149,7 @@ pub(super) async fn start_signals(
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
         folder_source(&handle, folder).await,
+        crate::extraction::Pictures::read_for_test(),
     );
     (handle, rx, run, lib_tmp)
 }
@@ -228,6 +229,7 @@ pub(super) async fn start(
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
         folder_source(handle, folder).await,
+        crate::extraction::Pictures::read_for_test(),
     )
 }
 
@@ -416,37 +418,39 @@ async fn text_files_feed_free_text() {
     );
 }
 
-/// Without an analyzer, artwork is no barcode source: the signal is `Absent`,
-/// not a scan that found none.
+/// A run that has to read the pictures before the app registered its reader
+/// waits for the reader.
 #[tokio::test(flavor = "multi_thread")]
-async fn no_analyzer_leaves_artwork_absent_rather_than_scanned() {
+async fn a_reading_waits_for_the_reader_to_be_registered() {
     let tmp = TestFolder::new();
-    let folder = build_release(&tmp, "Album Title", &["Cover.jpg", "Back.jpg"], &[]);
-
-    // No `register_analyzer` — this is Windows and Linux today.
+    let folder = build_release(&tmp, "Album Title", &["Cover.jpg"], &[]);
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
-
     let mut run = handle.start(
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
         folder_source(&handle, folder).await,
+        crate::extraction::Pictures::read_for_test(),
     );
 
-    // One settled snapshot: nothing to decode with, so nothing is read.
-    let signals = collect_signals(&mut rx, 1).await;
-    assert!(matches!(signals[0].text, TextSignal::Settled { .. }));
-    assert_eq!(
-        signals[0].barcode,
-        BarcodeSignal::Absent,
-        "artwork is not a barcode source without an analyzer",
-    );
+    let analyzer = StubAnalyzer::new().with("Cover.jpg", vec!["ABCD-123".to_string()]);
+    handle.register_analyzer(Arc::new(analyzer));
     run_ended(&mut run).await;
-    assert_no_more_snapshots(&mut rx, "a scan that never ran");
+
+    let mut last = None;
+    while let Ok(event) = rx.try_recv() {
+        if let ImportEvent::SignalsUpdated { signals, .. } = event {
+            last = Some(signals);
+        }
+    }
+    let signals = last.expect("the run sends what it read");
+    let text = &signals.text;
+    assert!(format!("{text:?}").contains("ABCD-123"), "{text:?}");
 }
 
-/// A CUE `CATALOG` barcode needs no analyzer and settles without one.
+/// A CUE `CATALOG` barcode needs no picture reader: a run that leaves the
+/// pictures settles it without one.
 #[tokio::test(flavor = "multi_thread")]
-async fn no_analyzer_still_settles_cue_catalog_barcodes() {
+async fn a_run_that_leaves_the_pictures_settles_cue_catalog_barcodes() {
     let tmp = TestFolder::new();
     let folder = tmp.path().join("Album Title");
     tmp.create_folder(&folder);
@@ -464,6 +468,7 @@ FILE \"audio.flac\" WAVE\n  \
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
         folder_source(&handle, folder).await,
+        crate::extraction::Pictures::Defer,
     );
 
     let signals = collect_signals(&mut rx, 1).await;
@@ -471,7 +476,7 @@ FILE \"audio.flac\" WAVE\n  \
     assert_eq!(codes, vec!["0075678164521"]);
     assert!(
         matches!(signals[0].barcode, BarcodeSignal::Settled { .. }),
-        "a CUE catalog barcode settles without an analyzer, got {:?}",
+        "a CUE catalog barcode settles without a reader, got {:?}",
         signals[0].barcode,
     );
 }
@@ -497,8 +502,12 @@ async fn a_settled_reading_is_kept_before_it_is_announced() {
                 if matches!(signals.text, TextSignal::Settled { .. })
         )
     });
-    let mut run =
-        handle.start(IdentifyRunId::for_test(1), crate::CandidateKey::test("cand-1"), source);
+    let mut run = handle.start(
+        IdentifyRunId::for_test(1),
+        crate::CandidateKey::test("cand-1"),
+        source,
+        crate::extraction::Pictures::read_for_test(),
+    );
 
     tokio::time::timeout(HANG_GUARD, tx.send_held())
         .await
@@ -533,11 +542,20 @@ async fn a_sheet_ignored_between_runs_hashes_no_disc_in_the_second() {
     candidate.file_edit_revision = 1;
     let key = crate::CandidateKey::test("cand-1");
 
-    let mut first_run = handle.start(IdentifyRunId::for_test(1), key.clone(), source);
+    let mut first_run = handle.start(
+        IdentifyRunId::for_test(1),
+        key.clone(),
+        source,
+        crate::extraction::Pictures::read_for_test(),
+    );
     let first = collect_signals(&mut rx, 1).await;
     run_ended(&mut first_run).await;
-    let mut second_run =
-        handle.start(IdentifyRunId::for_test(2), key, ExtractionSource::Candidate { candidate });
+    let mut second_run = handle.start(
+        IdentifyRunId::for_test(2),
+        key,
+        ExtractionSource::Candidate { candidate },
+        crate::extraction::Pictures::read_for_test(),
+    );
     let second = collect_signals(&mut rx, 1).await;
     run_ended(&mut second_run).await;
 
@@ -563,8 +581,12 @@ async fn a_run_of_files_that_changed_says_nothing() {
         .unwrap();
     folder_source(&handle, folder).await;
 
-    let mut run =
-        handle.start(IdentifyRunId::for_test(1), crate::CandidateKey::test("cand-1"), source);
+    let mut run = handle.start(
+        IdentifyRunId::for_test(1),
+        crate::CandidateKey::test("cand-1"),
+        source,
+        crate::extraction::Pictures::read_for_test(),
+    );
 
     run_ended(&mut run).await;
     assert!(run.snapshot().is_none());
@@ -588,6 +610,7 @@ async fn an_unchanged_folder_is_not_read_again() {
         IdentifyRunId::for_test(2),
         crate::CandidateKey::test("cand-1"),
         folder_source(&handle, folder).await,
+        crate::extraction::Pictures::read_for_test(),
     );
     let second = collect_snapshots(&mut rx, 1).await;
     assert_eq!(second[0].0, first[1].0);
@@ -628,7 +651,7 @@ async fn an_aborted_extraction_fails_every_signal_in_one_snapshot() {
     let inner = ExtractionServiceInner {
         tasks: crate::release_reads::test_tasks(),
         event_tx: tx,
-        analyzer: std::sync::Mutex::new(None),
+        reader: watch::Sender::new(None),
         records: bae_records::test_fixtures::test_records(&db),
         tables: crate::tables::ImportTables::new(db.clone()),
         files: db.test_sources().files().clone(),

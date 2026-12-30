@@ -785,6 +785,13 @@ non_owner_types = [
     # cover, which the queue then runs.
     "bae_import::handle::verdict_write::VerdictWrite",
     "bae_import::identification::settle::Settled",
+    # The same for the check of a stored answer against its folder's pictures.
+    "bae_import::handle::verdict_write::CheckWrite",
+    "bae_import::identification::settle::CheckSettled",
+    # What one extraction is told to do with a folder's pictures, and what the
+    # one that reads them for a check carries while it does.
+    "bae_import::extraction::service::pictures::Pictures",
+    "bae_import::extraction::service::pictures::CheckReading",
     # What one scan pass or one folder reading is asked to do.
     "bae_import::watching::active_roots::RootPass",
     "bae_import::watching::active_roots::FolderReadingRequest",
@@ -883,6 +890,9 @@ non_owner_types = [
     # holds for a root: data under the lock of the owner that holds it.
     "bae_import::identification::queue::Job",
     "bae_import::identification::queue::JobState",
+    "bae_import::identification::queue::checks::Checks",
+    "bae_import::identification::queue::checks::Check",
+    "bae_import::identification::queue::checks::CheckState",
     "bae_import::watching::active_roots::RootActivity",
     "bae_import::watching::active_roots::RootScanSchedule",
     "bae_import::watching::active_roots::RootRemovalSchedule",

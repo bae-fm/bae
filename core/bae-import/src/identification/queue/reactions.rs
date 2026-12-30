@@ -12,6 +12,7 @@ pub(super) async fn handle_events(
     queue: &mut Queue,
     settle_token: &CancellationToken,
     settling: &mut JoinSet<(AnsweredRun, Settled)>,
+    checking: &mut JoinSet<(IdentifyRunId, CheckSettled)>,
     events: Vec<ImportEvent>,
 ) {
     let mut found: Vec<crate::CandidateKey> = Vec::new();
@@ -31,7 +32,7 @@ pub(super) async fn handle_events(
                 if subject(&event).is_some_and(|key| found.contains(&key)) {
                     admit_found_releases(context, queue, std::mem::take(&mut found)).await;
                 }
-                handle_event(context, queue, settle_token, settling, event).await;
+                handle_event(context, queue, settle_token, settling, checking, event).await;
             }
         }
     }
@@ -81,37 +82,52 @@ async fn handle_event(
     queue: &mut Queue,
     settle_token: &CancellationToken,
     settling: &mut JoinSet<(AnsweredRun, Settled)>,
+    checking: &mut JoinSet<(IdentifyRunId, CheckSettled)>,
     event: ImportEvent,
 ) {
     match event {
         ImportEvent::IdentifyStateChanged { candidate_key, run, state, .. } => {
-            advance(context, queue, settle_token, settling, &candidate_key, run, state).await;
+            if queue.running_job(&candidate_key, run).is_some() {
+                advance(context, queue, settle_token, settling, &candidate_key, run, state).await;
+            } else {
+                checks::advance(context, queue, settle_token, checking, &candidate_key, run, state);
+            }
         }
         ImportEvent::Scan(ScanEvent::FolderCandidate { candidate, .. }) => {
             follow(context, queue, &candidate.key()).await;
         }
         // A person's decision about the candidate ends its identification.
         ImportEvent::Scan(ScanEvent::CandidateBindingChanged { candidate }) => {
-            queue.withdraw(context, &candidate.key()).await;
+            decided(context, queue, &candidate.key()).await;
         }
         ImportEvent::Scan(ScanEvent::CandidateMetadataChanged { candidate_key }) => {
-            queue.withdraw(context, &candidate_key).await;
+            decided(context, queue, &candidate_key).await;
         }
         ImportEvent::Scan(ScanEvent::CandidateSkipChanged { candidate_key, skipped: true }) => {
-            queue.withdraw(context, &candidate_key).await;
+            decided(context, queue, &candidate_key).await;
         }
         // Gone: a run left going would never finish.
         ImportEvent::Scan(ScanEvent::CandidateRemoved { candidate_key }) => {
-            queue.withdraw(context, &candidate_key).await;
+            decided(context, queue, &candidate_key).await;
         }
+        // A scan that finds a folder as it was announces only that it ended,
+        // which may be what a check that could not reach the folder waits for.
+        ImportEvent::Scan(ScanEvent::Finished) => checks::retry_unreached(queue),
         // Taken by an import, which says so once, in its first report.
         ImportEvent::ImportProgress { candidate_key, progress }
             if import_takes_candidate(&progress) =>
         {
-            queue.withdraw(context, &candidate_key).await;
+            decided(context, queue, &candidate_key).await;
         }
         _ => {}
     }
+}
+
+/// A decision about the candidate at `key` ends its identification, and the
+/// check its answer was owed where the decision deleted the mark.
+async fn decided(context: &Context, queue: &mut Queue, key: &crate::CandidateKey) {
+    queue.withdraw(context, key).await;
+    checks::follow_check(context, queue, key).await;
 }
 
 /// Whether `progress` is the report that says an import took its candidate.
@@ -139,13 +155,12 @@ async fn advance(
     run: IdentifyRunId,
     state: IdentifyState,
 ) {
-    let Some(index) = queue.running_job(key, run) else {
-        return;
-    };
+    let index = queue.running_job(key, run).expect("the caller found the job running");
     // Something outside the queue ended the run, which ends this candidate's
     // identification; the rest of its job waits for a run of its own.
     if matches!(state, IdentifyState::Idle) {
         queue.withdraw(context, key).await;
+        checks::join(context, queue, key).await;
         return;
     }
     if !state.is_terminal() {
@@ -179,13 +194,16 @@ async fn advance(
     });
 }
 
-/// Follow a candidate the queue holds to what is stored for it now: off the
+/// Follow an announced candidate to what is stored for it now. The check its
+/// answer is owed joins the queue, as after its folder was renamed or left the
+/// scan and came back. A candidate the queue holds is taken off the
 /// queue when it can no longer be answered, and placed again as its new files
 /// when they changed while it waited. A run reading the old files was ended
 /// when the runtime recorded the change, and its ending takes the key off
 /// the queue; an answer already being written is refused for files the
 /// candidate no longer has.
 async fn follow(context: &Context, queue: &mut Queue, key: &crate::CandidateKey) {
+    checks::join(context, queue, key).await;
     let Some(held) = queue.held(key) else {
         return;
     };

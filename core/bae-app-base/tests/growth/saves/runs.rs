@@ -28,6 +28,7 @@ pub(crate) async fn save(library: &import::Library, artist: usize) {
     answered(library, folder).await;
     decided(library).await;
     covered(library).await;
+    checked(library, artist).await;
     searched(library).await;
     imported(library, folder).await;
     library.write(library.unwatch()).await;
@@ -154,6 +155,27 @@ async fn covered(library: &import::Library) {
     library.write(library.scan(skipped)).await;
     lookups::cover_to_fetch(library, &library.candidate(skipped)).await;
     library.write(library.skip(skipped)).await;
+}
+
+/// A folder linked to a release and answered before its pictures are read,
+/// with a pick whose cover is still to fetch: the check against the pictures
+/// agrees. Then an answer whose check the person's skip ends.
+async fn checked(library: &import::Library, artist: usize) {
+    let tables = library.tables();
+    let folder = "Checked";
+    library.write(library.scan(folder)).await;
+    let candidate = library.candidate(folder);
+    lookups::link(library, &candidate, artist).await;
+    lookups::owe_check(library, &candidate).await;
+    let hash = candidate.files.content_hash();
+    let owed = tables.load_picture_check(&hash).await.unwrap().expect("a check is owed");
+    let pictures = AnswerPictures::Check { check_id: owed.check_id };
+    let answer = lookups::picked_answer(&candidate, pictures);
+    let key = candidate.key();
+    let landed = tables.store_check_verdict(&answer, &key, &coven::UuidIds).await.unwrap();
+    assert!(landed.is_some(), "the check was owed");
+    lookups::owe_check(library, &candidate).await;
+    library.write(library.skip(folder)).await;
 }
 
 /// A search that waits on a busy MusicBrainz, whose answers the person no longer

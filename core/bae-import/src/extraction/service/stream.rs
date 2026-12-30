@@ -20,6 +20,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use tokio::sync::{OwnedSemaphorePermit, TryAcquireError};
 use tokio_util::sync::CancellationToken;
+use tracing::info;
 
 /// One image's reading, as its failure names it.
 const READ_IMAGE: &str = "read an image's text";
@@ -84,8 +85,8 @@ impl<'a> ImageRead<'a> {
         ImageRead { image, task }
     }
 
-    /// What the analyzer read off the image, or `None` where it could not be
-    /// read or its read panicked, which leaves the image out through
+    /// What the analyzer read off the image; `None` for an image that could
+    /// not be read, or whose read panicked, which is left out through
     /// `inputs`.
     async fn finish(
         self,
@@ -143,17 +144,20 @@ pub(super) async fn stream_extraction(
     files: Option<crate::folder_scanner::CategorizedFiles>,
     extraction_inputs: ExtractionInputs,
 ) {
-    let ExtractionInputs { mut gathered, artwork, inputs: reads } = extraction_inputs;
+    let ExtractionInputs { mut gathered, artwork, inputs: reads, mut check } = extraction_inputs;
     let finished = match &artwork {
         Artwork::Absent => ArtworkScan::Absent,
+        Artwork::Unread => ArtworkScan::Unread,
+        Artwork::Stored { total } => ArtworkScan::Done { total: *total },
         Artwork::Read(pass) => ArtworkScan::Done { total: pass.images.len() as u32 },
     };
+    // Whether what the pictures say is among what is gathered at the end.
+    let has_artwork = matches!(artwork, Artwork::Stored { .. } | Artwork::Read(_));
     let artwork = match artwork {
         Artwork::Read(pass) => Some(pass),
-        Artwork::Absent => None,
+        Artwork::Absent | Artwork::Unread | Artwork::Stored { .. } => None,
     };
     let total = artwork.as_ref().map_or(0, |pass| pass.images.len() as u32);
-    let has_artwork = artwork.is_some();
     let position_of = |images: &[ArtworkImage], index: usize| ArtworkScan::Reading {
         current: images[index].file_id().map(str::to_string),
         position: index as u32 + 1,
@@ -221,6 +225,12 @@ pub(super) async fn stream_extraction(
                 unstarted.next();
                 in_flight.push_back(ImageRead::start(inner, &analyzer, image, permit).await);
             }
+            // The next check's pictures may be handed to the reader now.
+            if unstarted.peek().is_none() {
+                if let Some(check) = &mut check {
+                    check.all_handed_out();
+                }
+            }
             let Some(read) = in_flight.pop_front() else {
                 break;
             };
@@ -278,6 +288,18 @@ pub(super) async fn stream_extraction(
 
     if token.is_cancelled() {
         return;
+    }
+
+    // A check that left an input out because the folder went out of reach ends
+    // having said nothing, and stays owed. An input left out of a folder that
+    // can be reached, a picture among them, counts as read.
+    if let Some(check) = check {
+        if !reads.all_read() {
+            if let Some(why) = check.out_of_reach(inner).await {
+                info!("signals: the check of {} can't reach it: {why}", extraction.key);
+                return;
+            }
+        }
     }
 
     let files = files.filter(|_| reads.all_read());

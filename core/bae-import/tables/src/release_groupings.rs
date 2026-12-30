@@ -21,6 +21,7 @@ use bae_import_base::folder_scanner::{
 use bae_import_base::grouping::{CombineRefusal, GroupingBlock, SeparationRefusal};
 use bae_import_base::CandidateKey;
 use bae_store::WriteStatements;
+pub(crate) use folder_readings::end_picture_checks_at_or_below;
 pub use folder_readings::folder_release_decisions;
 pub(super) use folder_readings::{store_folder_reading, validate_decision_key_ownership};
 use member_songs::member_songs;

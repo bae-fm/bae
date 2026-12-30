@@ -98,6 +98,9 @@ pub(crate) struct Fixture {
     /// The queue, started the first time a test reaches for it, so a test can
     /// set a candidate up before a found release's run reads it.
     pub(crate) identification: OnceLock<IdentificationHandle>,
+    /// The barcode candidates, which [`Self::scan`] stores as ones whose
+    /// pictures bae has read, so that their runs read them before they answer.
+    read_before: std::sync::Mutex<Vec<PathBuf>>,
     /// Every bug the import service reported.
     pub(crate) bugs: Arc<bae_diagnostics::RecordingBugReporter>,
     pub(crate) root: PathBuf,
@@ -205,6 +208,7 @@ impl Fixture {
             request_time,
             context,
             identification: OnceLock::new(),
+            read_before: std::sync::Mutex::new(Vec::new()),
             bugs,
             root,
             temp,
@@ -263,9 +267,18 @@ impl Fixture {
         dir
     }
 
-    /// A candidate folder with two FLACs and one image and no LOG or CUE, so
-    /// identification runs through the artwork barcode.
+    /// [`Self::pictured_candidate`] as one bae has read the pictures of before,
+    /// once [`Self::scan`] stored it: identification runs through the artwork
+    /// barcode in its first run, as a test about a run's lookups needs.
     pub(crate) fn barcode_candidate(&self, folder: &str) -> PathBuf {
+        let dir = self.pictured_candidate(folder);
+        self.read_before.lock().expect("read-before lock poisoned").push(dir.clone());
+        dir
+    }
+
+    /// A candidate folder with two FLACs and one image and no LOG or CUE, so
+    /// only the artwork names a barcode.
+    pub(crate) fn pictured_candidate(&self, folder: &str) -> PathBuf {
         let dir = self.candidate_dir(folder);
         // The image holds its folder's name, which the analyzer reads.
         let folder_name = dir.file_name().and_then(|name| name.to_str()).expect("a named folder");
@@ -307,6 +320,11 @@ impl Fixture {
         let root = self.root.to_path_buf();
         self.import.add_watched_folder(root).await.unwrap();
         self.rescan(&self.import, expected).await;
+        let read_before =
+            std::mem::take(&mut *self.read_before.lock().expect("read-before lock poisoned"));
+        for dir in read_before {
+            self.tables().plant_pictures_read(&self.content_hash(&dir)).await.unwrap();
+        }
     }
 
     /// Read the watched root again through `import`, as a launch does, and

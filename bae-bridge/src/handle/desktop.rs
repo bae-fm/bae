@@ -7,12 +7,11 @@ use super::*;
 #[cfg(desktop)]
 #[uniffi::export]
 impl AppHandle {
-    /// Register the platform artwork analyzer. Called once at app boot
-    /// (e.g. from `BaeApp`'s startup path) by the platforms that have one.
-    /// Extraction owns artwork OCR and streams its barcode/text signals to
-    /// identify. A platform that never calls this has no artwork analyzer, and
-    /// extraction treats artwork as no signal source at all — the barcode signal
-    /// reports `Absent` (never read) rather than an empty scan.
+    /// Register the platform artwork analyzer, which extraction reads
+    /// barcodes and text off a release's pictures with. Each desktop app calls
+    /// this once, as soon as the library is open: until it does, the checks of
+    /// stored answers against their pictures wait, and so does identifying a
+    /// library release again.
     pub fn register_artwork_analyzer(
         &self,
         analyzer: Box<dyn crate::types::ArtworkAnalyzerCallback>,

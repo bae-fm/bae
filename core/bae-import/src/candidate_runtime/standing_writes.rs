@@ -20,11 +20,13 @@ use crate::{Admission, CandidateFiles, SaveFailure};
 use bae_store::DbError;
 
 /// What a run identifies: a folder candidate's files, whose standing the
-/// table holds, or a library release, which has none.
+/// table holds, a library release, which has none, or a folder candidate's
+/// stored answer again with its pictures read, which has none either.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum RunSubject {
     Candidate(CandidateFiles),
     Release,
+    Check,
 }
 
 impl CandidateRuntime {
@@ -226,6 +228,23 @@ impl CandidateRuntime {
             IdentificationChange::StartFailed { files: files.clone(), failure },
         )
         .await?;
+        Ok(())
+    }
+
+    /// bae failed a check of the stored answer of `files` at `key`, which
+    /// shows as a failed identification while the check is owed: the one
+    /// `check_id` names, or any for `None`.
+    pub(crate) async fn fail_picture_check(
+        &self,
+        key: &CandidateKey,
+        files: &CandidateFiles,
+        check_id: Option<String>,
+        failure: SaveFailure,
+    ) -> Result<(), DbError> {
+        tracing::error!("identification: the check of {key} failed: {}", failure.error());
+        self.tables.fail_picture_check(key, files, check_id, failure).await?;
+        #[cfg(any(test, feature = "test-utils"))]
+        self.tell_every_change(std::iter::once(key)).await;
         Ok(())
     }
 

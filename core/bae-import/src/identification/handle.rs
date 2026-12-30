@@ -65,6 +65,14 @@ impl IdentificationHandle {
         }
     }
 
+    /// Start again the checks against pictures that are running, so that they
+    /// ask what is asked now.
+    pub(crate) fn restart_checks(&self) {
+        if self.commands.send(Command::RestartChecks).is_err() {
+            debug!("identification: the queue has stopped; no check is running");
+        }
+    }
+
     /// Make one change to what the candidate's identification asks about or
     /// counts, and run it again when what it looks up changed.
     pub async fn pane_edit_lookup_choices(

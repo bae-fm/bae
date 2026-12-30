@@ -9,8 +9,10 @@
 //! still names it (`ImportTables::publish_candidate_run`), and the run table's
 //! triggers delete it in whatever write moves the standing off it. A library
 //! release's re-identify run has no standing: its rows stay until the run
-//! ends or the release's sheet closes. So every key's runs with no
-//! identification standing are a release's.
+//! ends or the release's sheet closes. The run that checks a candidate's
+//! stored answer against its pictures (`picture_check`) has no standing
+//! either, and no screen shows it as the candidate's run. So every other run
+//! of a key with no identification standing is a release's.
 //! Its table is `run_rows.sql`, which every device's library holds.
 
 use super::signal_rows::{store_signals, StoredPaneSignals, StoredSignals};
@@ -44,6 +46,7 @@ coven::fragment!(
         LEFT JOIN import_candidate_standing AS standing
             ON standing.candidate_key = run.candidate_key
         WHERE run.candidate_key = keys.candidate_key
+            AND run.picture_check = 0
             AND (standing.identification IS NULL OR run.identify_run = standing.identify_run)
         ORDER BY verdict.kind = 'running' DESC, run.identify_run DESC
         LIMIT 1
@@ -98,6 +101,7 @@ coven::read!(
         SELECT standing.candidate_key AS candidate_key FROM import_candidate_standing AS standing
         UNION SELECT run.candidate_key FROM import_identify_run AS run
             JOIN import_candidate_verdict AS verdict ON verdict.identify_run = run.identify_run
+            WHERE run.picture_check = 0
         UNION SELECT typed.candidate_key FROM import_candidate_search AS typed
     )
     SELECT runtime.*, cards.*
@@ -222,9 +226,11 @@ coven::write!(
     ClaimRunKey(
         run: i64,
         key: &'p bae_import_base::CandidateKey,
+        picture_check: bool,
     ) { candidate_key: bae_import_base::CandidateKey },
     r#"
-    INSERT INTO import_identify_run (identify_run, candidate_key) VALUES (:run, :key)
+    INSERT INTO import_identify_run (identify_run, candidate_key, picture_check)
+    VALUES (:run, :key, :picture_check)
     ON CONFLICT (identify_run) DO UPDATE SET candidate_key = candidate_key
     RETURNING candidate_key
 "#
@@ -250,15 +256,19 @@ coven::write!(
 /// Store `outcome` as how `run` of `key` stands, with each of `releases`
 /// its rows name, and `signals`, where given, as what extraction last read
 /// for it. An answer ends the run's wait on MusicBrainz, in the same write.
-pub fn store_run_on(
+/// `picture_check` says that the run checks a stored answer against the
+/// candidate's pictures.
+fn store_run_on(
     sql: &WriteContext<'_>,
     key: &CandidateKey,
     run: i64,
+    picture_check: bool,
     outcome: &RunOutcome,
     releases: &[SourceRelease],
     signals: Option<&Signals>,
 ) -> Result<(), DbError> {
-    let stored_key = sql.returning_one(&ClaimRunKeyParams { run, key })?.candidate_key;
+    let claim = ClaimRunKeyParams { run, key, picture_check };
+    let stored_key = sql.returning_one(&claim)?.candidate_key;
     // Each run is minted for one key.
     assert!(stored_key == *key, "run {run} of {key} is stored as another key's");
     let owner = Owner::Run(run);
@@ -297,7 +307,7 @@ pub fn store_release_run_on(
     signals: Option<&Signals>,
 ) -> Result<(), DbError> {
     let run = to_i64(run.number(), "an identify run")?;
-    store_run_on(sql, key, run, outcome, releases, signals)
+    store_run_on(sql, key, run, false, outcome, releases, signals)
 }
 
 coven::read!(
@@ -327,7 +337,7 @@ pub fn publish_candidate_run_on(
         bae_store::statement_row(sql, &StandingNamesRunParams { candidate_key: key.clone(), run })?
             .named;
     if named {
-        store_run_on(sql, key, run, outcome, releases, signals)?;
+        store_run_on(sql, key, run, false, outcome, releases, signals)?;
     }
     Ok(named)
 }
@@ -339,10 +349,11 @@ coven::write!(
 "#
 );
 
+// A cancel ends what a person sees running, which no check is.
 coven::write!(
     DeleteRunsOfKey(key: &'p bae_import_base::CandidateKey),
     r#"
-    DELETE FROM import_identify_run WHERE candidate_key = :key
+    DELETE FROM import_identify_run WHERE candidate_key = :key AND picture_check = 0
 "#
 );
 
@@ -470,22 +481,62 @@ impl ImportTables {
         state: &IdentifyState,
         signals: Option<&Signals>,
     ) -> Result<(), DbError> {
+        self.publish_run_without_standing(key, run, false, state, signals).await
+    }
+
+    /// [`Self::publish_release_run`] for the run that checks the stored answer
+    /// of the folder candidate `key` against its pictures, which the search
+    /// form reads its progress and clues from.
+    pub async fn publish_check_run(
+        &self,
+        key: &CandidateKey,
+        run: IdentifyRunId,
+        state: &IdentifyState,
+        signals: Option<&Signals>,
+    ) -> Result<(), DbError> {
+        self.publish_run_without_standing(key, run, true, state, signals).await
+    }
+
+    async fn publish_run_without_standing(
+        &self,
+        key: &CandidateKey,
+        run: IdentifyRunId,
+        picture_check: bool,
+        state: &IdentifyState,
+        signals: Option<&Signals>,
+    ) -> Result<(), DbError> {
         let outcome = RunOutcome::of(state);
         let releases = state.read_releases();
         let key = key.clone();
         let signals = signals.cloned();
+        let run = to_i64(run.number(), "an identify run")?;
         self.store
             .call(move |sql| match outcome {
-                Some(outcome) => {
-                    store_release_run_on(sql, &key, run, &outcome, &releases, signals.as_ref())
-                }
+                Some(outcome) => store_run_on(
+                    sql,
+                    &key,
+                    run,
+                    picture_check,
+                    &outcome,
+                    &releases,
+                    signals.as_ref(),
+                ),
                 None => {
-                    sql.run(&DeleteRunOfKeyParams {
-                        key: &key,
-                        run: to_i64(run.number(), "an identify run")?,
-                    })?;
+                    sql.run(&DeleteRunOfKeyParams { key: &key, run })?;
                     Ok(())
                 }
+            })
+            .await
+    }
+
+    /// Delete what `run` of `key` published.
+    pub async fn delete_run(&self, key: &CandidateKey, run: IdentifyRunId) -> Result<(), DbError> {
+        let key = key.clone();
+        let run = to_i64(run.number(), "an identify run")?;
+        self.store
+            .call(move |sql| {
+                sql.run(&DeleteRunOfKeyParams { key: &key, run })?;
+                Ok(())
             })
             .await
     }

@@ -236,14 +236,15 @@ impl ImportServiceHandle {
     }
 
     /// Decide on the import of a candidate whose pick's cover fetch ended. A
-    /// retried fetch imports only when a person asked for the import while it
-    /// ran.
+    /// retried fetch, and one of an answer that is still to be checked against
+    /// the folder's pictures, imports only when a person asked for the import
+    /// while it ran.
     pub(crate) async fn import_after_pick_cover(
         &self,
         ended: EndedPickCover,
         setting_may_import: bool,
     ) {
-        let setting_counts = setting_may_import && !ended.retried;
+        let setting_counts = setting_may_import && !ended.retried && !ended.unchecked;
         self.import_when_identified(&ended.candidate_key, ended.import_asked, setting_counts).await;
     }
 

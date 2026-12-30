@@ -18,7 +18,8 @@ use std::collections::BTreeMap;
 // The head of the search `key` holds, always one row: the typed search's query
 // as columns and where it stands as a whole, empty while the key holds none,
 // and the signals the form suggests clues from: the run's while one reads the
-// folder, else the candidate's stored ones.
+// folder, else the check's once it has read any, else the candidate's stored
+// ones.
 coven::fragment!(
     SearchHeadFacts(key: bae_import_base::CandidateKey) {
         mode: Option<String>,
@@ -34,15 +35,30 @@ coven::fragment!(
     WITH shown AS (
         SELECT * FROM @crate::import_state::identify_state_rows::ShownOwner(
             keys: (SELECT :key AS candidate_key))
+    ), checking AS (
+        SELECT run.identify_run
+        FROM import_identify_run AS run
+        WHERE run.candidate_key = :key AND run.picture_check = 1
+            AND NOT EXISTS (SELECT 1 FROM shown WHERE shown.shown = 'run')
+            AND EXISTS (
+                SELECT 1
+                FROM import_candidate_signals AS read_so_far
+                WHERE read_so_far.identify_run = run.identify_run)
+        ORDER BY run.identify_run DESC
+        LIMIT 1
     ), owners AS (
         SELECT NULL AS content_hash, shown.shown_run AS identify_run
         FROM shown
         WHERE shown.shown = 'run'
         UNION ALL
+        SELECT NULL, checking.identify_run
+        FROM checking
+        UNION ALL
         SELECT current.content_hash, NULL
         FROM @crate::import_state::current_owner::CurrentOwner(
             keys: (SELECT :key AS candidate_key)) AS current
         WHERE NOT EXISTS (SELECT 1 FROM shown WHERE shown.shown = 'run')
+            AND NOT EXISTS (SELECT 1 FROM checking)
     )
     SELECT typed.mode, typed.artist, typed.album, typed.catalog_number, typed.barcode,
         CASE WHEN typed.search_run IS NULL THEN NULL WHEN EXISTS (

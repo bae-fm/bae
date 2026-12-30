@@ -3,9 +3,11 @@
 
 use super::*;
 use bae_catalogs::providers::Awaiting;
+use futures_util::StreamExt as _;
 use std::collections::{BTreeSet, VecDeque};
 use tokio::task::JoinSet;
 
+mod checks;
 mod finish;
 mod reactions;
 mod requests;
@@ -131,6 +133,9 @@ pub(super) struct Queue {
     jobs: VecDeque<Job>,
     /// The candidate each open pane shows, once per pane showing it.
     shown: Vec<crate::CandidateKey>,
+    /// The checks of stored answers against their folders' pictures, which
+    /// take no slot.
+    checks: checks::Checks,
 }
 
 impl Queue {
@@ -139,9 +144,14 @@ impl Queue {
         job.members.iter().any(|member| self.shown.contains(&member.candidate.key()))
     }
 
-    /// The work of every job a person has open.
+    /// The work of every job and every check a person has open.
     fn awaited_work(&self) -> BTreeSet<CallWork> {
-        self.jobs.iter().filter(|job| self.is_awaited(job)).map(|job| job.work).collect()
+        self.jobs
+            .iter()
+            .filter(|job| self.is_awaited(job))
+            .map(|job| job.work)
+            .chain(self.checks.awaited_work(&self.shown))
+            .collect()
     }
 
     /// A pane that showed `was` shows `now`.
@@ -217,6 +227,7 @@ impl Queue {
                 }
                 self.take_out(context, &key).await;
             }
+            checks::replace(context, self, &key, &identity).await;
             let mark = (key, identity.clone());
             let entry = QueuedCandidate { candidate, admission };
             match (self.index_of_identity(&identity), admission) {
@@ -312,6 +323,12 @@ impl Queue {
         key: &crate::CandidateKey,
     ) -> Result<(), crate::ImportError> {
         let Some(index) = self.index_of_key(key) else {
+            // A check is no identification, so a cancel leaves it going. Its
+            // extraction runs under the key, which ending an identification
+            // would stop.
+            if self.checks.is_running(key) {
+                return Ok(());
+            }
             return context.import.cancel_identification(key).await;
         };
         let job = self.jobs.remove(index).expect("the located job still exists");
@@ -336,6 +353,11 @@ impl Queue {
         }
         for key in job.keys() {
             first_failure(&mut ended, context.import.withdraw_identification(&key).await);
+        }
+        // A cancel ends the run, and the check an earlier answer is owed goes
+        // on.
+        for key in job.keys() {
+            checks::join(context, self, &key).await;
         }
         info!("identification: cancelled {} candidate(s) of one job", job.members.len());
         ended
@@ -372,6 +394,9 @@ impl Queue {
                     .await,
             );
         }
+        for key in job.keys() {
+            checks::join(context, self, &key).await;
+        }
     }
 
     /// The waiting job a person has open, else the one nearest the front,
@@ -394,6 +419,7 @@ impl Queue {
                 cancel(context, representative).await;
             }
         }
+        checks::stop_all(context, self).await;
     }
 
     /// The running job whose representative is `key` on `run`; a superseded
@@ -494,6 +520,7 @@ pub(super) async fn run(
     #[cfg(any(test, feature = "test-utils"))]
     let mut commands_taken: Vec<tokio::sync::oneshot::Sender<()>> = Vec::new();
     let mut settling = JoinSet::<(AnsweredRun, Settled)>::new();
+    let mut checking = JoinSet::<(IdentifyRunId, CheckSettled)>::new();
     let mut fetching = JoinSet::<()>::new();
     // Shutdown cancels the settles and the covers' downloads and waits for
     // them rather than aborting a durable write.
@@ -508,6 +535,7 @@ pub(super) async fn run(
         }
         Err(error) => record(context, "Read the covers of picks left to fetch", None, Err(error)),
     }
+    checks::join_owed(context, &mut queue).await;
 
     loop {
         let now_awaited = queue.awaited_work();
@@ -516,6 +544,7 @@ pub(super) async fn run(
             awaited = now_awaited;
         }
         fill_slots(context, &mut queue).await;
+        checks::fill(context, &mut queue).await;
         #[cfg(any(test, feature = "test-utils"))]
         {
             for taken in std::mem::take(&mut commands_taken) {
@@ -525,9 +554,14 @@ pub(super) async fn run(
                 )]
                 let _ = taken.send(());
             }
+            let checks_idle = queue.checks.is_idle(context.import.picture_reader_awaited());
             let (done, waiting) =
                 std::mem::take(&mut waiting_for_drain).into_iter().partition(|(drain, _)| {
-                    queue.is_drained(*drain) && settling.is_empty() && fetching.is_empty()
+                    queue.is_drained(*drain)
+                        && checks_idle
+                        && settling.is_empty()
+                        && checking.is_empty()
+                        && fetching.is_empty()
                 });
             waiting_for_drain = waiting;
             for (_, drained) in done {
@@ -549,6 +583,11 @@ pub(super) async fn run(
                         context.diagnostics.bug(TaskFailed::of_join(SETTLE_ANSWER, error));
                     }
                 }
+                while let Some(result) = checking.join_next().await {
+                    if let Err(error) = result {
+                        context.diagnostics.bug(TaskFailed::of_join(SETTLE_CHECK, error));
+                    }
+                }
                 while let Some(result) = fetching.join_next().await {
                     if let Err(error) = result {
                         context.diagnostics.bug(TaskFailed::of_join(FETCH_COVER, error));
@@ -566,12 +605,21 @@ pub(super) async fn run(
                 // is heard first: a decision announced before a request must
                 // not take off the queue the job the request puts on it.
                 let events = pending(bus).collect();
-                handle_events(context, &mut queue, &settle_token, &mut settling, events).await;
+                handle_events(
+                    context,
+                    &mut queue,
+                    &settle_token,
+                    &mut settling,
+                    &mut checking,
+                    events,
+                )
+                .await;
                 match command {
                     Command::Request { candidate_key } => {
                         request(context, &mut queue, candidate_key).await;
                     }
                     Command::Shown { was, now } => queue.show(was, now),
+                    Command::RestartChecks => checks::restart(context, &mut queue).await,
                     Command::Cancel { candidate_keys, done } => {
                         let mut cancelled = Ok(());
                         for key in &candidate_keys {
@@ -613,6 +661,18 @@ pub(super) async fn run(
                     context.diagnostics.bug(TaskFailed::of_join(SETTLE_ANSWER, error));
                 }
             },
+            Some(result) = checking.join_next() => match result {
+                Ok((run, settled)) => {
+                    checks::finish(context, &mut queue, &fetch_token, &mut fetching, run, settled)
+                        .await;
+                }
+                Err(error) => {
+                    context.diagnostics.bug(TaskFailed::of_join(SETTLE_CHECK, error));
+                }
+            },
+            // A check's pictures are with the reader: the next one may start,
+            // as the loop fills the queue again.
+            Some(()) = queue.checks.next_handed_out() => {}
             // A fetch catches the panics of its download and of its write, so
             // its join fails when its runtime ends.
             Some(result) = fetching.join_next() => {
@@ -626,7 +686,15 @@ pub(super) async fn run(
                     return;
                 };
                 let events = std::iter::once(event).chain(pending(bus)).collect();
-                handle_events(context, &mut queue, &settle_token, &mut settling, events).await;
+                handle_events(
+                    context,
+                    &mut queue,
+                    &settle_token,
+                    &mut settling,
+                    &mut checking,
+                    events,
+                )
+                .await;
             }
         }
     }

@@ -2,10 +2,12 @@
 //! streams whole [`Signals`] snapshots to the run it feeds (through an
 //! [`ExtractionWatch`]) and to the import event bus.
 //!
-//! Everything that needs no OCR is read first, so the disc-ID lookup need not
-//! wait on the artwork; then the images are read several at a time and taken
-//! in their order, a snapshot per image, and the barcode and text signals
-//! settle at the end.
+//! Everything that needs no OCR is read first. A run that answers a folder
+//! whose pictures bae has not read ends there and says they are unread, so that
+//! a match shows without waiting for them; the check of that answer reads them.
+//! Where pictures are read, they are read several at a time and taken in their
+//! order, a snapshot per image, and the barcode and text signals settle at the
+//! end.
 //!
 //! An extraction that cannot gather its inputs, or that panics, sends one
 //! snapshot that fails every signal, so its run ends as bae's own error
@@ -25,13 +27,16 @@ use bae_identify::signals::{
     TextSignal,
 };
 use bae_util::session_cache::SessionCache;
-use std::sync::{Arc, Mutex};
+use pictures::{awaited_reader, out_of_reach, CheckReading, PictureClues};
+use std::sync::Arc;
 use stream::stream_extraction;
 use tokio::sync::{watch, Semaphore};
 use tokio_util::sync::CancellationToken;
-use tracing::{debug, error};
+use tracing::{debug, error, info};
 
+mod pictures;
 mod stream;
+pub use pictures::Pictures;
 
 /// Where a candidate's signals come from: a folder on disk, or an existing
 /// library release being re-identified.
@@ -96,9 +101,8 @@ struct ExtractionServiceInner {
     /// drops the ones under way.
     tasks: bae_diagnostics::OwnedTasks,
     event_tx: ImportEventBus,
-    /// The platform's artwork analyzer; `None` where the platform has none, so
-    /// artwork is no source at all.
-    analyzer: Mutex<Option<Arc<dyn ArtworkAnalyzer>>>,
+    /// The platform's picture reader, once the app has registered it.
+    reader: watch::Sender<Option<Arc<dyn ArtworkAnalyzer>>>,
     /// The library a `Release` re-identify reads the release's files from.
     store: bae_store::Store,
     /// The library tables a `Release` re-identify reads the release's sheet
@@ -187,7 +191,7 @@ impl ExtractionService {
         let inner = Arc::new(ExtractionServiceInner {
             tasks,
             event_tx,
-            analyzer: Mutex::new(None),
+            reader: watch::Sender::new(None),
             store,
             tables,
             records,
@@ -204,17 +208,26 @@ impl ExtractionService {
 impl ExtractionService {
     /// Register the platform's artwork analyzer, once at boot.
     pub fn register_analyzer(&self, analyzer: Arc<dyn ArtworkAnalyzer>) {
-        *self.inner.analyzer.lock().expect("analyzer lock poisoned") = Some(analyzer);
+        self.inner.reader.send_replace(Some(analyzer));
+    }
+
+    /// Whether the app has yet to register its picture reader.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub(crate) fn reader_awaited(&self) -> bool {
+        self.inner.reader.borrow().is_none()
     }
 
     /// Start extraction for candidate `key` from `source`, feeding `run`, and
     /// return the watch the run reads its snapshots off. Replaces any
-    /// extraction in flight for the key. Extraction itself calls no provider.
+    /// extraction in flight for the key. `pictures` says what a candidate's
+    /// extraction does with pictures bae has not read; a library release's
+    /// always reads them. Extraction itself calls no provider.
     pub fn start(
         &self,
         run: IdentifyRunId,
         key: crate::CandidateKey,
         source: ExtractionSource,
+        pictures: Pictures,
     ) -> ExtractionWatch {
         let inner = self.inner.clone();
         let (snapshots, snapshots_rx) = watch::channel(None);
@@ -231,7 +244,7 @@ impl ExtractionService {
                 // one outside that is reported by the set.
                 let started = tasks.spawn_supervised(
                     "run a candidate's extraction",
-                    run_extraction(inner, extraction, source, token),
+                    run_extraction(inner, extraction, source, pictures, token),
                     |_| {},
                 );
                 if let Err(closed) = started {
@@ -268,6 +281,7 @@ async fn run_extraction(
     inner: Arc<ExtractionServiceInner>,
     extraction: RunningExtraction,
     source: ExtractionSource,
+    pictures: Pictures,
     token: CancellationToken,
 ) {
     let _release = ExtractionRelease {
@@ -277,7 +291,7 @@ async fn run_extraction(
     };
     let extracted = bae_util::task_failure::caught(
         "extract a candidate's signals",
-        extract(&inner, &extraction, source, &token),
+        extract(&inner, &extraction, source, pictures, &token),
     )
     .await;
     if let Err(failed) = extracted {
@@ -296,6 +310,7 @@ async fn extract(
     inner: &Arc<ExtractionServiceInner>,
     extraction: &RunningExtraction,
     source: ExtractionSource,
+    pictures: Pictures,
     token: &CancellationToken,
 ) {
     if token.is_cancelled() {
@@ -315,6 +330,19 @@ async fn extract(
                 );
                 emit_signals(inner, extraction, settled.snapshot);
                 return;
+            }
+            let folders = candidate.source_folders();
+            let handed_out = match pictures {
+                Pictures::Defer => None,
+                Pictures::Check { handed_out } => Some(handed_out),
+            };
+            // A check of a folder that cannot be reached ends having said
+            // nothing, and stays owed.
+            if handed_out.is_some() {
+                if let Some(why) = out_of_reach(inner, folders.clone()).await {
+                    info!("signals: the check of {} can't reach it: {why}", extraction.key);
+                    return;
+                }
             }
             let volume = match inner.tables.folder_scan_volume(&candidate.watched_folder_path).await
             {
@@ -353,6 +381,7 @@ async fn extract(
             let inputs = Arc::new(FolderInputs::new(inner.diagnostics.clone(), volume));
             let pass_inputs = inputs.clone();
             let files = candidate.files.clone();
+            let content_hash = files.content_hash();
             let fast = match run_fast_pass_blocking(&inner.diagnostics, move || {
                 gather_non_ocr_sources(
                     &candidate.source_folders(),
@@ -365,6 +394,16 @@ async fn extract(
             {
                 Ok(fast) => fast,
                 Err(detail) => {
+                    if handed_out.is_some() {
+                        if let Some(why) = out_of_reach(inner, folders).await {
+                            info!(
+                                "signals: the check of {} can't reach it: {why}; its reading \
+                                 failed: {detail}",
+                                extraction.key
+                            );
+                            return;
+                        }
+                    }
                     let failure = InternalFailure { detail };
                     emit_aborted_signals(
                         inner,
@@ -375,6 +414,22 @@ async fn extract(
                     return;
                 }
             };
+            let (pictures_read, stored) = match stored_clues(inner, &content_hash).await {
+                Ok(read) => read,
+                Err(failure) => {
+                    emit_aborted_signals(
+                        inner,
+                        extraction,
+                        DiscIdSignal::Failed { failure: failure.clone() },
+                        failure,
+                    );
+                    return;
+                }
+            };
+            let clues = stored
+                .filter(|_| !fast.artwork.is_empty())
+                .and_then(|stored| PictureClues::of_stored(stored, &fast.artwork));
+            let check = handed_out.map(|handed_out| CheckReading::new(handed_out, folders));
             let mut pool = Pool::default();
             for line in fast.lines {
                 pool.push(line);
@@ -382,21 +437,39 @@ async fn extract(
             for catalog in fast.bracket_catalogs {
                 pool.push_bracket(catalog);
             }
-            let analyzer = inner.analyzer.lock().expect("analyzer lock poisoned").clone();
-            let artwork = match analyzer {
-                Some(analyzer) => Artwork::read(analyzer, fast.artwork),
-                None => Artwork::Absent,
+            let mut barcodes = fast.cue_barcodes;
+            let stored_pictures = clues.map(|clues| {
+                clues.add_to(&mut barcodes, &mut pool);
+                fast.artwork.len() as u32
+            });
+            // Pictures that bae has read once, and whose reading it no longer
+            // has, are read again before the run answers.
+            let defer = check.is_none() && !pictures_read && !fast.artwork.is_empty();
+            let artwork = if let Some(total) = stored_pictures {
+                Artwork::Stored { total }
+            } else if defer {
+                Artwork::Unread
+            } else if fast.artwork.is_empty() {
+                Artwork::Absent
+            } else {
+                let Some(analyzer) = awaited_reader(inner, token).await else {
+                    return;
+                };
+                Artwork::read(analyzer, fast.artwork)
             };
+            // A reading that left the pictures for the check is not the
+            // folder's, so it is not kept for a later run.
+            let files = (!defer).then_some(files);
             stream_extraction(
                 inner,
                 extraction,
                 token,
-                Some(files),
+                files,
                 ExtractionInputs {
                     gathered: Gathered {
                         origin: fast.origin,
                         disc_id: fast.disc_id,
-                        barcodes: fast.cue_barcodes,
+                        barcodes,
                         pool,
                         audio: fast.audio,
                         isrcs: fast.isrcs,
@@ -404,6 +477,7 @@ async fn extract(
                     },
                     artwork,
                     inputs,
+                    check,
                 },
             )
             .await;
@@ -460,23 +534,18 @@ async fn extract(
             if token.is_cancelled() {
                 return;
             }
-            // The artwork is listed only when there is an analyzer to read it;
-            // a listing error means the release's artwork cannot be read, so
-            // the extraction aborts.
-            let analyzer = inner.analyzer.lock().expect("analyzer lock poisoned").clone();
-            let inputs = Arc::new(FolderInputs::new(inner.diagnostics.clone(), None));
-            let artwork = if let Some(analyzer) = analyzer {
-                let images = resolve_release_artwork(&inner.store, &release, &inputs).await;
-                Artwork::read(
-                    analyzer,
-                    images
-                        .into_iter()
-                        .map(|(name, file)| ArtworkImage::Library { name, file })
-                        .collect(),
-                )
-            } else {
-                Artwork::Absent
+            let Some(analyzer) = awaited_reader(inner, token).await else {
+                return;
             };
+            let inputs = Arc::new(FolderInputs::new(inner.diagnostics.clone(), None));
+            let images = resolve_release_artwork(&inner.store, &release, &inputs).await;
+            let artwork = Artwork::read(
+                analyzer,
+                images
+                    .into_iter()
+                    .map(|(name, file)| ArtworkImage::Library { name, file })
+                    .collect(),
+            );
             stream_extraction(
                 inner,
                 extraction,
@@ -494,11 +563,38 @@ async fn extract(
                     },
                     artwork,
                     inputs,
+                    check: None,
                 },
             )
             .await;
         }
     }
+}
+
+/// Whether the candidate has been answered with its pictures read, and, where
+/// it has, the clues stored with that answer.
+async fn stored_clues(
+    inner: &ExtractionServiceInner,
+    content_hash: &str,
+) -> Result<(bool, Option<Signals>), InternalFailure> {
+    const READING: &str = "reading a folder's stored clues";
+    let failed = |error: bae_store::DbError| {
+        inner.diagnostics.report_failure("read a folder's stored clues", &error);
+        InternalFailure::logged(READING, error)
+    };
+    if !inner.tables.pictures_read(content_hash).await.map_err(failed)? {
+        return Ok((false, None));
+    }
+    let stored = inner.tables.load_candidate_preparation(content_hash).await.map_err(failed)?;
+    Ok((
+        true,
+        match stored {
+            Some(crate::tables::CandidatePreparationRead::Stored(stored)) => {
+                stored.preparation.signals
+            }
+            Some(crate::tables::CandidatePreparationRead::Imported { .. }) | None => None,
+        },
+    ))
 }
 
 /// The tags the scan stored for each of `candidate`'s audio files, in their
@@ -596,12 +692,20 @@ struct ExtractionInputs {
     /// artwork is read through. A reading that left one out is not kept, so
     /// the next run reads that input again.
     inputs: Arc<FolderInputs>,
+    /// Set for the check of an answer.
+    check: Option<CheckReading>,
 }
 
 /// What the pass does with the candidate's artwork.
 enum Artwork {
-    /// No images, or no analyzer to read them with.
+    /// No images.
     Absent,
+    /// Images left for the check of the run's answer.
+    Unread,
+    /// Images read before, whose clues are gathered already.
+    Stored {
+        total: u32,
+    },
     Read(ArtworkPass),
 }
 

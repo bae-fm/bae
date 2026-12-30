@@ -15,7 +15,51 @@ pub(crate) enum VerdictWrite {
     Stored { import_asked: bool, cover: Option<crate::pick_cover_fetches::RunningPickCover> },
 }
 
+/// What the write of a check's verdict did.
+#[derive(Debug)]
+pub(crate) enum CheckWrite {
+    /// The check is owed no more, or the candidate can no longer be answered.
+    Refused,
+    /// The check's answer landed. `cover` is the one its pick is to get,
+    /// running. `cover_under_way`: a fetch of the candidate's cover is under
+    /// way, this one or an earlier answer's, whose end decides the automatic
+    /// import.
+    Stored { cover: Option<crate::pick_cover_fetches::RunningPickCover>, cover_under_way: bool },
+}
+
 impl ImportServiceHandle {
+    /// Store the verdict a check of `candidate_key`'s stored answer against its
+    /// pictures reached, under the commit lock.
+    pub(crate) async fn save_check_verdict_if_current(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        row: &crate::tables::NewImportCandidateVerdict,
+    ) -> Result<CheckWrite, crate::ImportError> {
+        let this = self.clone();
+        let candidate_key = candidate_key.clone();
+        let row = row.clone();
+        self.committed(async move {
+            let _commit =
+                this.services.folder_state_commit.lock("store a check against pictures").await;
+            let landed = this
+                .services
+                .tables
+                .store_check_verdict(&row, &candidate_key, this.services.ids.as_ref())
+                .await?;
+            let Some(landed) = landed else {
+                return Ok(CheckWrite::Refused);
+            };
+            #[cfg(any(test, feature = "test-utils"))]
+            this.runtime.tell_every_change(std::iter::once(&candidate_key)).await;
+            let cover = landed.cover.map(|fetch| this.services.pick_cover_fetches.run(fetch));
+            let cover_under_way = landed
+                .to_fetch
+                .is_some_and(|fetch_id| this.services.pick_cover_fetches.is_running(&fetch_id));
+            Ok(CheckWrite::Stored { cover, cover_under_way })
+        })
+        .await
+    }
+
     /// Store the verdict `run` reached, unless the candidate can no longer be
     /// answered or its files are not the ones the verdict answers, which the
     /// write reads inside its own transaction. It runs under the commit lock

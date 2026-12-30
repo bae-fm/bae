@@ -41,7 +41,7 @@ pub(crate) use picks::external_metadata_with_cover;
 #[cfg(any(test, feature = "test-utils"))]
 pub use runtime::ImportCandidateSnapshot;
 pub use search::GroupedSearchResults;
-pub(crate) use verdict_write::VerdictWrite;
+pub(crate) use verdict_write::{CheckWrite, VerdictWrite};
 
 use super::candidate_runtime::CandidateRuntime;
 use crate::watching::WatcherCommand;

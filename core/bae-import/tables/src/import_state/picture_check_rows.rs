@@ -9,8 +9,10 @@ use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::LookupRef;
 use bae_catalogs::remote_image::{RemoteImage, RemoteImageSet};
+use bae_import_base::candidate_standing::{
+    CandidateFiles, IdentificationChange, MetadataAuthor, SaveFailure,
+};
 use bae_import_base::cover_art::PreparedCover;
-use bae_import_base::candidate_standing::MetadataAuthor;
 use bae_import_base::{
     CandidateDraft, CandidateKey, CandidateMetadataDraft, Credited, MetadataProvenance,
     PersonAssignment, ReleaseLink, TrackPersonAssignments,
@@ -18,6 +20,7 @@ use bae_import_base::{
 use bae_store::{statement_optional, statement_rows, WriteStatements as _};
 use bae_util::content_type::ContentType;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 /// The check a candidate's stored answer is owed: its unread mark.
 #[derive(Debug, Clone, PartialEq)]
@@ -44,8 +47,12 @@ impl EarlierState {
     /// The releases the state's link and provenance name, which stay stored
     /// while the state does.
     fn releases(&self) -> Vec<&LookupRef> {
-        let linked =
-            self.link.as_ref().and_then(ReleaseLink::pressing).into_iter().flat_map(|p| p.claimed());
+        let linked = self
+            .link
+            .as_ref()
+            .and_then(ReleaseLink::pressing)
+            .into_iter()
+            .flat_map(|p| p.claimed());
         let read = match &self.metadata.provenance {
             Some(MetadataProvenance::ExternalRelease { record }) => Some(record),
             Some(MetadataProvenance::FileMetadata) | None => None,
@@ -131,44 +138,51 @@ coven::read!(
 "#
 );
 
+// The check, with `held_artists`, a JSON array of the artists its earlier
+// state names that the library holds.
 coven::read!(
     PictureCheckOf(content_hash: String) {
         check_id: String,
         picked: bool,
         earlier: String,
         earlier_cover: Option<Vec<u8>>,
+        held_artists: String,
     },
     r#"
-    SELECT owed.check_id, owed.picked, owed.earlier, owed.earlier_cover
+    SELECT owed.check_id, owed.picked, owed.earlier, owed.earlier_cover,
+        (SELECT json_group_array(artist.person_id)
+         FROM @bae_records::records::spread_fragments::PersonRow AS artist
+         WHERE artist.person_id IN (
+             SELECT named.value FROM json_tree(owed.earlier) AS named
+             WHERE named.key = 'person_id')) AS held_artists
     FROM import_candidate_picture_check AS owed
     WHERE owed.content_hash = :content_hash
 "#
 );
 
-// Every owed check, with the copy of its files the candidate's state names and
-// those files' revision.
+// Each key a scan holds the files of an owed check at. `CROSS JOIN` reads
+// the owed checks first, not every candidate the scans hold.
 coven::read!(
-    OwedPictureChecks {
-        content_hash: String,
-        candidate_key: CandidateKey,
-        edit_revision: i64,
-        picked: bool,
-    },
+    OwedPictureChecks { candidate_key: CandidateKey },
     r#"
-    SELECT owed.content_hash, state.candidate_key, state.edit_revision, owed.picked
+    SELECT scan.candidate_key
     FROM import_candidate_picture_check AS owed
-    JOIN import_candidate_state AS state ON state.content_hash = owed.content_hash
-    ORDER BY owed.content_hash
+    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+        ON scan.content_hash = owed.content_hash
+    ORDER BY owed.content_hash, scan.candidate_key
 "#
 );
 
-// The artists among `ids`, a JSON array, that the library holds.
+// The keys of [`OwedPictureChecks`] for the check of one candidate's files.
 coven::read!(
-    HeldArtists(ids: String) { person_id: String },
+    OwedPictureChecksOf(content_hash: String) { candidate_key: CandidateKey },
     r#"
-    SELECT artist.person_id
-    FROM @bae_records::records::spread_fragments::PersonRow AS artist
-    WHERE artist.person_id IN (SELECT picked.value FROM json_each(:ids) AS picked)
+    SELECT scan.candidate_key
+    FROM import_candidate_picture_check AS owed
+    JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+        ON scan.content_hash = owed.content_hash
+    WHERE owed.content_hash = :content_hash
+    ORDER BY scan.candidate_key
 "#
 );
 
@@ -268,7 +282,10 @@ pub(super) fn load_picture_check_on(
     let mut stored: StoredEarlier = serde_json::from_str(&row.earlier).map_err(|error| {
         DbError::unreadable_json("a candidate's earlier state", &row.earlier, error)
     })?;
-    drop_artists_not_held(sql, &mut stored.draft)?;
+    let held: HashSet<String> = serde_json::from_str(&row.held_artists).map_err(|error| {
+        DbError::unreadable_json("the artists an earlier state names", &row.held_artists, error)
+    })?;
+    drop_artists_not_held(&mut stored.draft, &held);
     let cover = match stored.cover {
         None => None,
         Some(StoredEarlierCover::Local(file_id)) => Some(PreparedCover::Local(file_id)),
@@ -278,7 +295,11 @@ pub(super) fn load_picture_check_on(
                 DbError::unreadable("the bytes of an earlier catalog cover", &image.url)
             })?;
             let content_type = ContentType::from_mime(&content_type);
-            Some(PreparedCover::Remote { image, source, fetched: RemoteImage { content_type, bytes } })
+            Some(PreparedCover::Remote {
+                image,
+                source,
+                fetched: RemoteImage { content_type, bytes },
+            })
         }
     };
     Ok(Some(PictureCheck {
@@ -296,29 +317,11 @@ pub(super) fn load_picture_check_on(
     }))
 }
 
-fn drop_artists_not_held(
-    sql: &impl bae_store::ReadStatements,
-    draft: &mut CandidateDraft,
-) -> Result<(), DbError> {
-    let track_credits = draft.tracks.iter().flat_map(|track| match &track.edit.person_assignments {
-        TrackPersonAssignments::Explicit(credits) => credits.as_slice(),
-        TrackPersonAssignments::AlbumPeople => &[],
-    });
-    let picked: Vec<&str> = draft
-        .album_person_assignments
-        .iter()
-        .chain(track_credits)
-        .filter_map(picked_artist)
-        .collect();
-    if picked.is_empty() {
-        return Ok(());
-    }
-    let ids = serde_json::Value::from(picked).to_string();
-    let held: std::collections::HashSet<String> = statement_rows(sql, &HeldArtistsParams { ids })?
-        .into_iter()
-        .map(|row| row.person_id)
-        .collect();
-    let keep = |credited: &Credited| picked_artist(credited).is_none_or(|id| held.contains(id));
+fn drop_artists_not_held(draft: &mut CandidateDraft, held: &HashSet<String>) {
+    let keep = |credited: &Credited| match &credited.artist {
+        PersonAssignment::Picked { artist, .. } => held.contains(&artist.person_id),
+        PersonAssignment::Credit { .. } => true,
+    };
     draft.album_person_assignments.retain(keep);
     for track in &mut draft.tracks {
         if let TrackPersonAssignments::Explicit(credits) = &mut track.edit.person_assignments {
@@ -329,24 +332,6 @@ fn drop_artists_not_held(
             }
         }
     }
-    Ok(())
-}
-
-fn picked_artist(credited: &Credited) -> Option<&str> {
-    match &credited.artist {
-        PersonAssignment::Picked { artist, .. } => Some(&artist.person_id),
-        PersonAssignment::Credit { .. } => None,
-    }
-}
-
-/// One owed check, as the queue of checks reads it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OwedPictureCheck {
-    pub candidate_key: CandidateKey,
-    /// The files the stored answer is of.
-    pub files: bae_import_base::candidate_standing::CandidateFiles,
-    /// Whether the stored answer picked one release.
-    pub picked: bool,
 }
 
 impl ImportTables {
@@ -359,28 +344,66 @@ impl ImportTables {
         self.store.read(move |sql| load_picture_check_on(&sql, &content_hash)).await
     }
 
-    /// Every owed check.
-    pub async fn owed_picture_checks(&self) -> Result<Vec<OwedPictureCheck>, DbError> {
+    /// Each key a scan holds the files of an owed check at: of every owed
+    /// check, or of the one the files `content_hash` are owed.
+    pub async fn owed_picture_checks(
+        &self,
+        content_hash: Option<&str>,
+    ) -> Result<Vec<CandidateKey>, DbError> {
+        let content_hash = content_hash.map(str::to_string);
         self.store
             .read(move |sql| {
-                statement_rows(&sql, &OwedPictureChecksParams {})?
-                    .into_iter()
-                    .map(|row| {
-                        Ok(OwedPictureCheck {
-                            candidate_key: row.candidate_key,
-                            files: bae_import_base::candidate_standing::CandidateFiles {
-                                content_hash: row.content_hash,
-                                file_edit_revision: to_u64(
-                                    row.edit_revision,
-                                    "candidate edit revision",
-                                )?,
-                            },
-                            picked: row.picked,
-                        })
-                    })
-                    .collect()
+                Ok(match content_hash {
+                    Some(content_hash) => {
+                        statement_rows(&sql, &OwedPictureChecksOfParams { content_hash })?
+                            .into_iter()
+                            .map(|row| row.candidate_key)
+                            .collect()
+                    }
+                    None => statement_rows(&sql, &OwedPictureChecksParams {})?
+                        .into_iter()
+                        .map(|row| row.candidate_key)
+                        .collect(),
+                })
             })
             .await
+    }
+
+    /// Record at `candidate_key` that bae failed a check of the stored answer
+    /// of `files` as their failed identification. Nothing is written once the
+    /// check is owed no more: a person's decision ended it, or, where
+    /// `check_id` names the mark that was checked, another is stored.
+    pub async fn fail_picture_check(
+        &self,
+        candidate_key: &CandidateKey,
+        files: &CandidateFiles,
+        check_id: Option<String>,
+        failure: SaveFailure,
+    ) -> Result<(), DbError> {
+        let (candidate_key, files) = (candidate_key.clone(), files.clone());
+        self.store
+            .call(move |sql| {
+                let owed = load_picture_check_on(sql, &files.content_hash)?;
+                let stands = owed
+                    .is_some_and(|owed| check_id.is_none_or(|check_id| owed.check_id == check_id));
+                if stands {
+                    super::change_identification_on(
+                        sql,
+                        &candidate_key,
+                        &IdentificationChange::StartFailed { files, failure },
+                    )?;
+                }
+                Ok(())
+            })
+            .await
+    }
+
+    /// Record that the candidate `content_hash` has been answered with its
+    /// pictures read, as a test starts from.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn plant_pictures_read(&self, content_hash: &str) -> Result<(), DbError> {
+        let content_hash = content_hash.to_string();
+        self.store.call(move |sql| mark_pictures_read_on(sql, &content_hash)).await
     }
 
     /// Whether the candidate `content_hash` has been answered with its
@@ -392,5 +415,23 @@ impl ImportTables {
                 Ok(statement_optional(&sql, &request)?.is_some_and(|row| row.pictures_read))
             })
             .await
+    }
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+impl crate::ImportTables {
+    /// Plant damage for a test: every write that would end an owed check, in
+    /// the library under `directory`, fails, as a full disk fails it.
+    pub async fn fail_check_writes_for_test(directory: &std::path::Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "import_candidate_picture_check",
+                "CREATE TRIGGER fail_check_write BEFORE DELETE ON import_candidate_picture_check \
+                 BEGIN SELECT RAISE(ABORT, 'the disk is full'); END;",
+            )
+        })
+        .await;
     }
 }

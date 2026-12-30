@@ -1,47 +1,16 @@
 //! How an extraction comes by what a folder's pictures say: read before, to be
 //! read by the check of its answer, or read now.
 
-use super::{ArtworkImage, ExtractionServiceInner, FastPass};
+use super::ExtractionServiceInner;
 use crate::extraction::analyzer::ArtworkAnalyzer;
-use bae_identify::signals::{
-    ArtworkScan, BarcodeSignal, DiscIdSignal, Signals, TextSignal,
-};
-use bae_identify::signals::AudioFacts;
+use crate::extraction::candidate_text::{Source, SourcedLine};
+use crate::extraction::fast_pass::ArtworkImage;
+use crate::extraction::pool::Pool;
+use bae_identify::signals::{BarcodeSignal, Signals, SourcedValue, TextOrigin, TextSignal};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
-
-use super::SignalsSnapshot;
-
-/// Whether the platform reads pictures, known when the library opens. An app
-/// registers its reader once the library is open, so a platform that has one
-/// is told apart from a platform that has none before the reader is there.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlatformPictureReader {
-    /// The app registers one.
-    RegisteredByApp,
-    /// The platform has none, and pictures are no source.
-    Absent,
-}
-
-/// The platform's picture reader, as far as it is known.
-#[derive(Clone)]
-pub(super) enum Reader {
-    /// The app has yet to register it.
-    Awaited,
-    Absent,
-    Registered(Arc<dyn ArtworkAnalyzer>),
-}
-
-impl From<PlatformPictureReader> for Reader {
-    fn from(platform: PlatformPictureReader) -> Self {
-        match platform {
-            PlatformPictureReader::RegisteredByApp => Self::Awaited,
-            PlatformPictureReader::Absent => Self::Absent,
-        }
-    }
-}
 
 /// What an extraction does with a folder's pictures that bae has not read.
 pub enum Pictures {
@@ -55,71 +24,126 @@ pub enum Pictures {
     },
 }
 
-/// The platform's reader, once the app has registered it; `None` where the
-/// platform has none, or once `token` is cancelled.
+#[cfg(test)]
+impl Pictures {
+    /// A run that reads the pictures, for a test that asks what they say.
+    pub(crate) fn read_for_test() -> Self {
+        Self::Check { handed_out: oneshot::channel().0 }
+    }
+}
+
+/// A check's reading of a folder's pictures.
+pub(super) struct CheckReading {
+    /// See [`Pictures::Check`]; `None` once every picture is handed out.
+    handed_out: Option<oneshot::Sender<()>>,
+    /// The folders the check reads.
+    folders: Vec<PathBuf>,
+}
+
+impl CheckReading {
+    pub(super) fn new(handed_out: oneshot::Sender<()>, folders: Vec<PathBuf>) -> Self {
+        Self { handed_out: Some(handed_out), folders }
+    }
+
+    /// Say that each picture has been handed to the reader.
+    pub(super) fn all_handed_out(&mut self) {
+        self.handed_out = None;
+    }
+
+    /// Why one of the folders can't be reached, if one can't, asked once the
+    /// reading is over.
+    pub(super) async fn out_of_reach(self, inner: &ExtractionServiceInner) -> Option<String> {
+        out_of_reach(inner, self.folders).await
+    }
+}
+
+/// The platform's reader, once the app has registered it; `None` once `token`
+/// is cancelled first.
 pub(super) async fn awaited_reader(
     inner: &ExtractionServiceInner,
     token: &CancellationToken,
 ) -> Option<Arc<dyn ArtworkAnalyzer>> {
     let mut reader = inner.reader.subscribe();
-    let known = tokio::select! {
-        () = token.cancelled() => return None,
-        known = reader.wait_for(|reader| !matches!(reader, Reader::Awaited)) => {
+    tokio::select! {
+        () = token.cancelled() => None,
+        known = reader.wait_for(Option::is_some) => {
             known.expect("the extraction service holds the reader's channel").clone()
         }
-    };
-    match known {
-        Reader::Registered(analyzer) => Some(analyzer),
-        Reader::Absent | Reader::Awaited => None,
     }
 }
 
-/// The snapshot an earlier answer's stored clues give, when they include what
-/// the folder's pictures say and none of them failed; the audio is what this
-/// pass measured.
-pub(super) fn of_stored_clues(
-    stored: Signals,
-    audio: AudioFacts,
-    images: &[ArtworkImage],
-) -> Option<SignalsSnapshot> {
-    let failed = matches!(stored.pane.disc_id, DiscIdSignal::Failed { .. })
-        || matches!(stored.pane.barcode, BarcodeSignal::Failed { .. })
-        || matches!(stored.pane.text, TextSignal::Failed { .. });
-    if failed {
-        return None;
-    }
-    let artwork = match images.len() {
-        0 => ArtworkScan::Absent,
-        total => ArtworkScan::Done { total: total as u32 },
-    };
-    Some(SignalsSnapshot { signals: stored, audio, artwork })
+/// What a folder's pictures say, as the clues stored with an earlier answer
+/// keep it. A later run takes this from them and reads the rest of the folder
+/// as it is now.
+pub(super) struct PictureClues {
+    barcodes: Vec<SourcedValue>,
+    lines: Vec<String>,
 }
 
-/// Whether each folder of the candidate and each of its pictures can still be
-/// reached. A check that reads over a drive that went away would answer from
-/// fewer clues than the folder has, so it asks before it keeps an answer.
-pub(super) async fn within_reach(inner: &ExtractionServiceInner, paths: Vec<PathBuf>) -> bool {
+impl PictureClues {
+    /// Out of `stored`, the folder's pictures being `images`; `None` when
+    /// reading what they say failed.
+    pub(super) fn of_stored(stored: Signals, images: &[ArtworkImage]) -> Option<Self> {
+        let failed = matches!(stored.pane.barcode, BarcodeSignal::Failed { .. })
+            || matches!(stored.pane.text, TextSignal::Failed { .. });
+        if failed {
+            return None;
+        }
+        let read_off_a_picture = |barcode: &SourcedValue| {
+            let origin = barcode.origin_path.as_deref();
+            origin.is_some_and(|origin| images.iter().any(|image| image.file_id() == Some(origin)))
+        };
+        Some(Self {
+            barcodes: stored
+                .pane
+                .barcode
+                .codes()
+                .iter()
+                .filter(|b| read_off_a_picture(b))
+                .cloned()
+                .collect(),
+            lines: stored
+                .text_pool
+                .into_iter()
+                .filter(|line| line.origin == TextOrigin::Artwork)
+                .map(|line| line.text)
+                .collect(),
+        })
+    }
+
+    /// Add what the pictures say to what this pass has gathered, where reading
+    /// them would have added it.
+    pub(super) fn add_to(self, barcodes: &mut Vec<SourcedValue>, pool: &mut Pool) {
+        barcodes.extend(self.barcodes);
+        // Each stored line is of one picture, and no line is stored twice for
+        // one, so each stands for itself.
+        for (place, text) in self.lines.into_iter().enumerate() {
+            let path = PathBuf::from(place.to_string());
+            pool.push(SourcedLine::new(Source::Artwork { path }, text));
+        }
+    }
+}
+
+/// Why one of the candidate's `folders` can't be reached, or `None` when each
+/// can. A check that reads over a drive that
+/// went away would answer from fewer clues than the folder has, so it asks
+/// before it keeps an answer.
+pub(super) async fn out_of_reach(
+    inner: &ExtractionServiceInner,
+    folders: Vec<PathBuf>,
+) -> Option<String> {
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: asks whether the person's folder can still be reached"
     )]
-    let reach = move || paths.iter().all(|path| std::fs::metadata(path).is_ok());
-    match inner.diagnostics.blocking("check a folder is within reach", reach).await {
-        Ok(reached) => reached,
-        Err(failed) => {
-            inner.diagnostics.panicked(failed);
-            false
-        }
-    }
-}
-
-/// The paths of the pictures a pass would read from the folder.
-pub(super) fn picture_paths(fast: &FastPass) -> Vec<PathBuf> {
-    fast.artwork
-        .iter()
-        .filter_map(|image| match image {
-            ArtworkImage::OnDisk { path, .. } => Some(path.clone()),
-            ArtworkImage::Library { .. } => None,
+    let reach = move || {
+        folders.iter().find_map(|folder| {
+            let error = std::fs::metadata(folder).err()?;
+            Some(format!("{}: {error}", folder.display()))
         })
-        .collect()
+    };
+    match inner.diagnostics.blocking("check a folder is within reach", reach).await {
+        Ok(unreached) => unreached,
+        Err(failed) => Some(inner.diagnostics.bug(failed).to_string()),
+    }
 }

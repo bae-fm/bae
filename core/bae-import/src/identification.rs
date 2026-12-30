@@ -14,6 +14,15 @@
 //! included, are admitted at [`CallPriority::Awaited`] until the pane shows
 //! another candidate.
 //!
+//! A run answers a folder before its pictures are read, so that a match shows
+//! without waiting for them, and the stored answer is owed a check against
+//! them. The checks are a queue of their own beside the jobs: they take none of
+//! the slots, nothing shows them, and their lookups are admitted after every
+//! other, at [`CallPriority::Deferred`], but for the folder a person has open.
+//! The check of a folder a person has open starts at once, and every other one
+//! once the check before it has handed its pictures to the reader. Automatic
+//! import waits for the check of its own folder.
+//!
 //! A job leaves the queue when its answer is stored or fails, when its
 //! candidate can no longer be answered, when a person's decision about the
 //! candidate ends its run, or when a person cancels it; nothing about a cancel
@@ -38,7 +47,7 @@
 
 use super::folder_scanner::FolderCandidate;
 use crate::extraction::ExtractionSource;
-use crate::tables::NewImportCandidateVerdict;
+use crate::tables::{AnswerPictures, NewImportCandidateVerdict};
 use crate::IdentifyRunId;
 use crate::{Admission, CandidateFiles};
 use crate::{ImportEvent, ImportServiceHandle, ScanEvent};
@@ -87,6 +96,8 @@ enum Command {
     Request { candidate_key: crate::CandidateKey },
     /// A pane that showed `was` shows `now`.
     Shown { was: Option<crate::CandidateKey>, now: Option<crate::CandidateKey> },
+    /// Start again, as checks, the checks against pictures that are running.
+    RestartChecks,
     /// A person cancelled these candidates' identification. `done` hears
     /// once the jobs are gone, or the first ending that could not be written.
     Cancel {

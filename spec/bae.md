@@ -3255,7 +3255,10 @@ Each Found row is in exactly one state. The first that applies wins:
 
 1. **Importing**: an import is queued or running.
 2. **Identifying**: a lookup is queued, running, or writing an answer that
-   picks nothing unattended. A lookup that picked its pressing unattended
+   picks nothing unattended. bae doesn't count a check of a stored answer
+   against the folder's pictures (§3.4) as a lookup: no row state, ring or
+   count shows the check, and *Cancel all* doesn't end it. A lookup that picked
+   its pressing unattended
    (§3.5) puts the row in **Identified** while bae drafts from it; the row
    offers Import then too (§3.7). A row shows a lookup at work, waiting for
    its run or running, only while it is Identifying, so one whose pick is
@@ -3772,13 +3775,15 @@ From each picture bae keeps each barcode once, with all its digits, a leading
 zero included. bae removes the spaces at the ends of each line of text and keeps
 the lines that then have 3 to 80 characters, in reading order. A character is
 what a reader counts as one, such as a letter with its accent.
-When bae cannot decode or read an image, it records the cause, leaves the
-image out, and reads the other images. The next run tries the image again.
+When bae cannot open or decode an image, or the reader refuses it, bae records
+the cause, leaves the image out, and reads the other images. A later run that
+takes what the pictures said from the stored answer (§3.4, *The check against
+the pictures*) doesn't try the image again until the folder's files change.
 When bae reads an image and finds no barcode or text, the image adds no clues.
 
 Ana's folder yields a Disc ID from her CUE sheet, the barcode from her scan of
-the case, LBL-1001 from the folder's text, and eleven ISRCs. The fast clues
-come first, so the disc-ID lookup need not wait for the artwork to be read.
+the case, LBL-1001 from the folder's text, and eleven ISRCs. A match doesn't
+wait for the artwork to be read: §3.4, *The check against the pictures*.
 
 **Where the audio came from.** The files can prove a medium:
 
@@ -3902,7 +3907,70 @@ this, however long the wait lasts. Whatever ends the run ends the run's wait, a
 new search or switching MusicBrainz off ends the search's wait, and the reads'
 wait ends with them.
 
-**Which lookups go first.** Each catalog's calls wait in three lines, and the
+**The check against the pictures.** A match doesn't wait for the pictures. A
+run of a candidate whose pictures bae hasn't read takes every clue that needs
+none, answers by the rules of this section and stores the answer. With the
+answer bae stores that it owes a check, and what the candidate had before the
+answer's pick: its draft, who wrote it, what it was read from, its link and its
+cover. The candidate then waits in the pictures' queue. When bae has read its
+pictures, it decides again from every clue. The check takes its title search,
+the draft it builds on and the cover from what the candidate had before the
+pick, so it ends as a run that had read the pictures first would. So a picture's
+barcode that finds releases ends the need for the title search. When no single
+match is left, the draft, its author, its link and its cover go back to what
+they were, in the check and in a later run's answer while bae still owes the
+check. A check whose match, draft and cover come out the same changes
+none of them: it stores the clues and what each lookup answered.
+
+The person sees no identification in a check. A check takes none of the four
+places of a run, and no row, ring, count, busy line or pane state shows it: the
+pane shows the first answer until the check's replaces it. *Cancel all* ends the
+runs it counts, and the checks go on. The typed search's line about the artwork (§3.5) shows while bae reads
+this candidate's pictures, not while the candidate waits in the queue.
+
+The pictures' queue takes the candidate a pane has open first. Then, with
+*Import automatically when identified* on, it takes the answers with one match
+and then the rest; with it off, the answers without one match and then the rest;
+each in the order it joined. bae reads four pictures at once, across the app.
+The check's lookups go in the Awaited line while a pane has the candidate open,
+and otherwise in the Deferred line.
+
+A person's decision ends the check: picking a release, linking or picking an
+album, *Not sure*, keeping their own draft, unlinking, resetting to the file
+metadata, clearing the metadata, editing a field or a track, picking a cover,
+deciding about a CUE sheet, combining or separating folders, skipping or
+removing the folder, importing it, or asking for an Import that has to wait for
+the pick or its cover. The decision's own write drops the owed
+check, and a check's write lands only while bae owes the check. bae doesn't
+import a candidate automatically when a decision ended its check. A new run (a changed clue or typed
+search words, Retry, Identify) replaces the check; it too builds on what the
+candidate had before the first pick, and one that ends storing no answer leaves
+the check owed. A later run of a candidate whose pictures bae has read takes
+what they said from the stored answer, and its answer is final. Where the stored
+answer lacks them, the run owes a check again. Where bae has read them and holds
+neither a reading nor the stored clues, the run reads them before it answers.
+
+A check that can't finish:
+
+- While bae can reach the folder, it leaves out a picture that is damaged, that
+  the reader refuses or whose file bae can't read, and counts it as read
+  (§3.3).
+- When bae can't reach the folder or its drive, it stores nothing of what the
+  check read, keeps the check and tries it again once a scan of a watched folder
+  ends.
+- When the folder's files changed or are gone, bae ends the check. A folder
+  that was renamed or moved keeps it.
+- When a catalog fails, bae shows the Lookup error with *Retry*, as in any run,
+  and counts the pictures as read.
+- When bae itself fails, it shows a failed identification with *Retry* and
+  keeps the check.
+
+Closing bae keeps every owed check, and opening the library queues them again.
+For a candidate with no picture, the first answer is final. Switching a catalog
+off starts a check under way again with the catalogs left. Identifying a library
+release again reads its pictures before it answers.
+
+**Which lookups go first.** Each catalog's calls wait in four lines, and the
 next call allowed goes to the first line holding one, oldest first within it:
 
 1. **Awaited**: a person is looking at the screen the call fills. A typed
@@ -3918,6 +3986,8 @@ next call allowed goes to the first line holding one, oldest first within it:
 3. **Background**: what nobody asked for, the runs of releases a scan found
    on its own, the downloads of people's data and the reading of the other
    lists.
+4. **Deferred**: the lookups of a check against a candidate's pictures, so that
+   they delay no folder that has no answer yet.
 
 Opening a candidate in the pane moves its identification up: if its run is
 still waiting its turn (runs go four at a time, below), it starts next, ahead
@@ -4179,12 +4249,12 @@ fetched again, and a release whose document it read is stored on the device
 (`source_release` and its tables, Appendix A) for as long as something names
 it. A catalog release is stored only while a row names it: a match of a
 verdict, of a run in flight or of a typed search, a draft read from it, a link
-to it, or a linked pressing it partners. A fetch whose release no row names,
+to it, a linked pressing it partners, or the draft or link an owed check keeps. A fetch whose release no row names,
 such as a library release's re-identify applying a release, stores nothing.
 The write that drops the last row naming a release —
 a verdict replaced or cleared, a run ending, a search replaced, a pick of
-another release, an unlink, an import, a folder leaving the queue — deletes
-it. Of two readings of one release, bae keeps the fuller: one that stopped
+another release, an unlink, an import, a folder leaving the queue, an owed
+check ending — deletes it. Of two readings of one release, bae keeps the fuller: one that stopped
 short of no page over one that did, else the one with fewer pages that failed,
 else the one with fewer pages on catalogs it did not ask, and on a tie the
 stored one. So a write that names a release already stored never puts a
@@ -4246,7 +4316,9 @@ unique answer, and choosing between them is the person's.
 While the run is out, the pane names in words each thing it still waits on:
 a Disc ID or ISRC still being read from the folder, a catalog still being
 asked about a clue, the title search waiting on the clues, and the artwork
-still being read, which can add barcodes and catalog numbers. Once bae reads an
+still being read, which can add barcodes and catalog numbers. A run waits on
+artwork only where it reads it (§3.4, *The check against the pictures*); the
+search form reports a check's reading too. Once bae reads an
 image of the artwork, the pane says which one of how many, as in *Reading
 artwork, 3 of 9…*, and the search form reports that bae is still reading the
 artwork, as in *Reading the artwork for suggestions, 3 of 9…*. Before bae reads
@@ -5028,9 +5100,11 @@ is saved without a connection.
 **Automatic identification and import.** By default, each release a scan finds
 for the first time is identified on its own, in the background, behind
 anything a person asks for. With "Import automatically when identified" on,
-any run that picks unattended imports as soon as its pick's cover fetch ends:
-one bae started on its own, or one the person started with Identify, a retry,
-or a changed clue. After a failed fetch it imports with the cover the draft
+a final answer that picks unattended imports as soon as its pick's cover fetch
+ends. It doesn't matter whether bae started the run on its own or the person
+started it with Identify, a retry or a changed clue. An answer that owes a check
+against the folder's pictures (§3.4) imports nothing, and the check's answer is
+the final one. After a failed fetch it imports with the cover the draft
 has. A fetch the person retries imports only when they ask for the import
 while it runs, since turning import on imports nothing already identified. A
 pressing the person picks themselves, from a run's list or their own search,
@@ -5053,7 +5127,8 @@ then imports, with the setting on or off and whether the cover arrived or
 failed. The row then no longer offers Import. A draft that stores no pick,
 because it failed or was cancelled, imports nothing. Whatever ends the
 cover's fetch drops the waiting Import, except another cover: the import then
-goes ahead with the cover the person chose, as an automatic import does. A
+goes ahead with the cover the person chose. So does an automatic import,
+unless the pick's answer owed a check (§3.4). A
 library closed during the fetch keeps whether Import was asked, and decides
 on the import when the fetch it resumes ends.
 
@@ -13567,7 +13642,7 @@ Keyed by the candidate's content hash.
 
 | Table | Holds |
 |---|---|
-| `import_candidate_state`, `import_candidate_folder` | the candidate, its revisions, and where it was found, with an index on the candidates a file decision was made for, and one on the folders they were found in |
+| `import_candidate_state`, `import_candidate_folder` | the candidate, its revisions, whether identification has answered it with its pictures read, and where it was found, with an index on the candidates a file decision was made for, and one on the folders they were found in |
 | `import_candidate_edit`, `import_candidate_edit_label`, `import_candidate_edit_barcode`, `import_candidate_album_person_assignment`, `import_candidate_track`, `import_candidate_track_person_assignment` | the draft's editable fields, its label and barcode rows, each with its id, as typed (a label row with the catalog ids its applied release gave it), each track's place and listed length (§3.6). Each draft row also holds whether the draft is blank and whether it would import. Every state of a folder this device did not import holds a draft row: the scan writes the blank one, and the write that deletes this device's release of the folder writes it again, from the folder's stored audio units; an imported one holds no draft, which the import deleted with its source, cover and link (§3.7) |
 | `import_candidate_medium` | the draft's mediums |
 | `import_candidate_track_role`, `import_candidate_release_role`, `import_candidate_work`, `import_candidate_work_credit`, `import_candidate_work_part`, `import_candidate_track_work` | the draft's roles and works, as values, each credit with its role, qualifiers and the name its catalog printed |
@@ -13578,7 +13653,8 @@ Keyed by the candidate's content hash.
 | `import_candidate_release_link`, `import_candidate_release_link_partner`, `import_candidate_release_link_album` | the pressing or album the candidate is linked to |
 | `import_candidate_claimed_record`, `import_candidate_offered_cover` | what the link claims (§3.5, §3.7): the records its claimed releases describe it by, merged, or a linked album's albums; and the covers a linked pressing offers the picker, in order. They follow each later store of a claimed release or change to the albums kept for its album, and go with the link |
 | `import_candidate_pane_failure` | the pane's last command, when it failed, and why |
-| `import_candidate_pick_cover` | the cover of the pressing identification picked, while the draft does not have it: the picture as its catalog offers it, an id that names the fetch, the copy of the files that an import after it is of, and either, while it is to fetch, whether Import was asked of it and whether the person retried it, or how it failed. The verdict's write stores the row. A fetch that gets the picture, or finds none at the address, deletes it, and a fetch that fails writes how it failed into it. A decision about the candidate, a new identification, a removal and an import delete it in their own writes. An index has the rows still to fetch |
+| `import_candidate_picture_check`, `import_candidate_earlier_release` | the check a stored answer is owed against the folder's pictures (§3.4): an id that names it, whether the answer picked one release, the draft, author, provenance, link and cover the candidate had before the pick, and the catalog releases that link and provenance name, which stay stored while the row does. The check's write and a person's decision about the candidate delete it |
+| `import_candidate_pick_cover` | the cover of the pressing identification picked, while the draft does not have it: the picture as its catalog offers it, an id that names the fetch, the copy of the files that an import after it is of, whether the answer that picked it is still to be checked against the pictures, which starts no automatic import, and either, while it is to fetch, whether Import was asked of it and whether the person retried it, or how it failed. The verdict's write stores the row. A fetch that gets the picture, or finds none at the address, deletes it, and a fetch that fails writes how it failed into it. A decision about the candidate, a new identification, a removal and an import delete it in their own writes. An index has the rows still to fetch |
 | `import_candidate_failure` | why the last import failed: the failure's category and its causes |
 
 This device keeps its own cover fetches for each candidate.
@@ -13597,7 +13673,7 @@ Beside them, keyed by the candidate's key as the import list names it:
 | `import_album_link_wait` | each candidate with a *Not sure* that MusicBrainz keeps waiting as it reads the releases of the candidate's pressings. Each *Not sure* that starts or stops waiting, or ends, writes whether any of the candidate's waits, and a write of the row that fails fails that *Not sure* with its error. No *Not sure* outlives the process, so the table is emptied as the library opens |
 | `import_identification_batch` | the identifications counted as one batch for the count the list's chrome draws: each candidate admitted since the batch opened, and whether its identification has ended. Each change to an identification moves it in that change's own write; the batch's rows go once every one has ended, and the table is emptied as the library opens |
 | `import_identification_count` | one row while `import_identification_batch` holds any: how many candidates that table holds and how many of them have ended. The count the list's chrome draws reads this row, so it reads one row however many folders the batch holds. Triggers on `import_identification_batch` keep the row in the write that changes a batch row |
-| `import_identify_run` | each identify run in flight and the key it identifies. How the run stands is stored in the shape of the verdict it may end on (A.6), owned by the run instead of by a candidate's files: a verdict row, `running` while its lookups are out, with the ledger as it stands (clues still being read or scanned, cells queued or looking up, a title search waiting) and the releases its answers so far combine to as match rows, then the answer it reached while that is written; beside them the signals it last read, scans still going included, and how its rows stand against the text of those signals. A folder candidate's run has its rows only while its standing names the run, so no candidate shows a run its standing does not name, or a standing whose run published nothing. A library release's re-identify run, which has no standing, keeps its rows until it ends or the release's sheet closes. The pane and the release editor's search show the queue's wait or the run's state while identification does something for the key (for a re-identify session, its latest run in flight, else its latest answer), else the state of the candidate's stored verdict, else Idle, and show a verdict the same way in both. Every row a run owns goes with its row here, and the table is emptied as the library opens |
+| `import_identify_run` | each identify run in flight, the key it identifies and whether it is the check of an answer, which has no standing and which only the typed search reads. How the run stands is stored in the shape of the verdict it may end on (A.6), owned by the run instead of by a candidate's files: a verdict row, `running` while its lookups are out, with the ledger as it stands (clues still being read or scanned, cells queued or looking up, a title search waiting) and the releases its answers so far combine to as match rows, then the answer it reached while that is written; beside them the signals it last read, scans still going included, and how its rows stand against the text of those signals. A folder candidate's run has its rows only while its standing names the run, so no candidate shows a run its standing does not name, or a standing whose run published nothing. A library release's re-identify run, which has no standing, keeps its rows until it ends or the release's sheet closes. The pane and the release editor's search show the queue's wait or the run's state while identification does something for the key (for a re-identify session, its latest run in flight, else its latest answer), else the state of the candidate's stored verdict, else Idle, and show a verdict the same way in both. Every row a run owns goes with its row here, and the table is emptied as the library opens |
 | `import_identify_run_musicbrainz_wait` | the identify runs that MusicBrainz keeps waiting by turning everyone away (§3.5). A run has its row only while one of its lookups waits, and the write that stores the run's answer deletes it |
 | `import_candidate_search`, `import_candidate_search_source`, `import_candidate_search_pick`, `import_candidate_search_pick_album` | a person's typed search for a candidate (§3.5): the query as columns by mode (artist and album, catalog number, or barcode), and each catalog's part of it in the catalogs' order: not asked (switched off, or needing a credential the library lacks), searching, answered with the releases it returned (match rows the search owns, A.6), or failed (the catalog's failure with its HTTP status, or the error chain of bae breaking). A searching MusicBrainz part also says while MusicBrainz keeps it waiting by turning everyone away (§3.5), which the write of its answer and switching MusicBrainz off end. Each answer, pick and switch lays the whole list of the search's releases out again in its own write, and stores each release's pressing row, its card and its place among its row's records, the text of each card and what each row lists (A.6), and that write also stores what the grouping rules decide for each card: its place among the cards (the card with the best row first), its sections (one for each album where it holds two albums of one catalog), the place of each row in its section (by the year its lead record states), its cover and the catalogs it names. The search stands searching while a part is, else failed when a part failed, else no matches when a part answered and no part returned a release, else found. bae writes each catalog's answer in a write of its own, and only to a part still searching, of the search bae asked it for: a new search for the key replaces the row on a run number never used again and cancels the replaced search's lookups, so bae writes nothing for an answer to the replaced search, a second answer, or one for a part switched off. Retry puts only the failed parts back to searching, on the same run. Switching a catalog off closes its part of every search and deletes what it returned. A pick of a MusicBrainz release on the list stores what its documents state its album is on the other catalog, and the write lays the list out with every pick together: each MusicBrainz row holds the album bae works out for its group from every pick and the list; a release the list does not hold, a partner the pick claims included, is none of the search's. A folder candidate's search is of the files it names and goes in the scan write that leaves the candidate with other files or none; a library release's names none. Every row a search owns goes with its row, and the table is emptied as the library opens |
 
@@ -13642,7 +13718,8 @@ Beside them, keyed by the release an import made:
 
 Device-local: any device can fetch a release. A release is stored in the
 write that writes the first row naming it (a match, a draft's provenance, a
-link or a linked pressing's partner), and triggers on those four tables delete
+link, a linked pressing's partner or an owed check's earlier release), and
+triggers on those five tables delete
 it in the write that drops the last; a later write's copy replaces every row
 under it only where it is the fuller of the two readings (§3.4). The
 provenance, link and partner rows name it by a key checked as the write
@@ -13871,7 +13948,7 @@ which reads only the concern it uses.
 | `ask_before_unpinning` | on | Unpin asks first; the dialog's Don't show this again turns it off, Settings → Storage turns it back on |
 | `import_destination` | cloud | where an import goes: this device or the cloud. The import editor and bulk import both offer this choice. Settings offers it as Import to and disables it while automatic import is off. With no cloud storage, imports stay on this device and the app hides the choice. |
 | `identify_automatically` | on | identifying found releases on their own |
-| `import_when_identified` | off | importing what any run picks unattended |
+| `import_when_identified` | off | importing what a final answer picks unattended |
 | `ask_musicbrainz`, `ask_discogs` | both on | which catalogs are asked |
 | `cast_enabled` | off | playing on other devices, the switch Play on other devices |
 | `cast_transcode_format` | MP3 | what a receiver gets when a track needs converting |

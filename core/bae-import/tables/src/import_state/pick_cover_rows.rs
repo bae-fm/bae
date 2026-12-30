@@ -173,7 +173,9 @@ coven::write!(
 coven::write!(
     MarkPickCoverChecked(content_hash: &'p str),
     r#"
-    UPDATE import_candidate_pick_cover SET unchecked = 0 WHERE content_hash = :content_hash
+    UPDATE import_candidate_pick_cover
+    SET unchecked = 0, retried = CASE WHEN error IS NULL THEN 0 END
+    WHERE content_hash = :content_hash
 "#
 );
 
@@ -309,13 +311,14 @@ pub(super) fn store_pick_cover(
 }
 
 /// Record that the check of the answer that picked the pressing is over, so
-/// that the fetch decides an automatic import as any pick's does; `false` when
-/// no cover of the content `content_hash` is stored.
+/// that the fetch decides an automatic import as any pick's does. A person's
+/// retry of the cover before then held back no import, since none was decided.
 pub(super) fn mark_pick_cover_checked(
     sql: &WriteContext<'_>,
     content_hash: &str,
-) -> Result<bool, DbError> {
-    Ok(sql.run(&MarkPickCoverCheckedParams { content_hash })? == 1)
+) -> Result<(), DbError> {
+    sql.run(&MarkPickCoverCheckedParams { content_hash })?;
+    Ok(())
 }
 
 /// Forget the cover of the content `content_hash`'s pick.

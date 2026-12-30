@@ -4,7 +4,7 @@
 //! analyzer, and checked for which catalog numbers and free text survive.
 
 use bae_identify::signals::TextSignal;
-use bae_import::extraction::service::{ExtractionService, ExtractionSource};
+use bae_import::extraction::service::{ExtractionService, ExtractionSource, Pictures};
 use bae_import::extraction::{ArtworkAnalysis, ArtworkAnalyzer, ArtworkUnreadable};
 use bae_import::ImportEventBus;
 use bae_util::test_files::TestFolder;
@@ -246,6 +246,8 @@ async fn drive_fixture(
         bae_import::IdentifyRunId::for_test(1),
         key,
         ExtractionSource::Candidate { candidate },
+        // What the pictures say is what the fixtures are for.
+        Pictures::Check { handed_out: tokio::sync::oneshot::channel().0 },
     );
 
     // The run's watch holds its latest snapshot until the text settles.

@@ -1,5 +1,5 @@
-//! The work in flight for each candidate: its extraction and its identify
-//! run. The scan dropping or reshaping the candidate ends it.
+//! The work in flight for each candidate: its extraction, its identify run,
+//! and the run that checks its stored answer against its pictures. The scan dropping or reshaping the candidate ends it.
 //!
 //! Each start for a key and kind gets a fresh generation and cancels the one
 //! before it; a finishing task releases its own entry only while its
@@ -16,6 +16,9 @@ use tokio_util::sync::CancellationToken;
 pub(crate) enum CandidateWork {
     Extraction,
     Identify,
+    /// The run that checks a stored answer against the folder's pictures,
+    /// which nothing shows as identifying.
+    PictureCheck,
 }
 
 /// The work lock is poisoned: a panic left the work in flight partway
@@ -152,7 +155,7 @@ impl CandidateRuntime {
     pub(super) fn end_work(&self, key: &CandidateKey) {
         let ended: Vec<CancellationToken> = {
             let mut state = self.work.lock().expect("candidate work lock poisoned");
-            [CandidateWork::Extraction, CandidateWork::Identify]
+            [CandidateWork::Extraction, CandidateWork::Identify, CandidateWork::PictureCheck]
                 .into_iter()
                 .filter_map(|work| state.running.remove(&(work, key.clone())))
                 .map(|(_, token)| token)

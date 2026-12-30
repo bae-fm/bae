@@ -276,10 +276,25 @@ async fn an_import_asked_during_the_download_takes_the_new_cover() {
     );
 }
 
+/// A reader that finds nothing on a picture.
+struct BlankPictures;
+
+impl crate::extraction::ArtworkAnalyzer for BlankPictures {
+    fn analyze(
+        &self,
+        _image: &[u8],
+    ) -> Result<crate::extraction::ArtworkAnalysis, crate::extraction::ArtworkUnreadable> {
+        Ok(crate::extraction::ArtworkAnalysis { barcodes: Vec::new(), text_lines: Vec::new() })
+    }
+}
+
+/// The download fails while the answer still owes its check, and the check
+/// then imports with the cover the draft has.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_automatic_import_goes_ahead_after_a_failed_download() {
     let fixture = Fixture::importing("cover-failed-import").await;
     fixture.set_import_when_identified(true).await;
+    fixture.import.register_artwork_analyzer(std::sync::Arc::new(BlankPictures));
     let (dir, key) = matchable(&fixture, 500, b"server error".to_vec()).await;
     let mut events = fixture.import.every_event();
 

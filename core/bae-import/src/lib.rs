@@ -249,7 +249,7 @@ pub use event_bus::{ImportProgressFeed, ScanEvents};
 pub(crate) use folder_state_commit::{FolderStateCommit, FolderStateCommitGuard};
 #[cfg(any(test, feature = "test-utils"))]
 pub use handle::ImportCandidateSnapshot;
-pub(crate) use handle::{external_metadata_with_cover, VerdictWrite};
+pub(crate) use handle::{external_metadata_with_cover, CheckWrite, VerdictWrite};
 pub use handle::{GroupedSearchResults, ImportServiceHandle, ImportStart};
 pub use identification::IdentificationHandle;
 pub use identify_service::IdentifyService;

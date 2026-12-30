@@ -75,6 +75,7 @@ async fn run_signals(test: &TestService, candidate: FolderCandidate) -> Signals 
         crate::IdentifyRunId::for_test(1),
         candidate.key(),
         crate::extraction::ExtractionSource::Candidate { candidate },
+        crate::extraction::Pictures::read_for_test(),
     );
     loop {
         let event = tokio::time::timeout(HANG_GUARD, heard.recv())

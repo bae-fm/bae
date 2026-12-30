@@ -16,6 +16,9 @@ pub(super) enum Settled {
         import_asked: bool,
         /// The pick's cover, still to fetch: the import waits for it.
         cover: Option<crate::pick_cover_fetches::RunningPickCover>,
+        /// The answer was reached without the folder's pictures and is to be
+        /// checked against them: the check decides the automatic import.
+        check_owed: bool,
     },
     /// The write ran and refused the answer: the candidate can no longer be
     /// answered, or its files are not the ones the run read.
@@ -36,6 +39,28 @@ pub(super) enum NoWrite {
     /// The release the verdict picks could not be read into the folder's
     /// draft, which another run would fail the same way.
     Inapplicable { error: String },
+}
+
+/// What became of the answer of a check against a folder's pictures.
+#[derive(Debug)]
+pub(super) enum CheckSettled {
+    /// The row landed.
+    Stored {
+        /// Whether the verdict picked its release unattended.
+        picked_unattended: bool,
+        /// The pick's cover, for the queue to fetch.
+        cover: Option<crate::pick_cover_fetches::RunningPickCover>,
+        /// Whether a fetch of the candidate's cover is under way, whose end
+        /// decides the automatic import.
+        cover_under_way: bool,
+    },
+    /// The write ran and refused the answer: the check is owed no more, or the
+    /// candidate can no longer be answered as these files.
+    Refused,
+    /// The answer was given up with no write asked for.
+    Abandoned,
+    /// bae failed, as the candidate's identification shows it.
+    Failed(crate::SaveFailure),
 }
 
 /// The run whose answer is settled, and the job that it answers.
@@ -62,6 +87,9 @@ enum SettledLead {
 
 /// One settle of an answer, as its failure names it.
 pub(super) const SETTLE_ANSWER: &str = "settle an identification answer";
+
+/// One settle of a check's answer, as its failure names it.
+pub(super) const SETTLE_CHECK: &str = "settle a check against a folder's pictures";
 
 /// What `settle` says became of a run's answer. A settle that panics is
 /// reported, and fails the job's identification as a write that did not land
@@ -133,6 +161,8 @@ async fn settle_verdict(
     state: IdentifyState,
     token: &CancellationToken,
 ) -> Settled {
+    let pictures =
+        if state.pictures_unread() { AnswerPictures::Unread } else { AnswerPictures::Read };
     // What comes before the write reads the store and writes nothing. A
     // cancel ends the settle there, as `save` ends one that reaches its write
     // cancelled.
@@ -142,7 +172,88 @@ async fn settle_verdict(
         Some(Err(reason)) => return Settled::NoWrite(reason),
         Some(Ok(to_save)) => to_save,
     };
-    save(context, token, run, candidate, &verdict, signals, pick, releases).await
+    save(context, token, run, candidate, &verdict, pictures, signals, pick, releases).await
+}
+
+/// Settle the answer of `run`, the check `check_id` of `candidate`'s stored
+/// answer against its pictures, and delete what the run published. A check is
+/// no identification, so nothing here moves where the candidate stands.
+pub(super) async fn settle_check(
+    context: &Context,
+    candidate: &FolderCandidate,
+    run: IdentifyRunId,
+    check_id: String,
+    state: IdentifyState,
+    token: &CancellationToken,
+) -> CheckSettled {
+    let settled = bae_util::task_failure::caught(
+        SETTLE_CHECK,
+        save_check(context, candidate, run, check_id, state, token),
+    )
+    .await
+    .unwrap_or_else(|failed| {
+        CheckSettled::Failed(crate::SaveFailure::NotWritten {
+            error: context.diagnostics.panicked(failed).to_string(),
+        })
+    });
+    let key = candidate.key();
+    super::queue::record(
+        context,
+        "Delete what a check against a folder's pictures published",
+        Some(&key),
+        context.tables.delete_run(&key, run).await.map_err(Into::into),
+    );
+    settled
+}
+
+async fn save_check(
+    context: &Context,
+    candidate: &FolderCandidate,
+    run: IdentifyRunId,
+    check_id: String,
+    state: IdentifyState,
+    token: &CancellationToken,
+) -> CheckSettled {
+    // bae broke, so there is no answer: the stored one stays, still to check.
+    if let IdentifyState::Error { failure, .. } = &state {
+        return CheckSettled::Failed(crate::SaveFailure::NotWritten {
+            error: failure.detail.clone(),
+        });
+    }
+    let read = token.run_until_cancelled(verdict_to_save(context, candidate, run, state)).await;
+    let VerdictToSave { verdict, signals, pick, releases } = match read {
+        None | Some(Err(NoWrite::Abandoned)) => return CheckSettled::Abandoned,
+        Some(Err(NoWrite::Unwritable { error })) => {
+            return CheckSettled::Failed(crate::SaveFailure::NotWritten { error })
+        }
+        Some(Err(NoWrite::Inapplicable { error })) => {
+            return CheckSettled::Failed(crate::SaveFailure::Inapplicable { error })
+        }
+        Some(Ok(to_save)) => to_save,
+    };
+    if token.is_cancelled() {
+        return CheckSettled::Abandoned;
+    }
+    let picked_unattended = pick.is_some();
+    let row = NewImportCandidateVerdict {
+        content_hash: candidate.files.content_hash(),
+        file_edit_revision: candidate.file_edit_revision,
+        candidate_key: candidate.key(),
+        verdict,
+        signals,
+        pick,
+        releases,
+        pictures: AnswerPictures::Check { check_id },
+    };
+    match context.import.save_check_verdict_if_current(&candidate.key(), &row).await {
+        Ok(crate::CheckWrite::Stored { cover, cover_under_way }) => {
+            CheckSettled::Stored { picked_unattended, cover, cover_under_way }
+        }
+        Ok(crate::CheckWrite::Refused) => CheckSettled::Refused,
+        Err(error) => {
+            CheckSettled::Failed(crate::SaveFailure::NotWritten { error: error.to_string() })
+        }
+    }
 }
 
 /// A terminal verdict with what its write stores beside it.
@@ -241,12 +352,19 @@ async fn lead_metadata(
             Err(crate::ImportError::of_reading_refusal(&context.records, release, refusal).await)
         }
     };
+    let base = super::admission::base_draft(
+        context,
+        &candidate.files.content_hash(),
+        current.metadata.draft,
+    )
+    .await
+    .map_err(|error| NoWrite::Unwritable { error: error.to_string() })?;
     let source_draft = reading
         .and_then(|values| {
             crate::pane::external_candidate_draft(
                 values,
                 crate::audio_layout::audio_units(&candidate.files),
-                &current.metadata.draft,
+                &base,
                 pressing_year,
             )
         })
@@ -272,6 +390,7 @@ pub(super) async fn save(
     run: IdentifyRunId,
     candidate: &FolderCandidate,
     verdict: &TerminalVerdict,
+    pictures: AnswerPictures,
     signals: bae_identify::signals::Signals,
     pick: Option<crate::tables::VerdictPick>,
     releases: Vec<bae_catalogs::source_release::SourceRelease>,
@@ -283,6 +402,7 @@ pub(super) async fn save(
     // Only the verdict's unattended pick is ever applied, so an applied
     // release is that pick, which automatic import then takes.
     let picked_unattended = pick.is_some();
+    let unread = pictures == AnswerPictures::Unread;
     let row = NewImportCandidateVerdict {
         content_hash: candidate.files.content_hash(),
         file_edit_revision: candidate.file_edit_revision,
@@ -291,11 +411,17 @@ pub(super) async fn save(
         signals,
         pick,
         releases,
+        pictures,
     };
     match context.import.save_candidate_verdict_if_current(&candidate_key, run, &row).await {
-        Ok(crate::VerdictWrite::Stored { import_asked, cover }) => {
-            Settled::Stored { picked_unattended, import_asked, cover }
-        }
+        // An Import asked of the answer is the person's decision, which ends
+        // the check in the answer's own write.
+        Ok(crate::VerdictWrite::Stored { import_asked, cover }) => Settled::Stored {
+            picked_unattended,
+            import_asked,
+            cover,
+            check_owed: unread && !import_asked,
+        },
         Ok(crate::VerdictWrite::Refused) => {
             info!(
                 "identification: refused the verdict for {candidate_key}: it can no longer be \

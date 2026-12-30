@@ -6,9 +6,9 @@ use crate::extras::{
     unplayed_file, uploading_release, LANGUAGE, OTHER_NAME, TILED,
 };
 use crate::folders::{
-    artist_folder, folder_image, grouping, imported_release, other_folder, run, BOX, COMBINED,
-    FAILED_IMPORT, FILE_MODIFIED_AT_NS, FILE_SIZE, IDENTIFYING, IMAGE, IMPORTED, INVALID, LINKED,
-    LOOKED_UP, SHEET, SHEETED, SHEET_AUDIO,
+    artist_folder, folder_image, grouping, imported_release, other_folder, run, BOX, CHECK_OWED,
+    COMBINED, FAILED_IMPORT, FILE_MODIFIED_AT_NS, FILE_SIZE, IDENTIFYING, IMAGE, IMPORTED, INVALID,
+    LINKED, LOOKED_UP, SHEET, SHEETED, SHEET_AUDIO,
 };
 use crate::library::{
     arranged_track, band_member, catalogued_group, credited_release, credited_track, credited_work,
@@ -132,6 +132,10 @@ impl GrownLibrary {
             // The folder whose pick's cover is still to fetch.
             ("PickCoverOf", "content_hash") => {
                 text(self.folders.library.files(&other_folder(LOOKED_UP)).content_hash)
+            }
+            // The folder that owes a check against its pictures.
+            ("PicturesReadOf" | "PictureCheckOf" | "OwedPictureChecksOf", "content_hash") => {
+                text(self.folders.library.files(&other_folder(CHECK_OWED)).content_hash)
             }
             ("StatesOf", "candidate") => text(self.folders.content_hash.clone()),
             ("WatchedAmong", "folders") => {

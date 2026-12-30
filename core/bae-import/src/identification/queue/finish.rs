@@ -38,6 +38,10 @@ pub(super) async fn finish(
                 answered.representative_key
             );
         }
+        // An answer the write stored is checked whoever cancelled its job.
+        if matches!(settled, Settled::Stored { check_owed: true, .. }) {
+            checks::join(context, queue, &answered.representative_key).await;
+        }
         return;
     };
     let job = queue.jobs.remove(index).expect("the located job exists");
@@ -46,7 +50,7 @@ pub(super) async fn finish(
         super::withdraw(context, key).await;
     }
     match settled {
-        Settled::Stored { picked_unattended, import_asked, cover: _ } => {
+        Settled::Stored { picked_unattended, import_asked, cover: _, check_owed } => {
             info!("identification: stored the verdict for {}", answered.representative_key);
             // A stored row with no pick imports nothing, whoever asked.
             if cover.is_some() {
@@ -54,7 +58,7 @@ pub(super) async fn finish(
                     "identification: fetching the cover of {}'s pick",
                     answered.representative_key
                 );
-            } else if picked_unattended {
+            } else if picked_unattended && !check_owed {
                 context
                     .import
                     .import_when_identified(&answered.representative_key, import_asked, true)
@@ -112,6 +116,11 @@ pub(super) async fn finish(
     }
     if let Some(cover) = cover {
         fetch_cover(context, fetch_token, fetching, cover);
+    }
+    // The check of a stored answer joins its queue, and so does the one an
+    // earlier answer is still owed where this run stored none.
+    for (key, _) in &marks {
+        checks::join(context, queue, key).await;
     }
 }
 

@@ -8,6 +8,7 @@ use crate::{CandidateRuntime, CandidateWork, IdentifyRunId, ImportEvent, ImportE
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::InternalFailure;
+use bae_identify::signals::ArtworkScan;
 use bae_identify::state::{step, Effect, IdentifyEvent, IdentifyState, TitleSearch};
 use bae_identify::LookupChoices;
 use bae_store::DbError;
@@ -80,13 +81,12 @@ impl IdentifyServiceInner {
     /// go, and say that it ended, so what waits on it stops waiting.
     fn end_run_without_driver(
         &self,
+        work: CandidateWork,
         key: crate::CandidateKey,
         run: IdentifyRunId,
         generation: u64,
     ) {
-        self.candidates
-            .release_work(CandidateWork::Identify, &key, generation)
-            .expect("candidate work lock poisoned");
+        self.candidates.release_work(work, &key, generation).expect("candidate work lock poisoned");
         self.event_tx.send(ImportEvent::IdentifyStateChanged {
             candidate_key: key,
             run,
@@ -178,8 +178,13 @@ impl IdentifyService {
         let providers = run_providers(&self.inner.store).await?;
         // A restart (the user re-selects after a scan refresh, or changes what
         // the run asks about) supersedes the prior run — a candidate is
-        // identified once at a time.
-        self.cancel(&key);
+        // identified once at a time, and a run of it replaces the check of its
+        // stored answer.
+        let work = work_of(&subject);
+        if work == CandidateWork::Identify {
+            self.cancel(&key);
+        }
+        self.cancel_check(&key);
 
         if providers.is_empty() {
             debug!("identify: {key} has no source to ask; not starting a run");
@@ -191,7 +196,7 @@ impl IdentifyService {
         let panicked_key = key.clone();
         let refused_key = key.clone();
         self.inner.candidates.start_work(
-            CandidateWork::Identify,
+            work,
             key.clone(),
             self.inner.tasks.stop_token(),
             |token, generation| {
@@ -217,13 +222,13 @@ impl IdentifyService {
                 // `run_driver`); one that panics past that ends here.
                 let started =
                     self.inner.tasks.spawn_to_end("identify a candidate", driver, move |_| {
-                        panicked.end_run_without_driver(panicked_key, run, generation)
+                        panicked.end_run_without_driver(work, panicked_key, run, generation)
                     });
                 // The service has stopped, so the run ends as a cancelled one
                 // does.
                 if let Err(closed) = started {
                     debug!("identify: {closed}");
-                    self.inner.end_run_without_driver(refused_key, run, generation);
+                    self.inner.end_run_without_driver(work, refused_key, run, generation);
                 }
             },
         );
@@ -253,6 +258,20 @@ impl IdentifyService {
     /// await point.
     pub fn cancel(&self, key: &crate::CandidateKey) {
         self.inner.candidates.cancel_work(CandidateWork::Identify, key);
+    }
+
+    /// [`Self::cancel`] for the run that checks `key`'s stored answer against
+    /// its pictures.
+    pub fn cancel_check(&self, key: &crate::CandidateKey) {
+        self.inner.candidates.cancel_work(CandidateWork::PictureCheck, key);
+    }
+}
+
+/// The kind of work a run of `subject` is for its key.
+fn work_of(subject: &RunSubject) -> CandidateWork {
+    match subject {
+        RunSubject::Candidate(_) | RunSubject::Release => CandidateWork::Identify,
+        RunSubject::Check => CandidateWork::PictureCheck,
     }
 }
 
@@ -329,8 +348,10 @@ async fn run_driver(
                         None => continue,
                     },
                     // An extraction that ends having said nothing found its
-                    // files changed or gone, so this run is of nothing.
-                    Err(_) if snapshots.snapshot().is_none() => {
+                    // files changed or gone, so this run is of nothing. So did
+                    // one that ends while it reads pictures: the check of an
+                    // answer whose folder went out of reach.
+                    Err(_) if !read_to_the_end(snapshots.snapshot()) => {
                         extracting = false;
                         IdentifyEvent::Cancelled
                     }
@@ -371,11 +392,16 @@ async fn run_driver(
             driver
                 .inner
                 .candidates
-                .release_work(CandidateWork::Identify, &driver.key, generation)
+                .release_work(work_of(&driver.subject), &driver.key, generation)
                 .expect("candidate work lock poisoned");
             return;
         }
     }
+}
+
+/// Whether an extraction whose last snapshot is `last` read all it was to.
+fn read_to_the_end(last: Option<SignalsSnapshot>) -> bool {
+    last.is_some_and(|last| !matches!(last.artwork, ArtworkScan::Reading { .. }))
 }
 
 /// What one driver holds for its whole run.
@@ -487,17 +513,32 @@ impl Driver {
     ) {
         let candidates = &self.inner.candidates;
         let (key, run) = (&self.key, self.run);
-        let RunSubject::Candidate(files) = &self.subject else {
-            // No caller waits on the driver to hear it: a bug.
-            if let Err(error) =
-                self.inner.tables.publish_release_run(key, run, state, signals).await
-            {
-                self.report_run_failure(
-                    "Store what a release identification run published",
-                    &error,
-                );
+        let files = match &self.subject {
+            RunSubject::Candidate(files) => files,
+            RunSubject::Release => {
+                // No caller waits on the driver to hear it: a bug.
+                if let Err(error) =
+                    self.inner.tables.publish_release_run(key, run, state, signals).await
+                {
+                    self.report_run_failure(
+                        "Store what a release identification run published",
+                        &error,
+                    );
+                }
+                return;
             }
-            return;
+            RunSubject::Check => {
+                // No caller waits on the driver to hear it: a bug.
+                if let Err(error) =
+                    self.inner.tables.publish_check_run(key, run, state, signals).await
+                {
+                    self.report_run_failure(
+                        "Store what a check against a folder's pictures published",
+                        &error,
+                    );
+                }
+                return;
+            }
         };
         match (*standing, state) {
             (RunStanding::Unheld, _) | (RunStanding::NotStarted, IdentifyState::Idle) => {}

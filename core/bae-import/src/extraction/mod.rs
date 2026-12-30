@@ -11,4 +11,6 @@ pub mod release;
 pub mod service;
 
 pub use analyzer::{ArtworkAnalysis, ArtworkAnalyzer, ArtworkUnreadable};
-pub use service::{ExtractionService, ExtractionSource, ExtractionWatch, SignalsSnapshot};
+pub use service::{
+    ExtractionService, ExtractionSource, ExtractionWatch, Pictures, SignalsSnapshot,
+};

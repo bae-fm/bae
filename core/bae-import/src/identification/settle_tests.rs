@@ -701,6 +701,7 @@ async fn a_cancelled_candidate_writes_no_row() {
             IdentifyRunId::for_test(1),
             &candidate,
             &verdict,
+            AnswerPictures::Read,
             bae_identify::signals::Signals {
                 pane: bae_identify::signals::PaneSignals {
                     origin: bae_catalogs::AudioOrigin::default(),

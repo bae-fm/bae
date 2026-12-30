@@ -263,8 +263,12 @@ async fn an_image_read_that_panics_leaves_the_image_out() {
         unreachable!("a folder source is a candidate");
     };
     let key = candidate.files.content_hash();
-    let mut run =
-        handle.start(IdentifyRunId::for_test(1), crate::CandidateKey::test("cand-1"), source);
+    let mut run = handle.start(
+        IdentifyRunId::for_test(1),
+        crate::CandidateKey::test("cand-1"),
+        source,
+        crate::extraction::Pictures::read_for_test(),
+    );
 
     let snapshots = collect_snapshots(&mut rx, 2).await;
     run_ended(&mut run).await;
@@ -298,8 +302,12 @@ async fn an_unreadable_image_is_left_out_and_the_reading_is_not_kept_as_settled(
         unreachable!("a folder source is a candidate");
     };
     let key = candidate.files.content_hash();
-    let mut run =
-        handle.start(IdentifyRunId::for_test(1), crate::CandidateKey::test("cand-1"), source);
+    let mut run = handle.start(
+        IdentifyRunId::for_test(1),
+        crate::CandidateKey::test("cand-1"),
+        source,
+        crate::extraction::Pictures::read_for_test(),
+    );
 
     let snapshots = collect_snapshots(&mut rx, 2).await;
     run_ended(&mut run).await;
@@ -364,6 +372,7 @@ async fn a_cancelled_pass_waiting_for_a_read_starts_none() {
             IdentifyRunId::for_test(1),
             key.clone(),
             folder_source(&handle, folder.clone()).await,
+            crate::extraction::Pictures::read_for_test(),
         );
         // The pass sends its first snapshot just before it waits for a permit,
         // and runs on until it waits before the test runs again.
@@ -608,11 +617,13 @@ async fn passes_running_at_once_share_the_bound() {
         IdentifyRunId::for_test(1),
         crate::CandidateKey::test("cand-1"),
         folder_source(&handle, first).await,
+        crate::extraction::Pictures::read_for_test(),
     );
     let mut second_run = handle.start(
         IdentifyRunId::for_test(2),
         crate::CandidateKey::test("cand-2"),
         folder_source(&handle, second).await,
+        crate::extraction::Pictures::read_for_test(),
     );
 
     let entries = bound_reached_and_held(entries, &handle.inner.image_reads).await;

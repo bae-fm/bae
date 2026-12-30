@@ -111,6 +111,16 @@ pub struct RunVerdictLanded {
     pub cover: Option<crate::PickCoverFetch>,
 }
 
+/// What the verdict of a check against the pictures did as it landed.
+#[derive(Debug)]
+pub struct CheckVerdictLanded {
+    /// The cover its pick is to get, for a fetch to start.
+    pub cover: Option<crate::PickCoverFetch>,
+    /// The fetch of the candidate's cover still recorded as to fetch once the
+    /// write lands, this one's or an earlier answer's.
+    pub to_fetch: Option<String>,
+}
+
 /// What a save did.
 #[derive(Debug)]
 pub enum CandidateSaved {
@@ -663,6 +673,49 @@ impl ImportTables {
                     // A run's verdict brings a catalog's cover or keeps the
                     // one stored, which its own save checked.
                     CandidateSaved::CoverRefused(refusal) => Err(bae_import_base::ImportError::from(refusal)),
+                }
+            })
+            .await
+    }
+
+    /// [`Self::save_run_verdict`] for the verdict of a check against the
+    /// pictures, whose run no standing names: the save is superseded by the
+    /// same reading of the candidate, and ends no identification. A cover
+    /// still to fetch that it ends was asked no Import, which would have ended
+    /// the check.
+    pub(crate) async fn save_check_verdict(
+        &self,
+        prep: CandidatePreparation,
+        expected: CandidateSaveExpectation,
+        extras: CandidateSaveExtras,
+        candidate_key: bae_import_base::CandidateKey,
+    ) -> Result<Option<CheckVerdictLanded>, bae_import_base::ImportError> {
+        self.store
+            .write(move |sql| {
+                if !answers_on(&sql, &candidate_key, &prep)? {
+                    return Ok(None);
+                }
+                match save_preparation_on(&sql, &prep, &expected, &extras)? {
+                    CandidateSaved::Landed { .. } => {
+                        let cover = match &extras.pick_cover {
+                            Some(PickCoverChange::Fetch(pick)) => Some(crate::PickCoverFetch {
+                                content_hash: prep.content_hash.clone(),
+                                pick: pick.clone(),
+                            }),
+                            Some(PickCoverChange::End | PickCoverChange::Checked) | None => None,
+                        };
+                        let to_fetch =
+                            super::pick_cover_rows::load_pick_cover_on(&sql, &prep.content_hash)?
+                                .filter(|pick| {
+                                    matches!(pick.state, crate::PickCoverState::ToFetch { .. })
+                                })
+                                .map(|pick| pick.fetch_id);
+                        Ok(Some(CheckVerdictLanded { cover, to_fetch }))
+                    }
+                    CandidateSaved::Superseded => Ok(None),
+                    CandidateSaved::CoverRefused(refusal) => {
+                        Err(bae_import_base::ImportError::from(refusal))
+                    }
                 }
             })
             .await

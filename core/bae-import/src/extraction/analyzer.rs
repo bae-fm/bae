@@ -1,6 +1,7 @@
 //! The platform's artwork analyzer: one sync decode per image yields its
-//! barcodes and text. A platform without one registers nothing, and artwork is
-//! then no signal source at all rather than an empty read.
+//! barcodes and text. Each app that imports registers one once the library is
+//! open, and the checks of stored answers, and the runs that have to read
+//! pictures before they answer, wait until it does.
 
 use bae_diagnostics::kind_only_error;
 use bae_types::barcode::Barcode;

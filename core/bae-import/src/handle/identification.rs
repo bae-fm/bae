@@ -60,7 +60,46 @@ impl ImportServiceHandle {
                 crate::candidate_runtime::RunSubject::Release
             }
         };
-        let snapshots = self.extraction.start(run, key.clone(), source);
+        let pictures = crate::extraction::Pictures::Defer;
+        self.start_run(run, key, subject, source, pictures, class, choices, title_search).await
+    }
+
+    /// [`Self::start_identification`] for the run that checks `candidate`'s
+    /// stored answer against its pictures, which reads them. `handed_out` is
+    /// dropped once each picture has been handed to the platform's reader, or
+    /// the reading is over.
+    pub(crate) async fn start_picture_check(
+        &self,
+        run: crate::IdentifyRunId,
+        candidate: crate::folder_scanner::FolderCandidate,
+        class: bae_catalogs::rate_limiter::CallClass,
+        choices: bae_identify::LookupChoices,
+        title_search: Option<bae_identify::TitleSearch>,
+        handed_out: tokio::sync::oneshot::Sender<()>,
+    ) -> Result<bool, crate::ImportError> {
+        let key = candidate.key();
+        let source = crate::extraction::ExtractionSource::Candidate { candidate };
+        let pictures = crate::extraction::Pictures::Check { handed_out };
+        let subject = crate::candidate_runtime::RunSubject::Check;
+        self.start_run(run, key, subject, source, pictures, class, choices, title_search).await
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the parts of one run's start, each from a different step of it"
+    )]
+    async fn start_run(
+        &self,
+        run: crate::IdentifyRunId,
+        key: crate::CandidateKey,
+        subject: crate::candidate_runtime::RunSubject,
+        source: crate::extraction::ExtractionSource,
+        pictures: crate::extraction::Pictures,
+        class: bae_catalogs::rate_limiter::CallClass,
+        choices: bae_identify::LookupChoices,
+        title_search: Option<bae_identify::TitleSearch>,
+    ) -> Result<bool, crate::ImportError> {
+        let snapshots = self.extraction.start(run, key.clone(), source, pictures);
         let started = self
             .identify
             .start(run, key.clone(), subject, class, choices, title_search, snapshots)
@@ -69,6 +108,31 @@ impl ImportServiceHandle {
             self.extraction.cancel(&key);
         }
         Ok(started?)
+    }
+
+    /// Stop `run`, which checks `candidate_key`'s stored answer against its
+    /// pictures, and delete what it published. The check stays owed for as long
+    /// as its mark is stored.
+    pub(crate) async fn cancel_picture_check(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        run: crate::IdentifyRunId,
+    ) -> Result<(), crate::ImportError> {
+        self.identify.cancel_check(candidate_key);
+        self.extraction.cancel(candidate_key);
+        Ok(self.services.tables.delete_run(candidate_key, run).await?)
+    }
+
+    /// Whether the app has yet to register its picture reader.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub(crate) fn picture_reader_awaited(&self) -> bool {
+        self.extraction.reader_awaited()
+    }
+
+    /// Whether "Import automatically when identified" is on.
+    pub(crate) async fn imports_when_identified(&self) -> Result<bool, crate::ImportError> {
+        let preferences = bae_preferences::preferences(&self.services.store).await?;
+        Ok(preferences.identification.import_when_identified)
     }
 
     /// Stop identifying this candidate: the run and the extraction feeding it.
@@ -104,6 +168,7 @@ impl ImportServiceHandle {
     /// extraction feeding it stop.
     pub(crate) async fn identification_ended(&self, candidate_key: &crate::CandidateKey) {
         self.identify.cancel(candidate_key);
+        self.identify.cancel_check(candidate_key);
         self.extraction.cancel(candidate_key);
         #[cfg(any(test, feature = "test-utils"))]
         self.runtime.tell_every_change(std::iter::once(candidate_key)).await;
@@ -136,8 +201,8 @@ impl ImportServiceHandle {
     }
 
     /// Register the platform's artwork analyzer, which extraction reads
-    /// barcodes and text off a candidate's images with. Called once at boot,
-    /// on the platforms that ship one.
+    /// barcodes and text off a candidate's images with. Each app that imports
+    /// calls this once at boot.
     pub fn register_artwork_analyzer(&self, analyzer: Arc<dyn crate::extraction::ArtworkAnalyzer>) {
         self.extraction.register_analyzer(analyzer);
     }
@@ -180,6 +245,18 @@ impl ImportServiceHandle {
         failure: crate::SaveFailure,
     ) -> Result<(), crate::ImportError> {
         Ok(self.runtime.fail_identification_start(candidate_key, files, failure).await?)
+    }
+
+    /// bae failed a check of the stored answer of `files` at `candidate_key`;
+    /// see [`CandidateRuntime::fail_picture_check`].
+    pub(crate) async fn fail_picture_check(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        files: &crate::CandidateFiles,
+        check_id: Option<String>,
+        failure: crate::SaveFailure,
+    ) -> Result<(), crate::ImportError> {
+        Ok(self.runtime.fail_picture_check(candidate_key, files, check_id, failure).await?)
     }
 
     /// `run`'s answer is disposed of with no write ever asked for it. An

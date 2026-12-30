@@ -184,6 +184,20 @@ impl ImportTables {
                     watched_folder_path: &root,
                     generation,
                 })?;
+                // Combining or separating is the person's decision about each
+                // release of the folder, those the reading takes away
+                // included, so it ends their checks before they are written.
+                if let FolderReadAgain::Decided(key, _) = &because {
+                    let decided = bae_import_base::watched_path::folder_below(
+                        &key.watched_folder_path,
+                        &key.relative_folder,
+                    );
+                    crate::release_groupings::end_picture_checks_at_or_below(
+                        sql,
+                        &watched_folder_path,
+                        &decided,
+                    )?;
+                }
                 let finding = match &because {
                     FolderReadAgain::Decided(..) => Finding::Decision,
                     FolderReadAgain::Changed { .. } => Finding::FirstRead,

@@ -280,6 +280,25 @@ async fn import_from_the_pane_while_the_pick_is_read_imports_it_once_stored() {
     assert_no_import(&fixture, &mut events, &key, "the asked-for import ended").await;
 }
 
+/// An Import asked while the pick of a folder with unread pictures is read is
+/// the person's decision: no check is owed, and the import goes ahead.
+#[tokio::test(flavor = "multi_thread")]
+async fn import_while_the_pick_of_a_pictured_folder_is_read_owes_no_check() {
+    let fixture = Fixture::importing("import-asked-unchecked").await;
+    let picture = fixture.root.join("Album").join("cover.png");
+    fixture.temp.write(picture, cover_png());
+    let mut events = fixture.import.every_event();
+    let (dir, key, _, write_waits) =
+        fixture.asking_while_its_pick_is_read("mb-asked", "rg-asked", Asked::FromThePane).await;
+    drop(write_waits);
+    fixture.provider.release();
+
+    assert_eq!(await_import_ending(&mut events, &key).await.1, None);
+    let hash = fixture.content_hash(&dir);
+    assert!(fixture.tables().load_picture_check(&hash).await.unwrap().is_none());
+    assert_eq!(release_records(&fixture.db).await, vec!["musicbrainz mb-asked".to_string()]);
+}
+
 /// Import of a selection reaching a row whose pick is read asks the same,
 /// rather than refusing the row as one being identified.
 #[tokio::test(flavor = "multi_thread")]

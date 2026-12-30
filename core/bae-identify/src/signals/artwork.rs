@@ -27,7 +27,7 @@ impl ArtworkScan {
 /// The artwork pass over a candidate's images.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArtworkScan {
-    /// Nothing to read: no images, or no analyzer on this platform.
+    /// Nothing to read: no images.
     Absent,
     /// There are images and bae has not read them: the signals beside this
     /// are the ones that need no picture.
