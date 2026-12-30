@@ -76,7 +76,8 @@ extension FindOnlineCommandTests {
         in run: HarnessWindow,
         group: BridgeReleaseGroup = PreviewData.searchGroupExactBridge,
         narrowedOutCount: UInt32 = 0,
-        offersSharedAlbum: Bool = false
+        offersSharedAlbum: Bool = false,
+        coverFailure: BridgeCoverFailure? = nil
     ) async throws {
         try await run.settled("Find online to open") {
             run.calls("import.subscribeCandidateRuntime").count == 1
@@ -86,7 +87,8 @@ extension FindOnlineCommandTests {
             of: ImportPaneFixture.key,
             on: run.app.handle.fakeImport,
             narrowedOutCount: narrowedOutCount,
-            offersSharedAlbum: offersSharedAlbum
+            offersSharedAlbum: offersSharedAlbum,
+            coverFailure: coverFailure
         )
         try await run.settled("the matches to list") {
             try run.lists(firstPressing)
@@ -100,7 +102,8 @@ extension FindOnlineCommandTests {
         of key: Data,
         on fake: FakeImport,
         narrowedOutCount: UInt32 = 0,
-        offersSharedAlbum: Bool = false
+        offersSharedAlbum: Bool = false,
+        coverFailure: BridgeCoverFailure? = nil
     ) {
         fake.candidateSearch.owe(
             runtime: BridgeCandidateRuntimeSnapshot(
@@ -110,7 +113,8 @@ extension FindOnlineCommandTests {
                         trackCount: 10,
                         narrowedOutCount: narrowedOutCount,
                         folderCheck: nil,
-                        offersSharedAlbum: offersSharedAlbum
+                        offersSharedAlbum: offersSharedAlbum,
+                        coverFailure: coverFailure
                     )
                 ),
                 hasGroups: true,

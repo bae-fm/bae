@@ -23,6 +23,7 @@ mod import;
 mod list;
 mod lookup_choices;
 mod pane_commands;
+mod pick_cover;
 mod picks;
 mod pictures;
 mod release_file_tags;
@@ -36,7 +37,7 @@ mod verdict_write;
 mod watch;
 
 pub use import::ImportStart;
-pub(crate) use picks::{external_metadata_with_cover, CoverFetchFailure};
+pub(crate) use picks::external_metadata_with_cover;
 #[cfg(any(test, feature = "test-utils"))]
 pub use runtime::ImportCandidateSnapshot;
 pub use search::GroupedSearchResults;
@@ -84,6 +85,12 @@ pub struct ImportServiceHandle {
 }
 
 impl ImportServiceHandle {
+    /// The commit lock, for a test that holds a write back.
+    #[cfg(test)]
+    pub(crate) fn folder_state_commit(&self) -> &crate::FolderStateCommit {
+        &self.services.folder_state_commit
+    }
+
     /// The library's catalog release reads, which the release editor applies
     /// a release through too.
     pub fn release_reads(&self) -> crate::ReleaseReads {

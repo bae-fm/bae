@@ -144,6 +144,7 @@ impl Fixture {
                                 }),
                                 cover: None,
                             },
+                            cover: None,
                         }
                     }),
                     releases: Vec::new(),
@@ -409,11 +410,12 @@ async fn an_edit_during_a_run_leaves_its_answer_to_land() {
     fixture.provider.route("/release/mb-1?", 200, mb_release_json("mb-1", "rg-1", &[probed, 0]));
     fixture.set_identify_automatically(false).await;
     fixture.scan(1).await;
-    fixture.provider.hold("/release-group/rg-1/front");
+    // The edit comes while the run waits for its Disc ID's answer.
+    fixture.provider.hold("/discid/");
     let mut events = fixture.import.every_event();
 
     fixture.start_explicit_lookup(&dir);
-    fixture.provider.wait_for_request("/release-group/rg-1/front", 1).await;
+    fixture.provider.wait_for_request("/discid/", 1).await;
     fixture
         .import
         .set_candidate_edit_field(

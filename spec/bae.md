@@ -3255,11 +3255,13 @@ Each Found row is in exactly one state. The first that applies wins:
 1. **Importing**: an import is queued or running.
 2. **Identifying**: a lookup is queued, running, or writing an answer that
    picks nothing unattended. A lookup that picked its pressing unattended
-   (§3.5) puts the row in **Identified** while bae drafts from it and
-   fetches its cover; the row offers Import then too (§3.7). A row shows a
-   lookup at work, waiting for its run or running, only while it is
-   Identifying, so one whose pick is being drafted shows none, as Identified
-   counts it.
+   (§3.5) puts the row in **Identified** while bae drafts from it; the row
+   offers Import then too (§3.7). A row shows a lookup at work, waiting for
+   its run or running, only while it is Identifying, so one whose pick is
+   being drafted shows none, as Identified counts it. The lookup ends when
+   bae stores the pick. bae fetches the pick's cover after that (§3.7): the
+   row is Identified while it does, and stays so when the fetch fails, and
+   the list says nowhere that a cover is still to come.
 3. **Error**: bae could not store a lookup's answer, or could not read what a
    lookup starts from or whether an answer is stored already.
 4. **Import error**: the last import failed, or the release can't be worked on
@@ -3270,8 +3272,7 @@ Each Found row is in exactly one state. The first that applies wins:
 7. **Unmatched**: the person kept their own draft over what the lookup offered.
 8. **Error**: bae broke on its own side and the stored lookup ended there,
    such as when it could not keep the albums the run read.
-9. **Lookup error**: a catalog could not answer, or could not hand over the
-   cover of the release the lookup picked.
+9. **Lookup error**: a catalog could not answer.
 10. **Unmatched**: the lookup took its release for the folder and the person
     set it aside.
 11. **Needs you**: the lookup left the answer to the person.
@@ -4234,9 +4235,10 @@ none.
 
 Ana's run finds one pressing, on both catalogs, read in full, eleven tracks.
 bae picks it, and her row reads Identified at once. bae writes the metadata
-of the releases her run read into her draft, with the cover it fetches. Until
-that write ends, her pane shows the pressing selected and being drafted; an
-answer that picks nothing drafts no pressing, and the pane shows none. A
+of the releases her run read into her draft, which keeps the cover it has,
+and then fetches the pressing's cover (§3.7). Until the metadata is written,
+her pane shows the pressing selected and being drafted; an answer that picks
+nothing drafts no pressing, and the pane shows none. A
 Disc ID often returns several pressings of one album: an exact clue is not a
 unique answer, and choosing between them is the person's.
 
@@ -4356,6 +4358,16 @@ fails, an alert says why too, as the changes that waited on the pick do nothing.
 The other rows stay pickable. A row whose record a run couldn't read says
 "Failed to load release details:" and the reason, and its *Retry* identifies the
 folder again.
+
+A pick's cover that does not arrive leaves the pick, the draft with the
+cover it had, and the row Identified. The pane says why under the releases,
+with a *Retry* that fetches the cover alone. A catalog that did not answer is
+a line like a failed lookup's ("MusicBrainz did not answer in time."). Any
+other failure is in the cover picker's words, with *Details* where it has
+causes ("Failed to load covers: Cover Art Archive sent an answer bae cannot
+read."), and bae's own failure to keep the picture is also reported as a bug.
+A catalog with no picture at the address ends the fetch and says nothing. bae
+stores the failure, so opening the library doesn't fetch that cover again.
 
 When the run doesn't pick, the pane says why: nothing found, several
 pressings, a record that couldn't be read, or a tracklist that couldn't be
@@ -4890,8 +4902,16 @@ catalog's covers to offer. The fetch finds the covers of the candidate's link:
 its claimed releases' covers for a pressing, the covers each catalog shows for
 the album for an album, and none for a candidate linked to nothing. bae reads
 the link once for the request and stores the answer against that same link.
-A catalog's cover is fetched with the draft, before the
-import runs, so the import never asks a catalog for it. A cover is a catalog's image, or
+The cover of a pressing that identification picks is
+fetched once the pick is stored, and written into the draft. bae stores that
+it is to fetch in the write that stores the pick, so a library closed during
+the fetch fetches it when it opens. Another pick, the files' own tags, a
+cleared draft, a linked album, keeping their own draft, unlinking, another
+cover, a file decision, a new identification, a skip and a removal end the
+fetch, and take a failed fetch's line and *Retry* with them. An edit of the
+draft's fields or tracks does neither. A cover the person picks is fetched
+when they save it. An import starts only once the fetch has ended, so the
+import never asks a catalog for the cover. A cover is a catalog's image, or
 one of the folder's images in a format bae can store, or an
 embedded picture its tags hold, as the scan read them. When the person saves a draft naming a
 file the scan did not store as an image, an image in another format, or
@@ -5001,8 +5021,11 @@ is saved without a connection.
 **Automatic identification and import.** By default, each release a scan finds
 for the first time is identified on its own, in the background, behind
 anything a person asks for. With "Import automatically when identified" on,
-any run that picks unattended imports straight away: one bae started on its
-own, or one the person started with Identify, a retry, or a changed clue. A
+any run that picks unattended imports as soon as its pick's cover fetch ends:
+one bae started on its own, or one the person started with Identify, a retry,
+or a changed clue. After a failed fetch it imports with the cover the draft
+has. A fetch the person retries imports only when they ask for the import
+while it runs, since turning import on imports nothing already identified. A
 pressing the person picks themselves, from a run's list or their own search,
 waits for their Import. Both are settings (Appendix C), and each works without
 the other: with automatic identification off, the runs a person starts still
@@ -5016,12 +5039,16 @@ no failure to record: that is logged, not reported as a bug.
 It records nothing when another import already holds the release, when this
 device already imported its files, or when the library is closing.
 
-Import asked for while bae drafts a run's unattended pick, from the row, the
-pane or a selection, leaves the draft going and doesn't import the draft as it
-stands: it waits for the pick to be stored and then imports, as automatic
-import does, with the setting on or off. The row then no longer offers Import.
-A draft that stores no pick, because it failed or was cancelled, imports
-nothing.
+Import asked for while bae drafts a run's unattended pick or fetches its
+cover, from the row, the pane or a selection, doesn't import the draft as it
+stands: it waits for the pick to be stored and its cover fetch to end, and
+then imports, with the setting on or off and whether the cover arrived or
+failed. The row then no longer offers Import. A draft that stores no pick,
+because it failed or was cancelled, imports nothing. Whatever ends the
+cover's fetch drops the waiting Import, except another cover: the import then
+goes ahead with the cover the person chose, as an automatic import does. A
+library closed during the fetch keeps whether Import was asked, and decides
+on the import when the fetch it resumes ends.
 
 A run whose step or lookup panics ends as bae's own error (§3.2),
 and is reported as a bug; the queue's place it held goes to the next run. A
@@ -13447,6 +13474,7 @@ Keyed by the candidate's content hash.
 | `import_candidate_release_link`, `import_candidate_release_link_partner`, `import_candidate_release_link_album` | the pressing or album the candidate is linked to |
 | `import_candidate_claimed_record`, `import_candidate_offered_cover` | what the link claims (§3.5, §3.7): the records its claimed releases describe it by, merged, or a linked album's albums; and the covers a linked pressing offers the picker, in order. They follow each later store of a claimed release or change to the albums kept for its album, and go with the link |
 | `import_candidate_pane_failure` | the pane's last command, when it failed, and why |
+| `import_candidate_pick_cover` | the cover of the pressing identification picked, while the draft does not have it: the picture as its catalog offers it, an id that names the fetch, the copy of the files that an import after it is of, and either, while it is to fetch, whether Import was asked of it and whether the person retried it, or how it failed. The verdict's write stores the row; the fetch's end, a decision about the candidate, a new identification, a removal and an import delete it in their own writes |
 | `import_candidate_failure` | why the last import failed: the failure's category and its causes |
 
 This device keeps its own cover fetches for each candidate.
@@ -13460,7 +13488,7 @@ Beside them, keyed by the candidate's key as the import list names it:
 
 | Table | Holds |
 |---|---|
-| `import_candidate_standing` | where a candidate something is running for stands, and the only place that is held: its identification queued, running, writing its answer (drafting the pressing it picked unattended first, and whether Import was asked of that answer) or failed to write it or to start (what a run starts from, or whether an answer is stored already, could not be read), for the files it names; its import at the step it has reached: queued for the worker, validating its source files, reading files, measuring loudness, or finalizing (writing its release). A change that cannot be written fails what asked for it. A candidate's identification ends in the write that removes the candidate, reads it with other files or combines it into another release, so a folder removed and found again starts with none, and in the write of a person's decision about it — a pick, its files' tags, a cleared draft, a linked album, a skip — or of an import's claim, so no read sees the decision beside the identification it answers. A second import of a candidate is refused while one stands. A panic while bae works out a candidate's state ends the app, after reporting it as a bug, since what the list shows could no longer be trusted. A stored verdict ends the run it answers in its own transaction, a release ends its import in its own, and a failed import's failure ends it in the failure's. What each run published is `import_identify_run`'s. No row outlives the process: the table is emptied as the library opens. An index has the rows that name files, by those files |
+| `import_candidate_standing` | where a candidate something is running for stands, and the only place that is held: its identification queued, running, writing its answer (drafting the pressing it picked unattended first, and whether Import was asked of that answer) or failed to write it or to start (what a run starts from, or whether an answer is stored already, could not be read), for the files it names; its import at the step it has reached: queued for the worker, validating its source files, reading files, measuring loudness, or finalizing (writing its release). A change that cannot be written fails what asked for it. A candidate's identification ends in the write that removes the candidate, reads it with other files or combines it into another release, so a folder removed and found again starts with none, and in the write of a person's decision about it — a pick, its files' tags, a cleared draft, a linked album, a skip — or of an import's claim, so no read sees the decision beside the identification it answers. A second import of a candidate is refused while one stands. A panic while bae works out a candidate's state ends the app, after reporting it as a bug, since what the list shows could no longer be trusted. A stored verdict ends the run it answers in its own transaction, a release ends its import in its own, and a failed import's failure ends it in the failure's. What each run published is `import_identify_run`'s. The fetch of a pick's cover is no stage of identification (`import_candidate_pick_cover`). No row outlives the process: the table is emptied as the library opens. An index has the rows that name files, by those files |
 | `import_catalog_apply_step` | the network read each running apply of a catalog release (an import pick's or the release editor's) waits on: reading a release from its catalog or fetching the cover from the catalog that offers it, with that catalog, or, while MusicBrainz turns everyone away and keeps one of a release read's calls waiting, that MusicBrainz is busy (`musicbrainz_busy`). A row exists only while its read runs, and a write of the row that fails fails the apply with its error. No apply outlives the process, so the table is emptied as the library opens |
 | `import_album_link_wait` | each candidate with a *Not sure* that MusicBrainz keeps waiting as it reads the releases of the candidate's pressings. Each *Not sure* that starts or stops waiting, or ends, writes whether any of the candidate's waits, and a write of the row that fails fails that *Not sure* with its error. No *Not sure* outlives the process, so the table is emptied as the library opens |
 | `import_identification_batch` | the identifications counted as one batch for the count the list's chrome draws: each candidate admitted since the batch opened, and whether its identification has ended. Each change to an identification moves it in that change's own write; the batch's rows go once every one has ended, and the table is emptied as the library opens |
@@ -13491,7 +13519,7 @@ Beside them, keyed by the release an import made:
 | `import_candidate_signals`, `import_candidate_signal_value`, `import_candidate_text_line` | the clues read off a candidate (§3.3), or those a run in flight last read (A.5). One index of `import_candidate_signals` leads with the files and goes on with the run, and one has the rows of a run in flight, by their run, each once |
 | `import_candidate_lookup_choices`, `import_candidate_chosen_catalog`, `import_candidate_discounted_catalog`, `import_candidate_excluded_barcode` | what the person let the lookups use |
 | `import_candidate_verdict` | what a run concluded: found, not found, manual only, failed or error; how each clue stood in the run it laid out; for a run in flight, which image of its artwork it is reading, of how many (both or neither, and only while barcodes or catalog numbers are still scanning); a medium conflict. Owned by a candidate's files, or by a run in flight (A.5), whose row may be `running`; this table names its owner; its matches, its failures and its ledger rows name the verdict. For a found verdict, the write that stores it also stores what it decides (§3.5): the release it picks, or why it picks none (the folder's files rule out the medium of every release found, it found nothing that fits, it found several pressings, it could not read a record in full, or bae cannot check the tracklist). One index leads with the files and goes on with the run, and one has the rows of a run in flight, by their run, each once |
-| `import_candidate_verdict_failure` | the lookups a failed verdict's run could not get answered, in the order it sent them: the clue or fetch (a Disc ID, a barcode, a catalog number, the title search, the ISRCs, an offered row's pressing, the picked release's cover or a page saying which album it is), the catalog that failed it, and how it failed. The pane says in lines of their own the ones no failed cell of the verdict's ledger shows: every one where the pane offers no releases; under offered releases, the failed fetches of the picked release, and each other lookup once as a line saying the list is missing its results, without repeats |
+| `import_candidate_verdict_failure` | the lookups a failed verdict's run could not get answered, in the order it sent them: the clue or fetch (a Disc ID, a barcode, a catalog number, the title search, the ISRCs, an offered row's pressing or a page saying which album it is), the catalog that failed it, and how it failed. The pane says in lines of their own the ones no failed cell of the verdict's ledger shows: every one where the pane offers no releases; under offered releases, the failed fetches of the picked release, and each other lookup once as a line saying the list is missing its results, without repeats |
 | `import_candidate_match` and its `_label`, `_barcode`, `_cover_copy`, `_link`, `_album_link`, `_medium` tables | every release a run returned, once: the ones it offers, the ones set aside, and the ones a lookup found that neither lists, with the pressing row of a listed one; each label with the catalog ids the lookup gave it; a Discogs cover with the page of the release or master whose document lists it. A typed search's releases are rows too, owned by the search and each under the catalog part that returned it, held only while that part stands answered (A.5). A search's release states its pressing row, its card (the list place of the card's first release), its place among its row's records, the section of the card its row shows in and the row's place in that section; a ledger cell's release states the same for the cell's own list. A release a verdict or run lists also states which of its fields the folder's text agrees with (Disc ID, barcode, catalog number, label, year, country, album title, album artist), and states its card and place the same way. A match's album's first year is not kept: it is read from the stored catalog release the match names (A.8), as that release is stored now |
 | `import_candidate_lookup_value`, `import_candidate_lookup`, `import_candidate_lookup_release` | the run's rows (each Disc ID, barcode and catalog number, the ISRCs, the title search), each row's lookups by catalog with what each answered, and the releases each found, as the match rows holding them; a release a Disc ID's lookup found is what its Disc ID agreement is read from |
 | `import_candidate_card_list`, `import_candidate_card`, `import_candidate_card_text`, `import_candidate_row_statement` | what the card rules decided for a list of releases: the list itself, as its owner's own list or the list of one cell of its owner's ledger; each card's place among the list's cards, the id that names it, the release whose cover it shows, the years its releases state, the catalogs it names and, for a card that holds two albums of one catalog, each section's album; the titles, artists and labels each card names; and what each row lists where its records state a fact (years, label lines with their catalog numbers, barcodes, areas, media), each value once with the catalogs that state it where the records differ. A typed search's list and each ledger cell's list have them |

@@ -57,7 +57,9 @@ struct ReleaseEditorCatalogSearch: View {
                             onLinkSharedAlbum: nil,
                             // Its runs start straight away, never waiting on
                             // the identification queue.
-                            onCancelIdentification: nil
+                            onCancelIdentification: nil,
+                            // Nor picks anything whose cover is fetched.
+                            onRetryCover: nil
                         ),
                         openSettings: {
                             settingsNavigation.open(

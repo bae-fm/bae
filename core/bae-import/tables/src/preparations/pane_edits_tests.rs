@@ -25,6 +25,7 @@ async fn a_pane_edit_without_a_candidate_row_is_refused() {
                     file_edit_revision: 0,
                     cover: None,
                     provenance: None,
+                    fetching: None,
                 },
                 &bae_import_base::cover_art::PreparedCover::Local("cover.jpg".to_string()),
             )

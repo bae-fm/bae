@@ -42,11 +42,14 @@ pub use import_state::ImportClaim;
 pub use import_state::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
     ImportCommitGuard, ImportExpectation, ImportPreparationRead, ImportRows, NewAlbum,
-    PreparedImportFile, RunVerdictSaved,
+    PreparedImportFile, RunVerdictLanded, RunVerdictSaved,
 };
 pub use import_state::{
     DbCandidateIdentifyResult, DbImportCandidateState, ImportCommitError,
     NewImportCandidateVerdict, VerdictPick,
+};
+pub use import_state::{
+    EndedPickCover, PickCover, PickCoverFetch, PickCoverFetched, PickCoverState,
 };
 pub use release_edit::{
     release_edit_form_on, release_edit_layout_on, release_save_inputs_unchanged_on,

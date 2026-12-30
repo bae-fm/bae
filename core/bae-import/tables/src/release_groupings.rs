@@ -684,6 +684,7 @@ pub fn set_grouping_skipped_on(
             key,
             &bae_import_base::candidate_standing::IdentificationChange::Ended,
         )?;
+        super::import_state::delete_pick_cover_of_candidate(sql, key)?;
     }
     Ok(changed)
 }

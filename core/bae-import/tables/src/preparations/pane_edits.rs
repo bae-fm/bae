@@ -12,26 +12,33 @@ impl ImportTables {
     /// Record the cover the person chose for this candidate, with the bytes
     /// fetched for a remote one. Refused when the files or the cover the pick
     /// replaces are no longer as `read`, or the draft was read from a new source
-    /// since.
+    /// since. The person's cover ends the fetch of the pick's, and the write
+    /// returns, with the new metadata revision, what that leaves to decide;
+    /// `None` when no cover was to fetch.
     pub async fn set_prepared_cover(
         &self,
         candidate_path: &bae_import_base::CandidateKey,
         read: &CoverAsRead,
         cover: &bae_import_base::cover_art::PreparedCover,
-    ) -> Result<u64, bae_import_base::ImportError> {
+    ) -> Result<(u64, Option<crate::EndedPickCover>), bae_import_base::ImportError> {
         let cover = cover.clone();
-        self.edit_candidate(
-            candidate_path,
-            &read.content_hash,
-            read.file_edit_revision,
-            None,
-            move |prep| {
-                read.verify(prep)?;
-                prep.metadata.cover = Some(cover);
-                Ok(())
-            },
-        )
-        .await
+        let mut ended = None;
+        let ending = &mut ended;
+        let revision = self
+            .edit_candidate(
+                candidate_path,
+                &read.content_hash,
+                read.file_edit_revision,
+                None,
+                move |prep| {
+                    read.verify(prep)?;
+                    prep.metadata.cover = Some(cover);
+                    *ending = prep.pick_cover.take().as_ref().and_then(crate::EndedPickCover::of);
+                    Ok(())
+                },
+            )
+            .await?;
+        Ok((revision, ended))
     }
 
     /// An album field, typed or chosen, which stands on its own: it carries no prepared

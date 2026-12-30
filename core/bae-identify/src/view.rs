@@ -253,6 +253,10 @@ pub enum IdentifyStateView<C: CellCards = Vec<ReleaseGroup>> {
         /// Whether the offered rows are several pressings of one album,
         /// which the folder can be linked to with its pressing unknown.
         offers_shared_album: bool,
+        /// Why the cover of the pressing the verdict picked could not be
+        /// fetched, which a surface says under the matches with a retry of
+        /// that fetch. `None` when nothing failed.
+        cover_failure: Option<CoverFailure>,
     },
 
     NotFoundAnywhere {
@@ -286,6 +290,16 @@ pub enum IdentifyStateView<C: CellCards = Vec<ReleaseGroup>> {
         /// for `Found`.
         offers_shared_album: bool,
     },
+}
+
+/// Why the cover of the pressing a found verdict picked could not be fetched.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CoverFailure {
+    /// The catalog did not answer, which a surface says as it says a failed
+    /// lookup.
+    Lookup(SourceFailure),
+    /// Any other failure: an answer that is no usable image, or bae's own.
+    Other(bae_diagnostics::UiError),
 }
 
 /// What the folder's text agrees with about one row: its badges.
@@ -341,10 +355,10 @@ pub struct FailureLines {
     /// Each catalog among them, once for each way it failed, in the order the
     /// run first met it.
     pub catalogs: Vec<SourceFailure>,
-    /// The same for the failed fetches of the release the run picked: its
-    /// cover, or a page saying which album it is. They leave no results
-    /// missing from the list, and they are why the run did not apply its
-    /// pick. `None` when no fetch of the picked release failed.
+    /// The same for the failed fetches of the release the run picked: a page
+    /// saying which album it is. They leave no results missing from the list,
+    /// and they are why the run did not apply its pick. `None` when no fetch
+    /// of the picked release failed.
     pub pick_catalogs: Option<Vec<SourceFailure>>,
     /// Each lookup among the other failures, once, in the order the run first
     /// met it.

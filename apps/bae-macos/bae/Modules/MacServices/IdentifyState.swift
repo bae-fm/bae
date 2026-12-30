@@ -47,6 +47,9 @@ public enum IdentifyState: Equatable, Sendable {
         /// Whether the offered rows are several pressings of one album, which
         /// the folder can be linked to with its pressing unknown.
         offersSharedAlbum: Bool,
+        /// Why the cover of the pick could not be fetched, which the pane
+        /// says under the matches with a Retry of that fetch.
+        coverFailure: BridgeCoverFailure?,
     )
     case notFoundAnywhere(run: BridgeIdentifyRun?)
     /// Nothing to look up — no disc-ID artifact and no barcode source. The UI
@@ -82,7 +85,8 @@ public enum IdentifyState: Equatable, Sendable {
             let trackCount,
             let narrowedOutCount,
             let folderCheck,
-            let offersSharedAlbum
+            let offersSharedAlbum,
+            let coverFailure
         ):
             self = .found(
                 run: run,
@@ -90,6 +94,7 @@ public enum IdentifyState: Equatable, Sendable {
                 narrowedOutCount: narrowedOutCount,
                 folderCheck: folderCheck,
                 offersSharedAlbum: offersSharedAlbum,
+                coverFailure: coverFailure,
             )
         case .notFoundAnywhere(let run): self = .notFoundAnywhere(run: run)
         case .manualOnly(let trackCount, let run):
@@ -114,7 +119,7 @@ public enum IdentifyState: Equatable, Sendable {
     /// the pane's disclosure counts.
     public var narrowedOutCount: UInt32 {
         switch self {
-        case .found(_, _, let count, _, _): count
+        case .found(_, _, let count, _, _, _): count
         case .failed(_, _, let count, _): count
         case .triangulating(_, let count): count
         case .idle, .queued, .notFoundAnywhere, .manualOnly, .error: 0
@@ -125,7 +130,7 @@ public enum IdentifyState: Equatable, Sendable {
     /// why nothing was picked.
     public var folderCheck: BridgeFolderCheck? {
         switch self {
-        case .found(_, _, _, let folderCheck, _): folderCheck
+        case .found(_, _, _, let folderCheck, _, _): folderCheck
         case .idle, .queued, .triangulating, .notFoundAnywhere, .manualOnly,
             .failed, .error:
             nil
@@ -136,7 +141,7 @@ public enum IdentifyState: Equatable, Sendable {
     /// the folder can be linked to with its pressing unknown.
     public var offersSharedAlbum: Bool {
         switch self {
-        case .found(_, _, _, _, let offers): offers
+        case .found(_, _, _, _, let offers, _): offers
         case .failed(_, _, _, let offers): offers
         case .idle, .queued, .triangulating, .notFoundAnywhere, .manualOnly,
             .error:
@@ -144,11 +149,21 @@ public enum IdentifyState: Equatable, Sendable {
         }
     }
 
+    /// Why the cover of the pick could not be fetched.
+    public var coverFailure: BridgeCoverFailure? {
+        switch self {
+        case .found(_, _, _, _, _, let failure): failure
+        case .idle, .queued, .triangulating, .notFoundAnywhere, .manualOnly,
+            .failed, .error:
+            nil
+        }
+    }
+
     /// The run as its ledger, while there is one to lay out.
     public var run: BridgeIdentifyRun? {
         switch self {
         case .triangulating(let run, _): run
-        case .found(let run, _, _, _, _): run
+        case .found(let run, _, _, _, _, _): run
         case .notFoundAnywhere(let run): run
         case .manualOnly(_, let run): run
         case .failed(let run, _, _, _): run

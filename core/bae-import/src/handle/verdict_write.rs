@@ -3,15 +3,16 @@
 use super::*;
 
 /// What one verdict write did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum VerdictWrite {
     /// The candidate can no longer be answered, or its files are not the ones
     /// the run read.
     Refused,
     /// The row landed. `import_asked`: a person asked, while the release the
     /// answer picks unattended was read, for the candidate to be imported once
-    /// it was stored.
-    Stored { import_asked: bool },
+    /// it was stored. `cover` is the pick's, still to fetch, which carries
+    /// that ask.
+    Stored { import_asked: bool, cover: Option<crate::tables::PickCoverFetch> },
 }
 
 impl ImportServiceHandle {
@@ -44,7 +45,10 @@ impl ImportServiceHandle {
             let _commit =
                 this.services.folder_state_commit.lock("store an identification verdict").await;
             match this.save_candidate_verdict_if_current_write(&candidate_key, &row, run).await {
-                Ok(Some(import_asked)) => Ok(VerdictWrite::Stored { import_asked }),
+                Ok(Some(landed)) => Ok(VerdictWrite::Stored {
+                    import_asked: landed.ended.ended_with_import_asked(),
+                    cover: landed.cover,
+                }),
                 Ok(None) => {
                     this.runtime.end_identification_answer(&candidate_key, run).await?;
                     Ok(VerdictWrite::Refused)
@@ -77,14 +81,13 @@ impl ImportServiceHandle {
     }
 
     /// The write itself, under the commit lock its caller holds. `None` when
-    /// it refused the verdict; otherwise whether a person had asked for the
-    /// candidate to be imported once the answer stored its pick.
+    /// it refused the verdict; otherwise what it did as it landed.
     async fn save_candidate_verdict_if_current_write(
         &self,
         candidate_key: &crate::CandidateKey,
         row: &crate::tables::NewImportCandidateVerdict,
         run: crate::IdentifyRunId,
-    ) -> Result<Option<bool>, crate::ImportError> {
+    ) -> Result<Option<crate::tables::RunVerdictLanded>, crate::ImportError> {
         match self
             .services
             .tables
@@ -93,10 +96,10 @@ impl ImportServiceHandle {
         {
             // The verdict's write ended the answer, and what its run
             // published, inside it.
-            Some(ended) => {
+            Some(landed) => {
                 #[cfg(any(test, feature = "test-utils"))]
                 self.runtime.tell_every_change(std::iter::once(candidate_key)).await;
-                Ok(Some(ended.ended_with_import_asked()))
+                Ok(Some(landed))
             }
             None => Ok(None),
         }

@@ -18,6 +18,8 @@ bae-desktop-cfg = { workspace = true }
 # What the catalogs say about a release: the searches, lookups and documents
 # the reducer asks for and ranks.
 bae-catalogs = { workspace = true }
+# The error a surface states of a failed fetch of a pick's cover.
+bae-diagnostics = { workspace = true }
 # Pressings, barcodes and how two written names match.
 bae-types = { workspace = true }
 # A stored verdict and a medium conflict are kept as JSON.

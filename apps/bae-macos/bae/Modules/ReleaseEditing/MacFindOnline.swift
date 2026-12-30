@@ -33,6 +33,9 @@ struct MacFindOnline: View {
     let onToggleLookup: (BridgeLookupChoiceEdit) -> Void
     /// Re-ask only the lookups that failed, keeping what the others found.
     let onRetryFailed: () -> Void
+    /// Fetch again the cover of the pick, whose fetch failed; `nil` for a
+    /// surface with no pick to fetch a cover for.
+    let onRetryCover: (() -> Void)?
     /// Search by the words the person left in the title chip.
     let onEditTitleSearch: (_ album: String, _ artist: String) -> Void
     /// A pressing row was picked.
@@ -65,6 +68,7 @@ struct MacFindOnline: View {
         onOpenSettings: @escaping () -> Void,
         onToggleLookup: @escaping (BridgeLookupChoiceEdit) -> Void,
         onRetryFailed: @escaping () -> Void,
+        onRetryCover: (() -> Void)?,
         onEditTitleSearch:
             @escaping (_ album: String, _ artist: String) -> Void,
         onSelect: @escaping (Pressing) -> Void,
@@ -87,6 +91,7 @@ struct MacFindOnline: View {
         self.onOpenSettings = onOpenSettings
         self.onToggleLookup = onToggleLookup
         self.onRetryFailed = onRetryFailed
+        self.onRetryCover = onRetryCover
         self.onEditTitleSearch = onEditTitleSearch
         self.onSelect = onSelect
         self.onKeepOwnDraft = onKeepOwnDraft
@@ -143,6 +148,7 @@ struct MacFindOnline: View {
                     onOpenSettings: onOpenSettings,
                     onToggleLookup: onToggleLookup,
                     onRetryFailed: onRetryFailed,
+                    onRetryCover: onRetryCover,
                     onEditTitleSearch: onEditTitleSearch,
                     onSelect: onSelect,
                     onSearchManually: searchManually,

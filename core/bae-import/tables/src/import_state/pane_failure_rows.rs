@@ -16,6 +16,7 @@ fn command_column(command: PaneCommand) -> &'static str {
         PaneCommand::ChangeSearchWords => "change_search_words",
         PaneCommand::ChangeAgreements => "change_agreements",
         PaneCommand::KeepOwnDraft => "keep_own_draft",
+        PaneCommand::RetryCover => "retry_cover",
         PaneCommand::LinkSharedAlbum => "link_shared_album",
         PaneCommand::Unlink => "unlink",
     }
@@ -29,6 +30,7 @@ fn command_of(column: &str) -> Result<PaneCommand, DbError> {
         "change_search_words" => PaneCommand::ChangeSearchWords,
         "change_agreements" => PaneCommand::ChangeAgreements,
         "keep_own_draft" => PaneCommand::KeepOwnDraft,
+        "retry_cover" => PaneCommand::RetryCover,
         "link_shared_album" => PaneCommand::LinkSharedAlbum,
         "unlink" => PaneCommand::Unlink,
         other => return Err(DbError::unreadable("import_candidate_pane_failure.command", other)),

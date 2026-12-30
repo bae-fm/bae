@@ -30,9 +30,10 @@ use crate::{
     test_strings::english,
 };
 use bae_gpui_bae_kit::{
-    BridgeCandidateStage, BridgeCatalog, BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory,
-    BridgeIdentifyState, BridgeMetadataPresentation, BridgeNeedsYouReason, BridgePaneCommand,
-    BridgePaneFailure, BridgeSideHeading,
+    BridgeCandidateStage, BridgeCatalog, BridgeCatalogApplyStep, BridgeCatalogFailure,
+    BridgeCoverFailure, BridgeError, BridgeErrorCategory, BridgeIdentifyState, BridgeLookupFailure,
+    BridgeMetadataPresentation, BridgeNeedsYouReason, BridgePaneCommand, BridgePaneFailure,
+    BridgeSideHeading,
 };
 use bae_gpui_components::ProgressStep;
 use bae_gpui_work_budgets::{cancelled_answer, pressing_answer, read_failure};
@@ -310,6 +311,39 @@ async fn a_failed_pressing_retries_and_is_accepted_over_re_reads(_cx: &mut TestA
     assert_eq!(stage.times_painted("Retry"), 0);
     assert!(stage.calls("start_candidate_search").is_empty());
     assert!(stage.calls("rerun_identify_for_candidate").is_empty());
+    stage.finish();
+}
+
+/// The pick's cover that could not be fetched says why under the matches, with a Retry of that
+/// fetch alone.
+#[gpui::test]
+async fn a_failed_cover_offers_its_retry_under_the_matches(_cx: &mut TestAppContext) {
+    let line = "MusicBrainz did not answer in time.";
+    let (mut state, cards) = found(two_pressings());
+    let BridgeIdentifyState::Found { cover_failure, .. } = &mut state else {
+        unreachable!("`found` answers a found state")
+    };
+    *cover_failure = Some(BridgeCoverFailure::Lookup {
+        failure: BridgeCatalogFailure {
+            source: BridgeCatalog::MusicBrainz,
+            failure: BridgeLookupFailure::Timeout,
+        },
+    });
+    let mut stage = BrowserStage::open(state, cards).await;
+    stage.answer_head();
+    assert_eq!(stage.times_painted(line), 1);
+
+    stage.press_and_answer_call(
+        "Press Retry",
+        "find-online-retry-failures",
+        "retry_candidate_cover",
+    );
+
+    assert_eq!(stage.calls("retry_candidate_cover").len(), 1);
+    assert!(stage.calls("rerun_identify_for_candidate").is_empty());
+    let (state, cards) = found(two_pressings());
+    stage.answer_identify(state, cards);
+    assert_eq!(stage.times_painted(line), 0);
     stage.finish();
 }
 

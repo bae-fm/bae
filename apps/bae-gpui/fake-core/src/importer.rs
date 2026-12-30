@@ -179,6 +179,7 @@ impl Importer for FakeImporter {
     pane_commands! {
         apply_candidate_file_metadata => read_candidate_file_tags(candidate_key: Vec<u8>);
         keep_candidate_draft => keep_candidate_draft(candidate_key: Vec<u8>);
+        retry_candidate_cover => retry_candidate_cover(candidate_key: Vec<u8>);
         link_candidate_shared_album => link_candidate_shared_album(candidate_key: Vec<u8>);
         unlink_candidate_release => unlink_candidate_release(candidate_key: Vec<u8>);
         start_import => start_import(candidate_key: Vec<u8>);

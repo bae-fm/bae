@@ -4,7 +4,7 @@
 //! hold it, and every surface draws a run in flight from them, beside the
 //! text it judges its rows against.
 
-use super::{run_view, CellCards, IdentifyRunView, IdentifyStateView, VerdictCards};
+use super::{run_view, CellCards, CoverFailure, IdentifyRunView, IdentifyStateView, VerdictCards};
 use crate::combine::{combine_results, Findings, LookupAnswers};
 use crate::release_group::ReleaseGroup;
 use crate::state::{IdentifyState, PressingLookup};
@@ -110,6 +110,7 @@ impl<C: CellCards> IdentifyStateView<C> {
                          write stores for every found verdict",
                     ),
                     offers_shared_album: cards.offers_shared_album,
+                    cover_failure: None,
                 }
             }
             RunOutcome::Answered(TerminalVerdict::NotFoundAnywhere { ledger }) => {
@@ -134,6 +135,18 @@ impl<C: CellCards> IdentifyStateView<C> {
                 offers_shared_album: cards.offers_shared_album,
             },
         }
+    }
+}
+
+impl<C: CellCards> IdentifyStateView<C> {
+    /// This view of a candidate's stored verdict, saying why the cover of the
+    /// pressing it picked could not be fetched. A verdict that is no match
+    /// picked none.
+    pub fn with_cover_failure(mut self, failure: Option<CoverFailure>) -> Self {
+        if let Self::Found { cover_failure, .. } = &mut self {
+            *cover_failure = failure;
+        }
+        self
     }
 }
 

@@ -172,6 +172,9 @@ importer! {
         import.read_candidate_file_tags;
     fn keep_candidate_draft(candidate_key: Vec<u8>) -> BridgePaneOutcome =
         import.keep_candidate_draft;
+    /// Fetch again the cover of the candidate's pick, whose fetch failed.
+    fn retry_candidate_cover(candidate_key: Vec<u8>) -> BridgePaneOutcome =
+        import.retry_candidate_cover;
     fn link_candidate_shared_album(candidate_key: Vec<u8>) -> BridgePaneOutcome =
         import.link_candidate_shared_album;
     fn unlink_candidate_release(candidate_key: Vec<u8>) -> BridgePaneOutcome =

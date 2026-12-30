@@ -7,12 +7,13 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeIdentifyState, BridgeShownIdentifyState,
+    BridgeCoverFailure, BridgeIdentifyState, BridgeShownIdentifyState,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiDivider, WindowAction,
+    ButtonKind, ButtonSize, ButtonTone, FailureNotice, GpuiButton, GpuiDivider, NoticeLook,
+    WindowAction,
 };
 use bae_gpui_search_signals::SignalBadgeStyle;
 use bae_gpui_services::{candidate_pane_state::CandidatePaneState, identify_state::IdentifyFacts};
@@ -83,6 +84,7 @@ struct Focus {
     details: FocusHandle,
     runtime_details: FocusHandle,
     cards_details: FocusHandle,
+    cover_details: FocusHandle,
 }
 
 pub(crate) struct FindOnlineAutomaticSection<H: ImageCore> {
@@ -121,6 +123,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             details: cx.focus_handle(),
             runtime_details: cx.focus_handle(),
             cards_details: cx.focus_handle(),
+            cover_details: cx.focus_handle(),
         };
         let mut section = Self {
             shown: ShownFindOnline::default(),
@@ -337,6 +340,57 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         Some(GpuiPressingTable { columns: &columns, theme }.element(albums, strings, cx))
     }
 
+    /// Why the pick's cover could not be fetched, with the retry of that fetch alone. A catalog
+    /// that did not answer reads as a failed lookup does, and any other failure as the cover
+    /// gallery's does.
+    fn cover_failure(&self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Option<AnyElement> {
+        let Some(BridgeIdentifyState::Found { cover_failure: Some(failure), .. }) =
+            self.shown.facts()
+        else {
+            return None;
+        };
+        let retry = self.actions.candidate.as_ref()?.retry_cover.clone();
+        match failure {
+            BridgeCoverFailure::Lookup { failure } => {
+                let lines = FindOnlineFailureLines {
+                    failures: std::slice::from_ref(failure),
+                    follows_band: true,
+                    retry_focus: &self.focus.retry,
+                };
+                Some(lines.element(theme, strings, move |window, cx| retry(window, cx), cx))
+            }
+            BridgeCoverFailure::Other { error } => {
+                let error = error.display_error(strings)?.rewording(|line| {
+                    text!(strings, Localizable, "Failed to load covers: %@", line).into_owned()
+                });
+                let notice = FailureNotice {
+                    id: "find-online-cover-error",
+                    title: None,
+                    error: &error,
+                    look: NoticeLook::Filled(Default::default()),
+                    retry: Some((retry, &self.focus.retry)),
+                    details_focus: self.focus.cover_details.clone(),
+                };
+                let stack = self.window.stack.downgrade();
+                Some(
+                    div()
+                        .w_full()
+                        .px(ThemeSpace::GROUP)
+                        .pt(ThemeSpace::GROUP)
+                        .debug_selector(|| "find-online-cover-error".into())
+                        .child(notice.element_worded(
+                            strings,
+                            stack,
+                            &self.window.strings,
+                            theme,
+                            cx,
+                        ))
+                        .into_any_element(),
+                )
+            }
+        }
+    }
+
     /// What goes under the band, or under the sentence where there is no band.
     fn below_band(
         &self,
@@ -401,6 +455,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                         cx,
                     ));
                 }
+                lines.extend(self.cover_failure(theme, strings, cx));
                 if self.shown.needs_you.is_none() {
                     let check = self.shown.facts().and_then(IdentifyFacts::folder_check);
                     if let Some(words) = check.and_then(|check| check.line(strings)) {

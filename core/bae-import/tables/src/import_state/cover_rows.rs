@@ -318,3 +318,22 @@ impl ImportTables {
 #[cfg(test)]
 #[path = "cover_rows_tests.rs"]
 pub mod tests;
+
+#[cfg(any(test, feature = "test-utils"))]
+impl ImportTables {
+    /// Refuse every write of a catalog's picture as a candidate's cover, in
+    /// the library file in `directory`, as a full disk would.
+    pub async fn refuse_remote_covers_for_test(directory: &std::path::Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "import_candidate_cover",
+                "CREATE TRIGGER refuse_remote_covers BEFORE INSERT ON import_candidate_cover \
+                 WHEN NEW.kind = 'remote' \
+                 BEGIN SELECT RAISE(ABORT, 'planted: the disk is full'); END;",
+            )
+        })
+        .await;
+    }
+}

@@ -57,13 +57,21 @@ pub struct CandidateSaveExtras {
 /// What a run's verdict save did.
 #[derive(Debug)]
 pub enum RunVerdictSaved {
-    /// The verdict landed, and this is what it did to the run's
-    /// identification of the candidate.
-    Landed(bae_import_base::candidate_standing::IdentificationMove),
+    /// The verdict landed.
+    Landed(RunVerdictLanded),
     /// The stored revisions had moved past the expectation, or the candidate
     /// is no longer one identification may answer with these files; nothing
     /// was written.
     Superseded,
+}
+
+/// What a run's verdict did as it landed.
+#[derive(Debug)]
+pub struct RunVerdictLanded {
+    /// What it did to the run's identification of the candidate.
+    pub ended: bae_import_base::candidate_standing::IdentificationMove,
+    /// The cover its pick is still to get.
+    pub cover: Option<crate::PickCoverFetch>,
 }
 
 /// What a save did.
@@ -212,6 +220,7 @@ fn preparation_of(row: Preparation) -> Result<CandidatePreparationRead, DbError>
             link: state.release_link,
             identification: state.identify,
             signals: state.signals,
+            pick_cover: state.pick_cover,
         },
         lookup_choices: state.lookup_choices,
         album_pick: super::album_pick_rows::album_pick_of(pick),
@@ -346,6 +355,9 @@ pub(super) fn save_preparation_on(
     }
     if stored.link != prep.link {
         super::release_link_rows::store_release_link(sql, content_hash, prep.link.as_ref())?;
+    }
+    if stored.pick_cover != prep.pick_cover {
+        super::pick_cover_rows::store_pick_cover(sql, content_hash, prep.pick_cover.as_ref())?;
     }
     // `validate` has already refused an author the provenance cannot have.
     super::draft_store::store_draft(
@@ -532,11 +544,25 @@ impl ImportTables {
                 }
                 match save_preparation_on(&sql, &prep, &expected, &extras)? {
                     CandidateSaved::Landed(_) => {
-                        Ok(RunVerdictSaved::Landed(super::change_identification_on(
+                        let ended = super::change_identification_on(
                             &sql,
                             &candidate_key,
                             &bae_import_base::candidate_standing::IdentificationChange::AnswerEnded { run },
-                        )?))
+                        )?;
+                        let cover = prep.pick_cover.clone().map(|pick| crate::PickCoverFetch {
+                            content_hash: prep.content_hash.clone(),
+                            pick,
+                        });
+                        // An Import asked while the pick was read waits on
+                        // for the cover, when one is to fetch.
+                        if ended.ended_with_import_asked() && cover.is_some() {
+                            super::pick_cover_rows::ask_import_after_pick_cover_on(
+                                &sql,
+                                &prep.content_hash,
+                                &candidate_key,
+                            )?;
+                        }
+                        Ok(RunVerdictSaved::Landed(RunVerdictLanded { ended, cover }))
                     }
                     CandidateSaved::Superseded => Ok(RunVerdictSaved::Superseded),
                     // A run's verdict brings a catalog's cover or keeps the

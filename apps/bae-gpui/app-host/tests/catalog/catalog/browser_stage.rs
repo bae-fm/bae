@@ -383,6 +383,7 @@ pub(super) fn found(
         narrowed_out_count: 0,
         folder_check: None,
         offers_shared_album: false,
+        cover_failure: None,
     };
     let groups = vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)];
     (state, BridgeCandidateCards { groups })

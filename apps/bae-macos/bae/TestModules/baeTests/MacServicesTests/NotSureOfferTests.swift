@@ -17,7 +17,8 @@ struct NotSureOfferTests {
             trackCount: 11,
             narrowedOutCount: 0,
             folderCheck: nil,
-            offersSharedAlbum: true
+            offersSharedAlbum: true,
+            coverFailure: nil
         ),
         groups: [PreviewData.searchGroupExact],
         signals: PreviewData.settledSignals,

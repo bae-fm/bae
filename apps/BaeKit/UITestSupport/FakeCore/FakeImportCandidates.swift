@@ -54,6 +54,7 @@
             case readFileTags
             case keepOwnDraft
             case linkSharedAlbum
+            case retryCover
             case startImport
         }
 
@@ -64,8 +65,9 @@
         public let write = Recorded<
             (@Sendable (Command, Candidate) throws -> Candidate)?
         >(nil)
-        /// How core answers *Unlink*, *Reset to file metadata*, *Keep my info*
-        /// and *Not sure*: `failed` when the pane states why.
+        /// How core answers *Unlink*, *Reset to file metadata*, *Keep my
+        /// info*, *Not sure* and the cover's *Retry*: `failed` when the pane
+        /// states why.
         public let paneOutcome = Recorded<BridgePaneOutcome>(.done)
         /// The covers a candidate's picker offers for a request, from the
         /// candidate as it stands.

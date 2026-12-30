@@ -38,6 +38,9 @@ extension MacImportIdentify {
         /// Take the candidate off the identification queue and leave the
         /// pane; `nil` for a library release, which is never queued.
         let onCancelIdentification: (() -> Void)?
+        /// Fetch again the cover of the pick, whose fetch failed; `nil` for a
+        /// library release, whose identification picks no cover.
+        let onRetryCover: (() -> Void)?
     }
 
     /// `onSelect` owns what picking a pressing means for the surface that
@@ -157,6 +160,7 @@ extension MacImportIdentify {
             onRetryFailed: {
                 rerunIdentification(target)
             },
+            onRetryCover: input.onRetryCover,
             // The words go to core as a change to what the candidate's
             // identification searches by, and the run that reads them starts
             // from there.

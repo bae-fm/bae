@@ -21,14 +21,19 @@
 //!
 //! One loop runs the queue for the library's lifetime: it fills the slots,
 //! follows the import bus's events in the order they were sent, found
-//! releases among them, and hands each answer to a settle task, which
-//! fetches the matched pressing's documents and writes the verdict. A settle
-//! holds no slot: the next run starts as soon as one answers. The queue is the
-//! only writer of verdicts. A result writes the draft only when it found one
-//! release, and a run that stores an auto-importable verdict, however it was
-//! admitted, starts the candidate's import when "Import automatically when
-//! identified" is on, or when a person asked for the import while the settle
-//! read the release.
+//! releases among them, and hands each answer to a settle task, which reads
+//! the matched pressing and writes the verdict. A settle holds no slot: the
+//! next run starts as soon as one answers. The queue is the only writer of
+//! verdicts. A result writes the draft only when it found one release, and a
+//! run that stores an auto-importable verdict, however it was admitted, ends
+//! the identification with that write.
+//!
+//! The loop then fetches the cover of the pick, as a task of its own that no
+//! identification waits on: those a person retries, and, as the library opens,
+//! those a closed library left to fetch. The candidate's import is decided
+//! when its cover's fetch ends, or at the verdict's write when the pick offers
+//! no cover: it starts when "Import automatically when identified" is on, or
+//! when a person asked for it meanwhile.
 
 use super::folder_scanner::FolderCandidate;
 use crate::extraction::ExtractionSource;
@@ -63,9 +68,6 @@ pub const MAX_IN_FLIGHT: usize = 4;
 #[derive(Clone)]
 struct Context {
     import: ImportServiceHandle,
-    /// The library's store, which the queue reads the person's preferences
-    /// from.
-    store: bae_store::Store,
     /// Import's tables, which the queue reads candidates' stored state from.
     tables: crate::tables::ImportTables,
     /// The library's records, which name the sides of a catalog release the
@@ -92,6 +94,8 @@ enum Command {
     },
     /// A person cancelled every identification the queue holds.
     CancelAll { done: tokio::sync::oneshot::Sender<Result<(), crate::ImportError>> },
+    /// A person retried a pick's cover: fetch it.
+    FetchCover(crate::tables::PickCoverFetch),
     /// Say when every release found so far has been admitted and every job
     /// `drain` names has ended.
     #[cfg(any(test, feature = "test-utils"))]
@@ -110,13 +114,12 @@ enum Drain {
     Every,
 }
 
-/// Start the identification queue over `import`, reading the store
-/// `store`, import's tables `tables` and the library's records `records`, telling `catalogs` what work a
+/// Start the identification queue over `import`, reading import's tables
+/// `tables` and the library's records `records`, telling `catalogs` what work a
 /// person awaits, and reporting bugs to `diagnostics`. There is one per
 /// import service, since it takes the service's event feed.
 pub(crate) fn start(
     import: ImportServiceHandle,
-    store: bae_store::Store,
     tables: crate::tables::ImportTables,
     records: bae_records::Records,
     diagnostics: bae_diagnostics::Diagnostics,
@@ -124,7 +127,7 @@ pub(crate) fn start(
 ) -> IdentificationHandle {
     let token = CancellationToken::new();
     let tasks = TaskTracker::new();
-    let context = Context { import, store, tables, records, diagnostics, catalogs };
+    let context = Context { import, tables, records, diagnostics, catalogs };
 
     let mut bus =
         context.import.take_event_feed().expect("one identification queue per import service");

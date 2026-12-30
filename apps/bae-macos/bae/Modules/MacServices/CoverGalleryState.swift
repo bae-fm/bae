@@ -178,7 +178,7 @@ public final class CoverGalleryState {
 
     /// What the gallery shows for a lookup of the catalogs' pictures that
     /// failed with `error`, or nil when core has no line for it.
-    static func lookupFailure(_ error: any Error) -> DisplayError? {
+    public static func lookupFailure(_ error: any Error) -> DisplayError? {
         DisplayError(error)?
             .rewording { String(localized: "Failed to load covers: \($0)") }
     }

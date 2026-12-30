@@ -26,6 +26,9 @@ struct FindOnlineAutomaticSection: View {
     let onToggleLookup: (BridgeLookupChoiceEdit) -> Void
     /// Re-ask only the lookups that failed, keeping what the others found.
     let onRetryFailed: () -> Void
+    /// Fetch again the cover of the pick, whose fetch failed; `nil` where
+    /// the surface has no pick to fetch a cover for.
+    let onRetryCover: (() -> Void)?
     /// Search by the words the person left in the title chip.
     let onEditTitleSearch: (_ album: String, _ artist: String) -> Void
     /// A pressing row was picked — the flow opens the docked confirm pane.
@@ -191,6 +194,7 @@ struct FindOnlineAutomaticSection: View {
                         onRetry: onRetryFailed
                     )
                 }
+                coverFailure
                 // A folder waiting on the person heads the page with why.
                 if state.needsYou == nil,
                     let folderCheck = state.folderCheck?.localizedText
@@ -236,6 +240,32 @@ struct FindOnlineAutomaticSection: View {
                 .disabled(!state.isActionable)
         case .notStarted, .queued, .noSignals, .error, .unread, .readFailed:
             EmptyView()
+        }
+    }
+
+    /// The pick's cover could not be fetched: why, with the retry of that
+    /// fetch alone. A catalog that did not answer reads as a failed lookup
+    /// does, and any other failure as the cover gallery's does.
+    @ViewBuilder
+    private var coverFailure: some View {
+        if let onRetryCover, let failure = state.coverFailure {
+            switch failure {
+            case .lookup(let failure):
+                FindOnlineFailureLines(
+                    failures: [failure],
+                    followsBand: true,
+                    onRetry: onRetryCover
+                )
+            case .other(let error):
+                if let shown = CoverGalleryState.lookupFailure(error) {
+                    MacNotice(
+                        error: shown,
+                        action: ErrorAction(perform: onRetryCover)
+                    )
+                    .padding(.horizontal, ThemeSpace.group)
+                    .padding(.top, ThemeSpace.group)
+                }
+            }
         }
     }
 

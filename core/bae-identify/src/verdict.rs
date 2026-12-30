@@ -45,11 +45,9 @@ use bae_catalogs::{InternalFailure, LookupFailure};
 /// provider. The disc-ID endpoint is MusicBrainz's alone, and release details
 /// are fetched from the source that named the release, so those name no
 /// provider; the barcode and catalog lookups ask every configured provider
-/// independently, so one failing is a fact about that provider. A cover may
-/// come from any catalog the picked pressing claims, so its failure names the
-/// one that offered it.
+/// independently, so one failing is a fact about that provider.
 ///
-/// The last two keep a run from applying the release it would pick unattended,
+/// The last one keeps a run from applying the release it would pick unattended,
 /// and the verdict stores the failure in its place.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum IdentifyFailure {
@@ -63,8 +61,6 @@ pub enum IdentifyFailure {
     /// One catalog could not answer the lookup of an offered row's pressing
     /// on it, so that row may be missing its record there.
     Pressing(SourceFailure),
-    /// The catalog offering the picked release's cover could not give it.
-    Cover(SourceFailure),
     /// A page that says which album the release to pick is could not be had,
     /// naming the catalog asked for it.
     Album(SourceFailure),
@@ -136,32 +132,6 @@ impl<C: CellCards> TerminalVerdict<C> {
             Self::Found { findings, .. } | Self::Failed { findings, .. } => Some(findings),
             Self::NotFoundAnywhere { .. } | Self::ManualOnly { .. } | Self::Error { .. } => None,
         }
-    }
-
-    /// The verdict this one becomes when a lookup after the run's fails —
-    /// fetching the details of the release it settled on, or the cover
-    /// applying it needs. The lookups ran and showed what
-    /// they showed, so what they found and the ledger they recorded stay; the
-    /// failure joins any the run already had.
-    pub fn fail(&mut self, failure: IdentifyFailure) {
-        let (findings, track_count, ledger) = match self {
-            Self::Failed { failures, .. } => {
-                failures.push(failure);
-                return;
-            }
-            Self::Found { findings, track_count, ledger } => {
-                (std::mem::take(findings), *track_count, ledger.take())
-            }
-            Self::ManualOnly { track_count, ledger } => {
-                (Findings::default(), *track_count, ledger.take())
-            }
-            // Nothing counted the folder's tracks on the way to finding nothing.
-            Self::NotFoundAnywhere { ledger } => (Findings::default(), 0, ledger.take()),
-            Self::Error { .. } => {
-                unreachable!("an error settles no release to fetch the details of")
-            }
-        };
-        *self = Self::Failed { failures: vec![failure], findings, track_count, ledger };
     }
 }
 

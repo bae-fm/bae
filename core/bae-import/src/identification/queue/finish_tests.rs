@@ -3,77 +3,89 @@
 //! automatically when identified" is on, or when a person asked for the
 //! import while the pick was read.
 
-use super::*;
 use crate::identification::tests::*;
 use bae_catalogs::test_releases::{mb_barcode_search_json, mb_release_json};
 use bae_util::test_channels::HANG_GUARD;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-/// Every import the worker reports on for `key` until one ends: the ids it
-/// reported under, and the error the ending one failed with, if it failed.
-async fn await_import_ending(
-    events: &mut crate::ImportEvents,
-    key: &crate::CandidateKey,
-) -> (std::collections::BTreeSet<String>, Option<String>) {
-    let mut ids = std::collections::BTreeSet::new();
-    tokio::time::timeout(HANG_GUARD, async {
-        loop {
-            let event = events.recv().await.expect("the import event bus stays open");
-            let ImportEvent::ImportProgress { candidate_key, progress } = event else {
-                continue;
-            };
-            if candidate_key != key.clone() {
-                continue;
-            }
-            match progress {
-                crate::ImportProgress::Preparing { import_id, .. }
-                | crate::ImportProgress::Progress { import_id, .. }
-                | crate::ImportProgress::RemoteUploadQueued { import_id, .. } => {
-                    ids.insert(import_id);
-                }
-                crate::ImportProgress::Complete { import_id, .. } => {
-                    ids.insert(import_id);
-                    return None;
-                }
-                crate::ImportProgress::Failed { import_id, error } => {
-                    ids.insert(import_id);
-                    return Some(error);
-                }
-                crate::ImportProgress::Cancelled { import_id } => {
-                    ids.insert(import_id);
-                    return Some("cancelled".to_string());
-                }
-            }
-        }
-    })
-    .await
-    .map(|failure| (ids, failure))
-    .expect("an import of the candidate ends")
+/// Which command asks for an import.
+#[derive(Clone, Copy)]
+enum Asked {
+    FromThePane,
+    FromASelection,
 }
 
 impl Fixture {
-    /// A disc-ID candidate whose one release `release_id` the run picks
-    /// unattended, with the settle's fetch of its cover held, and its run
-    /// asked for and drafting the pick. Returns its folder and key.
-    async fn reading_its_pick(
+    /// Ask to import a disc-ID candidate, whose one release `release_id` its
+    /// run picks unattended, once the run has picked it and before the pick is
+    /// written. The commit lock decides the order: the ask waits for it ahead
+    /// of the run's write, and finds the pick being read. The pick's cover is
+    /// held. Returns the candidate's folder and key, and what the ask did.
+    async fn asking_while_its_pick_is_read(
         &self,
         release_id: &str,
         group_id: &str,
-    ) -> (PathBuf, crate::CandidateKey) {
+        asked: Asked,
+    ) -> (PathBuf, crate::CandidateKey, crate::ImportStart) {
         self.set_identify_automatically(false).await;
         let dir = self.disc_id_candidate("Album");
         let key = crate::CandidateKey::folder(&dir);
         self.route_disc_id_match(&dir, release_id, group_id, 2);
         self.provider.hold(&format!("/release-group/{group_id}/front"));
         self.scan(1).await;
+
+        let commit = self.import.folder_state_commit();
+        let held = commit.lock("hold for a test").await;
+        let asking = tokio::spawn({
+            let import = self.import.clone();
+            let key = key.clone();
+            async move {
+                match asked {
+                    Asked::FromThePane => import.start_import(&key).await,
+                    Asked::FromASelection => import.import_selected(&key).await,
+                }
+            }
+        });
+        self.commit_waiters_reach(1).await;
+        // Behind the ask and ahead of the run's write, to read what the ask
+        // left before the write ends the run.
+        let between = tokio::spawn({
+            let commit = commit.clone();
+            async move { commit.lock("look between the ask and the write").await }
+        });
+        self.commit_waiters_reach(2).await;
         self.start_explicit_lookup(&dir);
-        self.await_identification_status(
-            &key,
-            crate::IdentificationStatus::ReadingPick { import_asked: false },
-        )
-        .await;
-        (dir, key)
+        self.commit_waiters_reach(3).await;
+        drop(held);
+
+        let started = tokio::time::timeout(HANG_GUARD, asking)
+            .await
+            .expect("the ask returns")
+            .expect("the ask does not panic")
+            .expect("the import is asked for");
+        let between = between.await.expect("the lock is taken");
+        assert_eq!(
+            self.identification_status(&key).await,
+            Some(crate::IdentificationStatus::ReadingPick { import_asked: true }),
+            "the read goes on, asked to import"
+        );
+        assert!(
+            self.import
+                .candidate_runtime(&key)
+                .await
+                .unwrap()
+                .is_some_and(|runtime| runtime.import.is_none()),
+            "nothing is claimed while the pick is read"
+        );
+        drop(between);
+        (dir, key, started)
+    }
+
+    async fn commit_waiters_reach(&self, count: usize) {
+        tokio::time::timeout(HANG_GUARD, self.import.folder_state_commit().waiting_reaches(count))
+            .await
+            .unwrap_or_else(|_| panic!("{count} callers wait for the commit lock"));
     }
 }
 
@@ -236,29 +248,15 @@ async fn a_run_a_person_asked_for_with_the_setting_off_imports_nothing() {
 
 /// Import from the pane while the pick is read does not cancel the read nor
 /// import the draft stored now: it waits, and the candidate imports once,
-/// after the pick is stored, with importing when identified off.
+/// after the pick is stored and its cover fetched, with importing when
+/// identified off.
 #[tokio::test(flavor = "multi_thread")]
 async fn import_from_the_pane_while_the_pick_is_read_imports_it_once_stored() {
     let fixture = Fixture::importing("import-asked-from-the-pane").await;
-    let (dir, key) = fixture.reading_its_pick("mb-pane", "rg-pane").await;
     let mut events = fixture.import.every_event();
-
-    let started = fixture.import.start_import(&key).await.expect("the import is asked for");
-    assert_eq!(started, crate::ImportStart::WhenPickStored);
-    assert_eq!(
-        fixture.identification_status(&key).await,
-        Some(crate::IdentificationStatus::ReadingPick { import_asked: true }),
-        "the read goes on, asked to import"
-    );
-    assert!(
-        fixture
-            .import
-            .candidate_runtime(&key)
-            .await
-            .unwrap()
-            .is_some_and(|runtime| runtime.import.is_none()),
-        "nothing is claimed while the pick is read"
-    );
+    let (dir, key, started) =
+        fixture.asking_while_its_pick_is_read("mb-pane", "rg-pane", Asked::FromThePane).await;
+    assert_eq!(started, crate::ImportStart::WhenPickReady);
 
     fixture.provider.release();
     let (imports, failure) = await_import_ending(&mut events, &key).await;
@@ -286,12 +284,11 @@ async fn import_from_the_pane_while_the_pick_is_read_imports_it_once_stored() {
 #[tokio::test(flavor = "multi_thread")]
 async fn importing_a_selection_while_the_pick_is_read_imports_it_once_stored() {
     let fixture = Fixture::importing("import-asked-from-a-selection").await;
-    let (_dir, key) = fixture.reading_its_pick("mb-selection", "rg-selection").await;
     let mut events = fixture.import.every_event();
-
-    let started =
-        fixture.import.import_selected(&key).await.expect("the selected row is not refused");
-    assert_eq!(started, crate::ImportStart::WhenPickStored);
+    let (_dir, key, started) = fixture
+        .asking_while_its_pick_is_read("mb-selection", "rg-selection", Asked::FromASelection)
+        .await;
+    assert_eq!(started, crate::ImportStart::WhenPickReady);
 
     fixture.provider.release();
     let (imports, failure) = await_import_ending(&mut events, &key).await;
@@ -302,42 +299,6 @@ async fn importing_a_selection_while_the_pick_is_read_imports_it_once_stored() {
         .await
         .expect("the queue has nothing left to do");
     assert_no_import(&fixture, &mut events, &key, "the asked-for import ended").await;
-}
-
-/// A cover fetch that fails stores no pick, so the Import asked for while it
-/// ran imports nothing.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_cover_that_fails_after_import_was_asked_imports_nothing() {
-    let fixture = Fixture::importing("import-asked-read-fails").await;
-    fixture.set_identify_automatically(false).await;
-    let dir = fixture.disc_id_candidate("Album");
-    let key = crate::CandidateKey::folder(&dir);
-    // The pick's cover is refused.
-    fixture.provider.route("/release-group/rg-fails/front", 500, "server error");
-    fixture.route_disc_id_match(&dir, "mb-fails", "rg-fails", 2);
-    fixture.provider.hold("/release-group/rg-fails/front");
-    fixture.scan(1).await;
-    fixture.start_explicit_lookup(&dir);
-    fixture
-        .await_identification_status(
-            &key,
-            crate::IdentificationStatus::ReadingPick { import_asked: false },
-        )
-        .await;
-    let mut events = fixture.import.every_event();
-
-    assert_eq!(
-        fixture.import.start_import(&key).await.expect("the import is asked for"),
-        crate::ImportStart::WhenPickStored
-    );
-
-    fixture.finish_reading().await;
-    assert_ne!(
-        fixture.stored_for(&dir).await.map(|row| row.metadata_author),
-        Some(crate::MetadataAuthor::Identification),
-        "no pick was stored"
-    );
-    assert_no_import(&fixture, &mut events, &key, "the pick's cover failed").await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -423,7 +384,7 @@ async fn an_unreadable_import_setting_is_the_candidates_failed_import() {
     fixture.scan(1).await;
     bae_preferences::plant_unknown_replay_gain_mode_for_test(fixture.temp.path());
 
-    import_when_identified(&fixture.context, &key, false).await;
+    fixture.import.import_when_identified(&key, false, true).await;
 
     let pane = fixture
         .context
@@ -450,14 +411,13 @@ async fn a_row_whose_pick_is_being_read_is_identified() {
     let dir = fixture.disc_id_candidate("Album");
     let key = crate::CandidateKey::folder(&dir);
     fixture.route_disc_id_match(&dir, "mb-row", "rg-row", 2);
-    // The settle drafts the pick from the run's own read; its fetch of the
-    // cover is the read the row waits on.
-    fixture.provider.hold("/release-group/rg-row/front");
     fixture.scan(1).await;
     let list = list_subscription(&fixture, page_window(50)).await;
     let initial = next_page(&fixture, &list).await;
     assert_eq!(counted(&initial, crate::PendingFilter::Identified), 0);
 
+    // The pick's write waits here, which keeps the run reading its pick.
+    let held = fixture.import.folder_state_commit().lock("hold for a test").await;
     fixture.start_explicit_lookup(&dir);
     let reading = tokio::time::timeout(HANG_GUARD, async {
         loop {
@@ -501,6 +461,7 @@ async fn a_row_whose_pick_is_being_read_is_identified() {
     };
     assert!(pane_reads_pick().await, "the pane shows the pick being read");
 
+    drop(held);
     fixture.finish_reading().await;
     assert!(!pane_reads_pick().await, "once the pick is stored, the pane shows none being read");
 }

@@ -43,22 +43,22 @@ impl ImportTables {
     ///
     /// A verdict `run` reached that lands ends that run's identification of
     /// the candidate at `candidate_key` in its own transaction, and returns
-    /// what that did: no read sees the verdict with the run still going, or
-    /// the run ended without the verdict. `None` when the verdict did not
-    /// land, which ends nothing.
+    /// what that did, with the cover its pick is still to get: no read sees
+    /// the verdict with the run still going, or the run ended without the
+    /// verdict. `None` when the verdict did not land, which ends nothing.
     pub async fn store_run_verdict(
         &self,
         verdict: &NewImportCandidateVerdict,
         candidate_key: &bae_import_base::CandidateKey,
         run: bae_import_base::IdentifyRunId,
         ids: &dyn coven::IdSource,
-    ) -> Result<Option<bae_import_base::candidate_standing::IdentificationMove>, ImportError> {
+    ) -> Result<Option<crate::RunVerdictLanded>, ImportError> {
         let Some((prep, expected, extras)) = self.verdict_save(verdict, ids).await? else {
             return Ok(None);
         };
         Ok(
             match self.save_run_verdict(prep, expected, extras, candidate_key.clone(), run).await? {
-                crate::RunVerdictSaved::Landed(ended) => Some(ended),
+                crate::RunVerdictSaved::Landed(landed) => Some(landed),
                 crate::RunVerdictSaved::Superseded => None,
             },
         )
@@ -113,7 +113,15 @@ impl ImportTables {
             kept_own_draft: false,
         });
         prep.signals = Some(verdict.signals.clone());
+        // The cover of an earlier pick is no part of this answer.
+        prep.pick_cover = None;
         if let Some(pick) = &verdict.pick {
+            prep.pick_cover = pick.cover.clone().map(|cover| crate::PickCover {
+                fetch_id: ids.new_id().to_string(),
+                candidate_key: verdict.candidate_key.clone(),
+                cover,
+                state: crate::PickCoverState::ToFetch { import_asked: false, retried: false },
+            });
             prep.author = MetadataAuthor::Identification;
             prep.link = Some(bae_import_base::ReleaseLink::Pressing(pick.link.clone()));
             let mut metadata = pick.metadata.clone();
@@ -179,6 +187,7 @@ impl ImportTables {
         // applied metadata and its source are independent of that verdict.
         prep.identification = None;
         prep.signals = None;
+        prep.pick_cover = None;
         prep.metadata.draft = draft;
         let extras = CandidateSaveExtras {
             reshaped_files: Some(settled_candidates.to_vec()),
@@ -335,6 +344,7 @@ impl ImportTables {
         prep.link = Some(bae_import_base::ReleaseLink::Album(link.clone()));
         prep.candidate_key = candidate_key.clone();
         prep.author = MetadataAuthor::Person;
+        prep.pick_cover = None;
         prep.metadata.draft = draft;
         prep.metadata_revision += 1;
         let revision = prep.metadata_revision;
@@ -388,6 +398,7 @@ impl ImportTables {
         read: &CandidateAsRead,
     ) -> Result<u64, ImportError> {
         prep.link = None;
+        prep.pick_cover = None;
         if let Some(identification) = prep.identification.as_mut() {
             identification.kept_own_draft = true;
         }
@@ -474,6 +485,7 @@ impl ImportTables {
         };
         prep.candidate_key = candidate_key.clone();
         prep.author = MetadataAuthor::Person;
+        prep.pick_cover = None;
         prep.metadata = metadata;
         prep.metadata_revision += 1;
         let revision = prep.metadata_revision;

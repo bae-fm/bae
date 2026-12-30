@@ -1,0 +1,47 @@
+-- The cover of the pressing identification picked, while the candidate's draft
+-- does not have it: still to fetch, or failed. The verdict's write stores the
+-- row beside the draft, and the fetch writes the picture into the draft only
+-- while the row it started from (`fetch_id`) is still stored. A person's
+-- decision about the candidate, a new identification, a skip, a removal and an
+-- import each delete the row in their own write. Without an error the cover is
+-- to fetch, which a library that opens does; with one it failed, and stays so
+-- until the person retries it.
+CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
+    content_hash  TEXT PRIMARY KEY,
+    fetch_id      TEXT NOT NULL,
+    -- The copy of the files that an import after the fetch is of.
+    candidate_key BLOB NOT NULL,
+    -- The picture to fetch, as the catalog offers it (`RemoteCover`).
+    cover         TEXT NOT NULL CHECK (json_valid(cover)),
+    -- While to fetch: whether a person asked for the candidate to be imported
+    -- once the fetch ends, and whether the person retried a failed fetch.
+    import_asked  INTEGER CHECK (import_asked IN (0, 1)),
+    retried       INTEGER CHECK (retried IN (0, 1)),
+    -- How the fetch failed: the error chain and its category.
+    error         TEXT,
+    category      TEXT,
+    FOREIGN KEY (content_hash) REFERENCES import_candidate_state (content_hash) ON DELETE CASCADE,
+    CHECK ((import_asked IS NULL) = (error IS NOT NULL)),
+    CHECK ((retried IS NULL) = (error IS NOT NULL)),
+    CHECK ((category IS NULL) = (error IS NULL))
+) STRICT;
+
+-- A candidate that leaves the scan, with no other copy of its files in it,
+-- takes its pick's cover with it.
+CREATE TRIGGER IF NOT EXISTS import_candidate_pick_cover_leaves_with_its_files
+AFTER DELETE ON scan_candidate
+WHEN OLD.content_hash IS NOT NULL
+BEGIN
+    DELETE FROM import_candidate_pick_cover
+    WHERE content_hash = OLD.content_hash
+      AND NOT EXISTS (SELECT 1 FROM scan_candidate AS kept WHERE kept.content_hash = OLD.content_hash);
+END;
+
+CREATE TRIGGER IF NOT EXISTS import_candidate_pick_cover_leaves_with_files_read_again
+AFTER UPDATE OF content_hash ON scan_candidate
+WHEN OLD.content_hash IS NOT NULL AND NEW.content_hash IS NOT OLD.content_hash
+BEGIN
+    DELETE FROM import_candidate_pick_cover
+    WHERE content_hash = OLD.content_hash
+      AND NOT EXISTS (SELECT 1 FROM scan_candidate AS kept WHERE kept.content_hash = OLD.content_hash);
+END;

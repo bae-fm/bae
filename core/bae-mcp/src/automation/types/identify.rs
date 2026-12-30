@@ -185,8 +185,16 @@ pub(crate) enum AutomationIdentifyFailure {
     Search { source: AutomationCatalog, failure: AutomationLookupFailure },
     Isrc { failure: AutomationLookupFailure },
     Pressing { source: AutomationCatalog, failure: AutomationLookupFailure },
-    Cover { source: AutomationCatalog, failure: AutomationLookupFailure },
     Album { source: AutomationCatalog, failure: AutomationLookupFailure },
+}
+
+/// Why the cover of the picked pressing could not be fetched. Mirrors
+/// bae-identify's `CoverFailure`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "snake_case", tag = "kind")]
+pub(crate) enum AutomationCoverFailure {
+    Lookup { source: AutomationCatalog, failure: AutomationLookupFailure },
+    Other { error: AutomationError },
 }
 
 /// Mirrors bae-identify's `IdentifyStateView`.
@@ -218,6 +226,9 @@ pub(crate) enum AutomationIdentifyState {
         /// Whether the offered rows are several pressings of one album, which
         /// the folder can be linked to with its pressing unknown.
         offers_shared_album: bool,
+        /// Why the cover of the picked pressing could not be fetched; `None`
+        /// when nothing failed.
+        cover_failure: Option<AutomationCoverFailure>,
     },
     NotFoundAnywhere {
         run: Option<AutomationIdentifyRun>,

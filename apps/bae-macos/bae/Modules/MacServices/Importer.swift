@@ -137,6 +137,10 @@ public final class Importer: Sendable, Observable {
         cancelAllImports: @escaping @Sendable () -> Void = {},
         identifyAutomatically:
             @escaping @Sendable (Data) async throws -> Void = { _ in },
+        retryCandidateCover:
+            @escaping @Sendable (Data) async throws -> BridgePaneOutcome = {
+                _ in .done
+            },
         setCandidateCover:
             @escaping @Sendable (Data, BridgeCoverSelection) async throws ->
             Void = { _, _ in },
@@ -221,6 +225,7 @@ public final class Importer: Sendable, Observable {
             cancelCandidateIdentification: cancelCandidateIdentification,
             cancelAllImports: cancelAllImports,
             identifyAutomatically: identifyAutomatically,
+            retryCandidateCover: retryCandidateCover,
             setCandidateCover: setCandidateCover,
             setCandidateEditField: setCandidateEditField,
             changeCandidateLabels: changeCandidateLabels,
@@ -456,6 +461,15 @@ extension Importer {
     /// there is one, a run started when there is none.
     public func identifyAutomatically(_ candidateKey: Data) async throws {
         try await operations.identifyAutomatically(candidateKey)
+    }
+
+    /// Fetch again the cover of the candidate's pick, whose fetch failed — a
+    /// pane command whose failure is stated on the pane. The verdict, the
+    /// link and the draft stay as they are.
+    public func retryCandidateCover(_ candidateKey: Data) async throws
+        -> BridgePaneOutcome
+    {
+        try await operations.retryCandidateCover(candidateKey)
     }
 
     /// Record the cover this candidate commits with. A save can download the

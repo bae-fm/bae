@@ -586,6 +586,18 @@
                 return candidates.paneOutcome.value
             }
 
+            public override func retryCandidateCover(candidateKey: Data)
+                async throws -> BridgePaneOutcome
+            {
+                try await candidates.run(
+                    .retryCover,
+                    on: candidateKey,
+                    calling: "import.retryCandidateCover",
+                    ""
+                )
+                return candidates.paneOutcome.value
+            }
+
             public override func linkCandidateSharedAlbum(candidateKey: Data)
                 async throws -> BridgePaneOutcome
             {

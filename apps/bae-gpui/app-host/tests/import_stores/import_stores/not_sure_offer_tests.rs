@@ -12,6 +12,7 @@ fn several_pressings_of_one_album_offer_not_sure() {
         narrowed_out_count: 0,
         folder_check: None,
         offers_shared_album: true,
+        cover_failure: None,
     };
     assert!(shared.offers_shared_album());
 

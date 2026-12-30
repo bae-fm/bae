@@ -254,6 +254,18 @@ forward! {
                 .await?)
         }
 
+        /// Fetch again the cover of the candidate's pick, whose fetch failed,
+        /// a pane command. The verdict, the link and the draft stay as they
+        /// are.
+        fn retry_candidate_cover(candidate_key: Vec<u8>) -> crate::types::BridgePaneOutcome {
+            Ok(crate::types::BridgePaneOutcome::from_core(
+                this.library
+                    .identification()
+                    .pane_retry_cover(candidate_key.into())
+                    .await?,
+            ))
+        }
+
         /// End a library release's re-identify session: stop its
         /// identification and forget what it asked about.
         fn end_release_identification(release_id: String) -> () {

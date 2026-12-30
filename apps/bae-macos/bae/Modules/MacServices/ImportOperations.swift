@@ -68,6 +68,7 @@ struct ImportOperations: Sendable {
     let cancelCandidateIdentification: @Sendable (Data) async throws -> Void
     let cancelAllImports: @Sendable () -> Void
     let identifyAutomatically: @Sendable (Data) async throws -> Void
+    let retryCandidateCover: @Sendable (Data) async throws -> BridgePaneOutcome
     let setCandidateCover:
         @Sendable (Data, BridgeCoverSelection) async throws -> Void
     let setCandidateEditField:
@@ -263,6 +264,10 @@ extension ImportOperations {
             identifyAutomatically: {
                 try await handle.import()
                     .identifyAutomatically(candidateKey: $0)
+            },
+            retryCandidateCover: {
+                try await handle.import()
+                    .retryCandidateCover(candidateKey: $0)
             },
             setCandidateCover: {
                 try await handle.import()

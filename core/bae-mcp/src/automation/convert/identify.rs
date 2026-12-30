@@ -160,6 +160,19 @@ mirror_struct! {
     fields: { position, total },
 }
 
+impl AutomationCoverFailure {
+    #[cfg(desktop)]
+    pub(crate) fn from_core(failure: bae_identify::CoverFailure) -> Self {
+        match failure {
+            bae_identify::CoverFailure::Lookup(failure) => Self::Lookup {
+                source: failure.source.into(),
+                failure: AutomationLookupFailure::from_core(failure.failure),
+            },
+            bae_identify::CoverFailure::Other(error) => Self::Other { error: error.into() },
+        }
+    }
+}
+
 impl AutomationIdentifyFailure {
     /// Names core's one `SourceFailure` payload as two fields.
     #[cfg(desktop)]
@@ -185,10 +198,6 @@ impl AutomationIdentifyFailure {
                 Self::Isrc { failure: AutomationLookupFailure::from_core(failure) }
             }
             IdentifyFailure::Pressing(failure) => Self::Pressing {
-                source: failure.source.into(),
-                failure: AutomationLookupFailure::from_core(failure.failure),
-            },
-            IdentifyFailure::Cover(failure) => Self::Cover {
                 source: failure.source.into(),
                 failure: AutomationLookupFailure::from_core(failure.failure),
             },
@@ -280,6 +289,7 @@ pub(crate) fn automation_identify_state(
             narrowed_out_count,
             decision,
             offers_shared_album,
+            cover_failure,
         } => AutomationIdentifyState::Found {
             run: run.map(AutomationIdentifyRun::from_core),
             groups: cards.groups.into_iter().map(AutomationReleaseGroup::from_core).collect(),
@@ -292,6 +302,7 @@ pub(crate) fn automation_identify_state(
             folder_check: decision.folder_check().cloned().map(AutomationFolderCheck::from_core),
             unattended_pick: decision.pick().map(str::to_string),
             offers_shared_album,
+            cover_failure: cover_failure.map(AutomationCoverFailure::from_core),
         },
         IdentifyStateView::NotFoundAnywhere { run } => AutomationIdentifyState::NotFoundAnywhere {
             run: run.map(AutomationIdentifyRun::from_core),

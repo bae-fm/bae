@@ -817,7 +817,12 @@ pub struct NewImportCandidateVerdict {
 #[derive(Debug, Clone)]
 pub struct VerdictPick {
     pub link: bae_identify::PressingLink,
+    /// The draft, with no cover of its own: the candidate keeps the one it
+    /// has until `cover` is fetched.
     pub metadata: bae_import_base::CandidateMetadataDraft,
+    /// The picture the pick's releases offer, which is fetched after the
+    /// verdict's write.
+    pub cover: Option<bae_catalogs::remote_image::RemoteCover>,
 }
 
 /// What identification concluded about one candidate. Present as a whole or

@@ -128,11 +128,14 @@ pub(super) fn set_folder_skipped_on(
     require_watched(sql, candidate_path)?;
     // Set aside, the candidate is not identification's to answer: its
     // identification ends with the skip.
+    let candidate_key = CandidateKey::folder(candidate_path);
     change_identification_on(
         sql,
-        &CandidateKey::folder(candidate_path),
+        &candidate_key,
         &bae_import_base::candidate_standing::IdentificationChange::Ended,
     )?;
+    // And the fetch of its pick's cover ends.
+    super::import_state::delete_pick_cover_of_candidate(sql, &candidate_key)?;
     // Set aside, the candidate is out of the import list, and its pictures'
     // copies go.
     super::picture_copies::forget_for_folder_on(sql, candidate_path)?;

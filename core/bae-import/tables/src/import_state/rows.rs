@@ -24,6 +24,7 @@ struct StoredCandidate<Signals> {
     provenance: Option<StoredProvenance>,
     link: Option<StoredReleaseLink>,
     lookup_choices: Option<super::lookup_choice_rows::LookupChoiceRow>,
+    pick_cover: Option<super::pick_cover_rows::PickCoverRow>,
     verdict: Option<VerdictRow>,
     /// The candidate's matches in position order, a JSON array.
     matches: String,
@@ -119,6 +120,7 @@ fn stored_candidate_of<Signals>(
         provenance: StoredProvenance::of(&state)?,
         link: StoredReleaseLink::of(&state)?,
         lookup_choices: state.choices.clone(),
+        pick_cover: state.pick_cover.clone(),
         verdict: super::verdict_rows::verdict_row_of_state(&state)?,
         matches: state.candidate_matches,
     })
@@ -166,6 +168,7 @@ impl<Stored> StoredCandidate<Stored> {
             provenance,
             link,
             lookup_choices,
+            pick_cover,
             verdict,
             matches,
         } = self;
@@ -206,7 +209,11 @@ impl<Stored> StoredCandidate<Stored> {
                 }
             },
         };
+        let pick_cover = pick_cover
+            .map(|row| super::pick_cover_rows::pick_cover_of(&row.pick_cover))
+            .transpose()?;
         Ok(DbImportCandidateState {
+            pick_cover,
             signals: signals.map(to_signals).transpose()?,
             lookup_choices: lookup_choices
                 .map(|stored| stored.choices())
@@ -233,10 +240,13 @@ pub fn stored_verdict_view<Signals>(
     cards: bae_identify::VerdictCards,
 ) -> Option<bae_identify::IdentifyStateView> {
     let identify = state?.identify.as_ref()?;
-    Some(bae_identify::IdentifyStateView::of(
-        bae_identify::RunOutcome::Answered(identify.verdict.clone()),
-        cards,
-    ))
+    Some(
+        bae_identify::IdentifyStateView::of(
+            bae_identify::RunOutcome::Answered(identify.verdict.clone()),
+            cards,
+        )
+        .with_cover_failure(state?.pick_cover.as_ref().and_then(PickCover::failure)),
+    )
 }
 
 /// One loaded candidate, as a read of import's candidate state returns it:
@@ -271,9 +281,13 @@ pub struct DbImportCandidateState<Signals = bae_identify::signals::Signals> {
     /// pick, or a person. Stored on the draft, since a person's draft may be
     /// read from nowhere.
     pub metadata_author: bae_import_base::MetadataAuthor,
+    /// The cover of the picked pressing that the draft does not have: still to
+    /// fetch, or failed.
+    pub pick_cover: Option<PickCover>,
     /// Revision of the editable metadata group. Every draft, artist, track, or
     /// cover mutation advances it so a source projection cannot overwrite a
-    /// newer edit.
+    /// newer edit, but for the fetch of the cover identification's pick
+    /// offers, which completes the draft the pick wrote.
     pub metadata_revision: u64,
 }
 

@@ -287,7 +287,8 @@ extension ShotScene {
                         trackCount: 10,
                         narrowedOutCount: 0,
                         folderCheck: nil,
-                        offersSharedAlbum: false
+                        offersSharedAlbum: false,
+                        coverFailure: nil
                     ),
                     // Core says the run has matches, whose own read failed.
                     groups: [PreviewData.searchGroupExact],

@@ -98,6 +98,9 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
                     },
                     onCancelIdentification: {
                         actions.cancelIdentification(shownKey)
+                    },
+                    onRetryCover: {
+                        actions.retryCover(shownKey)
                     }
                 ),
                 openSettings: {
@@ -139,6 +142,19 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
                 key: candidateKey,
                 application: application
             )
+        }
+
+        /// Fetch again the cover of the candidate's pick. A command that
+        /// fails is stated on the pane from what core stored.
+        @MainActor
+        func retryCover(_ candidateKey: Data) {
+            UnansweredCommand.task(counting: importer.unanswered) {
+                do {
+                    _ = try await importer.retryCandidateCover(candidateKey)
+                }
+                catch is CancellationError {}
+                catch { importStore.reportFailure(error) }
+            }
         }
 
         /// Take the candidate off the identification queue, and go back to

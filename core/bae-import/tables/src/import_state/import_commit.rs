@@ -227,6 +227,7 @@ fn delete_what_the_import_spent_on(
             super::pane_rows::delete_draft(sql, content_hash)?;
             // The cover takes its copies and its fetched bytes.
             super::cover_rows::delete_cover(sql, content_hash)?;
+            super::pick_cover_rows::delete_pick_cover(sql, content_hash)?;
             super::release_link_rows::store_release_link(sql, content_hash, None)
         }
     }

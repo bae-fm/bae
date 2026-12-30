@@ -218,6 +218,7 @@ fn found(mut run: BridgeIdentifyRun, narrowed_out_count: u32) -> BridgeIdentifyS
         narrowed_out_count,
         folder_check: None,
         offers_shared_album: false,
+        cover_failure: None,
     }
 }
 
@@ -674,6 +675,7 @@ fn host(candidate: bool) -> FindOnlineHost {
             cancel_identification: Rc::new(|_, _| {}),
             keep_own_draft: Rc::new(|_, _| {}),
             link_shared_album: Rc::new(|_, _| {}),
+            retry_cover: Rc::new(|_, _| {}),
         }),
         open_settings: Rc::new(|_, _| {}),
         call: Rc::new(|_, _, _| {}),

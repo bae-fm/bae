@@ -542,9 +542,9 @@ pub(crate) enum AutomationCoverSelection {
 pub(crate) enum AutomationImportStarted {
     /// The import is queued under this id.
     Queued { import_id: String },
-    /// The release the candidate's run picked is still being read; the
-    /// candidate imports once that read stores it.
-    WhenPickStored,
+    /// The release the candidate's run picked is still being read, or its
+    /// cover fetched; the candidate imports once that has ended.
+    WhenPickReady,
 }
 
 /// Mirrors bae-import's `PrepareStep`.

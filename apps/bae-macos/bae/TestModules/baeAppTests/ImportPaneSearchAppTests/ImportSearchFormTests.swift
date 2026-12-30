@@ -280,6 +280,7 @@ private struct ManualSearch: View {
             onOpenSettings: {},
             onToggleLookup: { _ in },
             onRetryFailed: {},
+            onRetryCover: nil,
             onEditTitleSearch: { _, _ in },
             onSelect: { _ in },
             onKeepOwnDraft: nil,

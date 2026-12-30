@@ -172,14 +172,13 @@ impl ImportServiceHandle {
     /// bytes, fetched from the catalog that offers it, told to `steps`.
     ///
     /// A catalog with nothing at that address leaves the cover `None`, and
-    /// the write keeps the candidate's current cover; a fetch that fails
-    /// fails, naming the catalog that offered the cover.
+    /// the write keeps the candidate's current cover.
     pub(crate) async fn fetch_release_cover(
         &self,
         release: &bae_catalogs::source_release::SourceRelease,
         partners: &[bae_catalogs::source_release::SourceRelease],
         steps: &crate::CatalogApplySteps,
-    ) -> Result<Option<crate::cover_art::PreparedCover>, CoverFetchFailure> {
+    ) -> Result<Option<crate::cover_art::PreparedCover>, crate::ImportError> {
         let Some(remote) =
             bae_catalogs::source_release::pick_covers(release, partners).into_iter().next()
         else {
@@ -191,7 +190,7 @@ impl ImportServiceHandle {
                 .remote_images
                 .fetch(&remote.image.url)
                 .await
-                .map_err(|error| CoverFetchFailure::Fetch { source, error })
+                .map_err(crate::ImportError::from)
         };
         let step = crate::CatalogApplyStep::FetchingCover(source);
         let image = self.release_reads.during(steps, step, fetch).await?;
@@ -346,33 +345,6 @@ impl ImportServiceHandle {
                 self.services.ids.as_ref(),
             )
             .await
-    }
-}
-
-/// Why a fetch of an external release's cover failed.
-#[derive(Debug)]
-pub(crate) enum CoverFetchFailure {
-    /// The fetch from the catalog that offered the cover failed.
-    Fetch {
-        source: bae_catalogs::catalog::Catalog,
-        error: bae_local_cache::images::ImageCacheError,
-    },
-    /// The write of the fetch's step to its apply's row failed.
-    StepRow(bae_store::DbError),
-}
-
-impl From<bae_store::DbError> for CoverFetchFailure {
-    fn from(error: bae_store::DbError) -> Self {
-        Self::StepRow(error)
-    }
-}
-
-impl From<CoverFetchFailure> for crate::ImportError {
-    fn from(failure: CoverFetchFailure) -> Self {
-        match failure {
-            CoverFetchFailure::Fetch { error, .. } => error.into(),
-            CoverFetchFailure::StepRow(error) => error.into(),
-        }
     }
 }
 

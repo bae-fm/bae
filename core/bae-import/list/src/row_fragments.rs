@@ -12,7 +12,9 @@
 // even Skip. Once the import starts writing the release, it offers nothing,
 // because the write finishes whatever the person asks. While an identify run
 // is in progress, the release offers only Cancel and Skip, and Import once
-// the run reads its pick, until the person asks for the import. Identifying
+// the run reads its pick, until the person asks for the import. Import is not
+// offered either once it was asked while the cover of the pick is fetched.
+// Identifying
 // again after a finished answer would fail the same way, so bae does not
 // offer it, and the list shows a stored lookup unchanged, so only a release
 // with no stored lookup offers Identify. Regrouping comes before any of that:
@@ -29,7 +31,13 @@ coven::fragment!(
             ((COALESCE(st.identification IN ('queued', 'running', 'finalizing',
             'reading_pick'), 0) AND st.identification = 'reading_pick' AND NOT
             st.import_asked) OR (NOT COALESCE(st.identification IN ('queued', 'running',
-            'finalizing', 'reading_pick'), 0) AND @parent.draft_valid))), 0),
+            'finalizing', 'reading_pick'), 0) AND @parent.draft_valid AND NOT EXISTS (
+                SELECT 1
+                FROM @bae_import_tables::import_state::pick_cover_rows::PickCoverImportAsked
+                    AS asked
+                JOIN @bae_import_tables::folder_scans::row_fragments::ScanContent AS scan
+                    ON scan.content_hash = asked.asked_hash
+                WHERE scan.candidate_key = @parent.key)))), 0),
         'can_CancelImport', COALESCE((@parent.item = 'candidate' AND @parent.actionable
             AND st.import_step IN ('queued', 'validating_source_files',
             'reading_files', 'measuring_loudness')), 0),

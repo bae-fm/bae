@@ -3,21 +3,31 @@
 
 use super::*;
 
-/// What one settled answer does to the job it answered.
-pub(super) async fn finish(context: &Context, queue: &mut Queue, done: Finished) {
+/// What one settled answer does to the job it answered. Returns the cover its
+/// stored pick is still to get, which the queue fetches whatever became of the
+/// job: the import that waits for it is decided when the fetch ends.
+pub(super) async fn finish(
+    context: &Context,
+    queue: &mut Queue,
+    done: Finished,
+) -> Option<crate::tables::PickCoverFetch> {
+    let cover = match &done.settled {
+        Settled::Stored { cover, .. } => cover.clone(),
+        _ => None,
+    };
     let Some(index) = queue.settling_job(&done.identity, &done.representative_key, done.run) else {
         debug!(
             "identification: {} settled for a job the queue has moved off",
             done.representative_key
         );
         // The Import was asked of this run, which another has replaced.
-        if matches!(done.settled, Settled::Stored { import_asked: true, .. }) {
+        if matches!(done.settled, Settled::Stored { import_asked: true, cover: None, .. }) {
             info!(
                 "identification: {}'s run was replaced; the Import asked of it is dropped",
                 done.representative_key
             );
         }
-        return;
+        return cover;
     };
     let job = queue.jobs.remove(index).expect("the located job exists");
     let marks = job.marks();
@@ -25,12 +35,16 @@ pub(super) async fn finish(context: &Context, queue: &mut Queue, done: Finished)
         super::withdraw(context, key).await;
     }
     match done.settled {
-        Settled::Stored { picked_unattended, import_asked } => {
+        Settled::Stored { picked_unattended, import_asked, cover: pick_cover } => {
             info!("identification: stored the verdict for {}", done.representative_key);
-            // A stored row with no pick, its read having failed, imports
-            // nothing, whoever asked.
-            if picked_unattended {
-                import_when_identified(context, &done.representative_key, import_asked).await;
+            // A stored row with no pick imports nothing, whoever asked.
+            if pick_cover.is_some() {
+                info!("identification: fetching the cover of {}'s pick", done.representative_key);
+            } else if picked_unattended {
+                context
+                    .import
+                    .import_when_identified(&done.representative_key, import_asked, true)
+                    .await;
             } else if import_asked {
                 info!(
                     "identification: {} stored no pick; the Import asked of it is dropped",
@@ -79,36 +93,7 @@ pub(super) async fn finish(context: &Context, queue: &mut Queue, done: Finished)
             }
         }
     }
-}
-
-/// Import `key`, whose run just stored an auto-importable verdict, when
-/// "Import automatically when identified" is on or a person asked for the
-/// import while the release was read. Whether the run started on its own or a
-/// person asked for it does not matter.
-async fn import_when_identified(context: &Context, key: &crate::CandidateKey, import_asked: bool) {
-    if !import_asked {
-        match bae_preferences::preferences(&context.store).await {
-            Ok(prefs) if prefs.identification.import_when_identified => {}
-            Ok(_) => return,
-            // Nobody asked for this import, so the setting that decides it
-            // failing to read is the candidate's failed import start.
-            Err(error) => {
-                context.import.refused_automatic_start(key, &crate::ImportError::from(error)).await;
-                return;
-            }
-        }
-    }
-    match context.import.import_identified(key).await {
-        Ok(crate::ImportStart::Queued { import_id }) => {
-            info!("identification: importing {key} as {import_id} now that it is identified")
-        }
-        Ok(crate::ImportStart::WhenPickStored) => {
-            info!("identification: {key} has another pick being read, which it imports once stored")
-        }
-        Err(error) => {
-            warn!("identification: the import of {key} once identified could not start: {error}")
-        }
-    }
+    cover
 }
 
 #[cfg(test)]

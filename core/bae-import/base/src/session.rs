@@ -35,6 +35,8 @@ pub enum PaneCommand {
     LinkSharedAlbum,
     /// Unlink the candidate from its release.
     Unlink,
+    /// Fetch again the cover of the pick, whose fetch failed.
+    RetryCover,
 }
 
 /// The pane's last command, which failed, and why.

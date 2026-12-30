@@ -488,6 +488,11 @@ pub fn change_identification_on(
     candidate_key: &CandidateKey,
     change: &IdentificationChange,
 ) -> Result<IdentificationMove, DbError> {
+    // A new identification of the files replaces the pick whose cover they
+    // were still to get.
+    if let IdentificationChange::Admit { files, .. } = change {
+        super::pick_cover_rows::delete_pick_cover(sql, &files.content_hash)?;
+    }
     let mut standing = load_standing_on(sql, candidate_key)?;
     let before = standing.identification.take();
     let after = change.applied(before.as_ref());

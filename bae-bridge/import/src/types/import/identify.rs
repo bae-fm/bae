@@ -315,6 +315,10 @@ pub enum BridgeIdentifyState {
         /// Whether the offered rows are several pressings of one album, which
         /// the folder can be linked to with its pressing unknown.
         offers_shared_album: bool,
+        /// Why the cover of the pressing the verdict picked could not be
+        /// fetched, which the pane says under the matches with a Retry of
+        /// that fetch. `None` when nothing failed.
+        cover_failure: Option<BridgeCoverFailure>,
     },
     NotFoundAnywhere {
         run: Option<BridgeIdentifyRun>,
@@ -349,6 +353,18 @@ pub enum BridgeIdentifyState {
         /// for `Found`.
         offers_shared_album: bool,
     },
+}
+
+/// Why the cover of the pressing a found verdict picked could not be fetched.
+/// Mirrors `bae_identify::CoverFailure`.
+#[derive(Debug, Clone, uniffi::Enum)]
+pub enum BridgeCoverFailure {
+    /// The catalog did not answer, which the pane says as it says a failed
+    /// lookup.
+    Lookup { failure: BridgeCatalogFailure },
+    /// Any other failure: an answer that is no usable image, or bae's own,
+    /// which the pane says in the cover picker's words.
+    Other { error: BridgeError },
 }
 
 /// The match cards of the identify state a candidate's pane shows: `groups`

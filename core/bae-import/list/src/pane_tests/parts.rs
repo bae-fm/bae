@@ -447,7 +447,7 @@ fn failing_ledger() -> bae_identify::IdentifyRunView {
 
 /// The pane shows a failed verdict's failures on lines of their own only when
 /// no cell of its ledger shows them: the Disc ID lookup's failure and the
-/// catalog number's are on their cells, and the cover's has no cell.
+/// catalog number's are on their cells, and the album page's has no cell.
 #[tokio::test]
 async fn the_pane_says_only_the_failures_its_ledger_does_not_show() {
     use bae_catalogs::search::SourceFailure;
@@ -456,7 +456,7 @@ async fn the_pane_says_only_the_failures_its_ledger_does_not_show() {
     let (db, _tmp, root) = watched_root_over(crate::TEST_SCHEMA).await;
     let candidate = scanned(&db, &root, "Album").await;
     let ledger = failing_ledger();
-    let cover = IdentifyFailure::Cover(SourceFailure {
+    let album = IdentifyFailure::Album(SourceFailure {
         source: Catalog::MusicBrainz,
         failure: LookupFailure::Network,
     });
@@ -472,7 +472,7 @@ async fn the_pane_says_only_the_failures_its_ledger_does_not_show() {
                     source: Catalog::Discogs,
                     failure: LookupFailure::Timeout,
                 }),
-                cover.clone(),
+                album.clone(),
             ],
             findings: bae_identify::Findings::default(),
             track_count: 1,
@@ -495,7 +495,7 @@ async fn the_pane_says_only_the_failures_its_ledger_does_not_show() {
             detail.resumed_identify_state
         );
     };
-    assert_eq!(failure_lines.all, vec![IdentifyFailure::DiscId(LookupFailure::Timeout), cover]);
+    assert_eq!(failure_lines.all, vec![IdentifyFailure::DiscId(LookupFailure::Timeout), album]);
 }
 
 /// A failed verdict whose ledger cells show every failure has no failure
@@ -553,10 +553,10 @@ async fn the_pane_says_every_failure_of_a_verdict_with_no_ledger() {
     let (db, _tmp, root) = watched_root_over(crate::TEST_SCHEMA).await;
     let candidate = scanned(&db, &root, "Album").await;
     let failed = |source, failure| SourceFailure { source, failure };
-    let cover = IdentifyFailure::Cover(failed(Catalog::MusicBrainz, LookupFailure::Network));
+    let album = IdentifyFailure::Album(failed(Catalog::MusicBrainz, LookupFailure::Network));
     let failures = vec![
         IdentifyFailure::Search(failed(Catalog::Discogs, LookupFailure::Network)),
-        cover.clone(),
+        album.clone(),
         IdentifyFailure::DiscId(LookupFailure::Timeout),
         IdentifyFailure::Search(failed(Catalog::Discogs, LookupFailure::Timeout)),
         IdentifyFailure::Pressing(failed(Catalog::MusicBrainz, LookupFailure::Network)),

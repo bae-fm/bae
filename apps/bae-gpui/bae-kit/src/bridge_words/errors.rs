@@ -325,7 +325,8 @@ impl LocalizedFailure for BridgePaneFailure {
             BridgePaneCommand::Import
             | BridgePaneCommand::KeepOwnDraft
             | BridgePaneCommand::LinkSharedAlbum
-            | BridgePaneCommand::Unlink => why,
+            | BridgePaneCommand::Unlink
+            | BridgePaneCommand::RetryCover => why,
             BridgePaneCommand::ReadFileTags => {
                 text!(strings, Localizable, "Could not read file tags: %@", why).into_owned()
             }

@@ -472,6 +472,7 @@ impl BridgeIdentifyState {
                 narrowed_out_count,
                 decision,
                 offers_shared_album,
+                cover_failure,
             } => BridgeIdentifyState::Found {
                 run: run.map(|run| BridgeIdentifyRun::from_core(run, rate)),
                 track_count,
@@ -481,6 +482,7 @@ impl BridgeIdentifyState {
                     .cloned()
                     .map(|check| crate::types::BridgeFolderCheck::with_rate(check, rate)),
                 offers_shared_album,
+                cover_failure: cover_failure.map(cover_failure_of),
             },
             IdentifyStateView::NotFoundAnywhere { run } => BridgeIdentifyState::NotFoundAnywhere {
                 run: run.map(|run| BridgeIdentifyRun::from_core(run, rate)),
@@ -524,6 +526,17 @@ fn failure_lines_of(lines: bae_identify::FailureLines) -> crate::types::BridgeFa
                 source: BridgeCatalog::from_core(search.catalog),
             })
             .collect(),
+    }
+}
+
+fn cover_failure_of(failure: bae_identify::CoverFailure) -> crate::types::BridgeCoverFailure {
+    match failure {
+        bae_identify::CoverFailure::Lookup(line) => {
+            crate::types::BridgeCoverFailure::Lookup { failure: catalog_failure(line) }
+        }
+        bae_identify::CoverFailure::Other(error) => {
+            crate::types::BridgeCoverFailure::Other { error: BridgeError::from_core(error) }
+        }
     }
 }
 

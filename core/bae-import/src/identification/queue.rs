@@ -493,9 +493,22 @@ pub(super) async fn run(
     #[cfg(any(test, feature = "test-utils"))]
     let mut commands_taken: Vec<tokio::sync::oneshot::Sender<()>> = Vec::new();
     let mut settling = JoinSet::<Finished>::new();
-    // Shutdown cancels the settles and waits for them rather than aborting a
-    // durable write.
+    let mut fetching = JoinSet::<()>::new();
+    // Shutdown cancels the settles and the covers' downloads and waits for
+    // them rather than aborting a durable write.
     let settle_token = token.child_token();
+    let fetch_token = token.child_token();
+    // The covers a closed library left to fetch.
+    match context.tables.pick_covers_to_fetch().await {
+        Ok(fetches) => {
+            for fetch in fetches {
+                fetch_cover(context, &fetch_token, &mut fetching, fetch);
+            }
+        }
+        Err(error) => {
+            record(context, "Read the covers of picks left to fetch", None, Err(error.into()))
+        }
+    }
 
     loop {
         let now_awaited = queue.awaited_work();
@@ -515,7 +528,7 @@ pub(super) async fn run(
             }
             let (done, waiting) = std::mem::take(&mut waiting_for_drain)
                 .into_iter()
-                .partition(|(drain, _)| queue.is_drained(*drain));
+                .partition(|(drain, _)| queue.is_drained(*drain) && fetching.is_empty());
             waiting_for_drain = waiting;
             for (_, drained) in done {
                 #[expect(
@@ -536,6 +549,11 @@ pub(super) async fn run(
                         context.diagnostics.bug(TaskFailed::of_join(SETTLE_ANSWER, error));
                     }
                 }
+                while let Some(result) = fetching.join_next().await {
+                    if let Err(error) = result {
+                        context.diagnostics.bug(TaskFailed::of_join(FETCH_COVER, error));
+                    }
+                }
                 return;
             }
             Some(command) = commands.recv() => {
@@ -549,6 +567,9 @@ pub(super) async fn run(
                         request(context, &mut queue, candidate_key).await;
                     }
                     Command::Shown { was, now } => queue.show(was, now),
+                    Command::FetchCover(fetch) => {
+                        fetch_cover(context, &fetch_token, &mut fetching, fetch);
+                    }
                     Command::Cancel { candidate_keys, done } => {
                         let mut cancelled = Ok(());
                         for key in &candidate_keys {
@@ -583,11 +604,22 @@ pub(super) async fn run(
             // A settle catches its own panic, so only its runtime ending can
             // fail its join.
             Some(result) = settling.join_next() => match result {
-                Ok(done) => finish(context, &mut queue, done).await,
+                Ok(done) => {
+                    if let Some(fetch) = finish(context, &mut queue, done).await {
+                        fetch_cover(context, &fetch_token, &mut fetching, fetch);
+                    }
+                }
                 Err(error) => {
                     context.diagnostics.bug(TaskFailed::of_join(SETTLE_ANSWER, error));
                 }
             },
+            // A fetch catches its download's panic, so only its runtime
+            // ending or a panic of its write can fail its join.
+            Some(result) = fetching.join_next() => {
+                if let Err(error) = result {
+                    context.diagnostics.bug(TaskFailed::of_join(FETCH_COVER, error));
+                }
+            }
             event = bus.recv() => {
                 let Some(event) = event else {
                     info!("identification: the import event stream closed");
@@ -598,6 +630,25 @@ pub(super) async fn run(
             }
         }
     }
+}
+
+/// The fetch of a pick's cover, as a failed join of its task names it.
+const FETCH_COVER: &str = "store the cover of an identification's pick";
+
+/// Fetch a pick's cover beside the queue's runs, holding no slot.
+fn fetch_cover(
+    context: &Context,
+    token: &CancellationToken,
+    fetching: &mut JoinSet<()>,
+    fetch: crate::tables::PickCoverFetch,
+) {
+    let import = context.import.clone();
+    let token = token.clone();
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the fetch catches its download's panic, and the queue joins every fetch in its set and tells of a failed join"
+    )]
+    fetching.spawn(async move { import.fetch_pick_cover(fetch, &token).await });
 }
 
 /// The events on the bus not yet taken off it.

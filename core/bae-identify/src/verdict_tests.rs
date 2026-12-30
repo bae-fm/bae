@@ -384,36 +384,6 @@ fn chosen_catalog_failure_derives_to_failed() {
     ));
 }
 
-/// A later failure, such as the cover's, keeps the findings,
-/// and a second one joins the first.
-#[test]
-fn a_later_failure_keeps_the_findings_and_joins_earlier_failures() {
-    let details = |detail: &str| {
-        IdentifyFailure::Isrc(bae_catalogs::LookupFailure::Provider {
-            status: Some(match detail {
-                "first" => 500,
-                _ => 503,
-            }),
-        })
-    };
-    let mut verdict = TerminalVerdict::try_from(found_state()).unwrap();
-    verdict.fail(details("first"));
-    assert_eq!(
-        verdict,
-        TerminalVerdict::Failed {
-            failures: vec![details("first")],
-            findings: one_disc_id_match(),
-            track_count: 11,
-            ledger: None,
-        }
-    );
-    verdict.fail(details("second"));
-    let TerminalVerdict::Failed { failures, .. } = &verdict else {
-        panic!("a failure stays a failure");
-    };
-    assert_eq!(failures, &vec![details("first"), details("second")]);
-}
-
 /// A stored failure names every release its findings hold.
 #[test]
 fn a_failure_names_the_releases_its_findings_hold() {

@@ -79,6 +79,7 @@ pub fn owe_identify(identify: &FakeCandidateSearch) {
         narrowed_out_count: 0,
         folder_check: None,
         offers_shared_album: false,
+        cover_failure: None,
     };
     identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
         identify_state: BridgeShownIdentifyState::State { state },

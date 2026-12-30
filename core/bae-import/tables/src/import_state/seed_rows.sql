@@ -5,8 +5,9 @@ CREATE TABLE IF NOT EXISTS import_candidate_state (
     -- The key of a copy the scan holds (`CandidateKey`), the last seen: its
     -- folder's path, or its grouping's key. Not its identity.
     candidate_key     BLOB NOT NULL,
-    -- Advances with every draft or cover change; commands return it so a
-    -- surface can wait for exactly that committed state.
+    -- Advances with every draft or cover change, except when the cover of
+    -- identification's pick arrives, which no command returns; commands
+    -- return it so a surface can wait for exactly that committed state.
     metadata_revision INTEGER NOT NULL DEFAULT 0 CHECK (metadata_revision >= 0),
     -- Advances with every file decision, so a verdict based on older files is
     -- refused.

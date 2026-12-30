@@ -299,6 +299,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
                 cancel_identification: answer(Self::cancel_identification),
                 keep_own_draft: answer(Self::keep_own_draft),
                 link_shared_album: answer(Self::link_shared_album),
+                retry_cover: answer(Self::retry_cover),
             }),
             open_settings: self.parts.open_settings.clone(),
             call: Rc::new(call),
@@ -372,6 +373,22 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         let commit = &self.parts.commit;
         ImportMappingFlow::replace(commit, &self.writes, &folder, window, cx, move |before, cx| {
             picks.update(cx, |picks, cx| command(picks, key, audio, before, cx))
+        });
+    }
+
+    /// Fetch again the cover of the candidate's pick. A command that fails is stated on the
+    /// pane from what core stored.
+    fn retry_cover(&mut self, key: &[u8], _: &mut Window, cx: &mut Context<Self>) {
+        if !self.selected(key, cx) {
+            tracing::debug!(?key, "A previous candidate's Retry sends nothing");
+            return;
+        }
+        let command = self.parts.importer.clone().retry_candidate_cover(key.to_vec());
+        let on_error = self.parts.on_error.clone();
+        send_command(&self.parts.unanswered, command, cx, move |answer, cx| {
+            if let Err(error) = answer {
+                on_error(error, cx)
+            }
         });
     }
 

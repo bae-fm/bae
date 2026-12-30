@@ -172,7 +172,8 @@ extension PreviewData {
                     group.sections.reduce(0) { $0 + $1.narrowedOut.count }
                 ),
                 folderCheck: folderCheck,
-                offersSharedAlbum: false
+                offersSharedAlbum: false,
+                coverFailure: nil
             ),
             groups: [group],
             signals: settledSignals

@@ -18,6 +18,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
+#[path = "identification_import_support.rs"]
+mod imports;
+pub(crate) use imports::*;
+
 /// The disc ID `store_settled_verdict` seeds, and the file it names.
 pub(crate) const SEEDED_DISC_ID: &str = "XwqRcz4RhAqRTfhE5nRxRKF4iFY-";
 
@@ -186,7 +190,6 @@ impl Fixture {
 
         let context = Context {
             import: import.clone(),
-            store: db.clone(),
             tables: crate::tables::ImportTables::new(db.clone()),
             records: bae_records::test_fixtures::test_records(&db),
             diagnostics: bae_diagnostics::Diagnostics::noop(),
@@ -773,41 +776,6 @@ pub(crate) fn drain_events(events: &mut crate::ImportEvents) -> Vec<ImportEvent>
             }
         }
     }
-}
-
-/// Nothing imported `key`, asked once the queue is done with it: the worker
-/// runs every import it was handed before it stops, so `events` then holds
-/// every report there will be.
-pub(crate) async fn assert_no_import(
-    fixture: &Fixture,
-    events: &mut crate::ImportEvents,
-    key: &crate::CandidateKey,
-    after: &str,
-) {
-    let import = fixture.import.clone();
-    bae_util::test_spawn::on_blocking_pool(move || import.stop_and_join()).await;
-    for event in drain_events(events) {
-        if let ImportEvent::ImportProgress { candidate_key, progress } = event {
-            assert_ne!(
-                &candidate_key, key,
-                "nothing imports {key} after {after}, got {progress:?}"
-            );
-        }
-    }
-}
-
-/// Stand in for starting an import: the claim, then the worker's first
-/// `ImportProgress`, in that order.
-pub(crate) async fn start_import_for(fixture: &Fixture, candidate: &Path) {
-    let candidate_key = crate::CandidateKey::folder(candidate);
-    fixture.import.claim_candidate_for_import(&candidate_key, "import-running").await;
-    fixture.import.emit_event_for_test(ImportEvent::ImportProgress {
-        candidate_key,
-        progress: crate::ImportProgress::Preparing {
-            import_id: "import-running".to_string(),
-            step: crate::PrepareStep::ValidatingSourceFiles,
-        },
-    });
 }
 
 /// A list over the Pending tab, asking for `window`.

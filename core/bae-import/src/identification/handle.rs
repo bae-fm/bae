@@ -100,6 +100,30 @@ impl IdentificationHandle {
         Ok(())
     }
 
+    /// Fetch again the cover of the candidate's pick, whose fetch failed: the
+    /// pane's Retry under the match. The verdict, the link and the draft stay
+    /// as they are.
+    pub async fn pane_retry_cover(
+        &self,
+        candidate_key: crate::CandidateKey,
+    ) -> Result<crate::PaneOutcome, crate::ImportError> {
+        self.import
+            .run_pane_command(&candidate_key, crate::PaneCommand::RetryCover, async {
+                if let Some(fetch) = self.import.retry_pick_cover(&candidate_key).await? {
+                    // A stopped queue leaves it to fetch, for the next
+                    // library to open.
+                    if self.commands.send(Command::FetchCover(fetch)).is_err() {
+                        warn!(
+                            "identification: the queue has stopped; {candidate_key}'s cover is \
+                             fetched when the library opens again"
+                        );
+                    }
+                }
+                Ok(())
+            })
+            .await
+    }
+
     /// Stop identifying the candidate — take it off the identification queue,
     /// ending its run if one started — storing nothing.
     pub async fn pane_cancel_identification(

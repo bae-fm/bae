@@ -85,6 +85,12 @@ public struct ImportSearchState: Sendable {
         identifyState?.folderCheck
     }
 
+    /// Why the cover of the pick could not be fetched, which the section
+    /// says under the matches with a Retry of that fetch.
+    var coverFailure: BridgeCoverFailure? {
+        identifyState?.coverFailure
+    }
+
     /// The automatic lookups that failed where no cell of the band shows
     /// them, which the section draws in lines of their own. Core chooses
     /// which ones, and sends `nil` when a cell shows every failure. This

@@ -9,7 +9,7 @@
 //! candidate whose revision moved between the read and the write. A cover pick
 //! names what it replaces with `CoverAsRead` instead.
 
-use crate::DbCandidateIdentifyResult;
+use crate::{DbCandidateIdentifyResult, PickCover, PickCoverState};
 use bae_identify::signals::Signals;
 use bae_import_base::candidate_standing::MetadataAuthor;
 use bae_import_base::cover_art::{CoverSelection, PreparedCover};
@@ -89,6 +89,10 @@ pub struct CoverAsRead {
     pub cover: Option<CoverSelection>,
     /// What the draft was read from.
     pub provenance: Option<MetadataProvenance>,
+    /// The cover identification's pick was still fetching, which the fetch
+    /// may put in the draft meanwhile: a pick replaces it as it does the
+    /// cover it read.
+    pub fetching: Option<CoverSelection>,
 }
 
 impl CoverAsRead {
@@ -99,6 +103,13 @@ impl CoverAsRead {
             file_edit_revision,
             cover: preparation.metadata.cover.as_ref().map(PreparedCover::selection),
             provenance: preparation.metadata.provenance.clone(),
+            fetching: preparation.pick_cover.as_ref().and_then(|pick| match pick.state {
+                PickCoverState::ToFetch { .. } => Some(CoverSelection::Remote(
+                    pick.cover.image.clone(),
+                    pick.cover.source.catalog(),
+                )),
+                PickCoverState::Failed { .. } => None,
+            }),
         }
     }
 
@@ -111,7 +122,8 @@ impl CoverAsRead {
     ) -> Result<(), bae_import_base::ImportError> {
         let stored = Self::of(preparation, self.file_edit_revision);
         let new_source = stored.provenance.is_some() && stored.provenance != self.provenance;
-        if stored.cover != self.cover || new_source {
+        let fetched = self.fetching.is_some() && stored.cover == self.fetching;
+        if (stored.cover != self.cover && !fetched) || new_source {
             return Err(bae_import_base::candidate_standing::CandidateStateRefusal::CoverChanged(
                 self.content_hash.clone(),
             )
@@ -147,6 +159,9 @@ pub struct CandidatePreparation {
     /// The signals identification settled on, or `None` when nothing has
     /// extracted them.
     pub signals: Option<Signals>,
+    /// The cover of the picked pressing that the draft does not have. A
+    /// decision about the candidate drops it.
+    pub pick_cover: Option<PickCover>,
 }
 
 impl CandidatePreparation {

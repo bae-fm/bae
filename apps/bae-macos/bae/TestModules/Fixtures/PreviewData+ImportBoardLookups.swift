@@ -300,7 +300,8 @@ extension PreviewData {
                     trackCount: 5,
                     narrowedOutCount: 0,
                     folderCheck: nil,
-                    offersSharedAlbum: false
+                    offersSharedAlbum: false,
+                    coverFailure: nil
                 )
             }
         return CandidateIdentifyRead.delivered(

@@ -35,6 +35,7 @@ pub mod match_record;
 pub mod match_rows;
 pub mod pane_failure_rows;
 pub mod pane_rows;
+pub mod pick_cover_rows;
 pub mod preparation_rows;
 pub mod release_link_rows;
 pub mod row_fragments;
@@ -77,9 +78,13 @@ pub use pane_rows::draft_of;
 pub use pane_rows::DbCandidatePaneRows;
 pub use pane_rows::StoredProvenance;
 pub use pane_rows::StoredTrack;
+pub(crate) use pick_cover_rows::delete_pick_cover_of_candidate;
+pub use pick_cover_rows::{
+    EndedPickCover, PickCover, PickCoverFetch, PickCoverFetched, PickCoverState,
+};
 pub use preparation_rows::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
-    ImportPreparationRead, RunVerdictSaved,
+    ImportPreparationRead, RunVerdictLanded, RunVerdictSaved,
 };
 pub use release_link_rows::StoredReleaseLink;
 pub use rows::current_state_of;

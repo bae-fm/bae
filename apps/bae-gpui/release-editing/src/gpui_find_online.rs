@@ -52,6 +52,8 @@ pub struct CandidateActions {
     pub keep_own_draft: WindowAction,
     /// Link the folder to the album the offered pressings are of, its pressing unknown.
     pub link_shared_album: WindowAction,
+    /// Fetch again the cover of the pick, whose fetch failed.
+    pub retry_cover: WindowAction,
 }
 
 /// What the pane's controls ask of the surface that opened it.

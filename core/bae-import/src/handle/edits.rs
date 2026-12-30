@@ -50,8 +50,15 @@ impl ImportServiceHandle {
                 crate::cover_art::PreparedCover::Embedded(source_file_id)
             }
         };
-        let _commit = self.services.folder_state_commit.lock("set the cover").await;
-        self.services.tables.set_prepared_cover(&candidate.key(), &read, &cover).await?;
+        let commit = self.services.folder_state_commit.lock("set the cover").await;
+        let (_, ended) =
+            self.services.tables.set_prepared_cover(&candidate.key(), &read, &cover).await?;
+        drop(commit);
+        // The person's cover ended the fetch of the pick's: an import that
+        // waited for it, asked or automatic, takes this one.
+        if let Some(ended) = ended {
+            self.import_after_pick_cover(ended).await;
+        }
         Ok(())
     }
 

@@ -25,6 +25,7 @@ struct FindOnlineCommandTests {
     nonisolated static let keepCall = "import.keepCandidateDraft"
     nonisolated static let linkCall = "import.linkCandidateSharedAlbum"
     static let retryCall = "import.retryCandidateSearch"
+    static let retryCoverCall = "import.retryCandidateCover"
 
     /// The catalog numbers of the two pressings identification found.
     static let firstPressing = "1871-2"
@@ -130,6 +131,53 @@ struct FindOnlineCommandTests {
                 try await run.settled()
                 #expect(try run.element(named: "Retry", as: .button) == nil)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A failed cover says why under the match, with its own Retry")
+    func aFailedCoverOffersItsRetryUnderTheMatch() async throws {
+        let failure = BridgeCatalogFailure(
+            source: .musicBrainz,
+            failure: .timeout
+        )
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.onFindOnline()
+        ) { fake in
+            fake.candidates.write.change { $0 = { _, candidate in candidate } }
+        } _: { run in
+            try await run.withKeyFocus {
+                try await Self.showMatches(
+                    in: run,
+                    coverFailure: .lookup(failure: failure)
+                )
+                #expect(
+                    try run.textFrame(failure.line).minY
+                        > run.textFrame(Self.secondPressing).minY
+                )
+
+                try HostedInput.click(
+                    try run.control("Retry"),
+                    in: run.window
+                )
+                try await run.settled("the cover to be asked for again") {
+                    run.calls(Self.retryCoverCall).count == 1
+                }
+                #expect(
+                    run.calls(Self.retryCoverCall)
+                        == [ImportPaneFixture.encodedKey]
+                )
+
+                Self.oweMatches(
+                    [PreviewData.searchGroupExactBridge],
+                    of: ImportPaneFixture.key,
+                    on: run.app.handle.fakeImport
+                )
+                try await run.settled("the line to go") {
+                    try !run.lists(failure.line)
+                }
+                #expect(try run.element(named: "Retry", as: .button) == nil)
+                #expect(try run.lists(Self.firstPressing))
             }
         }
     }

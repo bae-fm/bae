@@ -456,16 +456,18 @@ async fn switching_automatic_identification_off_lets_a_settling_write_land() {
         200,
         mb_release_json("mb-settling", "rg-settling", &[probed, 0]),
     );
-    // The settle is in flight while it fetches the pick's cover.
-    fixture.provider.hold("/release-group/rg-settling/front");
     fixture.scan(1).await;
 
+    // The settle's write waits here.
+    let held = fixture.import.folder_state_commit().lock("hold for a test").await;
     let pass = fixture.drain_automatic_task();
-    fixture.provider.wait_for_request("/release-group/rg-settling/front", 1).await;
+    tokio::time::timeout(HANG_GUARD, fixture.import.folder_state_commit().waiting_reaches(1))
+        .await
+        .expect("the settle reaches its write");
 
     fixture.set_identify_automatically(false).await;
 
-    fixture.provider.release();
+    drop(held);
     tokio::time::timeout(HANG_GUARD, pass)
         .await
         .expect("the pass ends once the write it waited for has landed")
@@ -675,11 +677,11 @@ async fn a_settle_reading_its_pick_holds_no_slot() {
         running.push(dir);
     }
     fixture.provider.route("/release?", 200, "{}");
-    // Both the barcode searches and the settle's fetch of the pick's cover wait
-    // here.
-    fixture.provider.hold_each(&["query=barcode", "/release-group/rg-slot/front"]);
+    fixture.provider.hold("query=barcode");
     fixture.scan(MAX_IN_FLIGHT + 1).await;
 
+    // The pick's write waits here, which keeps the run reading its pick.
+    let held = fixture.import.folder_state_commit().lock("hold for a test").await;
     fixture.start_explicit_lookup(&settling);
     fixture
         .await_identification_status(
@@ -691,9 +693,8 @@ async fn a_settle_reading_its_pick_holds_no_slot() {
         fixture.start_explicit_lookup(dir);
     }
 
-    // The settle's read and every slot's lookup are out at once.
+    // The settle is still out while every slot's lookup is.
     fixture.provider.wait_for_request("query=barcode", MAX_IN_FLIGHT).await;
-    fixture.provider.wait_for_request("/release-group/rg-slot/front", 1).await;
     assert_eq!(
         fixture.identification_status(&settling_key).await,
         Some(crate::IdentificationStatus::ReadingPick { import_asked: false })
@@ -707,6 +708,7 @@ async fn a_settle_reading_its_pick_holds_no_slot() {
         );
     }
 
+    drop(held);
     fixture.finish_reading().await;
     assert_eq!(fixture.judgement_for(&settling).await, (true, None));
 }

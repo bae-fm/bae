@@ -239,7 +239,8 @@ extension BridgePaneFailure {
         DisplayError(error)?
             .rewording { why in
                 switch command {
-                case .import, .keepOwnDraft, .linkSharedAlbum, .unlink:
+                case .import, .keepOwnDraft, .linkSharedAlbum, .unlink,
+                    .retryCover:
                     why
                 case .readFileTags:
                     String(localized: "Could not read file tags: \(why)")

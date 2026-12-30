@@ -14,6 +14,8 @@ pub(super) enum Settled {
         /// Whether a person asked for the candidate to be imported while the
         /// release was read.
         import_asked: bool,
+        /// The pick's cover, still to fetch: the import waits for it.
+        cover: Option<crate::tables::PickCoverFetch>,
     },
     /// The write ran and refused the answer: the candidate can no longer be
     /// answered, or its files are not the ones the run read.
@@ -135,10 +137,9 @@ async fn settle_verdict(
     state: IdentifyState,
     token: &CancellationToken,
 ) -> Settled {
-    // What comes before the write reads the store and fetches the pick's
-    // cover from its catalog, and writes nothing. A cancel ends the settle
-    // there, as `save` ends one that reaches its write cancelled, so a stop
-    // of the queue waits for no catalog.
+    // What comes before the write reads the store and writes nothing. A
+    // cancel ends the settle there, as `save` ends one that reaches its write
+    // cancelled.
     let read = token.run_until_cancelled(verdict_to_save(context, candidate, run, state)).await;
     let VerdictToSave { verdict, signals, pick, releases } = match read {
         None => return Settled::Abandoned,
@@ -170,7 +171,7 @@ async fn verdict_to_save(
     let text = state.candidate_text();
     // The releases the run read, which its verdict's rows name.
     let mut releases = state.read_releases();
-    let mut verdict =
+    let verdict =
         TerminalVerdict::try_from(state).expect("the queue settles only terminal identify states");
 
     // This run's own signals, not another run's of the same candidate.
@@ -191,48 +192,37 @@ async fn verdict_to_save(
     let pick = match settled_lead {
         SettledLead::NoExternalRelease => None,
         SettledLead::ExternalRelease { link, release, partners, stored, pressing_year } => {
-            match lead_metadata(
+            let metadata = lead_metadata(
                 context,
                 candidate,
-                &mut verdict,
                 &audio.expect(
                     "a terminal state that offers a release read it against measured audio",
                 ),
                 &release,
-                partners,
                 pressing_year,
             )
-            .await
-            {
-                Ok(metadata) => {
-                    // Read in full, so stored over the run's copies where those
-                    // stopped short.
-                    releases.extend(stored);
-                    metadata.map(|metadata| crate::tables::VerdictPick { link, metadata })
-                }
-                Err(settled) => return Err(settled),
-            }
+            .await?;
+            // Read in full, so stored over the run's copies where those
+            // stopped short.
+            releases.extend(stored);
+            // The cover is fetched once the match is stored.
+            let cover =
+                bae_catalogs::source_release::pick_covers(&release, &partners).into_iter().next();
+            Some(crate::tables::VerdictPick { link, metadata, cover })
         }
     };
     Ok(VerdictToSave { verdict, signals, pick, releases })
 }
 
-/// The draft the picked release reads into, with the cover it is read with,
-/// or what becomes of the answer when there is none to write.
-///
-/// A catalog that fails to give the cover fails `verdict` as a lookup, naming
-/// the catalog, and there is no draft: the verdict is stored with the failure
-/// and without the pick, so the row stands as a lookup error to retry rather
-/// than an applied release with its cover missing.
+/// The draft the picked release reads into, or what becomes of the answer when
+/// there is none to write.
 async fn lead_metadata(
     context: &Context,
     candidate: &FolderCandidate,
-    verdict: &mut TerminalVerdict,
     audio: &bae_catalogs::reading::ReadAudio,
     release: &bae_catalogs::source_release::SourceRelease,
-    partners: Vec<bae_catalogs::source_release::SourceRelease>,
     pressing_year: Option<i32>,
-) -> Result<Option<crate::CandidateMetadataDraft>, Settled> {
+) -> Result<crate::CandidateMetadataDraft, Settled> {
     let current = match crate::tables::preparations::stored_preparation(
         &context.tables,
         &candidate.files.content_hash(),
@@ -274,51 +264,7 @@ async fn lead_metadata(
             );
             Settled::Inapplicable { error: error.to_string() }
         })?;
-    let cover = match context
-        .import
-        .fetch_release_cover(release, &partners, &crate::CatalogApplySteps::unread())
-        .await
-    {
-        Ok(cover) => cover,
-        Err(crate::handle::CoverFetchFailure::StepRow(error)) => {
-            return Err(Settled::Unwritable {
-                error: format!(
-                    "could not write the step of the cover fetch of {}: {error}",
-                    release.release().key()
-                ),
-            });
-        }
-        Err(crate::handle::CoverFetchFailure::Fetch { source, error }) => {
-            let lookup = match &error {
-                bae_local_cache::images::ImageCacheError::Image(error) => {
-                    bae_catalogs::search::remote_image_failure(error)
-                }
-                bae_local_cache::images::ImageCacheError::Task(_)
-                | bae_local_cache::images::ImageCacheError::Store(_) => None,
-            };
-            let Some(lookup) = lookup else {
-                return Err(Settled::Unwritable {
-                    error: format!(
-                        "could not fetch the {} cover of {}: {}",
-                        source.as_str(),
-                        release.release().key(),
-                        error
-                    ),
-                });
-            };
-            warn!(
-                "identification: could not fetch the {} cover of {} ({}); storing the failure",
-                source.as_str(),
-                release.release().key(),
-                error
-            );
-            verdict.fail(bae_identify::IdentifyFailure::Cover(
-                bae_catalogs::search::SourceFailure { source, failure: lookup },
-            ));
-            return Ok(None);
-        }
-    };
-    Ok(Some(crate::external_metadata_with_cover(source_draft, release, cover)))
+    Ok(crate::external_metadata_with_cover(source_draft, release, None))
 }
 
 /// Write one row, with the catalog releases it may name, unless the answer
@@ -354,8 +300,8 @@ pub(super) async fn save(
         releases,
     };
     match context.import.save_candidate_verdict_if_current(&candidate_key, run, &row).await {
-        Ok(crate::VerdictWrite::Stored { import_asked }) => {
-            Settled::Stored { picked_unattended, import_asked }
+        Ok(crate::VerdictWrite::Stored { import_asked, cover }) => {
+            Settled::Stored { picked_unattended, import_asked, cover }
         }
         Ok(crate::VerdictWrite::Refused) => {
             info!(

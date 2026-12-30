@@ -300,6 +300,7 @@ pub fn concluding(
             provenance: Some(release_pick(release_id)),
             cover: None,
         },
+        cover: None,
     });
     row
 }
@@ -794,7 +795,8 @@ impl PaneControls {
         cover: &bae_import_base::cover_art::PreparedCover,
     ) -> Result<u64, bae_import_base::ImportError> {
         let read = cover_as_read(&self.tables, content_hash).await;
-        self.preparations.set_prepared_cover(&self.key, &read, cover).await
+        let (revision, _) = self.preparations.set_prepared_cover(&self.key, &read, cover).await?;
+        Ok(revision)
     }
 
     /// Set the album's artists to `assignments`.

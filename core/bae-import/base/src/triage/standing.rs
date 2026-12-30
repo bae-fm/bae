@@ -14,7 +14,7 @@
 //! 1. **Importing** — an import is queued or running.
 //! 2. **Identifying** — a run is queued, running, or writing an answer that
 //!    picks no release; one whose run picked its release unattended is
-//!    **Identified** while that release is read in full.
+//!    **Identified** while its draft is read from that release.
 //! 3. **Error** — bae could not store a run's answer.
 //! 4. **Import error** — the last import failed, or the release cannot be
 //!    worked on as it stands.

@@ -304,7 +304,7 @@ impl Automation {
             bae_import::ImportStart::Queued { import_id } => {
                 AutomationImportStarted::Queued { import_id }
             }
-            bae_import::ImportStart::WhenPickStored => AutomationImportStarted::WhenPickStored,
+            bae_import::ImportStart::WhenPickReady => AutomationImportStarted::WhenPickReady,
         })
     }
 

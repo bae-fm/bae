@@ -216,6 +216,7 @@ pub fn low_tide_hours_matches(matches: Matches) -> FakeCandidate {
         narrowed_out_count: 0,
         folder_check: None,
         offers_shared_album: false,
+        cover_failure: None,
     };
     let mut folder = low_tide_hours_on_find_online();
     folder.identify = Some(identified(state, vec![low_tide_hours_group(matches)]));

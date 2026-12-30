@@ -132,7 +132,13 @@ fn state_of(
         .transpose()?
         .and_then(|signals| signals.origin.not_cd_rate);
     let facts = super::cards_read::verdict_facts_of(row.facts.as_ref())?;
-    Ok((IdentifyStateView::of(outcome, facts), not_cd_rate))
+    let cover_failure = state
+        .pick_cover
+        .as_ref()
+        .map(|row| super::pick_cover_rows::pick_cover_of(&row.pick_cover))
+        .transpose()?
+        .and_then(|pick| pick.failure());
+    Ok((IdentifyStateView::of(outcome, facts).with_cover_failure(cover_failure), not_cd_rate))
 }
 
 /// The view of the identify state and what runs for the key that

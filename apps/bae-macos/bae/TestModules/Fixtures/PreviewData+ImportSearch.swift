@@ -527,7 +527,8 @@ extension PreviewData {
             trackCount: 11,
             narrowedOutCount: 0,
             folderCheck: nil,
-            offersSharedAlbum: false
+            offersSharedAlbum: false,
+            coverFailure: nil
         ),
         groups: [searchGroupExact],
         signals: settledSignals
@@ -576,7 +577,8 @@ extension PreviewData {
             trackCount: 11,
             narrowedOutCount: 3,
             folderCheck: nil,
-            offersSharedAlbum: false
+            offersSharedAlbum: false,
+            coverFailure: nil
         ),
         groups: [searchGroupExactWithSetAside]
             + [discidOnlyGroup, barcodeOnlyGroup]
@@ -596,7 +598,8 @@ extension PreviewData {
         trackCount: 11,
         narrowedOutCount: 0,
         folderCheck: nil,
-        offersSharedAlbum: false
+        offersSharedAlbum: false,
+        coverFailure: nil
     )
 
     /// Both signals ran and neither source knew them.
@@ -691,7 +694,8 @@ extension PreviewData {
             trackCount: 11,
             narrowedOutCount: 0,
             folderCheck: nil,
-            offersSharedAlbum: false
+            offersSharedAlbum: false,
+            coverFailure: nil
         ),
         groups: [
             ReleaseGroup(
@@ -736,7 +740,8 @@ extension PreviewData {
             trackCount: 13,
             narrowedOutCount: 0,
             folderCheck: .sourceTracksUnknown,
-            offersSharedAlbum: false
+            offersSharedAlbum: false,
+            coverFailure: nil
         ),
         groups: [
             ReleaseGroup(

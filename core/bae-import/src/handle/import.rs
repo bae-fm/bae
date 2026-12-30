@@ -17,10 +17,12 @@ enum ImportRequest {
 pub enum ImportStart {
     /// The import is queued under this id.
     Queued { import_id: String },
-    /// The release the candidate's run picked unattended is still being read
-    /// in full. Nothing is queued yet: the candidate imports once that read
-    /// stores the pick, and not at all if it stores none.
-    WhenPickStored,
+    /// The draft is still being read from the release the candidate's run
+    /// picked unattended, or the cover of the pick is still being fetched. Nothing is
+    /// queued yet: the candidate imports once the pick is stored and its
+    /// fetch has ended, and not at all if no pick is stored or the person
+    /// decides otherwise meanwhile.
+    WhenPickReady,
 }
 
 impl ImportStart {
@@ -30,15 +32,16 @@ impl ImportStart {
     pub fn expect_queued(self) -> String {
         match self {
             Self::Queued { import_id } => import_id,
-            Self::WhenPickStored => panic!("the import waits for a pick being read"),
+            Self::WhenPickReady => panic!("the import waits for a pick"),
         }
     }
 }
 
 impl ImportServiceHandle {
     /// Queue an import of the candidate as stored, ending its identification
-    /// — unless that identification is reading the release it picked
-    /// unattended, which the import then waits for.
+    /// — unless that identification is drafting the release it picked
+    /// unattended, or the cover of its pick is being fetched, which the import
+    /// then waits for.
     pub async fn start_import(
         &self,
         candidate_key: &crate::CandidateKey,
@@ -201,9 +204,16 @@ impl ImportServiceHandle {
         // imported.
         if self.runtime.ask_import_once_stored(candidate_key).await? {
             info!("{candidate_key} imports once the release its run picked is read and stored");
-            return Ok(ImportStart::WhenPickStored);
+            return Ok(ImportStart::WhenPickReady);
         }
         let content_hash = candidate.files.content_hash();
+        // Asked under the lock the end of a cover's fetch is written under, so
+        // the fetch carries the ask out, or has ended and the draft imports as
+        // it stands.
+        if self.services.tables.ask_import_after_pick_cover(&content_hash, candidate_key).await? {
+            info!("{candidate_key} imports once the cover of its pick is fetched");
+            return Ok(ImportStart::WhenPickReady);
+        }
         let preparation =
             crate::tables::preparations::stored_preparation(&self.services.tables, &content_hash)
                 .await?

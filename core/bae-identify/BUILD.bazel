@@ -394,6 +394,7 @@ rust_library(
     deps = select({
         "//bazel/config:dev": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -401,6 +402,7 @@ rust_library(
         ],
         "//bazel/config:dev_baeium": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -408,6 +410,7 @@ rust_library(
         ],
         "//bazel/config:dev_linux": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -415,6 +418,7 @@ rust_library(
         ],
         "//bazel/config:gpui_windows": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -422,6 +426,7 @@ rust_library(
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -429,6 +434,7 @@ rust_library(
         ],
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -436,6 +442,7 @@ rust_library(
         ],
         "//bazel/config:windows": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:tracing-0.1.44",
@@ -443,6 +450,7 @@ rust_library(
         ],
         "//bazel/config:windows_baeium": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:tracing-0.1.44",
@@ -450,6 +458,7 @@ rust_library(
         ],
         "//bazel/config:gpui_linux_release": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:tracing-0.1.44",
@@ -457,6 +466,7 @@ rust_library(
         ],
         "//bazel/config:gpui_linux_baeium_release": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:tracing-0.1.44",
@@ -464,6 +474,7 @@ rust_library(
         ],
         "//bazel/config:gpui_motion_linux": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates_motion//:serde-1.0.230",
             "@crates_motion//:tracing-0.1.44",
@@ -471,6 +482,7 @@ rust_library(
         ],
         "//bazel/config:gpui_motion_windows": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates_motion//:serde-1.0.230",
             "@crates_motion//:tracing-0.1.44",
@@ -478,6 +490,7 @@ rust_library(
         ],
         "//bazel/config:macos": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -485,6 +498,7 @@ rust_library(
         ],
         "//bazel/config:macos_opt": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates_mac//:serde-1.0.230",
             "@crates_mac//:tracing-0.1.44",
@@ -492,6 +506,7 @@ rust_library(
         ],
         "//bazel/config:macos_release": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:tracing-0.1.44",
@@ -499,6 +514,7 @@ rust_library(
         ],
         "//bazel/config:macos_baeium_release": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:tracing-0.1.44",
@@ -506,6 +522,7 @@ rust_library(
         ],
         "//bazel/config:macos_release_exports": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -513,6 +530,7 @@ rust_library(
         ],
         "//bazel/config:macos_baeium_release_exports": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -520,6 +538,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
             "@crates//:tracing-0.1.44",
@@ -678,6 +697,7 @@ rust_test(
         "//bazel/deps:ffmpeg",
         "//bazel/deps:libvips",
         "//core/bae-catalogs:files",
+        "//core/bae-diagnostics:files",
         "//core/bae-types:files",
         "//core/bae-util:files",
         ":files",

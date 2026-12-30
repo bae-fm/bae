@@ -11,7 +11,6 @@ impl ImportServiceHandle {
     pub fn start_identification_queue(&self) -> crate::IdentificationHandle {
         crate::identification::start(
             self.clone(),
-            self.services.store.clone(),
             self.services.tables.clone(),
             self.services.records.clone(),
             self.services.diagnostics.clone(),
