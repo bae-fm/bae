@@ -19,6 +19,7 @@ use super::pool::Pool;
 use super::release::{resolve_release_artwork, resolve_release_identity};
 use crate::file_tag_snapshot::FileTagFact;
 use crate::left_out::FolderInputs;
+use crate::scan_counts::ScansRunningWatch;
 use crate::IdentifyRunId;
 use crate::{CandidateRuntime, CandidateWork, ImportEvent, ImportEventBus};
 use bae_catalogs::{AudioOrigin, InternalFailure};
@@ -34,8 +35,11 @@ use tokio::sync::{watch, Semaphore};
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info};
 
+mod image_reads;
 mod pictures;
 mod stream;
+use image_reads::hold_back_during_scans;
+pub(crate) use image_reads::IMAGES_IN_FLIGHT;
 pub use pictures::Pictures;
 
 /// Where a candidate's signals come from: a folder on disk, or an existing
@@ -167,14 +171,6 @@ impl Drop for ExtractionRelease {
 /// How many folders' settled snapshots a session keeps.
 const SETTLED_CAPACITY: usize = 1024;
 
-/// How many images the analyzer reads at once, across every pass. The
-/// platform analyzer is not serial: on a Mac with the app's Vision settings,
-/// 40 album images took 6.5 s read one at a time (0.16 s each) and 3.1 s read
-/// four at a time. Only that was measured, and each read holds a decoded scan,
-/// so candidates identified at once share the limit rather than each having
-/// its own.
-pub(crate) const IMAGES_IN_FLIGHT: usize = 4;
-
 impl ExtractionService {
     /// Its extractions are tasks of `tasks`, and `candidates` is the runtime
     /// `event_tx` records into.
@@ -206,6 +202,20 @@ impl ExtractionService {
 }
 
 impl ExtractionService {
+    /// Read fewer images at once for as long as `scans` says that a scan of a
+    /// watched folder runs.
+    pub(crate) fn read_fewer_during(&self, scans: ScansRunningWatch) {
+        let started = self.inner.tasks.spawn_supervised(
+            "read fewer pictures during a scan",
+            hold_back_during_scans(self.inner.image_reads.clone(), scans),
+            |_| {},
+        );
+        // A library that is closing reads no more pictures.
+        if let Err(closed) = started {
+            debug!("signals: {closed}");
+        }
+    }
+
     /// Register the platform's artwork analyzer, once at boot.
     pub fn register_analyzer(&self, analyzer: Arc<dyn ArtworkAnalyzer>) {
         self.inner.reader.send_replace(Some(analyzer));

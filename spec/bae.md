@@ -3931,7 +3931,9 @@ this candidate's pictures, not while the candidate waits in the queue.
 The pictures' queue takes the candidate a pane has open first. Then, with
 *Import automatically when identified* on, it takes the answers with one match
 and then the rest; with it off, the answers without one match and then the rest;
-each in the order it joined. bae reads four pictures at once, across the app.
+each in the order it joined. bae reads four pictures at once across the app,
+and two while a scan of a watched folder runs. A scan puts folders into Import,
+so bae leaves it more of the drive and the processor then.
 The check's lookups go in the Awaited line while a pane has the candidate open,
 and otherwise in the Deferred line.
 

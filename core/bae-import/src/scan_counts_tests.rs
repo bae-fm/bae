@@ -108,3 +108,17 @@ fn a_root_with_no_folder_is_not_counted() {
     empty.listed(0);
     assert_eq!(watch.counts(), counts(&[], None));
 }
+
+/// A scan runs from the first root held as scanning until none is.
+#[tokio::test]
+async fn a_scan_runs_while_a_root_is_scanning() {
+    let counter = ScanCounter::new();
+    let mut running = counter.watch_running();
+    assert!(running.until(false).await);
+    counter.scanning(scanning(&["/first", "/second"]));
+    assert!(running.until(true).await);
+    counter.scanning(scanning(&["/second"]));
+    assert!(running.until(true).await);
+    counter.scanning(scanning(&[]));
+    assert!(running.until(false).await);
+}

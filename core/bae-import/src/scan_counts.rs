@@ -52,17 +52,24 @@ struct Counted {
 #[derive(Clone)]
 pub(crate) struct ScanCounter {
     counted: Arc<watch::Sender<Counted>>,
+    /// Whether the coordinator holds a root as scanning.
+    running: Arc<watch::Sender<bool>>,
 }
 
 impl ScanCounter {
     pub(crate) fn new() -> Self {
-        Self { counted: Arc::new(watch::Sender::new(Counted::default())) }
+        Self {
+            counted: Arc::new(watch::Sender::new(Counted::default())),
+            running: Arc::new(watch::Sender::new(false)),
+        }
     }
 
     /// The coordinator holds `roots`, and no other root, as scanning. A root it
     /// did not hold before leaves the sum, to be counted again, and the first
     /// root after it held none starts the sum again.
     pub(crate) fn scanning(&self, roots: HashSet<PathBuf>) {
+        let running = !roots.is_empty();
+        self.running.send_if_modified(|held| std::mem::replace(held, running) != running);
         self.counted.send_if_modified(|counted| {
             let before = counted.roots.len();
             if counted.scanning.is_empty() && !roots.is_empty() {
@@ -84,9 +91,25 @@ impl ScanCounter {
         PassCount { counted: self.counted.clone(), root: root.to_path_buf(), read_the_root: false }
     }
 
+    /// Whether a scan of a watched folder runs, now and as that changes.
+    pub(crate) fn watch_running(&self) -> ScansRunningWatch {
+        ScansRunningWatch(self.running.subscribe())
+    }
+
     /// The counts, now and as they move.
     pub(crate) fn watch(&self) -> ScanCountsWatch {
         ScanCountsWatch(self.counted.subscribe())
+    }
+}
+
+/// Whether a scan of a watched folder runs, as that changes.
+pub(crate) struct ScansRunningWatch(watch::Receiver<bool>);
+
+impl ScansRunningWatch {
+    /// Wait until a scan runs, or with `running` off until none does; `false`
+    /// once the counter is gone and will say so no more.
+    pub(crate) async fn until(&mut self, running: bool) -> bool {
+        self.0.wait_for(|held| *held == running).await.is_ok()
     }
 }
 

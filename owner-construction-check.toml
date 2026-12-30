@@ -1758,6 +1758,7 @@ task_types = [
 # unfinished, and a watch on the counts.
 "bae_import::scan_counts::PassCount" = "bae_import::scan_counts::ScanCounter"
 "bae_import::scan_counts::ScanCountsWatch" = "bae_import::scan_counts::ScanCounter"
+"bae_import::scan_counts::ScansRunningWatch" = "bae_import::scan_counts::ScanCounter"
 # One running fetch of a pick's cover, in the set of running fetches until it is dropped.
 "bae_import::pick_cover_fetches::RunningPickCover" = "bae_import::pick_cover_fetches::PickCoverFetches"
 # One running piece of work's share, in the registry while the work holds it,

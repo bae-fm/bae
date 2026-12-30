@@ -212,6 +212,7 @@ impl ImportService {
             services.files.clone(),
             services.diagnostics.clone(),
         );
+        extraction.read_fewer_during(services.scan_counter.watch_running());
 
         ImportServiceHandle::new(
             worker,
