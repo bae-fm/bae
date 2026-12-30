@@ -120,7 +120,7 @@ public struct IosTrackRow: View {
                     IosRowLongPress { frame in
                         presenter?.show(row: rowId, actions: menu, frame: frame)
                     } moved: {
-                        presenter?.close(row: rowId)
+                        presenter?.close(row: rowId, .moved)
                     }
                 }
             }
@@ -135,7 +135,7 @@ public struct IosTrackRow: View {
         }
         // A lifted row's shadow draws over the rows after it in the stack.
         .zIndex(isDragging ? 1 : 0)
-        .onDisappear { presenter?.close(row: rowId) }
+        .onDisappear { presenter?.close(row: rowId, .disappeared) }
     }
 
     /// The row's words, as the button that runs `tap` when there is one.

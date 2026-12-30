@@ -1,6 +1,9 @@
 import BaeKit
 import BaeKitViews
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("IosTrackMenuPresenter")
 
 /// The track menu a long press on a row has open, over its screen: which row
 /// pressed it, what it runs, and where the row is on the screen.
@@ -14,6 +17,12 @@ final class IosTrackMenuPresenter {
         let frame: CGRect
     }
 
+    /// Why a row closes the menu it opened.
+    enum RowClose: String {
+        case moved = "the finger moves the row"
+        case disappeared = "the row goes away"
+    }
+
     private(set) var open: Open?
 
     func show(row: UUID, actions: IosTrackMenuActions, frame: CGRect) {
@@ -21,14 +30,20 @@ final class IosTrackMenuPresenter {
     }
 
     func close() {
-        open = nil
+        closeOpenMenu(cause: "close()")
     }
 
     /// Closes the menu when `row` opened it.
-    func close(row: UUID) {
+    func close(row: UUID, _ cause: RowClose) {
         if open?.row == row {
-            open = nil
+            closeOpenMenu(cause: cause.rawValue)
         }
+    }
+
+    private func closeOpenMenu(cause: String) {
+        guard open != nil else { return }
+        logger.debug("The menu closes: \(cause)")
+        open = nil
     }
 }
 

@@ -6876,6 +6876,9 @@ playing track), each under a line, which iOS draws in red. While the menu is
 open, the pressed row shows a highlight behind it, and on iOS the rest of the
 screen dims; the row's contents don't move. On Android the menu opens below
 the row, or above it when there's room above and the menu won't fit below.
+The menu stays open while the finger is down and after the finger lifts,
+until the person picks a line, taps outside the menu or starts to move the row,
+or until the track leaves the list.
 In the queue and on the owner's playlist, moving the finger while it still
 holds the row closes the menu and moves the row. Queue rows have no drag
 handle, and a swipe removes nothing:

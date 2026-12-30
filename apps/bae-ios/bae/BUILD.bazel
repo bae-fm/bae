@@ -311,7 +311,7 @@ ios_unit_test(
 
 # A test launches the app (3 to 13 s, with the idle wait after XCTest's
 # automation session sets up) and then waits for each tap's idle, up to 7 s:
-# each takes up to 45 s, and the bundle's five tests fit in five minutes.
+# each takes up to 45 s, and the bundle's six tests fit in five minutes.
 ios_ui_test(
     name = "baeUITests",
     env = SIMULATOR_ENV,

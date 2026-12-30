@@ -1,12 +1,14 @@
 import XCTest
 
-/// A drag down that starts on one of the full player's sliders stays the
-/// slider's, and leaves the player open. Which of the player's recognizers
-/// takes a touch is UIKit's to decide from the touch itself, which only the
-/// OS's input makes, so these tests launch the app and drag with it. The
-/// class launches the app and opens the player once: each drag leaves the
-/// player open, as the next test needs it.
-final class FullPlayerSliderDragTests: XCTestCase {
+/// The presses and drags on the full player and on the queue it opens. A drag
+/// down that starts on one of the player's sliders stays the slider's, and
+/// leaves the player open. A long press on a queue row opens the track's menu,
+/// which stays open while the finger holds still and after it lifts. Which
+/// recognizer takes a touch, and whether a list keeps a row as its menu opens,
+/// show only under the OS's input, so these tests launch the app and press
+/// with it. The class launches the app and opens the player once: each test
+/// leaves the player open, as the next one needs it.
+final class FullPlayerTests: XCTestCase {
     /// The class's launch: the app with its full player open, or why the
     /// launch failed, which each test throws.
     private enum Launch {
@@ -16,6 +18,13 @@ final class FullPlayerSliderDragTests: XCTestCase {
 
     @MainActor
     private static var launch: Launch?
+
+    /// How the app's log lines on a row's press and its menu start.
+    private static let pressLines = [
+        "A long press opens the menu",
+        "The long press ends",
+        "The menu closes",
+    ]
 
     override static func setUp() {
         super.setUp()
@@ -31,10 +40,10 @@ final class FullPlayerSliderDragTests: XCTestCase {
                     // run's log prints why the app showed no library.
                     do {
                         let text = try String(contentsOf: launched.log, encoding: .utf8)
-                        print("---- app log of the slider drags' launch ----\n\(text)---- end ----")
+                        print("---- app log of the full player's launch ----\n\(text)---- end ----")
                     }
                     catch let read {
-                        print("---- the slider drags' app log did not read: \(read) ----")
+                        print("---- the full player's app log did not read: \(read) ----")
                     }
                     end(launched)
                     launch = .failed(error)
@@ -70,6 +79,37 @@ final class FullPlayerSliderDragTests: XCTestCase {
         try assertADragDownKeepsThePlayerOpen(from: "Volume")
     }
 
+    @MainActor
+    func testAStillFingerLeavesAQueueRowsMenuOpen() throws {
+        let (launched, player) = try Self.opened()
+        addTeardownBlock { [self] in try attachLog(of: launched) }
+        let app = launched.app
+        player.buttons["Queue"].tap()
+        // A track of what's playing from, which the queue's list moves.
+        let row = app.buttons.starting(with: "Second Track")
+        XCTAssertTrue(row.appears(timeout: 30))
+        // A place on the row beside where its menu opens: the open menu hides
+        // the row from queries, and a tap there closes the menu.
+        let besideMenu = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: row.frame.minX + 20, dy: row.frame.midY))
+        let remove = app.buttons["Remove from queue"]
+        // Leaves the player open for the class's next test.
+        addTeardownBlock { @MainActor in
+            if remove.exists { besideMenu.tap() }
+            let done = app.buttons["Done"]
+            if done.exists { done.tap() }
+        }
+        // The press returns once the finger has lifted, so the log says
+        // what happened before that.
+        row.press(forDuration: 1.5)
+        XCTAssertTrue(remove.appears(timeout: 30))
+        XCTAssertTrue(app.buttons["Play next"].exists)
+        let log = try String(contentsOf: launched.log, encoding: .utf8)
+        let logged = log.split(separator: "\n")
+            .compactMap { line in Self.pressLines.first { line.contains($0) } }
+        XCTAssertEqual(logged, ["A long press opens the menu", "The long press ends"])
+    }
+
     /// Drags far down from the slider VoiceOver calls `label`, and checks
     /// that the player stays open.
     @MainActor
@@ -94,7 +134,7 @@ final class FullPlayerSliderDragTests: XCTestCase {
             try launched.end()
         }
         catch {
-            print("---- the slider drags' app ended, but its folder stays: \(error) ----")
+            print("---- the full player's app ended, but its folder stays: \(error) ----")
         }
     }
 
