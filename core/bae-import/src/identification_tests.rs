@@ -29,8 +29,8 @@ pub(crate) const SEEDED_DISC_ID_FILE: &str = "Album.log";
 
 pub(crate) const FIXTURE_DISC_ID: &str = "ayQ_jFizitCdB_btUSn6qV6ENaI-";
 
-/// The modification time every copied fixture file carries, since the content
-/// hash covers it and `std::fs::copy` keeps it on macOS but not on Linux.
+/// The modification time that [`copy_fixture`] gives each file it copies. The
+/// content hash covers the time, and a file otherwise has the time of its write.
 /// A written file takes it through [`stamp_fixture_modified_at`] when two
 /// folders' hashes must be equal.
 pub(crate) fn fixture_modified_at() -> std::time::SystemTime {
