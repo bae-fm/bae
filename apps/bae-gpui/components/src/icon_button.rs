@@ -84,8 +84,8 @@ impl GpuiIconButton {
         let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let accent = theme.accent_colors();
-        // Cancel's and Info's glyphs are drawn in circles, which fill more of their boxes.
-        let glyph_side = if matches!(icon, "cancel.svg" | "info.svg") {
+        // Cancel's glyph is drawn in a circle, which fills more of its box.
+        let glyph_side = if icon == "cancel.svg" {
             icon_size.circle_symbol_size()
         } else {
             icon_size.symbol_size()

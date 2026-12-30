@@ -1,17 +1,36 @@
-//! The Import pane's switches, its import destination and its Discogs key.
+//! The Import pane's switches, its import destination, its Discogs key and the links under its
+//! sources.
+
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_app_test_support::{HarnessWindow, WindowStep};
+use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, GpuiWindowTheme};
 use bae_gpui_bae_kit::{
-    BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus, BridgeError, BridgeErrorCategory,
+    BridgeConfig, BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus, BridgeError,
+    BridgeErrorCategory,
 };
-use bae_gpui_fake_core::FakeLibrary;
+use bae_gpui_bae_kit_services::{ConfigStore, LibrarySessionHandle, PreparedLibrary};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::{
+    focus, shaped_width, view_work_counter::ViewWorkCounter, Presentations,
+};
+use bae_gpui_components::ErrorAlert;
+use bae_gpui_fake_core::{fake_config, FakeAppHandle, FakeBridgeHost, FakeLibrary};
 use bae_gpui_fixtures::settings::import as fixture;
-use bae_gpui_services::settings_navigation::SettingsPage;
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, desktop_services::DesktopServices,
+    settings_navigation::SettingsPage, ui_store::UiStore, web_links::OpenPage,
+};
+use bae_gpui_settings_window::{GpuiSettingsImport, ImportPaneCalls, SettingsPaneParts};
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::TestAppContext;
+use gpui::{
+    div, point, px, size, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers,
+    ParentElement, Pixels, Point, Render, Styled, Task, TestAppContext, Window,
+};
 
 use super::{Settings, PANE_LIST};
+use crate::{stage::theme, test_strings::strings_in, FakeApp};
 
 /// The Settings window over `library` with the Import pane chosen.
 pub(super) async fn open_import(library: FakeLibrary) -> Settings {
@@ -230,7 +249,9 @@ async fn turning_off_after_another_window_selects_a_pane(_cx: &mut TestAppContex
 /// Tab and a screen reader meet the pane's controls from top to bottom.
 #[gpui::test]
 async fn the_pane_reads_its_controls_in_order(_cx: &mut TestAppContext) {
-    let mut settings = open_import(fixture::saved_key(BridgeDiscogsTokenStatus::Valid)).await;
+    let mut library = fixture::saved_key(BridgeDiscogsTokenStatus::Valid);
+    fixture::add_mirrors(&mut library);
+    let mut settings = open_import(library).await;
     settings.read_aloud();
     let controls = settings.window.read_aria().into_iter().filter_map(|node| {
         let role = node["role"].as_str()?;
@@ -244,10 +265,14 @@ async fn the_pane_reads_its_controls_in_order(_cx: &mut TestAppContext) {
         controls,
         [
             "Identify automatically",
-            "About MusicBrainz",
-            "Search MusicBrainz",
-            "About Discogs",
-            "Search Discogs",
+            "Move bae mirror, MusicBrainz",
+            "bae mirror, MusicBrainz",
+            "Move musicbrainz.org, MusicBrainz",
+            "musicbrainz.org, MusicBrainz",
+            "Move bae mirror, Discogs",
+            "bae mirror, Discogs",
+            "Move discogs.com, Discogs",
+            "discogs.com, Discogs",
             "Import automatically when identified",
             "Import to",
         ]
@@ -269,7 +294,7 @@ async fn confirming_discogs_off_clears_the_saved_key(_cx: &mut TestAppContext) {
     );
     settings.interaction(budget, |window| press_words(window, "Turn off"));
     assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, Official, false"]);
-    // The rows that start to show have no key to check.
+    // The key's rows go with the switch, so there is no key to check.
     assert_eq!(settings.writes("revalidate_discogs_token").len(), checks);
     assert!(!is_on(&mut settings, "Search Discogs"));
     assert!(!settings.texts().contains(&"Key saved".to_string()));
@@ -422,4 +447,250 @@ async fn a_library_with_no_key_shows_the_empty_field(_cx: &mut TestAppContext) {
         .expect("the pane paints the key's field");
     assert_eq!(field.0.placeholder.as_deref(), Some("Your free Discogs key"));
     settings.finish();
+}
+
+/// The Import pane in a window of its own, with what its links ask to open.
+struct PaneWindow {
+    app: FakeApp,
+    window: HarnessWindow,
+    handle: Arc<FakeAppHandle>,
+    opened: Rc<RefCell<Vec<String>>>,
+}
+
+struct PaneRoot {
+    focus: FocusHandle,
+    pane: Entity<GpuiSettingsImport<FakeAppHandle>>,
+    presentations: Entity<Presentations>,
+    _error_alert: Entity<ErrorAlert>,
+}
+
+impl Render for PaneRoot {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let root = div().size_full().child(self.pane.clone()).child(self.presentations.clone());
+        ViewWorkCounter::root(focus::window_root(root, &self.focus), cx)
+    }
+}
+
+impl PaneRoot {
+    fn new(
+        language: &str,
+        config: BridgeConfig,
+        handle: Arc<FakeAppHandle>,
+        unanswered: UnansweredCount,
+        open_page: OpenPage,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let focus = cx.focus_handle();
+        let strings = strings_in(language).into_entity(cx);
+        let theme = GpuiWindowTheme::fixed(theme(), cx);
+        let presentations = cx.new(|cx| {
+            Presentations::new(focus.clone(), theme.clone(), strings.clone(), true, window, cx)
+        });
+        let alert = cx.new(AppErrorAlert::new);
+        let error_alert = cx.new(|cx| {
+            ErrorAlert::new(alert.clone(), presentations.clone(), strings.clone(), window, cx)
+        });
+        let ui = cx.new(|cx| UiStore::new(alert, cx));
+        let seed = fixture::synced_library().seed.expect("the fixture has a seed");
+        let parts = SettingsPaneParts::new(
+            strings,
+            theme,
+            presentations.clone(),
+            cx.new(|_| config.clone()),
+            unanswered,
+            ui,
+            Rc::new(|operation, error, _| panic!("{operation}: {error}")),
+        );
+        let store = ConfigStore::new(config, seed.saving, seed.recorded_storage, cx);
+        let calls = ImportPaneCalls::new(handle.importer(), handle.settings(), open_page);
+        let pane = cx.new(|cx| GpuiSettingsImport::new(parts, store, calls, window, cx));
+        window.focus(&focus, cx);
+        Self { focus, pane, presentations, _error_alert: error_alert }
+    }
+}
+
+impl PaneWindow {
+    /// The pane of a build with no mirrors, in `language`.
+    async fn open_in(language: &'static str) -> Self {
+        Self::open(language, fake_config("library-1")).await
+    }
+
+    /// The pane in `language`, as `config` has it.
+    async fn open(language: &'static str, config: BridgeConfig) -> Self {
+        let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+        let library = Arc::new(fixture::synced_library());
+        let handle = app.host.prepared(library).open(false).expect("the library opens");
+        let unanswered = UnansweredCount::default();
+        let awaited = unanswered.clone();
+        app.also_await(move |_| awaited.value());
+        let opened = Rc::new(RefCell::new(Vec::new()));
+        let asked = opened.clone();
+        let open_page: OpenPage = Rc::new(move |url, _, _| {
+            asked.borrow_mut().push(url.to_string());
+            Task::ready(Ok(()))
+        });
+        let session = handle.clone();
+        let opening = app.cx.update(|cx| {
+            cx.open_window(Default::default(), |window, cx| {
+                cx.new(|cx| {
+                    PaneRoot::new(language, config, session, unanswered, open_page, window, cx)
+                })
+            })
+        });
+        app.cx.run_until_parked();
+        let root = opening.await.expect("the test window opened");
+        let mut window = HarnessWindow::new(root.into(), &app.cx);
+        window.set_viewport();
+        app.settle().expect("the pane reads");
+        Self { app, window, handle, opened }
+    }
+
+    /// Clicks a link at `place`, as the interaction `name`.
+    fn click_on_link(&mut self, name: &'static str, place: Point<Pixels>) {
+        let window = &mut self.window;
+        let budget = WorkBudget::discrete(name)
+            .allow_draws(3, "the press and release, then the link underlines under the pointer");
+        self.app.counted(budget, |_| window.visual.simulate_click(place, Modifiers::default()));
+    }
+
+    fn finish(mut self) {
+        self.window.visual.update(|window, _| window.remove_window());
+        self.app.cx.run_until_parked();
+        self.handle.close_library(None).expect("the library closes");
+        self.app.finish();
+    }
+}
+
+const KEY_PAGE: &str = "https://www.discogs.com/settings/developers";
+
+/// The boxes of the key's link under a box with no mirrors: one, or two where it wraps.
+fn key_link_boxes(pane: &mut PaneWindow) -> Vec<Bounds<Pixels>> {
+    ["settings-about-discogs-link-1-0", "settings-about-discogs-link-1-0-part-1"]
+        .into_iter()
+        .filter_map(|id| pane.window.visual.debug_bounds(id))
+        .collect()
+}
+
+#[gpui::test]
+async fn clicking_a_link_opens_its_page(_cx: &mut TestAppContext) {
+    let library = fixture::mirrored_library();
+    let config = library.config.expect("the fixture has a config");
+    let mut pane = PaneWindow::open("en-US", config).await;
+
+    let link = pane
+        .window
+        .painted_semantics()
+        .into_iter()
+        .find(|(semantics, _)| semantics.label.as_deref() == Some("free API key"))
+        .map(|(_, bounds)| bounds)
+        .expect("the pane paints the key's link");
+    pane.click_on_link("clicking_a_link_opens_its_page", link.center());
+    assert_eq!(*pane.opened.borrow(), [KEY_PAGE]);
+    pane.finish();
+}
+
+#[gpui::test]
+async fn clicking_the_first_letter_of_a_wrapped_links_row_opens_its_page(_cx: &mut TestAppContext) {
+    // The French words of the link wrap onto the paragraph's next row in a window this narrow.
+    let mut pane = PaneWindow::open_in("fr").await;
+    pane.window.resize(size(px(400.), px(900.)));
+    pane.app.settle().expect("the pane lays out");
+
+    let boxes = key_link_boxes(&mut pane);
+    assert_eq!(boxes.len(), 2, "the link does not wrap: {boxes:?}");
+    let first_letter = point(boxes[1].left() + px(2.), boxes[1].center().y);
+    pane.click_on_link(
+        "clicking_the_first_letter_of_a_wrapped_links_row_opens_its_page",
+        first_letter,
+    );
+    assert_eq!(*pane.opened.borrow(), [KEY_PAGE]);
+    pane.finish();
+}
+
+/// Checks that the boxes of the key's link in `language` are as wide together as `words`, and
+/// that a click in each opens its page.
+async fn check_key_link_boxes(language: &'static str, words: &'static str) {
+    let mut pane = PaneWindow::open_in(language).await;
+
+    let boxes = key_link_boxes(&mut pane);
+    let style = GpuiThemeTextStyle::DETAIL;
+    let (shaped, space) = pane.window.visual.update(|window, _| {
+        let width =
+            |text: &'static str| shaped_width(text.into(), style.font(), style.size, window);
+        (width(words), width(" "))
+    });
+    // A link that wraps leaves out the space at which it wraps.
+    let expected = shaped - space * (boxes.len() as f32 - 1.);
+    let painted = boxes.iter().fold(px(0.), |sum, link| sum + link.size.width);
+    assert!(
+        (painted - expected).abs() < px(1.),
+        "the boxes {boxes:?} are {painted:?} wide, and the words {expected:?}"
+    );
+    for link in &boxes {
+        pane.click_on_link("clicking_a_right_to_left_link_opens_its_page", link.center());
+    }
+    assert_eq!(*pane.opened.borrow(), vec![KEY_PAGE; boxes.len()]);
+    pane.finish();
+}
+
+#[gpui::test]
+async fn a_link_in_a_hebrew_paragraph_opens_from_its_words(_cx: &mut TestAppContext) {
+    check_key_link_boxes("he", "קבל את מפתח ה-API החינמי שלך").await;
+}
+
+#[gpui::test]
+async fn a_link_in_an_arabic_paragraph_opens_from_its_words(_cx: &mut TestAppContext) {
+    check_key_link_boxes("ar", "احصل على مفتاح API المجاني").await;
+}
+
+#[gpui::test]
+async fn a_screen_reader_reads_each_word_of_the_paragraphs_once(_cx: &mut TestAppContext) {
+    let mut pane = PaneWindow::open_in("en-US").await;
+    pane.window.activate_accessibility();
+    pane.app.settle().expect("the pane is read");
+
+    let read: String = pane
+        .window
+        .read_aria()
+        .into_iter()
+        .skip_while(|node| !(node["role"] == "Link" && node["label"] == "MusicBrainz"))
+        .take_while(|node| node["value"] != "Import automatically when identified")
+        .map(|node| match node["role"].as_str() {
+            Some("Link") => node["label"].clone(),
+            _ => node["value"].clone(),
+        })
+        .filter_map(|words| words.as_str().map(str::to_owned))
+        .collect();
+    let paragraphs: String = pane
+        .window
+        .painted_texts()
+        .into_iter()
+        .map(|(words, _)| words)
+        .filter(|words| words.starts_with("MusicBrainz is") || words.starts_with("Discogs is"))
+        .collect();
+    assert_eq!(read, paragraphs);
+    pane.finish();
+}
+
+#[gpui::test]
+async fn tab_and_space_open_a_link(_cx: &mut TestAppContext) {
+    let mut pane = PaneWindow::open_in("en-US").await;
+    pane.window.activate_accessibility();
+    pane.app.settle().expect("the pane is read");
+    // The key's field is the stop before the paragraphs' links.
+    pane.window.click("discogs-key");
+    pane.app.settle().expect("the field takes the keyboard");
+
+    let window = &mut pane.window;
+    let budget = WorkBudget::discrete("tab_and_space_open_a_link");
+    pane.app.counted(budget, |_| window.shortcut("tab"));
+    assert_eq!(pane.window.focused_aria()["label"], "MusicBrainz");
+
+    let window = &mut pane.window;
+    let budget = WorkBudget::discrete("tab_and_space_open_a_link");
+    pane.app.counted(budget, |_| window.press_space());
+    assert_eq!(*pane.opened.borrow(), ["https://musicbrainz.org/"]);
+    pane.finish();
 }

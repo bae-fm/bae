@@ -2,6 +2,10 @@
     import BaeKit
     import BaeKitStore
 
+    // One override for each call of the bridge's settings object that the
+    // tests use.
+    // swiftlint:disable type_body_length
+
     /// The fake preferences read and the calls that change its values.
     public class FakeConfigSettings: FakeStoredSettings, @unchecked Sendable {
         public let config: FakeConfig
@@ -72,6 +76,22 @@
                 try updateConfig {
                     try setSource(source, service, enabled: enabled, in: &$0)
                 }
+            }
+        }
+
+        /// What a write of a catalog's order fails with, when a test sets it.
+        public let sourceOrderWriteError = Recorded<BridgeError?>(nil)
+
+        public override func setMetadataSourceFirst(
+            source: BridgeLookupCatalog,
+            service: BridgeCatalogService
+        ) async throws {
+            try await line.cancellableWrite(
+                "setMetadataSourceFirst",
+                "\(source), \(service)"
+            ) {
+                if let error = sourceOrderWriteError.value { throw error }
+                updateConfig { setFirst(source, service, in: &$0) }
             }
         }
 
@@ -289,6 +309,7 @@
         }
 
     }
+    // swiftlint:enable type_body_length
 
     extension FakeConfigSettings {
         /// The preferences the writes change, which the config reads follow.
@@ -391,6 +412,28 @@
                 config.discogsTokenStatus = .notConfigured
             }
             Self.updateCatalogChoices(&config)
+        }
+
+        /// Moves `service` of `source` to the head of that catalog's sources,
+        /// which keep their place among the others, as core lists them.
+        private func setFirst(
+            _ source: BridgeLookupCatalog,
+            _ service: BridgeCatalogService,
+            in config: inout BridgeConfig
+        ) {
+            let places = config.lookupCatalogs.indices.filter {
+                config.lookupCatalogs[$0].catalog == source
+            }
+            let listed = places.map { config.lookupCatalogs[$0] }
+            guard listed.contains(where: { $0.service == service }) else {
+                preconditionFailure("the test gave no setting for \(source)")
+            }
+            let ordered =
+                listed.filter { $0.service == service }
+                + listed.filter { $0.service != service }
+            for (place, setting) in zip(places, ordered) {
+                config.lookupCatalogs[place] = setting
+            }
         }
 
         private static func isUsable(

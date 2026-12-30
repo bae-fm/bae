@@ -729,33 +729,41 @@ extension PreviewData {
         makeConfigStore(libraryFullWidth: false, storage: storage)
     }
 
-    /// Each catalog's own service and whether the library asks it, in core's
-    /// order. The ordinary library asks both; a shot that is about one
-    /// source being off or unreachable names that source's state.
+    /// Each catalog's sources and whether the library asks them, in core's
+    /// order: the catalog's own service alone, or with `mirrors` our mirror of
+    /// it first. The ordinary library asks each; a shot that is about one
+    /// source being off or unreachable names its own service's state.
     ///
     /// `canChange` is derived the way core derives it, so a fixture cannot
     /// show a switch as movable that core would refuse to move.
     public static func lookupCatalogs(
         musicBrainz: BridgeSourceAvailability = .on,
-        discogs: BridgeSourceAvailability = .on
+        discogs: BridgeSourceAvailability = .on,
+        mirrors: Bool = false
     ) -> [BridgeLookupCatalogSetting] {
-        let asked = [musicBrainz, discogs].filter { $0 == .on }
-        let onlyAsked = asked.count == 1
+        let mirrored = mirrors ? 2 : 0
+        let asked =
+            [musicBrainz, discogs].filter { $0 == .on }.count + mirrored
         func setting(
             _ catalog: BridgeLookupCatalog,
+            _ service: BridgeCatalogService,
             _ availability: BridgeSourceAvailability
         ) -> BridgeLookupCatalogSetting {
             BridgeLookupCatalogSetting(
                 catalog: catalog,
-                service: .official,
+                service: service,
                 availability: availability,
-                canChange: !(availability == .on && onlyAsked)
+                canChange: !(availability == .on && asked == 1)
             )
         }
-        return [
-            setting(.musicBrainz, musicBrainz),
-            setting(.discogs, discogs),
-        ]
+        func sources(
+            _ catalog: BridgeLookupCatalog,
+            _ official: BridgeSourceAvailability
+        ) -> [BridgeLookupCatalogSetting] {
+            (mirrors ? [setting(catalog, .mirror, .on)] : [])
+                + [setting(catalog, .official, official)]
+        }
+        return sources(.musicBrainz, musicBrainz) + sources(.discogs, discogs)
     }
 
     /// A shot ConfigStore with the given library-width, album-head detail,
@@ -782,6 +790,7 @@ extension PreviewData {
         musicBrainz: BridgeSourceAvailability = .on,
         discogs: BridgeSourceAvailability? = nil,
         discogsTokenStatus: BridgeDiscogsTokenStatus? = nil,
+        mirrors: Bool = false,
         importWhenIdentified: Bool = false,
         importDestination: BridgeImportDestination = .cloud,
         storage: BridgeStorageLocation? = nil,
@@ -793,7 +802,8 @@ extension PreviewData {
             discogsTokenStatus ?? (discogsUsable ? .valid : .notConfigured)
         let catalogs = lookupCatalogs(
             musicBrainz: musicBrainz,
-            discogs: discogs ?? (discogsUsable ? .on : .notConfigured)
+            discogs: discogs ?? (discogsUsable ? .on : .notConfigured),
+            mirrors: mirrors
         )
         let last = lastSavePreset ?? savePresets[0]
         return ConfigStore(
@@ -815,11 +825,7 @@ extension PreviewData {
                     hasSourceToSearch: catalogs.contains {
                         $0.availability == .on
                     },
-                    // As core answers it: discogs.com is on and wants a key.
-                    discogsKeyNeeded: catalogs.contains {
-                        $0.catalog == .discogs
-                            && $0.availability == .notConfigured
-                    },
+                    discogsKeyNeeded: needsDiscogsKey(catalogs),
                     showRemainingTime: false,
                     libraryFullWidth: libraryFullWidth,
                     albumHeadDetail: albumHeadDetail,
@@ -853,6 +859,15 @@ extension PreviewData {
         )
     }
 
+    /// As core answers it: discogs.com is on and wants a key, and no other
+    /// source of Discogs is asked.
+    private static func needsDiscogsKey(
+        _ catalogs: [BridgeLookupCatalogSetting]
+    ) -> Bool {
+        let discogs = catalogs.filter { $0.catalog == .discogs }
+        return !discogs.contains { $0.availability == .on }
+            && discogs.contains { $0.availability == .notConfigured }
+    }
 }
 
 extension PreviewData {

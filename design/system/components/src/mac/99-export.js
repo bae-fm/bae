@@ -6,7 +6,7 @@
     MacAlbumPanel: MacAlbumPanel, MacTrackColumns: MacTrackColumns, MacBrowseSplit: MacBrowseSplit, MacLibraryPage: MacLibraryPage, MacArtistAlbumTile: MacArtistAlbumTile, MacSortCriteria: MacSortCriteria, MacCheckbox: MacCheckbox,
     MacArtistGroupHeading: MacArtistGroupHeading, MacWindow: MacWindow, MacWelcomeWindow: MacWelcomeWindow, MacCloseButton: MacCloseButton, MacMoreMenu: MacMoreMenu, MacRecordLinks: MacRecordLinks,
     MacProgressLine: MacProgressLine, MacStep: MacStep, MacStepActions: MacStepActions, MacAlert: MacAlert, MacSettingsWindow: MacSettingsWindow, MacSection: MacSection,
-    MacBox: MacBox, MacRow: MacRow, MacCopyText: MacCopyText, MacPortField: MacPortField, MacNested: MacNested, MacInfoTip: MacInfoTip,
+    MacBox: MacBox, MacRow: MacRow, MacCopyText: MacCopyText, MacPortField: MacPortField, MacNested: MacNested, MacGripRow: MacGripRow,
     MacItem: MacItem, MacFieldRow: MacFieldRow, MacButton: MacButton, MacTextField: MacTextField, MacPinField: MacPinField, MacRadio: MacRadio, MacPictureChoice: MacPictureChoice, MacAlbumSketch: MacAlbumSketch,
     MacPopUpButton: MacPopUpButton, MacSegmentedControl: MacSegmentedControl, MacStepper: MacStepper, MacDisclosure: MacDisclosure, MacSheet: MacSheet, MacSheetFooter: MacSheetFooter,
     MacProgress: MacProgress, MacSpinner: MacSpinner, MacNote: MacNote, MacFormField: MacFormField, MacSwitch: MacSwitch, MacFileNameField: MacFileNameField,

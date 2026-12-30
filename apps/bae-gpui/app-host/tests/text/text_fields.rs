@@ -281,6 +281,27 @@ async fn focused_field_rings_outside_its_own_outline(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// Whether the window paints the focus ring, 3 points outside the name field.
+fn rings_the_field(fixture: &mut Fixture) -> bool {
+    let field = fixture.input.visual.debug_bounds("name").expect("the field shows");
+    fixture.input.visual.update(|window, _| {
+        let ring = field.dilate(px(3.)).scale(window.scale_factor());
+        window.painted_quads().iter().any(|quad| quad.bounds == ring)
+    })
+}
+
+#[gpui::test]
+async fn a_field_turned_off_draws_no_ring_and_gives_up_the_keyboard(_cx: &mut TestAppContext) {
+    let mut fixture = Fixture::open("".into(), None, AccentChoice::Mint).await;
+    fixture.input("Tab into the name field", |window| window.shortcut("tab"));
+    assert!(rings_the_field(&mut fixture));
+    fixture.turn("Turn the field off", false);
+    assert!(!rings_the_field(&mut fixture));
+    fixture.input("Type into the field that is off", |window| window.type_text("A"));
+    assert!(fixture.text().is_empty());
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn field_left_unfocused(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("".into(), None, AccentChoice::Mint).await;

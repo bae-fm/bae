@@ -128,6 +128,16 @@ impl FakeConfigSettings {
         .await
     }
 
+    pub async fn set_metadata_source_first(
+        &self,
+        source: BridgeLookupCatalog,
+        service: BridgeCatalogService,
+    ) -> Result<(), BridgeError> {
+        let first = format!("{source:?}, {service:?}");
+        self.write("set_metadata_source_first", first, |config| set_first(config, source, service))
+            .await
+    }
+
     pub async fn set_import_when_identified(&self, enabled: bool) -> Result<(), BridgeError> {
         self.write("set_import_when_identified", enabled.to_string(), |config| {
             config.import_when_identified = enabled;
@@ -436,6 +446,21 @@ fn set_source(
         config.discogs_token_status = BridgeDiscogsTokenStatus::NotConfigured;
     }
     update_catalog_choices(config);
+    Ok(())
+}
+
+/// Moves `service` of `source` to the head of that catalog's sources, which keep their place
+/// among the others, as core lists them.
+fn set_first(
+    config: &mut BridgeConfig,
+    source: BridgeLookupCatalog,
+    service: BridgeCatalogService,
+) -> Result<(), BridgeError> {
+    catalog(config, source, service)?;
+    let rows = &mut config.lookup_catalogs;
+    let start = rows.iter().position(|row| row.catalog == source).expect("found above");
+    let count = rows.iter().filter(|row| row.catalog == source).count();
+    rows[start..start + count].sort_by_key(|row| row.service != service);
     Ok(())
 }
 

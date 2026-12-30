@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import SwiftUI
 
 @testable import Fixtures
@@ -9,126 +10,52 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// Import settings with no Discogs key and automatic import off.
+    /// Import settings as a new library has them: each mirror and
+    /// musicbrainz.org asked, discogs.com off, and automatic import off.
     static var importSettingsScene: ShotScene {
         ShotScene(
             id: "mac.settings.import",
             size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            ShotStage(importSettingsWindow())
+            importStage(
+                config: importConfig(discogs: .off, status: .notConfigured)
+            )
         }
     }
 
-    /// Import settings with each search's ⓘ popover open under it.
-    static let importSettingsInfoScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.settings.import.musicbrainz-info",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            infoStage(top: 150, trailing: 170) {
-                MusicBrainzInfoText()
-            }
-        },
-        ShotScene(
-            id: "mac.settings.import.discogs-info",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            infoStage(top: 190, trailing: 196) {
-                DiscogsInfoText()
-            }
-        },
-    ]
-
-    /// The Import pane as `mac.settings.import` draws it, under the popover
-    /// an ⓘ opens with `text`, centred under its ⓘ.
-    private static func infoStage(
-        top: CGFloat,
-        trailing: CGFloat,
-        @ViewBuilder text: () -> some View
-    ) -> ShotStage {
-        ShotStage(
-            OverWindow.popover(
-                MacInfoTipPopover(content: text),
-                top: top,
-                trailing: trailing,
-                arrowFromTrailing: 156,
-                over: importSettingsWindow()
-            )
-        )
-    }
-
-    /// The Import pane with no Discogs key and automatic import off.
-    private static func importSettingsWindow() -> some View {
-        SettingsWindowShot(
-            on: .import,
-            page: MacSettingsImport()
-                .environment(
-                    PreviewData.makeConfigStore(
-                        libraryFullWidth: false,
-                        discogsUsable: false,
-                        discogs: .off,
-                        storage: PreviewData.previewStorage
-                    )
-                )
-                .environment(Discogs.stub())
-                .environment(Importer.stub())
-                .environment(UiStore())
-        )
-    }
-
-    /// Import settings with Discogs on, no key saved and automatic import off.
+    /// Import settings with discogs.com on, no key saved and automatic import
+    /// off.
     static var importNoKeyScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.no-key",
-            size: CGSize(width: 690, height: 600),
+            size: CGSize(width: 690, height: 700),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            ShotStage(
-                SettingsWindowShot(
-                    on: .import,
-                    page: MacSettingsImport()
-                        .environment(
-                            PreviewData.makeConfigStore(
-                                libraryFullWidth: false,
-                                discogsUsable: false,
-                                storage: PreviewData.previewStorage
-                            )
-                        )
-                        .environment(Discogs.stub())
-                        .environment(Importer.stub())
-                        .environment(UiStore())
+            importStage(
+                config: importConfig(
+                    discogs: .notConfigured,
+                    status: .notConfigured
                 ),
                 // The key field takes the keyboard as it shows.
-                isDrawn: { host in host.window?.firstResponder is NSTextView }
+                isDrawn: keyFieldHasTheKeyboard
             )
         }
     }
 
-    /// Import settings with Discogs on and its key saved, so no key field
-    /// shows, and importing when identified on.
+    /// Import settings with discogs.com's key saved, so no key field shows,
+    /// and importing when identified on.
     static var importDiscogsConnectedScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.discogs-connected",
             size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            ShotStage(
-                SettingsWindowShot(
-                    on: .import,
-                    page: MacSettingsImport()
-                        .environment(
-                            PreviewData.makeConfigStore(
-                                libraryFullWidth: false,
-                                importWhenIdentified: true,
-                                storage: PreviewData.previewStorage
-                            )
-                        )
-                        .environment(Discogs.stub())
-                        .environment(Importer.stub())
-                        .environment(UiStore())
+            importStage(
+                config: importConfig(
+                    discogs: .on,
+                    status: .valid,
+                    importWhenIdentified: true
                 )
             )
         }
@@ -139,16 +66,16 @@ extension ShotScene {
     static var importSettingsKeyRejectedScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.key-rejected",
-            size: CGSize(width: 690, height: 600),
+            size: CGSize(width: 690, height: 750),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             let key = StoredKey()
             return ShotStage(
-                keySettingsWindow(
-                    status: .rejected,
-                    // A rejected key leaves Discogs on and not asked, so
-                    // MusicBrainz can't be turned off.
-                    availability: .notConfigured,
+                importWindow(
+                    config: importConfig(
+                        discogs: .notConfigured,
+                        status: .rejected
+                    ),
                     discogs: Discogs(
                         revalidateDiscogsToken: {},
                         getDiscogsToken: { "3f9c0d1e7a2b45c8" }
@@ -163,36 +90,106 @@ extension ShotScene {
     static var importSettingsKeyUnvalidatedScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.key-unvalidated",
-            size: CGSize(width: 690, height: 600),
+            size: CGSize(width: 690, height: 720),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            ShotStage(
-                keySettingsWindow(
-                    status: .unvalidated,
-                    availability: .on,
-                    discogs: Discogs.stub()
-                )
+            importStage(
+                config: importConfig(discogs: .on, status: .unvalidated)
             )
         }
     }
 
-    /// The Import pane with Discogs on and its key in the state `status`.
-    private static func keySettingsWindow(
+    /// Import settings with a saved key that this Mac's keychain does not
+    /// give back.
+    static var importSettingsKeyUnreadableScene: ShotScene {
+        ShotScene(
+            id: "mac.settings.import.unreadable",
+            size: CGSize(width: 690, height: 790),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            let read = ReadKey()
+            return ShotStage(
+                importWindow(
+                    config: importConfig(discogs: .on, status: .unvalidated),
+                    discogs: Discogs(
+                        revalidateDiscogsToken: {},
+                        getDiscogsToken: {
+                            await read.answered()
+                            throw BridgeError.Diagnostic(
+                                category: .keyring,
+                                detail: "the keychain refused the read"
+                            )
+                        }
+                    )
+                ),
+                isDrawn: { _ in read.isAnswered }
+            )
+        }
+    }
+
+    /// Import settings in baeium, which has no mirrors, with Discogs on and no
+    /// key saved.
+    static var importSettingsBaeiumScene: ShotScene {
+        ShotScene(
+            id: "mac.settings.import.baeium",
+            size: CGSize(width: 690, height: 700),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            importStage(
+                config: PreviewData.makeConfigStore(
+                    libraryFullWidth: false,
+                    discogsUsable: false,
+                    storage: PreviewData.previewStorage
+                ),
+                isDrawn: keyFieldHasTheKeyboard
+            )
+        }
+    }
+
+    /// The library of the Import boards, which has the mirrors, with
+    /// discogs.com as `discogs` and its key as `status`.
+    static func importConfig(
+        discogs: BridgeSourceAvailability,
         status: BridgeDiscogsTokenStatus,
-        availability: BridgeSourceAvailability,
+        importWhenIdentified: Bool = false
+    ) -> ConfigStore {
+        PreviewData.makeConfigStore(
+            libraryFullWidth: false,
+            discogs: discogs,
+            discogsTokenStatus: status,
+            mirrors: true,
+            importWhenIdentified: importWhenIdentified,
+            storage: PreviewData.previewStorage
+        )
+    }
+
+    /// Import settings over `config`, which the shot takes once `isDrawn`
+    /// says so, when it has such a wait.
+    private static func importStage(
+        config: ConfigStore,
+        isDrawn: (@MainActor (NSView) -> Bool)? = nil
+    ) -> ShotStage {
+        let window = importWindow(config: config, discogs: Discogs.stub())
+        return if let isDrawn {
+            ShotStage(window, isDrawn: isDrawn)
+        }
+        else {
+            ShotStage(window)
+        }
+    }
+
+    private static func keyFieldHasTheKeyboard(_ host: NSView) -> Bool {
+        host.window?.firstResponder is NSTextView
+    }
+
+    private static func importWindow(
+        config: ConfigStore,
         discogs: Discogs
     ) -> some View {
         SettingsWindowShot(
             on: .import,
             page: MacSettingsImport()
-                .environment(
-                    PreviewData.makeConfigStore(
-                        libraryFullWidth: false,
-                        discogs: availability,
-                        discogsTokenStatus: status,
-                        storage: PreviewData.previewStorage
-                    )
-                )
+                .environment(config)
                 .environment(discogs)
                 .environment(Importer.stub())
                 .environment(UiStore())
@@ -204,7 +201,7 @@ extension ShotScene {
     static var importSettingsCheckingKeyScene: ShotScene {
         ShotScene(
             id: "mac.settings.import.checking-key",
-            size: CGSize(width: 690, height: 600),
+            size: CGSize(width: 690, height: 730),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             let key = TypedKey("3f9c0d1e7a2b45c8")
@@ -213,10 +210,9 @@ extension ShotScene {
                     on: .import,
                     page: MacSettingsImport()
                         .environment(
-                            PreviewData.makeConfigStore(
-                                libraryFullWidth: false,
-                                discogsUsable: false,
-                                storage: PreviewData.previewStorage
+                            importConfig(
+                                discogs: .notConfigured,
+                                status: .notConfigured
                             )
                         )
                         .environment(
@@ -283,5 +279,15 @@ private final class StoredKey {
         host.window?.makeFirstResponder(nil)
         left = true
         return false
+    }
+}
+
+/// The read of the stored key a shot's pane makes, which the shot waits for.
+@MainActor
+private final class ReadKey {
+    private(set) var isAnswered = false
+
+    func answered() {
+        isAnswered = true
     }
 }

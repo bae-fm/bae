@@ -54,7 +54,6 @@ struct DiscogsKeyFocusTests {
             DiscogsSettingsContent(
                 draft: .constant(""),
                 status: .notConfigured,
-                isEnabled: true,
                 isValidating: false,
                 wasRejected: false,
                 saveError: nil,
@@ -85,10 +84,8 @@ struct DiscogsKeyFocusTests {
     func theKeyFieldSelectsInTheChosenAccent() async throws {
         let size = NSSize(width: 500, height: 200)
         let accent = AccentChoice.mint
-        let search = SearchSwitch()
-        search.isOn = true
         try await SnapshotTestSupport.withHostedWindow(
-            SwitchedKeyRows(search: search)
+            TypedKeyRows(key: TypedKey())
                 .frame(width: size.width, height: size.height)
                 .appearance(mode: .dark, accent: accent, tone: .midnight),
             size: size
@@ -111,10 +108,9 @@ struct DiscogsKeyFocusTests {
     @Test("Undo and Redo reach the typed key")
     func undoAndRedoReachTheDraft() async throws {
         let size = NSSize(width: 500, height: 200)
-        let search = SearchSwitch()
-        search.isOn = true
+        let key = TypedKey()
         try await SnapshotTestSupport.withHostedWindow(
-            SwitchedKeyRows(search: search)
+            TypedKeyRows(key: key)
                 .frame(width: size.width, height: size.height),
             size: size
         ) { window, host in
@@ -125,80 +121,33 @@ struct DiscogsKeyFocusTests {
             }
             // Typing replaces the key, which the focus selected.
             try HostedInput.type("typed-key", in: window)
-            #expect(search.draft == "typed-key")
+            #expect(key.draft == "typed-key")
 
             try HostedInput.undo(in: window)
-            #expect(search.draft == "fixture-key")
+            #expect(key.draft == "fixture-key")
 
             try HostedInput.redo(in: window)
-            #expect(search.draft == "typed-key")
-        }
-    }
-
-    @Test("the key field follows the Search Discogs switch")
-    func theKeyFieldFollowsTheSearchSwitch() async throws {
-        let size = NSSize(width: 500, height: 200)
-        let search = SearchSwitch()
-        try await SnapshotTestSupport.withHostedWindow(
-            SwitchedKeyRows(search: search)
-                .frame(width: size.width, height: size.height),
-            size: size
-        ) { window, host in
-            let field = try keyField(in: host)
-            #expect(!field.isAccessibilityEnabled())
-            #expect(field.currentEditor() == nil)
-
-            search.isOn = true
-            try await Wait.untilLaidOut(host) {
-                field.isAccessibilityEnabled() && field.currentEditor() != nil
-                    && field.currentEditor() === window.firstResponder
-            }
-
-            try HostedInput.type("typed-key", in: window)
-            try await SnapshotTestSupport.settle(host)
-            #expect(search.draft == "typed-key")
-
-            search.isOn = false
-            try await Wait.untilLaidOut(host) {
-                !field.isAccessibilityEnabled() && field.currentEditor() == nil
-            }
-            #expect(field.stringValue == "typed-key")
-            // The box loses its focus ring: it draws as one that was never
-            // focused.
-            try await SnapshotTestSupport.settle(host)
-            let untouched = SearchSwitch()
-            untouched.draft = search.draft
-            let neverOn = try await SnapshotTestSupport.picture(
-                of: SwitchedKeyRows(search: untouched)
-                    .frame(width: size.width, height: size.height),
-                size: size
-            )
-            #expect(try SnapshotTestSupport.picture(of: host) == neverOn)
-            // SwiftUI dims the entire box. AppKit must draw the draft at full opacity.
-            #expect(field.isEnabled)
+            #expect(key.draft == "typed-key")
         }
     }
 }
 
-/// The Search Discogs switch's state and the typed key, which the key's rows
-/// follow.
+/// The typed key, which the key's rows follow.
 @MainActor
 @Observable
-private final class SearchSwitch {
-    var isOn = false
+private final class TypedKey {
     var draft = "fixture-key"
 }
 
-private struct SwitchedKeyRows: View {
-    let search: SearchSwitch
+private struct TypedKeyRows: View {
+    let key: TypedKey
 
     var body: some View {
         @Bindable
-        var search = search
+        var key = key
         DiscogsSettingsContent(
-            draft: $search.draft,
+            draft: $key.draft,
             status: .notConfigured,
-            isEnabled: search.isOn,
             isValidating: false,
             wasRejected: false,
             saveError: nil,

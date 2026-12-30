@@ -153140,352 +153140,6 @@
         }
       }
     },
-    "About Discogs" : {
-      "comment" : "Import settings: accessibility label of the info button after Search Discogs",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About Discogs"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حول Discogs"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Относно Discogs"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O službě Discogs"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Om Discogs"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Über Discogs"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Σχετικά με το Discogs"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acerca de Discogs"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tietoa Discogsista"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À propos de Discogs"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אודות Discogs"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Discogsu"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A Discogsról"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informazioni su Discogs"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discogs について"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discogs 정보"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Om Discogs"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Over Discogs"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Discogs"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sobre o Discogs"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sobre o Discogs"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Despre Discogs"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O službe Discogs"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Om Discogs"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discogs hakkında"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Про Discogs"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关于 Discogs"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關於 Discogs"
-          }
-        }
-      }
-    },
-    "Your key is kept in this Mac’s keychain." : {
-      "comment" : "Import settings: last line of the popover after Search Discogs",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your key is kept in this Mac’s keychain."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يُحفظ مفتاحك في سلسلة مفاتيح هذا الـ Mac."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ключът се пази в ключодържателя на този Mac."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klíč je uložen v klíčence tohoto Macu."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Din nøgle opbevares i denne Macs nøglering."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Schlüssel wird im Schlüsselbund dieses Mac aufbewahrt."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Το κλειδί σας φυλάσσεται στην Κλειδοθήκη αυτού του Mac."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu clave se guarda en el llavero de este Mac."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avaimesi säilytetään tämän Macin avainnipussa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre clé est conservée dans le trousseau de ce Mac."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "המפתח נשמר בצרור המפתחות של ה-Mac הזה."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vaš se ključ čuva u privjesku ključeva ovog Maca."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A kulcsod a Mac kulcstartójában van tárolva."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La chiave viene conservata nel portachiavi di questo Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーはこの Mac のキーチェーンに保管されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "키는 이 Mac의 키체인에 보관됩니다."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nøkkelen din lagres i nøkkelringen på denne Macen."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je sleutel wordt bewaard in de sleutelhanger van deze Mac."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klucz jest przechowywany w pęku kluczy tego Maca."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sua chave fica guardada no chaveiro deste Mac."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A tua chave é guardada na keychain deste Mac."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cheia ta este păstrată în Keychain-ul acestui Mac."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Váš kľúč sa uchováva v kľúčenke tohto Macu."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Din nyckel sparas i nyckelringen på den här Macen."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anahtarınız bu Mac’in anahtar zincirinde saklanır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ключ зберігається у в’язці ключів цього Mac."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的密钥保存在这台 Mac 的钥匙串中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的金鑰保存在這台 Mac 的鑰匙圈中。"
-          }
-        }
-      }
-    },
     "Add format…" : {
       "localizations" : {
         "ar" : {
@@ -155210,871 +154864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的金鑰已儲存。"
-          }
-        }
-      }
-    },
-    "[Discogs](https://www.discogs.com) is a music database with detailed release info." : {
-      "comment" : "Import settings: first line of the popover after Search Discogs; Discogs is a link",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) is a music database with detailed release info."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) قاعدة بيانات موسيقية تضم معلومات مفصلة عن الإصدارات."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) е музикална база данни с подробна информация за изданията."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) je hudební databáze s podrobnými informacemi o vydáních."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) er en musikdatabase med detaljerede udgivelsesoplysninger."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) ist eine Musikdatenbank mit detaillierten Angaben zu Veröffentlichungen."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Το [Discogs](https://www.discogs.com) είναι μια μουσική βάση δεδομένων με αναλυτικές πληροφορίες για εκδόσεις."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) es una base de datos musical con información detallada de ediciones."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) on musiikkitietokanta, jossa on yksityiskohtaiset julkaisutiedot."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) est une base de données musicale avec des informations détaillées sur les éditions."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) הוא מאגר מוזיקה עם מידע מפורט על הוצאות."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) je glazbena baza podataka s detaljnim podacima o izdanjima."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A [Discogs](https://www.discogs.com) egy zenei adatbázis részletes kiadási információkkal."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) è un database musicale con informazioni dettagliate sulle edizioni."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) は、リリースの詳細情報を備えた音楽データベースです。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com)는 발매 정보가 자세한 음악 데이터베이스입니다."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) er en musikkdatabase med detaljert informasjon om utgivelser."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) is een muziekdatabase met gedetailleerde uitgave-informatie."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) to baza danych muzycznych ze szczegółowymi informacjami o wydaniach."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O [Discogs](https://www.discogs.com) é um banco de dados musical com informações detalhadas de lançamentos."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O [Discogs](https://www.discogs.com) é uma base de dados musical com informações detalhadas de edições."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) este o bază de date muzicală cu informații detaliate despre ediții."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) je hudobná databáza s podrobnými informáciami o vydaniach."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) är en musikdatabas med detaljerad information om utgåvor."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com), yayınlar hakkında ayrıntılı bilgi içeren bir müzik veritabanıdır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) — це музична база даних з докладними відомостями про видання."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) 是一个包含详细发行信息的音乐数据库。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Discogs](https://www.discogs.com) 是一個包含詳細發行資訊的音樂資料庫。"
-          }
-        }
-      }
-    },
-    "To connect, [get your free API key](https://www.discogs.com/settings/developers)." : {
-      "comment" : "Import settings: popover after Search Discogs; the API key is a link",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To connect, [get your free API key](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "للاتصال، [احصل على مفتاح API المجاني](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "За да се свържете, [вземете безплатния си API ключ](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro připojení [získejte svůj bezplatný klíč API](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For at oprette forbindelse skal du [hente din gratis API-nøgle](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Verbinden [hol dir deinen kostenlosen API-Schlüssel](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Για να συνδεθείτε, [αποκτήστε το δωρεάν κλειδί API](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para conectarlo, [consigue tu clave de API gratuita](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yhdistä [hankkimalla ilmainen API-avaimesi](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour vous connecter, [obtenez votre clé d’API gratuite](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כדי להתחבר, [קבל את מפתח ה-API החינמי שלך](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Za povezivanje [nabavite svoj besplatni API ključ](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A csatlakozáshoz [szerezd meg az ingyenes API-kulcsodat](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per collegarlo, [ottieni la tua chiave API gratuita](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接続するには、[無料の API キーを取得](https://www.discogs.com/settings/developers)してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "연결하려면 [무료 API 키를 받으세요](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For å koble til, [hent din gratis API-nøkkel](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Om te verbinden, [haal je gratis API-sleutel op](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aby się połączyć, [zdobądź bezpłatny klucz API](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para conectar, [obtenha sua chave de API gratuita](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para ligar, [obtém a tua chave de API gratuita](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pentru a te conecta, [obține-ți cheia API gratuită](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na pripojenie [získajte svoj bezplatný kľúč API](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "För att ansluta, [skaffa din gratis API-nyckel](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bağlanmak için [ücretsiz API anahtarınızı alın](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Щоб підключитися, [отримайте безкоштовний ключ API](https://www.discogs.com/settings/developers)."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要连接，请[获取你的免费 API 密钥](https://www.discogs.com/settings/developers)。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "若要連接，請[取得你的免費 API 金鑰](https://www.discogs.com/settings/developers)。"
-          }
-        }
-      }
-    },
-    "About MusicBrainz" : {
-      "comment" : "Import settings: accessibility label of the info button after Search MusicBrainz",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About MusicBrainz"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حول MusicBrainz"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Относно MusicBrainz"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O službě MusicBrainz"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Om MusicBrainz"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Über MusicBrainz"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Σχετικά με το MusicBrainz"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acerca de MusicBrainz"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tietoa MusicBrainzista"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À propos de MusicBrainz"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אודות MusicBrainz"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O MusicBrainzu"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A MusicBrainzről"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informazioni su MusicBrainz"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MusicBrainz について"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MusicBrainz 정보"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Om MusicBrainz"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Over MusicBrainz"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O MusicBrainz"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sobre o MusicBrainz"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sobre o MusicBrainz"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Despre MusicBrainz"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O službe MusicBrainz"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Om MusicBrainz"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MusicBrainz hakkında"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Про MusicBrainz"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关于 MusicBrainz"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關於 MusicBrainz"
-          }
-        }
-      }
-    },
-    "[MusicBrainz](https://musicbrainz.org) is an open music database that anyone can add to and edit." : {
-      "comment" : "Import settings: first line of the popover after Search MusicBrainz; MusicBrainz is a link",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) is an open music database that anyone can add to and edit."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) قاعدة بيانات موسيقية مفتوحة يمكن لأي شخص الإضافة إليها وتحريرها."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) е отворена музикална база данни, към която всеки може да добавя и в която може да редактира."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) je otevřená hudební databáze, do které může kdokoli přispívat a upravovat ji."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) er en åben musikdatabase, som alle kan tilføje til og redigere."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) ist eine offene Musikdatenbank, die jeder ergänzen und bearbeiten kann."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Το [MusicBrainz](https://musicbrainz.org) είναι μια ανοιχτή μουσική βάση δεδομένων στην οποία μπορεί να προσθέτει και να επεξεργάζεται οποιοσδήποτε."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) es una base de datos musical abierta a la que cualquiera puede añadir y editar información."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) on avoin musiikkitietokanta, johon kuka tahansa voi lisätä ja jota kuka tahansa voi muokata."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) est une base de données musicale ouverte que tout le monde peut compléter et modifier."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) הוא מאגר מוזיקה פתוח שכל אחד יכול להוסיף אליו ולערוך אותו."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) je otvorena glazbena baza podataka kojoj svatko može dodavati sadržaj i uređivati ga."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A [MusicBrainz](https://musicbrainz.org) egy nyílt zenei adatbázis, amelyhez bárki hozzátehet, és amelyet bárki szerkeszthet."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) è un database musicale aperto che chiunque può ampliare e modificare."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) は、誰でも追加や編集ができるオープンな音楽データベースです。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org)는 누구나 추가하고 편집할 수 있는 오픈 음악 데이터베이스입니다."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) er en åpen musikkdatabase som hvem som helst kan legge til i og redigere."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) is een open muziekdatabase waar iedereen aan kan toevoegen en die iedereen kan bewerken."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) to otwarta baza danych muzycznych, do której każdy może dodawać dane i którą każdy może edytować."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O [MusicBrainz](https://musicbrainz.org) é um banco de dados musical aberto que qualquer pessoa pode complementar e editar."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O [MusicBrainz](https://musicbrainz.org) é uma base de dados musical aberta que qualquer pessoa pode complementar e editar."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) este o bază de date muzicală deschisă la care oricine poate adăuga și pe care oricine o poate edita."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) je otvorená hudobná databáza, do ktorej môže ktokoľvek prispievať a upravovať ju."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) är en öppen musikdatabas som vem som helst kan lägga till i och redigera."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org), herkesin ekleme yapabildiği ve düzenleyebildiği açık bir müzik veritabanıdır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) — це відкрита музична база даних, до якої кожен може додавати відомості й редагувати їх."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) 是一个任何人都可以添加和编辑的开放音乐数据库。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[MusicBrainz](https://musicbrainz.org) 是一個任何人都可以新增和編輯的開放音樂資料庫。"
-          }
-        }
-      }
-    },
-    "It needs no account or key." : {
-      "comment" : "Import settings: popover after Search MusicBrainz, what it needs to use",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It needs no account or key."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا يتطلب حسابًا أو مفتاحًا."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не изисква акаунт или ключ."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nevyžaduje účet ani klíč."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den kræver hverken konto eller nøgle."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie braucht weder ein Konto noch einen Schlüssel."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Δεν απαιτεί λογαριασμό ή κλειδί."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No necesita cuenta ni clave."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se ei tarvitse tiliä eikä avainta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elle ne demande ni compte ni clé."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "היא לא דורשת חשבון או מפתח."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ne treba račun ni ključ."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nem kell hozzá fiók vagy kulcs."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non richiede né account né chiave."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アカウントもキーも必要ありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "계정이나 키가 필요 없습니다."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den trenger verken konto eller nøkkel."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het heeft geen account of sleutel nodig."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie wymaga konta ani klucza."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não precisa de conta nem de chave."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não precisa de conta nem de chave."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nu are nevoie de cont sau de cheie."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nevyžaduje účet ani kľúč."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den kräver varken konto eller nyckel."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesap ya da anahtar gerektirmez."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не потребує облікового запису чи ключа."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无需账户或密钥。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不需要帳戶或金鑰。"
           }
         }
       }
@@ -191815,6 +190604,2442 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他名稱"
+          }
+        }
+      }
+    },
+    "In each list below, bae asks the top one first, and the next if that finds nothing." : {
+      "comment" : "Import settings: under Identify automatically, over the lists of each catalog’s sources",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In each list below, bae asks the top one first, and the next if that finds nothing."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في كل قائمة أدناه، يسأل bae العنصر الأول أولًا، ثم التالي إذا لم يعثر على شيء."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Във всеки списък по-долу bae пита първо горния, а ако той не намери нищо, следващия."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V každém seznamu níže se bae ptá nejdřív horního a dalšího, pokud horní nic nenajde."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I hver liste nedenfor spørger bae den øverste først og den næste, hvis den intet finder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In jeder Liste unten fragt bae zuerst den obersten Eintrag und den nächsten, wenn dieser nichts findet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σε κάθε λίστα παρακάτω, το bae ρωτά πρώτα την επάνω πηγή και, αν δεν βρει τίποτα, την επόμενη."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cada lista de abajo, bae pregunta primero a la de arriba, y a la siguiente si no encuentra nada."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kussakin alla olevassa luettelossa bae kysyy ensin ylimmältä ja seuraavalta, jos ylin ei löydä mitään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans chaque liste ci-dessous, bae interroge d’abord la première, puis la suivante si elle ne trouve rien."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בכל רשימה למטה, bae שואל קודם את העליון, ואת הבא אם לא נמצא דבר."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na svakom popisu u nastavku bae prvo pita gornji, a sljedeći ako gornji ništa ne pronađe."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az alábbi listákban a bae először a legfelsőt kérdezi, és ha az nem talál semmit, a következőt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In ogni elenco qui sotto, bae interroga prima quella in cima, poi la successiva se non trova nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下の各リストでは、bae はまず一番上に問い合わせ、何も見つからなければ次に問い合わせます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 각 목록에서 bae는 맨 위 항목에 먼저 묻고, 아무것도 찾지 못하면 다음 항목에 묻습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I hver liste nedenfor spør bae den øverste først, og den neste hvis den ikke finner noe."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In elke lijst hieronder vraagt bae eerst de bovenste, en de volgende als die niets vindt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na każdej liście poniżej bae pyta najpierw pierwszą pozycję, a następną, jeśli ta nic nie znajdzie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em cada lista abaixo, o bae consulta primeiro a do topo e, se ela não encontrar nada, a próxima."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em cada lista abaixo, o bae consulta primeiro a do topo e, se esta não encontrar nada, a seguinte."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "În fiecare listă de mai jos, bae întreabă mai întâi prima sursă, apoi pe următoarea dacă nu găsește nimic."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V každom zozname nižšie sa bae pýta najprv horného a ďalšieho, ak horný nič nenájde."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I varje lista nedan frågar bae den översta först, och nästa om den inte hittar något."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aşağıdaki her listede bae önce en üsttekine, o bir şey bulamazsa sonrakine sorar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У кожному списку нижче bae спочатку запитує верхнє джерело, а якщо воно нічого не знайде, наступне."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下面的每个列表中，bae 先查询最上面的一项，没有结果时再查询下一项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下面的每個列表中，bae 會先查詢最上面的項目，找不到結果時再查詢下一個。"
+          }
+        }
+      }
+    },
+    "bae mirror" : {
+      "comment" : "Import settings: the name of the source that is bae’s own copy of MusicBrainz or Discogs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae mirror"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرآة bae"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Огледало на bae"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrcadlo bae"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-spejl"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-Spiegel"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Καθρέφτης του bae"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réplica de bae"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-peilipalvelin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miroir bae"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אתר המראה של bae"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrcalo aplikacije bae"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-tükör"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mirror di bae"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ミラー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 미러"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-speil"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-mirror"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer lustrzany bae"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espelho do bae"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espelho do bae"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oglinda bae"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrkadlo bae"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-spegel"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae yansısı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дзеркало bae"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 镜像"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 鏡像"
+          }
+        }
+      }
+    },
+    "Updated twice a week." : {
+      "comment" : "Import settings: under bae mirror in the MusicBrainz list",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated twice a week."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُحدَّث مرتين أسبوعيًا."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновява се два пъти седмично."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizuje se dvakrát týdně."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdateres to gange om ugen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird zweimal pro Woche aktualisiert."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ενημερώνεται δύο φορές την εβδομάδα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se actualiza dos veces por semana."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Päivitetään kahdesti viikossa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mis à jour deux fois par semaine."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מתעדכן פעמיים בשבוע."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ažurira se dvaput tjedno."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hetente kétszer frissül."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornato due volte a settimana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "週に 2 回更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일주일에 두 번 업데이트됩니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppdateres to ganger i uken."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twee keer per week bijgewerkt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizowany dwa razy w tygodniu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizado duas vezes por semana."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizado duas vezes por semana."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizată de două ori pe săptămână."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizuje sa dvakrát týždenne."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uppdateras två gånger i veckan."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haftada iki kez güncellenir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновлюється двічі на тиждень."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周更新两次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每週更新兩次。"
+          }
+        }
+      }
+    },
+    "Updated once a month." : {
+      "comment" : "Import settings: under bae mirror in the Discogs list",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated once a month."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُحدَّث مرة واحدة شهريًا."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновява се веднъж месечно."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizuje se jednou měsíčně."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdateres en gang om måneden."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird einmal im Monat aktualisiert."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ενημερώνεται μία φορά τον μήνα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se actualiza una vez al mes."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Päivitetään kerran kuussa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mis à jour une fois par mois."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מתעדכן פעם בחודש."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ažurira se jednom mjesečno."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Havonta egyszer frissül."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornato una volta al mese."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月に 1 回更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 달에 한 번 업데이트됩니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppdateres en gang i måneden."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eén keer per maand bijgewerkt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizowany raz w miesiącu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizado uma vez por mês."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizado uma vez por mês."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizată o dată pe lună."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizuje sa raz za mesiac."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uppdateras en gång i månaden."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayda bir kez güncellenir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновлюється раз на місяць."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月更新一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月更新一次。"
+          }
+        }
+      }
+    },
+    "Has the newest releases, but can be slow." : {
+      "comment" : "Import settings: under musicbrainz.org",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has the newest releases, but can be slow."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فيه أحدث الإصدارات، لكنه قد يكون بطيئًا."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Има най-новите издания, но може да е бавен."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Má nejnovější vydání, ale může být pomalý."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har de nyeste udgivelser, men kan være langsom."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat die neuesten Veröffentlichungen, kann aber langsam sein."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έχει τις νεότερες εκδόσεις, αλλά μπορεί να είναι αργό."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiene las ediciones más recientes, pero puede ser lento."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisältää uusimmat julkaisut, mutta voi olla hidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contient les éditions les plus récentes, mais peut être lent."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יש בו ההוצאות החדשות ביותר, אבל הוא עלול להיות איטי."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ima najnovija izdanja, ali može biti spor."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A legújabb kiadások is megvannak benne, de lassú lehet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha le edizioni più recenti, ma può essere lento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新のリリースがありますが、遅いことがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 발매가 있지만 느릴 수 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har de nyeste utgivelsene, men kan være treg."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heeft de nieuwste uitgaven, maar kan traag zijn."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma najnowsze wydania, ale bywa wolny."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tem os lançamentos mais recentes, mas pode ser lento."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tem as edições mais recentes, mas pode ser lento."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are cele mai noi ediții, dar poate fi lent."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Má najnovšie vydania, ale môže byť pomalý."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har de senaste utgåvorna, men kan vara långsam."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yeni yayınlar burada, ama yavaş olabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Має найновіші видання, але може працювати повільно."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有最新的发行，但可能较慢。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有最新的發行，但可能較慢。"
+          }
+        }
+      }
+    },
+    "Has the newest releases, and pictures." : {
+      "comment" : "Import settings: under discogs.com",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has the newest releases, and pictures."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فيه أحدث الإصدارات، وصور أيضًا."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Има най-новите издания и снимки."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Má nejnovější vydání i obrázky."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har de nyeste udgivelser og billeder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat die neuesten Veröffentlichungen und Bilder."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έχει τις νεότερες εκδόσεις και εικόνες."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiene las ediciones más recientes, y también imágenes."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisältää uusimmat julkaisut ja kuvat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contient les éditions les plus récentes, et des images."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יש בו ההוצאות החדשות ביותר, וגם תמונות."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ima najnovija izdanja i slike."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A legújabb kiadások és képek is megvannak benne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha le edizioni più recenti e le immagini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新のリリースと画像があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 발매와 사진이 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har de nyeste utgivelsene, og bilder."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heeft de nieuwste uitgaven, en afbeeldingen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma najnowsze wydania i obrazy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tem os lançamentos mais recentes, e imagens."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tem as edições mais recentes, e imagens."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are cele mai noi ediții și imagini."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Má najnovšie vydania aj obrázky."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har de senaste utgåvorna och bilder."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yeni yayınlar ve görseller burada."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Має найновіші видання та зображення."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有最新的发行，还有图片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有最新的發行，還有圖片。"
+          }
+        }
+      }
+    },
+    "Has the newest releases, and pictures. Key saved." : {
+      "comment" : "Import settings: under discogs.com once its key works",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has the newest releases, and pictures. Key saved."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فيه أحدث الإصدارات، وصور أيضًا. تم حفظ المفتاح."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Има най-новите издания и снимки. Ключът е запазен."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Má nejnovější vydání i obrázky. Klíč je uložen."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har de nyeste udgivelser og billeder. Nøglen er gemt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat die neuesten Veröffentlichungen und Bilder. Schlüssel gespeichert."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έχει τις νεότερες εκδόσεις και εικόνες. Το κλειδί αποθηκεύτηκε."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiene las ediciones más recientes, y también imágenes. Clave guardada."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisältää uusimmat julkaisut ja kuvat. Avain tallennettu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contient les éditions les plus récentes, et des images. Clé enregistrée."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יש בו ההוצאות החדשות ביותר, וגם תמונות. המפתח נשמר."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ima najnovija izdanja i slike. Ključ je spremljen."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A legújabb kiadások és képek is megvannak benne. Kulcs mentve."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha le edizioni più recenti e le immagini. Chiave salvata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新のリリースと画像があります。キーを保存しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 발매와 사진이 있습니다. 키가 저장됨."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har de nyeste utgivelsene, og bilder. Nøkkelen er lagret."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heeft de nieuwste uitgaven, en afbeeldingen. Sleutel bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma najnowsze wydania i obrazy. Klucz zapisany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tem os lançamentos mais recentes, e imagens. Chave salva."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tem as edições mais recentes, e imagens. Chave guardada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are cele mai noi ediții și imagini. Cheie salvată."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Má najnovšie vydania aj obrázky. Kľúč je uložený."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har de senaste utgåvorna och bilder. Nyckeln är sparad."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yeni yayınlar ve görseller burada. Anahtar kaydedildi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Має найновіші видання та зображення. Ключ збережено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有最新的发行，还有图片。密钥已保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有最新的發行，還有圖片。金鑰已儲存。"
+          }
+        }
+      }
+    },
+    "[Discogs](https://www.discogs.com) is a music database with detailed release info. discogs.com needs a [free API key](https://www.discogs.com/settings/developers), which bae keeps in this Mac’s keychain." : {
+      "comment" : "Import settings: under the Discogs list; Discogs and free API key are links",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) is a music database with detailed release info. discogs.com needs a [free API key](https://www.discogs.com/settings/developers), which bae keeps in this Mac’s keychain."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) قاعدة بيانات موسيقية تضم معلومات مفصلة عن الإصدارات. يحتاج discogs.com إلى [مفتاح API مجاني](https://www.discogs.com/settings/developers)، يحفظه bae في سلسلة مفاتيح هذا الـ Mac."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) е музикална база данни с подробна информация за изданията. discogs.com изисква [безплатен API ключ](https://www.discogs.com/settings/developers), който bae пази в ключодържателя на този Mac."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) je hudební databáze s podrobnými informacemi o vydáních. discogs.com vyžaduje [bezplatný klíč API](https://www.discogs.com/settings/developers), který bae uchovává v klíčence tohoto Macu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) er en musikdatabase med detaljerede udgivelsesoplysninger. discogs.com kræver en [gratis API-nøgle](https://www.discogs.com/settings/developers), som bae opbevarer i denne Macs nøglering."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) ist eine Musikdatenbank mit detaillierten Angaben zu Veröffentlichungen. discogs.com braucht einen [kostenlosen API-Schlüssel](https://www.discogs.com/settings/developers), den bae im Schlüsselbund dieses Mac aufbewahrt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το [Discogs](https://www.discogs.com) είναι μια μουσική βάση δεδομένων με αναλυτικές πληροφορίες για εκδόσεις. Το discogs.com χρειάζεται ένα [δωρεάν κλειδί API](https://www.discogs.com/settings/developers), το οποίο το bae φυλάσσει στην Κλειδοθήκη αυτού του Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) es una base de datos musical con información detallada de ediciones. discogs.com necesita una [clave de API gratuita](https://www.discogs.com/settings/developers), que bae guarda en el llavero de este Mac."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) on musiikkitietokanta, jossa on yksityiskohtaiset julkaisutiedot. discogs.com tarvitsee [ilmaisen API-avaimen](https://www.discogs.com/settings/developers), jonka bae säilyttää tämän Macin avainnipussa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) est une base de données musicale avec des informations détaillées sur les éditions. discogs.com demande une [clé d’API gratuite](https://www.discogs.com/settings/developers), que bae conserve dans le trousseau de ce Mac."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) הוא מאגר מוזיקה עם מידע מפורט על הוצאות. discogs.com דורש [מפתח API חינמי](https://www.discogs.com/settings/developers), ש-bae שומר בצרור המפתחות של ה-Mac הזה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) je glazbena baza podataka s detaljnim podacima o izdanjima. discogs.com treba [besplatni API ključ](https://www.discogs.com/settings/developers), koji bae čuva u privjesku ključeva ovog Maca."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A [Discogs](https://www.discogs.com) egy zenei adatbázis részletes kiadási információkkal. A discogs.com használatához [ingyenes API-kulcs](https://www.discogs.com/settings/developers) kell, amelyet a bae a Mac kulcstartójában tárol."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) è un database musicale con informazioni dettagliate sulle edizioni. discogs.com richiede una [chiave API gratuita](https://www.discogs.com/settings/developers), che bae conserva nel portachiavi di questo Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) は、リリースの詳細情報を備えた音楽データベースです。discogs.com には[無料の API キー](https://www.discogs.com/settings/developers)が必要で、bae はこれをこの Mac のキーチェーンに保管します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com)는 발매 정보가 자세한 음악 데이터베이스입니다. discogs.com에는 [무료 API 키](https://www.discogs.com/settings/developers)가 필요하며, bae는 이 키를 이 Mac의 키체인에 보관합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) er en musikkdatabase med detaljert informasjon om utgivelser. discogs.com krever en [gratis API-nøkkel](https://www.discogs.com/settings/developers), som bae lagrer i nøkkelringen på denne Macen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) is een muziekdatabase met gedetailleerde uitgave-informatie. discogs.com heeft een [gratis API-sleutel](https://www.discogs.com/settings/developers) nodig, die bae in de sleutelhanger van deze Mac bewaart."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) to baza danych muzycznych ze szczegółowymi informacjami o wydaniach. discogs.com wymaga [bezpłatnego klucza API](https://www.discogs.com/settings/developers), który bae przechowuje w pęku kluczy tego Maca."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O [Discogs](https://www.discogs.com) é um banco de dados musical com informações detalhadas de lançamentos. O discogs.com precisa de uma [chave de API gratuita](https://www.discogs.com/settings/developers), que o bae guarda no chaveiro deste Mac."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O [Discogs](https://www.discogs.com) é uma base de dados musical com informações detalhadas de edições. O discogs.com precisa de uma [chave de API gratuita](https://www.discogs.com/settings/developers), que o bae guarda na keychain deste Mac."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) este o bază de date muzicală cu informații detaliate despre ediții. discogs.com are nevoie de o [cheie API gratuită](https://www.discogs.com/settings/developers), pe care bae o păstrează în Keychain-ul acestui Mac."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) je hudobná databáza s podrobnými informáciami o vydaniach. discogs.com vyžaduje [bezplatný kľúč API](https://www.discogs.com/settings/developers), ktorý bae uchováva v kľúčenke tohto Macu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) är en musikdatabas med detaljerad information om utgåvor. discogs.com kräver en [gratis API-nyckel](https://www.discogs.com/settings/developers), som bae sparar i nyckelringen på den här Macen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com), yayınlar hakkında ayrıntılı bilgi içeren bir müzik veritabanıdır. discogs.com için [ücretsiz bir API anahtarı](https://www.discogs.com/settings/developers) gerekir; bae bu anahtarı bu Mac’in anahtar zincirinde saklar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) — це музична база даних з докладними відомостями про видання. Для discogs.com потрібен [безкоштовний ключ API](https://www.discogs.com/settings/developers), який bae зберігає у в’язці ключів цього Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) 是一个包含详细发行信息的音乐数据库。discogs.com 需要一个[免费 API 密钥](https://www.discogs.com/settings/developers)，bae 将它保存在这台 Mac 的钥匙串中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) 是一個包含詳細發行資訊的音樂資料庫。discogs.com 需要一組[免費 API 金鑰](https://www.discogs.com/settings/developers)，bae 會將它保存在這台 Mac 的鑰匙圈中。"
+          }
+        }
+      }
+    },
+    "[MusicBrainz](https://musicbrainz.org) is an open music database that anyone can add to and edit. It needs no account or key." : {
+      "comment" : "Import settings: what MusicBrainz is, under its switch or its list; MusicBrainz is a link",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) is an open music database that anyone can add to and edit. It needs no account or key."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) قاعدة بيانات موسيقية مفتوحة يمكن لأي شخص الإضافة إليها وتحريرها. لا يتطلب حسابًا أو مفتاحًا."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) е отворена музикална база данни, към която всеки може да добавя и в която може да редактира. Не изисква акаунт или ключ."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) je otevřená hudební databáze, do které může kdokoli přispívat a upravovat ji. Nevyžaduje účet ani klíč."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) er en åben musikdatabase, som alle kan tilføje til og redigere. Den kræver hverken konto eller nøgle."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) ist eine offene Musikdatenbank, die jeder ergänzen und bearbeiten kann. Sie braucht weder ein Konto noch einen Schlüssel."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το [MusicBrainz](https://musicbrainz.org) είναι μια ανοιχτή μουσική βάση δεδομένων στην οποία μπορεί να προσθέτει και να επεξεργάζεται οποιοσδήποτε. Δεν απαιτεί λογαριασμό ή κλειδί."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) es una base de datos musical abierta a la que cualquiera puede añadir y editar información. No necesita cuenta ni clave."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) on avoin musiikkitietokanta, johon kuka tahansa voi lisätä ja jota kuka tahansa voi muokata. Se ei tarvitse tiliä eikä avainta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) est une base de données musicale ouverte que tout le monde peut compléter et modifier. Elle ne demande ni compte ni clé."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) הוא מאגר מוזיקה פתוח שכל אחד יכול להוסיף אליו ולערוך אותו. היא לא דורשת חשבון או מפתח."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) je otvorena glazbena baza podataka kojoj svatko može dodavati sadržaj i uređivati ga. Ne treba račun ni ključ."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A [MusicBrainz](https://musicbrainz.org) egy nyílt zenei adatbázis, amelyhez bárki hozzátehet, és amelyet bárki szerkeszthet. Nem kell hozzá fiók vagy kulcs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) è un database musicale aperto che chiunque può ampliare e modificare. Non richiede né account né chiave."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) は、誰でも追加や編集ができるオープンな音楽データベースです。アカウントもキーも必要ありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org)는 누구나 추가하고 편집할 수 있는 오픈 음악 데이터베이스입니다. 계정이나 키가 필요 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) er en åpen musikkdatabase som hvem som helst kan legge til i og redigere. Den trenger verken konto eller nøkkel."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) is een open muziekdatabase waar iedereen aan kan toevoegen en die iedereen kan bewerken. Het heeft geen account of sleutel nodig."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) to otwarta baza danych muzycznych, do której każdy może dodawać dane i którą każdy może edytować. Nie wymaga konta ani klucza."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O [MusicBrainz](https://musicbrainz.org) é um banco de dados musical aberto que qualquer pessoa pode complementar e editar. Não precisa de conta nem de chave."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O [MusicBrainz](https://musicbrainz.org) é uma base de dados musical aberta que qualquer pessoa pode complementar e editar. Não precisa de conta nem de chave."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) este o bază de date muzicală deschisă la care oricine poate adăuga și pe care oricine o poate edita. Nu are nevoie de cont sau de cheie."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) je otvorená hudobná databáza, do ktorej môže ktokoľvek prispievať a upravovať ju. Nevyžaduje účet ani kľúč."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) är en öppen musikdatabas som vem som helst kan lägga till i och redigera. Den kräver varken konto eller nyckel."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org), herkesin ekleme yapabildiği ve düzenleyebildiği açık bir müzik veritabanıdır. Hesap ya da anahtar gerektirmez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) — це відкрита музична база даних, до якої кожен може додавати відомості й редагувати їх. Не потребує облікового запису чи ключа."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) 是一个任何人都可以添加和编辑的开放音乐数据库。无需账户或密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[MusicBrainz](https://musicbrainz.org) 是一個任何人都可以新增和編輯的開放音樂資料庫。不需要帳戶或金鑰。"
+          }
+        }
+      }
+    },
+    "[Discogs](https://www.discogs.com) is a music database with detailed release info. To connect, [get your free API key](https://www.discogs.com/settings/developers). Your key is kept in this Mac’s keychain." : {
+      "comment" : "Import settings in baeium: what Discogs is, under the switches; Discogs and the API key are links",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) is a music database with detailed release info. To connect, [get your free API key](https://www.discogs.com/settings/developers). Your key is kept in this Mac’s keychain."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) قاعدة بيانات موسيقية تضم معلومات مفصلة عن الإصدارات. للاتصال، [احصل على مفتاح API المجاني](https://www.discogs.com/settings/developers). يُحفظ مفتاحك في سلسلة مفاتيح هذا الـ Mac."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) е музикална база данни с подробна информация за изданията. За да се свържете, [вземете безплатния си API ключ](https://www.discogs.com/settings/developers). Ключът се пази в ключодържателя на този Mac."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) je hudební databáze s podrobnými informacemi o vydáních. Pro připojení [získejte svůj bezplatný klíč API](https://www.discogs.com/settings/developers). Klíč je uložen v klíčence tohoto Macu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) er en musikdatabase med detaljerede udgivelsesoplysninger. For at oprette forbindelse skal du [hente din gratis API-nøgle](https://www.discogs.com/settings/developers). Din nøgle opbevares i denne Macs nøglering."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) ist eine Musikdatenbank mit detaillierten Angaben zu Veröffentlichungen. Zum Verbinden [hol dir deinen kostenlosen API-Schlüssel](https://www.discogs.com/settings/developers). Dein Schlüssel wird im Schlüsselbund dieses Mac aufbewahrt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το [Discogs](https://www.discogs.com) είναι μια μουσική βάση δεδομένων με αναλυτικές πληροφορίες για εκδόσεις. Για να συνδεθείτε, [αποκτήστε το δωρεάν κλειδί API](https://www.discogs.com/settings/developers). Το κλειδί σας φυλάσσεται στην Κλειδοθήκη αυτού του Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) es una base de datos musical con información detallada de ediciones. Para conectarlo, [consigue tu clave de API gratuita](https://www.discogs.com/settings/developers). Tu clave se guarda en el llavero de este Mac."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) on musiikkitietokanta, jossa on yksityiskohtaiset julkaisutiedot. Yhdistä [hankkimalla ilmainen API-avaimesi](https://www.discogs.com/settings/developers). Avaimesi säilytetään tämän Macin avainnipussa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) est une base de données musicale avec des informations détaillées sur les éditions. Pour vous connecter, [obtenez votre clé d’API gratuite](https://www.discogs.com/settings/developers). Votre clé est conservée dans le trousseau de ce Mac."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) הוא מאגר מוזיקה עם מידע מפורט על הוצאות. כדי להתחבר, [קבל את מפתח ה-API החינמי שלך](https://www.discogs.com/settings/developers). המפתח נשמר בצרור המפתחות של ה-Mac הזה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) je glazbena baza podataka s detaljnim podacima o izdanjima. Za povezivanje [nabavite svoj besplatni API ključ](https://www.discogs.com/settings/developers). Vaš se ključ čuva u privjesku ključeva ovog Maca."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A [Discogs](https://www.discogs.com) egy zenei adatbázis részletes kiadási információkkal. A csatlakozáshoz [szerezd meg az ingyenes API-kulcsodat](https://www.discogs.com/settings/developers). A kulcsod a Mac kulcstartójában van tárolva."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) è un database musicale con informazioni dettagliate sulle edizioni. Per collegarlo, [ottieni la tua chiave API gratuita](https://www.discogs.com/settings/developers). La chiave viene conservata nel portachiavi di questo Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) は、リリースの詳細情報を備えた音楽データベースです。接続するには、[無料の API キーを取得](https://www.discogs.com/settings/developers)してください。キーはこの Mac のキーチェーンに保管されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com)는 발매 정보가 자세한 음악 데이터베이스입니다. 연결하려면 [무료 API 키를 받으세요](https://www.discogs.com/settings/developers). 키는 이 Mac의 키체인에 보관됩니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) er en musikkdatabase med detaljert informasjon om utgivelser. For å koble til, [hent din gratis API-nøkkel](https://www.discogs.com/settings/developers). Nøkkelen din lagres i nøkkelringen på denne Macen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) is een muziekdatabase met gedetailleerde uitgave-informatie. Om te verbinden, [haal je gratis API-sleutel op](https://www.discogs.com/settings/developers). Je sleutel wordt bewaard in de sleutelhanger van deze Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) to baza danych muzycznych ze szczegółowymi informacjami o wydaniach. Aby się połączyć, [zdobądź bezpłatny klucz API](https://www.discogs.com/settings/developers). Klucz jest przechowywany w pęku kluczy tego Maca."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O [Discogs](https://www.discogs.com) é um banco de dados musical com informações detalhadas de lançamentos. Para conectar, [obtenha sua chave de API gratuita](https://www.discogs.com/settings/developers). Sua chave fica guardada no chaveiro deste Mac."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O [Discogs](https://www.discogs.com) é uma base de dados musical com informações detalhadas de edições. Para ligar, [obtém a tua chave de API gratuita](https://www.discogs.com/settings/developers). A tua chave é guardada na keychain deste Mac."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) este o bază de date muzicală cu informații detaliate despre ediții. Pentru a te conecta, [obține-ți cheia API gratuită](https://www.discogs.com/settings/developers). Cheia ta este păstrată în Keychain-ul acestui Mac."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) je hudobná databáza s podrobnými informáciami o vydaniach. Na pripojenie [získajte svoj bezplatný kľúč API](https://www.discogs.com/settings/developers). Váš kľúč sa uchováva v kľúčenke tohto Macu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) är en musikdatabas med detaljerad information om utgåvor. För att ansluta, [skaffa din gratis API-nyckel](https://www.discogs.com/settings/developers). Din nyckel sparas i nyckelringen på den här Macen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com), yayınlar hakkında ayrıntılı bilgi içeren bir müzik veritabanıdır. Bağlanmak için [ücretsiz API anahtarınızı alın](https://www.discogs.com/settings/developers). Anahtarınız bu Mac’in anahtar zincirinde saklanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) — це музична база даних з докладними відомостями про видання. Щоб підключитися, [отримайте безкоштовний ключ API](https://www.discogs.com/settings/developers). Ключ зберігається у в’язці ключів цього Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) 是一个包含详细发行信息的音乐数据库。要连接，请[获取你的免费 API 密钥](https://www.discogs.com/settings/developers)。你的密钥保存在这台 Mac 的钥匙串中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Discogs](https://www.discogs.com) 是一個包含詳細發行資訊的音樂資料庫。若要連接，請[取得你的免費 API 金鑰](https://www.discogs.com/settings/developers)。你的金鑰保存在這台 Mac 的鑰匙圈中。"
+          }
+        }
+      }
+    },
+    "Turn off discogs.com?" : {
+      "comment" : "Import settings: alert title when discogs.com is switched off with a key saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off discogs.com?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إيقاف discogs.com؟"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изключване на discogs.com?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vypnout discogs.com?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå discogs.com fra?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "discogs.com ausschalten?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Απενεργοποίηση του discogs.com;"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Desactivar discogs.com?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poistetaanko discogs.com käytöstä?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver discogs.com ?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לכבות את discogs.com?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isključiti discogs.com?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kikapcsolod a discogs.com-ot?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivare discogs.com?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "discogs.com をオフにしますか?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "discogs.com를 끌까요?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå av discogs.com?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "discogs.com uitschakelen?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyłączyć discogs.com?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativar o discogs.com?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativar o discogs.com?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezactivezi discogs.com?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vypnúť discogs.com?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stänga av discogs.com?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "discogs.com kapatılsın mı?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимкнути discogs.com?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要关闭 discogs.com 吗?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要關閉 discogs.com 嗎?"
+          }
+        }
+      }
+    },
+    "Move %@, %@" : {
+      "comment" : "Import settings: accessibility label of a row’s drag grip; the source’s name, then the catalog’s, as in \"Move bae mirror, MusicBrainz\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %1$@, %2$@"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقل %1$@، %2$@"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Преместване на %1$@, %2$@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přesunout %1$@, %2$@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flyt %1$@, %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ bewegen, %2$@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μετακίνηση: %1$@, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover %1$@, %2$@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siirrä %1$@, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer %1$@, %2$@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העברת %1$@, %2$@"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premjesti %1$@, %2$@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ mozgatása, %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta %1$@, %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@を移動、%2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 이동, %2$@"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytt %1$@, %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ verplaatsen, %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś %1$@, %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover %1$@, %2$@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover %1$@, %2$@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mută %1$@, %2$@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presunúť %1$@, %2$@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytta %1$@, %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ öğesini taşı, %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемістити %1$@, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动 %1$@，%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動 %1$@，%2$@"
+          }
+        }
+      }
+    },
+    "Move up" : {
+      "comment" : "Import settings: accessibility action that moves a source up its list",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move up"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقل لأعلى"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Преместване нагоре"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přesunout nahoru"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flyt op"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach oben bewegen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μετακίνηση επάνω"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subir"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siirrä ylös"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monter"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העברה למעלה"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomakni gore"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mozgatás fel"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta in alto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上に移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위로 이동"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytt opp"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omhoog verplaatsen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś w górę"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para cima"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para cima"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mută în sus"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presunúť nahor"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytta upp"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarı taşı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемістити вгору"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上移"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上移"
+          }
+        }
+      }
+    },
+    "Move down" : {
+      "comment" : "Import settings: accessibility action that moves a source down its list",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move down"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقل لأسفل"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Преместване надолу"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přesunout dolů"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flyt ned"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach unten bewegen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μετακίνηση κάτω"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siirrä alas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descendre"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העברה למטה"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomakni dolje"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mozgatás le"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta in basso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下に移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래로 이동"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytt ned"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omlaag verplaatsen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś w dół"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para baixo"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para baixo"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mută în jos"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presunúť nadol"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytta ned"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aşağı taşı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемістити вниз"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下移"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下移"
           }
         }
       }

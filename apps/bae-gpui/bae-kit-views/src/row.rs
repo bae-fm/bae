@@ -54,8 +54,6 @@ pub struct GpuiRow {
     pub label_cut: Option<TextOverflow>,
     /// What leads the row, such as a person's picture.
     pub lead: Option<AnyElement>,
-    /// The info button and its tip beside the name.
-    pub info: Option<AnyElement>,
     pub value: Option<RowValue>,
     pub note: Option<RowText>,
     /// A view under the name in the note's place, such as the step a command on the row runs.
@@ -118,7 +116,6 @@ impl GpuiRow {
             label: label.into(),
             label_cut: None,
             lead: None,
-            info: None,
             value: None,
             note: None,
             note_view: None,
@@ -186,8 +183,7 @@ impl GpuiRow {
             .children(self.chip.map(|label| {
                 StatusChip { label, tone: StatusTone::Neutral, solid: false }
                     .element(theme, strings, cx)
-            }))
-            .children(self.info);
+            }));
         let value = self.value.filter(|value| !value.text().text.is_empty());
         let wraps_value = matches!(value, Some(RowValue::Wrapping(_)));
         let words = div()

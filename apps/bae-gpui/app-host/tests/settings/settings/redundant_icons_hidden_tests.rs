@@ -29,10 +29,10 @@ impl Render for CloseButtonAlone {
 }
 
 #[gpui::test]
-async fn info_tip(_cx: &mut TestAppContext) {
-    let mut settings = open_import(fixture::synced_library()).await;
-    let button = settings.node("Button", "About MusicBrainz");
-    assert!(button["children"].is_null(), "the info tip's glyph is listed: {button}");
+async fn grip(_cx: &mut TestAppContext) {
+    let mut settings = open_import(fixture::mirrored_library()).await;
+    let button = settings.node("Button", "Move bae mirror, MusicBrainz");
+    assert!(button["children"].is_null(), "the grip's glyph is listed: {button}");
     settings.finish();
 }
 

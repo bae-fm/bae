@@ -6,6 +6,7 @@ bae_swift_test_library(
         "DiscogsKeyFocusTests.swift",
         "LibrarySettingsInteractionTests.swift",
         "MacSettingsImportTests.swift",
+        "MacSettingsSourceTests.swift",
         "MacSettingsTransfersTests.swift",
         "StorageSettingsInteractionTests.swift",
     ],

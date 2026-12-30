@@ -6,8 +6,8 @@ import BaeKit
 
     /// A sentence whose Markdown links open their addresses, as a
     /// `LinkSentenceTextView`, so VoiceOver reads each link as an enabled link
-    /// of its own: in the body text style, the links in the accent colour and the
-    /// other words in the secondary text colour.
+    /// of its own: in the detail text style, the links in the accent colour and
+    /// the other words in the secondary text colour.
     public struct MacLinkedText: View {
         @CountsBody(MacLinkedText.self)
         private var countsBody
@@ -47,7 +47,7 @@ import BaeKit
                         isLink: $0.address != nil
                     )
                 },
-                text: .body,
+                text: .detail,
                 linkColor: NSColor(Theme.accent),
                 wordColor: NSColor(Theme.textSecondary),
                 pointerOver: nil

@@ -263,13 +263,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         cx: &Context<Self>,
     ) -> BoxRow {
         let pane = cx.weak_entity();
-        let row = SettingToggleRow {
-            control: Control::new(id, label, focus),
-            note: None,
-            info: None,
-            on,
-        }
-        .row(
+        let row = SettingToggleRow { control: Control::new(id, label, focus), note: None, on }.row(
             move |on, window, cx| {
                 // A released pane has closed.
                 pane.update_unless_released(cx, |pane, cx| choose(pane, on, window, cx));

@@ -285,7 +285,6 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
         SettingToggleRow {
             control: Control::new("settings-mcp-enabled", label, &self.switch_focus),
             note: None,
-            info: None,
             on: self.shown_enabled(cx),
         }
         .row(

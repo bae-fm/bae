@@ -247,6 +247,10 @@ importer! {
         service: BridgeCatalogService,
         enabled: bool
     ) -> () = settings.set_metadata_source_enabled;
+    fn set_metadata_source_first(
+        source: BridgeLookupCatalog,
+        service: BridgeCatalogService
+    ) -> () = settings.set_metadata_source_first;
     fn set_import_when_identified(enabled: bool) -> () = settings.set_import_when_identified;
     fn set_import_destination(destination: BridgeImportDestination) -> () =
         settings.set_import_destination;

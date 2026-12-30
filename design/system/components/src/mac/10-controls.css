@@ -131,6 +131,7 @@
 .bae-m-row-action .bae-m-row-label { color: var(--accent); }
 .bae-m-row-destructive .bae-m-row-label { color: var(--danger); }
 .bae-m-row-lead { display: flex; flex: none; }
+.bae-m-grip { color: var(--text-tertiary); cursor: grab; }
 .bae-m-row-label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-inline); }
 .bae-m-row-strong { font-size: var(--type-strong-size); font-weight: var(--type-strong-weight); line-height: var(--type-strong-line-height); }
 .bae-m-row-title { display: flex; align-items: center; gap: var(--space-compact); }

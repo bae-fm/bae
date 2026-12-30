@@ -180,7 +180,11 @@ public final class Importer: Sendable, Observable {
             },
         setMetadataSourceEnabled:
             @escaping @MainActor @Sendable (
-                BridgeLookupCatalog, Bool
+                BridgeLookupCatalog, BridgeCatalogService, Bool
+            ) async throws -> Void = { _, _, _ in },
+        setMetadataSourceFirst:
+            @escaping @MainActor @Sendable (
+                BridgeLookupCatalog, BridgeCatalogService
             ) async throws -> Void = { _, _ in },
         setImportWhenIdentified:
             @escaping @MainActor @Sendable (Bool) async throws -> Void = { _ in
@@ -238,6 +242,7 @@ public final class Importer: Sendable, Observable {
             startImport: startImport,
             setIdentifyAutomatically: setIdentifyAutomatically,
             setMetadataSourceEnabled: setMetadataSourceEnabled,
+            setMetadataSourceFirst: setMetadataSourceFirst,
             setImportWhenIdentified: setImportWhenIdentified,
             setImportDestination: setImportDestination
         )
@@ -681,15 +686,25 @@ extension Importer {
         try await operations.setIdentifyAutomatically(enabled)
     }
 
-    /// Switch a catalog's own service on or off, as its switch in Settings
+    /// Switch one source of a catalog on or off, as its switch in Settings
     /// does. Throws when core refuses, which is when it would leave nothing to
     /// ask.
     @MainActor
     public func setMetadataSourceEnabled(
         _ source: BridgeLookupCatalog,
+        _ service: BridgeCatalogService,
         _ enabled: Bool
     ) async throws {
-        try await operations.setMetadataSourceEnabled(source, enabled)
+        try await operations.setMetadataSourceEnabled(source, service, enabled)
+    }
+
+    /// Ask `service` first of a catalog's sources.
+    @MainActor
+    public func setMetadataSourceFirst(
+        _ source: BridgeLookupCatalog,
+        _ service: BridgeCatalogService
+    ) async throws {
+        try await operations.setMetadataSourceFirst(source, service)
     }
 
     /// Import what an automatic run identifies as needing nothing, or stop.

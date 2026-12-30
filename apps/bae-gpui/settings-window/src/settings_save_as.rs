@@ -489,7 +489,6 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             let row = SettingToggleRow {
                 control: Control::new(id, title, &focus),
                 note: note.map(Into::into),
-                info: None,
                 on,
             }
             .row(

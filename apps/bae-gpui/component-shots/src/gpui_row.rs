@@ -2,11 +2,10 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::bridge_words::StatusTone;
 use bae_gpui_bae_kit_views::{
-    control::Control, AnchorBounds, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
-    GpuiRow, RowPress, RowPressKind, RowText, RowValue,
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiRow,
+    RowPress, RowPressKind, RowText, RowValue,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
-use bae_gpui_settings_window::GpuiInfoTip;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{AnyElement, App, IntoElement, Window};
 
@@ -17,7 +16,7 @@ const LONG_VALUE: &str = "Synced with the Mac in the study, the laptop in the ki
                           in the hall, the tablet in the bedroom, the television in the living \
                           room and the computer at the office a moment ago";
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 19] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
     component("gpui.component.row.label", |w, cx| draw(|_| (), w, cx)),
     component("gpui.component.row.value", |w, cx| draw(|row| value(row, None), w, cx)),
     component("gpui.component.row.long-value", |w, cx| {
@@ -55,7 +54,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 19] = [
     component("gpui.component.row.button", |w, cx| {
         draw_pressed(RowPressKind::Label { shows_chevron: false }, w, cx)
     }),
-    component("gpui.component.row.info", draw_info),
     component("gpui.component.row.note-tone-danger", |w, cx| {
         draw(
             |row| {
@@ -74,16 +72,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 19] = [
     component("gpui.component.row.nested", |w, cx| draw_nested(true, w, cx)),
     component("gpui.component.row.nested-off", |w, cx| draw_nested(false, w, cx)),
 ];
-
-fn draw_info(window: &mut Window, cx: &mut App) -> AnyElement {
-    let tip = GpuiInfoTip {
-        control: Control::new("about-sync", "About Sync", &cx.focus_handle()),
-        anchor: AnchorBounds::default(),
-        theme: BaeShotLook::theme(),
-    };
-    let tip = tip.element(|_, _, _| (), cx);
-    draw(|row| row.info = Some(tip), window, cx)
-}
 
 fn value(row: &mut GpuiRow, tone: Option<StatusTone>) {
     row.value = Some(RowValue::Line(RowText { text: "Synced".into(), tone }));

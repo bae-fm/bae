@@ -100,16 +100,6 @@ extension ShotScene {
                     .selected(true)
             }
         },
-        component("mac.component.row.info", width: 580, height: 70) {
-            ShotBox {
-                MacRow("Sync") {}
-                    .info {
-                        MacInfoTip(label: "About Sync") {
-                            Text(verbatim: "This library is only on this Mac.")
-                        }
-                    }
-            }
-        },
         component("mac.component.row.note-tone-danger", width: 580, height: 90)
         {
             ShotBox {

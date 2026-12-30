@@ -177,13 +177,13 @@ mod discogs_key_focus_tests;
 
 mod find_online_source_switch_tests;
 
-mod info_tip_tests;
-
 mod library_settings_interaction_tests;
 
 mod mac_settings_import_tests;
 
 mod mac_settings_playback_tests;
+
+mod mac_settings_source_tests;
 
 mod mac_settings_transfers_tests;
 

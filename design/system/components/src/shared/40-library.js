@@ -125,7 +125,7 @@
     search: 'search', ellipsis: 'more_horiz', close: 'close', add: 'add', checkmark: 'check', copy: 'content_copy', down: 'keyboard_arrow_down', updown: 'unfold_more', forward: 'chevron_right', backward: 'chevron_left',
     arrowUp: 'arrow_upward', arrowDown: 'arrow_downward', external: 'north_east', network: 'lan', heart: 'favorite_border', heartfill: 'favorite', globe: 'language',
     folder: 'folder', pin: 'keep', sidebar: 'right_panel_open', xcircle: 'cancel', removefill: 'cancel', export: 'ios_share',
-    clock: 'schedule', retry: 'refresh', saveAs: 'download',
+    clock: 'schedule', retry: 'refresh', saveAs: 'download', grip: 'drag_handle',
     warning: 'error', info: 'info', checkcircle: 'check_circle', minimize: 'remove', maximize: 'crop_square', restore: 'content_copy' };
   // The glyphs drawn in a circle, which take icon-gpui-circle-scale.
   var GPUI_CIRCLED = { warning: true, info: true, checkcircle: true, globe: true, xcircle: true, removefill: true, clock: true };

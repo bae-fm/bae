@@ -259,6 +259,10 @@ struct SettingsInteractionWindow {
             settings
             .shownClock(choices.clock)
             .appAppearance()
+            .environment(
+                \.openURL,
+                OpenURLAction { choices.openURL($0) }
+            )
             // A popover's links open here too.
             .layerEnvironment {
                 $0.environment(

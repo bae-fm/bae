@@ -10,14 +10,14 @@ use crate::shot;
 
 pub(super) const SCENES: [Scene<Draw>; 9] = [
     shot("gpui.settings.import", discogs_off),
+    shot("gpui.settings.import.baeium", baeium),
     shot("gpui.settings.import.checking-key", checking_key),
     shot("gpui.settings.import.discogs-connected", connected),
-    shot("gpui.settings.import.discogs-info", discogs_info),
     shot("gpui.settings.import.key-rejected", key_rejected),
     shot("gpui.settings.import.key-unvalidated", key_unvalidated),
-    shot("gpui.settings.import.musicbrainz-info", music_brainz_info),
     shot("gpui.settings.import.no-key", no_key),
     shot("gpui.settings.import.turn-off-discogs", turn_off_discogs),
+    shot("gpui.settings.import.unreadable", unreadable),
 ];
 
 /// Chooses the Import pane in the list.
@@ -56,15 +56,6 @@ fn connected(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Res
     pane(renderer, name, board, fixture::connected())
 }
 
-fn discogs_info(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    let steps = [IMPORT, WindowStep::ClickAndLeave("About Discogs")];
-    window(renderer, name, board, fixture::discogs_off(), &steps)
-}
-
 fn key_rejected(
     renderer: &ShotRenderer,
     name: &str,
@@ -81,15 +72,6 @@ fn key_unvalidated(
     pane(renderer, name, board, fixture::unvalidated())
 }
 
-fn music_brainz_info(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    let steps = [IMPORT, WindowStep::ClickAndLeave("About MusicBrainz")];
-    window(renderer, name, board, fixture::discogs_off(), &steps)
-}
-
 fn no_key(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     pane(renderer, name, board, fixture::no_key())
 }
@@ -99,6 +81,14 @@ fn turn_off_discogs(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let steps = [IMPORT, WindowStep::ClickAndLeave("Search Discogs")];
-    window(renderer, name, board, fixture::connected(), &steps)
+    let steps = [IMPORT, WindowStep::ClickAndLeave("discogs.com, Discogs")];
+    window(renderer, name, board, fixture::connected_importing_by_hand(), &steps)
+}
+
+fn unreadable(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    pane(renderer, name, board, fixture::unreadable())
+}
+
+fn baeium(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    pane(renderer, name, board, fixture::baeium())
 }

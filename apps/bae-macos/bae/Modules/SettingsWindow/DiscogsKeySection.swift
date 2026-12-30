@@ -12,8 +12,9 @@ import os.log
 
 private let logger = Logger.bae("DiscogsKey")
 
-/// The Discogs key under the Search Discogs switch in Import settings: the
-/// field that takes it, and what Discogs said of the key saved.
+/// The Discogs key under discogs.com's switch in Import settings, while the
+/// switch is on: the field that takes it, and what Discogs said of the key
+/// saved.
 struct DiscogsKeySection: View {
     @CountsBody(DiscogsKeySection.self)
     private var countsBody
@@ -26,9 +27,6 @@ struct DiscogsKeySection: View {
     var configStore
     @Environment(UiStore.self)
     private var uiStore
-
-    /// Whether Search Discogs is switched on; off, the field is greyed.
-    let isEnabled: Bool
 
     /// The key being typed, seeded from the keyring and kept after a rejected
     /// save so a typo can be fixed.
@@ -63,7 +61,6 @@ struct DiscogsKeySection: View {
             let content = DiscogsSettingsContent(
                 draft: $draft,
                 status: configStore.config.discogsTokenStatus,
-                isEnabled: isEnabled,
                 isValidating: runs > 0,
                 wasRejected: wasRejected,
                 saveError: saveError,
@@ -210,8 +207,6 @@ struct DiscogsSettingsContent: View {
     @Binding
     var draft: String
     let status: BridgeDiscogsTokenStatus
-    /// Whether Search Discogs is switched on.
-    let isEnabled: Bool
     let isValidating: Bool
     /// Whether Discogs turned down the key just saved, which core did not store.
     let wasRejected: Bool
@@ -223,16 +218,16 @@ struct DiscogsSettingsContent: View {
     /// Nothing to show: a working key, which the switch's row says, with no
     /// check running and nothing gone wrong.
     var isBlank: Bool {
-        isEnabled && status == .valid && !isValidating && !wasRejected
+        status == .valid && !isValidating && !wasRejected
             && saveError == nil && readError == nil
     }
 
     private var takesKey: Bool {
-        !isEnabled || status == .notConfigured || status == .rejected
+        status == .notConfigured || status == .rejected
     }
 
     private var isInvalid: Bool {
-        isEnabled && (status == .rejected || wasRejected)
+        status == .rejected || wasRejected
     }
 
     var body: some View {
@@ -247,7 +242,7 @@ struct DiscogsSettingsContent: View {
                     error: nil
                 )
             }
-            if isEnabled, status == .unvalidated {
+            if status == .unvalidated {
                 MacNotice(
                     title: String(localized: "Key not checked"),
                     advice: String(localized: "Your key is saved."),
@@ -281,8 +276,7 @@ struct DiscogsSettingsContent: View {
         .countsLayout(countsBody)
     }
 
-    /// Key field and Save. The field takes the keyboard as it shows, and as
-    /// the switch turns it on.
+    /// Key field and Save. The field takes the keyboard as it shows.
     private var keyInput: some View {
         MacFieldRow(withoutLabel: {
             KeyField(
@@ -293,7 +287,6 @@ struct DiscogsSettingsContent: View {
             MacButton("Save", kind: .fieldAction, action: onSave)
                 .disabled(draft.isEmpty || isValidating)
         })
-        .disabled(!isEnabled)
     }
 }
 
@@ -312,9 +305,6 @@ private struct KeyField: View {
     @State
     private var focus = FieldFocus()
 
-    @Environment(\.isEnabled)
-    private var isEnabled
-
     var body: some View {
         KeyTextField(
             text: $text,
@@ -325,8 +315,6 @@ private struct KeyField: View {
         )
         .takesKeyboardWhenOn(focus)
         .modifier(FieldChrome(focused: focused, style: .boxed))
-        .opacity(isEnabled ? 1 : ThemeOpacity.off)
-        .onTurnedOff { focused = false }
         .countsLayout(countsBody)
     }
 }
@@ -346,8 +334,8 @@ private struct KeyTextField: NSViewRepresentable {
     @Environment(UiStore.self)
     var uiStore: UiStore?
 
-    func makeNSView(context: Context) -> UndimmedTextField {
-        let field = UndimmedTextField()
+    func makeNSView(context: Context) -> EditingTextField {
+        let field = EditingTextField()
         field.useAsBoxedEditor(
             cell: EditedInsetTextFieldCell(
                 accent: context.environment.accentChoice,
@@ -373,11 +361,10 @@ private struct KeyTextField: NSViewRepresentable {
         field.cell?.usesSingleLineMode = true
         field.stringValue = text
         field.focus = focus
-        field.setTakesInput(context.environment.isEnabled)
         return field
     }
 
-    func updateNSView(_ field: UndimmedTextField, context: Context) {
+    func updateNSView(_ field: EditingTextField, context: Context) {
         context.coordinator.text = $text
         context.coordinator.focused = $focused
         guard let cell = field.cell as? EditedInsetTextFieldCell else {
@@ -387,7 +374,6 @@ private struct KeyTextField: NSViewRepresentable {
         if field.stringValue != text {
             field.stringValue = text
         }
-        field.setTakesInput(context.environment.isEnabled)
     }
 
     func makeCoordinator() -> Coordinator {

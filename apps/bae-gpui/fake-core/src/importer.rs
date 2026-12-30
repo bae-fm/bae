@@ -264,6 +264,14 @@ impl Importer for FakeImporter {
         self.settings.config.set_metadata_source_enabled(source, service, enabled).await
     }
 
+    async fn set_metadata_source_first(
+        self: Arc<Self>,
+        source: BridgeLookupCatalog,
+        service: BridgeCatalogService,
+    ) -> Result<(), BridgeError> {
+        self.settings.config.set_metadata_source_first(source, service).await
+    }
+
     async fn set_import_when_identified(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
         self.settings.config.set_import_when_identified(enabled).await
     }

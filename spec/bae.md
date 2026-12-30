@@ -3845,8 +3845,26 @@ chose, and a choice they haven't made takes the edition's default (Appendix C).
 The person can't switch off the last source that bae can ask, and bae can't
 ask discogs.com without a working key. A library left with no source it can
 ask, its last one having lost its key, has nothing to search, and Find online
-says so. Import settings' *Search MusicBrainz* and *Search Discogs* switches
-turn musicbrainz.org and discogs.com on and off.
+says so.
+
+On macOS, Windows and Linux, Import settings shows *Identify automatically* and,
+under it, *In each list below, bae asks the top one first, and the next if that
+finds nothing.* A section for *MusicBrainz* and one for *Discogs* follow, each
+listing the catalog's two sources in the order bae asks them. Each source has a
+grip, its name (*bae mirror*, *musicbrainz.org* or *discogs.com*), a note and a
+switch. The mirrors' notes say how often bae updates them: *Updated twice a
+week.* for MusicBrainz and *Updated once a month.* for Discogs. The note of
+musicbrainz.org is *Has the newest releases, but can be slow.*, and that of
+discogs.com is *Has the newest releases, and pictures.*, with *Key saved.* after
+it while a key works. Dragging a grip onto the catalog's other source changes the
+order, and so do the up and down arrow keys while the grip has the keyboard. A
+screen reader moves a row too: on macOS with the grip's *Move up* and *Move
+down* actions, on Windows and Linux by pressing the grip. The switch of the last
+source that bae can ask doesn't move. A moved row stays in its new place while
+bae writes the order, and when the write fails the rows go back to the stored
+order and the window shows the error, as for a switch. baeium asks one source of
+each catalog, so its Import settings has one box with *Identify automatically*,
+*Search MusicBrainz* and *Search Discogs*.
 
 bae never sends a mirror the Discogs key, and a mirror's answer says nothing
 about the key. bae leaves no gap between its requests to a mirror. When a
@@ -3896,12 +3914,13 @@ catalog's own service that is on and can be asked.
 
 discogs.com needs an API key, and bae doesn't ask it without one. Its switch
 moves without a key: switched on with none, discogs.com waits for one, and
-switching it off clears its key (Settings asks first when one is saved).
-Switching the mirror of Discogs off keeps the key. Saving a key switches discogs.com on. bae keeps the key in
-the system keyring. On macOS, Windows and Linux, Import settings dims and
-disables the key field while Search Discogs is off, the field takes the keyboard
-as it shows and as Search Discogs is switched on, and the field starts with the
-stored key. On Windows and Linux, a stored key that bae cannot read shows why,
+switching it off clears its key. When a key is saved, Settings first asks *Turn
+off discogs.com?*, or *Turn off Discogs?* in baeium. Switching the mirror of
+Discogs off keeps the key. Saving a key switches discogs.com on. bae keeps the key in
+the system keyring. On macOS, Windows and Linux, Import settings shows the key
+field under discogs.com, or under *Search Discogs* in baeium, while that switch
+is on. The field takes the keyboard as it shows, and it starts with the stored
+key. On Windows and Linux, a stored key that bae cannot read shows why,
 with *Retry*. Saving a key, or checking a stored one again, asks Discogs whether
 it works, and the key's setting says so while it asks, with Save off until
 Discogs answers. On macOS, Windows and Linux, a save goes on when the person
@@ -3926,12 +3945,14 @@ a key is recorded only while that key is still the one stored: an answer
 about a key replaced since leaves the new key as its own save recorded it. A
 Discogs label or artist name
 loses the " (2)" Discogs adds to tell two of one name apart: the
-id tells them apart, and the name is what a release prints. On macOS, Windows and Linux, the ⓘ after each catalog's search setting
-in Import settings opens a popover that says what the catalog is, with its name a
-link to its site. MusicBrainz's also says that it needs no account or key, and
-Discogs's links to the page that gives a free API key and says where bae keeps
-the key. A screen reader reads each of these links as a link, and a link
-underlines under the pointer.
+id tells them apart, and the name is what a release prints. On macOS, Windows
+and Linux, Import settings says under each catalog's list what the catalog is,
+with its name a link to its site. MusicBrainz's paragraph also says that it needs
+no account or key, and that of Discogs links to the page that gives a free API
+key and says where bae keeps the key. In baeium, the two paragraphs are under the
+box, after *Searching both MusicBrainz and Discogs helps bae recognise more of
+your albums automatically.* A screen reader reads each of these links as a link,
+and a link underlines under the pointer.
 While bae finds releases, a catalog with no source switched on is asked
 nothing: a read of a release asks its own catalog, and of the documents its
 pages link, only those on a catalog with a source switched on; the rest it

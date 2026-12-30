@@ -44,14 +44,13 @@ private struct MacRowOptions {
 /// a person's picture, the row's name with a note under it, then its value in
 /// secondary text and its controls at the right, a group's space apart.
 /// Inside a settings box the row is one line of the box.
-public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
+public struct MacRow<Lead: View, Label: View, Content: View>: View {
     @CountsBody(MacRow.self)
     private var countsBody
 
     private let lead: Lead
     private let label: Label
     private let content: Content
-    private let info: Info
     private var options: MacRowOptions
 
     @Environment(\.macRowPlacement)
@@ -63,38 +62,22 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
         lead: Lead,
         label: Label,
         content: Content,
-        info: Info,
         options: MacRowOptions
     ) {
         self.lead = lead
         self.label = label
         self.content = content
-        self.info = info
         self.options = options
     }
 
     /// The row with `lead` before its name, such as a person's picture.
     public func lead<NewLead: View>(
         @ViewBuilder _ lead: () -> NewLead
-    ) -> MacRow<NewLead, Label, Content, Info> where Lead == EmptyView {
-        MacRow<NewLead, Label, Content, Info>(
+    ) -> MacRow<NewLead, Label, Content> where Lead == EmptyView {
+        MacRow<NewLead, Label, Content>(
             lead: lead(),
             label: label,
             content: content,
-            info: info,
-            options: options
-        )
-    }
-
-    /// Places an info button beside the row's name.
-    public func info<NewInfo: View>(
-        @ViewBuilder _ info: () -> NewInfo
-    ) -> MacRow<Lead, Label, Content, NewInfo> where Info == EmptyView {
-        MacRow<Lead, Label, Content, NewInfo>(
-            lead: lead,
-            label: label,
-            content: content,
-            info: info(),
             options: options
         )
     }
@@ -327,7 +310,6 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
                 if let chip = options.chip {
                     StatusChip(verbatim: chip)
                 }
-                info
             }
             if let note = options.note {
                 note.text
@@ -358,7 +340,7 @@ extension View {
     }
 }
 
-extension MacRow where Lead == EmptyView, Info == EmptyView {
+extension MacRow where Lead == EmptyView {
     public init(
         @ViewBuilder content: () -> Content,
         @ViewBuilder label: () -> Label
@@ -367,13 +349,12 @@ extension MacRow where Lead == EmptyView, Info == EmptyView {
             lead: EmptyView(),
             label: label(),
             content: content(),
-            info: EmptyView(),
             options: MacRowOptions()
         )
     }
 }
 
-extension MacRow where Lead == EmptyView, Label == Text, Info == EmptyView {
+extension MacRow where Lead == EmptyView, Label == Text {
     public init(
         _ title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
@@ -393,8 +374,7 @@ extension MacRow where Lead == EmptyView, Label == Text, Info == EmptyView {
 }
 
 extension MacRow
-where Lead == EmptyView, Label == Text, Content == EmptyView, Info == EmptyView
-{
+where Lead == EmptyView, Label == Text, Content == EmptyView {
     /// A row whose right side is `value` in secondary text.
     public init<S: StringProtocol>(_ title: LocalizedStringKey, value: S) {
         self.init(title, value: value) {}
@@ -413,12 +393,7 @@ where Lead == EmptyView, Label == Text, Content == EmptyView, Info == EmptyView
 }
 
 extension MacRow
-where
-    Lead == EmptyView,
-    Label == Text,
-    Content == ToneDotValue,
-    Info == EmptyView
-{
+where Lead == EmptyView, Label == Text, Content == ToneDotValue {
     /// A row whose right side is `value` in `tone`, after a dot of it.
     public init(
         _ title: LocalizedStringKey,

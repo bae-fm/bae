@@ -26,7 +26,6 @@ extension ShotScene {
                     DiscogsSettingsContent(
                         draft: .constant(""),
                         status: .rejected,
-                        isEnabled: true,
                         isValidating: false,
                         wasRejected: false,
                         saveError: nil,

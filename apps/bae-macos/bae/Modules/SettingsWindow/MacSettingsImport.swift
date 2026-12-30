@@ -6,8 +6,10 @@ import MacServices
 import ReleaseEditing
 import SwiftUI
 
-/// Import metadata defaults and the sources Find online asks; every control
-/// writes through core and redraws from config.
+/// Import metadata defaults and the sources bae looks albums up in; every
+/// control writes through core and redraws from config. A build with mirrors
+/// lists each catalog's sources, and a build without them has one switch for
+/// each catalog.
 struct MacSettingsImport: View {
     @CountsBody(MacSettingsImport.self)
     private var countsBody
@@ -21,7 +23,7 @@ struct MacSettingsImport: View {
     @Environment(\.commandCount)
     private var commandCount
 
-    /// Set while the person is asked to confirm turning Discogs off, which
+    /// Set while the person is asked to confirm turning discogs.com off, which
     /// clears its saved key.
     @State
     private var confirmsTurningDiscogsOff = false
@@ -29,31 +31,11 @@ struct MacSettingsImport: View {
     var body: some View {
         SettingsPane(.import) {
             Form {
-                MacSection {
-                    SettingToggleRow(
-                        title: "Identify automatically",
-                        note:
-                            "bae looks up each new album as soon as you add it.",
-                        isOn: configStore.config.identifyAutomatically,
-                        set: setIdentifyAutomatically
-                    )
-                    ForEach(sourceSwitches.beforeKey, id: \.catalog) {
-                        setting in
-                        sourceToggle(setting)
-                    }
-                    if let discogs = sourceSwitches.discogs {
-                        // The key belongs to the Discogs switch above it.
-                        MacNested {
-                            DiscogsKeySection(isEnabled: isOn(discogs))
-                        }
-                    }
-                    ForEach(sourceSwitches.afterKey, id: \.catalog) { setting in
-                        sourceToggle(setting)
-                    }
-                } footer: {
-                    Text(
-                        "Searching both MusicBrainz and Discogs helps bae recognise more of your albums automatically."
-                    )
+                if hasMirrors {
+                    sourceLists
+                }
+                else {
+                    catalogSwitches
                 }
 
                 MacSection {
@@ -81,38 +63,98 @@ struct MacSettingsImport: View {
             .formStyle(.settings)
         }
         .macAlert(isPresented: $confirmsTurningDiscogsOff) {
-            TurnOffDiscogsConfirmation.alert {
-                setSource(.discogs, enabled: false)
+            TurnOffDiscogsConfirmation.alert(besideAMirror: hasMirrors) {
+                setSource(.discogs, .official, enabled: false)
             }
         }
         .countsLayout(countsBody)
     }
 
-    /// The switches of the catalogs' own services, split after the Discogs
-    /// switch, where its key rows go; with no Discogs source every switch is
-    /// `beforeKey` and `discogs` is nil.
-    private struct SourceSwitches {
-        let beforeKey: [BridgeLookupCatalogSetting]
-        let discogs: BridgeLookupCatalogSetting?
-        let afterKey: [BridgeLookupCatalogSetting]
+    /// Whether this build asks mirrors of the catalogs, which core lists
+    /// among the sources.
+    private var hasMirrors: Bool {
+        configStore.config.lookupCatalogs.contains { $0.service == .mirror }
     }
 
-    private var sourceSwitches: SourceSwitches {
-        let settings = configStore.config.lookupCatalogs
-            .filter { $0.service == .official }
-        guard
-            let discogs = settings.firstIndex(where: { $0.catalog == .discogs })
-        else {
-            return SourceSwitches(
-                beforeKey: settings,
-                discogs: nil,
-                afterKey: []
+    private var identifyRow: some View {
+        SettingToggleRow(
+            title: "Identify automatically",
+            note: "bae looks up each new album as soon as you add it.",
+            isOn: configStore.config.identifyAutomatically,
+            set: setIdentifyAutomatically
+        )
+    }
+
+    /// Identify automatically, then a list of each catalog's sources.
+    @ViewBuilder
+    private var sourceLists: some View {
+        MacSection {
+            identifyRow
+        } footer: {
+            Text(
+                "In each list below, bae asks the top one first, and the next if that finds nothing."
             )
         }
-        return SourceSwitches(
-            beforeKey: Array(settings[...discogs]),
-            discogs: settings[discogs],
-            afterKey: Array(settings[settings.index(after: discogs)...])
+        let settings = configStore.config.lookupCatalogs
+        ForEach(catalogs, id: \.self) { catalog in
+            MacCatalogSources(
+                catalog: catalog,
+                settings: settings.filter { $0.catalog == catalog },
+                keySaved: configStore.config.discogsTokenStatus == .valid,
+                turn: turn
+            )
+        }
+    }
+
+    /// The catalogs the settings list, in core's order.
+    private var catalogs: [BridgeLookupCatalog] {
+        configStore.config.lookupCatalogs.reduce(into: []) {
+            catalogs,
+            setting in
+            if !catalogs.contains(setting.catalog) {
+                catalogs.append(setting.catalog)
+            }
+        }
+    }
+
+    /// Identify automatically and each catalog's switch in one box, with
+    /// discogs.com's key under the Discogs switch while it is on.
+    private var catalogSwitches: some View {
+        MacSection {
+            identifyRow
+            ForEach(configStore.config.lookupCatalogs, id: \.catalog) {
+                setting in
+                catalogSwitch(setting)
+                if setting.catalog == .discogs, isOn(setting) {
+                    // The key belongs to the Discogs switch above it.
+                    MacNested {
+                        DiscogsKeySection()
+                    }
+                }
+            }
+        } footer: {
+            Text(
+                "Searching both MusicBrainz and Discogs helps bae recognise more of your albums automatically."
+            )
+            MacLinkedText(MacCatalogWords.alone(.musicBrainz))
+            MacLinkedText(MacCatalogWords.alone(.discogs))
+        }
+    }
+
+    private func catalogSwitch(
+        _ setting: BridgeLookupCatalogSetting
+    ) -> some View {
+        let title: LocalizedStringKey =
+            "Search \(bridgeLookupCatalogName(catalog: setting.catalog))"
+        let keySaved =
+            setting.catalog == .discogs && isOn(setting)
+            && configStore.config.discogsTokenStatus == .valid
+        return SettingToggleRow(
+            title: title,
+            note: keySaved ? "Key saved" : nil,
+            isOn: isOn(setting),
+            set: { turn(setting, $0) },
+            canChange: setting.canChange
         )
     }
 
@@ -121,68 +163,33 @@ struct MacSettingsImport: View {
         setting.availability != .off
     }
 
-    private func setSource(_ catalog: BridgeLookupCatalog, enabled: Bool) {
-        write {
-            try await importer.setMetadataSourceEnabled(catalog, enabled)
-        }
-    }
-
-    /// One source's switch; core decides whether it can be moved.
-    @ViewBuilder
-    private func sourceToggle(
-        _ setting: BridgeLookupCatalogSetting
-    ) -> some View {
-        if setting.catalog == .discogs {
-            discogsToggle(setting)
+    /// Turns a source's switch. Turning discogs.com off with a key saved asks
+    /// first, since that clears the key.
+    private func turn(_ setting: BridgeLookupCatalogSetting, _ enabled: Bool) {
+        let clearsKey =
+            !enabled && setting.catalog == .discogs
+            && setting.service == .official
+            && configStore.config.discogsTokenStatus != .notConfigured
+        if clearsKey {
+            confirmsTurningDiscogsOff = true
         }
         else {
-            plainToggle(setting)
+            setSource(setting.catalog, setting.service, enabled: enabled)
         }
     }
 
-    private func plainToggle(
-        _ setting: BridgeLookupCatalogSetting
-    ) -> some View {
-        SettingToggleRow(
-            title: sourceTitle(setting.catalog),
-            isOn: isOn(setting),
-            set: { setSource(setting.catalog, enabled: $0) },
-            canChange: setting.canChange,
-            help: {
-                if setting.catalog == .musicBrainz {
-                    MusicBrainzInfoTip()
-                }
-            }
-        )
-    }
-
-    /// The Discogs switch: always usable without a key. Turning it off with
-    /// a key saved asks first, since that clears the key.
-    private func discogsToggle(
-        _ setting: BridgeLookupCatalogSetting
-    ) -> some View {
-        let status = configStore.config.discogsTokenStatus
-        return SettingToggleRow(
-            title: sourceTitle(setting.catalog),
-            note: isOn(setting) && status == .valid ? "Key saved" : nil,
-            isOn: isOn(setting),
-            set: { enabled in
-                if enabled || status == .notConfigured {
-                    setSource(setting.catalog, enabled: enabled)
-                }
-                else {
-                    confirmsTurningDiscogsOff = true
-                }
-            },
-            canChange: setting.canChange,
-            help: { DiscogsInfoTip() }
-        )
-    }
-
-    private func sourceTitle(_ catalog: BridgeLookupCatalog)
-        -> LocalizedStringKey
-    {
-        "Search \(bridgeLookupCatalogName(catalog: catalog))"
+    private func setSource(
+        _ catalog: BridgeLookupCatalog,
+        _ service: BridgeCatalogService,
+        enabled: Bool
+    ) {
+        write {
+            try await importer.setMetadataSourceEnabled(
+                catalog,
+                service,
+                enabled
+            )
+        }
     }
 
     private func setImportDestination(
@@ -207,16 +214,20 @@ struct MacSettingsImport: View {
     }
 }
 
-/// The alert that asks before the Discogs source is turned off and its saved
-/// key cleared.
+/// The alert that asks before discogs.com is turned off and its saved key
+/// cleared.
 enum TurnOffDiscogsConfirmation {
-    /// The alert; Turn off runs `onTurnOff`.
+    /// The alert; Turn off runs `onTurnOff`. With a mirror of Discogs, which
+    /// bae goes on asking, the title names discogs.com alone.
     static func alert(
+        besideAMirror: Bool,
         onTurnOff: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                String(localized: "Turn off Discogs?"),
+                besideAMirror
+                    ? String(localized: "Turn off discogs.com?")
+                    : String(localized: "Turn off Discogs?"),
                 message: String(localized: "bae will delete your saved key.")
             ),
             [

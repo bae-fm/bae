@@ -269,7 +269,6 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
         SettingToggleRow {
             control: Control::new("settings-subsonic-enabled", label, &self.switch_focus),
             note: Some(note),
-            info: None,
             on: held_or(&self.held_enabled, self.parts.config.read(cx).subsonic.enabled),
         }
         .row(

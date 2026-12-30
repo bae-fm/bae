@@ -125,10 +125,22 @@ enum SettingsInteraction: Hashable, Sendable {
     case refuseSettingsMcp
     /// Click Copy token when the pasteboard refuses the token.
     case refuseSettingsTokenCopy
-    /// A click on a catalog's ⓘ in Settings' Import pane opens its popover.
-    case openSettingsInfoTip
-    /// A click on a link in a catalog's ⓘ popover opens the link's page.
-    case openSettingsInfoTipLink
+    /// Drag a catalog's source onto its other source in Import.
+    case dragSettingsSource
+    /// Press an arrow key on a source's grip in Import.
+    case pressSettingsSourceArrowKey
+    /// Move a source by its grip's accessibility action in Import.
+    case moveSettingsSourceByAction
+    /// Press an arrow key on a source's grip when core refuses the order.
+    case refuseSettingsSourceOrder
+    /// Click the switch of the last source that can be asked.
+    case pressLastSettingsSource
+    /// Turn off discogs.com when it has no saved key.
+    case turnOffSettingsSource
+    /// Turn discogs.com on, which shows its key field.
+    case turnOnSettingsSource
+    /// A click on a link under a catalog's sources opens the link's page.
+    case openSettingsSourceLink
     /// Details beside a server that did not start says why in an alert.
     case openSettingsServerFailureDetails
     /// Copy token in Settings' Automation pane copies the MCP token.

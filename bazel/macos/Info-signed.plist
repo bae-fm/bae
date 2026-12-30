@@ -96,5 +96,41 @@
 	<string>https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>cYiouOrDxmQrHspLwOf/XpQOQOMt3isdYDs6xEDBGs8=</string>
+	<!-- The rows of Import settings' source lists, which a drag reorders. -->
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeIdentifier</key>
+			<string>fm.bae.desktop.catalog-source.musicbrainz.mirror</string>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeIdentifier</key>
+			<string>fm.bae.desktop.catalog-source.musicbrainz.official</string>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeIdentifier</key>
+			<string>fm.bae.desktop.catalog-source.discogs.mirror</string>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeIdentifier</key>
+			<string>fm.bae.desktop.catalog-source.discogs.official</string>
+		</dict>
+	</array>
 </dict>
 </plist>

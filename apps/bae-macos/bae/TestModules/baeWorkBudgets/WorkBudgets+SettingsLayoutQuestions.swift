@@ -49,7 +49,9 @@ extension WorkBudgets {
         // The form lays out again as the check returns, after the saved
         // status arrived.
         .settings(.checkSettingsDiscogsKey): 99,
-        .settings(.checkSettingsDiscogsKeyWhileReading): 27,
+        // The two paragraphs under the box lay out again as it grows by the
+        // spinner.
+        .settings(.checkSettingsDiscogsKeyWhileReading): 29,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .saveFormat(.close): 112,
@@ -60,11 +62,19 @@ extension WorkBudgets {
         .settings(.confirmDisableSettingsCast): 59,
         .settings(.confirmDisableSettingsDiscogs): 130,
         .settings(.copySettingsSubsonicAddress): 0,
-        // The popover's sentences answer their words' width, narrower than
-        // the popover's column, and SwiftUI then asks about them at that
-        // width too.
-        .settings(.openSettingsInfoTip): 102,
-        .settings(.openSettingsInfoTipLink): 0,
+        // The two rows take each other's places, and their switches and grips
+        // lay out with them.
+        .settings(.dragSettingsSource): 72,
+        .settings(.pressSettingsSourceArrowKey): 72,
+        .settings(.moveSettingsSourceByAction): 72,
+        // The rows move twice: to their new places and back.
+        .settings(.refuseSettingsSourceOrder): 144,
+        .settings(.pressLastSettingsSource): 0,
+        // The key's field leaves the box, which lays out again.
+        .settings(.turnOffSettingsSource): 19,
+        // The key's field comes into the box, which lays out again.
+        .settings(.turnOnSettingsSource): 49,
+        .settings(.openSettingsSourceLink): 0,
         .settings(.openSettingsServerFailureDetails): 8,
         .settings(.copySettingsMcpToken): 17,
         .settings(.openSettingsSubsonicNetworkMenu): 49,
@@ -106,7 +116,9 @@ extension WorkBudgets {
         .settings(.refuseSettingsMcp): 52,
         .settings(.refuseSettingsTokenCopy): 0,
         .settings(.retryMcpStatusRead): 0,
-        .settings(.rejectSettingsDiscogsKey): 44,
+        // The two paragraphs under the box lay out again as it grows by the
+        // refusal's notice.
+        .settings(.rejectSettingsDiscogsKey): 46,
         .saveFormat(.rename): 953,
         .saveFormat(.keepCodec): 39,
         .saveFormat(.keepBitrate): 29,
@@ -118,7 +130,8 @@ extension WorkBudgets {
         .settings(.saveSettingsDiscogsKey): 99,
         .settings(.showSettingsReceiverDetails): 106,
         .settings(.toggleSettingsCoverFile): 53,
-        .settings(.toggleSettingsDiscogs): 2,
+        // The key's field leaves the box with the switch.
+        .settings(.toggleSettingsDiscogs): 14,
         .settings(.toggleSettingsDownloads): 13,
         .settings(.toggleSettingsEmbedCover): 59,
         .settings(.toggleSettingsIdentify): 2,

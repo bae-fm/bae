@@ -100,6 +100,8 @@ mod gpui_file_row;
 mod gpui_find_online;
 mod gpui_folder_picker;
 #[cfg(target_os = "linux")]
+mod gpui_grip_row;
+#[cfg(target_os = "linux")]
 mod gpui_help_tag;
 #[cfg(target_os = "linux")]
 mod gpui_icon_button;
@@ -136,9 +138,6 @@ mod gpui_import_table;
 mod gpui_import_tabs;
 mod gpui_import_track_row;
 mod gpui_import_window;
-#[cfg(target_os = "linux")]
-#[cfg(target_os = "linux")]
-mod gpui_info_tip;
 #[cfg(target_os = "linux")]
 mod gpui_inline_field;
 #[cfg(target_os = "linux")]
@@ -532,7 +531,6 @@ mod scenes {
             &super::gpui_import_filter_row::SCENES,
             &super::gpui_import_sidebar::SCENES,
             &super::gpui_import_empty_state::SCENES,
-            &super::gpui_info_tip::SCENES,
             &super::gpui_note::SCENES,
             &super::gpui_picture_choice::SCENES,
             &super::gpui_progress_line::SCENES,
@@ -550,6 +548,7 @@ mod scenes {
             &super::gpui_main_window::SCENES,
             &super::gpui_popover::SCENES,
             &super::gpui_help_tag::SCENES,
+            &super::gpui_grip_row::SCENES,
             &super::gpui_more_menu::SCENES,
             &super::gpui_pop_up_button::SCENES,
             &super::gpui_save_panel_format::SCENES,

@@ -22,10 +22,11 @@ struct FindOnlineSourceSwitchTests {
         let recorder = SourceSwitchRecorder()
         let importer = recorder.importer
 
-        try await importer.setMetadataSourceEnabled(.discogs, false)
-        try await importer.setMetadataSourceEnabled(.musicBrainz, true)
+        try await importer.setMetadataSourceEnabled(.discogs, .official, false)
+        try await importer.setMetadataSourceEnabled(.musicBrainz, .mirror, true)
 
         #expect(recorder.writes.map(\.source) == [.discogs, .musicBrainz])
+        #expect(recorder.writes.map(\.service) == [.official, .mirror])
         #expect(recorder.writes.map(\.enabled) == [false, true])
     }
 
@@ -39,6 +40,7 @@ struct FindOnlineSourceSwitchTests {
         await #expect(throws: StubError.self) {
             try await recorder.importer.setMetadataSourceEnabled(
                 .discogs,
+                .official,
                 false
             )
         }
@@ -61,6 +63,9 @@ struct FindOnlineSourceSwitchTests {
         let reference = try locales("Search")
         for key in [
             "Search %@",
+            "bae mirror",
+            "Move %@, %@",
+            "Turn off discogs.com?",
             "No source to search",
             "Add %@ to find more pressings",
             "Many regional releases, reissues and vinyl pressings are only on %@. Tokens are free: create one in your %@ account settings.",
@@ -76,6 +81,7 @@ struct FindOnlineSourceSwitchTests {
 private final class SourceSwitchRecorder {
     struct Write {
         let source: BridgeLookupCatalog
+        let service: BridgeCatalogService
         let enabled: Bool
     }
 
@@ -84,9 +90,11 @@ private final class SourceSwitchRecorder {
 
     var importer: Importer {
         Importer(
-            setMetadataSourceEnabled: { [self] source, enabled in
+            setMetadataSourceEnabled: { [self] source, service, enabled in
                 if let refusal { throw refusal }
-                writes.append(Write(source: source, enabled: enabled))
+                writes.append(
+                    Write(source: source, service: service, enabled: enabled)
+                )
             }
         )
     }

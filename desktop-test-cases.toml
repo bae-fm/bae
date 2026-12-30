@@ -1210,12 +1210,6 @@ reason = "The Windows and Linux app keeps its appearance and restore choices in 
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::tab_and_space_open_a_link",
-]
-reason = "The Mac's view of a sentence with links takes no keyboard, so Tab reaches no link there."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_failed_membership_read_offers_no_rename_until_retry",
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::retry_reads_the_name_again_after_it_failed",
     "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::a_saved_key_that_cannot_be_read_offers_retry",
@@ -1239,6 +1233,12 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::the_sync_page_goes_back_to_its_row",
 ]
 reason = "On Windows and Linux, a page's heading returns the keyboard to the row that opened the page, and the Mac's pages move the keyboard to no row."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::tab_and_space_open_a_link",
+]
+reason = "The Mac's view of a sentence with links takes no keyboard, so Tab reaches no link there."
 
 [[one_app]]
 tests = [
@@ -3884,14 +3884,14 @@ reason = "One GPUI test checks what several Mac tests check."
 [[pair]]
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldFocusTests.swift::aFieldThatTakesTheKeyboardHasItWheneverItIsOn",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/PinFieldOffTests.swift::theRingFollowsTheKeyboard",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/DiscogsKeyFocusTests.swift::theKeyFieldFollowsTheSearchSwitch",
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/CodeFieldOffTests.swift::theRingFollowsTheKeyboard",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/DiscogsKeyFocusTests.swift::theKeyFieldTakesTheKeyboard",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/MacSettingsSourceTests.swift::theKeyFieldGoesAndComesWithDiscogsCom",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/settings/settings/discogs_key_focus_tests.rs::the_key_field_follows_the_search_switch",
+    "apps/bae-gpui/app-host/tests/settings/settings/discogs_key_focus_tests.rs::the_key_field_takes_the_keyboard",
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_source_tests.rs::the_key_field_goes_and_comes_with_discogs_com",
 ]
-reason = "One GPUI test checks what several Mac tests check."
+reason = "The GPUI app checks on its Discogs key field that a field takes the keyboard as it appears and as it comes back."
 
 [[pair]]
 mac = [
@@ -3912,6 +3912,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_password_field_keeps_no_undo",
 ]
 reason = "A Windows and Linux password field keeps no Undo, so the GPUI test checks that Return sends the text that Ctrl+Z left."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/PinFieldOffTests.swift::theRingFollowsTheKeyboard",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/CodeFieldOffTests.swift::theRingFollowsTheKeyboard",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_field_turned_off_draws_no_ring_and_gives_up_the_keyboard",
+]
+reason = "The Mac checks a PIN field and a code field, which are two components, and the GPUI app's fields share one."
 
 [[pair]]
 mac = [

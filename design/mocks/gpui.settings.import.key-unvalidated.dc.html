@@ -13,41 +13,12 @@
 <helmet>
 <style>
 body{margin:0;background:var(--background)}
+
 </style>
 </helmet>
-<div style="height:600px">
-  <x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Import" title="Import">
-    <x-import component-from-global-scope="Bae.GpuiSection">
-      <x-import component-from-global-scope="Bae.GpuiBox">
-        <x-import component-from-global-scope="Bae.GpuiRow" label="Identify automatically" note="bae looks up each new album as soon as you add it.">
-          <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Identify automatically"></x-import>
-        </x-import>
-        <x-import component-from-global-scope="Bae.GpuiRow" label="Search MusicBrainz" info="{{ true }}" info-label="About MusicBrainz">
-          <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Search MusicBrainz"></x-import>
-        </x-import>
-        <x-import component-from-global-scope="Bae.GpuiRow" label="Search Discogs" info="{{ true }}" info-label="About Discogs">
-          <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Search Discogs"></x-import>
-        </x-import>
-        <x-import component-from-global-scope="Bae.GpuiNested">
-          <x-import component-from-global-scope="Bae.GpuiNotice" tone="warning" title="Key not checked" subtitle="Your key is saved." action="Check now"></x-import>
-        </x-import>
-      </x-import>
-      <x-import component-from-global-scope="Bae.GpuiNote">Searching both MusicBrainz and Discogs helps bae recognise more of your albums automatically.</x-import>
-    </x-import>
-    <x-import component-from-global-scope="Bae.GpuiSection">
-      <x-import component-from-global-scope="Bae.GpuiBox">
-        <x-import component-from-global-scope="Bae.GpuiRow" label="Import automatically when identified" note="bae adds the album to your library once it is sure of the match.">
-          <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ false }}" label="Import automatically when identified"></x-import>
-        </x-import>
-        <x-import component-from-global-scope="Bae.GpuiRow" label="Import to" nested="{{ true }}" off="{{ true }}">
-          <x-import component-from-global-scope="Bae.GpuiImportDestination" to="Cloud" off="{{ true }}"></x-import>
-        </x-import>
-      </x-import>
-    </x-import>
-  </x-import>
-</div>
+<div style="height:720px"><x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Import" title="Import" height="720"><x-import component-from-global-scope="Bae.GpuiSection"><x-import component-from-global-scope="Bae.GpuiBox"><x-import component-from-global-scope="Bae.GpuiRow" label="Identify automatically" note="bae looks up each new album as soon as you add it."><x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Identify automatically"></x-import></x-import></x-import><x-import component-from-global-scope="Bae.GpuiNote">In each list below, bae asks the top one first, and the next if that finds nothing.</x-import></x-import><x-import component-from-global-scope="Bae.GpuiSection" title="MusicBrainz"><x-import component-from-global-scope="Bae.GpuiBox"><x-import component-from-global-scope="Bae.GpuiGripRow" label="bae mirror" list="MusicBrainz" note="Updated twice a week."><x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="bae mirror, MusicBrainz"></x-import></x-import><x-import component-from-global-scope="Bae.GpuiGripRow" label="musicbrainz.org" list="MusicBrainz" note="Has the newest releases, but can be slow."><x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="musicbrainz.org, MusicBrainz"></x-import></x-import></x-import><x-import component-from-global-scope="Bae.GpuiNote"><a class="bae-accent" style="text-decoration:none" href="https://musicbrainz.org">MusicBrainz</a> is an open music database that anyone can add to and edit. It needs no account or key.</x-import></x-import><x-import component-from-global-scope="Bae.GpuiSection" title="Discogs"><x-import component-from-global-scope="Bae.GpuiBox"><x-import component-from-global-scope="Bae.GpuiGripRow" label="bae mirror" list="Discogs" note="Updated once a month."><x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="bae mirror, Discogs"></x-import></x-import><x-import component-from-global-scope="Bae.GpuiGripRow" label="discogs.com" list="Discogs" note="Has the newest releases, and pictures."><x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="discogs.com, Discogs"></x-import></x-import><x-import component-from-global-scope="Bae.GpuiNested"><x-import component-from-global-scope="Bae.GpuiNotice" tone="warning" title="Key not checked" subtitle="Your key is saved." action="Check now"></x-import></x-import></x-import><x-import component-from-global-scope="Bae.GpuiNote"><a class="bae-accent" style="text-decoration:none" href="https://www.discogs.com">Discogs</a> is a music database with detailed release info. discogs.com needs a <a class="bae-accent" style="text-decoration:none" href="https://www.discogs.com/settings/developers">free API key</a>, which bae keeps in the system keyring.</x-import></x-import><x-import component-from-global-scope="Bae.GpuiSection"><x-import component-from-global-scope="Bae.GpuiBox"><x-import component-from-global-scope="Bae.GpuiRow" label="Import automatically when identified" note="bae adds the album to your library once it is sure of the match."><x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ false }}" label="Import automatically when identified"></x-import></x-import><x-import component-from-global-scope="Bae.GpuiRow" label="Import to" nested="{{ true }}" off="{{ true }}"><x-import component-from-global-scope="Bae.GpuiImportDestination" to="Cloud" off="{{ true }}"></x-import></x-import></x-import></x-import></x-import></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":720}}'>
 class Component extends DCLogic {
   renderVals() { return { yes: true }; }
 }

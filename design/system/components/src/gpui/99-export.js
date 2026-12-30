@@ -108,7 +108,7 @@
     GpuiReleaseDetails: GPUI.ReleaseDetails, GpuiReleaseFileTable: GPUI.ReleaseFileTable,
     GpuiStorageBand: GPUI.StorageBand, GpuiStorageState: GPUI.StorageState,
     GpuiCoverGallery: GPUI.CoverGallery, GpuiCoverTile: GPUI.CoverTile, GpuiCoverPreview: GPUI.CoverPreview,
-    GpuiRow: GPUI.Row, GpuiInfoTip: GPUI.InfoTip, GpuiSiteLinks: GPUI.SiteLinks, GpuiDiscogsDataNotice: GPUI.DiscogsDataNotice,
+    GpuiRow: GPUI.Row, GpuiGripRow: GPUI.GripRow, GpuiSiteLinks: GPUI.SiteLinks, GpuiDiscogsDataNotice: GPUI.DiscogsDataNotice,
     GpuiRecordLinks: GPUI.RecordLinks, GpuiSearchSection: GPUI.SearchSection, GpuiQueueInsertLine: GPUI.QueueInsertLine,
     GpuiAlbumSketch: GPUI.AlbumSketch, GpuiStep: GPUI.Step, GpuiStepActions: GPUI.StepActions,
     GpuiScanCode: GPUI.ScanCode, GpuiMatchCode: GPUI.MatchCode, GpuiRestoreCode: GPUI.RestoreCode,

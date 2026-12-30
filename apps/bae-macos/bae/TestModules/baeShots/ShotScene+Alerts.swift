@@ -108,15 +108,15 @@ extension ShotScene {
             ) {
                 ShotStage(
                     OverWindow.alert(
-                        TurnOffDiscogsConfirmation.alert {},
+                        TurnOffDiscogsConfirmation.alert(besideAMirror: true) {
+                        },
                         over: SettingsWindowShot(
                             on: .import,
                             page: MacSettingsImport()
                                 .environment(
-                                    PreviewData.makeConfigStore(
-                                        libraryFullWidth: false,
-                                        importWhenIdentified: true,
-                                        storage: PreviewData.previewStorage
+                                    ShotScene.importConfig(
+                                        discogs: .on,
+                                        status: .valid
                                     )
                                 )
                                 .environment(Discogs.stub())

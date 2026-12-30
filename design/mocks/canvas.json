@@ -2637,13 +2637,13 @@
   "mac.settings.import.dc.html": {
    "h": 600,
    "page": "settings",
-   "title": "MacOS: Import, no Discogs key",
+   "title": "MacOS: Import",
    "w": 690,
    "x": 0,
    "y": 19204
   },
   "mac.settings.import.checking-key.dc.html": {
-   "h": 600,
+   "h": 730,
    "page": "settings",
    "title": "MacOS: Import, checking the key",
    "w": 690,
@@ -2651,9 +2651,9 @@
    "y": 19204
   },
   "mac.settings.import.no-key.dc.html": {
-   "h": 600,
+   "h": 700,
    "page": "settings",
-   "title": "MacOS: Import, Discogs on with no key saved",
+   "title": "MacOS: Import, discogs.com on with no key saved",
    "w": 690,
    "x": 0,
    "y": 34370
@@ -2661,13 +2661,13 @@
   "mac.settings.import.discogs-connected.dc.html": {
    "h": 600,
    "page": "settings",
-   "title": "MacOS: Import, Discogs connected",
+   "title": "MacOS: Import, discogs.com with its key saved",
    "w": 690,
    "x": 2310,
    "y": 19204
   },
   "mac.settings.import.key-rejected.dc.html": {
-   "h": 600,
+   "h": 750,
    "page": "settings",
    "title": "MacOS: Import, key rejected",
    "w": 690,
@@ -2675,7 +2675,7 @@
    "y": 19204
   },
   "mac.settings.import.key-unvalidated.dc.html": {
-   "h": 600,
+   "h": 720,
    "page": "settings",
    "title": "MacOS: Import, key saved offline",
    "w": 690,
@@ -3381,7 +3381,7 @@
   "mac.settings.import.turn-off-discogs.dc.html": {
    "h": 600,
    "page": "settings",
-   "title": "MacOS: Import, turning Discogs off",
+   "title": "MacOS: Import, turning discogs.com off",
    "w": 690,
    "x": 4710,
    "y": 19204
@@ -3474,18 +3474,18 @@
    "x": 16640,
    "y": 20496
   },
-  "mac.settings.import.musicbrainz-info.dc.html": {
-   "h": 600,
+  "mac.settings.import.unreadable.dc.html": {
+   "h": 790,
    "page": "settings",
-   "title": "MacOS: Import, the MusicBrainz \u24d8 popover",
+   "title": "MacOS: Import, the saved key unreadable",
    "w": 690,
    "x": 5480,
    "y": 19204
   },
-  "mac.settings.import.discogs-info.dc.html": {
-   "h": 600,
+  "mac.settings.import.baeium.dc.html": {
+   "h": 700,
    "page": "settings",
-   "title": "MacOS: Import, the Discogs \u24d8 popover",
+   "title": "MacOS: Import in baeium",
    "w": 690,
    "x": 6250,
    "y": 19204
@@ -10277,37 +10277,37 @@
   "gpui.settings.import.dc.html": {
    "h": 600,
    "page": "gpui-settings",
-   "title": "Windows and Linux: Import, no Discogs key",
+   "title": "Windows and Linux: Import",
    "w": 690,
    "x": 0,
    "y": 4710
   },
-  "gpui.settings.import.musicbrainz-info.dc.html": {
-   "h": 600,
+  "gpui.settings.import.unreadable.dc.html": {
+   "h": 820,
    "page": "gpui-settings",
-   "title": "Windows and Linux: Import, the MusicBrainz popover",
+   "title": "Windows and Linux: Import, the saved key unreadable",
    "w": 690,
    "x": 770,
    "y": 4710
   },
-  "gpui.settings.import.discogs-info.dc.html": {
-   "h": 600,
+  "gpui.settings.import.baeium.dc.html": {
+   "h": 700,
    "page": "gpui-settings",
-   "title": "Windows and Linux: Import, the Discogs popover",
+   "title": "Windows and Linux: Import in baeium",
    "w": 690,
    "x": 1540,
    "y": 4710
   },
   "gpui.settings.import.no-key.dc.html": {
-   "h": 600,
+   "h": 700,
    "page": "gpui-settings",
-   "title": "Windows and Linux: Import, Discogs on with no key saved",
+   "title": "Windows and Linux: Import, discogs.com on with no key saved",
    "w": 690,
    "x": 2310,
    "y": 4710
   },
   "gpui.settings.import.checking-key.dc.html": {
-   "h": 600,
+   "h": 730,
    "page": "gpui-settings",
    "title": "Windows and Linux: Import, checking the key",
    "w": 690,
@@ -10315,7 +10315,7 @@
    "y": 5710
   },
   "gpui.settings.import.key-rejected.dc.html": {
-   "h": 600,
+   "h": 750,
    "page": "gpui-settings",
    "title": "Windows and Linux: Import, key rejected",
    "w": 690,
@@ -10323,7 +10323,7 @@
    "y": 5710
   },
   "gpui.settings.import.key-unvalidated.dc.html": {
-   "h": 600,
+   "h": 720,
    "page": "gpui-settings",
    "title": "Windows and Linux: Import, key saved offline",
    "w": 690,
@@ -10333,7 +10333,7 @@
   "gpui.settings.import.discogs-connected.dc.html": {
    "h": 600,
    "page": "gpui-settings",
-   "title": "Windows and Linux: Import, Discogs connected",
+   "title": "Windows and Linux: Import, discogs.com with its key saved",
    "w": 690,
    "x": 2310,
    "y": 5710
@@ -10341,7 +10341,7 @@
   "gpui.settings.import.turn-off-discogs.dc.html": {
    "h": 600,
    "page": "gpui-settings",
-   "title": "Windows and Linux: Import, turning Discogs off",
+   "title": "Windows and Linux: Import, turning discogs.com off",
    "w": 690,
    "x": 3080,
    "y": 5710
@@ -11196,7 +11196,6 @@
   "row-logo-accents",
   "code-logo",
   "activity-progress",
-  "set-import-discogs-tip",
   "row-set-storage",
   "row-welcome-create",
   "row-library-s3-key",
@@ -12320,15 +12319,6 @@
    "x": 6400,
    "y": 2520,
    "text": "How a transfer line counts (macOS and Android):\n- The count is releases done of the batch: \u201c1 of 3 releases\u201d. A release counts as done once all its files are.\n- The bar is bytes, not releases: the bytes done of the whole batch\u2019s bytes. It moves while a release\u2019s files transfer, even while the count stays put.\n- Uploads count the bytes the provider confirmed (coven\u2019s upload progress); pins and moves to This Mac count the bytes downloaded and verified.\n- A batch is everything the queue has held since it was last empty, so both the count\u2019s total and the bar\u2019s total only grow, and start over once the queue empties.\n- Syncing changes has no count. Its bar fills by the first of: the bytes of the pictures being uploaded; the bytes of the changes the pass sends; in a long pass, the changes read and applied. Otherwise it moves."
-  },
-  "set-import-discogs-tip": {
-   "page": "settings",
-   "x": 5480,
-   "y": 19884,
-   "w": 690,
-   "size": 24,
-   "fill": "blue",
-   "text": "The \u24d8 after Search MusicBrainz opens a popover: \u201cMusicBrainz\u201d is a link to musicbrainz.org; it needs no account or key, but not everyone knows what it is. The \u24d8 after Search Discogs opens one too. \u201cDiscogs\u201d and \u201cget your free API key\u201d are links, in the accent. The key is kept in this Mac\u2019s keychain, in an entry that stays on this device (coven\u2019s host secret).\n\nSearch Discogs works like any switch: it's always usable. Off, the key field under it is greyed; on, the field takes a key and Save checks it. Turning it off with a saved key asks first (\u201cTurn off Discogs?\u201d / \u201cYour saved key will be cleared.\u201d, Turn Off and Cancel), then clears the key. A working key shows \u201cKey saved\u201d as the row\u2019s second line, in secondary text, and no Remove: turning the switch off is how a key goes. Today the switch is greyed until a key validates (MacSettingsImport.swift:108, `.disabled(!setting.canChange)`)."
   },
   "row-set-storage": {
    "page": "settings",
@@ -14231,8 +14221,8 @@
   "mac.settings.import.key-rejected.dc.html",
   "mac.settings.import.discogs-connected.dc.html",
   "mac.settings.import.key-unvalidated.dc.html",
-  "mac.settings.import.musicbrainz-info.dc.html",
-  "mac.settings.import.discogs-info.dc.html",
+  "mac.settings.import.unreadable.dc.html",
+  "mac.settings.import.baeium.dc.html",
   "mac.settings.import.turn-off-discogs.dc.html",
   "mac.settings.save-as.dc.html",
   "mac.settings.save-as.format-menu.dc.html",
@@ -15184,8 +15174,8 @@
   "gpui.settings.playback.receiver-menu.dc.html",
   "gpui.settings.playback.receiver-details.dc.html",
   "gpui.settings.import.dc.html",
-  "gpui.settings.import.musicbrainz-info.dc.html",
-  "gpui.settings.import.discogs-info.dc.html",
+  "gpui.settings.import.unreadable.dc.html",
+  "gpui.settings.import.baeium.dc.html",
   "gpui.settings.import.no-key.dc.html",
   "gpui.settings.import.checking-key.dc.html",
   "gpui.settings.import.key-rejected.dc.html",

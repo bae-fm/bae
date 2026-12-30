@@ -166,14 +166,14 @@
             "name": "Rows",
             "about": "A box's rows.",
             "components": [
-              "MacRow"
+              "MacRow",
+              "MacGripRow"
             ]
           },
           {
             "name": "What sits in a row",
-            "about": "An info tip after a row's name, text to copy, a row's icon and text, and a grid of facts.",
+            "about": "Text to copy, a row's icon and text, and a grid of facts.",
             "components": [
-              "MacInfoTip",
               "MacCopyText",
               "MacItem",
               "MacFactsGrid"
@@ -1522,19 +1522,19 @@
           },
           {
             "name": "What sits in a row",
-            "about": "A row can show an info tip, text to copy, a leading glyph or a grid of facts.",
+            "about": "A row can show text to copy, a leading glyph or a grid of facts.",
             "components": [
               "GpuiCopyText",
               "GpuiItem",
-              "GpuiFactsGrid",
-              "GpuiInfoTip"
+              "GpuiFactsGrid"
             ]
           },
           {
             "name": "Rows",
             "about": "A box's rows.",
             "components": [
-              "GpuiRow"
+              "GpuiRow",
+              "GpuiGripRow"
             ]
           }
         ]

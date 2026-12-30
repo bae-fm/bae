@@ -226,7 +226,6 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
         let row = SettingToggleRow {
             control: Control::new("settings-ask-before-unpinning", ask, &self.ask_focus),
             note: Some(note),
-            info: None,
             on: held_or(&self.chosen_ask, self.parts.config.read(cx).ask_before_unpinning),
         }
         .row(

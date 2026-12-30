@@ -2,9 +2,8 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
-/// A settings switch whose explanation is the row's second line, with room
-/// after the title for a help button.
-struct SettingToggleRow<Help: View>: View {
+/// A settings switch whose explanation is the row's second line.
+struct SettingToggleRow: View {
     @CountsBody(SettingToggleRow.self)
     private var countsBody
 
@@ -16,25 +15,21 @@ struct SettingToggleRow<Help: View>: View {
     let isOn: Bool
     /// Takes the value the person turns the switch to.
     let set: @MainActor (Bool) -> Void
-    /// Whether the switch can be moved; the help beside it stays usable.
+    /// Whether the switch can be moved.
     let canChange: Bool
-    @ViewBuilder
-    let help: Help
 
     init(
         title: LocalizedStringKey,
         note: LocalizedStringKey? = nil,
         isOn: Bool,
         set: @escaping @MainActor (Bool) -> Void,
-        canChange: Bool = true,
-        @ViewBuilder help: () -> Help = { EmptyView() }
+        canChange: Bool = true
     ) {
         self.title = title
         self.note = note
         self.isOn = isOn
         self.set = set
         self.canChange = canChange
-        self.help = help()
     }
 
     var body: some View {
@@ -45,6 +40,5 @@ struct SettingToggleRow<Help: View>: View {
                 .disabled(!canChange)
         }
         .note(note.map { Text($0) })
-        .info { help }
     }
 }

@@ -92,7 +92,11 @@ struct ImportOperations: Sendable {
     let setIdentifyAutomatically:
         @MainActor @Sendable (Bool) async throws -> Void
     let setMetadataSourceEnabled:
-        @MainActor @Sendable (BridgeLookupCatalog, Bool) async throws -> Void
+        @MainActor @Sendable (BridgeLookupCatalog, BridgeCatalogService, Bool)
+            async throws -> Void
+    let setMetadataSourceFirst:
+        @MainActor @Sendable (BridgeLookupCatalog, BridgeCatalogService)
+            async throws -> Void
     let setImportWhenIdentified:
         @MainActor @Sendable (Bool) async throws -> Void
     let setImportDestination:
@@ -340,9 +344,13 @@ extension ImportOperations {
                 try await handle.settings()
                     .setMetadataSourceEnabled(
                         source: $0,
-                        service: .official,
-                        enabled: $1
+                        service: $1,
+                        enabled: $2
                     )
+            },
+            setMetadataSourceFirst: {
+                try await handle.settings()
+                    .setMetadataSourceFirst(source: $0, service: $1)
             },
             setImportWhenIdentified: {
                 try await handle.settings().setImportWhenIdentified(enabled: $0)
