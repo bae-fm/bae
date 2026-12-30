@@ -546,6 +546,15 @@ async fn decide(fixture: &Fixture, dir: &Path, other: &Path, decision: Decision)
         Decision::Combine | Decision::CombineFolder => {
             let keys = vec![key, crate::CandidateKey::folder(other)];
             let combined = import.combine_candidates(keys).await.unwrap();
+            // The queue identifies the release the combine makes, and bae
+            // refuses to separate it until that answer is stored.
+            let release = import.get_release_candidate(&combined).await.unwrap();
+            let hash = release.expect("the combination is stored").files.content_hash();
+            let mut states = fixture.context.tables.subscribe_import_candidate_states();
+            live_until(&mut states, |states| {
+                states.get(&hash).is_some_and(|row| row.identify.is_some())
+            })
+            .await;
             import.separate_candidate(&combined).await.unwrap();
         }
         Decision::Remove => {
