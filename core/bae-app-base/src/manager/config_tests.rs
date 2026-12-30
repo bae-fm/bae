@@ -87,9 +87,14 @@ async fn a_search_of_the_discogs_mirror_reads_no_keyring() {
             std::sync::Arc::new(MusicBrainz::mirror_for_test(http.clone(), "https://mirror.test")),
             std::sync::Arc::new(Discogs::mirror_for_test(http.clone(), "https://mirror.test")),
         );
-    let library =
-        crate::test_libraries::test_library_from_handle(handle, tmp.path(), providers, http, &sources)
-            .await;
+    let library = crate::test_libraries::test_library_from_handle(
+        handle,
+        tmp.path(),
+        providers,
+        http,
+        &sources,
+    )
+    .await;
     let catalogs = library.catalogs();
     catalogs.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
 
