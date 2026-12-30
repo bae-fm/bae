@@ -633,9 +633,12 @@ impl CatalogSession {
         page: &DiscogsPage,
         class: CallClass,
     ) -> Result<Vec<RemoteCover>, CatalogError> {
-        let (true, Some(client)) = (self.asks_discogs_com_for_pictures()?, &self.client) else {
+        if !self.asks_discogs_com_for_pictures()? {
+            debug!("discogs.com is not the server picked, so no picture of page {page:?} is asked");
             return Ok(Vec::new());
-        };
+        }
+        let client =
+            self.client.as_ref().expect("a session asks discogs.com only where it has a key");
         let listed = match page {
             DiscogsPage::Release(id) => {
                 client.get_release(id, class).await.map(|(release, _)| release.covers)
@@ -664,9 +667,12 @@ impl CatalogSession {
         stored_master: Option<&str>,
         class: CallClass,
     ) -> Result<Vec<RemoteCover>, CatalogError> {
-        let (true, Some(client)) = (self.asks_discogs_com_for_pictures()?, &self.client) else {
+        if !self.asks_discogs_com_for_pictures()? {
+            debug!("discogs.com is not the server picked, so no picture of release {release_id} is asked");
             return Ok(Vec::new());
-        };
+        }
+        let client =
+            self.client.as_ref().expect("a session asks discogs.com only where it has a key");
         let release = client.get_release(release_id, class).await.map_err(CatalogError::from);
         let (mut covers, master_id) = match release {
             Ok((release, _)) => (release.covers, release.master_id),
