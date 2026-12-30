@@ -135,8 +135,8 @@ struct FindOnlineCommandTests {
         }
     }
 
-    @Test("A failed cover says why under the match, with its own Retry")
-    func aFailedCoverOffersItsRetryUnderTheMatch() async throws {
+    @Test("A failed cover says why under the matches, with its own Retry")
+    func aFailedCoverOffersItsRetryUnderTheMatches() async throws {
         let failure = BridgeCatalogFailure(
             source: .musicBrainz,
             failure: .timeout
