@@ -79,7 +79,7 @@ class RelayTest(unittest.TestCase):
         self.relay.query("INSERT INTO phone VALUES ('phone', 'apple', '', 0, 0, 0, 0)")
         for computer in (key("d"), key("e")):
             self.use(computer, 1, 1, 1)
-            self.relay.query("INSERT INTO vouch VALUES ('phone', ?, 1, 2, 0)", computer)
+            self.relay.query("INSERT INTO vouch VALUES ('phone', ?, 1, ?, 0)", computer, NOW)
         printed(relay.block, self.relay, key("f"), False, NOW)
         listed = printed(relay.computers, self.relay, NOW)
         self.assertIn(f"{key('a')}  7.0 GB in a day\n", listed)

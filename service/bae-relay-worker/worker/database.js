@@ -130,7 +130,7 @@ function overALimit(others, time) {
   };
 }
 
-// When fewer than `most` of `ends` are left, or 0 when that is so time.
+// When fewer than `most` of `ends` are left, or 0 when that is so now.
 function freeFrom(ends, most) {
   if (ends.length < most) return 0;
   return ends.sort((a, b) => a - b)[ends.length - most];
@@ -291,7 +291,7 @@ export const report = (db, name, days) =>
   );
 
 // Delete what is 90 days old: counts, vouches that ended then, which a phone may
-// have asked about until time, and phones without a vouch that asked for nothing.
+// have asked about until now, and phones without a vouch that asked for nothing.
 // A vouch that ended so long ago is in neither limit, unless a block keeps its
 // place.
 export const clean = (db, time) =>

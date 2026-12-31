@@ -40,10 +40,6 @@ export const AGREEMENT_TIME = 30 * SECOND;
 // The bytes of a phone's message. An attestation has about 6,000.
 export const PHONE_BYTES = 32 * 1024;
 
-// The messages about phones (Agree, Disagree and End agreement) in one minute
-// over one connection of a computer. Each may take a write of the database.
-export const ANSWERS_A_MINUTE = 60;
-
 // A phone vouches for 90 days, for 5 computers at one time and for 10 different
 // ones in 30 days.
 export const VOUCH_SECONDS = (90 * DAY) / SECOND;

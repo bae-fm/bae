@@ -5,7 +5,6 @@ import { check } from "./check.js";
 import * as database from "./database.js";
 import {
   AGREEMENT_TIME,
-  ANSWERS_A_MINUTE,
   BURST,
   DAY,
   DAY_BYTES,
@@ -46,6 +45,8 @@ export class Computer extends DurableObject {
   #streams = new Map();
   // The phones that wait for the computer's agreement.
   #asked = new Map();
+  // The phones whose end of agreement the computer sent and has no answer to.
+  #ending = new Set();
   // The changes of vouches that the computer sent, one after the other.
   #changes = Promise.resolve();
   // The count of reads of the database, and the newest one that was applied.
@@ -197,7 +198,7 @@ export class Computer extends DurableObject {
       return true;
     }
     const lengths = { [m.AGREE]: 129, [m.DISAGREE]: 65, [m.END_AGREEMENT]: 33 };
-    if (bytes.length !== lengths[kind] || !countsAnswer(peer)) return false;
+    if (bytes.length !== lengths[kind]) return false;
     const phone = m.hex(bytes.subarray(1, 33));
     if (kind === m.END_AGREEMENT) {
       this.#endAgreement(phone);
@@ -465,6 +466,8 @@ export class Computer extends DurableObject {
     if (check(agreement).refused !== undefined) return this.#drop(this.#computer, m.WRONG_PROOF);
     asked.stopWaiting();
     this.#asked.delete(phone);
+    // An end that the computer sends after this agreement is a new one.
+    this.#ending.delete(phone);
     this.#change(async () => {
       try {
         const answer = await database.vouch(this.env.DB, phone, this.#name, database.seconds());
@@ -479,6 +482,9 @@ export class Computer extends DurableObject {
 
   #endAgreement(phone) {
     this.#answer(phone, { refused: m.COMPUTER_DISAGREED, until: 0 });
+    // A repeat gets the answer of the one that is under way.
+    if (this.#ending.has(phone)) return;
+    this.#ending.add(phone);
     this.#change(async () => {
       let ended = m.AGREEMENT_ENDED;
       try {
@@ -488,6 +494,7 @@ export class Computer extends DurableObject {
         console.error("ending an agreement failed", error);
         ended = m.AGREEMENT_NOT_ENDED;
       }
+      this.#ending.delete(phone);
       this.#computer?.socket.send(m.message(ended, m.unhex(phone)));
     });
   }
@@ -604,15 +611,6 @@ export class Computer extends DurableObject {
     }
     return true;
   }
-}
-
-// Count a message of the computer about a phone. Gives false past the most of a
-// minute.
-function countsAnswer(peer) {
-  const minute = Math.floor(now() / MINUTE);
-  peer.answers = peer.minute === minute ? peer.answers + 1 : 1;
-  peer.minute = minute;
-  return peer.answers <= ANSWERS_A_MINUTE;
 }
 
 // Whether a connection should have proved its key by now. The proof is its first

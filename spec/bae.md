@@ -14125,6 +14125,8 @@ library. The vouch then ends, and the vouches of other phones go on. The relay
 confirms with *Agreement ended*, also when there was no vouch, and says
 *Agreement not ended* when its database failed. The computer sends *End
 agreement* again, over a new connection too, until the relay has confirmed it.
+The relay gives one answer to a message and to the repeats of it that arrive
+before that answer.
 
 ### 12.5 Streams
 
@@ -14247,7 +14249,6 @@ until the connection has read the change.
 | device connections open at once for a computer | 16 | the relay refuses the new one |
 | new connections a minute from one internet address | 120 | the relay refuses the new one |
 | enrollments a minute from one internet address | 10 | the relay refuses the new one |
-| *Agree*, *Disagree* and *End agreement* in a minute, over one connection of a computer | 60 | the relay closes the connection with 4000 |
 | requests an hour of one phone | 60 | the relay refuses the request until the next hour |
 
 What a household needs of them:
@@ -14267,8 +14268,6 @@ What a household needs of them:
   network can return within one minute.
 - **Enrollments.** A phone enrolls once. Ten phones behind one address can enroll
   within one minute.
-- **A computer's messages about phones.** A computer sends one for each phone
-  that asks or that leaves the library.
 - **Requests.** A phone that renews and reads for 5 computers makes 10 requests
   each time that it does.
 
@@ -14359,8 +14358,8 @@ made on their Mac. The relay has no address for them.
 
 - **The list** shows each computer that stands out in the last 30 days, and by
   what: 6 GB or more in a day, 12 or more connections open at once, 500 or more
-  connections in a day, a phone that also vouched for other computers, or a
-  block. When the read fails, the program says so.
+  connections in a day, a phone whose vouches in those days were also for other
+  computers, or a block. When the read fails, the program says so.
 - **The block** of a computer's key goes into the relay's database, and the
   program says when it takes effect. The relay refuses the computer and its
   devices from then on, and closes the open connections within two minutes. The

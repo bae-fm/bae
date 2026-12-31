@@ -179,6 +179,46 @@ export async function an_end_that_fails_is_named_and_repeated() {
   await connection.next("agreement ended");
 }
 
+export async function a_repeated_end_joins_the_one_under_way() {
+  const phone = await enrolled(iPhone());
+  const { connection } = await household(phone);
+  const { promise, resolve } = Promise.withResolvers();
+  world.before = () => promise;
+  for (let sent = 0; sent < 5; sent += 1) connection.send(m.END_AGREEMENT, id(phone));
+  // The relay takes the ends of two phones in their order, so this one is last.
+  const last = new Uint8Array(32);
+  connection.send(m.END_AGREEMENT, last);
+  equal(await connection.rest(), []);
+  resolve();
+  equal((await connection.next("vouches")).vouches, []);
+  equal((await connection.next("agreement ended")).phone, phone.id);
+  equal((await connection.next("agreement ended")).phone, m.hex(last));
+}
+
+export async function an_end_after_a_new_agreement_is_no_repeat() {
+  const phone = await enrolled(iPhone());
+  const { computer, connection } = await household(phone);
+  const [begun, goOn] = [Promise.withResolvers(), Promise.withResolvers()];
+  world.before = () => {
+    begun.resolve();
+    return goOn.promise;
+  };
+  connection.send(m.END_AGREEMENT, id(phone));
+  // The first end is under way as the phone asks again.
+  await begun.promise;
+  const answer = ask(phone, m.VOUCH, computer);
+  const asked = await connection.next("asked");
+  connection.send(m.AGREE, await agreementTo(computer, asked));
+  connection.send(m.END_AGREEMENT, id(phone));
+  equal(await connection.rest(), []);
+  goOn.resolve();
+  equal((await answer).is, "vouched");
+  for (let ended = 0; ended < 2; ended += 1) {
+    while ((await connection.next()).is !== "agreement ended");
+  }
+  equal(await ask(phone, m.READ, computer), refused(m.VOUCH_ENDED));
+}
+
 export async function an_agreement_and_its_end_apply_in_their_order() {
   const phone = await enrolled(iPhone());
   const computer = await newComputer();

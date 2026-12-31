@@ -2,7 +2,6 @@
 import unsafe from "workerd:unsafe";
 import * as m from "../messages.js";
 import {
-  ANSWERS_A_MINUTE,
   BURST,
   COMPUTERS_AT_ONCE,
   COMPUTERS_IN_A_MONTH,
@@ -10,7 +9,6 @@ import {
   DAY_BYTES,
   DEVICES,
   HOUR,
-  MINUTE,
   MONTH_SECONDS,
   MOST_CREDIT,
   MOST_DATA,
@@ -188,18 +186,6 @@ export async function an_enrollment_past_an_addresss_limit_gets_no_challenge() {
     ["connections", "192.0.2.7"],
     ["enrollments", "192.0.2.7"],
   ]);
-}
-
-export async function a_computer_that_says_too_much_about_phones_is_closed() {
-  const connection = await connectComputer(await newComputer());
-  const phone = new Uint8Array(32);
-  for (let sent = 0; sent < ANSWERS_A_MINUTE; sent += 1) connection.send(m.END_AGREEMENT, phone);
-  for (let sent = 0; sent < ANSWERS_A_MINUTE; sent += 1) await connection.next("agreement ended");
-  await advance(MINUTE);
-  connection.send(m.END_AGREEMENT, phone);
-  await connection.next("agreement ended");
-  for (let sent = 0; sent < ANSWERS_A_MINUTE; sent += 1) connection.send(m.DISAGREE, phone, phone);
-  equal(await connection.closed(), m.BROKEN_MESSAGE);
 }
 
 export async function an_ipv6_address_counts_by_its_first_64_bits() {

@@ -1,7 +1,7 @@
 // What the relay's owner does with service/relay.py: blocks a computer, and
 // lists what the computers used. The statements are the program's own.
 import * as m from "../messages.js";
-import { COMPUTERS_AT_ONCE, DAY, HOUR, SECOND, VOUCH_SECONDS } from "../limits.js";
+import { COMPUTERS_AT_ONCE, DAY, HOUR, KEPT_SECONDS, SECOND, VOUCH_SECONDS } from "../limits.js";
 import { equal } from "./equal.js";
 import { world } from "./outside.js";
 import {
@@ -101,8 +101,8 @@ export async function a_block_keeps_the_phones_place_while_it_lasts() {
     blocked.push((await household(phone)).computer);
   }
   for (const computer of blocked) await block(computer);
-  // The vouches end, and the job deletes the rows that nothing counts.
-  await advance(VOUCH_SECONDS * SECOND);
+  // The vouches end, and the job deletes the old rows that nothing counts.
+  await advance((VOUCH_SECONDS + KEPT_SECONDS) * SECOND);
   await eachSixHours();
   const sixth = await newComputer();
   const connection = await connectComputer(sixth);
@@ -123,6 +123,26 @@ export async function a_vouch_that_ended_before_the_block_keeps_no_place() {
   await block(computer);
   const sixth = await newComputer();
   equal((await vouch(phone, sixth, await connectComputer(sixth))).is, "vouched");
+}
+
+export async function the_list_counts_no_computer_whose_vouch_ended_before_its_days() {
+  const phone = await enrolled(iPhone());
+  const { computer: old, connection } = await household(phone);
+  const { computer } = await household(phone);
+  connection.send(m.END_AGREEMENT, Uint8Array.fromHex(phone.id));
+  await connection.next("vouches");
+  await connection.next("agreement ended");
+  await block(computer);
+  const shared = async (days) => {
+    const day = new Date(world.time - days * DAY).toISOString().slice(0, 10);
+    const { results } = await run("COMPUTERS_USED", day);
+    equal(results.some((row) => row.computer === old.id), false);
+    return results.find((row) => row.computer === computer.id).shared;
+  };
+  await advance(29 * DAY);
+  equal(await shared(30), 1);
+  await advance(2 * DAY);
+  equal(await shared(30), 0);
 }
 
 export async function the_list_shows_what_each_computer_used() {
