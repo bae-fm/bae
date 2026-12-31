@@ -115,7 +115,7 @@ async fn every_preference_reads_back_as_set() {
             enabled: true,
             port: 4534,
             username: "listener".to_string(),
-            network: SubsonicNetwork::Interface("en0".to_string()),
+            network: ChosenNetwork::Interface("en0".to_string()),
         },
     };
     let written = edited.clone();
@@ -351,7 +351,7 @@ async fn the_schema_refuses_preferences_no_setter_writes() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let refused = PreferencesRow::new(db.clone())
         .edit(|prefs| {
-            prefs.subsonic.network = SubsonicNetwork::Interface(String::new());
+            prefs.subsonic.network = ChosenNetwork::Interface(String::new());
             Ok(())
         })
         .await;
@@ -369,7 +369,7 @@ async fn subsonic_settings_are_stored_whether_or_not_the_server_can_run_on_them(
         enabled: true,
         port: 70000,
         username: String::new(),
-        network: SubsonicNetwork::Every,
+        network: ChosenNetwork::Every,
     };
     let written = unrunnable.clone();
     set(&db, move |prefs| prefs.subsonic = written).await;

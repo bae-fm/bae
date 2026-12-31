@@ -29,17 +29,14 @@ mod error;
 mod id;
 mod library_map;
 mod model;
-mod network;
 mod params;
 mod reads;
 mod status;
 
 pub use auth::token;
 pub use controller::SubsonicServerController;
-pub use network::{machine_addresses, AddressChanges};
 pub use status::{
-    NetworkChoice, NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView,
-    SubsonicWatch,
+    NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView, SubsonicWatch,
 };
 
 /// What the server reads and serves of the open library.

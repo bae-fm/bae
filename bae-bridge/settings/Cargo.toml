@@ -19,6 +19,8 @@ bae-bridge-shared = { workspace = true }
 bae-catalogs = { workspace = true }
 bae-members = { workspace = true }
 bae-mirror = { workspace = true }
+# The network the Subsonic server listens on, and the ones to choose from.
+bae-networks = { workspace = true }
 bae-preferences = { workspace = true }
 bae-records = { workspace = true }
 bae-store = { workspace = true }

@@ -6,9 +6,10 @@ use std::sync::Arc;
 use bae_app_base::{LibraryManager, OpenLibrary};
 use bae_diagnostics::{Diagnostics, OwnedTasks};
 use bae_mcp::{Automation, McpServerController};
-use bae_preferences::{McpConfig, PreferencesError, SubsonicNetwork};
+use bae_networks::{AddressChanges, ChosenNetwork};
+use bae_preferences::{McpConfig, PreferencesError};
 use bae_subsonic::SubsonicView;
-use bae_subsonic::{AddressChanges, SubsonicLibrary, SubsonicServerController};
+use bae_subsonic::{SubsonicLibrary, SubsonicServerController};
 use bae_util::server::{ServerError, ServerStatus};
 use bae_util::task_failure::caught;
 use tokio::runtime::Handle;
@@ -81,7 +82,7 @@ impl DesktopServices {
                     password_secrets.subsonic_password().await.map_err(|e| e.to_string())
                 })
             }),
-            Arc::new(bae_subsonic::machine_addresses),
+            Arc::new(bae_networks::machine_addresses),
             diagnostics.clone(),
         );
         // The servers' settings now, applied before this returns, then each
@@ -229,7 +230,7 @@ impl DesktopServices {
 
     pub async fn set_subsonic_network(
         &self,
-        network: SubsonicNetwork,
+        network: ChosenNetwork,
     ) -> Result<(), PreferencesError> {
         self.preferences.set_subsonic_network(network).await
     }

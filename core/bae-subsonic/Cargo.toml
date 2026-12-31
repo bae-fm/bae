@@ -26,6 +26,9 @@ bae-records = { workspace = true }
 # The Subsonic server's settings and credential.
 bae-preferences = { workspace = true }
 bae-diagnostics = { workspace = true }
+# The networks the server can listen on, and the addresses the person's choice
+# of them gives.
+bae-networks = { workspace = true }
 # The catalog a release's links name.
 bae-catalogs = { workspace = true }
 # The formats a track's stream is converted to.
@@ -39,20 +42,13 @@ coven = { workspace = true }
 bae-util = { workspace = true }
 axum = { workspace = true, features = ["http1", "tokio", "query"] }
 hex = { workspace = true }
-# The networks the server can listen on, read from the machine, and the
-# notice of one gaining, losing or changing its address.
-if-addrs = { workspace = true }
-if-watch = { workspace = true }
 # Keyed `md5` (its lib name) so cargo-machete resolves `use md5::…` — the crate
 # is `md-5` but exposes `md5`, which machete's package-name heuristic misreads.
 md5 = { workspace = true }
 serde_json = { workspace = true }
-# The errors of reading and watching the machine's addresses.
-thiserror = { workspace = true }
 tokio = { workspace = true, features = ["net", "sync", "rt", "macros"] }
 # The token that stops the server (bae-util's embedded server).
 tokio-util = { workspace = true }
-tokio-stream = { workspace = true }
 tracing = { workspace = true }
 
 [dev-dependencies]

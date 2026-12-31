@@ -43,9 +43,7 @@ pub use save::{
 pub use secrets::{generate_mcp_token, SecretError, ServerSecrets};
 #[cfg(any(test, feature = "test-utils"))]
 pub use server::MCP_DEFAULT_PORT;
-pub use server::{
-    McpConfig, SubsonicConfig, SubsonicCredential, SubsonicNetwork, SUBSONIC_DEFAULT_PORT,
-};
+pub use server::{McpConfig, SubsonicConfig, SubsonicCredential, SUBSONIC_DEFAULT_PORT};
 
 #[cfg(any(test, feature = "test-utils"))]
 use save::default_save_presets;

@@ -4,6 +4,7 @@
 use crate::*;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::servers::{BuildServers, CatalogServer};
+use bae_networks::ChosenNetwork;
 use bae_store::test_fixtures::*;
 
 /// The last-used format must name a preset that exists; any format can be it,
@@ -65,14 +66,14 @@ async fn each_subsonic_setting_is_stored_on_its_own_and_as_set() {
 
     row.set_subsonic_port(70000).await.unwrap();
     row.set_subsonic_username("listener".to_string()).await.unwrap();
-    row.set_subsonic_network(SubsonicNetwork::Interface("en0".to_string())).await.unwrap();
+    row.set_subsonic_network(ChosenNetwork::Interface("en0".to_string())).await.unwrap();
     assert_eq!(
         preferences(&db).await.unwrap().subsonic,
         SubsonicConfig {
             enabled: true,
             port: 70000,
             username: "listener".to_string(),
-            network: SubsonicNetwork::Interface("en0".to_string()),
+            network: ChosenNetwork::Interface("en0".to_string()),
         }
     );
 }

@@ -55,6 +55,9 @@ MAC_BRIDGE_CRATE_CONFIGS = {
         "macos_release_exports": "dev",
         "macos_baeium_release_exports": "dev"
     },
+    "//core/bae-networks:bae-networks": {
+        "macos_release_exports": "macos"
+    },
     "//core/bae-pictures:bae-pictures": {
         "macos_release_exports": "macos"
     },

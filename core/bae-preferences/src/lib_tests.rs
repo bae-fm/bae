@@ -1,4 +1,5 @@
 use super::*;
+use bae_networks::ChosenNetwork;
 use std::time::Duration;
 
 #[test]
@@ -46,7 +47,7 @@ fn a_new_library_keeps_subsonic_off_on_this_machine() {
     assert!(!config.enabled);
     assert_eq!(config.port, SUBSONIC_DEFAULT_PORT);
     assert!(config.username.is_empty());
-    assert_eq!(config.network, SubsonicNetwork::ThisMachine);
+    assert_eq!(config.network, ChosenNetwork::ThisMachine);
 }
 
 use bae_catalogs::catalog::LookupCatalog;

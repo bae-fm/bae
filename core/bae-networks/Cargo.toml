@@ -1,0 +1,33 @@
+[package]
+name = "bae-networks"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_networks"
+path = "src/lib.rs"
+
+[build-dependencies]
+# Sets the `desktop` cfg for the crate's desktop-only code.
+bae-desktop-cfg = { workspace = true }
+
+[dependencies]
+# The typed fields a report of a failed address read or watch carries.
+bae-diagnostics = { workspace = true }
+# The addresses of the machine's network interfaces.
+if-addrs = { workspace = true }
+# The choice as the preferences keep it.
+serde = { workspace = true, features = ["derive"] }
+# The errors of reading and watching the machine's addresses.
+thiserror = { workspace = true }
+
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
+# The notice of an interface gaining, losing or changing its address.
+if-watch = { workspace = true }
+tokio-stream = { workspace = true }
+
+[lints]
+workspace = true

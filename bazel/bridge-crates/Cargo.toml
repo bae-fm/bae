@@ -746,6 +746,7 @@ icu_segmenter-2_4_0 = { package = "icu_segmenter", version = "=2.4.0", default-f
 icu_segmenter_data-2_4_0 = { package = "icu_segmenter_data", version = "=2.4.0", default-features = false }
 idna-1_1_0 = { package = "idna", version = "=1.1.0", default-features = false, features = ["alloc", "compiled_data", "std"] }
 idna_adapter-1_2_1 = { package = "idna_adapter", version = "=1.2.1", default-features = false, features = ["compiled_data"] }
+if-addrs-0_15_0 = { package = "if-addrs", version = "=0.15.0", default-features = false }
 image-0_25_10 = { package = "image", version = "=0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 image-webp-0_2_4 = { package = "image-webp", version = "=0.2.4", default-features = false }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["std"] }
@@ -1092,6 +1093,7 @@ icu_segmenter-2_4_0 = { package = "icu_segmenter", version = "=2.4.0", default-f
 icu_segmenter_data-2_4_0 = { package = "icu_segmenter_data", version = "=2.4.0", default-features = false }
 idna-1_1_0 = { package = "idna", version = "=1.1.0", default-features = false, features = ["alloc", "compiled_data", "std"] }
 idna_adapter-1_2_1 = { package = "idna_adapter", version = "=1.2.1", default-features = false, features = ["compiled_data"] }
+if-addrs-0_15_0 = { package = "if-addrs", version = "=0.15.0", default-features = false }
 image-0_25_10 = { package = "image", version = "=0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 image-webp-0_2_4 = { package = "image-webp", version = "=0.2.4", default-features = false }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["std"] }

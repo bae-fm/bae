@@ -1,4 +1,5 @@
 use super::*;
+use bae_networks::ChosenNetwork;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub const MCP_DEFAULT_PORT: u16 = 47777;
@@ -37,17 +38,6 @@ impl SubsonicCredential {
     }
 }
 
-/// Where the Subsonic server listens: on this machine only, on one network by
-/// its interface, or on every network. A network is kept as its interface (the
-/// BSD name, such as `en0`), never as its address, so the server follows it to
-/// a new address.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SubsonicNetwork {
-    ThisMachine,
-    Interface(String),
-    Every,
-}
-
 /// On-disk Subsonic server settings: what the person wants, kept as they set
 /// it. The password is keyring-only (like the MCP bearer token), so it is not
 /// here. Whether the server can run on these is the server's to say, not a
@@ -60,7 +50,8 @@ pub struct SubsonicConfig {
     /// reports that it can't run on it.
     pub port: u32,
     pub username: String,
-    pub network: SubsonicNetwork,
+    /// Where the server listens.
+    pub network: ChosenNetwork,
 }
 
 impl SubsonicConfig {
@@ -69,7 +60,7 @@ impl SubsonicConfig {
             enabled: false,
             port: SUBSONIC_DEFAULT_PORT,
             username: String::new(),
-            network: SubsonicNetwork::ThisMachine,
+            network: ChosenNetwork::ThisMachine,
         }
     }
 }

@@ -1,12 +1,9 @@
 //! What the Subsonic server is doing, as Settings and the rest of the app show
 //! it: off, running at which addresses, or not running and why.
 
-use std::net::Ipv4Addr;
-
+use bae_networks::{NetworkAddress, NetworkChoice, Reach};
 use bae_util::server::{ServerError, ServerStatus, ServerWatch};
 use tokio::sync::watch;
-
-use crate::network::NetworkAddress;
 
 /// What the Subsonic server is doing.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,15 +64,6 @@ pub enum NotRunning {
     Failed { detail: String },
 }
 
-/// A network the person can choose to listen on.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NetworkChoice {
-    /// The interface's BSD name.
-    pub interface: String,
-    /// Its address; none when it is the network chosen and has none now.
-    pub address: Option<Ipv4Addr>,
-}
-
 /// The Subsonic server as Settings shows it besides what the person set.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SubsonicView {
@@ -119,30 +107,10 @@ pub(crate) struct Serving {
     pub(crate) reach: Reach,
 }
 
-/// Which addresses reach the server.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Reach {
-    /// This machine only.
-    ThisMachine,
-    /// One network, at the address it has.
-    Network(NetworkAddress),
-    /// Every network the machine is on, at each of their addresses.
-    Every(Vec<NetworkAddress>),
-}
-
 impl Serving {
-    /// The address the server binds.
-    pub(crate) fn bind_address(&self) -> Ipv4Addr {
-        match &self.reach {
-            Reach::ThisMachine => Ipv4Addr::LOCALHOST,
-            Reach::Network(network) => network.address,
-            Reach::Every(_) => Ipv4Addr::UNSPECIFIED,
-        }
-    }
-
     /// What the server reports as its URL once it runs.
     pub(crate) fn server_url(&self) -> String {
-        format!("http://{}:{}/rest", self.bind_address(), self.port)
+        format!("http://{}:{}/rest", self.reach.bind_address(), self.port)
     }
 
     fn addresses(&self) -> Vec<ServedAddress> {

@@ -917,6 +917,7 @@ dependencies = [
  "bae-app-dir",
  "bae-diagnostics",
  "bae-mcp",
+ "bae-networks",
  "bae-preferences",
  "bae-store",
  "bae-subsonic",
@@ -1249,6 +1250,7 @@ dependencies = [
  "bae-import",
  "bae-members",
  "bae-mirror",
+ "bae-networks",
  "bae-preferences",
  "bae-records",
  "bae-store",
@@ -2563,6 +2565,19 @@ name = "bae-mirror"
 version = "0.1.0"
 
 [[package]]
+name = "bae-networks"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-desktop-cfg",
+ "bae-diagnostics",
+ "if-addrs",
+ "if-watch",
+ "serde",
+ "thiserror 2.0.21",
+ "tokio-stream",
+]
+
+[[package]]
 name = "bae-pictures"
 version = "0.0.0-dev"
 dependencies = [
@@ -2625,6 +2640,7 @@ dependencies = [
  "bae-desktop-cfg",
  "bae-diagnostics",
  "bae-fragments-build",
+ "bae-networks",
  "bae-schema-manifest",
  "bae-store",
  "bae-util",
@@ -2732,6 +2748,7 @@ dependencies = [
  "bae-fragments-build",
  "bae-identify",
  "bae-import",
+ "bae-networks",
  "bae-preferences",
  "bae-records",
  "bae-store",
@@ -2741,14 +2758,10 @@ dependencies = [
  "bae-views",
  "coven",
  "hex",
- "if-addrs",
- "if-watch",
  "md-5 0.10.6",
  "serde_json",
- "thiserror 2.0.21",
  "time",
  "tokio",
- "tokio-stream",
  "tokio-util",
  "tower",
  "tracing",

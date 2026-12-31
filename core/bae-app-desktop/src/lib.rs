@@ -19,9 +19,7 @@ use bae_util::task_failure::caught;
 
 mod servers;
 
-pub use bae_subsonic::{
-    NetworkChoice, NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView,
-};
+pub use bae_subsonic::{NotRunning, NotRunningTone, ServedAddress, SubsonicStatus, SubsonicView};
 pub use bae_util::server::{ServerError, ServerStatus};
 pub use servers::{DesktopConfigError, DesktopServices};
 

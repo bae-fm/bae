@@ -1,5 +1,5 @@
 {
-  "checksum": "21c5114d5a4f543fc11568694349ec2f47e7a5311d6edcecb8e346b74bad1fd8",
+  "checksum": "903e4bf8d919ec62a898bde6c2f162875d47203090d3f7baae05dd52a3013669",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -13634,6 +13634,11 @@
                 "target": "idna_adapter"
               },
               {
+                "alias": "if_addrs_0_15_0",
+                "id": "if-addrs 0.15.0",
+                "target": "if_addrs"
+              },
+              {
                 "alias": "image_0_25_10",
                 "id": "image 0.25.10",
                 "target": "image"
@@ -15354,6 +15359,11 @@
                 "alias": "idna_adapter_1_2_1",
                 "id": "idna_adapter 1.2.1",
                 "target": "idna_adapter"
+              },
+              {
+                "alias": "if_addrs_0_15_0",
+                "id": "if-addrs 0.15.0",
+                "target": "if_addrs"
               },
               {
                 "alias": "image_0_25_10",
@@ -45552,9 +45562,35 @@
     },
     "if-addrs 0.15.0": {
       "common_attrs": {
-        "crate_features": [
-          "link-local"
-        ],
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "link-local"
+            ],
+            "aarch64-linux-android": [
+              "link-local"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "link-local"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "link-local"
+            ],
+            "x86_64-apple-darwin": [
+              "link-local"
+            ],
+            "x86_64-linux-android": [
+              "link-local"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "link-local"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "link-local"
+            ]
+          }
+        },
         "deps": {
           "common": [],
           "selects": {

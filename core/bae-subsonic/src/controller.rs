@@ -16,15 +16,15 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use bae_diagnostics::Diagnostics;
-use bae_preferences::{SubsonicConfig, SubsonicCredential, SubsonicNetwork};
+use bae_networks::{NetworkAddress, NetworkLister, NoReach};
+use bae_preferences::{SubsonicConfig, SubsonicCredential};
 use bae_util::server::{Listening, ServerController, ServerError, Wanted};
 use tokio::sync::{watch, Mutex};
 use tokio_util::sync::CancellationToken;
 
-use crate::network::{NetworkAddress, NetworkLister};
 #[cfg(test)]
 use crate::status::SubsonicView;
-use crate::status::{NetworkChoice, NotRunning, Plan, Reach, Serving, Stage, SubsonicWatch};
+use crate::status::{NotRunning, Plan, Serving, Stage, SubsonicWatch};
 use crate::SubsonicLibrary;
 
 /// Reads the Subsonic password from the keyring. `Ok(None)` means no password is
@@ -173,10 +173,7 @@ impl SubsonicServerController {
     /// the plan tells of.
     fn wanted(&self, inputs: &Inputs) -> Wanted<Binding> {
         let config = &inputs.config;
-        let (listed, listing_failure) = match (self.networks)() {
-            Ok(listed) => (listed, None),
-            Err(error) => (Vec::new(), Some(error.to_string())),
-        };
+        let listed = (self.networks)().map_err(|error| error.to_string());
         let password = inputs.password.as_ref().ok().and_then(|p| p.as_deref()).unwrap_or("");
         self.credential.send_if_modified(|current| {
             let credential = SubsonicCredential {
@@ -193,9 +190,10 @@ impl SubsonicServerController {
         let (stage, wanted) = if !config.enabled {
             (Stage::Off, Wanted::Off)
         } else {
-            match self.serving(inputs, &listed, listing_failure) {
+            match self.serving(inputs, listed.as_deref().map_err(String::clone)) {
                 Ok(serving) => {
-                    let binding = Binding { address: serving.bind_address(), port: serving.port };
+                    let binding =
+                        Binding { address: serving.reach.bind_address(), port: serving.port };
                     (Stage::Serving(serving), Wanted::Serving(binding))
                 }
                 Err(causes) => (Stage::Blocked(causes), Wanted::Off),
@@ -203,7 +201,12 @@ impl SubsonicServerController {
         };
         self.plan.send_replace(Plan {
             stage,
-            networks: networks_to_choose(&config.network, &listed),
+            // With no addresses read, the network chosen is the one to show;
+            // the stage says why, when the server needs them.
+            networks: config.network.networks_to_choose(match &listed {
+                Ok(listed) => listed,
+                Err(_) => &[],
+            }),
             password_saved: !password.is_empty(),
         });
         wanted
@@ -213,8 +216,7 @@ impl SubsonicServerController {
     fn serving(
         &self,
         inputs: &Inputs,
-        listed: &[NetworkAddress],
-        listing_failure: Option<String>,
+        listed: Result<&[NetworkAddress], String>,
     ) -> Result<Serving, Vec<NotRunning>> {
         let config = &inputs.config;
         let mut causes = Vec::new();
@@ -230,19 +232,14 @@ impl SubsonicServerController {
         if port.is_none() {
             causes.push(NotRunning::PortOutOfRange);
         }
-        let reach = match (&config.network, listing_failure) {
-            (SubsonicNetwork::ThisMachine, _) => Some(Reach::ThisMachine),
-            (SubsonicNetwork::Every | SubsonicNetwork::Interface(_), Some(detail)) => {
-                causes.push(NotRunning::Failed { detail });
+        let reach = match config.network.reach(listed) {
+            Ok(reach) => Some(reach),
+            Err(no_reach) => {
+                causes.push(match no_reach {
+                    NoReach::NotConnected { interface } => NotRunning::NetworkGone { interface },
+                    NoReach::Unread(detail) => NotRunning::Failed { detail },
+                });
                 None
-            }
-            (SubsonicNetwork::Every, None) => Some(Reach::Every(listed.to_vec())),
-            (SubsonicNetwork::Interface(interface), None) => {
-                let found = listed.iter().find(|network| network.interface == *interface);
-                if found.is_none() {
-                    causes.push(NotRunning::NetworkGone { interface: interface.clone() });
-                }
-                found.cloned().map(Reach::Network)
             }
         };
         match (port, reach) {
@@ -268,27 +265,6 @@ async fn listen(
     let url = format!("http://{}:{}/rest", binding.address, binding.port);
     let router = crate::router_following(library, credential, diagnostics);
     Ok(Listening::new(url, bae_util::serving::serve_until(listener, router, cancellation)))
-}
-
-/// The networks to choose from: one per interface that has an address, and
-/// the interface chosen even when it has none.
-fn networks_to_choose(chosen: &SubsonicNetwork, listed: &[NetworkAddress]) -> Vec<NetworkChoice> {
-    let mut choices: Vec<NetworkChoice> = Vec::new();
-    for network in listed {
-        if !choices.iter().any(|choice| choice.interface == network.interface) {
-            choices.push(NetworkChoice {
-                interface: network.interface.clone(),
-                address: Some(network.address),
-            });
-        }
-    }
-    if let SubsonicNetwork::Interface(interface) = chosen {
-        if !choices.iter().any(|choice| choice.interface == *interface) {
-            choices.push(NetworkChoice { interface: interface.clone(), address: None });
-            choices.sort_by(|a, b| a.interface.cmp(&b.interface));
-        }
-    }
-    choices
 }
 
 #[cfg(test)]

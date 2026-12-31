@@ -93,7 +93,7 @@ async fn each_preference_shows_as_set() {
         prefs.subsonic.enabled = true;
         prefs.subsonic.port = 70000;
         prefs.subsonic.username = "listener".to_string();
-        prefs.subsonic.network = bae_preferences::SubsonicNetwork::Interface("en0".to_string());
+        prefs.subsonic.network = bae_networks::ChosenNetwork::Interface("en0".to_string());
     })
     .await;
 

@@ -107,7 +107,7 @@ pub enum BridgeSubsonicNetwork {
 }
 
 mirror_enum! {
-    BridgeSubsonicNetwork = bae_preferences::SubsonicNetwork,
+    BridgeSubsonicNetwork = bae_networks::ChosenNetwork,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: { ThisMachine, Interface(interface), Every },
@@ -218,8 +218,8 @@ mirror_enum! {
 
 #[cfg(desktop)]
 impl BridgeNetworkChoice {
-    pub(crate) fn from_core(choice: bae_app_desktop::NetworkChoice) -> Self {
-        let bae_app_desktop::NetworkChoice { interface, address } = choice;
+    pub(crate) fn from_core(choice: bae_networks::NetworkChoice) -> Self {
+        let bae_networks::NetworkChoice { interface, address } = choice;
         Self { interface, address: address.map(|address| address.to_string()) }
     }
 }

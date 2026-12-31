@@ -10,9 +10,10 @@ use super::{
     ImportDestination, LookupCatalogPreferences, McpConfig, NamePattern, NamePatternError,
     NamePiece, Preferences, PreferencesError, ReplayGainMode, SaveBitDepth, SaveCodec, SaveExtras,
     SaveFilenameValue, SaveFolderValue, SaveNamePatternDetails, SavePreset, SaveSettings,
-    ServerChoice, SidePauseCountdown, SubsonicConfig, SubsonicNetwork,
+    ServerChoice, SidePauseCountdown, SubsonicConfig,
 };
 use crate::fragments::{NameTokenColumns, SavePresetColumns, SavePresetsAmong, StoredPreferences};
+use bae_networks::ChosenNetwork;
 use bae_store::WriteContext;
 use bae_store::{statement_row, DbError, Store, WriteStatements};
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
@@ -345,11 +346,11 @@ pub fn stored_codec(
 pub fn stored_subsonic_network(
     network: String,
     interface: Option<String>,
-) -> Result<SubsonicNetwork, DbError> {
+) -> Result<ChosenNetwork, DbError> {
     match (network.as_str(), interface) {
-        ("this_machine", None) => Ok(SubsonicNetwork::ThisMachine),
-        ("every", None) => Ok(SubsonicNetwork::Every),
-        ("interface", Some(interface)) => Ok(SubsonicNetwork::Interface(interface)),
+        ("this_machine", None) => Ok(ChosenNetwork::ThisMachine),
+        ("every", None) => Ok(ChosenNetwork::Every),
+        ("interface", Some(interface)) => Ok(ChosenNetwork::Interface(interface)),
         (other, _) => Err(invalid("subsonic_network", other)),
     }
 }
@@ -458,13 +459,13 @@ fn write_preferences_on(
         subsonic_port: subsonic.port,
         subsonic_username: &subsonic.username,
         subsonic_network: match &subsonic.network {
-            SubsonicNetwork::ThisMachine => "this_machine",
-            SubsonicNetwork::Interface(_) => "interface",
-            SubsonicNetwork::Every => "every",
+            ChosenNetwork::ThisMachine => "this_machine",
+            ChosenNetwork::Interface(_) => "interface",
+            ChosenNetwork::Every => "every",
         },
         subsonic_network_interface: match &subsonic.network {
-            SubsonicNetwork::Interface(interface) => Some(interface.as_str()),
-            SubsonicNetwork::ThisMachine | SubsonicNetwork::Every => None,
+            ChosenNetwork::Interface(interface) => Some(interface.as_str()),
+            ChosenNetwork::ThisMachine | ChosenNetwork::Every => None,
         },
     })?;
     Ok(())

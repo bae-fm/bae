@@ -294,6 +294,7 @@ PACKAGES = {
     "core/bae-mcp": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "core/bae-members": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],
     "core/bae-mirror": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
+    "core/bae-networks": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "core/bae-pictures": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "core/bae-playback": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],
     "core/bae-preferences": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],

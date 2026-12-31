@@ -1,9 +1,9 @@
 use super::*;
 use std::sync::{Arc, Mutex};
 
-use crate::network::NetworkError;
 use crate::{NotRunningTone, ServedAddress, SubsonicStatus};
 use bae_app_base::OpenLibrary;
+use bae_networks::{ChosenNetwork, NetworkChoice, NetworkError};
 use bae_util::server::ServerStatus;
 use bae_util::test_files::TestFolder;
 use bae_util::test_ports::ReservedPort;
@@ -36,6 +36,7 @@ impl FakeNetworks {
             .map(|(interface, octets)| NetworkAddress {
                 interface: interface.to_string(),
                 address: Ipv4Addr::from(*octets),
+                point_to_point: false,
             })
             .collect();
     }
@@ -73,13 +74,13 @@ fn controller(library: &OpenLibrary, password: Option<&str>) -> SubsonicServerCo
     controller_on(library, password, &FakeNetworks::default())
 }
 
-fn config(port: u16, username: &str, network: SubsonicNetwork) -> SubsonicConfig {
+fn config(port: u16, username: &str, network: ChosenNetwork) -> SubsonicConfig {
     SubsonicConfig { enabled: true, port: u32::from(port), username: username.to_string(), network }
 }
 
 /// An enabled config on this machine with the given port and username.
 fn enabled_config(port: u16, username: &str) -> SubsonicConfig {
-    config(port, username, SubsonicNetwork::ThisMachine)
+    config(port, username, ChosenNetwork::ThisMachine)
 }
 
 async fn status(controller: &SubsonicServerController) -> SubsonicStatus {
@@ -336,7 +337,7 @@ async fn a_network_that_cannot_be_listed_is_a_failure_with_its_detail() {
         Diagnostics::noop(),
     );
     let (_taken, port) = taken_port();
-    controller.apply_config(config(port, "listener", SubsonicNetwork::Every)).await;
+    controller.apply_config(config(port, "listener", ChosenNetwork::Every)).await;
     assert_eq!(
         status(&controller).await,
         not_running(&[NotRunning::Failed {
@@ -355,7 +356,7 @@ async fn a_network_with_no_address_is_why_it_does_not_run_and_stays_in_the_menu(
     let controller = controller_on(&library, Some("s3cret"), &networks);
     let (_taken, port) = taken_port();
     controller
-        .apply_config(config(port, "listener", SubsonicNetwork::Interface("en0".to_string())))
+        .apply_config(config(port, "listener", ChosenNetwork::Interface("en0".to_string())))
         .await;
 
     let view = controller.view().await;
@@ -389,7 +390,7 @@ async fn the_server_follows_its_network_as_the_interface_loses_and_gains_an_addr
     let reserved = ReservedPort::reserve();
     let port = reserved.number();
     controller
-        .apply_config(config(port, "listener", SubsonicNetwork::Interface("en0".to_string())))
+        .apply_config(config(port, "listener", ChosenNetwork::Interface("en0".to_string())))
         .await;
     assert_eq!(
         status(&controller).await,
@@ -426,7 +427,7 @@ async fn on_every_network_each_address_is_listed_as_networks_come_and_go() {
     let controller = controller_on(&library, Some("s3cret"), &networks);
     let reserved = ReservedPort::reserve();
     let port = reserved.number();
-    controller.apply_config(config(port, "listener", SubsonicNetwork::Every)).await;
+    controller.apply_config(config(port, "listener", ChosenNetwork::Every)).await;
     let address = |host: &str, interface: &str| ServedAddress {
         url: format!("http://{host}:{port}"),
         interface: Some(interface.to_string()),

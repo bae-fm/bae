@@ -41,6 +41,7 @@ members = [
     "tools/bae-loc",
     "core/bae-mcp",
     "core/bae-mirror",
+    "core/bae-networks",
     "core/bae-playback",
     "core/bae-preferences",
     "core/bae-subsonic",
@@ -244,6 +245,7 @@ bae-import = { path = "core/bae-import" }
 bae-loc = { path = "tools/bae-loc" }
 bae-mcp = { path = "core/bae-mcp" }
 bae-mirror = { path = "core/bae-mirror" }
+bae-networks = { path = "core/bae-networks" }
 bae-catalog-service = { path = "service/bae-catalog-service" }
 bae-catalog-job = { path = "service/bae-catalog-job" }
 bae-playback = { path = "core/bae-playback" }

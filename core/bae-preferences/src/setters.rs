@@ -5,10 +5,11 @@
 use crate::{
     validate_concurrency, AlbumHeadDetail, CastTranscodeFormat, ImportDestination, McpConfig,
     NamePattern, Numerals, PreferencesError, PreferencesRow, ReplayGainMode, SaveFilenamePattern,
-    SaveFolderPattern, SaveFormat, SaveQuality, ServerChoice, SidePauseCountdown, SubsonicNetwork,
+    SaveFolderPattern, SaveFormat, SaveQuality, ServerChoice, SidePauseCountdown,
 };
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::servers::{BuildServers, CatalogServer};
+use bae_networks::ChosenNetwork;
 
 /// A preference the UI writes and nothing else reacts to: the write *is* the
 /// whole operation, and the row's live queries re-render whoever reads it.
@@ -352,7 +353,7 @@ impl PreferencesRow {
     /// Set where the Subsonic server listens.
     pub async fn set_subsonic_network(
         &self,
-        network: SubsonicNetwork,
+        network: ChosenNetwork,
     ) -> Result<(), PreferencesError> {
         self.edit(move |prefs| {
             prefs.subsonic.network = network;
