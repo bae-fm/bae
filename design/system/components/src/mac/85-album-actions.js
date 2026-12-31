@@ -125,7 +125,7 @@
       var s = props.state || 'cloud';
       return h('span', { className: 'bae-m-sband-rest' }, s === 'on' ? 'On ' + props.place : s === 'onlyOn' ? 'Only on ' + props.place : { local: 'Local', pinned: 'Pinned', cloud: 'In cloud' }[s]);
     }
-    // The Storage sheet shows the release's resting state and its current transfer, if present. A notice explains a missing original or a failed operation. `changed`: the file whose original changed since import, so the release's move to the cloud failed; its notice offers Cancel upload, and the release offers no storage action until then. The reason the release can't play (`why`) precedes its actions. A queued pin shows Cancel pinning in place of Pin. `place` names the computer of `on` and `onlyOn`. With `on`, this computer keeps the library, and `missing` and `changed` draw MacOriginalNotice. `failure`: the reason a pin failed, under its title.
+    // The Storage sheet shows the release's resting state and its current transfer, if present. A notice explains a missing original or a failed operation. `changed`: the file whose original changed since import, so the release's move to the cloud failed; its notice offers Cancel upload, and the release offers no storage action until then. The reason the release can't play (`why`) precedes its actions. A queued pin shows Cancel pinning in place of Pin. `place` names the computer of `on` and `onlyOn`, and the one that a local release could not move to. With `on`, this computer keeps the library, and `missing` and `changed` draw MacOriginalNotice. A pin that waits for an original on the computer that keeps the library (`download` waiting) names the file (`reason`) and shows Cancel pinning in place of Pin.
     function StorageBand(props) {
       var s = props.state || 'cloud';
       var d = props.download, m = props.moveToThisDevice;
@@ -140,7 +140,7 @@
         : m === 'moving' ? h(P.StorageChip, { state: 'detaching', progress: props.progress, long: true })
         : null;
       var missing = s === 'waiting' && props.missing ? h(P.Notice, { tone: 'warning', title: props.missing + ' is missing', subtitle: 'Restore it to finish uploading.' }) : null;
-      var moveFailure = props.changed && !kept ? h(P.Notice, { tone: 'danger', title: 'Could not move to the cloud', subtitle: props.changed + ' changed since import.', secondary: 'Details', action: 'Cancel upload', buttons: 'below' }) : null;
+      var moveFailure = props.changed && !kept ? h(P.Notice, { tone: 'danger', title: 'Could not move to ' + (props.place || 'the cloud'), subtitle: props.changed + ' changed since import.', secondary: 'Details', action: 'Cancel upload', buttons: 'below' }) : null;
       var failed = d === 'failed' ? 'Could not pin' : m === 'failed' ? 'Could not move to ' + P.localDevice : null;
       var still = s === 'uploading' || s === 'waiting' || d === 'downloading' || m === 'queued' || m === 'moving';
       var actions = props.actions || (props.changed || s === 'on' || s === 'onlyOn' ? 'Export…,Save as…' : 'Pin,Move to ' + P.localDevice + '…,Export…,Save as…');
@@ -149,9 +149,9 @@
         kept ? h(P.OriginalNotice, { missing: props.missing, changed: props.changed }) : null,
         missing,
         moveFailure,
-        failed ? h(P.Notice, { tone: 'danger', title: failed, subtitle: props.failure, secondary: 'Details' }) : null,
+        failed ? h(P.Notice, { tone: 'danger', title: failed, secondary: 'Details' }) : d === 'waiting' ? h(P.Notice, { tone: 'warning', title: 'Waiting to pin', subtitle: props.reason, action: 'Retry' }) : null,
         props.why ? h('div', { className: 'bae-muted bae-m-detail' }, props.why) : null,
-        still ? null : h('div', { style: { display: 'flex', gap: 'var(--space-related)', flexWrap: 'wrap' } }, list(actions).map(function (a) { return d === 'queued' && a === 'Pin' ? 'Cancel pinning' : a; }).map(function (a) { return h(P.Button, { key: a }, a); })));
+        still ? null : h('div', { style: { display: 'flex', gap: 'var(--space-related)', flexWrap: 'wrap' } }, list(actions).map(function (a) { return (d === 'queued' || d === 'waiting') && a === 'Pin' ? 'Cancel pinning' : a; }).map(function (a) { return h(P.Button, { key: a }, a); })));
     }
     return {
       ModalHeader: ModalHeader, ThumbnailStrip: ThumbnailStrip, LightboxCaption: LightboxCaption, Lightbox: Lightbox,

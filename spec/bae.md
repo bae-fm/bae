@@ -6136,9 +6136,9 @@ no pinning, since not every file of it is in storage (§4.3). Playing it fails
 with the same line, naming the device that holds the file with the name and
 state the device has at that moment.
 
-Whether this device can play a release comes from these records alone; bae
-doesn't ask the disk whether
-an original is still there. An original gone or changed since import fails
+Whether this device can play a release comes from these records alone; bae doesn't ask the disk whether
+an original is still there, except on a computer that keeps the library (§6.5).
+An original gone or changed since import fails
 what reads it, when it reads it: playing a track says its original files are
 missing or changed, moving the release to storage fails as it reads the
 file (one already moving waits or fails as below), and an export fails. On a
@@ -6634,7 +6634,7 @@ as a bug.
 
 Making an uploaded release local again brings its files into a folder the
 person picks, and leaves them on this device only. Only the desktop apps offer it. They
-do not offer it for the originals of a computer that keeps the library (§6.5).
+do not offer it for a release that a computer keeping the library has (§6.5).
 The move names the local destination as the import picker does. The action
 reads *Move to This Mac…* on macOS and *Move to This computer…* on Windows
 and Linux.
@@ -7996,7 +7996,7 @@ open or a later one (§5.4).
 
 **Open invites.** Until it ends, each invite Ana's laptop made is a row in
 People: the address it shares with (the key's id on S3) and its invited
-status. Choosing the row opens a screen titled **Invite**. While coven's sync
+status. An invite to a library that a computer keeps has no address (§6.5). Choosing the row opens a screen titled **Invite**. While coven's sync
 state says this device is offline, with or without unsent changes, sync has not
 yet shared the library with the address and no hold stops it, the row says
 "Shares access once online". Once Dan's request is approved, his row is
@@ -9361,8 +9361,8 @@ Household from it first removes the laptop from the library, then deletes its
 directory and the secrets the laptop keeps for it; the library stays in storage. Leaving
 is an admin entry, so it needs storage. Offline, removal says so and waits
 rather than deleting the local copy and leaving a device listed that will
-never come back. A computer that keeps a library may never answer again, so §6.5
-has other words for that. A library that doesn't sync was never synced: it has no
+never come back. A computer that keeps the library may never answer again, so
+removing a library that it keeps does not wait for it (§6.5). A library that doesn't sync was never synced: it has no
 members to leave and exists only on this device, so it is deleted at once, and
 the Mac calls that **Delete**, never Remove. So does the computer that keeps a
 library, for its own words (§6.5). If the laptop has left but closing
@@ -9515,7 +9515,12 @@ screen, *Set up sync: This Mac*, says what to know first: "Your other devices ca
 connect while bae is open and this Mac is awake. The library's shared copy will be
 on this Mac alone. If you lose this Mac, your other devices keep only what they
 already have." *Set up* starts, *Creating the shared copy on this Mac…* shows
-while it runs, and the setup ends on the restore code.
+while it runs, with *Cancel*, and the setup ends on the restore code. A setup that
+fails stays on the screen and says *Could not create the shared copy* with the
+reason, such as *There is no space left on this Mac.*, and *Details*. *Set up*
+tries again. The Sync page's notice of a setup that ended undone is the one that
+§6.2 gives. A port that another app uses does not stop the setup: it ends, and
+Sync shows the port's problem.
 
 **The restore code** connects a new device to the keeping computer. It cannot
 bring the library back once that computer is lost. On each screen that shows this
@@ -9572,8 +9577,12 @@ in your folders, and bae does not count them here." The Storage column says whic
 *Only on Ben's MacBook* for an import that Ben's MacBook has not finished sending.
 The Storage sheet says *On this Mac* or *Only on Ben's MacBook*.
 
-**A missing or changed original.** The computer has the files as the person's own,
-so a person can move or edit one. The Storage column says *Missing* or *Changed*.
+**A missing or changed original.** The computer has the files as the person's own, so a person can move or edit one. coven checks each original's size and time
+when the library opens, and again when this computer or another device reads it. It
+checks the ones with a problem again when the person comes back to bae. So a mark
+appears after one of these checks and goes away after one that finds the file as
+bae imported it. The mark has no *Retry*. Such a release sorts first. The Storage
+column says *Missing* or *Changed*.
 The Storage sheet and the inspector name the file, or count several:
 
 - *01 Harbor Lights.flac is missing* / *Put it back in its folder, or connect the
@@ -9584,8 +9593,10 @@ The Storage sheet and the inspector name the file, or count several:
 Both have *Reveal in Finder* (*Show in file manager* on Windows and Linux). bae
 does not say that the release waits, and has no upload to cancel. Another device
 that plays the track says "Harbor Lights cannot play. Its file is missing on Ana's
-Mac.", or *has changed* in place of *is missing*. A pin there shows *Could not
-pin* and names the file and the computer.
+Mac.", or *has changed* in place of *is missing*. A pin there does not fail. It
+shows *Waiting to pin* with "01 Harbor Lights.flac is missing on Ana's Mac.",
+*Retry* and *Cancel pinning*, lets the pins behind it go on, and goes on by itself
+once the file is back.
 
 **Storage on the other devices.** A release that the keeping computer has reads
 *Ana's Mac* in the Storage column and *On Ana's Mac* in the Storage sheet, on the
@@ -9594,10 +9605,14 @@ has not finished sending reads *Only on Ben's MacBook* in the four places, as in
 library in the cloud (§4.2). The Storage Manager's filter is *All*, *Local* and
 *Ana's Mac*. An import goes to *This Mac* or *Ana's Mac*, and a local release
 offers *Move to Ana's Mac*. A release that Ana's Mac has offers *Pin* and
-*Export…*. A release that another computer sent to it also offers *Move to This
-Mac*, as a release in the cloud does (§4.4). One that Ana's Mac imported does not:
-its files are Ana's originals, in her folders, and the library would stop serving
-them from there.
+*Export…*, and no *Move to This Mac*. The move would take the release from the
+other devices, and another computer cannot tell the files that Ana imported, which
+are in her folders, from the ones that a computer sent.
+
+The other words that name the cloud name Ana's Mac here too: *Import to* in the
+import editor, the bulk import and Settings; the alert *Move to Ana's Mac*; and
+*Could not move to Ana's Mac* for a move that failed, with the notice and buttons
+of §4.2.
 
 **Sync on the other devices.** A section *Kept on Ana's Mac* takes the place of
 *Cloud home*. Its row *Connection* says *On your local network* or *Over the
@@ -9619,7 +9634,10 @@ does not answer, and this release is not pinned to this Mac."
 A device that a person adds with a code while the computer does not answer keeps
 the code as typed and says *The computer that keeps this library does not answer*
 / *Check that it is awake and that the library is open there in bae.*, with *Try
-again*.
+again*. A device that waits for an approval keeps its code and *Waiting for Ana to
+let you in…* and adds the same notice, with *bae keeps trying.* A person who opens
+Add a device or an invite on another device gets the code, with the notice *Ana's
+Mac does not answer* / *The new device cannot connect until it does.*
 
 **Local network access.** macOS and iOS ask the person before bae may connect to a
 local address, at the first such connection, which can come while the person adds a
@@ -9659,7 +9677,12 @@ place of the provider's, and these differ:
 - A failure that says "Could not reach the cloud." names the computer.
 
 **People and devices.** Inviting a person has no step for an account's email, an S3
-key or a provider. Removing a person or a device has nothing left to do at a
+key or a provider. No access has to be shared, so the code shows at once, and the
+states of §5.6 for sharing the library with an address do not occur. An open
+invite has no address to name. Its row says *Member invite* or *Admin invite*
+with when the person made it and when it ends, as in "Made Dec 31, 2:14 PM · Ends
+Jan 7", and *Cancel this invite?* says "The member invite that ends Jan 7 will stop
+working." Removing a person or a device has nothing left to do at a
 provider. *Your devices* says *Keeps this library* under the keeping computer. That
 computer has no *Remove…* there, since the other devices would lose the place they
 sync with.

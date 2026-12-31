@@ -21,12 +21,13 @@
     return h('div', { className: 'bae-i-pinsum' }, h('span', null, 'Pins at once'), h(IosSegmentedControl, { label: 'Pins at once', wide: true, options: options.join(','), selected: props.selected || '3' }));
   }
 
-  // One entry of the Pinning screen: the release's name with Cancel (the circled ×) on its line, its files and size, then its state: Queued to pin, a bar with bytes (`active`), or Could not pin with Details and Retry (`failed`), and the reason under it when bae can name one (`failure`). A release since removed from the library is named in secondary text, so it doesn't read as a title.
+  // One entry of the Pinning screen: the release's name with Cancel (the circled ×) on its line, its files and size, then its state: Queued to pin, a bar with bytes (`active`), Waiting to pin with the file it waits for on the computer that keeps the library (`waiting`, `reason`), or Could not pin with Details and Retry (`failed`). A release since removed from the library is named in secondary text, so it doesn't read as a title.
   function IosPinningRow(props) {
     var s = props.state || 'queued';
     var state = s === 'queued' ? h('div', { className: 'bae-i-pinrow-sub' }, 'Queued to pin')
       : s === 'active' ? h('div', { className: 'bae-i-pinrow-bar' }, h(IosProgress, { name: 'Pinning', value: props.progress || 0.4 }), h('div', { className: 'bae-i-pinrow-sub' }, props.bytes || '120 MB of 300 MB'))
-      : h(IosNotice, { quiet: true, tone: 'danger', title: 'Could not pin', subtitle: props.failure, secondary: 'Details', action: 'Retry' });
+      : props.state === 'waiting' ? h(IosNotice, { quiet: true, tone: 'warning', title: 'Waiting to pin', subtitle: props.reason, action: 'Retry' })
+      : h(IosNotice, { quiet: true, tone: 'danger', title: 'Could not pin', secondary: 'Details', action: 'Retry' });
     return h('div', { className: 'bae-i-pinrow' },
       h('div', { className: 'bae-i-pinrow-head' },
         h('div', { className: cx('bae-i-pinrow-title', !props.title && 'bae-i-pinrow-gone') }, props.title || 'Release no longer in library'),

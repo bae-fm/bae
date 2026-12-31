@@ -48,16 +48,25 @@ the macOS, Android and core catalogs.
 ## The library and where it lives
 
 - **Library.** One catalog and its files. A synced library is kept in
-  the cloud and is the same on every device that has it; a library not synced yet
+  the cloud, or by a computer of the person's own, and is the same on every device
+  that has it; a library not synced yet
   lives only on the Mac that made it. Say "the library", never "the cloud
   library" or "your local library": there is one library, wherever its copies
   are.
-- **Synced / not synced.** Whether the library is kept in the cloud. A library
-  starts not synced and becomes synced when sync is set up for it.
-- **Cloud.** Where a synced library is kept: the Dropbox or OneDrive
+- **Synced / not synced.** Whether the library is kept where other devices can
+  sync with it: in the cloud or on a computer that keeps it. A library starts not
+  synced and becomes synced when a person sets up sync for it.
+- **The computer that keeps the library.** A computer of the person's own that
+  the library's other devices sync with, in place of a cloud. Screens call it by
+  its name, as in "Kept on Ana's Mac", and "this Mac" or "this computer" on
+  itself. A screen that does not know the name says "the computer that keeps this
+  library". Never "server", "host" or "home".
+- **Shared copy.** What bae keeps on that computer for the other devices to sync
+  with. The audio that the computer imported stays in the person's own folders.
+- **Cloud.** Where a synced library that no computer keeps is kept: the Dropbox or OneDrive
   folder, the iCloud container, or the S3-compatible bucket it syncs through.
-  "The cloud" in everyday words, "cloud home" where sync is set up (the Sync
-  settings section "Cloud home", setup's steps), never "storage" alone for
+  "The cloud" in everyday words, "cloud home" in the Sync settings section "Cloud
+  home" and in the setup of a cloud, never "storage" alone for
   either. "The library will remain in the cloud and on your other devices." A
   release whose files are all in the cloud is "In cloud" beside "Local" and
   "Pinned", and moving a local release there is "Move to cloud". "Storage"
@@ -70,8 +79,9 @@ the macOS, Android and core catalogs.
 ## Sync
 
 - **Sync.** The page and the Library row about keeping this device's copy and
-  the cloud in step. On screen it is "Sync"; the place it keeps in step is the
-  "cloud home" in its setup and its settings section. The states it
+  the cloud, or the computer that keeps the library, in step. On screen it is
+  "Sync", and a person starts it with "Set up sync…". The place it keeps in step is
+  the "cloud home" or "Kept on Ana's Mac" in its settings section. The states it
   shows are coven's sync state
   ([coven §19.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#191-what-the-app-sees)).
 
@@ -80,7 +90,9 @@ the macOS, Android and core catalogs.
 - **Devices.** The phones and Macs that have a copy of the library. "This
   device" is the one in your hand.
 - **Restore code.** The person's own code that adds a new device of theirs
-  to the library, or gets the library back when every device is lost. Always
+  to the library, or gets the library back when every device is lost. For a
+  library that a computer keeps, it adds a device while that computer has the
+  library and cannot bring the library back once the computer is lost. Always
   "restore code", in the apps and in bae's spec, as coven names it
   ([coven §13.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#131-a-persons-new-device-the-restore-code)).
   An invite is another person's code, never a restore code.
@@ -91,6 +103,9 @@ the macOS, Android and core catalogs.
 ## Removing and deleting
 
 - **Remove.** Take a synced library off this device: this device leaves the
-  library and deletes its copy. Nothing else changes.
-- **Delete.** Erase a library that was never synced. It exists only here, so
-  it is gone for good; audio files in your own folders stay.
+  library and deletes its copy. Nothing else changes. The computer that keeps a
+  library has Delete in place of it.
+- **Delete.** Erase a library that was never synced, or one that this computer
+  keeps. The first exists only here, so it is gone for good. The second stops
+  syncing for the other devices, which keep what they have. Audio files in your own
+  folders stay.

@@ -15,7 +15,7 @@
     W('Queued', h('div', { style: { width: 402 } }, h(B.IosPinControl, { state: 'queued' }))),
     W('Downloading', h('div', { style: { width: 402 } }, h(B.IosPinControl, { state: 'downloading' }))),
     W('Failed', h('div', { style: { width: 402 } }, h(B.IosPinControl, { state: 'failed' }))),
-    W('Failed, original missing', h('div', { style: { width: 402 } }, h(B.IosPinControl, { state: 'failed', failure: '01 Harbor Lights.flac is missing on Ana’s Mac.' })))));
+    W('Waiting, original missing', h('div', { style: { width: 402 } }, h(B.IosPinControl, { state: 'waiting', reason: '01 Harbor Lights.flac is missing on Ana’s Mac.' })))));
 </script>
 </body>
 </html>

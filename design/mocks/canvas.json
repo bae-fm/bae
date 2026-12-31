@@ -6098,10 +6098,10 @@
    "x": 0,
    "y": 18300
   },
-  "android.album.page.pin-failed-original-missing.dc.html": {
+  "android.album.page.pin-waiting-original-missing.dc.html": {
    "h": 916,
    "page": "album",
-   "title": "Album: could not pin, the original missing on Ana\u2019s Mac",
+   "title": "Album: a pin waits, the original missing on Ana\u2019s Mac",
    "w": 412,
    "x": 0,
    "y": 22594
@@ -7586,6 +7586,14 @@
    "x": 4824,
    "y": 260
   },
+  "android.settings.add-device.no-answer.dc.html": {
+   "h": 916,
+   "page": "people",
+   "title": "Add device: Ana\u2019s Mac does not answer",
+   "w": 412,
+   "x": 984,
+   "y": 20916
+  },
   "android.settings.devices.kept-on.dc.html": {
    "h": 916,
    "page": "people",
@@ -7600,6 +7608,14 @@
    "title": "Invite: Ana\u2019s Mac keeps the library",
    "w": 412,
    "x": 492,
+   "y": 20916
+  },
+  "android.settings.people.invite-listed-kept-on.dc.html": {
+   "h": 916,
+   "page": "people",
+   "title": "Invite in the list, a library that a computer keeps",
+   "w": 412,
+   "x": 1476,
    "y": 20916
   },
   "android.settings.restore-code.printed-kept-on.dc.html": {
@@ -7656,6 +7672,14 @@
    "title": "Enter code: the computer does not answer",
    "w": 412,
    "x": 492,
+   "y": 31308
+  },
+  "android.welcome.join.waiting-no-answer.dc.html": {
+   "h": 916,
+   "page": "welcome",
+   "title": "Join: waiting, the computer does not answer",
+   "w": 412,
+   "x": 984,
    "y": 31308
   },
   "android.welcome.library-details.kept-on.dc.html": {
@@ -10245,7 +10269,7 @@
   "gpui.album.storage.kept-on-original-missing.dc.html": {
    "h": 1020,
    "page": "gpui-album",
-   "title": "Windows and Linux: Storage\u2026, a pin failed, the original missing on Ana\u2019s Mac",
+   "title": "Windows and Linux: Storage\u2026, a pin waits, the original missing on Ana\u2019s Mac",
    "w": 1200,
    "x": 5120,
    "y": 11620
@@ -11170,6 +11194,14 @@
    "x": 0,
    "y": 7820
   },
+  "gpui.settings.add-device.no-answer.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Add device: Ana\u2019s Mac does not answer",
+   "w": 690,
+   "x": 1540,
+   "y": 6560
+  },
   "gpui.settings.devices.kept-here.dc.html": {
    "h": 600,
    "page": "gpui-people",
@@ -11194,6 +11226,14 @@
    "x": 770,
    "y": 6560
   },
+  "gpui.settings.people.invite-listed-kept-here.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Invite in the list, a library that a computer keeps",
+   "w": 690,
+   "x": 2310,
+   "y": 6560
+  },
   "gpui.settings.storage.kept-here.dc.html": {
    "h": 600,
    "page": "gpui-settings",
@@ -11216,6 +11256,14 @@
    "title": "Windows and Linux: Set up sync, This computer",
    "w": 690,
    "x": 770,
+   "y": 9560
+  },
+  "gpui.settings.sync-setup.this-computer-failed.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up sync, This computer, failed",
+   "w": 690,
+   "x": 3080,
    "y": 9560
   },
   "gpui.settings.sync-setup.this-computer-restore-code.dc.html": {
@@ -11442,6 +11490,14 @@
    "x": 0,
    "y": 9200
   },
+  "gpui.welcome.join.waiting-no-answer.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Join: waiting, the computer does not answer",
+   "w": 690,
+   "x": 2310,
+   "y": 9200
+  },
   "gpui.welcome.library-details.kept-on.dc.html": {
    "h": 600,
    "page": "gpui-welcome",
@@ -11450,10 +11506,10 @@
    "x": 770,
    "y": 9200
   },
-  "ios.album.page.pin-failed-original-missing.dc.html": {
+  "ios.album.page.pin-waiting-original-missing.dc.html": {
    "h": 874,
    "page": "album",
-   "title": "Album: could not pin, the original missing on Ana\u2019s Mac",
+   "title": "Album: a pin waits, the original missing on Ana\u2019s Mac",
    "w": 402,
    "x": 0,
    "y": 21580
@@ -11474,6 +11530,14 @@
    "x": 482,
    "y": 788180
   },
+  "ios.settings.add-device.no-answer.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Add device: Ana\u2019s Mac does not answer",
+   "w": 402,
+   "x": 964,
+   "y": 19902
+  },
   "ios.settings.devices.kept-on.dc.html": {
    "h": 874,
    "page": "people",
@@ -11488,6 +11552,14 @@
    "title": "Invite: Ana\u2019s Mac keeps the library",
    "w": 402,
    "x": 482,
+   "y": 19902
+  },
+  "ios.settings.people.invite-listed-kept-on.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite in the list, a library that a computer keeps",
+   "w": 402,
+   "x": 1446,
    "y": 19902
   },
   "ios.settings.sync.kept-on.dc.html": {
@@ -11554,6 +11626,14 @@
    "x": 482,
    "y": 30294
   },
+  "ios.welcome.join.waiting-no-answer.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Join: waiting, the computer does not answer",
+   "w": 402,
+   "x": 1446,
+   "y": 30294
+  },
   "ios.welcome.library-details.kept-on.dc.html": {
    "h": 874,
    "page": "welcome",
@@ -11581,7 +11661,7 @@
   "mac.album.storage.kept-on-original-missing.dc.html": {
    "h": 1020,
    "page": "album",
-   "title": "MacOS: Storage\u2026, a pin failed, the original missing on Ana\u2019s Mac",
+   "title": "MacOS: Storage\u2026, a pin waits, the original missing on Ana\u2019s Mac",
    "w": 1200,
    "x": 5120,
    "y": 19940
@@ -11626,6 +11706,14 @@
    "x": 0,
    "y": 7820
   },
+  "mac.settings.add-device.no-answer.dc.html": {
+   "h": 600,
+   "page": "people",
+   "title": "MacOS: Add device: Ana\u2019s Mac does not answer",
+   "w": 690,
+   "x": 1540,
+   "y": 19162
+  },
   "mac.settings.devices.kept-here.dc.html": {
    "h": 600,
    "page": "people",
@@ -11650,6 +11738,14 @@
    "x": 770,
    "y": 19162
   },
+  "mac.settings.people.invite-listed-kept-here.dc.html": {
+   "h": 600,
+   "page": "people",
+   "title": "MacOS: Invite in the list, a library that a computer keeps",
+   "w": 690,
+   "x": 2310,
+   "y": 19162
+  },
   "mac.settings.storage.kept-here.dc.html": {
    "h": 600,
    "page": "settings",
@@ -11672,6 +11768,14 @@
    "title": "MacOS: Set up sync, This Mac",
    "w": 690,
    "x": 770,
+   "y": 5880
+  },
+  "mac.settings.sync-setup.this-computer-failed.dc.html": {
+   "h": 600,
+   "page": "sync-setup",
+   "title": "MacOS: Set up sync, This Mac, failed",
+   "w": 690,
+   "x": 3080,
    "y": 5880
   },
   "mac.settings.sync-setup.this-computer-restore-code.dc.html": {
@@ -11856,6 +11960,14 @@
    "title": "MacOS: Delete, the library kept on this Mac",
    "w": 690,
    "x": 0,
+   "y": 29474
+  },
+  "mac.welcome.join.waiting-no-answer.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Join: waiting, the computer does not answer",
+   "w": 690,
+   "x": 3080,
    "y": 29474
   },
   "mac.welcome.library-details.kept-on.dc.html": {
@@ -16361,8 +16473,8 @@
   "mac.album.storage.original-changed.dc.html",
   "mac.album.storage.kept-on.dc.html",
   "mac.album.storage.kept-on-original-missing.dc.html",
-  "ios.album.page.pin-failed-original-missing.dc.html",
-  "android.album.page.pin-failed-original-missing.dc.html",
+  "ios.album.page.pin-waiting-original-missing.dc.html",
+  "android.album.page.pin-waiting-original-missing.dc.html",
   "mac.import.several.kept-here.dc.html",
   "mac.welcome.delete.kept-here.dc.html",
   "mac.welcome.library-details.kept-on.dc.html",
@@ -16414,7 +16526,21 @@
   "gpui.welcome.library-details.kept-on.dc.html",
   "gpui.welcome.add-code.no-answer.dc.html",
   "gpui.errors.alert.play-no-answer.dc.html",
-  "gpui.errors.alert.play-original-missing.dc.html"
+  "gpui.errors.alert.play-original-missing.dc.html",
+  "mac.welcome.join.waiting-no-answer.dc.html",
+  "mac.settings.add-device.no-answer.dc.html",
+  "mac.settings.people.invite-listed-kept-here.dc.html",
+  "mac.settings.sync-setup.this-computer-failed.dc.html",
+  "gpui.welcome.join.waiting-no-answer.dc.html",
+  "gpui.settings.add-device.no-answer.dc.html",
+  "gpui.settings.people.invite-listed-kept-here.dc.html",
+  "gpui.settings.sync-setup.this-computer-failed.dc.html",
+  "ios.welcome.join.waiting-no-answer.dc.html",
+  "ios.settings.add-device.no-answer.dc.html",
+  "ios.settings.people.invite-listed-kept-on.dc.html",
+  "android.welcome.join.waiting-no-answer.dc.html",
+  "android.settings.add-device.no-answer.dc.html",
+  "android.settings.people.invite-listed-kept-on.dc.html"
  ],
  "pages": [
   {
