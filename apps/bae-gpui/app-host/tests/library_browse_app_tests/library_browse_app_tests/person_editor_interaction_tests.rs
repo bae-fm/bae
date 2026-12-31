@@ -306,7 +306,7 @@ const BUSY: &str = "MusicBrainz is busy. Waiting…";
 #[gpui::test]
 fn a_source_menu_says_music_brainz_is_busy(cx: &mut TestAppContext) {
     let menus = |busy| {
-        let mut menus = bio_menus(BridgePersonSource::MusicBrainz, "A bio.");
+        let mut menus = bio_menus(BridgePersonSource::Wikipedia, "A bio.");
         menus.bio.rows[0].state = BridgeTextRowState::Asking;
         menus.bio.musicbrainz_busy = busy;
         menus

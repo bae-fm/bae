@@ -2120,7 +2120,9 @@ pop-up's. A
 source that is still asking shows its name in full but can't be picked yet, and the menu checks the
 field's source only once that source has answered. The menu has a row
 for each linked source that can give the field, Wikimedia Commons, which gives
-pictures only, never among them. A row shows the source's value for the
+pictures only, never among them. MusicBrainz gives a name and links but no bio,
+so the bio's menu has no row for it and does not name it among the sources bae
+can't reach. A row shows the source's value for the
 field in the library language the editor shows: the name; the bio in that
 language; the links the source gives for that language, with those it gives
 for no language counting for every language. A source with nothing for the
@@ -2128,8 +2130,8 @@ field shows dimmed, as none. Picking a row fills the field with its value and
 stores the row's source with it. A linked Discogs record asks nothing without
 a stored Discogs key, and the menu shows Discogs as needing the key; a phone
 stores no key, so on a phone Discogs always needs it. A source bae can't reach
-has no row: the menu says in one line which sources, naming every one of them
-("bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is."),
+has no row: the menu names in one line each of the field's sources that bae
+can't reach ("bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is."),
 and the field stays as it is. The menu of a person who links no record says
 "No linked record" in one line that can't be picked, in place of the sources'
 rows. While MusicBrainz turns everyone away and keeps the sources waiting
@@ -4148,8 +4150,8 @@ number is now worth asking Discogs about. A run therefore goes in rounds:
    the run reads one in full. A release a Disc ID
    lookup returned is read from that answer, which lists its tracks, its
    mediums and their Disc IDs, its labels, barcode, links and release group,
-   but not its annotation: until a pick reads it, its notes are its
-   disambiguation alone. The release is read naming every other document
+   but not the recording- and work-level relations that an import maps. The
+   release is read naming every other document
    its pages link as one the read stopped short of, and its own page too
    where the read took it from a Disc ID answer. A run reads a release
    completely in two cases. It reads a release already stored from a complete

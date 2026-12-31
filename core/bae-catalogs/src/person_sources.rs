@@ -303,14 +303,10 @@ async fn answer_sources(
     };
     let ask_musicbrainz = async {
         let id = request.musicbrainz.as_deref()?;
-        let answer = providers.lookup_musicbrainz_artist(id, class).await.map(|artist| {
-            let mut bios = BTreeMap::new();
-            if let Some(annotation) = artist.annotation {
-                bios.insert(ENGLISH.to_string(), annotation);
-            }
-            SourceValues {
+        let answer =
+            providers.lookup_musicbrainz_artist(id, class).await.map(|artist| SourceValues {
                 name: Some(artist.name).filter(|name| !name.trim().is_empty()),
-                bios,
+                bios: BTreeMap::new(),
                 links: artist
                     .links
                     .into_iter()
@@ -321,8 +317,7 @@ async fn answer_sources(
                 members: artist.members,
                 bands: artist.bands,
                 says: Some(artist.says).filter(|says| !says.is_empty()),
-            }
-        });
+            });
         Some(publish(FetchedSource::MusicBrainz, state_of("MusicBrainz", answer)))
     };
     let ask_discogs = async {

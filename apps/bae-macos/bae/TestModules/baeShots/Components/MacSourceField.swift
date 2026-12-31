@@ -67,10 +67,6 @@ extension ShotScene {
                                 value: "Singer and pianist from Bergen."
                             )
                         ),
-                        BridgeTextMenuRow(
-                            source: .musicBrainz,
-                            state: .nothing
-                        ),
                     ],
                     unreachable: nil,
                     musicbrainzBusy: false,

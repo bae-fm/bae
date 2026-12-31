@@ -21,8 +21,6 @@ const FOUNDING_MEMBER: &str = "original";
 pub struct MbArtist {
     pub id: String,
     pub name: String,
-    /// The artist's annotation, MusicBrainz's free text about it.
-    pub annotation: Option<String>,
     /// The artist's other names.
     pub aliases: Vec<String>,
     /// The addresses the artist links.
@@ -105,8 +103,6 @@ pub struct MbArtistMatch {
 struct ArtistDocument {
     id: String,
     name: String,
-    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
-    annotation: Option<String>,
     #[serde(default)]
     aliases: Vec<AliasDocument>,
     #[serde(default)]
@@ -220,15 +216,13 @@ struct LifeSpanDocument {
 
 impl MusicBrainz {
     /// Where an artist's own document is fetched from, with what a person's
-    /// fields read of it: its links, its relations to other artists, other names
-    /// and annotation.
+    /// fields read of it: its links, its relations to other artists and its
+    /// other names.
     pub(super) fn artist_url(&self, artist_id: &str) -> String {
-        self.ws2(&format!(
-            "artist/{artist_id}?inc=url-rels+artist-rels+aliases+annotation&fmt=json"
-        ))
+        self.ws2(&format!("artist/{artist_id}?inc=url-rels+artist-rels+aliases&fmt=json"))
     }
 
-    /// The artist `artist_id`: its name, annotation, other names, links, and
+    /// The artist `artist_id`: its name, other names, links, and
     /// its members or the bands it is in.
     pub async fn lookup_artist(
         &self,
@@ -257,7 +251,6 @@ impl MusicBrainz {
             Ok(MbArtist {
                 id: document.id,
                 name: document.name,
-                annotation: document.annotation,
                 aliases: document
                     .aliases
                     .into_iter()

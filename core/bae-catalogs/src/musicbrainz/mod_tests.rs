@@ -267,7 +267,6 @@ fn mb_release(release_id: &str, release_group_id: Option<&str>) -> MbReleaseResp
         id: release_id.to_string(),
         title: "Album Title".to_string(),
         disambiguation: None,
-        annotation: None,
         date: Some("1999".to_string()),
         country: None,
         status: None,
@@ -318,7 +317,7 @@ fn discid_body(release_id: &str) -> String {
 #[tokio::test]
 async fn release_lookup_fetches_only_the_requested_document() {
     let raw = mb_release_json(&mb_release("release-only", Some("parent-group")));
-    let (url, requests) = response_server(vec![(200, raw.clone())]).await;
+    let (url, requests, paths) = recording_server(vec![(200, raw.clone())]).await;
     let musicbrainz = served_by(&url);
 
     let (release, archived) = musicbrainz
@@ -329,6 +328,9 @@ async fn release_lookup_fetches_only_the_requested_document() {
     assert_eq!(release.id, "release-only");
     assert_eq!(archived, raw);
     assert_eq!(requests.load(Ordering::SeqCst), 1);
+    let path = paths.lock().unwrap()[0].clone();
+    assert!(path.contains("/ws/2/release/release-only?inc="), "{path}");
+    assert!(!path.contains("annotation"), "{path}");
 }
 
 fn release_page(id: &str) -> DiscogsPage {

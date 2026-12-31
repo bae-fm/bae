@@ -303,7 +303,6 @@ private fun sources(
         listOf(
             row(BridgePersonSource.WIKIPEDIA, gives(WIKIPEDIA_BIO)),
             row(BridgePersonSource.DISCOGS, gives("Singer and pianist from Bergen. Records for Northlight Recordings.")),
-            row(BridgePersonSource.MUSIC_BRAINZ, if (asking) BridgeTextRowState.Asking else BridgeTextRowState.Nothing),
         ),
         musicBrainzBusy = musicBrainzBusy,
     )

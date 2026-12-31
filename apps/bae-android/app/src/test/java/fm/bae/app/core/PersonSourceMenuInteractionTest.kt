@@ -17,7 +17,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import fm.bae.app.BAND_SITE
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.CATALOG_BIO
 import fm.bae.app.CATALOG_NAME
 import fm.bae.app.DISCOGS_BIO
 import fm.bae.app.HARBOR_ARTIST
@@ -33,7 +32,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The person's interactions with the source menus of the editor's name, bio and links, over the fake core. The record's
- * link gave the person Wikipedia's bio, so a pick of MusicBrainz' changes the field.
+ * link gave the person Wikipedia's bio, so a pick of Discogs' changes the field.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = PeopleFakeApp::class, qualifiers = "w411dp-h914dp")
@@ -46,6 +45,16 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
     private fun openEditorAt(field: Field) {
         openEditor(linked = true)
         sourceButton(field).performScrollTo()
+        compose.waitForIdle()
+    }
+
+    /** Opens the editor of a person who links a Discogs record beside their MusicBrainz one, at the bio. */
+    private fun openEditorWithBothRecordsAtBio() {
+        openBrowseLibrary()
+        peoplePages.seedLink(personId(HARBOR_ARTIST))
+        peoplePages.seedDiscogsRecord(personId(HARBOR_ARTIST), Uri.parse("https://www.discogs.com/artist/1"), nameFromDiscogs = false)
+        compose.openArtistEditor(HARBOR_ARTIST)
+        sourceButton(Field.BIO).performScrollTo()
         compose.waitForIdle()
     }
 
@@ -127,12 +136,12 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
 
     @Test
     fun theBiosMenuShowsEachSourcesBio() {
-        openEditorAt(Field.BIO)
+        openEditorWithBothRecordsAtBio()
         perform(
             Interaction.OPEN_BIO_MENU,
             action = { sourceButton(Field.BIO).performClick() },
             shows = {
-                compose.onNodeWithText(CATALOG_BIO).assertIsDisplayed()
+                compose.onNodeWithText(DISCOGS_BIO).assertIsDisplayed()
                 // The field's own text and the text of Wikipedia's row.
                 compose.onAllNodesWithText(WIKIPEDIA_BIO).assertCountEquals(2)
                 assertEquals(listOf(PersonCall.SourceMenus(personId(HARBOR_ARTIST), null)), peoplePages.calls)
@@ -169,12 +178,14 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
 
     @Test
     fun aPickedBioShowsInItsField() {
-        openAnsweredMenu(Field.BIO, CATALOG_BIO)
+        openEditorWithBothRecordsAtBio()
+        sourceButton(Field.BIO).performClick()
+        compose.waitUntilShows(hasText(DISCOGS_BIO))
         perform(
             Interaction.PICK_SOURCE_BIO,
-            action = { compose.onNodeWithText(CATALOG_BIO).performClick() },
+            action = { compose.onNodeWithText(DISCOGS_BIO).performClick() },
             shows = {
-                compose.onNodeWithText(CATALOG_BIO).assertIsDisplayed()
+                compose.onNodeWithText(DISCOGS_BIO).assertIsDisplayed()
                 compose.onNodeWithText(WIKIPEDIA_BIO).assertDoesNotExist()
             },
         )

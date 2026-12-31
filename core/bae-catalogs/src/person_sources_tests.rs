@@ -82,16 +82,18 @@ fn answered(snapshot: &SourcesSnapshot, source: FetchedSource) -> SourceValues {
 #[tokio::test]
 async fn a_blank_bio_is_no_bio() {
     let origin = routed_server(vec![
-        ("/ws/2/artist/mb-1", 200, MB_ARTIST.replace("MusicBrainz says so.", "  ")),
+        ("/ws/2/artist/mb-1", 200, MB_ARTIST.to_string()),
         ("/artists/7", 200, DISCOGS_ARTIST.replace("Discogs says so.", "")),
+        ("Special:EntityData/Q42", 200, WIKIDATA_ITEM.to_string()),
+        ("/summary/Test_Person", 200, SUMMARY.replace("Wikipedia says so.", "  ")),
     ])
     .await;
     let http = http_over(&origin);
     let providers = FakeCatalogs::over(http.clone()).providers();
     let discogs = Arc::new(DiscogsClient::new(Arc::new(Discogs::for_test(http)), "token".into()));
     let last = ask(&providers, Some(&discogs), request(true, true)).await;
-    assert!(answered(&last, FetchedSource::MusicBrainz).bios.is_empty());
     assert!(answered(&last, FetchedSource::Discogs).bios.is_empty());
+    assert!(answered(&last, FetchedSource::Wikipedia).bios.is_empty());
 }
 
 /// A source's blank name is no name.
@@ -174,7 +176,7 @@ async fn each_linked_source_answers_with_its_values() {
 
     let musicbrainz = answered(&last, FetchedSource::MusicBrainz);
     assert_eq!(musicbrainz.name.as_deref(), Some("Test Person"));
-    assert_eq!(musicbrainz.bios["en"], "MusicBrainz says so.");
+    assert!(musicbrainz.bios.is_empty(), "MusicBrainz gives no bio");
     assert_eq!(musicbrainz.other_names, ["T. Person"]);
     assert!(musicbrainz.links.iter().any(|link| link.url == "https://example.test/home"));
     let discogs = answered(&last, FetchedSource::Discogs);

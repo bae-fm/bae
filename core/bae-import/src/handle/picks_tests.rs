@@ -707,7 +707,7 @@ async fn a_pick_outside_the_verdict_archives_what_it_fetched() {
 
 /// Picking a release the run read from its Disc ID answer asks for the
 /// release itself before anything applies it, and stores the release a
-/// complete read from scratch stores: its annotation among its notes.
+/// complete read from scratch stores: the credits of its recordings included.
 ///
 /// It needs two fixtures, one for the pick and one that reads the release
 /// from scratch to compare it with, each a library with its own scanned
@@ -735,7 +735,12 @@ async fn picking_a_release_read_from_its_disc_id_answer_reads_it_in_full() {
 
     assert_eq!(fixture.count_release_lookups("mb-disc-de"), 1, "{:?}", fixture.provider.requests());
     let picked = fixture.stored_release("mb-disc-de").await.expect("the pick stores its release");
-    assert_eq!(picked.notes, vec!["club edition".to_string(), "Matrix: A1".to_string()]);
+    let credited: Vec<&str> = picked.mediums[0].tracks()[0]
+        .roles
+        .iter()
+        .map(|credit| credit.artist.name.as_str())
+        .collect();
+    assert_eq!(credited, ["Producer Name"]);
 
     let scratch = Fixture::new("disc-id-complete").await;
     route_two_pressings(&scratch, fixture.probed_total_ms(&dir));

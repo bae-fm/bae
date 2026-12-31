@@ -156,15 +156,18 @@ extension ShotScene {
     /// The menus while each source is asked, saying that MusicBrainz is busy
     /// when `musicBrainzBusy`.
     private static func askingMenus(musicBrainzBusy: Bool) -> BridgePersonSourceMenus {
-        let sources: [BridgePersonSource] = [.wikipedia, .discogs, .musicBrainz]
-        let text = textMenu(
-            sources.map { BridgeTextMenuRow(source: $0, state: .asking) },
-            musicBrainzBusy: musicBrainzBusy
-        )
+        let bioSources: [BridgePersonSource] = [.wikipedia, .discogs]
+        let sources = bioSources + [.musicBrainz]
+        func text(_ sources: [BridgePersonSource]) -> BridgeTextMenu {
+            textMenu(
+                sources.map { BridgeTextMenuRow(source: $0, state: .asking) },
+                musicBrainzBusy: musicBrainzBusy
+            )
+        }
         return .linked(
             menus: BridgeLinkedSourceMenus(
-                name: text,
-                bio: text,
+                name: text(sources),
+                bio: text(bioSources),
                 links: linksMenu(
                     sources.map { BridgeLinksMenuRow(source: $0, state: .asking) },
                     musicBrainzBusy: musicBrainzBusy
@@ -173,15 +176,15 @@ extension ShotScene {
         )
     }
 
-    /// The menus when Wikipedia and Discogs cannot be reached.
+    /// The menus when no source can be reached.
     private static var unreachableMenus: BridgePersonSourceMenus {
-        let unreachable: [BridgePersonSource] = [.wikipedia, .discogs]
-        let text = textMenu([], unreachable: unreachable)
+        let bioSources: [BridgePersonSource] = [.wikipedia, .discogs]
+        let sources = bioSources + [.musicBrainz]
         return .linked(
             menus: BridgeLinkedSourceMenus(
-                name: text,
-                bio: text,
-                links: linksMenu([], unreachable: unreachable)
+                name: textMenu([], unreachable: sources),
+                bio: textMenu([], unreachable: bioSources),
+                links: linksMenu([], unreachable: sources)
             )
         )
     }
@@ -209,7 +212,6 @@ extension ShotScene {
                                     "Singer and pianist from Bergen. Records for Northlight Recordings."
                             )
                         ),
-                        BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
                     ],
                     discogsPage: BoardDetails.discogsPage
                 ),

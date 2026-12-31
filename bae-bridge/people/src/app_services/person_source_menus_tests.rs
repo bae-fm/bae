@@ -25,9 +25,10 @@ fn gives(name: &str) -> SourceState {
     SourceState::Answered(SourceValues { name: Some(name.to_string()), ..SourceValues::default() })
 }
 
-/// A field's menu lists the value each source gives in the shown language, a
-/// missing value as nothing, and never lists Wikimedia Commons, which gives
-/// pictures only.
+/// A field's menu lists the value each of its sources gives in the shown
+/// language, a missing value as nothing, and never lists Wikimedia Commons,
+/// which gives pictures only. The bio's menu has no MusicBrainz, which gives
+/// no bio.
 #[test]
 fn each_menu_lists_what_the_sources_give_in_the_shown_language() {
     let wikipedia = SourceValues {
@@ -78,7 +79,6 @@ fn each_menu_lists_what_the_sources_give_in_the_shown_language() {
     assert_eq!(
         menus.bio.rows,
         [
-            row(MusicBrainz, MenuState::Nothing),
             row(Discogs, MenuState::Nothing),
             row(Wikipedia, MenuState::Gives("Svensk bio.".to_string())),
         ]
@@ -129,6 +129,10 @@ fn an_unreachable_source_is_named_in_one_line_not_listed() {
     );
     assert_eq!(menus.name.unreachable, Some(vec![PersonSource::Wikipedia]));
     assert_eq!(menus.bio.unreachable, Some(vec![PersonSource::Wikipedia]));
+    assert_eq!(
+        menus.bio.rows,
+        [MenuRow { source: PersonSource::Discogs, state: MenuState::NeedsKey }]
+    );
 
     let asking = SourceMenus::of(
         &snapshot([
@@ -146,7 +150,7 @@ fn an_unreachable_source_is_named_in_one_line_not_listed() {
 }
 
 /// With every source out of reach, a menu has no row and names every
-/// source, in the order sources show.
+/// source of its field, in the order sources show.
 #[test]
 fn offline_a_menu_names_every_source_and_lists_none() {
     let offline = SourceMenus::of(
@@ -162,10 +166,10 @@ fn offline_a_menu_names_every_source_and_lists_none() {
     .linked();
 
     assert!(offline.bio.rows.is_empty());
-    assert_eq!(
-        offline.bio.unreachable,
-        Some(vec![PersonSource::MusicBrainz, PersonSource::Discogs, PersonSource::Wikipedia])
-    );
+    assert_eq!(offline.bio.unreachable, Some(vec![PersonSource::Discogs, PersonSource::Wikipedia]));
+    let every = vec![PersonSource::MusicBrainz, PersonSource::Discogs, PersonSource::Wikipedia];
+    assert_eq!(offline.name.unreachable, Some(every.clone()));
+    assert_eq!(offline.links.unreachable, Some(every));
 }
 
 #[test]

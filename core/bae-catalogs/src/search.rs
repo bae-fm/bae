@@ -99,8 +99,7 @@ pub struct MetadataResult {
     /// without them.
     pub track_titles: Vec<String>,
     /// What the record writes about which pressing it is, in free text: a
-    /// MusicBrainz release's disambiguation, and once its full document is
-    /// read, each line of its annotation; a Discogs release's format text,
+    /// MusicBrainz release's disambiguation; a Discogs release's format text,
     /// and once its full document is read, each line of its notes, its
     /// company names and its identifiers too (see `discogs_release_notes`).
     /// Only a run's ranking reads them, so a stored verdict keeps none and
@@ -350,18 +349,10 @@ pub(crate) fn discogs_release_notes(release: &crate::discogs::DiscogsRelease) ->
         .collect()
 }
 
-/// What a MusicBrainz release's own document writes about which pressing it
-/// is: its disambiguation, then each line of its annotation. A Disc ID
-/// lookup's releases state no annotation, and an identify run reads them from
-/// that answer, so theirs is the disambiguation alone until a pick reads
-/// their own documents.
+/// What a MusicBrainz release's document writes about which pressing it is:
+/// its disambiguation.
 pub fn musicbrainz_release_notes(release: &MbReleaseResponse) -> Vec<String> {
-    release
-        .disambiguation
-        .iter()
-        .cloned()
-        .chain(release.annotation.iter().flat_map(|annotation| lines(annotation)))
-        .collect()
+    release.disambiguation.iter().cloned().collect()
 }
 
 /// A note of prose, one line at a time, each trimmed, blank lines dropped.

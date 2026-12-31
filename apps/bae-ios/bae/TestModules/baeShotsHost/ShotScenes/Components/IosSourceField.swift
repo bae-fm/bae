@@ -48,7 +48,6 @@ extension ShotScene {
                                     source: .discogs,
                                     state: .gives(value: "Singer and pianist from Bergen.")
                                 ) { _ in },
-                                .init(source: .musicBrainz, state: .nothing) { _ in },
                             ],
                             musicBrainzBusy: false,
                             unreachable: nil,

@@ -343,28 +343,34 @@ extension ShotScene {
     private static func unansweredMenus(_ shot: EditorShot)
         -> BridgePersonSourceMenus
     {
-        let sources: [BridgePersonSource] = [
-            .wikipedia, .discogs, .musicBrainz,
-        ]
-        let unreachable: [BridgePersonSource]? =
-            shot == .offline ? [.wikipedia, .discogs] : nil
-        let rows = shot == .offline ? [] : sources
-        let text = BridgeTextMenu(
-            rows: rows.map { BridgeTextMenuRow(source: $0, state: .asking) },
-            unreachable: unreachable,
-            musicbrainzBusy: shot == .busy,
-            discogsPage: nil
-        )
+        let bioSources: [BridgePersonSource] = [.wikipedia, .discogs]
+        let sources = bioSources + [.musicBrainz]
+        func text(_ sources: [BridgePersonSource]) -> BridgeTextMenu {
+            BridgeTextMenu(
+                rows: shot == .offline
+                    ? []
+                    : sources.map {
+                        BridgeTextMenuRow(source: $0, state: .asking)
+                    },
+                unreachable: shot == .offline ? sources : nil,
+                musicbrainzBusy: shot == .busy,
+                discogsPage: nil
+            )
+        }
         let links = BridgeLinksMenu(
-            rows: rows.map { BridgeLinksMenuRow(source: $0, state: .asking) },
-            unreachable: unreachable,
+            rows: shot == .offline
+                ? []
+                : sources.map {
+                    BridgeLinksMenuRow(source: $0, state: .asking)
+                },
+            unreachable: shot == .offline ? sources : nil,
             musicbrainzBusy: shot == .busy,
             discogsPage: nil
         )
         return .linked(
             menus: BridgeLinkedSourceMenus(
-                name: text,
-                bio: text,
+                name: text(sources),
+                bio: text(bioSources),
                 links: links
             )
         )
@@ -413,7 +419,6 @@ extension ShotScene {
                                 "Singer and pianist from Bergen. Records for Northlight Recordings."
                         )
                     ),
-                    row(.musicBrainz, .nothing),
                 ]),
                 links: BridgeLinksMenu(
                     rows: [

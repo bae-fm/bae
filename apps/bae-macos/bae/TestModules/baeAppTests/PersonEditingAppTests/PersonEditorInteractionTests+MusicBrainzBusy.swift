@@ -32,7 +32,7 @@ extension PersonEditorInteractionTests {
             }
             try run.press(try run.popUp(showing: "Wikipedia", in: editor))
             try await run.settled("the menu to list the source it asks") {
-                OpenMenu.line("MusicBrainz") != nil
+                OpenMenu.line("Wikipedia") != nil
             }
             #expect(OpenMenu.line(Self.busy) == nil)
 
@@ -50,7 +50,7 @@ extension PersonEditorInteractionTests {
                 publish(busy: false)
             }
             #expect(OpenMenu.line(Self.busy) == nil)
-            #expect(OpenMenu.line("MusicBrainz") != nil)
+            #expect(OpenMenu.line("Wikipedia") != nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             try HostedMenus.close()
         }
@@ -185,20 +185,22 @@ extension PersonEditorInteractionTests {
         )
     }
 
-    /// Menus whose one source is still asked.
+    /// Menus whose sources are still asked.
     private nonisolated static func askingMenus(
         busy: Bool
     ) -> BridgePersonSourceMenus {
-        let text = BridgeTextMenu(
-            rows: [BridgeTextMenuRow(source: .musicBrainz, state: .asking)],
-            unreachable: nil,
-            musicbrainzBusy: busy,
-            discogsPage: nil
-        )
+        func text(_ source: BridgePersonSource) -> BridgeTextMenu {
+            BridgeTextMenu(
+                rows: [BridgeTextMenuRow(source: source, state: .asking)],
+                unreachable: nil,
+                musicbrainzBusy: busy,
+                discogsPage: nil
+            )
+        }
         return .linked(
             menus: BridgeLinkedSourceMenus(
-                name: text,
-                bio: text,
+                name: text(.musicBrainz),
+                bio: text(.wikipedia),
                 links: BridgeLinksMenu(
                     rows: [],
                     unreachable: nil,

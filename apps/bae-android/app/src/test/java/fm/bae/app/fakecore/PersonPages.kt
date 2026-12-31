@@ -3,7 +3,6 @@ package fm.bae.app.fakecore
 import android.net.Uri
 import fm.bae.app.BAND_RECORD
 import fm.bae.app.BAND_SITE
-import fm.bae.app.CATALOG_BIO
 import fm.bae.app.CATALOG_NAME
 import fm.bae.app.DISCOGS_BIO
 import fm.bae.app.HARBOR_ARTIST
@@ -497,7 +496,6 @@ internal class PersonPages(
         val bio =
             BridgeTextMenu(
                 listOfNotNull(
-                    textRow(BridgePersonSource.MUSIC_BRAINZ, CATALOG_BIO),
                     discogsRow,
                     textRow(BridgePersonSource.WIKIPEDIA, WIKIPEDIA_BIO),
                 ),

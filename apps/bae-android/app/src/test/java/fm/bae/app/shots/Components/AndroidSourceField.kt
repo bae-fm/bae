@@ -78,7 +78,6 @@ class AndroidSourceFieldShots : BaeBoardShot() {
                                 BridgeTextRowState.Gives("Juno Vale is a singer and pianist from Bergen."),
                             ),
                             BridgeTextMenuRow(BridgePersonSource.DISCOGS, BridgeTextRowState.Gives("Singer and pianist from Bergen.")),
-                            BridgeTextMenuRow(BridgePersonSource.MUSIC_BRAINZ, BridgeTextRowState.Nothing),
                         ),
                         null,
                         musicbrainzBusy = false,

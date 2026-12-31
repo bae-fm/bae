@@ -101,12 +101,8 @@ fn bio(menu: Menu, height: Pixels, window: &mut Window, cx: &mut App) -> AnyElem
 }
 
 fn answer(menu: Menu) -> Option<SourceMenuAnswer<String>> {
-    let sources = [
-        BridgePersonSource::Wikipedia,
-        BridgePersonSource::Discogs,
-        BridgePersonSource::MusicBrainz,
-    ];
-    let rows = |lines: [SourceMenuLine<String>; 3]| {
+    let sources = [BridgePersonSource::Wikipedia, BridgePersonSource::Discogs];
+    let rows = |lines: [SourceMenuLine<String>; 2]| {
         sources
             .into_iter()
             .zip(lines)
@@ -117,7 +113,7 @@ fn answer(menu: Menu) -> Option<SourceMenuAnswer<String>> {
         Menu::Closed => return None,
         Menu::NoLinkedRecord => return Some(SourceMenuAnswer::NoLinkedRecord),
         Menu::Asking | Menu::Busy => SourceMenuModel {
-            rows: rows([SourceMenuLine::Asking, SourceMenuLine::Asking, SourceMenuLine::Asking]),
+            rows: rows([SourceMenuLine::Asking, SourceMenuLine::Asking]),
             musicbrainz_busy: matches!(menu, Menu::Busy),
             unreachable: None,
             discogs_page: None,
@@ -130,7 +126,6 @@ fn answer(menu: Menu) -> Option<SourceMenuAnswer<String>> {
                         .into(),
                 ),
                 SourceMenuLine::Gives("Singer and pianist from Bergen.".into()),
-                SourceMenuLine::Nothing,
             ]),
             musicbrainz_busy: false,
             unreachable: None,

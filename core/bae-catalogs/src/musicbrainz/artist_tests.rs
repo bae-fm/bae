@@ -11,7 +11,6 @@ const ARTIST_DOCUMENT: &str = r#"{
   "type": "Group",
   "country": "XX",
   "life-span": { "begin": "1990", "end": null, "ended": false },
-  "annotation": "A group made up for tests.",
   "aliases": [
     { "name": "Test Alias", "sort-name": "Alias, Test", "locale": null, "type": null },
     { "name": "Tester", "sort-name": "Tester", "locale": "en", "type": "Artist name" },
@@ -36,18 +35,17 @@ const ARTIST_DOCUMENT: &str = r#"{
   ]
 }"#;
 
-/// An artist's document gives its name, annotation, other names, the
-/// addresses it links and what MusicBrainz says of it in its short fields. An
-/// alias of the type *Search hint* lists a misspelling, so it is no name.
+/// An artist's document gives its name, other names, the addresses it links
+/// and what MusicBrainz says of it in its short fields. An alias of the type
+/// *Search hint* lists a misspelling, so it is no name.
 #[tokio::test]
-async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
+async fn an_artist_lookup_reads_the_name_aliases_and_links() {
     let (url, requests, paths) = recording_server(vec![(200, ARTIST_DOCUMENT.to_string())]).await;
     let musicbrainz = served_by(&url);
 
     let artist = musicbrainz.lookup_artist("artist-1", CallClass::REQUESTED).await.unwrap();
 
     assert_eq!(artist.name, "Test Artist");
-    assert_eq!(artist.annotation.as_deref(), Some("A group made up for tests."));
     assert_eq!(artist.aliases, ["Test Alias", "Tester"]);
     assert_eq!(artist.links, ["https://example.test/band", "https://www.wikidata.org/wiki/Q42"]);
     assert_eq!(
@@ -63,7 +61,7 @@ async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
     assert_eq!(requests.load(Ordering::SeqCst), 1);
     let path = paths.lock().unwrap()[0].clone();
     assert!(
-        path.contains("/ws/2/artist/artist-1?inc=url-rels+artist-rels+aliases+annotation&fmt=json"),
+        path.contains("/ws/2/artist/artist-1?inc=url-rels+artist-rels+aliases&fmt=json"),
         "{path}"
     );
 }

@@ -1,6 +1,6 @@
 //! The notes a folder names a row by, read from the catalogs' own documents:
 //! a Discogs release's notes and identifiers, a MusicBrainz release's
-//! disambiguation and annotation.
+//! disambiguation.
 
 use super::*;
 use crate::signals::{TextLine, TextOrigin};
@@ -104,34 +104,6 @@ fn a_rights_society_identifier_names_its_pressing() {
             &folder("Album Title [BIEM/GEMA]")
         ),
         vec![Some("BIEM/GEMA".to_string()), None]
-    );
-}
-
-/// A MusicBrainz release's annotation names its pressing line by line, like
-/// a Discogs release's notes.
-#[test]
-fn an_annotation_line_names_its_pressing() {
-    let pressing = |release_id: &str, annotation: &str| {
-        musicbrainz(
-            release_id,
-            serde_json::json!({
-                "id": release_id,
-                "title": "Album Title",
-                "annotation": annotation,
-                "cover-art-archive": { "front": false, "darkened": false },
-            }),
-        )
-    };
-
-    assert_eq!(
-        named(
-            &[
-                pressing("mb-one", "Matrix: DISC-1\nMastering SID: IFPI L001"),
-                pressing("mb-two", "Matrix: DISC-1\nMastering SID: IFPI L002"),
-            ],
-            &folder("IFPI L002")
-        ),
-        vec![None, Some("Mastering SID: IFPI L002".to_string())]
     );
 }
 

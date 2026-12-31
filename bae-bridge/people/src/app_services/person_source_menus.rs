@@ -28,8 +28,8 @@ pub struct MenuRow<V> {
     pub state: MenuState<V>,
 }
 
-/// A field's menu: a row for each source that can be asked, the sources that
-/// cannot be reached, which the menu names in one line (none when every source
+/// A field's menu: a row for each source of the field that can be asked, those
+/// of them that cannot be reached, which the menu names in one line (none when every source
 /// can be reached), whether a busy MusicBrainz keeps the rows asking, and the
 /// page its Discogs data notice opens.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,10 +75,18 @@ fn stored_source(source: FetchedSource) -> Option<PersonSource> {
     }
 }
 
-/// The menu of one field: each source's value for it, as `value` reads it
-/// from what the source answered.
+/// The sources that give a name and links.
+const NAME_AND_LINKS_SOURCES: &[PersonSource] =
+    &[PersonSource::MusicBrainz, PersonSource::Discogs, PersonSource::Wikipedia];
+
+/// The sources that give a bio.
+const BIO_SOURCES: &[PersonSource] = &[PersonSource::Discogs, PersonSource::Wikipedia];
+
+/// The menu of one field: the value each of the field's `sources` gives for
+/// it, as `value` reads it from what the source answered.
 fn menu<V>(
     snapshot: &SourcesSnapshot,
+    sources: &[PersonSource],
     discogs_page: Option<&url::Url>,
     value: impl Fn(&bae_catalogs::person_sources::SourceValues) -> Option<V>,
 ) -> FieldMenu<V> {
@@ -86,6 +94,9 @@ fn menu<V>(
     let mut unreachable = Vec::new();
     for (fetched, state) in &snapshot.sources {
         let Some(source) = stored_source(*fetched) else { continue };
+        if !sources.contains(&source) {
+            continue;
+        }
         let state = match state {
             SourceState::Asking => MenuState::Asking,
             SourceState::NeedsKey => MenuState::NeedsKey,
@@ -122,9 +133,13 @@ impl SourceMenus {
             return Self::NoLinkedRecord;
         }
         Self::Linked(LinkedSourceMenus {
-            name: menu(snapshot, discogs_page, |values| values.name.clone()),
-            bio: menu(snapshot, discogs_page, |values| values.bios.get(language).cloned()),
-            links: menu(snapshot, discogs_page, |values| {
+            name: menu(snapshot, NAME_AND_LINKS_SOURCES, discogs_page, |values| {
+                values.name.clone()
+            }),
+            bio: menu(snapshot, BIO_SOURCES, discogs_page, |values| {
+                values.bios.get(language).cloned()
+            }),
+            links: menu(snapshot, NAME_AND_LINKS_SOURCES, discogs_page, |values| {
                 let links: Vec<String> = values
                     .links
                     .iter()

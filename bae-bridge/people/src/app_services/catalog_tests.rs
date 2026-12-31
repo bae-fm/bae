@@ -86,6 +86,8 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     let listed: Vec<_> = first.name.rows.iter().map(|row| row.source).collect();
     assert_eq!(listed, [PersonSource::MusicBrainz, PersonSource::Wikipedia]);
     assert!(first.name.rows.iter().all(|row| row.state == MenuState::Asking));
+    let listed: Vec<_> = first.bio.rows.iter().map(|row| row.source).collect();
+    assert_eq!(listed, [PersonSource::Wikipedia]);
 
     let pictures = services.subscribe_person_source_pictures(&artist).await.unwrap();
     let mut shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();
@@ -97,10 +99,10 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     while !last.name.rows.is_empty() {
         last = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap().linked();
     }
-    assert_eq!(
-        last.bio.unreachable,
-        Some(vec![PersonSource::MusicBrainz, PersonSource::Wikipedia])
-    );
+    assert_eq!(last.bio.unreachable, Some(vec![PersonSource::Wikipedia]));
+    let named = Some(vec![PersonSource::MusicBrainz, PersonSource::Wikipedia]);
+    assert_eq!(last.name.unreachable, named);
+    assert_eq!(last.links.unreachable, named);
 
     while shown.asking.is_some() {
         shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();

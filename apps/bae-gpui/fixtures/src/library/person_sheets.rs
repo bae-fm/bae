@@ -115,33 +115,33 @@ fn search(answer: SearchAnswer) -> BridgeCatalogSearchState {
 /// The menus of the name, the bio and the links of Juno's editor.
 fn menus(answers: MenuAnswers) -> BridgePersonSourceMenus {
     use BridgePersonSource::{Discogs, MusicBrainz, Wikipedia};
-    let unreachable = (answers == MenuAnswers::Offline).then(|| vec![Wikipedia, Discogs]);
+    const SOURCES: &[BridgePersonSource] = &[Wikipedia, Discogs, MusicBrainz];
+    const BIO_SOURCES: &[BridgePersonSource] = &[Wikipedia, Discogs];
+    let offline = answers == MenuAnswers::Offline;
+    let unreachable = |sources: &[BridgePersonSource]| offline.then(|| sources.to_vec());
     let busy = answers == MenuAnswers::MusicBrainzBusy;
     // Offline no source has a row, and until each answers, each row asks.
-    let asked: &[BridgePersonSource] = match answers {
-        MenuAnswers::Offline => &[],
-        _ => &[Wikipedia, Discogs, MusicBrainz],
-    };
+    let asked = |sources: &'static [BridgePersonSource]| if offline { &[] } else { sources };
     let answered = answers == MenuAnswers::Answered;
-    let text = |values: [Option<&str>; 3]| BridgeTextMenu {
-        rows: asked
+    let text = |sources: &'static [BridgePersonSource], values: &[Option<&str>]| BridgeTextMenu {
+        rows: asked(sources)
             .iter()
             .zip(values)
             .map(|(&source, value)| BridgeTextMenuRow {
                 source,
                 state: match value {
                     _ if !answered => BridgeTextRowState::Asking,
-                    Some(value) => BridgeTextRowState::Gives { value: value.into() },
+                    Some(value) => BridgeTextRowState::Gives { value: (*value).into() },
                     None => BridgeTextRowState::Nothing,
                 },
             })
             .collect(),
-        unreachable: unreachable.clone(),
+        unreachable: unreachable(sources),
         musicbrainz_busy: busy,
         discogs_page: answered.then(|| DISCOGS_PAGE.parse().expect("a valid address")),
     };
     let links = BridgeLinksMenu {
-        rows: asked
+        rows: asked(SOURCES)
             .iter()
             .map(|&source| BridgeLinksMenuRow {
                 source,
@@ -154,20 +154,22 @@ fn menus(answers: MenuAnswers) -> BridgePersonSourceMenus {
                 },
             })
             .collect(),
-        unreachable: unreachable.clone(),
+        unreachable: unreachable(SOURCES),
         musicbrainz_busy: busy,
         discogs_page: None,
     };
     let menus = BridgeLinkedSourceMenus {
-        name: text([None, Some("Juno Vale"), Some("Juno Vale")]),
-        bio: text([
-            Some(
-                "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for \
-                 voice and piano. Her fourth record came out in 2009.",
-            ),
-            Some("Singer and pianist from Bergen. Records for Northlight Recordings."),
-            None,
-        ]),
+        name: text(SOURCES, &[None, Some("Juno Vale"), Some("Juno Vale")]),
+        bio: text(
+            BIO_SOURCES,
+            &[
+                Some(
+                    "Juno Vale is a singer and pianist from Bergen who writes slow, close songs \
+                     for voice and piano. Her fourth record came out in 2009.",
+                ),
+                Some("Singer and pianist from Bergen. Records for Northlight Recordings."),
+            ],
+        ),
         links,
     };
     BridgePersonSourceMenus::Linked { menus }

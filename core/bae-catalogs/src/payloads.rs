@@ -44,10 +44,9 @@ pub enum ReadDepth {
 /// One release as MusicBrainz's Disc ID lookup answered it: the release's own
 /// document, stating its labels, barcode, links, release group, and its
 /// media with their tracks and registered Disc IDs — everything an
-/// identification read takes from the release lookup's document, less the
-/// annotation. The recording, work and artist relations an import maps are
-/// absent too. Shared, since an identify run's state carries it from the
-/// lookup to the read.
+/// identification read takes from the release lookup's document. The
+/// recording- and work-level relations an import maps are absent. Shared,
+/// since an identify run's state carries it from the lookup to the read.
 #[derive(Clone, PartialEq, Eq)]
 pub struct DiscIdRelease {
     release: LookupRef,

@@ -59,12 +59,8 @@ async fn a_stored_release_reads_back_as_it_was_extracted() {
     );
     assert_eq!(
         musicbrainz.notes,
-        vec![
-            "made in Nordland".to_string(),
-            "Matrix: NORD-1".to_string(),
-            "Pressed by Plant Name".to_string(),
-        ],
-        "the disambiguation, then each line of the annotation"
+        vec!["made in Nordland".to_string()],
+        "the disambiguation alone, though the document has an annotation"
     );
     let discogs = discogs_documents().extract().unwrap();
     assert_eq!(

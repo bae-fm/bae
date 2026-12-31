@@ -379,7 +379,7 @@ impl MusicBrainz {
     /// where the request will look for it have to agree on it.
     fn release_url(&self, release_id: &str) -> String {
         self.ws2(&format!(
-            "release/{release_id}?inc=recordings+artist-credits+release-groups+release-group-rels+url-rels+labels+media+discids+recording-level-rels+work-level-rels+work-rels+artist-rels+annotation"
+            "release/{release_id}?inc=recordings+artist-credits+release-groups+release-group-rels+url-rels+labels+media+discids+recording-level-rels+work-level-rels+work-rels+artist-rels"
         ))
     }
 
@@ -388,15 +388,14 @@ impl MusicBrainz {
     }
 
     /// Where a Disc ID's releases are looked up. The endpoint takes these
-    /// includes and refuses `annotation`, `discids`, `media` and the recording-
-    /// and work-level relations. `artist-rels` is asked for, so a release read
-    /// from the answer states the artists it credits as roles, which the draft of
-    /// an unattended pick is read from. Every release in its answer lists all its
-    /// media, each with its tracks and the Disc IDs registered against it,
-    /// whatever is asked. Its releases lack the annotation and the recording- and
-    /// work-level relations the release lookup states. Neither endpoint states a
-    /// release group's own links, `release-group-rels` included: those are on the
-    /// group's page.
+    /// includes and refuses `discids`, `media` and the recording- and work-level
+    /// relations. `artist-rels` is asked for, so a release read from the answer
+    /// states the artists it credits as roles, which the draft of an unattended
+    /// pick is read from. Every release in its answer lists all its media, each
+    /// with its tracks and the Disc IDs registered against it, whatever is asked.
+    /// Its releases lack the recording- and work-level relations the release
+    /// lookup states. Neither endpoint states a release group's own links,
+    /// `release-group-rels` included: those are on the group's page.
     fn discid_url(&self, discid: &str) -> String {
         self.ws2(&format!(
             "discid/{discid}?inc=recordings+artist-credits+release-groups+url-rels+labels+artist-rels"
@@ -564,9 +563,8 @@ impl MusicBrainz {
 
     /// The releases MusicBrainz registers a Disc ID against, each parsed and
     /// as its own document in the answer: the release lookup's document less
-    /// the annotation and the relations, which the release lookup adds. The
-    /// endpoint can't include the annotation or the recording- and work-level
-    /// relations; bae doesn't ask it for the artist relations it could give.
+    /// the recording- and work-level relations, which the endpoint can't
+    /// include and the release lookup adds.
     pub async fn lookup_by_discid(
         &self,
         discid: &str,

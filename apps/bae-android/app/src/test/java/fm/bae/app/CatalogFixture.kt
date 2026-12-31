@@ -16,8 +16,7 @@ const val BAND_MEMBER = "Nils Brindle"
 const val OTHER_SEARCH = "Teaspoon Band"
 const val OTHER_MATCH = "Teaspoon Band Quartet"
 
-/** MusicBrainz' and Wikipedia's bios of [HARBOR_ARTIST]. */
-const val CATALOG_BIO = "MusicBrainz writes of the choir."
+/** Wikipedia's and Discogs' bios of [HARBOR_ARTIST]. */
 const val WIKIPEDIA_BIO = "Wikipedia writes of the choir."
 const val DISCOGS_BIO = "Discogs writes of the choir."
 

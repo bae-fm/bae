@@ -456,9 +456,9 @@ async fn a_picture_s_text_raises_a_release_that_was_read_and_set_aside() {
     let found = search_finding(&[("mb-noted", noted.clone()), ("mb-german", german.clone())]);
     fixture.provider.route("/release?", 200, found);
     fixture.provider.route("/database/search", 200, NOTHING);
-    let mut annotated = noted;
-    annotated["annotation"] = serde_json::json!("Remastered");
-    for (id, fields) in [("mb-noted", annotated), ("mb-german", german)] {
+    let mut remastered = noted;
+    remastered["disambiguation"] = serde_json::json!("Remastered");
+    for (id, fields) in [("mb-noted", remastered), ("mb-german", german)] {
         let release = release_with(&fixture, &dir, id, fields);
         fixture.provider.route(&format!("/release/{id}?"), 200, release);
     }

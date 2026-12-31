@@ -9,9 +9,9 @@
 //! naming it stores it: the release's own page, its album's page,
 //! and for a MusicBrainz release the Wikidata items and Discogs releases its
 //! album statements read. A release a Disc ID lookup returned is read from
-//! that answer, which lists everything here but the annotation: its notes are
-//! its disambiguation alone, and its own page counts among what the read
-//! stopped short of. A pick reads the rest, its own page included, before it
+//! that answer, which lists everything here. Its own page, which adds the
+//! recording- and work-level relations an import maps, counts among what the
+//! read stopped short of. A pick reads the rest, that page included, before it
 //! applies anything. What the document states replaces what the result stated
 //! before the rows are ranked again. A row whose tracklist then holds other
 //! tracks than the folder is no longer a match (see

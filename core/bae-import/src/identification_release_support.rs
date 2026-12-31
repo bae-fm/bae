@@ -64,7 +64,7 @@ pub(crate) fn cover_png() -> Vec<u8> {
 
 /// A Disc ID answered by two pressings of the album the folder holds, so the
 /// run offers both and picks neither. The first states a disambiguation, and
-/// its own page adds an annotation.
+/// its own page adds a recording's producer.
 pub(crate) async fn two_pressings_fixture(name: &str) -> (Fixture, PathBuf) {
     let fixture = Fixture::new(name).await;
     let dir = fixture.disc_id_candidate("Album");
@@ -85,7 +85,13 @@ pub(crate) fn route_two_pressings(fixture: &Fixture, probed: u64) {
     first["disambiguation"] = serde_json::json!("club edition");
     let second = pressing("mb-disc-gb", "GB");
     let mut document = first.clone();
-    document["annotation"] = serde_json::json!("Matrix: A1");
+    document["media"][0]["tracks"][0]["recording"] = serde_json::json!({
+        "relations": [{
+            "target-type": "artist",
+            "type": "producer",
+            "artist": { "id": "mb-producer", "name": "Producer Name" },
+        }],
+    });
     fixture.provider.route(
         "/discid/",
         200,
