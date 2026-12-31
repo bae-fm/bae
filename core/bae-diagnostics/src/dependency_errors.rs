@@ -337,6 +337,10 @@ impl TypedError for coven::DbError {
                 Snapshot,
                 Closing,
                 Rollback,
+                FillFailed,
+                UndeclaredTable,
+                VerdictsChanged,
+                ConversionFailed,
             }
         ));
         match self {
@@ -352,6 +356,9 @@ impl TypedError for coven::DbError {
             // What failed first, as in the kinds `database_failure` reads.
             Self::Rollback { operation, .. } | Self::StagingCleanup { operation, .. } => {
                 operation.record(fields)
+            }
+            Self::FillFailed { source, .. } | Self::ConversionFailed { source, .. } => {
+                source.record(fields)
             }
             Self::FileCleanup { write: Err(write), .. } => write.record(fields),
             Self::FileCleanup { write: Ok(()), failures } | Self::Closing { failures } => {
@@ -434,6 +441,7 @@ impl TypedError for coven::SyncFailure {
                 DeviceIdInUse,
                 Storage,
                 Operation,
+                Audience,
                 Other,
             }
         ));
@@ -444,7 +452,8 @@ impl TypedError for coven::SyncFailure {
             Self::UpdateRequired(_)
             | Self::Removed(_)
             | Self::DeviceIdInUse(_)
-            | Self::Operation(_) => {}
+            | Self::Operation(_)
+            | Self::Audience(_) => {}
         }
     }
 }

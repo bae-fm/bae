@@ -34,23 +34,7 @@ rust_library(
     edition = "2021",
     version = "0.0.0-dev",
     rustc_env = {"CARGO_PKG_NAME": "bae-gpui-bae-kit-services"} | MEMBER_RUSTC_ENV,
-    rustc_flags = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:gpui_windows": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
-        "//bazel/config:windows": [],
-        "//bazel/config:windows_baeium": [],
-        "//bazel/config:gpui_linux_release": [],
-        "//bazel/config:gpui_linux_baeium_release": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
-        "//bazel/config:macos_opt": [],
-        "//bazel/config:app_lint": [],
-        "//conditions:default": [],
-    }) + MEMBER_RUSTC_FLAGS,
+    rustc_flags = [] + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
             "dev-reset",
@@ -312,68 +296,10 @@ rust_library(
         ],
         "//conditions:default": [],
     }),
-    proc_macro_deps = select({
-        "//bazel/config:dev": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:dev_baeium": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:dev_linux": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:gpui_windows": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:dev_windows": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:dev_windows_baeium": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:windows": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:windows_baeium": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:gpui_linux_release": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:gpui_linux_baeium_release": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:gpui_motion_linux": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:gpui_motion_windows": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:macos_opt": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:app_lint": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//conditions:default": [],
-    }),
-    aliases = select({
-        "//bazel/config:dev": {},
-        "//bazel/config:dev_baeium": {},
-        "//bazel/config:dev_linux": {},
-        "//bazel/config:gpui_windows": {},
-        "//bazel/config:dev_windows": {},
-        "//bazel/config:dev_windows_baeium": {},
-        "//bazel/config:windows": {},
-        "//bazel/config:windows_baeium": {},
-        "//bazel/config:gpui_linux_release": {},
-        "//bazel/config:gpui_linux_baeium_release": {},
-        "//bazel/config:gpui_motion_linux": {},
-        "//bazel/config:gpui_motion_windows": {},
-        "//bazel/config:macos_opt": {},
-        "//bazel/config:app_lint": {},
-        "//conditions:default": {},
-    }),
+    proc_macro_deps = [
+        "@crates//:async-trait-0.1.92",
+    ],
+    aliases = {},
     lint_config = ":lints",
     target_compatible_with = select({
         "//bazel/config:dev": [],
@@ -418,40 +344,11 @@ rust_test(
         ],
         "//conditions:default": [],
     }),
-    deps = select({
-        "//bazel/config:dev": [
-            "@crates//:gpui-0.3.0",
-        ],
-        "//bazel/config:dev_baeium": [
-            "@crates//:gpui-0.3.0",
-        ],
-        "//bazel/config:dev_linux": [
-            "@crates//:gpui-0.3.0",
-        ],
-        "//bazel/config:dev_windows": [
-            "@crates//:gpui-0.3.0",
-        ],
-        "//bazel/config:dev_windows_baeium": [
-            "@crates//:gpui-0.3.0",
-        ],
-        "//conditions:default": [],
-    }),
-    proc_macro_deps = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
-        "//conditions:default": [],
-    }),
-    aliases = select({
-        "//bazel/config:dev": {},
-        "//bazel/config:dev_baeium": {},
-        "//bazel/config:dev_linux": {},
-        "//bazel/config:dev_windows": {},
-        "//bazel/config:dev_windows_baeium": {},
-        "//conditions:default": {},
-    }),
+    deps = [
+        "@crates//:gpui-0.3.0",
+    ],
+    proc_macro_deps = [],
+    aliases = {},
     data = [
         "//:Cargo.toml",
         "//apps/bae-gpui/bae-kit-store:files",

@@ -424,6 +424,43 @@ fn sync_failed_says_why_and_offers_retry_now() {
     );
 }
 
+/// A migration of bae's that can't run over the rows that devices wrote offers
+/// an update, since no retry clears it.
+#[test]
+fn a_migration_that_cannot_run_offers_an_update() {
+    let record = coven::PendingRecord::new(
+        coven::PendingSubject::Audience(coven::Audience::Store),
+        coven::PendingReason::RebuildFailed,
+    );
+    let shown = shown_on(
+        coven::CloudProvider::Dropbox,
+        coven::SyncState::Failed(coven::SyncCause::Pending(record)),
+    );
+    assert_eq!(
+        (shown.status, shown.tone, shown.cause, shown.fix),
+        (
+            SyncStatusWord::SyncFailed,
+            SyncTone::Danger,
+            Some(SyncCauseLine::BaeProblemOnDevice),
+            Some(SyncFix::CheckForUpdates),
+        )
+    );
+}
+
+/// A part of the library that a pass couldn't load because its data is damaged
+/// needs a reset, as each other thing refused as damaged does.
+#[test]
+fn a_part_of_the_library_refused_as_damaged_needs_a_reset() {
+    let record = coven::PendingRecord::new(
+        coven::PendingSubject::Audience(coven::Audience::Store),
+        damaged(),
+    );
+    assert_needs_reset_for_damage(failed_status(
+        coven::StatusFailure::Audience(record),
+        coven::SyncState::Failed,
+    ));
+}
+
 /// A refused request that the pass reports is told with the provider's words.
 #[test]
 fn a_refused_request_is_told_with_the_providers_words() {

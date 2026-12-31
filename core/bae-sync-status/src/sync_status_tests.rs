@@ -473,6 +473,31 @@ fn a_state_a_record_names_shows_its_records_error() {
     assert_eq!(status.failure_to_log(Some(&alone(moving()))), None);
 }
 
+/// coven logs why it couldn't load or rebuild a part of the library, so it
+/// isn't logged again, though the status shows it in its reason's category.
+#[test]
+fn an_audience_that_a_pass_kept_back_is_not_logged_again() {
+    let record = coven::PendingRecord::new(
+        coven::PendingSubject::Audience(coven::Audience::Store),
+        coven::PendingReason::Refused(coven::Refusal::ContentHash),
+    );
+    let failed = alone(ended(
+        coven::LastPass::Failed {
+            failure: coven::StatusFailure::Audience(record),
+            error: "the snapshot's content does not match its hash".into(),
+        },
+        coven::SyncState::Failed,
+    ));
+    assert_eq!(failed.failure_to_log(Some(&alone(moving()))), None);
+    assert_eq!(
+        failed.failure(),
+        Some(UiError::diagnostic(
+            bae_diagnostics::UiErrorCategory::DeviceResetRequired,
+            "the snapshot's content does not match its hash",
+        ))
+    );
+}
+
 /// coven logs the error that blocked a slot itself, so it isn't logged
 /// again, though the status shows it.
 #[test]

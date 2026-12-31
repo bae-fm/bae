@@ -8857,14 +8857,16 @@ storage* where the line names the place the library is kept.
     copy of bae replaced this device in the library.* (*this Mac* on a Mac,
     *this computer* on Windows and Linux), with *Reset from cloud…*.
   - Device needs reset, when data in cloud storage is damaged, so that coven
-    refuses a change from another device, or an upload or other work of this
-    device: *Some of the library’s data in the cloud is damaged and cannot be
-    used.*, with *Reset from cloud…*. A retry reads the same bytes, so the page
-    offers none. The reset discards this device’s unsent work, a refused upload
+    refuses a change from another device, a snapshot that it loads, or an
+    upload or other work of this device: *Some of the library’s data in the
+    cloud is damaged and cannot be used.*, with *Reset from cloud…*. A retry
+    reads the same bytes, so the page offers none. The reset discards this device’s unsent work, a refused upload
     among it, and loads the newest snapshot, which gets past a damaged change
     that the snapshot covers. Until a snapshot covers it, the reset device
-    stops at the same change. It shows where Sync failed would in the order
-    above.
+    stops at the same change. When the newest snapshot is the damaged data, the
+    reset fails and leaves this device's copy and its unsent work as they were,
+    and a reset after another device has uploaded a newer snapshot succeeds.
+    The state shows where Sync failed would in the order above.
   - No access to the cloud: *This Mac can no longer reach the library in
     Dropbox.* / *Ask the person who shared it to give you access again.*, with
     *Reconnect*.
@@ -8912,6 +8914,10 @@ storage* where the line names the place the library is kept.
       image or an avatar) failing its check, or a bug in bae: *bae ran into a
       problem on this Mac.* / *If it does not clear, restart bae.*; on Android,
       *this device*
+    - this version of bae can't change the library's rows to the shape it
+      uses: the same line, with *Update…* (on Android and iOS, *Update*). bae
+      tries this again when it starts, not while it runs, and a newer bae or
+      another device that made the change clears it
     - a start that failed: the line for the kind of failure the start met, such
       as *Could not reach the cloud. Check your connection.* for a network
       failure, with *Reconnect*.

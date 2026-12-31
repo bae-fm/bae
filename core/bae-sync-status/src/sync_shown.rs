@@ -102,10 +102,12 @@ pub enum SyncCauseLine {
     /// The operating system refused bae a file it needs.
     DeviceDiskDenied,
     DeviceKeysUnreadable,
-    /// bae's own failure on this device that sync retries by itself: a failure
-    /// of the library's database, of the device's disk other than a full
-    /// disk or a refused file, of decryption, of an operation of coven's own or of bae,
-    /// or of coven's copy of an image bae made failing its check.
+    /// bae's own failure on this device. Sync retries a failure of the
+    /// library's database, of the device's disk other than a full disk or a
+    /// refused file, of decryption, of an operation of coven's own or of bae,
+    /// or of coven's copy of an image bae made failing its check. It does not
+    /// retry a migration of bae's that can't run over the rows that devices
+    /// wrote: bae tries that again when it starts.
     BaeProblemOnDevice,
     /// Another of the person's devices made a new restore code: entering it
     /// restores the library on this device as a new device, and the restore
@@ -286,7 +288,7 @@ impl SyncStatusSnapshot {
                 }
                 line => SyncShown::new(W::SyncFailed, T::Danger)
                     .because(line)
-                    .fixed_by(self.retry_fix()),
+                    .fixed_by(self.failure_fix(cause)),
             },
         }
     }
@@ -298,6 +300,18 @@ impl SyncStatusSnapshot {
             (Some(folder), _) => SyncFix::OpenInBrowser(folder.clone()),
             (None, Some(CloudProvider::CloudKit)) => SyncFix::OpenSystemSettings,
             (None, _) => self.retry_fix(),
+        }
+    }
+
+    /// The fix of a failure no state names. coven keeps a rebuild whose
+    /// migration failed through every retry, and a bae with a migration that
+    /// runs clears it.
+    fn failure_fix(&self, cause: &SyncCause) -> SyncFix {
+        match cause {
+            SyncCause::Pending(record) if record.reason == PendingReason::RebuildFailed => {
+                SyncFix::CheckForUpdates
+            }
+            SyncCause::Pending(_) | SyncCause::Pass(_) => self.retry_fix(),
         }
     }
 
@@ -370,7 +384,7 @@ impl SyncStatusSnapshot {
                 return self.reason_cause(reason, error.as_deref())
             }
             SyncCause::Pass(LastPass::Failed { failure, error }) => match failure {
-                StatusFailure::Operation(record) => {
+                StatusFailure::Operation(record) | StatusFailure::Audience(record) => {
                     return self.reason_cause(&record.reason, Some(error))
                 }
                 StatusFailure::Storage(failure) => {
@@ -423,6 +437,8 @@ impl SyncStatusSnapshot {
                 | LocalFailure::Bug
                 | LocalFailure::Shutdown,
             ) => SyncCauseLine::BaeProblemOnDevice,
+            // bae's own migration can't run over the rows that devices wrote.
+            PendingReason::RebuildFailed => SyncCauseLine::BaeProblemOnDevice,
             PendingReason::Storage { provider, failure: _, answered: _ } => {
                 SyncCauseLine::ProviderError {
                     provider: *provider,

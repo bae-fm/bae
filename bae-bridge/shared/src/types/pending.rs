@@ -79,7 +79,7 @@ impl BridgePendingReason {
                 bae_sync_status::FileProblem::OriginalMissing => K::FileUnavailable,
                 bae_sync_status::FileProblem::OriginalChanged => K::FileChanged,
             },
-            R::Failed(_) => K::Failed,
+            R::Failed(_) | R::RebuildFailed => K::Failed,
             R::Rejected(_) => K::Rejected,
             R::Cleanup { .. } => K::Cleanup,
             R::Paused => K::Paused,

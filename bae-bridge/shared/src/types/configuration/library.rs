@@ -45,7 +45,9 @@ pub enum BridgeSyncCause {
     DeviceDiskFull,
     /// The keys bae saved on this device couldn't be read.
     DeviceKeysUnreadable,
-    /// bae ran into a problem on this device that it retries by itself.
+    /// bae ran into a problem on this device. bae retries it by itself, except a
+    /// migration that can't run over the library's rows, which it tries again
+    /// when it starts.
     BaeProblemOnDevice,
     /// Another copy of bae replaced this device in the library, or uses its
     /// device id.

@@ -67,7 +67,7 @@ impl PendingItem {
             S::Write(_) => PendingSubjectName::LocalChanges,
             S::Slot(_) => PendingSubjectName::LibraryChanges,
             S::KeyCopy { .. } => PendingSubjectName::KeyCopy,
-            S::Snapshot(_) => PendingSubjectName::Snapshot,
+            S::SnapshotFile(_) => PendingSubjectName::Snapshot,
             S::Upload { .. } | S::Download { .. } | S::Keep { .. } | S::Move { .. } => {
                 PendingSubjectName::File
             }

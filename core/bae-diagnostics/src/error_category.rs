@@ -158,6 +158,8 @@ pub fn pending_reason_category(reason: &coven::PendingReason) -> C {
         | R::AccessRemains { .. }
         | R::Rejected(_) => C::Membership,
         R::Failed(failure) => local_failure_category(*failure),
+        // bae's own migration can't run over the rows that the devices wrote.
+        R::RebuildFailed => C::Internal,
         R::Missing { .. }
         | R::Waits(_)
         | R::FileUnavailable(_)

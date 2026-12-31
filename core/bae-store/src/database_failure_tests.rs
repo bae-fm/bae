@@ -28,6 +28,27 @@ fn the_refusals_coven_added_are_classed() {
     assert_eq!(unrecorded.database_failure(), DatabaseFailure::Damaged);
 }
 
+/// A fill's SQL and a migration's converter fail as what they met does, a
+/// verdict that changed under a migration is read again, and a table that bae
+/// doesn't declare is refused.
+#[test]
+fn a_load_and_a_migration_fail_as_what_they_met_does() {
+    let fill =
+        |source| coven::DbError::FillFailed { fill: "totals".into(), source: Box::new(source) };
+    assert_eq!(fill(coven::DbError::ClaimPending).database_failure(), DatabaseFailure::Busy);
+    assert_eq!(fill(coven::DbError::DamagedDatabase).database_failure(), DatabaseFailure::Damaged);
+    assert_eq!(fill(coven::DbError::StatementFailed).database_failure(), DatabaseFailure::Refused);
+    let converted = coven::DbError::ConversionFailed {
+        version: 2,
+        source: Box::new(coven::DbError::DamagedDatabase),
+    };
+    assert_eq!(converted.database_failure(), DatabaseFailure::Damaged);
+    let changed = coven::DbError::VerdictsChanged { audiences: vec![coven::Audience::Store] };
+    assert_eq!(changed.database_failure(), DatabaseFailure::Busy);
+    let undeclared = coven::DbError::UndeclaredTable { table: "drafts".into() };
+    assert_eq!(undeclared.database_failure(), DatabaseFailure::Refused);
+}
+
 /// A binary with no build id for coven to read opens no store, which no
 /// retry changes.
 #[test]

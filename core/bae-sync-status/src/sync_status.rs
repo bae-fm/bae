@@ -114,7 +114,7 @@ fn sync_failure_category(error: &coven::SyncFailure) -> bae_diagnostics::UiError
         // admin admitted the device (coven §13.2).
         coven::SyncFailure::Removed(_) => C::DeviceRemoved,
         coven::SyncFailure::Storage(error) => bae_diagnostics::storage_error_category(error),
-        coven::SyncFailure::Operation(record) => {
+        coven::SyncFailure::Operation(record) | coven::SyncFailure::Audience(record) => {
             bae_diagnostics::pending_reason_category(&record.reason)
         }
         coven::SyncFailure::Other(_) => C::Internal,
@@ -130,7 +130,7 @@ fn status_failure_category(failure: &coven::StatusFailure) -> bae_diagnostics::U
         coven::StatusFailure::DeviceIdInUse(_) => C::DeviceResetRequired,
         coven::StatusFailure::Removed(_) => C::DeviceRemoved,
         coven::StatusFailure::Storage(failure) => bae_diagnostics::storage_category(*failure),
-        coven::StatusFailure::Operation(record) => {
+        coven::StatusFailure::Operation(record) | coven::StatusFailure::Audience(record) => {
             bae_diagnostics::pending_reason_category(&record.reason)
         }
         coven::StatusFailure::Other => C::Internal,
@@ -348,9 +348,9 @@ impl SyncStatusSnapshot {
     }
 
     /// The failure, unless coven logs it itself: coven logs the error that
-    /// blocked a slot, each failed attempt of its own operations and each
-    /// pending record's error, once per change, so logging them here would
-    /// repeat its line.
+    /// blocked a slot, each failed attempt of its own operations, each failed
+    /// load or rebuild of a part of the library and each pending record's
+    /// error, once per change, so logging them here would repeat its line.
     fn failure_coven_does_not_log(&self) -> Option<UiError> {
         let logged_by_coven = self.error.is_none()
             && matches!(
@@ -360,7 +360,8 @@ impl SyncStatusSnapshot {
                         | coven::SyncCause::Pass(
                             coven::LastPass::Blocked { .. }
                                 | coven::LastPass::Failed {
-                                    failure: coven::StatusFailure::Operation(_),
+                                    failure: coven::StatusFailure::Operation(_)
+                                        | coven::StatusFailure::Audience(_),
                                     ..
                                 }
                         )

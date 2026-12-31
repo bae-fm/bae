@@ -58,7 +58,8 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         E::OperationChanged(_)
         | E::CaptureChanged
         | E::PinChanged { .. }
-        | E::NoLongerStored { .. } => Busy,
+        | E::NoLongerStored { .. }
+        | E::VerdictsChanged { .. } => Busy,
         E::Lock(error) => lock_failure(error),
         // The handle takes no call until reopened. Damage under it is the
         // damage; anything else stays refused.
@@ -73,6 +74,10 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         // cleanup after it rides in the detail.
         E::Rollback { operation, .. } | E::StagingCleanup { operation, .. } => {
             coven_database_failure(operation)
+        }
+        // A fill's SQL or a migration's converter, and what it met.
+        E::FillFailed { source, .. } | E::ConversionFailed { source, .. } => {
+            coven_database_failure(source)
         }
         E::FileCleanup { write: Err(write), .. } => coven_database_failure(write),
         E::FileCleanup { write: Ok(()), .. } => Refused,
@@ -129,6 +134,7 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         | E::TooLarge { .. }
         | E::TotalTooLarge { .. }
         | E::NotRegistered
+        | E::UndeclaredTable { .. }
         | E::MigrationReadsAcross { .. }
         | E::RebuildHeader { .. }
         | E::ReferenceAudience { .. }
