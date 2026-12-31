@@ -8506,7 +8506,9 @@ in place of any state that names no problem; a library with no location
 recorded yet shows that where Settings would offer setting up sync, and
 Settings shows the location once the setup ends. The Sync page shows every
 storage setup that ended undone, why with *Dismiss*, until the person dismisses
-it or starts another setup. On Windows and Linux the notice reads *Setup
+it or starts another setup. On a Mac the notice reads "Setting up sync did not
+finish, and what it did was undone. Set up sync again.", which fits a library that
+a computer keeps too (§6.5). On Windows and Linux the notice reads *Setup
 stopped* / *Your music stayed on this computer.*, with *Details*, which gives
 why, and *Dismiss*. Starting a setup while another runs, a call still under way or
 one from before that sync finishes, is refused, saying to try again once it
