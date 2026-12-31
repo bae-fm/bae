@@ -1,16 +1,24 @@
 //! Which server a request goes to, and that no other one is asked.
 
+use crate::artist_lists::{ArtistList, ListNext, RoleTargetKind};
+use crate::artist_search::{CatalogPeopleState, CatalogSearchState};
 use crate::catalog::{Catalog, LookupCatalog};
 use crate::discogs::client::Discogs;
+use crate::listed_albums::ListedAlbumKey;
 use crate::musicbrainz::{DiscogsPage, MusicBrainz};
+use crate::person_sources::{
+    FetchedSource, PersonSourcesRequest, SourceState, SourceValues, SourcesSnapshot,
+};
 use crate::providers::{CatalogSession, Providers};
 use crate::rate_limiter::CallClass;
 use crate::search::{search_provider, SearchQuery};
 use crate::servers::{AskedServers, CatalogServer};
 use crate::test_releases::{discogs_search_json, mb_barcode_search_json};
 use crate::wikidata::Wikidata;
+use crate::CatalogError;
 use bae_util::http::Http;
 use bae_util::test_host::FakeHost;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 const BARCODE: &str = "0000000000017";
@@ -235,92 +243,278 @@ async fn the_mirrors_picked_ask_discogs_com_no_picture() {
     assert_eq!(hosts.mirror.requests(), Vec::<String>::new());
 }
 
-/// The mirrors don't answer a search for people, so the catalogs' own
-/// services do whatever is picked: discogs.com where the library holds a key.
-async fn check_people_are_searched_on_the_own_services(keyed: bool) {
-    let hosts = hosts().await;
-    hosts.official.route("/ws/2/artist", 200, r#"{"artists":[]}"#);
-    hosts.official.route("/database/search", 200, r#"{"results":[]}"#);
+const ARTIST: &str = "the-artist";
+const DISCOGS_ARTIST: &str = "17";
+const LISTED_GROUP: &str = "listed-group";
+
+/// Routes `host` to answer what bae asks about one person: their records,
+/// each of their lists and the roles on it, a lacked album of each catalog's
+/// list, a lacked work, and the two searches.
+fn answer_about_people(host: &FakeHost) {
+    let group = serde_json::json!({ "id": LISTED_GROUP, "title": "Album Title" });
+    let release = crate::test_releases::mb_release_with_works(
+        "listed-release",
+        LISTED_GROUP,
+        &["Track Title"],
+        &[1_000],
+    );
+    let routes: [(&str, serde_json::Value); 13] = [
+        (
+            "/ws/2/artist/the-artist?inc=url-rels",
+            serde_json::json!({ "id": ARTIST, "name": "Artist Name", "relations": [] }),
+        ),
+        ("/ws/2/artist/the-artist?inc=release-group-rels", serde_json::json!({ "relations": [] })),
+        (
+            "/ws/2/artist?",
+            serde_json::json!({ "artists": [{ "id": "found", "name": "Artist Name" }] }),
+        ),
+        (
+            "/ws/2/release-group?artist=",
+            serde_json::json!({ "release-group-count": 1, "release-groups": [group] }),
+        ),
+        ("/ws/2/work?artist=", serde_json::json!({ "work-count": 0, "works": [] })),
+        ("/ws/2/recording?query=", serde_json::json!({ "recordings": [] })),
+        ("/ws/2/work/the-work", serde_json::json!({ "id": "the-work", "title": "Work Title" })),
+        (
+            "/ws/2/release?release-group=",
+            serde_json::json!({ "release-count": 1, "releases": [{ "id": "listed-release" }] }),
+        ),
+        ("/ws/2/release/listed-release", release),
+        (
+            "/artists/17/releases",
+            serde_json::json!({
+                "pagination": { "pages": 1, "items": 1 },
+                "releases": [{ "id": 9, "type": "master", "title": "Album Title", "role": "Main" }],
+            }),
+        ),
+        (
+            "/artists/17",
+            serde_json::json!({ "id": 17, "name": "Artist Name", "profile": "A profile." }),
+        ),
+        (
+            "/database/search",
+            serde_json::json!({ "results": [{ "id": 17, "title": "Artist Name" }] }),
+        ),
+        (
+            "/releases/70000001",
+            serde_json::from_str(&crate::test_releases::discogs_release_json("70000001"))
+                .expect("the release is JSON"),
+        ),
+    ];
+    for (needle, body) in routes {
+        host.route(needle, 200, body.to_string());
+    }
+}
+
+/// A session with `server` picked for each catalog, holding the stored key
+/// where `keyed`.
+fn session_over(hosts: &Hosts, server: CatalogServer, keyed: bool) -> CatalogSession {
     let client =
         keyed.then(|| Arc::new(hosts.providers.discogs_client("the-key".to_string(), None)));
-    let picked = AskedServers::new(Some(CatalogServer::Mirror), Some(CatalogServer::Mirror));
-    let session = CatalogSession::with_servers(client, picked, hosts.providers.clone());
-    let (states, _state) =
-        tokio::sync::watch::channel(crate::artist_search::CatalogPeopleState::Searching {
-            musicbrainz_busy: false,
-        });
-
-    session.ask_people_search("Test Artist", &states).await;
-
-    assert_eq!(hosts.official.count_containing("/ws/2/artist"), 1, "keyed: {keyed}");
-    let discogs = hosts.official.count_containing("/database/search");
-    assert_eq!(discogs, usize::from(keyed), "keyed: {keyed}");
-    assert_eq!(hosts.mirror.requests(), Vec::<String>::new(), "keyed: {keyed}");
+    let picked = AskedServers::new(Some(server), Some(server));
+    CatalogSession::with_servers(client, picked, hosts.providers.clone())
 }
 
-#[tokio::test]
-async fn people_are_searched_on_musicbrainz_org_without_a_key() {
-    check_people_are_searched_on_the_own_services(false).await;
-}
-
-#[tokio::test]
-async fn people_are_searched_on_both_own_services_with_a_key() {
-    check_people_are_searched_on_the_own_services(true).await;
-}
-
-/// A person's page asks the catalogs' own services too, whatever is picked:
-/// discogs.com where the library holds a key.
-async fn check_a_persons_records_are_asked_on_the_own_services(keyed: bool) {
-    let hosts = hosts().await;
-    let client =
-        keyed.then(|| Arc::new(hosts.providers.discogs_client("the-key".to_string(), None)));
-    let picked = AskedServers::new(Some(CatalogServer::Mirror), Some(CatalogServer::Mirror));
-    let session = CatalogSession::with_servers(client, picked, hosts.providers.clone());
-    let request = crate::person_sources::PersonSourcesRequest {
-        musicbrainz: Some("the-artist".to_string()),
-        discogs: Some("17".to_string()),
+/// What each source says of the person who links both records.
+async fn person_sources(session: &CatalogSession) -> Vec<(FetchedSource, SourceState)> {
+    let request = PersonSourcesRequest {
+        musicbrainz: Some(ARTIST.to_string()),
+        discogs: Some(DISCOGS_ARTIST.to_string()),
         languages: vec!["en".to_string()],
     };
-    let (states, _state) =
-        tokio::sync::watch::channel(crate::person_sources::SourcesSnapshot::asking(&request));
-
+    let (states, _state) = tokio::sync::watch::channel(SourcesSnapshot::asking(&request));
     session.ask_person_sources(request, &states, CallClass::AWAITED).await;
+    let sources = states.borrow().sources.clone();
+    sources
+}
 
-    assert_eq!(hosts.official.count_containing("/ws/2/artist/the-artist"), 1, "keyed: {keyed}");
-    let discogs = hosts.official.count_containing("/artists/17");
-    assert_eq!(discogs, usize::from(keyed), "keyed: {keyed}");
-    assert_eq!(hosts.mirror.requests(), Vec::<String>::new(), "keyed: {keyed}");
+/// The names the Link sheet's search of `catalog` finds, or its state.
+async fn linkable(session: &CatalogSession, catalog: LookupCatalog) -> CatalogSearchState {
+    let searching = CatalogSearchState::Searching { musicbrainz_busy: false };
+    let (states, _state) = tokio::sync::watch::channel(searching);
+    session.ask_artist_search(catalog, "Artist Name", &states).await;
+    let found = states.borrow().clone();
+    found
+}
+
+/// The catalogs whose people an artist picker's search finds.
+async fn picked_from(session: &CatalogSession) -> Vec<LookupCatalog> {
+    let searching = CatalogPeopleState::Searching { musicbrainz_busy: false };
+    let (states, _state) = tokio::sync::watch::channel(searching);
+    session.ask_people_search("Artist Name", &states).await;
+    let found = states.borrow().clone();
+    found.people().iter().map(|person| person.catalog).collect()
+}
+
+/// Ask everything bae asks about people, and check that the person's data is
+/// what comes back.
+async fn check_people_are_answered(session: &CatalogSession) {
+    for (source, state) in person_sources(session).await {
+        let SourceState::Answered(values) = state else {
+            panic!("{source:?} did not answer: {state:?}");
+        };
+        match source {
+            FetchedSource::MusicBrainz => assert_eq!(values.name.as_deref(), Some("Artist Name")),
+            FetchedSource::Discogs => {
+                assert_eq!(values.bios.get("en").map(String::as_str), Some("A profile."));
+            }
+            FetchedSource::Wikipedia | FetchedSource::Commons => {}
+        }
+    }
+    for list in ArtistList::ALL {
+        let artist = match list.catalog() {
+            LookupCatalog::MusicBrainz => ARTIST,
+            LookupCatalog::Discogs => DISCOGS_ARTIST,
+        };
+        let read = session.read_artist_list(list, artist, 0, CallClass::AWAITED).await;
+        assert_eq!(read.expect("the list answers").next, ListNext::Done, "{list:?}");
+    }
+    let targets = BTreeMap::from([("recording".to_string(), Vec::new())]);
+    session
+        .resolve_roles(RoleTargetKind::Recording, &targets, CallClass::AWAITED)
+        .await
+        .expect("the roles resolve");
+    for item in [LISTED_GROUP, "release:70000001"] {
+        let key = ListedAlbumKey::of(item);
+        session.read_listed_album(&key, CallClass::AWAITED).await.expect("the album answers");
+    }
+    session.read_listed_work("the-work", CallClass::AWAITED).await.expect("the work answers");
+    for catalog in LookupCatalog::ALL {
+        let found = linkable(session, catalog).await;
+        assert!(
+            matches!(&found, CatalogSearchState::Found { matches, .. } if matches.len() == 1),
+            "{catalog:?}: {found:?}"
+        );
+    }
+    assert_eq!(picked_from(session).await, LookupCatalog::ALL);
+}
+
+/// With the mirrors picked, what bae asks about people goes to them: none of it
+/// to musicbrainz.org or discogs.com, and the key to neither mirror.
+async fn check_people_are_asked_at_the_mirrors(keyed: bool) {
+    let hosts = hosts().await;
+    answer_about_people(&hosts.mirror);
+
+    check_people_are_answered(&session_over(&hosts, CatalogServer::Mirror, keyed)).await;
+
+    assert_eq!(hosts.official.requests(), Vec::<String>::new());
+    let keys: Vec<_> = hosts.mirror.authorizations().into_iter().flatten().collect();
+    assert_eq!(keys, Vec::<String>::new());
 }
 
 #[tokio::test]
-async fn a_persons_records_are_asked_on_musicbrainz_org_without_a_key() {
-    check_a_persons_records_are_asked_on_the_own_services(false).await;
+async fn people_are_asked_at_the_mirrors_without_a_key() {
+    check_people_are_asked_at_the_mirrors(false).await;
 }
 
 #[tokio::test]
-async fn a_persons_records_are_asked_on_both_own_services_with_a_key() {
-    check_a_persons_records_are_asked_on_the_own_services(true).await;
+async fn people_are_asked_at_the_mirrors_with_a_key_they_are_not_sent() {
+    check_people_are_asked_at_the_mirrors(true).await;
+}
+
+#[tokio::test]
+async fn people_are_asked_at_the_catalogs_own_services_where_those_are_picked() {
+    let hosts = hosts().await;
+    answer_about_people(&hosts.official);
+
+    check_people_are_answered(&session_over(&hosts, CatalogServer::Official, true)).await;
+
+    assert_eq!(hosts.mirror.requests(), Vec::<String>::new());
+    assert_eq!(hosts.official.count_containing("/artists/17/releases"), 1);
+    assert!(hosts.official.authorizations().contains(&Some("Discogs token=the-key".to_string())));
+}
+
+#[tokio::test]
+async fn people_of_discogs_com_picked_without_a_key_say_that_it_needs_one() {
+    let hosts = hosts().await;
+    answer_about_people(&hosts.official);
+    let session = session_over(&hosts, CatalogServer::Official, false);
+
+    let sources = person_sources(&session).await;
+    let list =
+        session.read_artist_list(ArtistList::Discogs, DISCOGS_ARTIST, 0, CallClass::AWAITED).await;
+    let album = session
+        .read_listed_album(&ListedAlbumKey::of("release:70000001"), CallClass::AWAITED)
+        .await;
+
+    assert!(sources.contains(&(FetchedSource::Discogs, SourceState::NeedsKey)), "{sources:?}");
+    assert!(matches!(list, Err(CatalogError::DiscogsNotConfigured)), "{list:?}");
+    assert!(matches!(album, Err(CatalogError::DiscogsNotConfigured)));
+    assert_eq!(linkable(&session, LookupCatalog::Discogs).await, CatalogSearchState::NeedsKey);
+    assert_eq!(picked_from(&session).await, [LookupCatalog::MusicBrainz]);
+    assert_eq!(hosts.official.count_containing("/artists/17"), 0);
+}
+
+/// A mirror's 404 for an artist says that its data lacks them: the list's first
+/// call fails as absent, a later one starts the list again, neither the source
+/// nor Wikipedia answers, and asking again sends the requests again.
+#[tokio::test]
+async fn an_artist_a_mirror_lacks_is_asked_again() {
+    let hosts = hosts().await;
+    let session = session_over(&hosts, CatalogServer::Mirror, false);
+
+    for list in ArtistList::ALL {
+        let artist = match list.catalog() {
+            LookupCatalog::MusicBrainz => ARTIST,
+            LookupCatalog::Discogs => DISCOGS_ARTIST,
+        };
+        let first = session.read_artist_list(list, artist, 0, CallClass::AWAITED).await;
+        assert!(first.as_ref().is_err_and(CatalogError::is_absent), "{list:?}: {first:?}");
+        let later = session.read_artist_list(list, artist, 2, CallClass::AWAITED).await;
+        if list != ArtistList::MusicBrainzRoles {
+            assert_eq!(later.expect("the list starts again").next, ListNext::Start, "{list:?}");
+        }
+    }
+    for _ in 0..2 {
+        let states: Vec<_> =
+            person_sources(&session).await.into_iter().map(|(_, state)| state).collect();
+        assert_eq!(states, vec![SourceState::NotInMirror; 4]);
+    }
+
+    assert_eq!(hosts.mirror.count_containing("/ws/2/artist/the-artist?inc=url-rels"), 2);
+    let documents = |target: &String| target.ends_with("/artists/17");
+    assert_eq!(hosts.mirror.requests().iter().filter(|target| documents(target)).count(), 2);
+    assert_eq!(hosts.official.requests(), Vec::<String>::new());
+}
+
+/// An artist that a catalog's own service lacks has nothing to give, lists
+/// nothing, and is not asked again while bae runs.
+#[tokio::test]
+async fn an_artist_a_catalogs_own_service_lacks_has_nothing_to_give() {
+    let hosts = hosts().await;
+    let session = session_over(&hosts, CatalogServer::Official, true);
+
+    let list = session
+        .read_artist_list(ArtistList::MusicBrainzAlbums, ARTIST, 0, CallClass::AWAITED)
+        .await;
+    assert_eq!(list.expect("an empty list").next, ListNext::Done);
+    for _ in 0..2 {
+        for (source, state) in person_sources(&session).await {
+            let nothing = SourceState::Answered(SourceValues::default());
+            assert_eq!(state, nothing, "{source:?}");
+        }
+    }
+
+    assert_eq!(hosts.official.count_containing("/ws/2/artist/the-artist?inc=url-rels"), 1);
 }
 
 /// A mirror is never sent the Discogs key, and discogs.com is.
 #[tokio::test]
 async fn a_mirror_is_sent_no_key() {
-    let mirror = authorizations_of(r#"{"results":[]}"#.to_string()).await;
-    let official = authorizations_of(discogs_search_json("70000001", BARCODE)).await;
-    let http = Http::for_test()
-        .serve("api.discogs.com", &official.origin)
-        .serve("mirror.test", &mirror.origin);
-    let providers = providers_over(http);
-    let client = Arc::new(providers.discogs_client("the-key".to_string(), None));
+    let hosts = hosts().await;
+    hosts.mirror.route("/database/search", 200, r#"{"results":[]}"#);
+    hosts.official.route("/database/search", 200, discogs_search_json("70000001", BARCODE));
+    let client = Arc::new(hosts.providers.discogs_client("the-key".to_string(), None));
 
     for server in SERVERS {
         let picked = AskedServers::new(None, Some(server));
-        let session = CatalogSession::with_servers(Some(client.clone()), picked, providers.clone());
+        let session =
+            CatalogSession::with_servers(Some(client.clone()), picked, hosts.providers.clone());
         search(&session, LookupCatalog::Discogs).await;
     }
 
-    assert_eq!(mirror.seen(), [None]);
-    assert_eq!(official.seen(), [Some("Discogs token=the-key".to_string())]);
+    assert_eq!(hosts.mirror.authorizations(), [None]);
+    assert_eq!(hosts.official.authorizations(), [Some("Discogs token=the-key".to_string())]);
 }
 
 /// A read of a Discogs release with no server of Discogs to ask says why: the
@@ -351,38 +545,4 @@ async fn a_read_with_no_server_of_discogs_says_why() {
     );
     let keyless = read(Some(CatalogServer::Official)).await;
     assert!(matches!(keyless, Err(crate::CatalogError::DiscogsNotConfigured)), "{keyless:?}");
-}
-
-/// A host that records each request's `Authorization` header and answers it
-/// with one body.
-struct Recording {
-    origin: String,
-    seen: Arc<std::sync::Mutex<Vec<Option<String>>>>,
-}
-
-impl Recording {
-    fn seen(&self) -> Vec<Option<String>> {
-        self.seen.lock().unwrap().clone()
-    }
-}
-
-async fn authorizations_of(body: String) -> Recording {
-    let seen: Arc<std::sync::Mutex<Vec<Option<String>>>> = Arc::default();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("the host binds");
-    let origin = format!("http://{}", listener.local_addr().expect("the host has an address"));
-    let record = seen.clone();
-    let app = axum::Router::new().fallback(move |request: axum::extract::Request| {
-        let authorization = request
-            .headers()
-            .get("authorization")
-            .map(|value| value.to_str().expect("an ASCII header").to_string());
-        record.lock().unwrap().push(authorization);
-        let body = body.clone();
-        async move { ([(axum::http::header::CONTENT_TYPE, "application/json")], body) }
-    });
-    #[expect(clippy::disallowed_methods, reason = "test support: the host ends with its test")]
-    tokio::spawn(async move {
-        axum::serve(listener, app).await.expect("the host serves until the test ends");
-    });
-    Recording { origin, seen }
 }

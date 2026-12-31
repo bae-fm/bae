@@ -31,7 +31,8 @@ impl ListedKind {
 /// why.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ListState {
-    /// Each list of the kind that bae can ask for is saved.
+    /// Each list of the kind that bae can ask for is saved, or is of an artist
+    /// that the mirror picked doesn't have.
     Whole,
     /// A list of the kind has not been answered whole yet.
     NotAnswered,
@@ -60,14 +61,17 @@ pub struct ListStanding<'a> {
 /// How much of a person's batch is fetched, from the standing of each of their
 /// lists: the entries fetched of the entries in all the lists of the batch.
 /// None until each of them has answered once, and while they have no entry.
-/// A list held for a key is left out, and so is a saved list whose new read
-/// failed before it answered, so the share waits for the answer of neither.
+/// A list held for a key, or because the mirror has no such artist, is left
+/// out, and so is a saved list whose new read failed before it answered, so
+/// the share waits for the answer of none of them.
 pub fn fetched_share<'a>(lists: impl Iterator<Item = ListStanding<'a>>) -> Option<f64> {
     let needs_key = super::artist_lists::ListFailure::NeedsKey.key();
+    let no_record = super::artist_lists::ListFailure::NoRecord.key();
     let (mut total, mut fetched) = (0, 0);
     for list in lists {
         let unanswered_again = list.saved && list.entries.is_none() && list.failure.is_some();
-        let left_out = list.failure == Some(needs_key) || unanswered_again;
+        let left_out =
+            list.failure == Some(needs_key) || list.failure == Some(no_record) || unanswered_again;
         if !list.covered || left_out {
             continue;
         }
@@ -82,7 +86,8 @@ pub fn fetched_share<'a>(lists: impl Iterator<Item = ListStanding<'a>>) -> Optio
 
 /// The state of `kind` from the standing of a person's lists. A list whose
 /// catalog asks for a key that bae has none of counts only when the kind has no
-/// other list. While `network_usable` says the device has no usable network, a
+/// other list. A list of an artist that the mirror doesn't have lacks nothing
+/// that bae can tell of, so it counts as answered. While `network_usable` says the device has no usable network, a
 /// list not saved is unreachable.
 pub fn list_state<'a>(
     kind: ListedKind,
@@ -90,6 +95,7 @@ pub fn list_state<'a>(
     network_usable: Option<bool>,
 ) -> Result<ListState, DbError> {
     let needs_key = super::artist_lists::ListFailure::NeedsKey.key();
+    let no_record = super::artist_lists::ListFailure::NoRecord.key();
     let (mut wanted, mut askable, mut saved, mut failed) = (false, false, true, false);
     for ListStanding { list_key: key, saved: kept, failure, .. } in lists {
         let list = ArtistList::from_key(key)
@@ -102,6 +108,9 @@ pub fn list_state<'a>(
             continue;
         }
         askable = true;
+        if failure == Some(no_record) {
+            continue;
+        }
         saved &= kept;
         failed |= !kept && (failure.is_some() || network_usable == Some(false));
     }

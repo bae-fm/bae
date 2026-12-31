@@ -3,6 +3,7 @@ use crate::discogs::documents::{
 };
 use crate::discogs::models::{DiscogsMaster, DiscogsRelease};
 use crate::rate_limiter::{CallClass, CallWork, RateAnswer, RateLimiter, WindowCount};
+use crate::servers::CatalogServer;
 use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
@@ -54,6 +55,8 @@ const OFFICIAL_BASE_URL: &str = "https://api.discogs.com";
 /// for it, so the answers are kept here rather than per client. What a key
 /// itself is worth does, which is why the key check does not read from here.
 pub struct Discogs {
+    /// Which server this is.
+    server: CatalogServer,
     http: Http,
     /// The address every request's path follows.
     base_url: String,
@@ -73,7 +76,8 @@ impl Discogs {
     pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(DISCOGS_REQUEST_INTERVAL, DISCOGS_WINDOW, clock);
-        Self::with_limiter(http, OFFICIAL_BASE_URL.to_string(), limiter, diagnostics)
+        let base_url = OFFICIAL_BASE_URL.to_string();
+        Self::with_limiter(CatalogServer::Official, http, base_url, limiter, diagnostics)
     }
 
     /// Our mirror of Discogs at `address`, which answers Discogs's paths,
@@ -81,7 +85,7 @@ impl Discogs {
     pub fn mirror(http: Http, address: &str, diagnostics: Diagnostics) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(Duration::ZERO, DISCOGS_WINDOW, clock);
-        Self::with_limiter(http, address.to_string(), limiter, diagnostics)
+        Self::with_limiter(CatalogServer::Mirror, http, address.to_string(), limiter, diagnostics)
     }
 
     /// One whose requests are not spaced and whose window holds nothing: a
@@ -90,7 +94,8 @@ impl Discogs {
     pub fn for_test(http: Http) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
-        Self::with_limiter(http, OFFICIAL_BASE_URL.to_string(), limiter, Diagnostics::noop())
+        let base_url = OFFICIAL_BASE_URL.to_string();
+        Self::with_limiter(CatalogServer::Official, http, base_url, limiter, Diagnostics::noop())
     }
 
     /// [`Self::for_test`] for the mirror at `address`.
@@ -98,16 +103,19 @@ impl Discogs {
     pub fn mirror_for_test(http: Http, address: &str) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
-        Self::with_limiter(http, address.to_string(), limiter, Diagnostics::noop())
+        let base_url = address.to_string();
+        Self::with_limiter(CatalogServer::Mirror, http, base_url, limiter, Diagnostics::noop())
     }
 
     fn with_limiter(
+        server: CatalogServer,
         http: Http,
         base_url: String,
         limiter: RateLimiter,
         diagnostics: Diagnostics,
     ) -> Self {
         Self {
+            server,
             http,
             base_url,
             limiter,
@@ -533,6 +541,29 @@ impl DiscogsClient {
         request: reqwest::RequestBuilder,
         class: CallClass,
     ) -> Result<String, DiscogsError> {
+        let keeps = |response: &CachedResponse| is_cacheable(response.status);
+        self.get_keeping(request, class, keeps).await
+    }
+
+    /// [`Self::get_cached`], with the answer of an artist, which the server may
+    /// not keep ([`CatalogServer::keeps_artist_answer`]).
+    async fn get_artist_answer(
+        &self,
+        request: reqwest::RequestBuilder,
+        class: CallClass,
+    ) -> Result<String, DiscogsError> {
+        let server = self.discogs.server;
+        let keeps = |response: &CachedResponse| server.keeps_artist_answer(response);
+        self.get_keeping(request, class, keeps).await
+    }
+
+    /// [`Self::get_cached`], keeping the answers `keeps` names.
+    async fn get_keeping(
+        &self,
+        request: reqwest::RequestBuilder,
+        class: CallClass,
+        keeps: impl Fn(&CachedResponse) -> bool,
+    ) -> Result<String, DiscogsError> {
         let request = request.build()?;
         let key = request.url().to_string();
 
@@ -543,7 +574,7 @@ impl DiscogsClient {
         }
 
         let (response, told_wait) = self.send(request, class).await?;
-        if is_cacheable(response.status) {
+        if keeps(&response) {
             self.discogs.responses.put(key, response.clone());
         }
         classify_discogs_response(response, told_wait)
@@ -563,6 +594,11 @@ impl DiscogsClient {
         }
         let (response, told_wait) = self.send(request, class).await?;
         classify_discogs_response(response, told_wait)
+    }
+
+    /// Which server this client asks.
+    pub(crate) fn server(&self) -> CatalogServer {
+        self.discogs.server
     }
 
     /// Check the API token with a request cheap enough to throw away.

@@ -2,8 +2,8 @@
 //! time: each master and each release without one that the artist has a part
 //! in, with the one part, or role, that Discogs gives it. A page holds at most
 //! [`RELEASES_PAGE`] entries. An entry states its title, year, the artists'
-//! line, and no track or label. Discogs answers the list only to a request
-//! with a key.
+//! line, and no track or label. discogs.com answers the list only to a
+//! request with a key.
 
 use super::*;
 use crate::artist_lists::ListEntries;

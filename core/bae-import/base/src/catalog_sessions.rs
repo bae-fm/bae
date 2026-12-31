@@ -107,15 +107,6 @@ pub struct CatalogSessions {
     writes: Arc<std::sync::Mutex<Vec<bae_diagnostics::ReportedTask>>>,
 }
 
-/// What a session asks discogs.com for, which says when it reads the key.
-#[derive(Clone, Copy)]
-enum KeyFor {
-    /// The servers that releases are matched against.
-    PickedServers,
-    /// What only the catalogs' own services answer.
-    OwnServices,
-}
-
 /// The stored Discogs key as the sessions hold it.
 #[derive(Default)]
 struct DiscogsKey {
@@ -181,32 +172,16 @@ impl CatalogSessions {
         self.providers.saying_musicbrainz_waits(work, asking, say).await
     }
 
-    /// The catalogs for what only their own services answer: people, the
-    /// artists' lists and the reading of an album on them. The session holds
-    /// the client for the stored key whatever server is picked: no client
-    /// while no key is stored or the stored one was rejected. Otherwise the
-    /// one client for the stored key, built the first time it is needed —
-    /// reading the key off the keyring once rather than on every call — and
-    /// reused until the key is set or cleared.
-    pub async fn session(&self) -> Result<CatalogSession, CatalogSessionError> {
-        self.session_reading(None, KeyFor::OwnServices).await
-    }
-
-    /// The catalogs that releases are matched against, at the servers `run`
-    /// took, or else those the person has picked now. [`Self::session`]'s
-    /// client, only where discogs.com is one of those servers: matching at the
-    /// mirror reads no keyring.
+    /// The catalogs as this library asks them, at the servers `run` took, or
+    /// else those the person has picked now. The session holds the client for
+    /// the stored key only where discogs.com is one of those servers, so
+    /// asking a mirror reads no keyring: the one client for that key, built the
+    /// first time it is needed — reading the key off the keyring once rather
+    /// than on every call — and reused until the key is set or cleared. No
+    /// client while no key is stored or the stored one was rejected.
     pub async fn session_for(
         &self,
         run: Option<&AskedServers>,
-    ) -> Result<CatalogSession, CatalogSessionError> {
-        self.session_reading(run, KeyFor::PickedServers).await
-    }
-
-    async fn session_reading(
-        &self,
-        run: Option<&AskedServers>,
-        key_for: KeyFor,
     ) -> Result<CatalogSession, CatalogSessionError> {
         // Held while the stored key is read, so a key being set or cleared is
         // seen whole or not at all.
@@ -216,12 +191,7 @@ impl CatalogSessions {
             Some(run) => *run,
             None => preferences.picked_servers(self.build_servers()),
         };
-        let reads_key = match key_for {
-            KeyFor::OwnServices => true,
-            KeyFor::PickedServers => {
-                asked.of(LookupCatalog::Discogs) == Some(CatalogServer::Official)
-            }
-        };
+        let reads_key = asked.of(LookupCatalog::Discogs) == Some(CatalogServer::Official);
         let stored = !matches!(preferences.discogs, None | Some(DiscogsValidation::Rejected));
         Ok(if reads_key && stored {
             self.session_with(&mut key, asked)?

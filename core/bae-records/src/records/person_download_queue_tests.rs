@@ -165,7 +165,7 @@ async fn a_person_a_source_asked_a_key_for_is_queued_by_a_later_credit() {
     let (records, _temp) = library().await;
     queue(&records, &[FIRST], &[], 1).await;
 
-    download_next(&records, FetchedPerson { needs_key: true, ..FetchedPerson::default() }).await;
+    download_next(&records, FetchedPerson { held_back: true, ..FetchedPerson::default() }).await;
     assert!(records.queued_downloads_for_test().await.is_empty());
 
     queue(&records, &[FIRST], &[], 2).await;

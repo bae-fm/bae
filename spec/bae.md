@@ -1601,7 +1601,8 @@ go in the Background line, and in the Awaited line while its person's page, or
 the Details of a release that credits them, is open (§3.4, *Which lookups go
 first*). The languages asked for are the library's (§5.3).
 
-A download stores what the sources give in one transaction. bae stores what
+bae asks MusicBrainz and Discogs at the server picked for each (§3.4). A
+download stores what the sources give in one transaction. bae stores what
 MusicBrainz says of the person in its short fields (their disambiguation, type,
 country and life span), which the artist field's dropdown shows under their
 name, unless something is stored already. bae adds the record's other names to
@@ -1627,8 +1628,8 @@ picture and names the address it was copied from, so the person's Pictures sheet
 shows it as kept. A person with no picture on Commons gets none, and the person
 at bae can pick one of Discogs' in *Pictures* (*A person's pictures*, below).
 What the person at bae typed or picked meanwhile stays: a field that has text
-keeps it, and a person who keeps a picture gets none. A Discogs record bae holds
-no key to ask about gives nothing.
+keeps it, and a person who keeps a picture gets none. With discogs.com
+picked, a Discogs record bae holds no key to ask about gives nothing.
 
 A source bae can't reach fails nothing. The download stores what the others
 gave, except a field that the missing source could have given a preferred value
@@ -1645,12 +1646,21 @@ gave
 (`person_download_parts`), so what the person at bae removed in between stays
 removed. bae does not ask again after an answer that asking again cannot
 change, such as a request the source refuses, and it leaves out a picture that
-is no image. When Discogs asks for a key, because this device holds none or
+is no image. When discogs.com asks for a key, because this device holds none or
 Discogs refused the one it holds, bae stores what the other sources gave and
 takes the person off the queue without marking them downloaded, so a later
 write that credits them, or opening their page, queues them again. Once each source has answered, bae
 marks the person downloaded and takes them off the queue, and asks about them
 again when a write gives them a record.
+
+A mirror's data is up to a month old, so a mirror can lack an artist who is new.
+When the mirror picked answers 404 for a person's record, bae stores what the
+other sources gave, except the fields that the record decides or adds to, as for
+a source it can't reach: the links, the members and bands when the record is
+MusicBrainz', and the bio when no source named a Wikidata item. bae takes the
+person off the queue without marking them downloaded, so a later write that
+credits them, or opening their page, asks again. A 404 from a catalog's own
+service means that the catalog has nothing to give for that record.
 
 **An album's and a track's artists are each one ordered list.** No credit is
 the album's "own" artist with the others added: the first credit is position
@@ -1728,8 +1738,8 @@ library people share, a *Suggested* label follows, over those people. A
 type a new name"). While the person searches, the library people it finds
 come next, then the people MusicBrainz and Discogs list under the typed name
 whose record no library person links (the first five of each catalog, asked at
-its own service and never at a mirror: discogs.com only with a stored Discogs
-key, and in baeium each catalog only while it is switched on, §3.4), and last
+the server picked for it: discogs.com only with a stored Discogs key, and in
+baeium each catalog only while it is switched on, §3.4), and last
 comes an
 *Add “…” as a new person* row for the typed name. Return in the search field
 adds the typed name, as that row does. The library is searched 200 ms after
@@ -1881,8 +1891,8 @@ online, bae also downloads what the catalogs list for the artists the person
 links: the albums that MusicBrainz' release-group browse and Discogs' artist
 releases credit to them, the works MusicBrainz says they wrote, and their other
 roles on albums, from MusicBrainz' relationships and Discogs' releases. bae asks
-Discogs only with a key. It asks both catalogs whatever their switches in Import
-settings say, as it does for a person's data (§3.4). MusicBrainz'
+each catalog at the server picked for it, and discogs.com only with a key
+(§3.4). MusicBrainz'
 release-group browse lists only the groups whose own credit names the artist, and
 leaves out groups whose releases are all promotional, bootleg or
 pseudo-releases. bae lists an album on which the person only appears as a
@@ -1905,14 +1915,18 @@ no grid, search, count or in Storage. *Works* counts works, so bae lists no part
 of a work that the catalogs list and the library lacks; a part of a work that the
 library holds, bae lists with the others.
 
-bae reads each list a page at a time, the catalogs' calls about 1.2 seconds
-apart, in the Background line, and in the Awaited line while the page is open. It
+bae reads each list a page at a time, with no gap between its calls to a mirror
+and about 1.2 seconds between those to musicbrainz.org, in the Background line,
+and in the Awaited line while the page is open. It
 saves each page as it arrives and records where it has read the list to, so it
 goes on with a list of thousands of works after a restart, and it reads the lists
 of the pages open first, the page opened last before the others. It makes the
 first call of each queued list of a person before it reads any of them on, so
 each list's size is known early. A list that the catalog no longer has at the page bae
-reads on from, as after a merge of artists, bae reads from the start again. bae
+reads on from, as after a merge of artists, bae reads from the start again. So
+does a list that bae has read in part from a server that is no longer the one
+picked, since the two servers can order and count a list differently. The
+entries saved before stay until the new read ends. bae
 stores each list under the catalog's id of the artist, not under the person, so a
 merge of two people moves nothing and linking an artist again finds its list. The
 lists sync, and bae keeps them for good. bae reads a saved list again when
@@ -1921,11 +1935,19 @@ releases, and a read costs many calls, so bae does not read at each opening. Onc
 the new read ends, bae deletes what the catalog no longer answered. Offline, the
 page shows what bae has saved.
 
+A 404 for the first page of a list from a catalog's own service means that the
+catalog lists nothing for the artist. From a mirror, whose data is up to a month
+old, it means only that the mirror lacks the artist: bae deletes nothing of a
+saved list, doesn't mark the list saved, and asks for it again when someone
+opens the page or the library opens.
+
 The page tells for the albums, the works and the roles whether bae has saved each
 whole, has no answer yet, cannot reach the catalog (the device has no usable
 network, or a call failed), or the person links no record that lists it, and
 shows those apart from a whole list. A catalog that asks for a key bae does not
-have counts only when no other catalog lists that kind. One line above the
+have counts only when no other catalog lists that kind. A list of an artist that
+the mirror picked lacks counts as answered, so the page says nothing of it. One
+line above the
 sections says it: *bae cannot reach MusicBrainz or Discogs, so these lists may
 be missing albums and works.* while any of the three cannot be read; else
 *Fetching more albums and works…*, beside a progress ring, while any has no
@@ -1938,8 +1960,9 @@ The ring shows one share: the entries fetched of the entries in all the lists of
 the person's batch (`artist_list_batch`). The words give no count. A batch is the
 lists of the person queued since it began, a list read again after thirty days
 included. It begins when a list is queued while no batch is open, and ends once
-the person has no queued list other than those held for a key, and bae then
-deletes its counts. Queuing a list starts its counts afresh. A list keeps its
+the person has no queued list other than those held for a key or because the
+mirror lacks the artist, and bae then deletes its counts. Queuing a list starts
+its counts afresh. A list keeps its
 total and how many of its entries are fetched after it is saved, until the batch
 ends, so the share does not fall as one list finishes. A list that is still being
 read keeps its counts also while no person links its artist. An entry that the
@@ -1953,8 +1976,10 @@ catalog answered counts, also when bae keeps nothing of it:
 
 A later page that answers another count replaces the list's total, and a list
 counts no more than its total. A list that bae reads from the start again forgets
-its counts. The ring leaves out a list held for a key, saved or not, and a saved
-list whose new read failed before it answered, until that list answers. While a
+its counts. The ring leaves out a list held for a key or because the mirror
+lacks the
+artist, saved or not, and a saved list whose new read failed before it answered,
+until that list answers. While a
 list that the ring covers has not answered once, or the lists have no entry, a
 quarter arc turns in place of the share.
 
@@ -1969,7 +1994,8 @@ opens its page. The page shows at once the album's cover, title, artists and yea
 as the lists have them, and the link to the catalog that lists it, with *Not in
 your library* where Play would be. Once the library holds the album, *View in
 library* takes those words' place and opens it. While the page is open, bae
-reads the album from its catalog and keeps what it read (`lacked_albums`): for a
+reads the album from its catalog, at the server picked (§3.4), and keeps what it
+read (`lacked_albums`): for a
 MusicBrainz release group, its earliest official release; for a Discogs master,
 its main release; a Discogs release, itself. A reading that went without a
 page that the release leads to, such as its release group, is not kept when
@@ -1987,11 +2013,12 @@ says why, naming the catalog that failed:
   the catalog did not answer or was busy, or the device has no usable network.
   bae reads again after a wait that grows, and once the device has a network.
 - *Discogs needs an API key. Add one in import settings.* when the album is
-  Discogs' and a computer has no key.
+  Discogs', discogs.com is picked and a computer has no key.
 - *Discogs refused the API key. Change it in import settings.* on a computer.
 - *bae on this phone has no Discogs API key. Open this page in bae on a
-  computer that has one.* in place of both on a phone, which stores no key and
-  has no import settings.
+  computer that has one.* in place of both on a baeium phone, which asks
+  discogs.com, stores no key and has no import settings. A bae phone asks the
+  mirror, which takes no key.
 - *MusicBrainz has no record of this album, so there are no tracks or credits.*
 - *bae could not read this album from MusicBrainz, so there are no tracks or
   credits.* when the answer is one bae cannot read or keep.
@@ -2120,7 +2147,8 @@ field's stores that source. A merge gives the survivor the other artist's links
 with their source where the survivor has none, and the survivor takes the
 kept name with that name's source, the survivor's own or the other artist's. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
-now, and each source shows a spinner until it answers. On a Mac the menu opens
+now, MusicBrainz and Discogs at the server picked for each (§3.4), and each
+source shows a spinner until it answers. On a Mac the menu opens
 under the field, and on Windows and Linux under the pop-up button, with its
 right edge on the pop-up's, and in Arabic and Hebrew with its left edge on the
 pop-up's. A
@@ -2133,10 +2161,13 @@ can't reach. A row shows the source's value for the
 field in the library language the editor shows: the name; the bio in that
 language; the links the source gives for that language, with those it gives
 for no language counting for every language. A source with nothing for the
-field shows dimmed, as none. Picking a row fills the field with its value and
-stores the row's source with it. A linked Discogs record asks nothing without
-a stored Discogs key, and the menu shows Discogs as needing the key; a phone
-stores no key, so on a phone Discogs always needs it. A source bae can't reach
+field shows dimmed, as none, and so does one whose record the mirror picked
+lacks. Picking a row fills the field with its value and
+stores the row's source with it. With discogs.com picked, a linked Discogs
+record asks
+nothing without a stored Discogs key, and the menu shows Discogs as needing the
+key; a phone stores no key, so on a baeium phone Discogs always needs it. A
+source bae can't reach
 has no row: the menu names in one line each of the field's sources that bae
 can't reach ("bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is."),
 and the field stays as it is. The menu of a person who links no record says
@@ -2176,7 +2207,8 @@ MusicBrainz. On Android, when no app on the device opens a record's page, the
 editor says so under the records, and on Windows and Linux the window's alert
 says that the browser did not open it. A person links at most one record in
 each catalog, so the editor offers **Link <catalog>…** only for a catalog with
-none yet (core says which, with the person's head); it searches that catalog
+none yet (core says which, with the person's head); it searches that catalog, at
+the server picked (§3.4),
 for the person's name and lists each match with what the catalog says about it,
 and picking one links it, after which bae downloads the person's data (above,
 *A person's data*). On
@@ -2192,7 +2224,8 @@ sheet closed shows why in an alert. While a link runs, Return in the name
 field starts no search. On iOS and Android, picking a match
 closes the screen while the link runs on. While it searches, the list shows that it is loading, or,
 while MusicBrainz turns everyone away and keeps the search waiting,
-"MusicBrainz is busy. Waiting…"; Discogs without a stored key shows that it
+"MusicBrainz is busy. Waiting…"; discogs.com picked without a stored key shows
+that it
 needs the key, and a catalog bae can't reach shows that bae can't reach it,
 each in the list's place. Under Discogs' matches, Discogs' data notice (§2.5, *Discogs' data
 notice*) opens Discogs' search page for the name searched, since each match has
@@ -3885,29 +3918,33 @@ about the key. bae leaves no gap between its requests to a mirror. When a
 mirror turns a request away, bae waits as long as the answer says and sends the
 request again.
 
-**Which server is asked.** What bae asks a catalog while it finds and reads
-releases goes to the server picked and to no other: a run, a check against the
-pictures, a typed search, a page read by its id, the links of a Discogs page
-and MCP's catalog search. "Nothing found" is the answer, and so is a 404 for a
-page. A request that fails after its retries, or a server bae can't reach, is
+**Which server is asked.** What bae asks a catalog goes to the server picked
+and to no other: a run, a check against the pictures, a typed search, a page
+read by its id, the links of a Discogs page, MCP's catalog search, and what it
+asks about people, which is a person's data and editor, their lists, the reading
+of a lacked album or work on them, the Link sheet's search and the artist
+picker's search. bae's *Pictures* lists Discogs' only with discogs.com
+picked (§2.3, *A person's pictures*). "Nothing found" is the answer, and so is a
+404 for a page, but for an artist a mirror lacks (§2.3, *A person's data* and
+*The catalogs' lists*). A request that fails after its retries, or a server bae
+can't reach, is
 a failure of the catalog, which names the catalog and says how the request
 failed.
 
 A run takes the servers once, when it starts, and a change of them affects
-what starts after it. MCP's catalog search asks the server picked. When the
+what starts after it, but for a list read in part, which starts again from its
+beginning (§2.3, *The catalogs' lists*). MCP's catalog search asks the server
+picked. When the
 catalog can't be asked, it fails: saying that Discogs needs a key when
 discogs.com is picked without a working one, and in baeium, for a catalog
 switched off, that the catalog is switched off in Import settings.
 
-bae asks the catalogs' own services for some things, whichever server is picked:
-people's pages, their Link sheet's search, artists' lists, the reading of an
-album on those lists that the library lacks, with the pages it follows, a
-person's pictures, and the search behind an artist picker. In bae,
-musicbrainz.org is asked for them, and discogs.com when a key is stored for it.
-bae's *Pictures* is the exception for Discogs: it lists Discogs' pictures only
-with discogs.com picked (§2.3, *A person's pictures*). In baeium the two
-switches decide. The reading of a listed album asks the album's own catalog, and
-the other catalog's own service when that one can be asked.
+In baeium the two switches decide what bae asks while it finds and reads
+releases, the artist picker's search and the pages that the reading of a lacked
+album follows. A person's data and editor, their lists, the Link sheet's search,
+and lacked works ask musicbrainz.org whatever its switch says, and discogs.com
+when a key is stored. The reading of a lacked album asks the album's own catalog
+whatever its switch says.
 
 discogs.com needs an API key, and bae doesn't ask it without one. bae keeps
 the key in the system keyring. In bae, picking the mirror of Discogs keeps the
@@ -3975,8 +4012,9 @@ names: there the 404 is the catalog's answer too, and the lookup does not fail
 (step 3 of *Rounds*, below).
 
 While bae runs, it keeps for each server of each catalog the 512 answers it used most
-recently, pages and 404s but no errors; searches and lookups take places among
-them too. For Wikidata, bae keeps 512 answers about albums and, apart from
+recently, pages and 404s but no errors and no mirror's 404 for an artist;
+searches and lookups take places among them too. For Wikidata, bae keeps 512
+answers about albums and, apart from
 them, 512 answers about people, their Wikipedia summaries among them. When an
 answer marks an album's item missing, bae keeps the answer as it keeps a 404.
 When Wikidata refuses a whole request over an id, bae keeps no answer for that
@@ -11687,8 +11725,8 @@ The rule has these exceptions:
 
 bae has a web service that answers MusicBrainz and Discogs requests from their
 public data, at `mirror.bae.fm`. bae asks it for each catalog unless the person
-picks the catalog's own service. §3.4 lists what bae asks the catalogs' own
-services for, whichever is picked. baeium doesn't ask the mirror, and has no
+picks the catalog's own service (§3.4). baeium doesn't ask the mirror, and has
+no
 address of it (§1.2).
 
 **What the service answers.** Each request that finding, reading and importing a
@@ -13808,7 +13846,7 @@ Beside them, device-local tables:
 | `person_shown_as` | artist, keyed by the artist: the artist it shows as (§2.3) |
 | `label_shown_as` | label, keyed by the label: the label it shows as (§2.3) |
 | `person_download_queue` | a person whose data this device is still to download, keyed by the person, with when they were queued, which with the id orders the queue through an index, when bae is to ask about them again, and whether MusicBrainz keeps them waiting (§2.3, *A person's data*). Owned by the records domain |
-| `artist_list_queue` | a list this device is reading, keyed by the list and the artist, with where its next call reads from, whether only its roles are left to resolve, when to read it on and why its last call failed. Owned by the records domain |
+| `artist_list_queue` | a list this device is reading, keyed by the list and the artist, with where its next call reads from, which server answered what it has read, whether only its roles are left to resolve, when to read it on and why its last call failed. Owned by the records domain |
 | `lacked_album_failures` | a lacked album whose release this device's last read did not keep, keyed by the album, with why and the catalog that failed (§2.3, *A lacked album's page*). Owned by the records domain |
 | `lacked_work_failures` | a lacked work that this device's last read did not keep, keyed by the work, with why (§2.3, *A lacked work's page*). Owned by the records domain |
 | `artist_list_batch` | a list of a batch whose fetching a person's page shows, keyed by the list and the artist, with how many entries it has once it has answered and how many are fetched. Owned by the records domain |
@@ -14226,7 +14264,7 @@ which reads only the concern it uses.
 | `import_destination` | cloud | where an import goes: this device or the cloud. The import editor and bulk import both offer this choice. Settings offers it as Import to and disables it while automatic import is off. With no cloud storage, imports stay on this device and the app hides the choice. |
 | `identify_automatically` | on | identifying found releases on their own |
 | `import_when_identified` | off | importing what a final answer picks unattended |
-| `musicbrainz_server`, `discogs_server` | the mirror; in baeium the official service | the server each catalog is asked at (§3.4): `mirror`, `official` or `off`, and NULL while the person has not chosen. bae writes `mirror` and `official`, and reads NULL and `off` as the mirror. baeium, which has no mirrors, writes `official` and `off`, and reads NULL and `mirror` as the official service |
+| `musicbrainz_server`, `discogs_server` | the mirror; in baeium the official service | the server each catalog is asked at (§3.4, which says what baeium still asks of a catalog that is `off`): `mirror`, `official` or `off`, and NULL while the person has not chosen. bae writes `mirror` and `official`, and reads NULL and `off` as the mirror. baeium, which has no mirrors, writes `official` and `off`, and reads NULL and `mirror` as the official service |
 | `cast_enabled` | off | playing on other devices, the switch Play on other devices |
 | `cast_transcode_format` | MP3 | what a receiver gets when a track needs converting |
 | `mcp_enabled`, `mcp_port` | off, 47777 | the MCP server; its token is in the keyring |

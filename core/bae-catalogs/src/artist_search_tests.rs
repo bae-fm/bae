@@ -2,6 +2,7 @@ use super::*;
 use crate::discogs::client::Discogs;
 use crate::fake_catalogs::FakeCatalogs;
 use crate::musicbrainz::MbArtistKind;
+use crate::providers::CatalogSession;
 use crate::test_fixtures::routed_server;
 use bae_util::http::Http;
 use bae_util::test_channels::HANG_GUARD;
@@ -26,10 +27,10 @@ const DISCOGS_SEARCH: &str = r#"{"results":[
 #[tokio::test]
 async fn musicbrainz_lists_what_it_says_of_each_artist() {
     let origin = routed_server(vec![("/ws/2/artist", 200, MB_SEARCH.to_string())]).await;
-    let providers = FakeCatalogs::over(http_over(&origin)).providers();
+    let musicbrainz = MusicBrainz::for_test(http_over(&origin));
 
     let found = search_catalog_artists(
-        &providers,
+        &musicbrainz,
         None,
         LookupCatalog::MusicBrainz,
         "Test Artist",
@@ -60,11 +61,11 @@ async fn musicbrainz_lists_what_it_says_of_each_artist() {
 async fn discogs_lists_names_and_needs_a_key() {
     let origin = routed_server(vec![("/database/search", 200, DISCOGS_SEARCH.to_string())]).await;
     let http = http_over(&origin);
-    let providers = FakeCatalogs::over(http.clone()).providers();
+    let musicbrainz = MusicBrainz::for_test(http.clone());
     let client = DiscogsClient::new(Arc::new(Discogs::for_test(http)), "token".into());
 
     let found = search_catalog_artists(
-        &providers,
+        &musicbrainz,
         Some(&client),
         LookupCatalog::Discogs,
         "Test Artist",
@@ -73,7 +74,7 @@ async fn discogs_lists_names_and_needs_a_key() {
     .await
     .unwrap();
     let refused = search_catalog_artists(
-        &providers,
+        &musicbrainz,
         None,
         LookupCatalog::Discogs,
         "Test Artist",
@@ -92,9 +93,9 @@ async fn discogs_lists_names_and_needs_a_key() {
 #[tokio::test]
 async fn a_finished_search_is_a_state_a_screen_shows() {
     let origin = routed_server(vec![("/ws/2/artist", 200, MB_SEARCH.to_string())]).await;
-    let providers = FakeCatalogs::over(http_over(&origin)).providers();
+    let musicbrainz = MusicBrainz::for_test(http_over(&origin));
     let found = search_catalog_artists(
-        &providers,
+        &musicbrainz,
         None,
         LookupCatalog::MusicBrainz,
         "Test Artist",
@@ -120,7 +121,7 @@ async fn a_finished_search_is_a_state_a_screen_shows() {
     );
 
     let needs_key = search_catalog_artists(
-        &providers,
+        &musicbrainz,
         None,
         LookupCatalog::Discogs,
         "Test Artist",
@@ -130,9 +131,9 @@ async fn a_finished_search_is_a_state_a_screen_shows() {
     assert_eq!(discogs(needs_key), CatalogSearchState::NeedsKey);
 
     let down = routed_server(vec![("/ws/2/artist", 500, String::new())]).await;
-    let providers = FakeCatalogs::over(http_over(&down)).providers();
+    let musicbrainz = MusicBrainz::for_test(http_over(&down));
     let failed = search_catalog_artists(
-        &providers,
+        &musicbrainz,
         None,
         LookupCatalog::MusicBrainz,
         "Test Artist",
@@ -267,8 +268,8 @@ async fn a_search_says_musicbrainz_is_busy_until_it_answers() {
     let providers = FakeCatalogs::over(http_over(host.base_url())).providers();
     let searching = CatalogSearchState::Searching { musicbrainz_busy: false };
     let (states, mut watch) = watch::channel(searching);
-    let asking =
-        ask_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist", &states);
+    let session = CatalogSession::new(None, vec![LookupCatalog::MusicBrainz], providers);
+    let asking = session.ask_artist_search(LookupCatalog::MusicBrainz, "Test Artist", &states);
     let answering = async {
         // The first refusal begins the row, and the second goes on with it.
         host.wait_for_request(SEARCH, 1).await;
@@ -301,8 +302,8 @@ async fn a_people_search_says_musicbrainz_is_busy_until_it_answers() {
     let providers = FakeCatalogs::over(http_over(host.base_url())).providers();
     let searching = CatalogPeopleState::Searching { musicbrainz_busy: false };
     let (states, mut watch) = watch::channel(searching);
-    let asking =
-        ask_catalog_people(&providers, None, &[LookupCatalog::MusicBrainz], "Test Artist", &states);
+    let session = CatalogSession::new(None, vec![LookupCatalog::MusicBrainz], providers);
+    let asking = session.ask_people_search("Test Artist", &states);
     let answering = async {
         // The first refusal begins the row, and the second goes on with it.
         host.wait_for_request(SEARCH, 1).await;

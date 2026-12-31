@@ -102,22 +102,19 @@ impl PersonCatalogError {
 }
 
 impl PeopleServices {
-    /// The session that asks the catalogs for a person's page: Discogs with
-    /// the stored key where this device keeps one, which a phone does not.
+    /// The session that asks the catalogs for a person's page, at the servers
+    /// picked: discogs.com with the stored key where this device keeps one,
+    /// which a phone does not.
     pub(super) async fn person_catalog_session(
         &self,
     ) -> Result<CatalogSession, PersonCatalogError> {
         #[cfg(desktop)]
         {
-            Ok(self.library.catalogs().session().await?)
+            Ok(self.library.catalogs().session_for(None).await?)
         }
         #[cfg(not(desktop))]
         {
-            Ok(CatalogSession::new(
-                None,
-                vec![LookupCatalog::MusicBrainz],
-                self.library.providers().clone(),
-            ))
+            Ok(self.library.catalog_session().await?)
         }
     }
 

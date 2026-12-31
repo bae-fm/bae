@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use crate::rate_limiter::{CallClass, CallWork, RateAnswer, RateLimiter, RowChange};
+use crate::servers::CatalogServer;
 use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
@@ -43,6 +44,8 @@ const OFFICIAL_BASE_URL: &str = "https://musicbrainz.org/ws/2";
 /// transport requests go out on, the rate limit they wait for, and the
 /// answers already had.
 pub struct MusicBrainz {
+    /// Which server this is.
+    server: CatalogServer,
     http: Http,
     /// The address every request's path follows.
     base_url: String,
@@ -61,6 +64,9 @@ pub struct MusicBrainz {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Keeping {
     Kept,
+    /// An artist's answer, which this server may not keep
+    /// ([`CatalogServer::keeps_artist_answer`]).
+    Artist,
     Unkept,
 }
 
@@ -307,7 +313,8 @@ impl MusicBrainz {
     pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(REQUEST_INTERVAL, RATE_WINDOW, clock);
-        Self::with_limiter(http, OFFICIAL_BASE_URL.to_string(), limiter, diagnostics)
+        let base_url = OFFICIAL_BASE_URL.to_string();
+        Self::with_limiter(CatalogServer::Official, http, base_url, limiter, diagnostics)
     }
 
     /// Our mirror of MusicBrainz at `address`, which answers MusicBrainz's
@@ -315,7 +322,8 @@ impl MusicBrainz {
     pub fn mirror(http: Http, address: &str, diagnostics: Diagnostics) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(Duration::ZERO, RATE_WINDOW, clock);
-        Self::with_limiter(http, format!("{address}/ws/2"), limiter, diagnostics)
+        let base_url = format!("{address}/ws/2");
+        Self::with_limiter(CatalogServer::Mirror, http, base_url, limiter, diagnostics)
     }
 
     /// One whose requests are not spaced and whose window holds nothing: a
@@ -324,7 +332,8 @@ impl MusicBrainz {
     pub fn for_test(http: Http) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
-        Self::with_limiter(http, OFFICIAL_BASE_URL.to_string(), limiter, Diagnostics::noop())
+        let base_url = OFFICIAL_BASE_URL.to_string();
+        Self::with_limiter(CatalogServer::Official, http, base_url, limiter, Diagnostics::noop())
     }
 
     /// [`Self::for_test`] for the mirror at `address`.
@@ -332,7 +341,8 @@ impl MusicBrainz {
     pub fn mirror_for_test(http: Http, address: &str) -> Self {
         let clock = http.clock().clone();
         let limiter = RateLimiter::counted(Duration::ZERO, Duration::ZERO, clock);
-        Self::with_limiter(http, format!("{address}/ws/2"), limiter, Diagnostics::noop())
+        let base_url = format!("{address}/ws/2");
+        Self::with_limiter(CatalogServer::Mirror, http, base_url, limiter, Diagnostics::noop())
     }
 
     /// The requests waiting in `priority`'s queue once at least `count` are,
@@ -353,12 +363,14 @@ impl MusicBrainz {
     }
 
     fn with_limiter(
+        server: CatalogServer,
         http: Http,
         base_url: String,
         limiter: RateLimiter,
         diagnostics: Diagnostics,
     ) -> Self {
         Self {
+            server,
             http,
             base_url,
             limiter,
@@ -366,6 +378,11 @@ impl MusicBrainz {
             asking: KeyedTurns::new("MusicBrainz requests"),
             diagnostics,
         }
+    }
+
+    /// Which server this is.
+    pub(crate) fn server(&self) -> CatalogServer {
+        self.server
     }
 
     /// One web-service URL. `path` is everything after `ws/2/`, query string
@@ -491,10 +508,12 @@ impl MusicBrainz {
             warn!("MusicBrainz API error response ({} from {}): {}", status, key, response.body);
         }
         let answer = mb_body(response.clone(), told_wait).and_then(without_error_document);
-        if keeping == Keeping::Kept
-            && is_cacheable(status)
-            && !matches!(answer, Err(MusicBrainzError::ErrorAnswer(_)))
-        {
+        let keeps = match keeping {
+            Keeping::Kept => is_cacheable(status),
+            Keeping::Artist => self.server.keeps_artist_answer(&response),
+            Keeping::Unkept => false,
+        };
+        if keeps && !matches!(answer, Err(MusicBrainzError::ErrorAnswer(_))) {
             self.responses.put(key, response);
         }
         answer

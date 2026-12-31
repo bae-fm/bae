@@ -4,23 +4,26 @@
 //! bae asks them when it downloads a person's data, and stores what
 //! `person_fill` takes from their answers.
 //!
-//! The ask publishes every source's state as it stands: still asking,
-//! answered with the values its fields can take (an answer with none is a
-//! source with nothing to give), needing a key, or unreachable. It also says
-//! while a busy MusicBrainz keeps the ask waiting. The caller runs the ask on
+//! MusicBrainz and Discogs are asked at the server picked for each. The ask
+//! publishes every source's state as it stands: still asking, answered with
+//! the values its fields can take (an answer with none is a source with
+//! nothing to give), needing a key, unreachable, or behind a record that the
+//! mirror picked doesn't have. It also says while a busy MusicBrainz keeps the
+//! ask waiting. The caller runs the ask on
 //! a task of its own and reads the states it publishes.
 
 use std::collections::BTreeMap;
 use std::convert::Infallible;
-use std::sync::Arc;
 
 use tokio::sync::watch;
 use tracing::warn;
 
 use crate::catalog::{parse_catalog_url, Catalog, CatalogPage};
 use crate::discogs::client::{DiscogsClient, DiscogsError};
+use crate::musicbrainz::MusicBrainz;
 use crate::providers::Providers;
 use crate::rate_limiter::CallClass;
+use crate::servers::CatalogServer;
 use crate::wikidata::WikidataError;
 use crate::CatalogError;
 
@@ -105,6 +108,10 @@ pub enum SourceState {
     NeedsKey,
     /// The source could not be reached, or answered with an error.
     Unreachable(SourceFailure),
+    /// The mirror picked lacks the source's record, or, for Wikipedia and
+    /// Commons, a record that would name their page. Its data is up to a month
+    /// old, so it may have the record when asked later.
+    NotInMirror,
 }
 
 /// Why a source could not be asked.
@@ -177,6 +184,14 @@ impl SourcesSnapshot {
         })
     }
 
+    /// Whether what `source` says waits on a record that the mirror picked
+    /// lacks.
+    pub(crate) fn not_in_mirror(&self, source: FetchedSource) -> bool {
+        self.sources
+            .iter()
+            .any(|(known, state)| *known == source && *state == SourceState::NotInMirror)
+    }
+
     /// Whether a source asked for a key: none is stored, or it refused the
     /// stored one.
     pub(crate) fn needs_key(&self) -> bool {
@@ -242,6 +257,21 @@ fn state_of<T: Into<CatalogError>>(source: &str, answer: Result<SourceValues, T>
     }
 }
 
+/// `answer` of a catalog's record at `server` as a state: a mirror without the
+/// record says nothing of whether the catalog has it.
+fn record_state<T: Into<CatalogError>>(
+    source: &str,
+    server: CatalogServer,
+    answer: Result<SourceValues, T>,
+) -> SourceState {
+    match answer.map_err(Into::into) {
+        Err(error) if server == CatalogServer::Mirror && error.is_absent() => {
+            SourceState::NotInMirror
+        }
+        answer => state_of(source, answer),
+    }
+}
+
 /// The Wikidata item a list of addresses names.
 fn wikidata_item<'a>(links: impl IntoIterator<Item = &'a str>) -> Option<String> {
     links.into_iter().find_map(|link| match parse_catalog_url(link)? {
@@ -267,7 +297,8 @@ fn commons_file_address(file: &str) -> String {
 /// admitted as `class`. Returns once every source has.
 pub(crate) async fn ask_sources(
     providers: &Providers,
-    discogs: Option<&Arc<DiscogsClient>>,
+    musicbrainz: &MusicBrainz,
+    discogs: Option<&DiscogsClient>,
     request: PersonSourcesRequest,
     states: &watch::Sender<SourcesSnapshot>,
     class: CallClass,
@@ -282,7 +313,7 @@ pub(crate) async fn ask_sources(
         states.send_modify(|snapshot| snapshot.musicbrainz_busy = busy);
         std::future::ready(Ok::<(), Infallible>(()))
     };
-    let asking = answer_sources(providers, discogs, request, states, class);
+    let asking = answer_sources(providers, musicbrainz, discogs, request, states, class);
     let Ok(((), waiting)) = providers.saying_musicbrainz_waits(work, asking, say).await;
     if waiting {
         states.send_modify(|snapshot| snapshot.musicbrainz_busy = false);
@@ -292,7 +323,8 @@ pub(crate) async fn ask_sources(
 /// Publish each source's state on `states` as it answers.
 async fn answer_sources(
     providers: &Providers,
-    discogs: Option<&Arc<DiscogsClient>>,
+    musicbrainz: &MusicBrainz,
+    discogs: Option<&DiscogsClient>,
     request: PersonSourcesRequest,
     states: &watch::Sender<SourcesSnapshot>,
     class: CallClass,
@@ -303,22 +335,18 @@ async fn answer_sources(
     };
     let ask_musicbrainz = async {
         let id = request.musicbrainz.as_deref()?;
-        let answer =
-            providers.lookup_musicbrainz_artist(id, class).await.map(|artist| SourceValues {
-                name: Some(artist.name).filter(|name| !name.trim().is_empty()),
-                bios: BTreeMap::new(),
-                links: artist
-                    .links
-                    .into_iter()
-                    .map(|url| SourceLink { language: None, url })
-                    .collect(),
-                other_names: artist.aliases,
-                pictures: Vec::new(),
-                members: artist.members,
-                bands: artist.bands,
-                says: Some(artist.says).filter(|says| !says.is_empty()),
-            });
-        Some(publish(FetchedSource::MusicBrainz, state_of("MusicBrainz", answer)))
+        let answer = musicbrainz.lookup_artist(id, class).await.map(|artist| SourceValues {
+            name: Some(artist.name).filter(|name| !name.trim().is_empty()),
+            bios: BTreeMap::new(),
+            links: artist.links.into_iter().map(|url| SourceLink { language: None, url }).collect(),
+            other_names: artist.aliases,
+            pictures: Vec::new(),
+            members: artist.members,
+            bands: artist.bands,
+            says: Some(artist.says).filter(|says| !says.is_empty()),
+        });
+        let state = record_state("MusicBrainz", musicbrainz.server(), answer);
+        Some(publish(FetchedSource::MusicBrainz, state))
     };
     let ask_discogs = async {
         let id = request.discogs.as_deref()?;
@@ -345,14 +373,15 @@ async fn answer_sources(
                         says: None,
                     }
                 });
-                state_of("Discogs", answer)
+                record_state("Discogs", client.server(), answer)
             }
         };
         Some(publish(FetchedSource::Discogs, state))
     };
-    let (musicbrainz, discogs_state) = tokio::join!(ask_musicbrainz, ask_discogs);
+    let (musicbrainz_state, discogs_state) = tokio::join!(ask_musicbrainz, ask_discogs);
+    let catalog_states = [musicbrainz_state.as_ref(), discogs_state.as_ref()];
 
-    let links: Vec<&str> = [musicbrainz.as_ref(), discogs_state.as_ref()]
+    let links: Vec<&str> = catalog_states
         .into_iter()
         .flatten()
         .filter_map(|state| match state {
@@ -364,15 +393,16 @@ async fn answer_sources(
     let (wikipedia, commons) = match wikidata_item(links) {
         None => {
             // The catalogs asked name no Wikidata item; a catalog that could
-            // not be reached leaves the question open. A catalog that needs
-            // a key is one bae does not ask, so the catalogs bae asks name no
-            // page.
-            let may_pass = [musicbrainz.as_ref(), discogs_state.as_ref()]
-                .into_iter()
-                .flatten()
-                .any(|state| *state == SourceState::Unreachable(SourceFailure::MayPass));
-            let state = if may_pass {
+            // not be reached, or whose record the mirror lacks, leaves the
+            // question open. A catalog that needs a key is one bae does not
+            // ask, so the catalogs bae asks name no page.
+            let any = |asked: SourceState| {
+                catalog_states.into_iter().flatten().any(|state| *state == asked)
+            };
+            let state = if any(SourceState::Unreachable(SourceFailure::MayPass)) {
                 SourceState::Unreachable(SourceFailure::MayPass)
+            } else if any(SourceState::NotInMirror) {
+                SourceState::NotInMirror
             } else {
                 SourceState::Answered(SourceValues::default())
             };

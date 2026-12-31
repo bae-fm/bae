@@ -113,6 +113,11 @@ impl Page {
         self.records.resolve_roles_for_test(list, key(list), 1, Vec::new()).await.unwrap();
     }
 
+    /// A call of `list` answered that the mirror has no such artist.
+    async fn lack(&self, list: ArtistList) {
+        self.records.lack_artist_list_for_test(list, key(list)).await.unwrap();
+    }
+
     /// A call of `list` failed: with `needs_key`, for want of a key.
     async fn fail(&self, list: ArtistList, needs_key: bool) {
         self.records.hold_artist_list_for_test(list, key(list), None, needs_key).await.unwrap();
@@ -277,4 +282,21 @@ async fn a_queued_list_keeps_its_counts_while_no_person_links_its_record() {
 
     let notice = page.notice_of(RETURNED).await;
     assert_eq!(notice, Some(BridgeListsNotice::Fetching { share: of(1, 2) }));
+}
+
+/// A list of an artist that the mirror doesn't have is left out of the share,
+/// and the page says nothing of it, also when each list is held so.
+#[tokio::test]
+async fn a_list_of_an_artist_the_mirror_lacks_shows_no_notice() {
+    let page = Page::open().await;
+    page.answer(ArtistList::MusicBrainzAlbums, 4, 2, ListNext::From(2)).await;
+    page.answer(ArtistList::MusicBrainzWorks, 2, 1, ListNext::From(1)).await;
+    page.answer_roles(2).await;
+    page.lack(ArtistList::Discogs).await;
+    assert_eq!(page.share().await, of(3, 8));
+
+    page.lack(ArtistList::MusicBrainzAlbums).await;
+    page.lack(ArtistList::MusicBrainzWorks).await;
+    page.lack(ArtistList::MusicBrainzRoles).await;
+    assert_eq!(page.notice().await, None);
 }

@@ -123,7 +123,12 @@ pub(crate) struct Queued {
 
 impl Queued {
     pub(crate) async fn new() -> Self {
-        let library = Self::of_nobody().await;
+        Self::on(bae_store::TestSources::system()).await
+    }
+
+    /// [`Self::new`], with what the library writes stamped from `sources`.
+    pub(crate) async fn on(sources: bae_store::TestSources) -> Self {
+        let library = Self::of_nobody_on(sources).await;
         RecordsFixture::new().artist(PERSON, "Some Name").write(&library.records).await;
         library
             .records
@@ -135,8 +140,11 @@ impl Queued {
 
     /// A library of nobody, so that nothing is queued.
     pub(crate) async fn of_nobody() -> Self {
+        Self::of_nobody_on(bae_store::TestSources::system()).await
+    }
+
+    async fn of_nobody_on(sources: bae_store::TestSources) -> Self {
         let folder = bae_util::test_files::TestFolder::new();
-        let sources = bae_store::TestSources::system();
         let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
             crate::test_fixtures::TEST_SCHEMA,
             folder.path(),
@@ -158,21 +166,24 @@ impl Queued {
     }
 
     /// [`Self::start_downloads`], with `asked` told of each ask about a person.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "test code: it takes the runtime the test runs on"
-    )]
     pub(crate) async fn start_downloads_telling(
         &self,
         asked: Option<mpsc::UnboundedSender<()>>,
     ) -> PersonDownloads {
+        let sources =
+            FakeSources { fakes: self.fakes.clone(), providers: self.fakes.providers(), asked };
+        self.start_asking(Arc::new(sources)).await
+    }
+
+    /// Start the downloads, which ask through `sources`.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test code: it takes the runtime the test runs on"
+    )]
+    pub(crate) async fn start_asking(&self, sources: Arc<dyn DownloadSources>) -> PersonDownloads {
         PersonDownloads::start(
             self.records.clone(),
-            Arc::new(FakeSources {
-                fakes: self.fakes.clone(),
-                providers: self.fakes.providers(),
-                asked,
-            }),
+            sources,
             self.images.clone(),
             Diagnostics::noop(),
             self.clock.clone(),

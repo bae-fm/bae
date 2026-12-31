@@ -5,7 +5,7 @@
 
 use crate::catalog::LookupCatalog;
 use crate::discogs::client::DiscogsClient;
-use crate::musicbrainz::MbArtistSays;
+use crate::musicbrainz::{MbArtistSays, MusicBrainz};
 use crate::providers::Providers;
 use crate::rate_limiter::CallClass;
 use crate::CatalogError;
@@ -83,6 +83,7 @@ impl CatalogSearchState {
 /// waiting by turning everyone away, and then the finished search.
 pub(crate) async fn ask_catalog_artists(
     providers: &Providers,
+    musicbrainz: &MusicBrainz,
     discogs: Option<&DiscogsClient>,
     catalog: LookupCatalog,
     name: &str,
@@ -93,17 +94,17 @@ pub(crate) async fn ask_catalog_artists(
         states.send_replace(CatalogSearchState::Searching { musicbrainz_busy });
         std::future::ready(Ok::<(), Infallible>(()))
     };
-    let search = search_catalog_artists(providers, discogs, catalog, name, class);
+    let search = search_catalog_artists(musicbrainz, discogs, catalog, name, class);
     let Ok((found, _)) = providers.saying_musicbrainz_waits(work, search, say).await;
     states.send_replace(CatalogSearchState::of(catalog, name, found));
 }
 
-/// The artists `catalog` lists under `name`, best match first. Discogs is
-/// asked with `discogs`, the client for the stored key: without one the
-/// search is refused. A blank name lists none. Each call is admitted as
-/// `class`.
+/// The artists `catalog` lists under `name`, best match first, at the server
+/// picked: `musicbrainz`, or `discogs`, which is none where discogs.com is
+/// picked without a key, and the search is then refused. A blank name lists
+/// none. Each call is admitted as `class`.
 pub async fn search_catalog_artists(
-    providers: &Providers,
+    musicbrainz: &MusicBrainz,
     discogs: Option<&DiscogsClient>,
     catalog: LookupCatalog,
     name: &str,
@@ -111,7 +112,7 @@ pub async fn search_catalog_artists(
 ) -> Result<Vec<CatalogArtistMatch>, CatalogError> {
     match catalog {
         LookupCatalog::MusicBrainz => {
-            let found = providers.search_musicbrainz_artists(name, class).await?;
+            let found = musicbrainz.search_artists(name, class).await?;
             Ok(found
                 .into_iter()
                 .map(|found| CatalogArtistMatch {
@@ -264,6 +265,7 @@ impl CatalogPeopleState {
 /// found once each has answered.
 pub(crate) async fn ask_catalog_people(
     providers: &Providers,
+    musicbrainz: &MusicBrainz,
     discogs: Option<&DiscogsClient>,
     catalogs: &[LookupCatalog],
     name: &str,
@@ -275,7 +277,7 @@ pub(crate) async fn ask_catalog_people(
         std::future::ready(Ok::<(), Infallible>(()))
     };
     let searches = futures_util::future::join_all(catalogs.iter().map(|&catalog| {
-        let search = search_catalog_artists(providers, discogs, catalog, name, class);
+        let search = search_catalog_artists(musicbrainz, discogs, catalog, name, class);
         async move { (catalog, search.await) }
     }));
     let Ok((answers, _)) = providers.saying_musicbrainz_waits(work, searches, say).await;

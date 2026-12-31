@@ -3,24 +3,25 @@
 //!
 //! Opening a person's page queues each list of the records they link that is
 //! not saved, or was saved [`FRESH_FOR`] ago. A list is read a call at a time,
-//! each call's answer stored in one write with where the next call starts, so
-//! a read goes on after a restart from where it stopped. The write of the last
+//! each call's answer stored in one write with where the next call starts and
+//! the server that answered, so a read goes on after a restart from where it
+//! stopped, at the server it began at. The write of the last
 //! answer marks the list saved, takes it off the queue and, when the list was
 //! saved before, takes away what this read no longer answered.
 //!
 //! `artist_list_batch` counts the lists of a person's batch, which the ring on
 //! their page fills with. A list that joins the queue starts its row
 //! (records.sql), each write of an answer counts it, and the write that leaves
-//! a batch with no queued list but those held for a key deletes its rows.
+//! a batch with no queued list but those held for a key, or because the mirror
+//! has no such artist, deletes its rows.
 
 use super::*;
-#[cfg(any(test, feature = "test-utils"))]
-use bae_catalogs::artist_lists::ListEntries;
 use bae_catalogs::artist_lists::{
     AlbumPage, AlbumSection, ArtistList, ListNext, ListRead, ListedItem, RoleTargetKind,
     UnresolvedRole,
 };
 use bae_catalogs::musicbrainz::DiscogsPage;
+use bae_catalogs::servers::CatalogServer;
 use bae_store::WriteStatements as _;
 use bae_types::credit_role::{CreditRole, CreditedAs};
 use bae_util::timestamp::StoredTimestamp as _;
@@ -54,7 +55,8 @@ coven::write!(
 
 // The counts of each batch that has ended: the rows of the lists that no person
 // who links them has a queued list beside, and that are not queued themselves,
-// in each case other than a list held for a key.
+// in each case other than a list held for a key or because the mirror has no
+// such artist.
 coven::write!(
     DropEndedBatches,
     r#"
@@ -64,7 +66,7 @@ coven::write!(
         FROM artist_list_queue AS own
         WHERE own.list_key = artist_list_batch.list_key
           AND own.artist_key = artist_list_batch.artist_key
-          AND own.failure IS NOT 'needs_key')
+          AND own.failure IS NOT 'needs_key' AND own.failure IS NOT 'no_record')
       AND NOT EXISTS (
         SELECT 1
         FROM people AS person
@@ -78,7 +80,7 @@ coven::write!(
                 AND person.musicbrainz_artist_id = artist_list_batch.artist_key)
             OR (artist_list_batch.list_key = 'discogs'
                 AND person.discogs_artist_id = artist_list_batch.artist_key))
-          AND queued.failure IS NOT 'needs_key')
+          AND queued.failure IS NOT 'needs_key' AND queued.failure IS NOT 'no_record')
 "#
 );
 
@@ -119,9 +121,11 @@ coven::read!(
         artist_key: String,
         from_position: u32,
         listed: bool,
+        server: Option<String>,
     },
     r#"
-    SELECT queued.list_key, queued.artist_key, queued.from_position, queued.listed
+    SELECT queued.list_key, queued.artist_key, queued.from_position, queued.listed,
+           queued.server
     FROM json_each(:pages) AS page
     CROSS JOIN person_shown_as AS shown ON shown.person_id = page.value
     CROSS JOIN @crate::records::artist_list_fragments::PersonArtistLists(keys: (
@@ -145,9 +149,11 @@ coven::read!(
         artist_key: String,
         from_position: u32,
         listed: bool,
+        server: Option<String>,
     },
     r#"
-    SELECT queued.list_key, queued.artist_key, queued.from_position, queued.listed
+    SELECT queued.list_key, queued.artist_key, queued.from_position, queued.listed,
+           queued.server
     FROM artist_list_queue AS queued
     WHERE queued.next_at IS NOT NULL AND queued.next_at <= :now
     ORDER BY queued.listed OR queued.from_position > 0, queued.queued_at, queued.list_key,
@@ -313,12 +319,29 @@ coven::write!(
 "#
 );
 
-// Where the next call of a list reads from, after a call that answered.
+// Where the next call of a list reads from, and at which server, after a call
+// that answered.
 coven::write!(
-    ReadListFrom(list_key: &'p str, artist_key: &'p str, from_position: u32, listed: bool),
+    ReadListFrom(
+        list_key: &'p str,
+        artist_key: &'p str,
+        from_position: u32,
+        listed: bool,
+        server: Option<&'p str>,
+    ),
     r#"
     UPDATE artist_list_queue
-    SET from_position = :from_position, listed = :listed, next_at = 0, failure = NULL
+    SET from_position = :from_position, listed = :listed, server = :server, next_at = 0,
+        failure = NULL
+    WHERE list_key = :list_key AND artist_key = :artist_key
+"#
+);
+
+// A list whose roles a call resolved, to be read on now from where it was.
+coven::write!(
+    ReadRolesOn(list_key: &'p str, artist_key: &'p str),
+    r#"
+    UPDATE artist_list_queue SET next_at = 0, failure = NULL
     WHERE list_key = :list_key AND artist_key = :artist_key
 "#
 );
@@ -404,6 +427,9 @@ pub(super) struct ListStep {
     /// Whether the catalog has answered the whole list, and only its roles
     /// are left to resolve.
     pub(super) listed: bool,
+    /// The server that answered what has been read of the list; none while
+    /// nothing has.
+    pub(super) server: Option<CatalogServer>,
 }
 
 /// The targets of one call that resolves roles.
@@ -418,10 +444,17 @@ fn list_step(
     artist_key: String,
     from: u32,
     listed: bool,
+    server: Option<String>,
 ) -> Result<ListStep, DbError> {
     let list = ArtistList::from_key(&list_key)
         .ok_or_else(|| DbError::unreadable("a queued list", list_key.clone()))?;
-    Ok(ListStep { list, artist_key, from, listed })
+    let server = server
+        .map(|key| {
+            CatalogServer::from_key(&key)
+                .ok_or_else(|| DbError::unreadable("a queued list's server", key.clone()))
+        })
+        .transpose()?;
+    Ok(ListStep { list, artist_key, from, listed, server })
 }
 
 /// The stored name of a kind of role target.
@@ -605,15 +638,26 @@ impl Records {
                 if let Some(pages) = pages {
                     let statement = NextListOnPagesParams { pages, now };
                     if let Some(row) = bae_store::statement_optional(&sql, &statement)? {
-                        let step =
-                            list_step(row.list_key, row.artist_key, row.from_position, row.listed)?;
+                        let step = list_step(
+                            row.list_key,
+                            row.artist_key,
+                            row.from_position,
+                            row.listed,
+                            row.server,
+                        )?;
                         return Ok(Some((step, true)));
                     }
                 }
                 bae_store::statement_optional(&sql, &NextListQueuedParams { now })?
                     .map(|row| {
-                        list_step(row.list_key, row.artist_key, row.from_position, row.listed)
-                            .map(|step| (step, false))
+                        list_step(
+                            row.list_key,
+                            row.artist_key,
+                            row.from_position,
+                            row.listed,
+                            row.server,
+                        )
+                        .map(|step| (step, false))
                     })
                     .transpose()
             })
@@ -666,11 +710,24 @@ impl Records {
         Ok(kind.map(|kind| RoleTargets { kind, targets: roles }))
     }
 
-    /// Store what a call of `step`'s list answered, with where the next one
-    /// reads from, and mark the list saved when nothing is left of it.
+    /// Start `step`'s list again from its beginning, as after a call that
+    /// answers so, for `server`, the one now picked. The entries saved before
+    /// stay until the new read ends.
+    pub(super) async fn restart_list(
+        &self,
+        step: &ListStep,
+        server: CatalogServer,
+    ) -> Result<(), DbError> {
+        let read = ListRead { next: ListNext::Start, ..ListRead::default() };
+        self.store_list_read(step, server, read).await
+    }
+
+    /// Store what a call of `step`'s list at `server` answered, with where the
+    /// next one reads from, and mark the list saved when nothing is left of it.
     pub(super) async fn store_list_read(
         &self,
         step: &ListStep,
+        server: CatalogServer,
         read: ListRead,
     ) -> Result<(), DbError> {
         let step = step.clone();
@@ -714,7 +771,14 @@ impl Records {
                     total: entries.map(|entries| entries.total),
                     fetched: entries.map_or(0, |entries| entries.fetched),
                 })?;
-                sql.run(&ReadListFromParams { list_key, artist_key, from_position, listed })?;
+                let server = (from_position > 0 || listed).then(|| server.key());
+                sql.run(&ReadListFromParams {
+                    list_key,
+                    artist_key,
+                    from_position,
+                    listed,
+                    server,
+                })?;
                 if listed && !has_unresolved_on(&sql, list_key, artist_key)? {
                     finish_list_on(&sql, list_key, artist_key, &saved_at)?;
                 }
@@ -745,12 +809,7 @@ impl Records {
                     target: target_key_of(resolved.kind),
                     resolved: &json(&ids),
                 })?;
-                sql.run(&ReadListFromParams {
-                    list_key,
-                    artist_key,
-                    from_position: step.from,
-                    listed: true,
-                })?;
+                sql.run(&ReadRolesOnParams { list_key, artist_key })?;
                 sql.run(&CountResolvedRolesParams { list_key, artist_key })?;
                 if !has_unresolved_on(&sql, list_key, artist_key)? {
                     finish_list_on(&sql, list_key, artist_key, &saved_at)?;
@@ -804,135 +863,6 @@ impl Records {
     }
 }
 
-// Where each queued list stands, for a test that waits for its reading.
-#[cfg(any(test, feature = "test-utils"))]
-coven::read!(
-    QueuedListProgress { list_key: String, from_position: u32, failure: Option<String> },
-    r#"
-    SELECT queued.list_key, queued.from_position, queued.failure
-    FROM artist_list_queue AS queued
-    ORDER BY queued.list_key
-"#
-);
-
-// The titles a list has stored, for a test.
-#[cfg(any(test, feature = "test-utils"))]
-coven::read!(
-    ListedTitles(list_key: String) { title: String },
-    r#"
-    SELECT item.title FROM artist_list_items AS item
-    WHERE item.list_key = :list_key
-    ORDER BY item.title
-"#
-);
-
-#[cfg(any(test, feature = "test-utils"))]
-impl Records {
-    /// The titles the list `list` has stored.
-    pub async fn listed_titles_for_test(&self, list: ArtistList) -> Vec<String> {
-        let statement = ListedTitlesParams { list_key: list.key().to_string() };
-        let rows = self.store.read_rows(statement).await.expect("the list reads");
-        rows.into_iter().map(|row| row.title).collect()
-    }
-
-    /// Wait until the queued lists, each with where it is read from and why its
-    /// last call failed, satisfy `reached`.
-    pub async fn artist_lists_until_for_test(
-        &self,
-        reached: impl Fn(&[(ArtistList, u32, Option<String>)]) -> bool,
-    ) {
-        let query = self.store.subscribe(QueuedListProgressParams {}).process(|rows| {
-            rows.into_iter()
-                .map(|row| {
-                    let list = ArtistList::from_key(&row.list_key).ok_or_else(|| {
-                        DbError::unreadable("a queued list", row.list_key.clone())
-                    })?;
-                    Ok((list, row.from_position, row.failure))
-                })
-                .collect::<Result<Vec<_>, DbError>>()
-        });
-        let mut queue = self.store.results(query);
-        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            loop {
-                let rows = queue.next().await.expect("the queue is followed");
-                if reached(&rows.expect("the queue reads")) {
-                    return;
-                }
-            }
-        })
-        .await
-        .expect("the lists reach the state");
-    }
-
-    /// Save `items` as the whole of the list `list` of the catalog artist
-    /// `artist_key`, through the write that stores a catalog's last page.
-    pub async fn save_artist_list_for_test(
-        &self,
-        list: ArtistList,
-        artist_key: &str,
-        items: Vec<ListedItem>,
-    ) -> Result<(), DbError> {
-        let total = u32::try_from(items.len()).expect("a test lists few items");
-        let entries = ListEntries { total, fetched: total };
-        let read = ListRead { items, unresolved: Vec::new(), next: ListNext::Done, entries };
-        self.store_list_read_for_test(list, artist_key, read).await
-    }
-
-    /// Store `read` as what a call of the list `list` of `artist_key` from its
-    /// start answered.
-    pub async fn store_list_read_for_test(
-        &self,
-        list: ArtistList,
-        artist_key: &str,
-        read: ListRead,
-    ) -> Result<(), DbError> {
-        self.store_list_read(&step_for_test(list, artist_key), read).await
-    }
-
-    /// Resolve at most `targets` of the roles the list `list` of `artist_key`
-    /// waits on, to `items`.
-    pub async fn resolve_roles_for_test(
-        &self,
-        list: ArtistList,
-        artist_key: &str,
-        targets: usize,
-        items: Vec<ListedItem>,
-    ) -> Result<(), DbError> {
-        let step = step_for_test(list, artist_key);
-        let waiting = self.unresolved_roles(&step, targets).await?.expect("a role waits");
-        self.store_resolved_roles(&step, waiting, items).await
-    }
-
-    /// Queue the lists of `person_id`, as their page's opening does.
-    pub async fn queue_artist_lists_for_test(&self, person_id: &str) -> Result<(), DbError> {
-        self.queue_artist_lists(person_id, true).await
-    }
-
-    /// Hold the queued list `list` of `artist_key` back as unreachable until
-    /// `next_at`, or, with `needs_key`, as one whose catalog asks for a key.
-    pub async fn hold_artist_list_for_test(
-        &self,
-        list: ArtistList,
-        artist_key: &str,
-        next_at: Option<i64>,
-        needs_key: bool,
-    ) -> Result<(), DbError> {
-        let failure = if needs_key { ListFailure::NeedsKey } else { ListFailure::Unreachable };
-        self.hold_list(&step_for_test(list, artist_key), next_at, failure).await
-    }
-
-    /// Read each queued list on at once, as the library's opening does.
-    pub async fn read_every_list_now_for_test(&self) -> Result<(), DbError> {
-        self.read_every_list_now().await
-    }
-}
-
-/// The step that reads the list `list` of `artist_key` from its start.
-#[cfg(any(test, feature = "test-utils"))]
-fn step_for_test(list: ArtistList, artist_key: &str) -> ListStep {
-    ListStep { list, artist_key: artist_key.to_owned(), from: 0, listed: false }
-}
-
 fn has_unresolved_on(
     sql: &impl bae_store::ReadStatements,
     list_key: &str,
@@ -953,6 +883,8 @@ pub(super) enum ListFailure {
     /// The catalog asks for a key, which this device has none of or which the
     /// catalog refused.
     NeedsKey,
+    /// The mirror picked has no such artist. Its data is up to a month old.
+    NoRecord,
 }
 
 impl ListFailure {
@@ -960,9 +892,14 @@ impl ListFailure {
         match self {
             Self::Unreachable => "unreachable",
             Self::NeedsKey => "needs_key",
+            Self::NoRecord => "no_record",
         }
     }
 }
+
+#[cfg(any(test, feature = "test-utils"))]
+#[path = "artist_lists_test_support.rs"]
+mod test_support;
 
 #[cfg(test)]
 #[path = "artist_lists_tests.rs"]

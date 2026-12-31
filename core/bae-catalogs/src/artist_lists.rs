@@ -33,6 +33,7 @@ use crate::musicbrainz::{
 };
 use crate::rate_limiter::CallClass;
 use crate::remote_image::ARCHIVE;
+use crate::servers::CatalogServer;
 use crate::{parse_year, CatalogError};
 use bae_types::discogs_name::without_suffix;
 
@@ -197,8 +198,10 @@ pub enum ListNext {
 }
 
 /// The list `list` of the artist `artist_key` from `from`, a position that
-/// [`ListNext::From`] gave, or 0 for the list's start. An artist the catalog
-/// doesn't have lists nothing. A catalog that no longer has the artist at a
+/// [`ListNext::From`] gave, or 0 for the list's start. An artist the catalog's
+/// own service doesn't have lists nothing. One that a mirror doesn't have
+/// fails the call as absent: the mirror's data is up to a month old, so the
+/// artist can be too new for it. A server that no longer has the artist at a
 /// later position, as after a merge, is read from the start again, so that a
 /// part of a list is never taken for the whole.
 pub(crate) async fn read_list(
@@ -209,24 +212,34 @@ pub(crate) async fn read_list(
     from: u32,
     class: CallClass,
 ) -> Result<ListRead, CatalogError> {
-    let read = match list {
-        ArtistList::MusicBrainzAlbums => {
-            albums(musicbrainz, artist_key, from, class).await.map_err(CatalogError::from)
-        }
-        ArtistList::MusicBrainzWorks => {
-            works(musicbrainz, artist_key, from, class).await.map_err(CatalogError::from)
-        }
-        ArtistList::MusicBrainzRoles => {
-            roles(musicbrainz, artist_key, class).await.map_err(CatalogError::from)
-        }
+    let (server, read) = match list {
+        ArtistList::MusicBrainzAlbums => (
+            musicbrainz.server(),
+            albums(musicbrainz, artist_key, from, class).await.map_err(CatalogError::from),
+        ),
+        ArtistList::MusicBrainzWorks => (
+            musicbrainz.server(),
+            works(musicbrainz, artist_key, from, class).await.map_err(CatalogError::from),
+        ),
+        ArtistList::MusicBrainzRoles => (
+            musicbrainz.server(),
+            roles(musicbrainz, artist_key, class).await.map_err(CatalogError::from),
+        ),
         ArtistList::Discogs => {
             let discogs = discogs.ok_or(CatalogError::DiscogsNotConfigured)?;
-            discogs_releases(musicbrainz, discogs, artist_key, from, class).await
+            (
+                discogs.server(),
+                discogs_releases(musicbrainz, discogs, artist_key, from, class).await,
+            )
         }
     };
     match read {
         Err(error) if error.is_absent() => {
-            let next = if from == 0 { ListNext::Done } else { ListNext::Start };
+            let next = match (from, server) {
+                (0, CatalogServer::Official) => ListNext::Done,
+                (0, CatalogServer::Mirror) => return Err(error),
+                _ => ListNext::Start,
+            };
             Ok(ListRead { next, ..ListRead::default() })
         }
         read => read,

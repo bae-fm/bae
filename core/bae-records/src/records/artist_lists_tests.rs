@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::test_fixtures::library::RecordsFixture;
-use bae_catalogs::artist_lists::{AlbumPage, AlbumSection, ListNext, ListedAlbum};
+use bae_catalogs::artist_lists::{AlbumPage, AlbumSection, ListEntries, ListNext, ListedAlbum};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_types::credit_role::CreditRoleKind;
 use std::sync::Arc;
@@ -93,6 +93,7 @@ async fn a_list_of_roles_is_saved_once_each_role_is_resolved() {
         artist_key: ARTIST.to_string(),
         from: 0,
         listed: false,
+        server: None,
     };
     let producer = CreditRole::Kind(CreditRoleKind::Producer);
     let unresolved = ["r1", "r2"]
@@ -105,6 +106,7 @@ async fn a_list_of_roles_is_saved_once_each_role_is_resolved() {
     records
         .store_list_read(
             &step,
+            CatalogServer::Official,
             ListRead {
                 items: Vec::new(),
                 unresolved,
@@ -139,7 +141,7 @@ async fn each_list_gets_its_first_call_before_one_is_read_on() {
         let (step, _) = records.next_list_step(&page, i64::MAX).await.unwrap().expect("a list");
         assert_eq!(step.list, list);
         let read = ListRead { next: ListNext::From(1), ..ListRead::default() };
-        records.store_list_read(&step, read).await.unwrap();
+        records.store_list_read(&step, CatalogServer::Official, read).await.unwrap();
     }
     let (step, _) = records.next_list_step(&page, i64::MAX).await.unwrap().expect("a list");
     assert_eq!((step.list, step.from), (ArtistList::MusicBrainzAlbums, 1));

@@ -1970,7 +1970,7 @@ task_types = [
     "OpenLibrary::identification",
     "OpenLibrary::catalogs",
     "OpenLibrary::tiles",
-    "OpenLibrary::providers",
+    "OpenLibrary::catalog_session",
     "OpenLibrary::remote_images",
 ]
 "core/bae-app-base/src/opening.rs" = [

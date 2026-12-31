@@ -14,7 +14,7 @@ async fn stored_validation(db: &Store) -> Option<DiscogsValidation> {
 }
 
 async fn asks_discogs(sessions: &CatalogSessions) -> bool {
-    sessions.session().await.unwrap().asked().contains(&LookupCatalog::Discogs)
+    sessions.session_for(None).await.unwrap().asked().contains(&LookupCatalog::Discogs)
 }
 
 /// Record what Discogs said of the stored key, as a check of it does.
@@ -57,13 +57,13 @@ async fn a_switched_off_catalog_is_not_asked() {
     };
 
     switch(LookupCatalog::Discogs, false).await.unwrap();
-    assert_eq!(sessions.session().await.unwrap().asked(), [LookupCatalog::MusicBrainz]);
+    assert_eq!(sessions.session_for(None).await.unwrap().asked(), [LookupCatalog::MusicBrainz]);
 
     // Switching Discogs off cleared the key's state.
     switch(LookupCatalog::Discogs, true).await.unwrap();
     sessions.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
     switch(LookupCatalog::MusicBrainz, false).await.unwrap();
-    assert_eq!(sessions.session().await.unwrap().asked(), [LookupCatalog::Discogs]);
+    assert_eq!(sessions.session_for(None).await.unwrap().asked(), [LookupCatalog::Discogs]);
 }
 
 /// A key present in the keyring but absent from the preferences (the residue a
@@ -348,7 +348,7 @@ async fn a_signal_about_a_replaced_key_leaves_the_new_key_alone() {
     let host = bae_util::test_host::FakeHost::start().await;
     let (sessions, db, _temp_dir) = sessions_over(&host, Arc::default()).await;
     sessions.store_discogs_key("old-key", DiscogsValidation::Valid).await.unwrap();
-    let old = sessions.session().await.unwrap();
+    let old = sessions.session_for(None).await.unwrap();
     sessions.store_discogs_key("new-key", DiscogsValidation::Valid).await.unwrap();
     host.route("/masters/", 401, REJECTED);
 
@@ -369,7 +369,7 @@ async fn a_signal_that_cannot_be_recorded_is_reported() {
     let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
     let (sessions, _database, temp_dir) = sessions_over(&host, bugs.clone()).await;
     sessions.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
-    let session = sessions.session().await.unwrap();
+    let session = sessions.session_for(None).await.unwrap();
     host.route("/masters/", 401, REJECTED);
     let directory = temp_dir.path().to_path_buf();
     bae_util::test_spawn::on_blocking_pool(move || {
@@ -396,7 +396,7 @@ async fn waiting_for_writes_waits_for_a_write_in_flight() {
     let host = bae_util::test_host::FakeHost::start().await;
     let (sessions, db, _temp_dir) = sessions_over(&host, Arc::default()).await;
     sessions.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
-    let session = sessions.session().await.unwrap();
+    let session = sessions.session_for(None).await.unwrap();
     host.route("/masters/", 401, REJECTED);
 
     let held = sessions.discogs.lock().await;

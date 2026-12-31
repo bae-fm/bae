@@ -6,6 +6,7 @@
 //! the person's ([`AskedServers`]).
 
 use crate::catalog::LookupCatalog;
+use bae_util::http::{is_cacheable, CachedResponse};
 use serde::{Deserialize, Serialize};
 
 /// Where one catalog is asked.
@@ -16,6 +17,31 @@ pub enum CatalogServer {
     Mirror,
     /// The catalog's own service.
     Official,
+}
+
+impl CatalogServer {
+    /// The key a stored row names the server by.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Mirror => "mirror",
+            Self::Official => "official",
+        }
+    }
+
+    /// The server a stored key names.
+    pub fn from_key(key: &str) -> Option<Self> {
+        [Self::Mirror, Self::Official].into_iter().find(|server| server.key() == key)
+    }
+
+    /// Whether the session keeps this server's answer of `response` about an
+    /// artist. A mirror's 404 says that its data, up to a month old, lacks the
+    /// artist, so asking again sends a request.
+    pub(crate) fn keeps_artist_answer(self, response: &CachedResponse) -> bool {
+        match self {
+            Self::Mirror => response.is_success(),
+            Self::Official => is_cacheable(response.status),
+        }
+    }
 }
 
 /// The servers a build of bae has.

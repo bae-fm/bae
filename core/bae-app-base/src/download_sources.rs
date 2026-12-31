@@ -1,5 +1,5 @@
 //! What the downloads of people's data ask with: the catalogs as this device
-//! may ask them, and the library's languages.
+//! may ask them, at the servers picked, and the library's languages.
 
 use bae_catalogs::providers::{Awaiting, CatalogSession};
 use bae_catalogs::rate_limiter::CallWork;
@@ -17,6 +17,9 @@ pub(crate) struct LibraryDownloadSources {
     /// The providers a phone asks, which stores no Discogs key.
     #[cfg(not(desktop))]
     providers: bae_catalogs::providers::Providers,
+    /// Where the servers a phone's preferences pick are read.
+    #[cfg(not(desktop))]
+    store: bae_store::Store,
     profiles: bae_members::Profiles,
 }
 
@@ -24,6 +27,7 @@ impl LibraryDownloadSources {
     pub(crate) fn new(
         #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
         #[cfg(not(desktop))] providers: bae_catalogs::providers::Providers,
+        #[cfg(not(desktop))] store: bae_store::Store,
         profiles: bae_members::Profiles,
     ) -> Self {
         Self {
@@ -31,6 +35,8 @@ impl LibraryDownloadSources {
             catalogs,
             #[cfg(not(desktop))]
             providers,
+            #[cfg(not(desktop))]
+            store,
             profiles,
         }
     }
@@ -41,7 +47,7 @@ impl DownloadSources for LibraryDownloadSources {
     async fn session(&self) -> Result<CatalogSession, DownloadSessionError> {
         #[cfg(desktop)]
         {
-            self.catalogs.session().await.map_err(|error| {
+            self.catalogs.session_for(None).await.map_err(|error| {
                 use bae_import::CatalogSessionError as E;
                 match error {
                     E::Preferences(error) => DownloadSessionError::Preferences(error),
@@ -54,11 +60,7 @@ impl DownloadSources for LibraryDownloadSources {
         }
         #[cfg(not(desktop))]
         {
-            Ok(CatalogSession::new(
-                None,
-                vec![bae_catalogs::catalog::LookupCatalog::MusicBrainz],
-                self.providers.clone(),
-            ))
+            Ok(phone_catalog_session(&self.store, &self.providers).await?)
         }
     }
 
@@ -98,4 +100,16 @@ impl DownloadSources for LibraryDownloadSources {
             self.providers.await_work(by, works);
         }
     }
+}
+
+/// The catalogs as a phone asks them: at the servers picked, with no Discogs
+/// key, which a phone does not store.
+#[cfg(not(desktop))]
+pub(crate) async fn phone_catalog_session(
+    store: &bae_store::Store,
+    providers: &bae_catalogs::providers::Providers,
+) -> Result<CatalogSession, DbError> {
+    let preferences = bae_preferences::preferences(store).await?;
+    let picked = preferences.picked_servers(providers.build_servers());
+    Ok(CatalogSession::with_servers(None, picked, providers.clone()))
 }

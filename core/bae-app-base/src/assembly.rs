@@ -208,6 +208,8 @@ pub async fn start_library_services(
             catalogs.clone(),
             #[cfg(not(desktop))]
             providers.clone(),
+            #[cfg(not(desktop))]
+            store.clone(),
             profiles.clone(),
         )),
         std::sync::Arc::new(remote_images.clone()),

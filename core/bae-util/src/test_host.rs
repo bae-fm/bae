@@ -32,6 +32,8 @@ pub struct FakeHost {
 struct FakeState {
     routes: Vec<Route>,
     requests: Vec<String>,
+    /// Each request's `Authorization` header, in arrival order.
+    authorizations: Vec<Option<String>>,
     /// While set, a request containing any of the needles waits here after
     /// recording itself.
     gate: Option<(Vec<String>, Arc<tokio::sync::Semaphore>)>,
@@ -154,6 +156,12 @@ impl FakeHost {
         self.state.lock().unwrap().requests.clone()
     }
 
+    /// The `Authorization` header of each request received so far, in arrival
+    /// order; none where a request had none.
+    pub fn authorizations(&self) -> Vec<Option<String>> {
+        self.state.lock().unwrap().authorizations.clone()
+    }
+
     /// How many requests so far had a target containing `needle`.
     pub fn count_containing(&self, needle: &str) -> usize {
         self.requests().iter().filter(|target| target.contains(needle)).count()
@@ -199,10 +207,15 @@ async fn serve_one(
     }
     let head = String::from_utf8_lossy(&buffer).to_string();
     let target = head.split_whitespace().nth(1).unwrap_or_default().to_string();
+    let authorization = head.lines().find_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        name.eq_ignore_ascii_case("authorization").then(|| value.trim().to_string())
+    });
 
     let (status, headers, body, gate) = {
         let mut state = state.lock().unwrap();
         state.requests.push(target.clone());
+        state.authorizations.push(authorization);
         let (status, headers, body) = state
             .routes
             .iter()

@@ -2,7 +2,9 @@
 //! data"): the bio and links of each library language and the person's band
 //! memberships, taken from what the person's linked sources say
 //! (`person_sources`). A source that may answer when asked again keeps back
-//! the fields it decides, and the fill says that it is to be asked again.
+//! the fields it decides, and the fill says that it is to be asked again. A
+//! record that the mirror picked lacks keeps back the same fields, until the
+//! person's page is opened again.
 
 use bae_diagnostics::{ResizeError, UiErrorCategory};
 use bae_types::person_link::PersonLink;
@@ -84,7 +86,9 @@ impl PersonFill {
     ///
     /// A field takes a value only when each source that could give it a
     /// preferred one, or add to it, has answered, since a person keeps what
-    /// they have when a later download brings more:
+    /// they have when a later download brings more. A source behind a record
+    /// that the mirror lacks has not answered, as one that can't be reached
+    /// has not:
     ///
     /// - In each language the bio is Wikipedia's in that language, else
     ///   Discogs', so there is none while Wikipedia can't be reached.
@@ -99,8 +103,9 @@ impl PersonFill {
         let musicbrainz = answered(FetchedSource::MusicBrainz);
         let discogs = answered(FetchedSource::Discogs);
         let wikipedia = answered(FetchedSource::Wikipedia);
-        let unreachable = |source| snapshot.may_answer_later(source);
-        let links_decided = !FILL_SOURCES.into_iter().any(unreachable);
+        let unanswered =
+            |source| snapshot.may_answer_later(source) || snapshot.not_in_mirror(source);
+        let links_decided = !FILL_SOURCES.into_iter().any(unanswered);
 
         let texts = languages
             .iter()
@@ -109,7 +114,7 @@ impl PersonFill {
                     let text = values?.bios.get(language)?.trim();
                     (!text.is_empty()).then(|| FilledBio { text: text.to_string(), source })
                 };
-                let bio = if unreachable(FetchedSource::Wikipedia) {
+                let bio = if unanswered(FetchedSource::Wikipedia) {
                     None
                 } else {
                     bio_of(wikipedia, BioSource::Wikipedia)
@@ -142,7 +147,7 @@ impl PersonFill {
             .collect();
 
         let named = |side: fn(&SourceValues) -> &Vec<CatalogMembership>| {
-            if unreachable(FetchedSource::MusicBrainz) {
+            if unanswered(FetchedSource::MusicBrainz) {
                 return None;
             }
             [musicbrainz, discogs]
@@ -217,9 +222,10 @@ pub struct FetchedPerson {
     /// Whether a source, or a picture, could not be had and may be when asked
     /// again.
     pub unanswered: bool,
-    /// Whether a source asked for a key, which this device has none of or
-    /// which the source refused.
-    pub needs_key: bool,
+    /// Whether a source has more to give that asking again now can't get: it
+    /// asked for a key, which this device has none of or which it refused, or
+    /// the mirror picked lacks a record.
+    pub held_back: bool,
 }
 
 /// Why a source's picture of a person could not be had.
@@ -304,7 +310,9 @@ impl PersonFetcher {
             unanswered = true;
             None
         });
-        FetchedPerson { fill, picture, unanswered, needs_key: snapshot.needs_key() }
+        let held_back = snapshot.needs_key()
+            || FILL_SOURCES.into_iter().any(|source| snapshot.not_in_mirror(source));
+        FetchedPerson { fill, picture, unanswered, held_back }
     }
 
     /// The picture of the person: the one Wikimedia Commons has, none when it

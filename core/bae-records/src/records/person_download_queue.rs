@@ -9,9 +9,9 @@
 //! download that a source may answer later for moves them to the queue's end,
 //! to be asked about at a time the queue records. One that stored everything
 //! the person's sources give takes them off the queue and marks them
-//! downloaded; one that a source's key kept something back from takes them off
-//! and marks nothing, so a later credit, or opening their page, queues them
-//! again.
+//! downloaded; one that a source's key, or a record that the mirror picked
+//! lacks, kept something back from takes them off and marks nothing, so a
+//! later credit, or opening their page, queues them again.
 
 use super::image_writes::keep_person_picture_row;
 use super::person_fill::PersonFillWrite;
@@ -546,8 +546,8 @@ impl Records {
     /// may answer later for moves to the queue's end, to be asked about at
     /// `retry_at`, and one who links other records than were asked moves
     /// there to be asked about now. Any other leaves the queue: downloaded,
-    /// unless a source's key kept something back. A person the library no
-    /// longer holds stores nothing.
+    /// unless a source's key, or a record that the mirror lacks, kept
+    /// something back. A person the library no longer holds stores nothing.
     pub(super) async fn store_download(
         &self,
         download: &QueuedDownload,
@@ -595,7 +595,7 @@ impl Records {
         let offers_picture = fetched.picture.is_some();
         let picture = picture
             .map(|picture| (self.ids.new_id().to_string(), picture.source_url, picture.jpeg));
-        let needs_key = fetched.needs_key;
+        let held_back = fetched.held_back;
         let asked = download.records.clone();
         let queued = download.queued_id.clone();
         let requeued = download.queued_id.clone();
@@ -646,7 +646,7 @@ impl Records {
                     let records =
                         PersonRecords { musicbrainz: person.musicbrainz, discogs: person.discogs };
                     if retry_at.is_none() && records == asked {
-                        if !needs_key {
+                        if !held_back {
                             sql.run(&MarkDownloadedParams { person_id: &person_id })?;
                             sql.run(&ForgetDownloadedPartsParams { person_id: &person_id })?;
                         }

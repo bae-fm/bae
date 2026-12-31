@@ -3,6 +3,7 @@
 //! and a failure included.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use super::Providers;
 use crate::discogs::client::{
@@ -10,8 +11,8 @@ use crate::discogs::client::{
 };
 use crate::discogs::models::{DiscogsMaster, DiscogsRelease};
 use crate::musicbrainz::{
-    DiscogsPage, MbReleaseResponse, MusicBrainzError, ReleaseSearchParams, SearchRecording,
-    SearchRelease,
+    DiscogsPage, MbReleaseResponse, MusicBrainz, MusicBrainzError, ReleaseSearchParams,
+    SearchRecording, SearchRelease,
 };
 use crate::rate_limiter::CallClass;
 use crate::servers::CatalogServer;
@@ -55,6 +56,28 @@ macro_rules! ask_discogs_at {
 }
 
 impl Providers {
+    /// MusicBrainz at `server`.
+    pub(super) fn musicbrainz_of(&self, server: CatalogServer) -> &MusicBrainz {
+        musicbrainz_at!(self, server)
+    }
+
+    /// The client that asks Discogs at `server`: `official`, which holds the
+    /// library's key for discogs.com and is none without one, or our mirror's,
+    /// which sends none.
+    pub(super) fn discogs_of(
+        &self,
+        server: CatalogServer,
+        official: Option<&Arc<DiscogsClient>>,
+    ) -> Option<Arc<DiscogsClient>> {
+        match server {
+            CatalogServer::Official => official.cloned(),
+            CatalogServer::Mirror => {
+                let mirrors = self.mirrors.as_ref().expect("a mirror is asked where one is built");
+                Some(Arc::new(DiscogsClient::keyless(mirrors.discogs.clone())))
+            }
+        }
+    }
+
     /// The release `release_id` and its raw JSON.
     pub(crate) async fn musicbrainz_release(
         &self,

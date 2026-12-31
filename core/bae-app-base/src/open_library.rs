@@ -79,9 +79,9 @@ struct Parts {
     /// the library are cut and read through.
     #[cfg(desktop)]
     tiles: bae_local_cache::tiles::PictureTiles,
-    /// The providers a person's page asks the catalogs through. A phone's
-    /// page asks MusicBrainz, Wikidata and Wikipedia, and no Discogs: it
-    /// stores no key.
+    /// The providers a person's page asks the catalogs through, at the
+    /// servers picked. A phone stores no Discogs key, so it asks Discogs only
+    /// at a mirror.
     #[cfg(not(desktop))]
     providers: bae_catalogs::providers::Providers,
     /// Where a person's page fetches the picture a source shows, to keep it.
@@ -282,9 +282,14 @@ impl OpenLibrary {
         &self.parts.tiles
     }
 
+    /// The catalogs as a phone asks them now, at the servers picked, with no
+    /// Discogs key.
     #[cfg(not(desktop))]
-    pub fn providers(&self) -> &bae_catalogs::providers::Providers {
-        &self.parts.providers
+    pub async fn catalog_session(
+        &self,
+    ) -> Result<bae_catalogs::providers::CatalogSession, bae_store::DbError> {
+        crate::download_sources::phone_catalog_session(&self.parts.store, &self.parts.providers)
+            .await
     }
 
     /// The catalog servers the app's build has.

@@ -1,7 +1,9 @@
 use super::*;
+use crate::catalog::LookupCatalog;
 use crate::discogs::client::Discogs;
 use crate::discogs::client::DiscogsClient;
 use crate::fake_catalogs::FakeCatalogs;
+use crate::providers::CatalogSession;
 use crate::test_fixtures::routed_server;
 use bae_util::http::Http;
 use bae_util::test_channels::HANG_GUARD;
@@ -44,6 +46,15 @@ const WIKIDATA_ITEM: &str = r#"{"entities":{"Q42":{"type":"item","id":"Q42",
 const SUMMARY: &str = r#"{"title":"Test Person","extract":"Wikipedia says so.",
   "content_urls":{"desktop":{"page":"https://en.wikipedia.org/wiki/Test_Person"}}}"#;
 
+/// A session asking both catalogs' own services.
+fn official_session(providers: &Providers, discogs: Option<Arc<DiscogsClient>>) -> CatalogSession {
+    CatalogSession::new(
+        discogs,
+        vec![LookupCatalog::MusicBrainz, LookupCatalog::Discogs],
+        providers.clone(),
+    )
+}
+
 fn request(musicbrainz: bool, discogs: bool) -> PersonSourcesRequest {
     PersonSourcesRequest {
         musicbrainz: musicbrainz.then(|| "mb-1".to_string()),
@@ -60,9 +71,10 @@ async fn ask(
     request: PersonSourcesRequest,
 ) -> SourcesSnapshot {
     let (states, _watch) = watch::channel(SourcesSnapshot::asking(&request));
+    let session = official_session(providers, discogs.cloned());
     tokio::time::timeout(
         std::time::Duration::from_secs(20),
-        ask_sources(providers, discogs, request, &states, CallClass::REQUESTED),
+        session.ask_person_sources(request, &states, CallClass::REQUESTED),
     )
     .await
     .expect("the sources finish");
@@ -125,7 +137,8 @@ async fn the_states_say_musicbrainz_is_busy_until_it_answers() {
     let providers = FakeCatalogs::over(http_over(host.base_url())).providers();
     let asked = request(true, false);
     let (states, mut watch) = watch::channel(SourcesSnapshot::asking(&asked));
-    let asking = ask_sources(&providers, None, asked, &states, CallClass::REQUESTED);
+    let session = official_session(&providers, None);
+    let asking = session.ask_person_sources(asked, &states, CallClass::REQUESTED);
     let answering = async {
         // The first refusal begins the row, and the second goes on with it.
         host.wait_for_request(ARTIST, 1).await;

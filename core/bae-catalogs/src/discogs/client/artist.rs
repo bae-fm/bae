@@ -134,7 +134,7 @@ impl DiscogsClient {
     ) -> Result<DiscogsArtistDocument, DiscogsError> {
         let url = self.discogs.artist_url(artist_id);
         self.retried("Discogs artist document fetch", || async {
-            let body = self.get_cached(self.get(&url), class).await?;
+            let body = self.get_artist_answer(self.get(&url), class).await?;
             let artist: ArtistResponse = serde_json::from_str(&body)?;
             let mut pictures: Vec<(bool, String)> = artist
                 .images

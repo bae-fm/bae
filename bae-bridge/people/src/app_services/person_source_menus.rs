@@ -108,6 +108,8 @@ fn menu<V>(
                 Some(value) => MenuState::Gives(value),
                 None => MenuState::Nothing,
             },
+            // The mirror picked has no record to take a value from.
+            SourceState::NotInMirror => MenuState::Nothing,
         };
         rows.push(MenuRow { source, state });
     }
@@ -221,9 +223,10 @@ impl SourcePictureSections {
         Self::picture_sources(browsed, snapshot)
             .flat_map(|(_, state)| match state {
                 SourceState::Answered(values) => values.pictures.clone(),
-                SourceState::Asking | SourceState::NeedsKey | SourceState::Unreachable(_) => {
-                    Vec::new()
-                }
+                SourceState::Asking
+                | SourceState::NeedsKey
+                | SourceState::Unreachable(_)
+                | SourceState::NotInMirror => Vec::new(),
             })
             .collect()
     }
@@ -260,6 +263,7 @@ impl SourcePictureSections {
                     unreachable.push(*source);
                     continue;
                 }
+                SourceState::NotInMirror => continue,
                 SourceState::Answered(values) if values.pictures.is_empty() => continue,
                 SourceState::Answered(values) => PicturesState::Pictures {
                     pictures: rows

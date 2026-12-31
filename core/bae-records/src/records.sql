@@ -395,18 +395,23 @@ CREATE TABLE IF NOT EXISTS artist_lists_saved (
 -- The lists this device is reading, which it goes on with after a restart.
 -- `from_position` is where the next call reads the list from, and `listed` is
 -- 1 once the catalog has answered the whole list, when only its roles are left
--- to resolve (`artist_list_unresolved`). `next_at`, in milliseconds since the
+-- to resolve (`artist_list_unresolved`). `server` is the server that answered
+-- what has been read, NULL while nothing has: the two servers order and count
+-- a list differently, so a read goes on only at that one. `next_at`, in milliseconds since the
 -- epoch, is when the list is to be read on: 0 for now, and NULL for a list that
 -- waits until someone opens a page that shows it or the library opens again.
--- `failure` says why the last call failed. The table is this device's own.
+-- `failure` says why the last call failed: `no_record` when the mirror has no
+-- such artist. The table is this device's own.
 CREATE TABLE IF NOT EXISTS artist_list_queue (
     list_key TEXT NOT NULL,
     artist_key TEXT NOT NULL,
     queued_at TEXT NOT NULL,
     from_position INTEGER NOT NULL DEFAULT 0 CHECK (from_position >= 0),
     listed INTEGER NOT NULL DEFAULT 0 CHECK (listed IN (0, 1)),
+    server TEXT CHECK (server IN ('mirror', 'official')),
     next_at INTEGER,
-    failure TEXT CHECK (failure IN ('unreachable', 'needs_key')),
+    failure TEXT CHECK (failure IN ('unreachable', 'needs_key', 'no_record')),
+    CHECK ((server IS NULL) = (from_position = 0 AND listed = 0)),
     PRIMARY KEY (list_key, artist_key)
 ) STRICT;
 
@@ -415,7 +420,8 @@ CREATE INDEX IF NOT EXISTS idx_artist_list_queue_due
 
 -- The lists of each batch that this device counts for a person's page: a batch
 -- is the lists of a person queued since it began, and ends once the person has
--- no queued list but those held for a key, when its rows go. `total` is how
+-- no queued list but those held for a key or because the mirror has no such
+-- artist, when its rows go. `total` is how
 -- many entries the list has, NULL until a call of it has answered, and
 -- `fetched` how many of them the calls have answered; for a list of roles, the
 -- releases and recordings it resolves. A list keeps its row after it is saved,

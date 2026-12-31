@@ -230,7 +230,8 @@ impl MusicBrainz {
         class: CallClass,
     ) -> Result<MbArtist, MusicBrainzError> {
         self.retried("MusicBrainz artist fetch", class, || async {
-            let body = match self.get(&self.artist_url(artist_id), class).await {
+            let request = self.http.get(&self.artist_url(artist_id));
+            let body = match self.answer(request, class, Keeping::Artist).await {
                 Ok(body) => body,
                 Err(MusicBrainzError::Provider { status: Some(404), .. }) => {
                     return Err(MusicBrainzError::NotFound(artist_id.to_string()));

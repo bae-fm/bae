@@ -58,16 +58,25 @@ async fn a_key_checked_offline_is_stored_unvalidated() {
     assert_eq!(manager.preferences().await.unwrap().discogs, Some(DiscogsValidation::Unvalidated));
 }
 
-/// With the mirror of Discogs picked, a search of Discogs needs no key, so a
-/// keyring that cannot be read does not fail it. discogs.com's own services
-/// read the key whatever is picked.
+/// With the mirrors picked, bae asks nothing that takes the stored Discogs
+/// key, so a keyring that cannot be read fails neither a search of Discogs, a
+/// person's download nor a list of theirs.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_search_of_the_discogs_mirror_reads_no_keyring() {
+async fn the_mirrors_are_asked_with_no_read_of_the_keyring() {
+    use bae_catalogs::artist_lists::ArtistList;
     use bae_catalogs::catalog::LookupCatalog;
     use bae_catalogs::discogs::client::Discogs;
     use bae_catalogs::musicbrainz::MusicBrainz;
     use bae_preferences::DiscogsValidation;
+    const PERSON: &str = "0a1b2c3d-0001-4000-8000-000000000001";
 
+    let host = bae_util::test_host::FakeHost::start().await;
+    host.route(
+        "/artists/4242/releases",
+        200,
+        r#"{"pagination":{"pages":1,"items":0},"releases":[]}"#,
+    );
+    host.route("/artists/4242", 200, r#"{"id":4242,"name":"Person Name","profile":"A profile."}"#);
     let tmp = bae_util::test_files::TestFolder::new();
     let app_dir = bae_app_dir::AppDir::under_home(tmp.path()).unwrap();
     let sources = bae_store::TestSources::system();
@@ -81,9 +90,10 @@ async fn a_search_of_the_discogs_mirror_reads_no_keyring() {
     )
     .await
     .expect("create fresh test store");
-    let http = bae_util::http::Http::for_test();
-    let providers =
-        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers().with_test_mirrors(
+    let http = bae_util::http::Http::for_test().serve("mirror.test", host.base_url());
+    let providers = bae_catalogs::fake_catalogs::FakeCatalogs::over(http.clone())
+        .providers()
+        .with_test_mirrors(
             std::sync::Arc::new(MusicBrainz::mirror_for_test(http.clone(), "https://mirror.test")),
             std::sync::Arc::new(Discogs::mirror_for_test(http.clone(), "https://mirror.test")),
         );
@@ -95,11 +105,28 @@ async fn a_search_of_the_discogs_mirror_reads_no_keyring() {
         &sources,
     )
     .await;
+    bae_records::test_fixtures::library::RecordsFixture::new()
+        .artist(PERSON, "Person Name")
+        .catalog_ids(PERSON, Some("4242"), None)
+        .write(library.records())
+        .await;
     let catalogs = library.catalogs();
     catalogs.store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
 
     installation.fail_next_keychain_operation();
 
     catalogs.search_session(LookupCatalog::Discogs).await.expect("the mirror needs no key");
-    assert!(catalogs.session().await.is_err(), "discogs.com's own services read the key");
+    let downloads = library.start_person_downloads().await;
+    let _page = downloads.open_person_page(PERSON);
+    library.records().people_downloaded_for_test().await;
+    library.records().artist_lists_until_for_test(|lists| lists.is_empty()).await;
+    downloads.close().await;
+
+    let texts = bae_records::test_fixtures::person_fills::texts_of(library.store(), PERSON).await;
+    let bios: Vec<_> = texts.into_iter().filter_map(|text| text.bio.map(|bio| bio.text)).collect();
+    assert_eq!(bios, ["A profile."]);
+    assert_eq!(host.count_containing("/artists/4242/releases"), 1);
+    assert!(library.records().listed_titles_for_test(ArtistList::Discogs).await.is_empty());
+    // The keyring's failure still waits for its operation: nothing read the key.
+    assert!(catalogs.stored_discogs_key().await.is_err());
 }

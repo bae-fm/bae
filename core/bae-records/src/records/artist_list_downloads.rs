@@ -4,6 +4,9 @@
 //! and each call's answer stored before the next is made. So a list of
 //! thousands of works holds no other list back for longer than one call.
 //!
+//! Each list is read at the server picked for its catalog. One that another
+//! server answered so far starts again from its beginning.
+//!
 //! The calls go in the Background line, and in the Awaited line while a page
 //! that shows the list is open (§3.4). A call that failed waits out a backoff
 //! that doubles each time, and one that asking again cannot change waits until
@@ -18,6 +21,7 @@ use bae_catalogs::artist_lists::{ArtistList, ListRead, ListedItem, ROLE_BATCH};
 use bae_catalogs::person_sources::{failure_of, SourceFailure};
 use bae_catalogs::providers::Awaiting;
 use bae_catalogs::rate_limiter::{CallClass, CallPriority, CallWork};
+use bae_catalogs::servers::CatalogServer;
 use bae_catalogs::CatalogError;
 use bae_diagnostics::Diagnostics;
 use bae_store::live_results::LiveResults;
@@ -43,8 +47,13 @@ type Network = LiveResults<coven::LiveQuery<Option<bool>, DbError>>;
 
 /// What one call of a list came to.
 enum Answer {
-    Read(Result<ListRead, CallError>),
-    Resolved(super::artist_lists::RoleTargets, Result<Vec<ListedItem>, CallError>),
+    /// A page of the list, as the server picked answered it.
+    Read(CatalogServer, ListRead),
+    /// The list was read so far at another server than the one now picked,
+    /// this one.
+    Moved(CatalogServer),
+    Resolved(super::artist_lists::RoleTargets, Vec<ListedItem>),
+    Failed(CallError),
     /// No role waited to be resolved.
     Nothing,
     /// The library is closing.
@@ -59,6 +68,8 @@ enum Answer {
 enum CallError {
     Session(DownloadSessionError),
     Catalog(CatalogError),
+    /// The mirror picked has no such artist.
+    NoRecord,
     Bug(coven::task::Bug),
 }
 
@@ -201,11 +212,14 @@ impl ListWorker {
             Answer::Closing | Answer::GiveWay => return Ok(()),
             Answer::Unread(error) => return Err(error),
             Answer::Nothing => (self.records.finish_list(&step).await, None),
-            Answer::Read(Ok(read)) => (self.records.store_list_read(&step, read).await, None),
-            Answer::Resolved(targets, Ok(items)) => {
+            Answer::Read(server, read) => {
+                (self.records.store_list_read(&step, server, read).await, None)
+            }
+            Answer::Moved(server) => (self.records.restart_list(&step, server).await, None),
+            Answer::Resolved(targets, items) => {
                 (self.records.store_resolved_roles(&step, targets, items).await, None)
             }
-            Answer::Read(Err(error)) | Answer::Resolved(_, Err(error)) => (Ok(()), Some(error)),
+            Answer::Failed(error) => (Ok(()), Some(error)),
         };
         match (written, failed) {
             (Ok(()), None) => {
@@ -222,6 +236,14 @@ impl ListWorker {
         let (failure, may_pass) = match error {
             CallError::Catalog(CatalogError::DiscogsNotConfigured) => {
                 (ListFailure::NeedsKey, false)
+            }
+            CallError::NoRecord => {
+                tracing::debug!(
+                    "the mirror has no artist {} for the list {}",
+                    step.artist_key,
+                    step.list.key()
+                );
+                (ListFailure::NoRecord, false)
             }
             CallError::Catalog(error) => {
                 tracing::warn!("a catalog's list could not be read: {error}");
@@ -267,20 +289,33 @@ impl ListWorker {
         let class = CallClass::of_work(CallPriority::Background, work);
         let sources = self.sources.clone();
         let asked = step.clone();
-        let asked_targets = targets.clone();
+        let asked_targets = targets;
         let asking = async move {
             let session = sources.session().await.map_err(CallError::Session)?;
+            let server = session.people_server(asked.list.catalog());
+            // The two servers order and count a list differently: going on at
+            // this one from where the other stopped would leave entries unread,
+            // which the end of the read then deletes.
+            if asked.server.is_some_and(|read_at| read_at != server) {
+                return Ok(Answer::Moved(server));
+            }
             match asked_targets {
-                None => session
+                None => match session
                     .read_artist_list(asked.list, &asked.artist_key, asked.from, class)
                     .await
-                    .map(CallAnswer::Read),
+                {
+                    Ok(read) => Ok(Answer::Read(server, read)),
+                    // An artist that the catalog's own service lacks is an
+                    // empty list, so only a mirror's absence comes here.
+                    Err(error) if error.is_absent() => Err(CallError::NoRecord),
+                    Err(error) => Err(CallError::Catalog(error)),
+                },
                 Some(targets) => session
                     .resolve_roles(targets.kind, &targets.targets, class)
                     .await
-                    .map(CallAnswer::Resolved),
+                    .map(|items| Answer::Resolved(targets, items))
+                    .map_err(CallError::Catalog),
             }
-            .map_err(CallError::Catalog)
         };
         // Boxed: the future holds the whole call.
         let asking = caught("a catalog's list", Box::pin(asking));
@@ -290,19 +325,9 @@ impl ListWorker {
                 biased;
                 () = self.stop.cancelled() => return Answer::Closing,
                 answered = &mut asking => {
-                    let answered = answered.unwrap_or_else(|bug| Err(CallError::Bug(bug)));
-                    return match (targets, answered) {
-                        (None, Ok(CallAnswer::Read(read))) => Answer::Read(Ok(read)),
-                        (None, Err(error)) => Answer::Read(Err(error)),
-                        (Some(targets), Ok(CallAnswer::Resolved(items))) => {
-                            Answer::Resolved(targets, Ok(items))
-                        }
-                        (Some(targets), Err(error)) => Answer::Resolved(targets, Err(error)),
-                        (None, Ok(CallAnswer::Resolved(_)))
-                        | (Some(_), Ok(CallAnswer::Read(_))) => {
-                            unreachable!("a call answers what it asked")
-                        }
-                    };
+                    return answered
+                        .unwrap_or_else(|bug| Err(CallError::Bug(bug)))
+                        .unwrap_or_else(Answer::Failed);
                 }
                 Some(usable) = network.next() => {
                     self.hear_network(usable);
@@ -395,12 +420,6 @@ impl ListWorker {
             () = backed_off => true,
         }
     }
-}
-
-/// What a call of a list answered.
-enum CallAnswer {
-    Read(ListRead),
-    Resolved(Vec<ListedItem>),
 }
 
 #[cfg(test)]
