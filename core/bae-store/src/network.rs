@@ -28,16 +28,6 @@ pub fn subscribe_network_usable(store: &Store) -> coven::LiveQuery<Option<bool>,
     store.subscribe_row(CurrentNetworkParams {}).process(|row| Ok(row.network.network_usable))
 }
 
-// Whether coven says this device is offline, with or without unsent changes:
-// its last pass got no answer from storage. One row.
-coven::fragment!(
-    StorageOffline complete { offline: bool },
-    r#"
-    SELECT shown.state IN ('offline', 'offline_with_unsent_changes') AS offline
-    FROM coven_sync_state AS shown
-"#
-);
-
 /// What coven says of the way from this device to the library's storage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WayToStorage {
@@ -49,24 +39,36 @@ pub struct WayToStorage {
     pub offline: bool,
 }
 
-// The way to storage as it is now: one row.
+// The way to storage as it is now: one row. `coven_sync_status` is a view of
+// one row, whose cost does not grow with the library.
 coven::read!(
-    CurrentWayToStorage { network_metered: bool },
+    CurrentWayToStorage {
+        network_metered: bool,
+        last_pass: Option<coven::LastPass>,
+    },
     r#"
-    SELECT network.*, told.metered AS network_metered, storage.*
+    SELECT network.*, told.metered AS network_metered, status.last_pass AS last_pass
     FROM coven_network AS told
     JOIN @crate::network::NetworkUsable AS network
-    JOIN @crate::network::StorageOffline AS storage
+    JOIN coven_sync_status AS status
 "#
 );
 
-/// Follow the way to the library's storage.
-pub fn subscribe_way_to_storage(store: &Store) -> coven::LiveQuery<WayToStorage, DbError> {
-    store.subscribe_row(CurrentWayToStorageParams {}).process(|row| {
-        Ok(WayToStorage {
+impl From<CurrentWayToStorageRow> for WayToStorage {
+    fn from(row: CurrentWayToStorageRow) -> Self {
+        Self {
             network_usable: row.network.network_usable,
             network_metered: row.network_metered,
-            offline: row.storage.offline,
-        })
-    })
+            offline: matches!(row.last_pass, Some(coven::LastPass::Offline { .. })),
+        }
+    }
 }
+
+/// Follow the way to the library's storage.
+pub fn subscribe_way_to_storage(store: &Store) -> coven::LiveQuery<WayToStorage, DbError> {
+    store.subscribe_row(CurrentWayToStorageParams {}).process(|row| Ok(row.into()))
+}
+
+#[cfg(test)]
+#[path = "network_tests.rs"]
+mod tests;
