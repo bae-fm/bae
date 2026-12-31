@@ -13,7 +13,7 @@ mod write;
 
 pub use bae_catalog_service::CatalogName;
 pub use dumps::Sources;
-pub use update::{update, Config, CopyOfData, Outcome, GRACE};
+pub use update::{update, Config, CopyOfData, Known, Outcome, GRACE};
 
 use std::path::{Path, PathBuf};
 use write::Version;
@@ -112,7 +112,8 @@ pub(crate) fn build(
         CatalogName::Discogs => {
             let releases = dump_file(dump, "_releases.xml.gz")?;
             let masters = dump_file(dump, "_masters.xml.gz")?;
-            let dump = discogs::Dump { releases: &releases, masters: &masters };
+            let artists = dump_file(dump, "_artists.xml.gz")?;
+            let dump = discogs::Dump { releases: &releases, masters: &masters, artists: &artists };
             discogs::build(&dump, work, version)?;
         }
     }

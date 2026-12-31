@@ -3899,15 +3899,15 @@ catalog can't be asked, it fails: saying that Discogs needs a key when
 discogs.com is picked without a working one, and in baeium, for a catalog
 switched off, that the catalog is switched off in Import settings.
 
-Some things only the catalogs' own services answer: people's pages, their Link
-sheet's search, artists' lists, the reading of an album on those lists that the
-library lacks, with the pages it follows, a person's pictures, and the search
-behind an artist picker. In bae they don't depend on the servers picked:
-musicbrainz.org is asked, and discogs.com when a key is stored for it. bae's
-*Pictures* is the exception for Discogs: it lists Discogs' pictures only with
-discogs.com picked (§2.3, *A person's pictures*). In baeium the two switches
-decide. The reading of a listed album asks the album's
-own catalog, and the other catalog's own service when that one can be asked.
+bae asks the catalogs' own services for some things, whichever server is picked:
+people's pages, their Link sheet's search, artists' lists, the reading of an
+album on those lists that the library lacks, with the pages it follows, a
+person's pictures, and the search behind an artist picker. In bae,
+musicbrainz.org is asked for them, and discogs.com when a key is stored for it.
+bae's *Pictures* is the exception for Discogs: it lists Discogs' pictures only
+with discogs.com picked (§2.3, *A person's pictures*). In baeium the two
+switches decide. The reading of a listed album asks the album's own catalog, and
+the other catalog's own service when that one can be asked.
 
 discogs.com needs an API key, and bae doesn't ask it without one. bae keeps
 the key in the system keyring. In bae, picking the mirror of Discogs keeps the
@@ -11687,50 +11687,89 @@ The rule has these exceptions:
 
 bae has a web service that answers MusicBrainz and Discogs requests from their
 public data, at `mirror.bae.fm`. bae asks it for each catalog unless the person
-picks the catalog's own service (§3.4). baeium doesn't, and holds no address of it (§1.2).
+picks the catalog's own service. §3.4 lists what bae asks the catalogs' own
+services for, whichever is picked. baeium doesn't ask the mirror, and has no
+address of it (§1.2).
 
 **What the service answers.** Each request that finding, reading and importing a
-release makes, in the catalog's own format, with no key and no wait between
-requests:
+release makes, and each request that bae makes about people, in the catalog's own
+format, with no key and no wait between requests:
 
 - MusicBrainz: the lookup of a release, of a release group, of a Disc ID and of
   Discogs pages by their addresses; the release search by artist, title, label,
-  catalog number and barcode; and the recording search by ISRC.
+  catalog number and barcode; and the recording search by ISRC. About people: an
+  artist with their other names, links and band memberships; an artist's
+  relationships, release groups and works; the search for an artist by name; the
+  releases of a release group; the search for releases and for recordings by
+  their ids; and the lookup of one release, work or recording.
 - Discogs: a release, a master, and the release search by words (`q`), title,
-  label, catalog number and barcode.
+  label, catalog number and barcode. About people: an artist, an artist's
+  releases, and the search for an artist by name.
 
-People's pages and artists' lists come from the official services. The old id of
-a MusicBrainz release or release group that was merged into another answers
-with the one it became. A search by words also reads the artists of a Discogs
-release's tracks, so it finds a compilation by an artist on one track. A search
-matches traditional and simplified Chinese characters to each other. A Discogs
-search by words or title leaves out common words such as "the" and "and",
-unless a field has no others. A search field with no value counts as not given,
-and a barcode typed as something that is no code finds no release.
+Pictures, covers, Wikipedia and Wikidata come from their own sites. The old id
+of a MusicBrainz artist, release, release group, work or recording that was
+merged into another answers with the one it became. A search by words also reads
+the artists of a Discogs release's tracks, so it finds a compilation by an
+artist on one track. A search matches traditional and simplified Chinese
+characters to each other. A Discogs search by words or title leaves out common
+words such as "the" and "and", unless a field has no others. A search field with
+no value counts as not given, and a barcode typed as something that is no code
+finds no release. A search looks up its first 64 words.
 
-**What the answers lack.** An answer has no release notes of MusicBrainz's (its
-annotations, which are licensed for non-commercial use), says nothing of a
-release's covers, so bae takes a cover as not stated, and has no Discogs
-pictures. Discogs' own notes on a release are public domain, and the answers
-have them. An answer also lacks the fields that bae doesn't read, such as the
-ids of types, release events, the language and script of a release, its data
-quality and ASIN, the ids of media and tracks, when a relationship began and
-ended, and a search's scores.
+**Answers about people.** A search by name finds an artist by their name, their
+sort name and their other names, without regard to case or accents. The artists
+of the typed name come first, then the artists whose names contain its words, and
+in each group the artist with more releases comes first. A list states how many
+entries it has, and its pages give each entry once.
+
+An artist's list of release groups leaves out a group whose releases all have a
+status other than Official or Withdrawn, such as bootlegs, as musicbrainz.org
+does, and keeps a group with no release. An artist's list of works has each work
+that the artist has a relationship to, and each work that a recording performs
+when the recording's artist credit names the artist. The service answers for a
+recording only when an artist has a relationship to it, as bae asks by id for no
+other recording.
+
+Discogs' dump of artists lacks some artists that releases name, such as Various,
+and the service answers each with its id, the name a release gives it and its
+list. A Discogs artist's list has one entry for each master, and one for each
+release without a master, that the artist has a part in. Discogs' dump states no role for
+an entry, so the service derives it from the release and takes the first that
+applies:
+
+1. The artist's own release: `UnofficialRelease` when a format of the release
+   says *Unofficial Release*, and `Main` otherwise.
+2. Credited on the release or on a track: the words of the credits, each once.
+3. The artist of a track: `TrackAppearance`.
+
+A master's entry takes the role of its main release when the artist has a part in
+that release, and otherwise the role of the master's earliest release that they
+have a part in.
+
+**What the answers lack.** An answer has no release notes or artist notes of
+MusicBrainz's (its annotations, which are licensed for non-commercial use), says
+nothing of a release's covers, so bae takes a cover as not stated, and has no
+pictures or thumbnails of Discogs'. Discogs' own notes on a release are public
+domain, and the answers have them. An answer also lacks the fields that bae
+doesn't read, such as the ids of types, release events, the language and script
+of a release, its data quality and ASIN, the ids of media and tracks, when a
+relationship began and ended, and a search's scores.
 
 Discogs' dump doesn't state the kind of a track row, so the service derives it:
 a row with tracks in it is an index, a row with no position among rows that have
 positions is a heading, and any other row is a track.
 
-**Refusals.** What the data doesn't have gets the catalog's 404. A failure of
-the service is a 500, never a 404 or an empty list, and names no rate limit
-zone. A path, a method, a search field or a set of fields that the service
-doesn't support gets a 400, a search by year and a method other than GET among
-them.
+**Refusals.** What the data doesn't have gets the catalog's 404. So does a
+recording that no artist has a relationship to. A failure of the service is a
+500, never a 404 or an empty list, and names no rate limit zone. A path, a
+method, a search field or a set of fields that the service doesn't support gets
+a 400, a search by year and a method other than GET among them.
 
 **The limit on requests.** The service counts the requests of each internet
-address, each catalog by itself, and admits 1,000 in 10 seconds. Over the
-limit, a MusicBrainz request gets a 503 with `X-RateLimit-Zone: per-ip` and
+address, each catalog by itself, and admits 1,000 in 10 seconds. Over the limit,
+a MusicBrainz request gets a 503 with `X-RateLimit-Zone: per-ip` and
 `Retry-After: 10`, and a Discogs request a 429 with `Retry-After: 10`.
+Cloudflare stops a request that uses more than 5 seconds of CPU time.
 
 **No record.** The service keeps no record of who asked for what, and leaves
 Cloudflare's logs of the Worker off. Of each failure of its own it keeps the
@@ -11746,23 +11785,25 @@ have its version, and a request reads the data in North America while the
 pointer doesn't name the request's copy.
 
 **Updates.** A job updates MusicBrainz's data from each new full export, twice a
-week, and Discogs' from each monthly dump. The job checks the dump's checksums,
-builds the files, fails when one has an annotation or a list of covers, uploads
-them to each copy as a new version, looks up known releases in each copy of the
-version through the service, and then switches the service to the version with
-one write. A run builds the newest dump again when the pointer doesn't name each
-copy, and otherwise only when a newer dump is published. Each catalog switches on
-its own. A request reads one version from its start to its
-end. When a call to storage or a look-up of a known release breaks off, or gets
-a 429 or a 5xx, the job makes it again, up to five times in all, before the
-update fails. A failed update leaves the service on the
-version it has, removes what the
-job uploaded and its local files, and adds an issue that says what failed. When
-the write that switches fails, the job reads which version the service is on
-before it removes an upload. When something stops the job during an update, the
-next update removes what that one left. The job removes a version once no
-request can read it, and the files of an older format once it has published the
-current one.
+week, and Discogs' from each monthly dump, whose files are of one date. The job
+checks the dump's checksums, builds the files, fails when one has an annotation
+or a list of covers, uploads them to each copy as a new version, looks up known
+releases and a known artist, with the first page of each of their lists and a
+search for their name, in each copy of the version through the service, and then
+switches the service to the version with one write. A run builds the newest dump
+again when the pointer doesn't name each copy or the version has no files about
+people, and otherwise only when a newer dump is published. Each catalog switches
+on its own. A request reads one version from its start to its end. When a
+download, a call to storage or a look-up breaks off, or gets a 429 or a 5xx, the
+job makes it again, up to five times in all, before the update fails. A download
+of a file that breaks off starts again from the file's beginning. When Cloudflare
+refuses the job's token, the job asks for a new one and makes the call once more.
+A failed update leaves the service on the version it has, removes what the job
+uploaded and its local files, and adds an issue that says what failed. When the
+write that switches fails, the job reads which version the service is on before
+it removes an upload. When something stops the job during an update, the next
+update removes what that one left. The job removes a version once no request can
+read it, and the files of an older format once it has published the current one.
 
 ## 11. Crates and conventions
 

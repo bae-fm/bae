@@ -5,7 +5,10 @@
 //! The JavaScript writes its input where [`bae_input`] says, starts a request
 //! with [`bae_start`] and then calls [`bae_step`] until a step's output is the
 //! response. A step that isn't done names the reads it newly wants, and the
-//! JavaScript gives each one's bytes back with [`bae_fulfill`].
+//! JavaScript gives each one's bytes back with [`bae_fulfill`]. A step of a
+//! long answer may instead give a part of the body, of a response whose status
+//! is 200, and the next step goes on after it. [`bae_cancel`] gives up a
+//! request whose caller left.
 //!
 //! An output is a length in 4 bytes, little end first, then JSON of that
 //! length, then the body of a response.
@@ -51,6 +54,8 @@ struct Exchange {
     wanted: Vec<Wanted>,
     /// Each read that hasn't been taken by the future, by its id.
     reads: HashMap<u32, Slot>,
+    /// A part of the body not yet given to the JavaScript.
+    part: Option<Vec<u8>>,
     asked: u32,
 }
 
@@ -125,6 +130,29 @@ impl Future for Answer {
     }
 }
 
+/// A part of the body on its way to the JavaScript.
+struct Sent {
+    exchange: Arc<Mutex<Exchange>>,
+    part: Option<Vec<u8>>,
+}
+
+impl Future for Sent {
+    type Output = Result<(), ReadError>;
+
+    /// Waits until the step after this one, which finds the part taken.
+    fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Self::Output> {
+        let part = self.part.take();
+        let mut exchange = lock(&self.exchange);
+        if let Some(part) = part {
+            exchange.part = Some(part);
+        }
+        match exchange.part {
+            Some(_) => Poll::Pending,
+            None => Poll::Ready(Ok(())),
+        }
+    }
+}
+
 impl Host for WorkerHost {
     fn read(&self, read: Read) -> impl Future<Output = Result<Vec<u8>, ReadError>> + Send {
         let bucket = match read.bucket {
@@ -132,6 +160,10 @@ impl Host for WorkerHost {
             Bucket::Named(copy) => copy,
         };
         self.ask(What::Object { bucket, key: read.key, range: read.range })
+    }
+
+    fn send(&self, part: Vec<u8>) -> impl Future<Output = Result<(), ReadError>> + Send {
+        Sent { exchange: Arc::clone(&self.0), part: Some(part) }
     }
 
     fn admits(
@@ -172,6 +204,8 @@ struct Head {
 #[serde(rename_all = "lowercase")]
 enum Step {
     Reads(Vec<Wanted>),
+    /// The body is a part of the response.
+    Part(bool),
     Response(Head),
 }
 
@@ -231,6 +265,7 @@ pub extern "C" fn bae_start() -> u32 {
         now_ms: asked.now_ms,
         wanted: Vec::new(),
         reads: HashMap::new(),
+        part: None,
         asked: 0,
     }));
     let host = WorkerHost(Arc::clone(&exchange));
@@ -251,8 +286,8 @@ pub extern "C" fn bae_start() -> u32 {
     request
 }
 
-/// Go on with the request until it waits for a read or has its response, and
-/// give the output that says which.
+/// Go on with the request until it waits for a read, has a part of its body or
+/// has its response, and give the output that says which.
 #[no_mangle]
 pub extern "C" fn bae_step(request: u32) -> *const u8 {
     let mut running = running();
@@ -265,10 +300,19 @@ pub extern "C" fn bae_step(request: u32) -> *const u8 {
             output(&Step::Response(Head { status, headers, fault }), &body)
         }
         Poll::Pending => {
-            let wanted = std::mem::take(&mut lock(&state.exchange).wanted);
-            output(&Step::Reads(wanted), &[])
+            let mut exchange = lock(&state.exchange);
+            match exchange.part.take() {
+                Some(part) => output(&Step::Part(true), &part),
+                None => output(&Step::Reads(std::mem::take(&mut exchange.wanted)), &[]),
+            }
         }
     }
+}
+
+/// Give up the request, whose caller left before its body's end.
+#[no_mangle]
+pub extern "C" fn bae_cancel(request: u32) {
+    running().remove(&request);
 }
 
 /// The length of the last output.

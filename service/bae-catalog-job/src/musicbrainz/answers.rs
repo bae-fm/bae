@@ -40,7 +40,9 @@ struct LabelInfo<'a> {
 #[serde(rename_all = "kebab-case")]
 struct GroupRef<'a> {
     id: &'a str,
+    title: &'a str,
     first_release_date: String,
+    secondary_types: Vec<&'a str>,
 }
 
 /// What a search result and a release's own answer both state.
@@ -140,8 +142,8 @@ struct Work<'a> {
 }
 
 #[derive(Serialize)]
-struct Url<'a> {
-    resource: &'a str,
+pub(super) struct Url<'a> {
+    pub(super) resource: &'a str,
 }
 
 /// What a relationship is to, under the name of its kind.
@@ -155,7 +157,7 @@ enum Target<'a> {
 
 /// An object whose members are in one order on every build.
 #[derive(Default)]
-struct Members<'a>(Vec<(&'a str, &'a str)>);
+pub(super) struct Members<'a>(Vec<(&'a str, &'a str)>);
 
 impl Members<'_> {
     fn is_empty(&self) -> bool {
@@ -173,27 +175,35 @@ impl Serialize for Members<'_> {
     }
 }
 
+/// A relationship's type and what qualifies it.
+#[derive(Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(super) struct Typed<'a> {
+    pub(super) r#type: &'a str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) attributes: Vec<&'a str>,
+    #[serde(skip_serializing_if = "Members::is_empty")]
+    pub(super) attribute_ids: Members<'a>,
+    #[serde(skip_serializing_if = "Members::is_empty")]
+    pub(super) attribute_credits: Members<'a>,
+    #[serde(skip_serializing_if = "Members::is_empty")]
+    pub(super) attribute_values: Members<'a>,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "kebab-case")]
 struct Relation<'a> {
-    r#type: &'a str,
+    #[serde(flatten)]
+    typed: Typed<'a>,
     target_type: &'static str,
     direction: &'static str,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    attributes: Vec<&'a str>,
-    #[serde(skip_serializing_if = "Members::is_empty")]
-    attribute_ids: Members<'a>,
-    #[serde(skip_serializing_if = "Members::is_empty")]
-    attribute_credits: Members<'a>,
-    #[serde(skip_serializing_if = "Members::is_empty")]
-    attribute_values: Members<'a>,
     #[serde(skip_serializing_if = "Option::is_none")]
     target_credit: Option<&'a str>,
     #[serde(flatten)]
     target: Target<'a>,
 }
 
-fn direction(forward: bool) -> &'static str {
+pub(super) fn direction(forward: bool) -> &'static str {
     match forward {
         true => "forward",
         false => "backward",
@@ -201,7 +211,7 @@ fn direction(forward: bool) -> &'static str {
 }
 
 /// A date as MusicBrainz writes it: the year, and the month and day it knows.
-fn written(date: Date) -> String {
+pub(super) fn written(date: Date) -> String {
     let Date { year, month, day } = date;
     match (month, day) {
         (UNKNOWN, _) => format!("{year:04}"),
@@ -210,7 +220,7 @@ fn written(date: Date) -> String {
     }
 }
 
-fn json(answer: &impl Serialize) -> Result<Vec<u8>, BuildError> {
+pub(super) fn json(answer: &impl Serialize) -> Result<Vec<u8>, BuildError> {
     serde_json::to_vec(answer).map_err(BuildError::Json)
 }
 
@@ -259,7 +269,7 @@ impl<'a> Answers<'a> {
             .collect()
     }
 
-    fn first_date(group: &Group) -> String {
+    pub(super) fn first_date(group: &Group) -> String {
         group.first_date.map(written).unwrap_or_default()
     }
 
@@ -305,10 +315,22 @@ impl<'a> Answers<'a> {
             artist_credit: self.credit(release.credit)?,
             release_group: GroupRef {
                 id: self.text(group.gid),
+                title: self.text(group.name),
                 first_release_date: Self::first_date(group),
+                secondary_types: self.secondary_types(release.group)?,
             },
             label_info,
         })
+    }
+
+    /// The names of the group's secondary types.
+    pub(super) fn secondary_types(&self, group: u32) -> Result<Vec<&'a str>, BuildError> {
+        let db = self.0;
+        db.secondary_types_of_group
+            .get(group)
+            .iter()
+            .map(|&id| Ok(db.secondary_types.named(id, "secondary type")?.name.as_str()))
+            .collect()
     }
 
     fn format(&self, format: Option<u32>) -> Result<Option<&'a str>, BuildError> {
@@ -328,14 +350,8 @@ impl<'a> Answers<'a> {
         json(&Entry { head: self.head(id, release)?, media })
     }
 
-    /// A relationship of `link`'s type to `target`.
-    fn relation(
-        &self,
-        link: u32,
-        forward: bool,
-        credit: Option<&'a str>,
-        target: Target<'a>,
-    ) -> Result<Relation<'a>, BuildError> {
+    /// The type of the link and its attributes.
+    pub(super) fn typed(&self, link: u32) -> Result<Typed<'a>, BuildError> {
         let db = self.0;
         let kind = db.link_type_names.named(*db.link_types.named(link, "link")?, "link type")?;
         let mut attributes = Vec::new();
@@ -354,18 +370,31 @@ impl<'a> Answers<'a> {
                 values.0.push((name, value));
             }
         }
-        Ok(Relation {
+        Ok(Typed {
             r#type: kind,
+            attributes,
+            attribute_ids: ids,
+            attribute_credits: credits,
+            attribute_values: values,
+        })
+    }
+
+    /// A relationship of `link`'s type to `target`.
+    fn relation(
+        &self,
+        link: u32,
+        forward: bool,
+        credit: Option<&'a str>,
+        target: Target<'a>,
+    ) -> Result<Relation<'a>, BuildError> {
+        Ok(Relation {
+            typed: self.typed(link)?,
             target_type: match target {
                 Target::Artist(_) => "artist",
                 Target::Work(_) => "work",
                 Target::Url(_) => "url",
             },
             direction: direction(forward),
-            attributes,
-            attribute_ids: ids,
-            attribute_credits: credits,
-            attribute_values: values,
             target_credit: credit,
             target,
         })
@@ -445,6 +474,12 @@ impl<'a> Answers<'a> {
             artist_credit: self.credit(track.credit)?,
             recording: (!relations.is_empty()).then_some(TrackRecording { relations }),
         })
+    }
+
+    /// The work's own answer, with its artists and the works it has a
+    /// relationship to.
+    pub(super) fn whole_work(&self, id: u32) -> Result<Vec<u8>, BuildError> {
+        json(&self.work(id, true)?)
     }
 
     /// The release's own answer.

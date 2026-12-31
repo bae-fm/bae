@@ -135,6 +135,12 @@ pub fn bounded(word: &str) -> &str {
     &word[..end]
 }
 
+/// A name as an artist is stored and looked up by it: its words joined by
+/// spaces.
+pub fn name(value: &str) -> String {
+    words(value).join(" ")
+}
+
 /// A catalog number as it is stored and looked up: letters and digits,
 /// lowercase, its separators dropped.
 pub fn catalog_number(value: &str) -> String {

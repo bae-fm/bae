@@ -1,7 +1,8 @@
-//! A search of a catalog's releases: the releases that every asked word and
-//! every exact field finds, ranked by how well the words fit (BM25).
+//! A search of a catalog's releases, or of its artists: what every asked word
+//! and every exact field finds, ranked by how well the words fit (BM25) or by
+//! the documents' numbers.
 
-use crate::catalog::Reader;
+use crate::catalog::{Keyed, Reader};
 use crate::format::{
     decode_numbers, decode_postings, Chunk, Damaged, FieldStats, Kind, Posting, WordList,
 };
@@ -12,6 +13,10 @@ use std::sync::Arc;
 const K1: f64 = 1.2;
 const B: f64 = 0.75;
 
+/// The most words one search looks up, which bounds what it reads. Words past
+/// these are not asked for.
+pub(crate) const MOST_WORDS: usize = 64;
+
 /// One word a release must have, in any of `kinds`. The first kind is the
 /// release's own field: a release that has every word there ranks before one
 /// that has some only in another field.
@@ -20,10 +25,24 @@ pub(crate) struct Word {
     pub(crate) kinds: Vec<Kind>,
 }
 
+/// How what a search finds is ordered.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Order {
+    /// The best fit of the words first.
+    #[default]
+    Fit,
+    /// The lowest number first: the artists are numbered from the one with the
+    /// most releases.
+    Number,
+}
+
 /// What a search asks for. A release is found when it has every word and every
 /// exact value.
 #[derive(Default)]
 pub(crate) struct Search {
+    /// Which keys the words and exact values are looked up in.
+    pub(crate) keyed: Keyed,
+    pub(crate) order: Order,
     pub(crate) words: Vec<Word>,
     /// Keys whose releases are the whole answer for their field: a catalog
     /// number or a barcode.
@@ -53,7 +72,10 @@ impl Search {
             self.words.push(Word { term: String::new(), kinds: kinds.to_vec() });
         }
         for term in words {
-            self.words.push(Word { term: text::bounded(&term).to_string(), kinds: kinds.to_vec() });
+            if self.words.len() < MOST_WORDS {
+                let term = text::bounded(&term).to_string();
+                self.words.push(Word { term, kinds: kinds.to_vec() });
+            }
         }
     }
 
@@ -64,8 +86,10 @@ impl Search {
             self.words.push(Word { term: String::new(), kinds: vec![Kind::Label] });
         }
         for term in terms {
-            self.words
-                .push(Word { term: text::bounded(&term).to_string(), kinds: vec![Kind::Label] });
+            if self.words.len() < MOST_WORDS {
+                let term = text::bounded(&term).to_string();
+                self.words.push(Word { term, kinds: vec![Kind::Label] });
+            }
         }
     }
 
@@ -130,8 +154,10 @@ pub(crate) async fn search<H: Host>(
         .iter()
         .flat_map(|word| word.kinds.iter().map(|kind| kind.key(word.term.as_bytes())))
         .collect();
-    let (word_values, exact_values) =
-        futures_util::try_join!(reader.word_lists(&word_keys), reader.values(&search.exact))?;
+    let (word_values, exact_values) = futures_util::try_join!(
+        reader.word_lists(search.keyed, &word_keys),
+        reader.values(search.keyed, &search.exact)
+    )?;
 
     let mut candidates: Option<Vec<u32>> = None;
     for value in exact_values {
@@ -175,7 +201,7 @@ pub(crate) async fn search<H: Host>(
         if hits.as_ref().is_some_and(Vec::is_empty) {
             break;
         }
-        hits = Some(with_word(reader, lists, hits).await?);
+        hits = Some(with_word(reader, search, lists, hits).await?);
     }
     let mut hits = hits.unwrap_or_default();
     let count = hits.len();
@@ -198,6 +224,7 @@ pub(crate) async fn search<H: Host>(
 /// long one the chunks that can hold one of `hits`.
 async fn parts<H: Host>(
     reader: &Reader<'_, H>,
+    keyed: Keyed,
     list: &WordList,
     hits: Option<&[Hit]>,
 ) -> Result<Vec<Arc<[u8]>>, Failure> {
@@ -218,7 +245,7 @@ async fn parts<H: Host>(
                     .map(|(_, chunk)| *chunk)
                     .collect(),
             };
-            reader.chunks(&wanted).await
+            reader.chunks(keyed, &wanted).await
         }
     }
 }
@@ -227,6 +254,7 @@ async fn parts<H: Host>(
 /// score added. With no `hits` yet, every release that has the word.
 async fn with_word<H: Host>(
     reader: &Reader<'_, H>,
+    search: &Search,
     lists: &[List],
     hits: Option<Vec<Hit>>,
 ) -> Result<Vec<Hit>, Failure> {
@@ -235,7 +263,7 @@ async fn with_word<H: Host>(
     let mut matched: Vec<Hit> = Vec::new();
     for list in lists {
         let weight = list.weight();
-        let parts = parts(reader, &list.list, hits.as_deref()).await?;
+        let parts = parts(reader, search.keyed, &list.list, hits.as_deref()).await?;
         let mut found = Vec::new();
         let mut postings = Vec::new();
         let mut at = 0;
@@ -243,7 +271,11 @@ async fn with_word<H: Host>(
             postings.clear();
             decode_postings(&part, &mut postings)?;
             for posting in &postings {
-                let score = list.score(weight, posting);
+                // By number, every fit is as good as another.
+                let score = match search.order {
+                    Order::Fit => list.score(weight, posting),
+                    Order::Number => 0.0,
+                };
                 match &hits {
                     None => {
                         found.push(Hit { document: posting.document, score, own: list.own });

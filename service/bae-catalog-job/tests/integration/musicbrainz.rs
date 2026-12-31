@@ -46,6 +46,7 @@ fn data() -> MusicBrainzData {
     data.row("release_gid_redirect", &[(0, &merged_release), (1, "1")]);
     let merged_group = mbid(Kind::Group, 90);
     data.row("release_group_gid_redirect", &[(0, &merged_group), (1, "1")]);
+    data.listed_artist(1);
     data
 }
 
@@ -233,6 +234,7 @@ async fn a_search_with_a_label_finds_a_release_past_the_first_hundred() {
         let label = if id == 130 { 2 } else { 1 };
         data.release(id, "Same Title", 1, label, "");
     }
+    data.listed_artist(1);
     let test = Test::start().await;
     test.publish_musicbrainz(&data).await;
 

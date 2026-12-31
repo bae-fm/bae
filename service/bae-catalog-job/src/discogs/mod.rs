@@ -1,9 +1,10 @@
-//! Builds a version of Discogs from its dump of releases and masters.
+//! Builds a version of Discogs from its dump of releases, masters and artists.
 //!
 //! Documents are numbered album by album: a master, then its releases. A
 //! search's results in order of number are then in few blocks of a file.
 
 mod answers;
+mod people;
 mod spool;
 mod words;
 mod xml;
@@ -13,7 +14,7 @@ use crate::{decompress, files, BuildError};
 use bae_catalog_service::format::{File, Kind};
 use flate2::read::MultiGzDecoder;
 use rayon::prelude::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::BufReader;
 use std::path::Path;
 use xml::Element;
@@ -22,6 +23,7 @@ use xml::Element;
 pub(crate) struct Dump<'a> {
     pub(crate) releases: &'a Path,
     pub(crate) masters: &'a Path,
+    pub(crate) artists: &'a Path,
 }
 
 /// Give `each` what `make` makes of the `tag` elements of the gzipped `dump`,
@@ -90,21 +92,48 @@ impl Writing {
 /// meanwhile in `work`.
 pub(crate) fn build(dump: &Dump<'_>, work: &Path, mut version: Version) -> Result<(), BuildError> {
     let mut masters: HashMap<u32, Vec<u8>> = HashMap::new();
-    read(dump.masters, "master", answers::master, |made| {
-        masters.extend(made);
+    let mut listed: HashMap<u32, people::Master> = HashMap::new();
+    let make = |element: &Element| Ok((answers::master(element)?, people::master(element)?));
+    read(dump.masters, "master", make, |made| {
+        for (answer, master) in made {
+            masters.insert(answer.0, answer.1);
+            listed.insert(master.0, master.1);
+        }
         Ok(())
     })?;
     tracing::info!(masters = masters.len(), "masters read");
 
+    let mut artists: HashSet<u32> = HashSet::new();
+    read(dump.artists, "artist", people::listed_id, |ids| {
+        artists.extend(ids);
+        Ok(())
+    })?;
     let parts = work.join("parts");
     let mut spool = spool::Writer::create(&parts)?;
+    let credits = work.join("credits");
+    let mut gathered = people::Gathered::create(&credits)?;
     read(
         dump.releases,
         "release",
-        |element| Ok((answers::release(element)?, words::words(element))),
-        |made| made.iter().try_for_each(|(release, words)| spool.add(release, words)),
+        |element| {
+            let release = answers::release(element)?;
+            Ok((release, words::words(element), people::credited(element, &artists)?))
+        },
+        |made| {
+            made.iter().try_for_each(|(release, words, credited)| {
+                // A master with no page lists its releases one by one.
+                let master = match masters.contains_key(&release.master) {
+                    true => release.master,
+                    false => 0,
+                };
+                gathered.add(credited, master)?;
+                spool.add(release, words)
+            })
+        },
     )?;
     spool.finish()?;
+    drop(artists);
+    let named = gathered.finish()?;
     tracing::info!("releases read");
 
     let mut writing = Writing {
@@ -144,5 +173,13 @@ pub(crate) fn build(dump: &Dump<'_>, work: &Path, mut version: Version) -> Resul
     version.finish_documents(documents)?;
     version.finish_documents(entries)?;
     tracing::info!("documents written");
-    version.finish(keys)
+    version.finish_keys(keys, File::Keys, File::Lists)?;
+
+    let lists = people::lists(&credits, &listed, &mut version)?;
+    files::remove(&credits)?;
+    drop(listed);
+    tracing::info!("lists written");
+    people::artists(dump.artists, work, named, lists, &mut version)?;
+    tracing::info!("people written");
+    version.finish()
 }

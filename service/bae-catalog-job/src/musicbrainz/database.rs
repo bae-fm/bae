@@ -25,6 +25,8 @@ pub(super) struct Group {
     pub(super) gid: Text,
     pub(super) name: Text,
     pub(super) credit: u32,
+    /// Its primary type, such as an album's.
+    pub(super) kind: Option<u32>,
     /// The earliest date any of its releases came out.
     pub(super) first_date: Option<Date>,
 }
@@ -117,7 +119,8 @@ pub(super) struct Work {
 pub(super) struct Relation {
     pub(super) link: u32,
     pub(super) other: u32,
-    order: u32,
+    /// The order an editor gave it among those of its type.
+    pub(super) order: u32,
     pub(super) credit: Text,
     pub(super) forward: bool,
 }
@@ -127,6 +130,13 @@ pub(super) struct Relation {
 pub(super) struct UrlRelation {
     pub(super) link: u32,
     pub(super) address: Text,
+}
+
+/// A secondary type of release groups, such as a compilation.
+pub(super) struct SecondaryType {
+    pub(super) name: String,
+    /// Where MusicBrainz lists it among the types.
+    pub(super) order: u32,
 }
 
 pub(super) struct AttributeType {
@@ -141,6 +151,9 @@ pub(super) struct Database {
     pub(super) releases: ById<Release>,
     pub(super) groups: ById<Group>,
     pub(super) releases_of_group: Grouped<u32>,
+    /// Each group's secondary types, in MusicBrainz's order.
+    pub(super) secondary_types_of_group: Grouped<u32>,
+    pub(super) secondary_types: ById<SecondaryType>,
     pub(super) events: ById<Event>,
     pub(super) labels_of_release: Grouped<ReleaseLabel>,
     pub(super) labels: ById<Label>,
@@ -159,6 +172,12 @@ pub(super) struct Database {
     pub(super) work_works: Grouped<Relation>,
     pub(super) release_urls: Grouped<UrlRelation>,
     pub(super) group_urls: Grouped<UrlRelation>,
+    /// Each link's place in MusicBrainz's order of relationships.
+    pub(super) link_places: ById<u32>,
+    /// Each artist's place in the order of sort names, and each work's in the
+    /// order of names.
+    pub(super) artist_places: ById<u32>,
+    pub(super) work_places: ById<u32>,
     pub(super) link_types: ById<u32>,
     pub(super) link_type_names: ById<String>,
     pub(super) link_attributes: Grouped<u32>,
@@ -171,6 +190,8 @@ pub(super) struct Database {
     pub(super) work_types: ById<String>,
     /// Each area that is a country, by its code.
     pub(super) countries: ById<String>,
+    /// Each area's name.
+    pub(super) areas: ById<String>,
     pub(super) release_redirects: Vec<(String, u32)>,
     pub(super) group_redirects: Vec<(String, u32)>,
 }
@@ -183,18 +204,18 @@ impl<T: Send> Default for Grouped<T> {
 
 /// MusicBrainz's collation: ICU's root order, lowercase before uppercase and
 /// numbers by their value.
-fn collation() -> Arc<NameKeys> {
+pub(super) fn collation() -> Arc<NameKeys> {
     NameKeys::for_language("und-u-kf-lower-kn").expect("the collation's tag is valid")
 }
 
 /// A key that orders names as MusicBrainz does: by its collation, and names the
 /// collation holds equal by their bytes.
-fn name_key(collation: &NameKeys, name: &str) -> (Vec<u8>, String) {
+pub(super) fn name_key(collation: &NameKeys, name: &str) -> (Vec<u8>, String) {
     (collation.key(name), name.to_string())
 }
 
 /// Each id's place in the order of its key; ids with equal keys share a place.
-fn places<K: Ord + Send>(mut keys: Vec<(K, u32)>) -> ById<u32> {
+pub(super) fn places<K: Ord + Send>(mut keys: Vec<(K, u32)>) -> ById<u32> {
     use rayon::prelude::*;
     keys.par_sort();
     let mut places = ById::default();
@@ -219,7 +240,7 @@ impl Database {
         Ok(db)
     }
 
-    fn names(tables: &Path, table: &str) -> Result<ById<String>, BuildError> {
+    pub(super) fn names(tables: &Path, table: &str) -> Result<ById<String>, BuildError> {
         let mut names = ById::default();
         rows(tables, table, |row| {
             names.put(row.number(0)?, row.text(1)?.into_owned());
@@ -252,6 +273,7 @@ impl Database {
                 gid: self.strings.put(&row.text(1)?)?,
                 name: self.strings.put(&row.text(2)?)?,
                 credit: row.number(3)?,
+                kind: row.optional(4)?,
                 first_date: None,
             };
             self.groups.put(row.number(0)?, group);
@@ -260,6 +282,7 @@ impl Database {
         for (_, release) in self.releases.iter() {
             self.groups.named(release.group, "release group")?;
         }
+        self.load_secondary_types(tables)?;
         self.load_events(tables)?;
 
         rows(tables, "label", |row| {
@@ -303,6 +326,26 @@ impl Database {
         })
     }
 
+    fn load_secondary_types(&mut self, tables: &Path) -> Result<(), BuildError> {
+        rows(tables, "release_group_secondary_type", |row| {
+            let secondary =
+                SecondaryType { name: row.text(1)?.into_owned(), order: row.number(2)? };
+            self.secondary_types.put(row.number(0)?, secondary);
+            Ok(())
+        })?;
+        let mut of_group = Vec::new();
+        rows(tables, "release_group_secondary_type_join", |row| {
+            let (group, secondary) = (row.number(0)?, row.number(1)?);
+            self.secondary_types.named(secondary, "secondary type")?;
+            of_group.push((group, secondary));
+            Ok(())
+        })?;
+        let types = &self.secondary_types;
+        self.secondary_types_of_group =
+            Grouped::new(of_group, |&id| types.get(id).map(|kind| (kind.order, id)));
+        Ok(())
+    }
+
     /// Each release's first event, which is its date and country, and each
     /// group's earliest date.
     fn load_events(&mut self, tables: &Path) -> Result<(), BuildError> {
@@ -344,7 +387,9 @@ impl Database {
         rows(tables, "release_unknown_country", |row| {
             let event = Event { date: date(row, 1)?, area: None };
             put(self, row.number(0)?, event)
-        })
+        })?;
+        self.areas = areas;
+        Ok(())
     }
 
     fn load_credits(&mut self, tables: &Path) -> Result<(), BuildError> {
@@ -462,7 +507,7 @@ impl Database {
             self.link_types.put(link, link_type);
             Ok(())
         })?;
-        let link_places = places(link_keys);
+        self.link_places = places(link_keys);
 
         rows(tables, "work", |row| {
             let work = Work {
@@ -478,9 +523,11 @@ impl Database {
 
         let (strings, collation) = (&self.strings, collation());
         let key = |text: Text| name_key(&collation, strings.get(text));
-        let artist_places =
+        self.artist_places =
             places(self.artists.iter().map(|(id, a)| (key(a.sort_name), id)).collect());
-        let work_places = places(self.works.iter().map(|(id, w)| (key(w.name), id)).collect());
+        self.work_places = places(self.works.iter().map(|(id, w)| (key(w.name), id)).collect());
+        let (link_places, artist_places, work_places) =
+            (&self.link_places, &self.artist_places, &self.work_places);
         let order = |targets: &ById<u32>, relation: &Relation| {
             (
                 link_places.get(relation.link).copied(),

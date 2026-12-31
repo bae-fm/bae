@@ -3,6 +3,8 @@
 
 mod common;
 mod discogs;
+mod discogs_people;
 mod musicbrainz;
+mod musicbrainz_people;
 mod refusals;
 mod update;

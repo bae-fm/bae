@@ -10,12 +10,12 @@
 use crate::dumps::{self, Sources};
 use crate::storage::{send_repeating, Buckets};
 use crate::{files, BuildError, CatalogName, UpdateError};
-use bae_catalog_service::format::{self, Current, File, FORMAT, PIECE};
+use bae_catalog_service::format::{self, Current, File, Manifest, FORMAT, PIECE};
 use bae_catalog_service::serve::{CHECK_HEADER, POINTER_KEPT_MS};
 use bae_util::error_text::CauseChain;
 use coven::{ClockRef, FileLock, LockMode};
 use futures_util::FutureExt;
-use reqwest::{Client, Url};
+use reqwest::{Client, StatusCode, Url};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::panic::AssertUnwindSafe;
@@ -42,9 +42,18 @@ pub struct Config {
     /// The command that reports a failure, to which the job adds `--title`,
     /// the title and the text.
     pub report_command: Vec<String>,
-    /// Releases that each catalog has, looked up in each new version before
-    /// requests read it.
-    pub known: HashMap<String, Vec<String>>,
+    /// What each catalog has, looked up in each new version before requests
+    /// read it.
+    pub known: HashMap<String, Known>,
+}
+
+/// The ids of what a catalog has.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Known {
+    pub releases: Vec<String>,
+    /// An artist with an entry in each of its lists.
+    pub artist: String,
 }
 
 /// How long after a switch the version before it is removed: longer than a
@@ -296,6 +305,18 @@ impl Job<'_> {
         Ok(())
     }
 
+    /// Whether the version has the files about people.
+    async fn has_people(&self, version: &str) -> Result<bool, UpdateError> {
+        let key = format::manifest_key(&format::version_prefix(self.catalog, version));
+        let bytes = self.buckets.get(&self.primary()?.bucket, &key).await?.ok_or_else(|| {
+            UpdateError::Storage(format!("the version {version} has no manifest"))
+        })?;
+        let manifest: Manifest = serde_json::from_slice(&bytes).map_err(|error| {
+            UpdateError::Storage(format!("the manifest doesn't parse: {error}"))
+        })?;
+        Ok(manifest.files.contains_key(File::PeopleKeys.name()))
+    }
+
     /// The update, which records in `stage` how far it got.
     async fn run(&self, stage: &mut Stage) -> Result<Outcome, UpdateError> {
         // What a run that was killed left.
@@ -303,21 +324,26 @@ impl Job<'_> {
         files::create_directory(&self.work)?;
         self.remove_old(None).await?;
 
-        let dump = dumps::newest(&self.http, self.sources, self.catalog, self.clock.now()).await?;
+        let clock = self.clock.as_ref();
+        let dump = dumps::newest(&self.http, clock, self.sources, self.catalog).await?;
         // A version is named by its dump and when it was built, so that a
         // dump built again is a version of its own.
         let built_from = format!("{}-at-", dump.id);
         if let Some(current) = self.current().await? {
             // A copy the version lacks, as one the service was just given,
-            // is filled by building the dump again.
+            // is filled by building the dump again, and so are files the
+            // version lacks.
             let filled = self.config.copies.iter().all(|copy| current.copies.contains(&copy.name));
-            if current.version.starts_with(&built_from) && filled {
+            if current.version.starts_with(&built_from)
+                && filled
+                && self.has_people(&current.version).await?
+            {
                 files::remove(&self.work)?;
                 return Ok(Outcome::UpToDate);
             }
         }
         let directory = self.work.join("dump");
-        dump.download(&self.http, &directory).await?;
+        dump.download(&self.http, clock, &directory).await?;
 
         let version = format!("{built_from}{}", self.now()?);
         let out = self.work.join("version");
@@ -387,43 +413,175 @@ impl Job<'_> {
         Ok(())
     }
 
-    /// Look each known release up in `version` as `copy` has it, through the
-    /// service.
+    /// Look up what each catalog is known to have in `version` as `copy` has
+    /// it, through the service.
     async fn look_up(&self, copy: &str, version: &str) -> Result<(), UpdateError> {
         let failed = |what: String| UpdateError::Check(what);
         let known = self
             .config
             .known
             .get(self.catalog.as_str())
-            .filter(|known| !known.is_empty())
+            .filter(|known| !known.releases.is_empty())
             .ok_or_else(|| failed("the settings name no known release".to_string()))?;
-        let service = self.config.service.trim_end_matches('/');
-        for id in known {
-            let address = match self.catalog {
-                CatalogName::MusicBrainz => format!("{service}/ws/2/release/{id}?fmt=json"),
-                CatalogName::Discogs => format!("{service}/releases/{id}"),
+        let checked = Checked { job: self, copy, version };
+        for id in &known.releases {
+            let (path, query) = match self.catalog {
+                CatalogName::MusicBrainz => (format!("ws/2/release/{id}"), vec![("fmt", "json")]),
+                CatalogName::Discogs => (format!("releases/{id}"), Vec::new()),
             };
             let what = format!("looking up {id} in {copy}");
-            let (status, body) =
-                send_repeating(self.clock.as_ref(), &what, UpdateError::Check, || async {
-                    let request = self.http.get(&address);
-                    Ok(request.header(CHECK_HEADER, format!("{copy}/{version}")))
-                })
-                .await?;
-            let answer: serde_json::Value = serde_json::from_slice(&body)
-                .map_err(|error| failed(format!("{what} answered {status}: {error}")))?;
-            let found = match &answer["id"] {
-                serde_json::Value::String(found) => found == id,
-                serde_json::Value::Number(found) => found.to_string() == *id,
-                _ => false,
-            };
-            if !status.is_success() || !found {
-                return Err(failed(format!(
-                    "looking up {id} in {copy} answered {status}: {answer}"
-                )));
+            let (status, answer) = checked.ask(&what, &path, &query).await?;
+            if !status.is_success() || !is(&answer["id"], id) {
+                return Err(failed(format!("{what} answered {status}: {answer}")));
             }
         }
-        Ok(())
+        match self.catalog {
+            CatalogName::MusicBrainz => checked.musicbrainz_artist(&known.artist).await,
+            CatalogName::Discogs => checked.discogs_artist(&known.artist).await,
+        }
+    }
+}
+
+/// Whether `value` is the id `id`, which a catalog writes as text or a number.
+fn is(value: &serde_json::Value, id: &str) -> bool {
+    match value {
+        serde_json::Value::String(found) => found == id,
+        serde_json::Value::Number(found) => found.to_string() == id,
+        _ => false,
+    }
+}
+
+/// One copy of a version that the job looks things up in.
+struct Checked<'a> {
+    job: &'a Job<'a>,
+    copy: &'a str,
+    version: &'a str,
+}
+
+impl Checked<'_> {
+    /// The service's status and answer to `path` with `query`, which `what`
+    /// names.
+    async fn ask(
+        &self,
+        what: &str,
+        path: &str,
+        query: &[(&str, &str)],
+    ) -> Result<(StatusCode, serde_json::Value), UpdateError> {
+        let failed = |why: String| UpdateError::Check(why);
+        let service = self.job.config.service.trim_end_matches('/');
+        let mut address = Url::parse(&format!("{service}/{path}"))
+            .map_err(|error| failed(format!("the service's address: {error}")))?;
+        if !query.is_empty() {
+            address.query_pairs_mut().extend_pairs(query);
+        }
+        let check = format!("{}/{}", self.copy, self.version);
+        let (status, body) =
+            send_repeating(self.job.clock.as_ref(), what, UpdateError::Check, || async {
+                let request = self.job.http.get(address.clone());
+                Ok(request.header(CHECK_HEADER, check.clone()))
+            })
+            .await?;
+        let answer = serde_json::from_slice(&body)
+            .map_err(|error| failed(format!("{what} answered {status}: {error}")))?;
+        Ok((status, answer))
+    }
+
+    /// The answer, which has to succeed. A failure states no part of it, which
+    /// may name an artist.
+    async fn found(
+        &self,
+        what: &str,
+        path: &str,
+        query: &[(&str, &str)],
+    ) -> Result<serde_json::Value, UpdateError> {
+        let what = format!("{what} in {}", self.copy);
+        match self.ask(&what, path, query).await? {
+            (status, answer) if status.is_success() => Ok(answer),
+            (status, _) => Err(UpdateError::Check(format!("{what} answered {status}"))),
+        }
+    }
+
+    /// The first page of one of an artist's lists, which has to have an entry.
+    async fn entry(
+        &self,
+        what: &str,
+        path: &str,
+        query: &[(&str, &str)],
+        list: &str,
+    ) -> Result<(), UpdateError> {
+        let answer = self.found(what, path, query).await?;
+        match answer[list].as_array().is_some_and(|entries| !entries.is_empty()) {
+            true => Ok(()),
+            false => Err(UpdateError::Check(format!("{what} in {} found no entry", self.copy))),
+        }
+    }
+
+    /// A search for the name that the artist's own answer gave has to find the
+    /// artist.
+    async fn searched(
+        &self,
+        id: &str,
+        path: &str,
+        query: &[(&str, &str)],
+        list: &str,
+    ) -> Result<(), UpdateError> {
+        let what = format!("searching the name of artist {id}");
+        let answer = self.found(&what, path, query).await?;
+        let found = answer[list].as_array().into_iter().flatten().any(|found| is(&found["id"], id));
+        match found {
+            true => Ok(()),
+            false => Err(UpdateError::Check(format!("{what} in {} didn't find them", self.copy))),
+        }
+    }
+
+    /// The artist's name, from their own answer.
+    async fn name(
+        &self,
+        id: &str,
+        path: &str,
+        query: &[(&str, &str)],
+    ) -> Result<String, UpdateError> {
+        let what = format!("looking up artist {id}");
+        let answer = self.found(&what, path, query).await?;
+        match answer["name"].as_str() {
+            Some(name) if is(&answer["id"], id) => Ok(name.to_string()),
+            _ => Err(UpdateError::Check(format!("{what} in {} answered another", self.copy))),
+        }
+    }
+
+    async fn musicbrainz_artist(&self, id: &str) -> Result<(), UpdateError> {
+        let artist = format!("ws/2/artist/{id}");
+        let own = [("inc", "url-rels artist-rels aliases"), ("fmt", "json")];
+        let name = self.name(id, &artist, &own).await?;
+        let relationships =
+            [("inc", "release-group-rels release-rels recording-rels artist-credits")];
+        let what = format!("listing the relationships of artist {id}");
+        self.entry(&what, &artist, &relationships, "relations").await?;
+        let groups = [
+            ("artist", id),
+            ("inc", "artist-credits"),
+            ("release-group-status", "website-default"),
+            ("limit", "100"),
+            ("offset", "0"),
+        ];
+        let what = format!("listing the release groups of artist {id}");
+        self.entry(&what, "ws/2/release-group", &groups, "release-groups").await?;
+        let works =
+            [("artist", id), ("inc", "artist-rels work-rels"), ("limit", "100"), ("offset", "0")];
+        let what = format!("listing the works of artist {id}");
+        self.entry(&what, "ws/2/work", &works, "works").await?;
+        let quoted = format!("artist:\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""));
+        let search = [("query", quoted.as_str()), ("limit", "25"), ("fmt", "json")];
+        self.searched(id, "ws/2/artist", &search, "artists").await
+    }
+
+    async fn discogs_artist(&self, id: &str) -> Result<(), UpdateError> {
+        let name = self.name(id, &format!("artists/{id}"), &[]).await?;
+        let page = [("sort", "year"), ("sort_order", "asc"), ("page", "1"), ("per_page", "100")];
+        let what = format!("listing the releases of artist {id}");
+        self.entry(&what, &format!("artists/{id}/releases"), &page, "releases").await?;
+        let search = [("type", "artist"), ("q", name.as_str()), ("per_page", "25")];
+        self.searched(id, "database/search", &search, "results").await
     }
 }
 

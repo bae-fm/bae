@@ -1,6 +1,6 @@
 //! The catalog service: it answers the requests bae sends to MusicBrainz and
-//! Discogs while it finds, reads and imports releases, in their formats, from
-//! their public data.
+//! Discogs about releases and people, in their formats, from their public
+//! data.
 //!
 //! The data is read-only files that bae-catalog-job builds from each catalog's
 //! dump ([`format`]). A catalog has one current version, named by one object
@@ -18,6 +18,8 @@ pub mod text;
 mod catalog;
 mod discogs;
 mod musicbrainz;
+mod musicbrainz_people;
+mod people;
 mod search;
 
 /// One of the two catalogs the service answers for.

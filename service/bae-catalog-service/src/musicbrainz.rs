@@ -1,9 +1,11 @@
 //! The MusicBrainz requests the service answers, in MusicBrainz's formats:
 //! the release, release group and Disc ID lookups, the URL lookup of Discogs
-//! pages, and the release and ISRC searches as bae's client writes them.
+//! pages, and the release and ISRC searches as bae's client writes them, and
+//! the requests about people ([`crate::musicbrainz_people`]).
 
-use crate::catalog::Reader;
+use crate::catalog::{Keyed, Reader};
 use crate::format::{self, decode_numbers, Damaged, DiscogsPage, File, Kind};
+use crate::musicbrainz_people;
 use crate::search::{search, Search};
 use crate::serve::{array, Failure, Host, Params};
 use serde_json::{json, Value};
@@ -31,8 +33,8 @@ const URL_INCLUDES: &[&str] = &["release-rels", "release-group-rels"];
 
 /// The most addresses one URL lookup names, and the most entries one search
 /// page holds, as MusicBrainz limits them.
-const MOST: usize = 100;
-const SEARCH_PAGE: usize = 25;
+pub(crate) const MOST: usize = 100;
+pub(crate) const SEARCH_PAGE: usize = 25;
 
 /// One supported request.
 pub(crate) enum Question {
@@ -42,6 +44,7 @@ pub(crate) enum Question {
     Pages { asked: Vec<(String, DiscogsPage)>, releases: bool, groups: bool },
     Releases { fields: Fields, limit: usize },
     Recordings { isrcs: Vec<String>, limit: usize, offset: usize },
+    People(musicbrainz_people::Question),
 }
 
 /// The fields of a release search.
@@ -55,7 +58,10 @@ pub(crate) struct Fields {
 }
 
 /// The include values of a lookup, each one the service supports for it.
-fn includes<'a>(params: &'a Params, supported: &[&str]) -> Result<Vec<&'a str>, Failure> {
+pub(crate) fn includes<'a>(
+    params: &'a Params,
+    supported: &[&str],
+) -> Result<Vec<&'a str>, Failure> {
     let asked: Vec<&str> = params
         .get("inc")
         .map(|value| value.split([' ', '+']).filter(|part| !part.is_empty()).collect())
@@ -68,7 +74,11 @@ fn includes<'a>(params: &'a Params, supported: &[&str]) -> Result<Vec<&'a str>, 
     }
 }
 
-fn lookup_params(query: &str, allowed: &[&str], repeated: &[&str]) -> Result<Params, Failure> {
+pub(crate) fn lookup_params(
+    query: &str,
+    allowed: &[&str],
+    repeated: &[&str],
+) -> Result<Params, Failure> {
     let params = Params::parse(query, allowed, repeated)?;
     match params.get("fmt") {
         None | Some("json") => Ok(params),
@@ -76,7 +86,7 @@ fn lookup_params(query: &str, allowed: &[&str], repeated: &[&str]) -> Result<Par
     }
 }
 
-fn mbid(id: &str) -> Result<[u8; 16], Failure> {
+pub(crate) fn mbid(id: &str) -> Result<[u8; 16], Failure> {
     format::mbid_bytes(id).ok_or_else(|| Failure::unsupported("Send an MBID as the id."))
 }
 
@@ -85,6 +95,9 @@ impl Question {
         let path = path
             .strip_prefix("/ws/2/")
             .ok_or_else(|| Failure::unsupported("The service doesn't answer this path."))?;
+        if let Some(question) = musicbrainz_people::Question::parse(path, query) {
+            return question.map(Self::People);
+        }
         match path.split_once('/') {
             Some(("release", id)) => {
                 let params = lookup_params(query, &["inc", "fmt"], &[])?;
@@ -154,8 +167,8 @@ impl Question {
 
     pub(crate) async fn answer<H: Host>(self, reader: &Reader<'_, H>) -> Result<Vec<u8>, Failure> {
         match self {
-            Self::Release(id) => reader.document_of(Kind::Release.key(&id)).await,
-            Self::Group(id) => reader.document_of(Kind::Group.key(&id)).await,
+            Self::Release(id) => release_document(reader, Kind::Release.key(&id)).await,
+            Self::Group(id) => release_document(reader, Kind::Group.key(&id)).await,
             Self::Disc(id) => disc(reader, &id).await,
             Self::Pages { asked, releases, groups } => {
                 pages(reader, &asked, releases, groups).await
@@ -164,15 +177,23 @@ impl Question {
             Self::Recordings { isrcs, limit, offset } => {
                 recording_search(reader, &isrcs, limit, offset).await
             }
+            Self::People(question) => question.answer(reader).await,
         }
     }
+}
+
+async fn release_document<H: Host>(
+    reader: &Reader<'_, H>,
+    key: Vec<u8>,
+) -> Result<Vec<u8>, Failure> {
+    reader.document_of(Keyed::Releases, File::Documents, key).await
 }
 
 /// The Disc ID lookup's answer: each release's document less the recordings,
 /// which MusicBrainz's answer states without their relations.
 async fn disc<H: Host>(reader: &Reader<'_, H>, id: &str) -> Result<Vec<u8>, Failure> {
-    let value = reader.values(&[Kind::Disc.key(id.as_bytes())]).await?.pop().flatten();
-    let numbers = decode_numbers(&value.ok_or(Failure::NotFound)?)?;
+    let value = reader.value(Keyed::Releases, Kind::Disc.key(id.as_bytes())).await?;
+    let numbers = decode_numbers(&value)?;
     let releases = reader
         .documents(File::Documents, &numbers)
         .await?
@@ -211,7 +232,8 @@ async fn pages<H: Host>(
         })
         .collect();
     let mut documents = Vec::new();
-    for ((address, page), linked) in asked.iter().zip(reader.values(&keys).await?) {
+    let values = reader.values(Keyed::Releases, &keys).await?;
+    for ((address, page), linked) in asked.iter().zip(values) {
         let Some(linked) = linked else { continue };
         let (included, target) = match page {
             DiscogsPage::Release(_) => (releases, "release"),
@@ -272,7 +294,7 @@ async fn recording_search<H: Host>(
 ) -> Result<Vec<u8>, Failure> {
     let keys: Vec<Vec<u8>> = isrcs.iter().map(|code| Kind::Isrc.key(code.as_bytes())).collect();
     let mut recordings = Vec::new();
-    for value in reader.values(&keys).await?.into_iter().flatten() {
+    for value in reader.values(Keyed::Releases, &keys).await?.into_iter().flatten() {
         recordings.extend(decode_numbers(&value)?);
     }
     recordings.sort_unstable();
@@ -395,7 +417,7 @@ fn given<T>(field: &mut Option<T>, value: T, blank: impl Fn(&T) -> bool) -> bool
 }
 
 /// A quoted phrase at the start of `text`, unescaped, and what follows it.
-fn quoted(text: &str) -> Result<(String, &str), Failure> {
+pub(crate) fn quoted(text: &str) -> Result<(String, &str), Failure> {
     let open = text.strip_prefix('"').ok_or_else(|| Failure::unsupported("Quote the value."))?;
     let mut phrase = String::new();
     let mut chars = open.char_indices();

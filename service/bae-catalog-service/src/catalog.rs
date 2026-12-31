@@ -2,13 +2,16 @@
 //! documents and lists are read. The blocks read lately are kept by the service,
 //! for each version it has open.
 
-use crate::format::{self, Chunk, Damaged, DocumentIndex, File, KeyIndex, Manifest, WordList};
+use crate::format::{
+    self, Chunk, Damaged, DocumentBlock, DocumentIndex, File, KeyIndex, Manifest, WordList,
+};
 use crate::serve::{Bucket, Failure, Host, Read, Service};
 use crate::CatalogName;
 use futures_util::future::try_join_all;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::io::Read as _;
-use std::sync::Arc;
+use std::ops::Range;
+use std::sync::{Arc, OnceLock};
 
 /// Two blocks this close are read in one request, the bytes between them
 /// with them: a request to storage costs more time than the bytes.
@@ -16,6 +19,10 @@ const GAP: u64 = 64 * 1024;
 
 /// The bytes of unpacked blocks a version keeps.
 const KEPT_BYTES: usize = 12 * 1024 * 1024;
+
+/// The bytes of a documents file read at once while a long run of documents is
+/// read a part at a time, unless one block is longer.
+const RUN_READ: u64 = 1024 * 1024;
 
 pub(crate) struct Catalog {
     name: CatalogName,
@@ -27,6 +34,24 @@ pub(crate) struct Catalog {
     entries: DocumentIndex,
     recordings: Option<DocumentIndex>,
     keys: KeyIndex,
+    /// The indexes of the people files, read by the first request about people.
+    people: OnceLock<People>,
+}
+
+/// The indexes of the files a request about people reads.
+struct People {
+    keys: KeyIndex,
+    documents: HashMap<File, DocumentIndex>,
+}
+
+/// The files of keys a request can look up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Keyed {
+    /// The keys of releases, in [`File::Keys`] and [`File::Lists`].
+    #[default]
+    Releases,
+    /// The keys of people, in [`File::PeopleKeys`] and [`File::PeopleLists`].
+    People,
 }
 
 /// Where a block is: its file, and the offset of its packed bytes in the file.
@@ -97,6 +122,16 @@ async fn whole<H: Host>(host: &H, bucket: &Bucket, key: String) -> Result<Vec<u8
     Ok(host.read(Read { bucket: bucket.clone(), key, range: None }).await?)
 }
 
+/// The unpacked index of `file`.
+async fn index<H: Host>(
+    host: &H,
+    bucket: &Bucket,
+    prefix: &str,
+    file: File,
+) -> Result<Vec<u8>, Failure> {
+    Ok(unpack(&whole(host, bucket, format::index_key(prefix, file)).await?)?)
+}
+
 impl Catalog {
     pub(crate) async fn open<H: Host>(
         host: &H,
@@ -108,11 +143,7 @@ impl Catalog {
         let manifest = whole(host, &bucket, format::manifest_key(&prefix)).await?;
         let manifest: Manifest = serde_json::from_slice(&manifest)
             .map_err(|error| Failure::Fault(format!("the manifest doesn't parse: {error}")))?;
-        let index = |file: File| {
-            let key = format::index_key(&prefix, file);
-            let bucket = &bucket;
-            async move { Ok::<_, Failure>(unpack(&whole(host, bucket, key).await?)?) }
-        };
+        let index = |file: File| index(host, &bucket, &prefix, file);
         let has_recordings = manifest.files.contains_key(File::Recordings.name());
         let (documents, entries, keys, recordings) = futures_util::try_join!(
             index(File::Documents),
@@ -131,11 +162,20 @@ impl Catalog {
             entries: DocumentIndex::decode(&entries)?,
             recordings: recordings.map(|bytes| DocumentIndex::decode(&bytes)).transpose()?,
             keys: KeyIndex::decode(&keys)?,
+            people: OnceLock::new(),
             bucket,
             version,
             prefix,
             manifest,
         })
+    }
+
+    pub(crate) fn name(&self) -> CatalogName {
+        self.name
+    }
+
+    pub(crate) fn version(&self) -> &str {
+        &self.version
     }
 
     pub(crate) fn is(&self, name: CatalogName, bucket: &Bucket, version: &str) -> bool {
@@ -161,8 +201,76 @@ impl<'a, H: Host> Reader<'a, H> {
         Self { service, catalog, host }
     }
 
+    pub(crate) fn host(&self) -> &'a H {
+        self.host
+    }
+
+    pub(crate) fn run<'r>(&'r self, file: File, range: Range<u32>) -> DocumentRun<'r, 'a, H> {
+        DocumentRun::new(self, file, range)
+    }
+
     pub(crate) fn manifest(&self) -> &Manifest {
         &self.catalog.manifest
+    }
+
+    /// Read the indexes of the people files, unless the version has them read.
+    /// A version without those files can't answer about people, which is a
+    /// failure of the service and never an absence.
+    ///
+    /// Two requests may both read them, as two may both open a version.
+    pub(crate) async fn open_people(&self) -> Result<(), Failure> {
+        if self.catalog.people.get().is_some() {
+            return Ok(());
+        }
+        let has = |file: File| self.catalog.manifest.files.contains_key(file.name());
+        if !has(File::PeopleKeys) {
+            return Err(Failure::Fault("the version has no files about people".to_string()));
+        }
+        let files: Vec<File> = File::ALL
+            .into_iter()
+            .filter(|&file| {
+                matches!(
+                    file,
+                    File::Artists | File::Matches | File::Works | File::Performances | File::Pages
+                ) && has(file)
+            })
+            .collect();
+        let read = |file| index(self.host, &self.catalog.bucket, &self.catalog.prefix, file);
+        let (keys, indexes) = futures_util::try_join!(
+            read(File::PeopleKeys),
+            try_join_all(files.iter().map(|&file| read(file))),
+        )?;
+        let documents = files
+            .into_iter()
+            .zip(indexes)
+            .map(|(file, bytes)| Ok((file, DocumentIndex::decode(&bytes)?)))
+            .collect::<Result<_, Damaged>>()?;
+        let people = People { keys: KeyIndex::decode(&keys)?, documents };
+        // Another request may have read them meanwhile.
+        let _ = self.catalog.people.set(people);
+        Ok(())
+    }
+
+    fn people(&self) -> Result<&'a People, Failure> {
+        self.catalog
+            .people
+            .get()
+            .ok_or_else(|| Failure::Fault("the people indexes aren't read".to_string()))
+    }
+
+    fn document_index(&self, file: File) -> Result<&'a DocumentIndex, Failure> {
+        let missing = || Failure::Fault(format!("the version has no {}", file.name()));
+        match file {
+            File::Documents => Ok(&self.catalog.documents),
+            File::Entries => Ok(&self.catalog.entries),
+            File::Recordings => self.catalog.recordings.as_ref().ok_or_else(missing),
+            File::Artists | File::Matches | File::Works | File::Performances | File::Pages => {
+                self.people()?.documents.get(&file).ok_or_else(missing)
+            }
+            File::Keys | File::Lists | File::PeopleKeys | File::PeopleLists => {
+                Err(Failure::Fault(format!("{} holds no documents", file.name())))
+            }
+        }
     }
 
     /// The bytes of `length` at `offset` of `file`, which may be in more than
@@ -241,10 +349,18 @@ impl<'a, H: Host> Reader<'a, H> {
     }
 
     /// Each key's value, or `None` for a key the data doesn't have.
-    pub(crate) async fn values(&self, keys: &[Vec<u8>]) -> Result<Vec<Option<Vec<u8>>>, Failure> {
-        let places: Vec<_> = keys.iter().map(|key| self.catalog.keys.block_of(key)).collect();
+    pub(crate) async fn values(
+        &self,
+        keyed: Keyed,
+        keys: &[Vec<u8>],
+    ) -> Result<Vec<Option<Vec<u8>>>, Failure> {
+        let (index, file) = match keyed {
+            Keyed::Releases => (&self.catalog.keys, File::Keys),
+            Keyed::People => (&self.people()?.keys, File::PeopleKeys),
+        };
+        let places: Vec<_> = keys.iter().map(|key| index.block_of(key)).collect();
         let wanted: Vec<(u64, u32)> = places.iter().copied().flatten().collect();
-        let mut blocks = self.blocks(File::Keys, &wanted).await?.into_iter();
+        let mut blocks = self.blocks(file, &wanted).await?.into_iter();
         keys.iter()
             .zip(places)
             .map(|(key, place)| {
@@ -255,8 +371,10 @@ impl<'a, H: Host> Reader<'a, H> {
             .collect()
     }
 
-    async fn value(&self, key: Vec<u8>) -> Result<Option<Vec<u8>>, Failure> {
-        Ok(self.values(std::slice::from_ref(&key)).await?.pop().flatten())
+    /// The value of `key`, which the data may not have.
+    pub(crate) async fn value(&self, keyed: Keyed, key: Vec<u8>) -> Result<Vec<u8>, Failure> {
+        let value = self.values(keyed, std::slice::from_ref(&key)).await?.pop().flatten();
+        value.ok_or(Failure::NotFound)
     }
 
     /// The documents of `file` with each number, in the order asked.
@@ -265,18 +383,7 @@ impl<'a, H: Host> Reader<'a, H> {
         file: File,
         numbers: &[u32],
     ) -> Result<Vec<Vec<u8>>, Failure> {
-        let index = match file {
-            File::Documents => &self.catalog.documents,
-            File::Entries => &self.catalog.entries,
-            File::Recordings => self
-                .catalog
-                .recordings
-                .as_ref()
-                .ok_or_else(|| Failure::Fault("the version has no recordings".to_string()))?,
-            File::Keys | File::Lists => {
-                return Err(Failure::Fault(format!("{} holds no documents", file.name())))
-            }
-        };
+        let index = self.document_index(file)?;
         let places =
             numbers.iter().map(|&number| index.block_of(number)).collect::<Result<Vec<_>, _>>()?;
         let wanted: Vec<(u64, u32)> =
@@ -293,31 +400,115 @@ impl<'a, H: Host> Reader<'a, H> {
             .collect()
     }
 
-    /// The document that the key finds, which the data may not have.
-    pub(crate) async fn document_of(&self, key: Vec<u8>) -> Result<Vec<u8>, Failure> {
-        let value = self.value(key).await?.ok_or(Failure::NotFound)?;
-        let numbers = format::decode_numbers(&value)?;
-        let number = numbers.first().ok_or_else(|| Damaged("a key names no document".into()))?;
-        let mut documents = self.documents(File::Documents, std::slice::from_ref(number)).await?;
+    /// The one document of `file` numbered `number`.
+    pub(crate) async fn document(&self, file: File, number: u32) -> Result<Vec<u8>, Failure> {
+        let mut documents = self.documents(file, &[number]).await?;
         documents.pop().ok_or_else(|| Failure::Fault("no document was read".to_string()))
     }
 
+    /// The document of `file` that the key finds, which the data may not have.
+    pub(crate) async fn document_of(
+        &self,
+        keyed: Keyed,
+        file: File,
+        key: Vec<u8>,
+    ) -> Result<Vec<u8>, Failure> {
+        let value = self.value(keyed, key).await?;
+        let numbers = format::decode_numbers(&value)?;
+        let number = numbers.first().ok_or_else(|| Damaged("a key names no document".into()))?;
+        self.document(file, *number).await
+    }
+
     /// The unpacked chunks of a long list.
-    pub(crate) async fn chunks(&self, chunks: &[Chunk]) -> Result<Vec<Arc<[u8]>>, Failure> {
+    pub(crate) async fn chunks(
+        &self,
+        keyed: Keyed,
+        chunks: &[Chunk],
+    ) -> Result<Vec<Arc<[u8]>>, Failure> {
+        let file = match keyed {
+            Keyed::Releases => File::Lists,
+            Keyed::People => File::PeopleLists,
+        };
         let wanted: Vec<(u64, u32)> =
             chunks.iter().map(|chunk| (chunk.offset, chunk.length)).collect();
-        self.blocks(File::Lists, &wanted).await
+        self.blocks(file, &wanted).await
     }
 
     /// The word lists of each key, `None` for a word the data doesn't have.
     pub(crate) async fn word_lists(
         &self,
+        keyed: Keyed,
         keys: &[Vec<u8>],
     ) -> Result<Vec<Option<WordList>>, Failure> {
-        self.values(keys)
+        self.values(keyed, keys)
             .await?
             .into_iter()
             .map(|value| Ok(value.map(|value| WordList::decode(&value)).transpose()?))
             .collect()
+    }
+}
+
+/// The documents of a file numbered within a range, a block at a time and in
+/// order. The blocks are read a run at a time and not kept, so that a long
+/// range takes the memory of one run.
+pub(crate) struct DocumentRun<'r, 'a, H> {
+    reader: &'r Reader<'a, H>,
+    file: File,
+    next: u32,
+    end: u32,
+    /// The bytes read, which start at `start` of the file.
+    bytes: Vec<u8>,
+    start: u64,
+    /// The blocks of those bytes not yet given.
+    blocks: VecDeque<DocumentBlock>,
+}
+
+impl<'r, 'a, H: Host> DocumentRun<'r, 'a, H> {
+    fn new(reader: &'r Reader<'a, H>, file: File, range: Range<u32>) -> Self {
+        Self {
+            reader,
+            file,
+            next: range.start,
+            end: range.end,
+            bytes: Vec::new(),
+            start: 0,
+            blocks: VecDeque::new(),
+        }
+    }
+
+    /// The documents of the range that the next block holds, or `None` after
+    /// the last.
+    pub(crate) async fn next(&mut self) -> Result<Option<Vec<Vec<u8>>>, Failure> {
+        if self.next >= self.end {
+            return Ok(None);
+        }
+        let index = self.reader.document_index(self.file)?;
+        if self.blocks.is_empty() {
+            let mut length = 0u64;
+            let mut at = self.next;
+            while at < self.end {
+                let block = index.block_of(at)?;
+                if !self.blocks.is_empty() && length + u64::from(block.length) > RUN_READ {
+                    break;
+                }
+                length += u64::from(block.length);
+                at = index.after(block)?;
+                self.blocks.push_back(block);
+            }
+            self.start = self.blocks.front().map_or(0, |block| block.offset);
+            self.bytes = self.reader.span(self.file, self.start, length).await?;
+        }
+        let block = self.blocks.pop_front().ok_or_else(|| Damaged("a block is missing".into()))?;
+        let from = (block.offset - self.start) as usize;
+        let unpacked = unpack(&self.bytes[from..from + block.length as usize])?;
+        let end = index.after(block)?.min(self.end);
+        let documents = (self.next..end)
+            .map(|number| {
+                format::unpack_document(&unpacked, (number - block.first) as usize)
+                    .map(<[u8]>::to_vec)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        self.next = end;
+        Ok(Some(documents))
     }
 }

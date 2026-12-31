@@ -75,7 +75,7 @@ pub fn credits(role: &str) -> Vec<CreditedAs> {
 
 /// `role` split at the commas outside brackets, each part trimmed; empty
 /// parts left out.
-fn split_roles(role: &str) -> Vec<String> {
+pub fn split_roles(role: &str) -> Vec<String> {
     let mut items = Vec::new();
     let mut current = String::new();
     let mut depth = 0usize;

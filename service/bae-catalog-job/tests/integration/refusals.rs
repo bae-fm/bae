@@ -18,6 +18,7 @@ fn one_release() -> MusicBrainzData {
     data.artist(1, "Artist Alpha");
     data.label(1, "Label Records");
     data.release(1, "Album Title", 1, 1, "");
+    data.listed_artist(1);
     data
 }
 
@@ -56,7 +57,8 @@ macro_rules! refuses {
 }
 
 refuses! {
-    a_page_of_an_artist_is_refused: "/ws/2/artist/00000003-0000-4000-8000-000000000001",
+    an_artist_look_up_with_no_include_is_refused:
+        "/ws/2/artist/00000003-0000-4000-8000-000000000001",
     a_search_field_the_service_lacks_is_refused: "/ws/2/release?query=date%3A1999",
     clauses_joined_by_or_are_refused: "/ws/2/release?query=label%3A%22a%22%20OR%20label%3A%22b%22",
     a_browse_is_refused: "/ws/2/release?barcode=1",
@@ -65,9 +67,9 @@ refuses! {
         "/ws/2/release/00000001-0000-4000-8000-000000000001?inc=ratings",
     xml_is_refused: "/ws/2/release/00000001-0000-4000-8000-000000000001?fmt=xml",
     a_page_outside_discogs_is_refused: "/ws/2/url?resource=https%3A%2F%2Fexample.com%2F",
-    a_discogs_path_the_service_lacks_is_refused: "/artists/1",
+    a_discogs_path_the_service_lacks_is_refused: "/labels/1",
     a_search_by_year_is_refused: "/database/search?type=release&year=1999&q=a",
-    a_search_of_artists_is_refused: "/database/search?type=artist&q=a",
+    a_search_of_labels_is_refused: "/database/search?type=label&q=a",
     a_search_that_names_no_field_is_refused: "/database/search?type=release",
     a_search_of_blank_fields_alone_is_refused:
         "/ws/2/release?fmt=json&query=label%3A%22%22%20AND%20barcode%3A",

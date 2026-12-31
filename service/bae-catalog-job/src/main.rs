@@ -11,6 +11,9 @@ const USAGE: &str = "usage: catalog-job <musicbrainz|discogs> <settings file>";
 #[tokio::main]
 async fn main() -> ExitCode {
     tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::new("info")).init();
+    // launchd starts the job with room for 256 open files, and a build keeps
+    // more than that open.
+    bae_util::open_file_limit::raise_open_file_limit();
     let mut arguments = std::env::args().skip(1);
     let catalog = arguments.next().as_deref().and_then(CatalogName::parse);
     let settings = arguments.next().map(PathBuf::from);

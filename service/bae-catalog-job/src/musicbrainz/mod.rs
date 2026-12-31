@@ -6,6 +6,7 @@
 mod answers;
 mod database;
 mod extract;
+mod people;
 mod rows;
 
 use crate::write::{Keys, Version};
@@ -38,13 +39,15 @@ struct Words {
 
 /// Build the version in `version` from the dump at `dump`, keeping what the
 /// build needs meanwhile in `work`.
-pub(crate) fn build(dump: &Path, work: &Path, version: Version) -> Result<(), BuildError> {
+pub(crate) fn build(dump: &Path, work: &Path, mut version: Version) -> Result<(), BuildError> {
     let tables = work.join("tables");
     extract::extract(dump, &tables)?;
     let database = Database::load(&tables)?;
-    files::remove(&tables)?;
     tracing::info!("loaded");
-    write(&database, version)
+    write(&database, &mut version)?;
+    people::write(&tables, &database, &mut version)?;
+    files::remove(&tables)?;
+    version.finish()
 }
 
 fn gid(database: &Database, gid: rows::Text) -> Result<[u8; 16], BuildError> {
@@ -53,6 +56,22 @@ fn gid(database: &Database, gid: rows::Text) -> Result<[u8; 16], BuildError> {
 
 fn mbid(text: &str) -> Result<[u8; 16], BuildError> {
     format::mbid_bytes(text).ok_or_else(|| BuildError::Malformed(format!("{text} is no MBID")))
+}
+
+/// Give `each` the bytes of each merged id, with what `found` has of the id it
+/// became, which the dump must have.
+fn redirected<T>(
+    redirects: &[(String, u32)],
+    found: impl Fn(u32) -> Option<T>,
+    mut each: impl FnMut([u8; 16], T),
+) -> Result<(), BuildError> {
+    for (old, id) in redirects {
+        let value = found(*id).ok_or_else(|| {
+            BuildError::Malformed(format!("{old} redirects to {id}, which the dump lacks"))
+        })?;
+        each(mbid(old)?, value);
+    }
+    Ok(())
 }
 
 fn words(answers: &Answers<'_>, id: u32, release: &database::Release) -> Words {
@@ -120,7 +139,8 @@ fn links<'a>(
         .map(DiscogsPage::key)
 }
 
-fn write(database: &Database, mut version: Version) -> Result<(), BuildError> {
+/// Write the files about releases into `version`.
+fn write(database: &Database, version: &mut Version) -> Result<(), BuildError> {
     let answers = Answers(database);
     let mut documents = version.documents(File::Documents);
     let mut entries = version.documents(File::Entries);
@@ -199,18 +219,17 @@ fn write(database: &Database, mut version: Version) -> Result<(), BuildError> {
         (Kind::Release, &database.release_redirects, &release_documents),
         (Kind::Group, &database.group_redirects, &group_documents),
     ] {
-        for (old, id) in redirects {
-            let number = numbers.get(id).ok_or_else(|| {
-                BuildError::Malformed(format!("{old} redirects to {id}, which the dump lacks"))
-            })?;
-            keys.number(kind, &mbid(old)?, *number);
-        }
+        redirected(
+            redirects,
+            |id| numbers.get(&id).copied(),
+            |old, number| keys.number(kind, &old, number),
+        )?;
     }
     drop((release_documents, group_documents));
 
-    write_recordings(database, &answers, on, &mut version, &mut keys)?;
+    write_recordings(database, &answers, on, version, &mut keys)?;
     tracing::info!("documents written");
-    version.finish(keys)
+    version.finish_keys(keys, File::Keys, File::Lists)
 }
 
 /// The recordings file, numbered by each recording's first release, so that the

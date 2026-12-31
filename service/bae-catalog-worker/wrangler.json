@@ -6,6 +6,7 @@
   "preview_urls": false,
   "routes": [{ "pattern": "mirror.bae.fm", "custom_domain": true }],
   "observability": { "enabled": false },
+  "limits": { "cpu_ms": 5000 },
   "r2_buckets": [
     { "binding": "DATA", "bucket_name": "bae-mirror" },
     { "binding": "DATA_WEUR", "bucket_name": "bae-mirror-weur" },

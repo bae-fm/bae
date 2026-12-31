@@ -3,9 +3,11 @@ use super::*;
 #[test]
 fn the_newest_dump_with_every_file_the_build_reads_is_taken() {
     let listing = "discogs_20260101_CHECKSUM.txt discogs_20260101_releases.xml.gz \
-                   discogs_20260101_masters.xml.gz discogs_20260201_CHECKSUM.txt \
-                   discogs_20260201_releases.xml.gz discogs_20260201_masters.xml.gz \
-                   discogs_20260301_CHECKSUM.txt discogs_20260301_releases.xml.gz";
+                   discogs_20260101_masters.xml.gz discogs_20260101_artists.xml.gz \
+                   discogs_20260201_CHECKSUM.txt discogs_20260201_releases.xml.gz \
+                   discogs_20260201_masters.xml.gz discogs_20260201_artists.xml.gz \
+                   discogs_20260301_CHECKSUM.txt discogs_20260301_releases.xml.gz \
+                   discogs_20260301_masters.xml.gz";
     assert_eq!(newest_listed(listing), Some("20260201".to_string()));
 }
 

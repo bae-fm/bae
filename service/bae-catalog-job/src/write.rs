@@ -3,8 +3,8 @@
 
 use crate::{files, BuildError};
 use bae_catalog_service::format::{
-    self, Chunk, DocumentIndex, FieldStats, File, KeyIndex, Kind, Manifest, Posting, WordList,
-    CHUNK_POSTINGS, DOCUMENT_BLOCK, KEY_BLOCK, LONG_LIST,
+    self, Chunk, DocumentIndex, FieldStats, File, KeyIndex, Kind, Manifest, PagedList, Posting,
+    WordList, CHUNK_POSTINGS, DOCUMENT_BLOCK, KEY_BLOCK, LONG_LIST, PAGE,
 };
 use rayon::prelude::*;
 use std::collections::{BTreeMap, HashMap};
@@ -64,12 +64,19 @@ pub(crate) struct Version {
     directory: PathBuf,
     piece: u64,
     files: BTreeMap<String, u64>,
+    /// Each word field's statistics, by the key kind's letter.
+    fields: BTreeMap<char, FieldStats>,
 }
 
 impl Version {
     pub(crate) fn create(directory: &Path, piece: u64) -> Result<Self, BuildError> {
         files::create_directory(directory)?;
-        Ok(Self { directory: directory.to_path_buf(), piece, files: BTreeMap::new() })
+        Ok(Self {
+            directory: directory.to_path_buf(),
+            piece,
+            files: BTreeMap::new(),
+            fields: BTreeMap::new(),
+        })
     }
 
     pub(crate) fn documents(&self, file: File) -> Documents {
@@ -80,6 +87,7 @@ impl Version {
             blocks: Vec::new(),
             counts: Vec::new(),
             index: Vec::new(),
+            added: 0,
         }
     }
 
@@ -96,19 +104,23 @@ impl Version {
         self.put_index(file, &DocumentIndex::encode(&documents.index))
     }
 
-    /// Write the keys and the lists files, and the manifest, which completes
-    /// the version.
-    pub(crate) fn finish(mut self, keys: Keys) -> Result<(), BuildError> {
+    /// Write `keys` into the keys file `keys_file` and their long word lists
+    /// into `lists_file`.
+    pub(crate) fn finish_keys(
+        &mut self,
+        keys: Keys,
+        keys_file: File,
+        lists_file: File,
+    ) -> Result<(), BuildError> {
         let mut writer = KeyWriter {
-            keys: Pieces::new(&self.directory, File::Keys, self.piece),
-            lists: Pieces::new(&self.directory, File::Lists, self.piece),
+            keys: Pieces::new(&self.directory, keys_file, self.piece),
+            lists: Pieces::new(&self.directory, lists_file, self.piece),
             block: Vec::new(),
             first: Vec::new(),
             last: Vec::new(),
             queued: Vec::new(),
             index: Vec::new(),
         };
-        let mut fields = BTreeMap::new();
         // The kinds in the order of their letters, which lead the keys.
         let mut kinds: Vec<(Kind, Entries)> = keys.kinds.into_iter().collect();
         kinds.sort_by_key(|(kind, _)| kind.letter());
@@ -117,17 +129,21 @@ impl Version {
                 Entries::Numbers(entries) => writer.numbers(kind, entries)?,
                 Entries::Values(entries) => writer.values(kind, entries)?,
                 Entries::Words(words) => {
-                    fields.insert(kind.letter(), words.stats());
+                    self.fields.insert(kind.letter(), words.stats());
                     writer.words(kind, words)?;
                 }
             }
         }
         writer.cut();
         writer.flush()?;
-        self.files.insert(File::Keys.name().to_string(), writer.keys.written);
-        self.files.insert(File::Lists.name().to_string(), writer.lists.written);
-        self.put_index(File::Keys, &KeyIndex::encode(&writer.index))?;
-        let manifest = Manifest { piece: self.piece, files: self.files, fields };
+        self.files.insert(keys_file.name().to_string(), writer.keys.written);
+        self.files.insert(lists_file.name().to_string(), writer.lists.written);
+        self.put_index(keys_file, &KeyIndex::encode(&writer.index))
+    }
+
+    /// Write the manifest, which completes the version.
+    pub(crate) fn finish(self) -> Result<(), BuildError> {
+        let manifest = Manifest { piece: self.piece, files: self.files, fields: self.fields };
         let manifest = serde_json::to_vec(&manifest).map_err(BuildError::Json)?;
         files::write(&self.directory.join("manifest.json"), &manifest)
     }
@@ -144,10 +160,26 @@ pub(crate) struct Documents {
     counts: Vec<u32>,
     /// Each written block's count of documents and length.
     index: Vec<(u32, u32)>,
+    added: u32,
 }
 
 impl Documents {
+    /// The number the next document added has.
+    pub(crate) fn next_number(&self) -> u32 {
+        self.added
+    }
+
+    /// Add the entries of a list, [`PAGE`] to a document.
+    pub(crate) fn add_list(&mut self, entries: &[Vec<u8>]) -> Result<PagedList, BuildError> {
+        let list = PagedList { first: self.added, entries: entries.len() as u32 };
+        for page in entries.chunks(PAGE) {
+            self.add(format::pack_entries(page))?;
+        }
+        Ok(list)
+    }
+
     pub(crate) fn add(&mut self, document: Vec<u8>) -> Result<(), BuildError> {
+        self.added += 1;
         self.pending_bytes += document.len();
         self.pending.push(document);
         if self.pending_bytes >= DOCUMENT_BLOCK {

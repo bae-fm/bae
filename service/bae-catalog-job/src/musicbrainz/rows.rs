@@ -33,6 +33,19 @@ impl Row<'_> {
         }
     }
 
+    /// The number at `at`, which may be below zero, as a year is, or `None`
+    /// where the row states none.
+    pub(super) fn signed(&self, at: usize) -> Result<Option<i32>, BuildError> {
+        match self.cells[at] {
+            b"\\N" => Ok(None),
+            cell => std::str::from_utf8(cell)
+                .ok()
+                .and_then(|text| text.parse().ok())
+                .map(Some)
+                .ok_or_else(|| self.bad("no number", at)),
+        }
+    }
+
     pub(super) fn number(&self, at: usize) -> Result<u32, BuildError> {
         self.optional(at)?.ok_or_else(|| self.bad("empty", at))
     }
@@ -208,6 +221,15 @@ impl<T: Send> Grouped<T> {
             starts[at] += starts[at - 1];
         }
         Self { starts, values: values.into_iter().map(|(_, value)| value).collect() }
+    }
+
+    /// Each id that has values, with them.
+    pub(super) fn iter(&self) -> impl Iterator<Item = (u32, &[T])> {
+        self.starts
+            .windows(2)
+            .enumerate()
+            .filter(|(_, span)| span[0] < span[1])
+            .map(|(id, span)| (id as u32, &self.values[span[0] as usize..span[1] as usize]))
     }
 
     pub(super) fn get(&self, id: u32) -> &[T] {

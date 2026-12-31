@@ -127,7 +127,7 @@ pub(super) fn number(text: &str, what: &str) -> Result<u32, BuildError> {
 }
 
 /// A number the dump may leave out, or state as 0 for none.
-fn stated(text: &str, what: &str) -> Result<Option<u32>, BuildError> {
+pub(super) fn stated(text: &str, what: &str) -> Result<Option<u32>, BuildError> {
     match text.trim() {
         "" => Ok(None),
         text => Ok(Some(number(text, what)?).filter(|number| *number != 0)),
@@ -195,7 +195,7 @@ fn tracks(elements: &[Element]) -> Result<Vec<Track<'_>>, BuildError> {
 
 /// The year of the date a release states, 0 where it states none, as Discogs
 /// answers.
-fn year(release: &Element) -> Result<u32, BuildError> {
+pub(super) fn year(release: &Element) -> Result<u32, BuildError> {
     match release.text_of("released").get(..4) {
         // Some dates are written as "?" or in words.
         Some(year) if year.bytes().all(|byte| byte.is_ascii_digit()) => {
@@ -205,8 +205,13 @@ fn year(release: &Element) -> Result<u32, BuildError> {
     }
 }
 
+/// The line that names the artists of an element's list.
+pub(super) fn credit_line(artists_of: &[Element]) -> Result<String, BuildError> {
+    Ok(line_of(&artists(artists_of)?))
+}
+
 /// The line a search result's title names the artists on.
-fn credit_line(artists: &[Artist<'_>]) -> String {
+fn line_of(artists: &[Artist<'_>]) -> String {
     let mut line = String::new();
     for (position, artist) in artists.iter().enumerate() {
         let name = match artist.anv.is_empty() {
@@ -269,7 +274,7 @@ pub(super) fn release(element: &Element) -> Result<Release, BuildError> {
         .map(|company| Company { name: company.text_of("name") })
         .collect();
 
-    let line = credit_line(&artists_of_release);
+    let line = line_of(&artists_of_release);
     // Discogs names each label and company once, the labels first.
     let mut names: Vec<&str> = Vec::new();
     for name in labels.iter().map(|label| label.name).chain(companies.iter().map(|c| c.name)) {

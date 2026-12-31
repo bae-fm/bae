@@ -4,7 +4,7 @@ installs the update job on this Mac with a schedule that runs it every day.
 
     builds-next bazel run //service:release
 
-The job runs on a Mac because building MusicBrainz's files takes about 15 GB of
+The job runs on a Mac because building MusicBrainz's files takes about 18 GB of
 memory, the upload goes to Cloudflare with the login that `wrangler login` made
 there, and a failure is reported with that Mac's `builds-next`.
 """
@@ -28,15 +28,19 @@ AGENT = "fm.bae.catalog-job"
 # The time of day the job looks for a new dump.
 HOUR = 4
 
-# Releases that each catalog has had since its first years, which the job looks
-# up in each new version before requests read it.
+# Releases that each catalog has had since its first years, and an artist of one
+# of them with an entry in each of its lists, which the job looks up in each new
+# version before requests read it.
 KNOWN = {
-    "musicbrainz": [
-        "425cf29a-1490-43ab-abfa-7b17a2cec351",
-        "a96e1d03-e685-3627-8cba-f5b96be7158f",
-        "9660928f-7cd8-4fef-852d-5599dc4ad3ec",
-    ],
-    "discogs": ["1", "2", "3"],
+    "musicbrainz": {
+        "releases": [
+            "425cf29a-1490-43ab-abfa-7b17a2cec351",
+            "a96e1d03-e685-3627-8cba-f5b96be7158f",
+            "9660928f-7cd8-4fef-852d-5599dc4ad3ec",
+        ],
+        "artist": "c0b2500e-0cef-4130-869d-732b23ed9df5",
+    },
+    "discogs": {"releases": ["1", "2", "3"], "artist": "1"},
 }
 
 

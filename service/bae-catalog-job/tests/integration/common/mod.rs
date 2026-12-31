@@ -13,7 +13,7 @@ use axum::http::{HeaderMap, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
-use bae_catalog_job::{CatalogName, Config, CopyOfData, Outcome, Sources, UpdateError};
+use bae_catalog_job::{CatalogName, Config, CopyOfData, Known, Outcome, Sources, UpdateError};
 use bae_catalog_service::serve::{Bucket, Host, Read, ReadError, Request, Service};
 use bae_catalogs::discogs::client::{Discogs, DiscogsClient};
 use bae_catalogs::musicbrainz::MusicBrainz;
@@ -22,7 +22,7 @@ use bae_util::test_files::TestFolder;
 use coven::Clock as _;
 use serde_json::json;
 use sha2::{Digest as _, Sha256};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
@@ -30,6 +30,16 @@ use std::time::{Duration, UNIX_EPOCH};
 /// The buckets of the two copies.
 pub(crate) const PRIMARY: &str = "data";
 pub(crate) const COPY: &str = "data-weur";
+
+/// The artist that each made-up dump of Discogs' artists has for the job to
+/// look up: a release of each dump has them.
+const ARTIST_ONE: &str = "<artist><id>1</id><name>Artist</name></artist>";
+
+/// What the job looks up of a made-up MusicBrainz dump: release `release` and
+/// the artist that [`MusicBrainzData::listed_artist`] gives lists.
+pub(crate) fn known_musicbrainz(release: u32) -> Known {
+    Known { releases: vec![mbid(Kind::Release, release)], artist: mbid(Kind::Artist, 1) }
+}
 
 /// The buckets' objects, by bucket and key.
 pub(crate) type Objects = BTreeMap<(String, String), Vec<u8>>;
@@ -73,10 +83,19 @@ pub(crate) struct Cloud {
     pub(crate) near: Mutex<Option<&'static str>>,
     /// The bucket each read of a stored object was from.
     pub(crate) read_from: Mutex<Vec<String>>,
+    /// How many of the next calls about objects Cloudflare refuses the token
+    /// of.
+    pub(crate) refused_tokens: Mutex<u32>,
+    /// How many of the next listings succeed with a null result.
+    pub(crate) null_listings: Mutex<u32>,
+    /// The published files whose next download breaks off halfway.
+    pub(crate) breaking: Mutex<BTreeSet<String>>,
 }
 
 struct Served<'a> {
     cloud: &'a Cloud,
+    /// The parts of the body sent so far.
+    parts: Mutex<Vec<u8>>,
 }
 
 impl Host for Served<'_> {
@@ -109,6 +128,11 @@ impl Host for Served<'_> {
         }
     }
 
+    async fn send(&self, part: Vec<u8>) -> Result<(), ReadError> {
+        self.parts.lock().unwrap().extend(part);
+        Ok(())
+    }
+
     fn now_ms(&self) -> u64 {
         self.cloud.time.now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64
     }
@@ -129,10 +153,20 @@ async fn serve(
         near: *cloud.near.lock().unwrap(),
         check: check.as_deref(),
     };
-    let host = Served { cloud: &cloud };
+    let host = Served { cloud: &cloud, parts: Mutex::default() };
     let answer = cloud.service.handle(&host, request).await;
     cloud.faults.lock().unwrap().extend(answer.fault);
-    let mut response = (StatusCode::from_u16(answer.status).unwrap(), answer.body).into_response();
+    let mut body = host.parts.into_inner().unwrap();
+    // A failure after a part was sent breaks the body off under the status
+    // that was sent with it.
+    let status = match body.is_empty() {
+        true => answer.status,
+        false => 200,
+    };
+    if status == answer.status {
+        body.extend(answer.body);
+    }
+    let mut response = (StatusCode::from_u16(status).unwrap(), body).into_response();
     response.headers_mut().insert("content-type", "application/json".parse().unwrap());
     for (name, value) in answer.headers {
         response.headers_mut().insert(name, value.parse().unwrap());
@@ -147,6 +181,16 @@ async fn list(
 ) -> Response {
     // Two objects a page, so that a listing is read page by page.
     const PAGE: usize = 2;
+    if let Some(refused) = refusal(&cloud) {
+        return refused;
+    }
+    {
+        let mut null = cloud.null_listings.lock().unwrap();
+        if *null > 0 {
+            *null -= 1;
+            return axum::Json(json!({ "success": true, "result": null })).into_response();
+        }
+    }
     let objects = cloud.objects.lock().unwrap();
     let after = query.get("cursor");
     let mut keys = objects
@@ -168,6 +212,9 @@ async fn object(
     body: Bytes,
 ) -> Response {
     let pointer = key.ends_with("/current");
+    if let Some(refused) = refusal(&cloud) {
+        return refused;
+    }
     {
         let mut busy = cloud.busy_calls.lock().unwrap();
         if *busy > 0 {
@@ -224,15 +271,40 @@ async fn object(
     }
 }
 
+/// Cloudflare's answer to a call whose token it refuses, while it refuses.
+fn refusal(cloud: &Cloud) -> Option<Response> {
+    let mut refused = cloud.refused_tokens.lock().unwrap();
+    if *refused == 0 {
+        return None;
+    }
+    *refused -= 1;
+    let errors = json!([{ "code": 10000, "message": "Authentication error" }]);
+    let body = json!({ "success": false, "errors": errors, "result": null });
+    Some((StatusCode::FORBIDDEN, axum::Json(body)).into_response())
+}
+
+/// The published file at `path`, whose download breaks off halfway when the
+/// test says so.
+fn published(cloud: &Cloud, path: &str) -> Response {
+    let Some(bytes) = cloud.dumps.lock().unwrap().get(path).cloned() else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    if !cloud.breaking.lock().unwrap().remove(path) {
+        return bytes.into_response();
+    }
+    let half = Bytes::from(bytes[..bytes.len() / 2].to_vec());
+    let broken = std::io::Error::other("the connection broke");
+    let body = futures_util::stream::iter([Ok(half), Err(broken)]);
+    let length = [(axum::http::header::CONTENT_LENGTH, bytes.len().to_string())];
+    (length, axum::body::Body::from_stream(body)).into_response()
+}
+
 /// A file of MusicBrainz's full exports.
 async fn musicbrainz_file(
     State(cloud): State<Arc<Cloud>>,
     UrlPath(path): UrlPath<String>,
 ) -> Response {
-    match cloud.dumps.lock().unwrap().get(&format!("musicbrainz/{path}")) {
-        Some(bytes) => bytes.clone().into_response(),
-        None => StatusCode::NOT_FOUND.into_response(),
-    }
+    published(&cloud, &format!("musicbrainz/{path}"))
 }
 
 /// Discogs' listing of a year's files, or one of the files.
@@ -240,16 +312,13 @@ async fn discogs_files(
     State(cloud): State<Arc<Cloud>>,
     Query(query): Query<HashMap<String, String>>,
 ) -> Response {
-    let dumps = cloud.dumps.lock().unwrap();
     if let Some(prefix) = query.get("prefix") {
+        let dumps = cloud.dumps.lock().unwrap();
         let prefix = format!("discogs/{prefix}");
         let names: Vec<&str> = dumps.keys().filter_map(|path| path.strip_prefix(&prefix)).collect();
         return names.join("\n").into_response();
     }
-    match dumps.get(&format!("discogs/{}", query["download"])) {
-        Some(bytes) => bytes.clone().into_response(),
-        None => StatusCode::NOT_FOUND.into_response(),
-    }
+    published(&cloud, &format!("discogs/{}", query["download"]))
 }
 
 /// A made-up Cloudflare that is listening, and the job's settings for it.
@@ -280,6 +349,9 @@ impl Test {
             faults: Mutex::default(),
             near: Mutex::default(),
             read_from: Mutex::default(),
+            refused_tokens: Mutex::default(),
+            null_listings: Mutex::default(),
+            breaking: Mutex::default(),
         });
         let api = "/api/accounts/{account}/r2/buckets/{bucket}/objects";
         let router = Router::new()
@@ -298,6 +370,8 @@ impl Test {
         // The reports are appended to a file that starts empty.
         let reports = folder.write("reports", "");
         let report = format!("printf '%s\\n' \"$@\" >> '{}'", reports.display());
+        let tokens = folder.write("tokens", "");
+        let token = format!("echo asked >> '{}' && echo a-token", tokens.display());
         let config = Config {
             api: format!("{origin}/api"),
             account: "an-account".to_string(),
@@ -306,12 +380,16 @@ impl Test {
                 CopyOfData { name: "weur".to_string(), bucket: COPY.to_string() },
             ],
             service: origin.clone(),
-            token_command: vec!["echo".to_string(), "a-token".to_string()],
+            // Each time the job asks for a token is kept.
+            token_command: ["sh", "-c", &token, "sh"].map(str::to_string).to_vec(),
             work: folder.path().join("work"),
             report_command: ["sh", "-c", &report, "sh"].map(str::to_string).to_vec(),
             known: HashMap::from([
-                ("musicbrainz".to_string(), vec![mbid(Kind::Release, 1)]),
-                ("discogs".to_string(), vec!["1".to_string()]),
+                ("musicbrainz".to_string(), known_musicbrainz(1)),
+                (
+                    "discogs".to_string(),
+                    Known { releases: vec!["1".to_string()], artist: "1".to_string() },
+                ),
             ]),
         };
         let job_clock = Arc::new(coven::PollingClock::new(Arc::clone(&cloud.time)));
@@ -339,13 +417,14 @@ impl Test {
         dumps.insert(format!("musicbrainz/{id}/mbdump.tar.bz2"), archive);
     }
 
-    /// Publish `masters` and `releases` as Discogs' dump `id`, which starts
-    /// with its year.
-    pub(crate) fn discogs_dump(&self, id: &str, masters: &str, releases: &str) {
+    /// Publish `artists`, `masters` and `releases` as Discogs' dump `id`,
+    /// which starts with its year.
+    pub(crate) fn discogs_dump(&self, id: &str, artists: &str, masters: &str, releases: &str) {
         let folder = format!("discogs/data/{}", &id[..4]);
         let mut dumps = self.cloud.dumps.lock().unwrap();
         let mut sums = String::new();
-        for (kind, elements) in [("masters", masters), ("releases", releases)] {
+        for (kind, elements) in [("artists", artists), ("masters", masters), ("releases", releases)]
+        {
             let name = format!("discogs_{id}_{kind}.xml.gz");
             let file = discogs_file(kind, elements);
             sums += &format!("{} *{name}\n", hex::encode(Sha256::digest(&file)));
@@ -375,11 +454,31 @@ impl Test {
         self.update(CatalogName::MusicBrainz).await.unwrap();
     }
 
-    /// Publish `releases` and `masters` as Discogs' data, and update the
-    /// service to it.
+    /// Publish `releases` and `masters` as Discogs' data, with the artist
+    /// the job looks up, and update the service to it.
     pub(crate) async fn publish_discogs(&self, masters: &str, releases: &str) {
-        self.discogs_dump("20260101", masters, releases);
+        self.publish_discogs_artists(ARTIST_ONE, masters, releases).await;
+    }
+
+    pub(crate) async fn publish_discogs_artists(
+        &self,
+        artists: &str,
+        masters: &str,
+        releases: &str,
+    ) {
+        self.discogs_dump("20260101", artists, masters, releases);
         self.update(CatalogName::Discogs).await.unwrap();
+    }
+
+    /// How many times the job asked for a token.
+    pub(crate) fn tokens_asked(&self) -> usize {
+        self.folder.read_text("tokens").lines().count()
+    }
+
+    /// Have the next download of a published file break off halfway.
+    pub(crate) fn break_dump(&self, path: &str) {
+        assert!(self.cloud.dumps.lock().unwrap().contains_key(path), "no published {path}");
+        self.cloud.breaking.lock().unwrap().insert(path.to_string());
     }
 
     /// The clients' transport to the service, and the clock their waits pass

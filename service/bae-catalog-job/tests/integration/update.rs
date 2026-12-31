@@ -1,7 +1,10 @@
 //! An update of one catalog while requests run, and an update that fails.
 
-use crate::common::{mbid, Kind, MusicBrainzData, Objects, PointerFault, Test, COPY, PRIMARY};
+use crate::common::{
+    known_musicbrainz, mbid, Kind, MusicBrainzData, Objects, PointerFault, Test, COPY, PRIMARY,
+};
 use bae_catalog_job::{CatalogName, Outcome, UpdateError, GRACE};
+use bae_catalog_service::format::{File, Manifest};
 use coven::Clock as _;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -17,6 +20,7 @@ fn edition(edition: &str) -> MusicBrainzData {
     data.label(1, "Label Records");
     data.release(1, edition, 1, 1, "");
     data.disc(1, 1, 1, "abcdefghijklmnopqrstuvwxy12-");
+    data.listed_artist(1);
     data
 }
 
@@ -174,7 +178,7 @@ async fn each_failed_update_leaves_the_service_as_it_was_and_is_reported() {
     let mut test = with_a_newer_dump().await;
     let before = keys_of_both_copies(&test);
     // The new version lacks a release the job looks up.
-    test.config.known.insert("musicbrainz".to_string(), vec![mbid(Kind::Release, 2)]);
+    test.config.known.insert("musicbrainz".to_string(), known_musicbrainz(2));
 
     for _ in 0..2 {
         assert!(test.update(CatalogName::MusicBrainz).await.is_err());
@@ -338,7 +342,7 @@ async fn another_formats_objects_stay_until_the_current_format_is_published() {
         test.cloud.objects.lock().unwrap().insert(key.clone(), b"old".to_vec());
     }
     test.musicbrainz_dump("20260101-000000", &edition("First"));
-    let known = test.config.known.insert("musicbrainz".to_string(), vec![mbid(Kind::Release, 2)]);
+    let known = test.config.known.insert("musicbrainz".to_string(), known_musicbrainz(2));
     assert!(test.update(CatalogName::MusicBrainz).await.is_err());
     assert!(other.iter().all(|key| test.objects().contains_key(key)));
 
@@ -347,4 +351,108 @@ async fn another_formats_objects_stay_until_the_current_format_is_published() {
 
     assert!(other.iter().all(|key| !test.objects().contains_key(key)));
     assert!(test.objects().contains_key(&discogs));
+}
+
+/// `objects` without the files about people, as a version built before them is.
+fn without_people(objects: &Objects) -> Objects {
+    let people = [
+        File::Artists,
+        File::Matches,
+        File::Works,
+        File::Performances,
+        File::Pages,
+        File::PeopleKeys,
+        File::PeopleLists,
+    ]
+    .map(File::name);
+    let is_people = |key: &str| {
+        let object = key.rsplit('/').next().unwrap_or(key);
+        object.split_once('.').is_some_and(|(file, _)| people.contains(&file))
+    };
+    objects
+        .iter()
+        .filter(|((_, key), _)| !is_people(key))
+        .map(|((bucket, key), bytes)| {
+            let bytes = if key.ends_with("/manifest.json") {
+                let mut manifest: Manifest = serde_json::from_slice(bytes).unwrap();
+                manifest.files.retain(|file, _| !people.contains(&file.as_str()));
+                serde_json::to_vec(&manifest).unwrap()
+            } else {
+                bytes.clone()
+            };
+            ((bucket.clone(), key.clone()), bytes)
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_version_without_people_answers_albums_until_its_dump_is_built_again() {
+    let test = Test::over(&without_people(first_version().await)).await;
+    test.musicbrainz_dump("20260101-000000", &edition("First"));
+    let artist = format!("/ws/2/artist/{}?inc=url-rels+artist-rels+aliases", mbid(Kind::Artist, 1));
+    let search = "/ws/2/artist?query=artist%3A%22First%22&limit=25";
+
+    assert_eq!(title_and_artist(&test).await, both("First"));
+    for path in [artist.as_str(), search] {
+        let (status, _, body) = test.ask(path).await;
+        assert_eq!(status, 500, "{path}: {body}");
+    }
+    assert_eq!(title_and_artist(&test).await, both("First"));
+
+    test.cloud.time.advance(Duration::from_secs(1));
+    let outcome = test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert!(matches!(outcome, Outcome::Switched(_)), "{outcome:?}");
+    for path in [artist.as_str(), search] {
+        let (status, _, body) = test.ask(path).await;
+        assert_eq!(status, 200, "{path}: {body}");
+    }
+}
+
+#[tokio::test]
+async fn a_token_that_cloudflare_refuses_once_is_asked_for_again() {
+    let test = with_a_newer_dump().await;
+    *test.cloud.refused_tokens.lock().unwrap() = 1;
+
+    let outcome = test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert!(matches!(outcome, Outcome::Switched(_)));
+    assert_eq!(test.tokens_asked(), 2);
+    assert_eq!(test.reports(), "");
+}
+
+#[tokio::test]
+async fn a_token_that_cloudflare_refuses_twice_fails_with_what_it_says() {
+    let test = with_a_newer_dump().await;
+    *test.cloud.refused_tokens.lock().unwrap() = 2;
+
+    assert!(test.update(CatalogName::MusicBrainz).await.is_err());
+
+    let reports = test.reports();
+    assert!(reports.contains("Authentication error"), "{reports}");
+}
+
+#[tokio::test]
+async fn a_listing_whose_result_is_null_fails_the_update() {
+    let test = with_a_newer_dump().await;
+    let before = keys_of_both_copies(&test);
+    *test.cloud.null_listings.lock().unwrap() = 1;
+
+    let failed = test.update(CatalogName::MusicBrainz).await;
+
+    assert!(failed.is_err(), "{failed:?}");
+    assert_eq!(keys_of_both_copies(&test), before);
+}
+
+#[tokio::test]
+async fn a_download_whose_connection_breaks_is_made_again() {
+    let test = with_a_newer_dump().await;
+    test.break_dump("musicbrainz/20260201-000000/SHA256SUMS");
+    test.break_dump("musicbrainz/20260201-000000/mbdump.tar.bz2");
+
+    let outcome = test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert!(matches!(outcome, Outcome::Switched(_)));
+    assert!(test.cloud.breaking.lock().unwrap().is_empty());
+    assert_eq!(title_and_artist(&test).await, both("Second"));
 }

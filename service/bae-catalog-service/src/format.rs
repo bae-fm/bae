@@ -4,16 +4,22 @@
 //! A version of a catalog is immutable. Its objects are a manifest, the index
 //! of each file, and each file cut into pieces of one size:
 //!
-//! - A documents file ([`File::Documents`], [`File::Entries`],
-//!   [`File::Recordings`]) is a sequence of zstd blocks of documents, numbered
-//!   from 0 through the file. Its index names how many documents each block
-//!   holds and how long the block is. The documents and entries files number
-//!   their documents alike: a release's entry has its document's number.
-//! - The keys file is a sequence of zstd blocks of keys in order, each with a
+//! - A documents file (each [`File`] that [`File::holds_documents`]) is a
+//!   sequence of zstd blocks of documents, numbered from 0 through the file.
+//!   Its index names how many documents each block holds and how long the
+//!   block is. The documents and entries files number their documents alike: a
+//!   release's entry has its document's number. So do the artists and matches
+//!   files.
+//! - A keys file is a sequence of zstd blocks of keys in order, each with a
 //!   value. Its index names each block's first key and length.
-//! - The lists file is a sequence of zstd chunks of the word lists that are
-//!   too long to be a key's value. The key's value names them, and each chunk
+//! - A lists file is a sequence of zstd chunks of the word lists that are too
+//!   long to be a key's value. The key's value names them, and each chunk
 //!   encodes its postings from document 0.
+//!
+//! The files a request about releases reads are apart from the files a request
+//! about people reads ([`File::Artists`] and those after it, with
+//! [`File::PeopleKeys`] and [`File::PeopleLists`]), so that the service reads
+//! the indexes of the people files only for a request about people.
 //!
 //! Each index is one zstd frame. The catalog's `current` object names the
 //! version that requests read.
@@ -53,6 +59,10 @@ pub const KEY_BLOCK: usize = 16 * 1024;
 /// The longest word a list is kept under, in bytes.
 pub const LONGEST_WORD: usize = 60;
 
+/// How many entries of a list one document of the pages file holds: the most a
+/// page of a list answers.
+pub const PAGE: usize = 100;
+
 /// What is wrong with stored bytes.
 #[derive(Debug, thiserror::Error)]
 #[error("stored data is damaged: {0}")]
@@ -73,11 +83,39 @@ pub enum File {
     Recordings,
     Keys,
     Lists,
+    /// An artist's whole answer, numbered from the artist with the most
+    /// releases.
+    Artists,
+    /// What a search result shows of an artist.
+    Matches,
+    /// A work's whole answer. MusicBrainz alone has it.
+    Works,
+    /// A recording's answer to a search and a look-up by its id, with its
+    /// releases. MusicBrainz alone has it, for the recordings that an artist
+    /// has a relationship to.
+    Performances,
+    /// The pages of the lists: each document is up to [`PAGE`] entries of one
+    /// list ([`pack_entries`]), and a list's documents follow one another.
+    Pages,
+    PeopleKeys,
+    PeopleLists,
 }
 
 impl File {
-    pub const ALL: [File; 5] =
-        [File::Documents, File::Entries, File::Recordings, File::Keys, File::Lists];
+    pub const ALL: [File; 12] = [
+        File::Documents,
+        File::Entries,
+        File::Recordings,
+        File::Keys,
+        File::Lists,
+        File::Artists,
+        File::Matches,
+        File::Works,
+        File::Performances,
+        File::Pages,
+        File::PeopleKeys,
+        File::PeopleLists,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -86,6 +124,28 @@ impl File {
             Self::Recordings => "recordings",
             Self::Keys => "keys",
             Self::Lists => "lists",
+            Self::Artists => "artists",
+            Self::Matches => "matches",
+            Self::Works => "works",
+            Self::Performances => "performances",
+            Self::Pages => "pages",
+            Self::PeopleKeys => "people-keys",
+            Self::PeopleLists => "people-lists",
+        }
+    }
+
+    /// Whether the file is a documents file.
+    pub fn holds_documents(self) -> bool {
+        match self {
+            Self::Documents
+            | Self::Entries
+            | Self::Recordings
+            | Self::Artists
+            | Self::Matches
+            | Self::Works
+            | Self::Performances
+            | Self::Pages => true,
+            Self::Keys | Self::Lists | Self::PeopleKeys | Self::PeopleLists => false,
         }
     }
 }
@@ -187,6 +247,19 @@ pub enum Kind {
     Title,
     /// A word, or two words in a row, of a label's name to its releases.
     Label,
+    /// An artist's id (MusicBrainz: its MBID) to the artist's number and lists.
+    Person,
+    /// The words of one of an artist's names, joined by spaces, to the artists
+    /// of that name.
+    Name,
+    /// A word of an artist's names to the artists.
+    NameWord,
+    /// A work's MBID to its document.
+    Work,
+    /// A recording's MBID to its document of the performances file.
+    Performance,
+    /// A release group's MBID to the pages of its releases.
+    GroupReleases,
 }
 
 impl Kind {
@@ -204,6 +277,12 @@ impl Kind {
             Self::TrackArtist => 't',
             Self::Title => 'v',
             Self::Label => 'l',
+            Self::Person => 'p',
+            Self::Name => 'x',
+            Self::NameWord => 'w',
+            Self::Work => 'k',
+            Self::Performance => 'q',
+            Self::GroupReleases => 'h',
         }
     }
 
@@ -387,6 +466,12 @@ impl DocumentIndex {
         }
         let at = self.blocks.partition_point(|block| block.first <= document);
         Ok(self.blocks[at - 1])
+    }
+
+    /// The number of the first document after those of `block`.
+    pub fn after(&self, block: DocumentBlock) -> Result<u32, Damaged> {
+        let at = self.blocks.partition_point(|other| other.first <= block.first);
+        Ok(self.blocks.get(at).map_or(self.documents, |next| next.first))
     }
 }
 
@@ -601,6 +686,104 @@ impl WordList {
             }
             _ => damaged("a word list of no known shape"),
         }
+    }
+}
+
+/// The entries of a document of the pages file, each a JSON object, which
+/// holds no line break of its own.
+pub fn entries(document: &[u8]) -> impl Iterator<Item = &[u8]> {
+    document.split(|byte| *byte == b'\n')
+}
+
+/// A document of the pages file that holds `entries`.
+pub fn pack_entries(entries: &[Vec<u8>]) -> Vec<u8> {
+    entries.join(&b'\n')
+}
+
+/// A list's place in the pages file: its first document, and how many entries
+/// it has, [`PAGE`] in each document but the last. A list of no entries has no
+/// document.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PagedList {
+    pub first: u32,
+    pub entries: u32,
+}
+
+impl PagedList {
+    pub fn put(self, out: &mut Vec<u8>) {
+        put_number(out, u64::from(self.first));
+        put_number(out, u64::from(self.entries));
+    }
+
+    pub fn read(cursor: &mut Cursor<'_>) -> Result<Self, Damaged> {
+        Ok(Self { first: cursor.small()?, entries: cursor.small()? })
+    }
+
+    /// The numbers of the documents that hold the entries from `from` to
+    /// `to`, where `to` is at most the list's count of entries.
+    pub fn documents(self, from: u32, to: u32) -> std::ops::Range<u32> {
+        let page = PAGE as u32;
+        match from < to {
+            true => self.first + from / page..self.first + to.div_ceil(page),
+            false => 0..0,
+        }
+    }
+}
+
+/// The value of a MusicBrainz artist's key.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MusicBrainzPerson {
+    /// The artist's number in the artists file.
+    pub number: u32,
+    /// The relationships to release groups, releases and recordings.
+    pub relationships: PagedList,
+    /// The release groups that credit the artist, as MusicBrainz's
+    /// `website-default` lists them.
+    pub release_groups: PagedList,
+    pub works: PagedList,
+}
+
+impl MusicBrainzPerson {
+    pub fn encode(self) -> Vec<u8> {
+        let mut out = Vec::new();
+        put_number(&mut out, u64::from(self.number));
+        for list in [self.relationships, self.release_groups, self.works] {
+            list.put(&mut out);
+        }
+        out
+    }
+
+    pub fn decode(bytes: &[u8]) -> Result<Self, Damaged> {
+        let mut cursor = Cursor(bytes);
+        Ok(Self {
+            number: cursor.small()?,
+            relationships: PagedList::read(&mut cursor)?,
+            release_groups: PagedList::read(&mut cursor)?,
+            works: PagedList::read(&mut cursor)?,
+        })
+    }
+}
+
+/// The value of a Discogs artist's key.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DiscogsPerson {
+    /// The artist's number in the artists file.
+    pub number: u32,
+    /// The masters and releases the artist has a part in.
+    pub releases: PagedList,
+}
+
+impl DiscogsPerson {
+    pub fn encode(self) -> Vec<u8> {
+        let mut out = Vec::new();
+        put_number(&mut out, u64::from(self.number));
+        self.releases.put(&mut out);
+        out
+    }
+
+    pub fn decode(bytes: &[u8]) -> Result<Self, Damaged> {
+        let mut cursor = Cursor(bytes);
+        Ok(Self { number: cursor.small()?, releases: PagedList::read(&mut cursor)? })
     }
 }
 

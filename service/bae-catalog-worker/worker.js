@@ -102,7 +102,8 @@ async function perform(env, read) {
   return new Uint8Array(await object.arrayBuffer());
 }
 
-async function answer(env, request) {
+// Start answering `request` in the module.
+function start(env, request) {
   const url = new URL(request.url);
   const address = request.headers.get("cf-connecting-ip");
   if (address === null) {
@@ -123,12 +124,19 @@ async function answer(env, request) {
       }),
     ),
   );
-  const id = call(used, "bae_start");
-  const reading = new Map();
+  return { used, id: call(used, "bae_start"), reading: new Map() };
+}
+
+// Go on with the request until it has a part of its body or its response.
+async function advance(env, running) {
+  const { used, id, reading } = running;
   for (;;) {
-    const { reads, response, body } = step(used, id);
+    const { reads, part, response, body } = step(used, id);
     if (response !== undefined) {
       return { response, body };
+    }
+    if (part !== undefined) {
+      return { body };
     }
     for (const read of reads) {
       reading.set(
@@ -159,9 +167,58 @@ function keep(env, fault) {
   env.FAULTS.writeDataPoint({ blobs: [fault] });
 }
 
-async function respond(env, request) {
+// Write a long answer's body, from its first part on. A failure after the
+// first part breaks the body off, as its status is sent already.
+async function stream(env, running, first, writer) {
+  let next = first;
+  let ended = false;
   try {
-    const { response, body } = await answer(env, request);
+    for (;;) {
+      const { response, body } = next;
+      if (response !== undefined) {
+        ended = true;
+        if (response.fault !== null) {
+          keep(env, response.fault);
+        }
+        // A write, a close or an abort fails when the caller has left, which
+        // is no failure of the service.
+        if (response.status !== 200) {
+          await writer.abort().catch(() => {});
+          return;
+        }
+        await writer
+          .write(body)
+          .then(() => writer.close())
+          .catch(() => {});
+        return;
+      }
+      // A write fails when the caller has left.
+      try {
+        await writer.write(body);
+      } catch {
+        call(running.used, "bae_cancel", running.id);
+        return;
+      }
+      next = await advance(env, running);
+    }
+  } catch (error) {
+    keep(env, String(error));
+    if (!ended) {
+      await writer.abort().catch(() => {});
+    }
+  }
+}
+
+async function respond(env, request, ctx) {
+  try {
+    const running = start(env, request);
+    const first = await advance(env, running);
+    const { response, body } = first;
+    if (response === undefined) {
+      const { readable, writable } = new TransformStream();
+      ctx.waitUntil(stream(env, running, first, writable.getWriter()));
+      return new Response(readable, { status: 200, headers: JSON_TYPE });
+    }
     if (response.fault !== null) {
       keep(env, response.fault);
     }
@@ -180,7 +237,7 @@ async function respond(env, request) {
 
 export default {
   fetch(request, env, ctx) {
-    const response = respond(env, request);
+    const response = respond(env, request, ctx);
     // Cloudflare stops a request's work when its client leaves, which would
     // leave the request in the module's memory: the work runs to its end.
     ctx.waitUntil(response);

@@ -48,6 +48,13 @@ pub struct ReadError(pub String);
 pub trait Host: Sync {
     fn read(&self, read: Read) -> impl Future<Output = Result<Vec<u8>, ReadError>> + Send;
 
+    /// Send the next part of the body of a response whose status is 200, and
+    /// return once the caller takes more. A long answer is sent in parts, so
+    /// that it is never whole in memory. A request that fails after a part was
+    /// sent has a response whose status says so, and the caller then breaks
+    /// the body off.
+    fn send(&self, part: Vec<u8>) -> impl Future<Output = Result<(), ReadError>> + Send;
+
     /// Count a request of `catalog` from `address`, and say whether it is
     /// within the limit.
     fn admits(
@@ -84,6 +91,7 @@ pub struct Response {
     pub status: u16,
     /// Headers beside the content type, which is always JSON.
     pub headers: Vec<(&'static str, String)>,
+    /// The body, or what follows the parts the request sent.
     pub body: Vec<u8>,
     /// What went wrong, when the failure is the service's own.
     pub fault: Option<String>,
@@ -167,6 +175,36 @@ impl Params {
     }
 }
 
+/// The bytes of a part of a long answer.
+const PART: usize = 256 * 1024;
+
+/// An answer's body as it is put together, sent in parts once it is long.
+pub(crate) struct Parts<'a, H> {
+    host: &'a H,
+    bytes: Vec<u8>,
+}
+
+impl<'a, H: Host> Parts<'a, H> {
+    pub(crate) fn new(host: &'a H) -> Self {
+        Self { host, bytes: Vec::new() }
+    }
+
+    /// Add `more` to the body, after sending what it has when that is a part.
+    pub(crate) async fn push(&mut self, more: &[u8]) -> Result<(), Failure> {
+        if self.bytes.len() >= PART {
+            self.host.send(std::mem::take(&mut self.bytes)).await?;
+        }
+        self.bytes.extend_from_slice(more);
+        Ok(())
+    }
+
+    /// The rest of the body, which ends with `after`.
+    pub(crate) fn end(mut self, after: &[u8]) -> Vec<u8> {
+        self.bytes.extend_from_slice(after);
+        self.bytes
+    }
+}
+
 /// A JSON array of documents that are each JSON already, between `before` and
 /// `after`.
 pub(crate) fn array(before: &str, documents: &[Vec<u8>], after: &str) -> Vec<u8> {
@@ -196,7 +234,9 @@ struct State {
 }
 
 /// A version the service has open, and the blocks of it read lately, which go
-/// with it.
+/// with it. Blocks are kept only of the version a catalog's pointer names: one
+/// that was replaced answers the requests of the pointer's last minute, and
+/// keeping its blocks too would pass the Worker's memory limit.
 struct Opened {
     catalog: Arc<Catalog>,
     blocks: Blocks,
@@ -339,11 +379,15 @@ impl Service {
     }
 
     /// Keep a block of `catalog` for later requests, when the service still has
-    /// the version open.
+    /// the version open and the catalog's pointer names it.
     pub(crate) fn keep_block(&self, catalog: &Catalog, at: (File, u64), block: Arc<[u8]>) {
         let mut state = self.state();
-        let opened = state.opened.iter_mut().find(|opened| opened.catalog.same_version(catalog));
-        if let Some(opened) = opened {
+        let State { pointers, opened } = &mut *state;
+        let named = pointers[index(catalog.name())]
+            .as_ref()
+            .is_some_and(|pointer| pointer.current.version == catalog.version());
+        let opened = opened.iter_mut().find(|opened| opened.catalog.same_version(catalog));
+        if let Some(opened) = opened.filter(|_| named) {
             opened.blocks.put(at, block);
         }
     }
@@ -360,8 +404,16 @@ impl Service {
         let bytes = host.read(read).await?;
         let current: Current = serde_json::from_slice(&bytes)
             .map_err(|error| Failure::Fault(format!("the pointer doesn't parse: {error}")))?;
-        self.state().pointers[index(catalog)] =
+        let mut state = self.state();
+        state.pointers[index(catalog)] =
             Some(Pointer { current: current.clone(), read_at_ms: now });
+        for opened in &mut state.opened {
+            let version = &opened.catalog;
+            if version.name() == catalog && version.version() != current.version {
+                opened.blocks = Blocks::default();
+            }
+        }
+        drop(state);
         Ok(current)
     }
 }

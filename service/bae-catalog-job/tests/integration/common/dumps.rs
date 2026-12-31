@@ -27,6 +27,18 @@ pub(crate) struct MusicBrainzData {
 
 /// The tables of the dump the job reads.
 const TABLES: &[&str] = &[
+    "artist_alias",
+    "artist_alias_type",
+    "artist_type",
+    "release_group_primary_type",
+    "release_group_secondary_type",
+    "release_group_secondary_type_join",
+    "l_artist_artist",
+    "l_artist_url",
+    "l_artist_release_group",
+    "artist_gid_redirect",
+    "work_gid_redirect",
+    "recording_gid_redirect",
     "release",
     "release_country",
     "release_unknown_country",
@@ -80,7 +92,8 @@ impl MusicBrainzData {
 
     pub(crate) fn artist(&mut self, id: u32, name: &str) {
         let number = id.to_string();
-        self.row("artist", &[(0, &number), (1, &mbid(Kind::Artist, id)), (2, name), (3, name)]);
+        let gid = mbid(Kind::Artist, id);
+        self.row("artist", &[(0, &number), (1, &gid), (2, name), (3, name), (13, ""), (16, "f")]);
         // Each artist has a credit of its own number.
         self.row("artist_credit_name", &[(0, &number), (1, "0"), (2, &number), (3, name), (4, "")]);
     }
@@ -98,7 +111,7 @@ impl MusicBrainzData {
         let label = label.to_string();
         self.row(
             "release_group",
-            &[(0, &number), (1, &mbid(Kind::Group, id)), (2, title), (3, &artist)],
+            &[(0, &number), (1, &mbid(Kind::Group, id)), (2, title), (3, &artist), (4, "\\N")],
         );
         self.row(
             "release",
@@ -148,6 +161,26 @@ impl MusicBrainzData {
                 (11, "f"),
             ],
         );
+    }
+
+    /// A relationship of type `name`, numbered `link` with a type of the same
+    /// number.
+    pub(crate) fn link(&mut self, link: u32, name: &str) {
+        let link = link.to_string();
+        self.row("link_type", &[(0, &link), (6, name)]);
+        self.row("link", &[(0, &link), (1, &link), (10, "f")]);
+    }
+
+    /// Give artist 1, whom the job looks up, an entry in each of its lists:
+    /// they pay tribute to the release group `group` and compose a work.
+    pub(crate) fn listed_artist(&mut self, group: u32) {
+        let group = group.to_string();
+        self.link(900, "tribute");
+        self.link(901, "composer");
+        self.row("l_artist_release_group", &[(1, "900"), (2, "1"), (3, &group), (6, "0")]);
+        let work = mbid(Kind::Work, 900);
+        self.row("work", &[(0, "900"), (1, &work), (2, "Listed Work"), (4, "")]);
+        self.row("l_artist_work", &[(1, "901"), (2, "1"), (3, "900"), (6, "0"), (7, "")]);
     }
 
     /// The rows that name kinds, which every dump here has.

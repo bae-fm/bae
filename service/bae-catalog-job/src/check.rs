@@ -12,7 +12,7 @@ const FORBIDDEN: [&str; 2] = ["\"annotation\":", "\"cover-art-archive\":"];
 
 /// Fail when a document of the version in `directory` has a member it must not.
 pub(crate) fn built(directory: &Path) -> Result<(), BuildError> {
-    for file in [File::Documents, File::Entries, File::Recordings] {
+    for file in File::ALL.into_iter().filter(|file| file.holds_documents()) {
         let mut pieces = Vec::new();
         for piece in 0.. {
             let path = directory.join(format!("{}.{piece}", file.name()));
