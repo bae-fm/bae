@@ -445,26 +445,43 @@ async fn people_of_discogs_com_picked_without_a_key_say_that_it_needs_one() {
     assert_eq!(hosts.official.count_containing("/artists/17"), 0);
 }
 
-/// A mirror's 404 for an artist says that its data lacks them: the list's first
-/// call fails as absent, a later one starts the list again, neither the source
-/// nor Wikipedia answers, and asking again sends the requests again.
+// A mirror's 404 for an artist says that its data lacks them.
+
+/// The artist whose list `list` is.
+fn artist_of(list: ArtistList) -> &'static str {
+    match list.catalog() {
+        LookupCatalog::MusicBrainz => ARTIST,
+        LookupCatalog::Discogs => DISCOGS_ARTIST,
+    }
+}
+
 #[tokio::test]
-async fn an_artist_a_mirror_lacks_is_asked_again() {
+async fn the_first_call_of_a_list_of_an_artist_a_mirror_lacks_fails_as_absent() {
     let hosts = hosts().await;
     let session = session_over(&hosts, CatalogServer::Mirror, false);
 
     for list in ArtistList::ALL {
-        let artist = match list.catalog() {
-            LookupCatalog::MusicBrainz => ARTIST,
-            LookupCatalog::Discogs => DISCOGS_ARTIST,
-        };
-        let first = session.read_artist_list(list, artist, 0, CallClass::AWAITED).await;
+        let first = session.read_artist_list(list, artist_of(list), 0, CallClass::AWAITED).await;
         assert!(first.as_ref().is_err_and(CatalogError::is_absent), "{list:?}: {first:?}");
-        let later = session.read_artist_list(list, artist, 2, CallClass::AWAITED).await;
-        if list != ArtistList::MusicBrainzRoles {
-            assert_eq!(later.expect("the list starts again").next, ListNext::Start, "{list:?}");
-        }
     }
+}
+
+#[tokio::test]
+async fn a_later_call_of_a_list_of_an_artist_a_mirror_lacks_starts_it_again() {
+    let hosts = hosts().await;
+    let session = session_over(&hosts, CatalogServer::Mirror, false);
+
+    for list in ArtistList::ALL {
+        let later = session.read_artist_list(list, artist_of(list), 2, CallClass::AWAITED).await;
+        assert_eq!(later.expect("the list starts again").next, ListNext::Start, "{list:?}");
+    }
+}
+
+#[tokio::test]
+async fn the_sources_of_an_artist_a_mirror_lacks_are_asked_again() {
+    let hosts = hosts().await;
+    let session = session_over(&hosts, CatalogServer::Mirror, false);
+
     for _ in 0..2 {
         let states: Vec<_> =
             person_sources(&session).await.into_iter().map(|(_, state)| state).collect();

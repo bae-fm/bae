@@ -14,11 +14,11 @@ pub(crate) type CatalogPeopleWatch =
     AnswerWatch<CatalogPeopleState, ShownCatalogPeople, CatalogPeopleState>;
 
 impl PeopleServices {
-    /// Search the catalogs this device asks (MusicBrainz, and Discogs with a
-    /// stored key) for the people listed under `name`, which the watch
-    /// follows from searching to the answer, with only the people whose
-    /// record no library person links. A search that panics is reported as a
-    /// bug and ends the watch with it.
+    /// Search the catalogs this device asks, each at the server picked
+    /// (discogs.com only with a stored key), for the people listed under
+    /// `name`, which the watch follows from searching to the answer, with only
+    /// the people whose record no library person links. A search that panics
+    /// is reported as a bug and ends the watch with it.
     pub(crate) async fn subscribe_catalog_people(
         &self,
         name: &str,

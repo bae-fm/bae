@@ -398,6 +398,7 @@ pub enum DiscogsKeySignal {
 pub type DiscogsValidationObserver = std::sync::Arc<dyn Fn(DiscogsKeySignal) + Send + Sync>;
 
 /// One source of Discogs asked with one key, or with none.
+#[derive(Clone)]
 pub struct DiscogsClient {
     discogs: Arc<Discogs>,
     /// The key each request carries; `None` for our mirror, which takes none

@@ -1923,10 +1923,11 @@ goes on with a list of thousands of works after a restart, and it reads the list
 of the pages open first, the page opened last before the others. It makes the
 first call of each queued list of a person before it reads any of them on, so
 each list's size is known early. A list that the catalog no longer has at the page bae
-reads on from, as after a merge of artists, bae reads from the start again. So
-does a list that bae has read in part from a server that is no longer the one
-picked, since the two servers can order and count a list differently. The
-entries saved before stay until the new read ends. bae
+reads on from, as after a merge of artists, bae reads from the start again. bae
+also starts a list again when it has read part of the list from one server and
+the person has since picked the other, since the two servers can order and count
+a list differently. bae keeps the entries it saved before until the new read
+ends. bae
 stores each list under the catalog's id of the artist, not under the person, so a
 merge of two people moves nothing and linking an artist again finds its list. The
 lists sync, and bae keeps them for good. bae reads a saved list again when
@@ -3923,19 +3924,19 @@ and to no other: a run, a check against the pictures, a typed search, a page
 read by its id, the links of a Discogs page, MCP's catalog search, and what it
 asks about people, which is a person's data and editor, their lists, the reading
 of a lacked album or work on them, the Link sheet's search and the artist
-picker's search. bae's *Pictures* lists Discogs' only with discogs.com
-picked (§2.3, *A person's pictures*). "Nothing found" is the answer, and so is a
-404 for a page, but for an artist a mirror lacks (§2.3, *A person's data* and
-*The catalogs' lists*). A request that fails after its retries, or a server bae
-can't reach, is
-a failure of the catalog, which names the catalog and says how the request
+picker's search. bae's *Pictures* lists Discogs' pictures only while
+discogs.com is the server picked (§2.3, *A person's pictures*). "Nothing found"
+is the answer, and so is a 404 for a page. A mirror's 404 for an artist is no
+answer: it means only that the mirror's data lacks the artist (§2.3, *A person's
+data* and *The catalogs' lists*). A request that fails after its retries, or a
+server bae can't reach, is a failure of the catalog, which names the catalog and says how the request
 failed.
 
 A run takes the servers once, when it starts, and a change of them affects
-what starts after it, but for a list read in part, which starts again from its
-beginning (§2.3, *The catalogs' lists*). MCP's catalog search asks the server
-picked. When the
-catalog can't be asked, it fails: saying that Discogs needs a key when
+what starts after it. When bae has read a list in part, it starts that list
+again from the beginning at the new server (§2.3, *The catalogs' lists*). MCP's
+catalog search asks the server picked. When the catalog can't be asked, it
+fails: saying that Discogs needs a key when
 discogs.com is picked without a working one, and in baeium, for a catalog
 switched off, that the catalog is switched off in Import settings.
 

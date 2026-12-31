@@ -422,14 +422,29 @@ pub(super) type QueuedList = (String, String, Option<i64>);
 pub(super) struct ListStep {
     pub(super) list: ArtistList,
     pub(super) artist_key: String,
-    /// Where the list's next call reads from.
-    pub(super) from: u32,
-    /// Whether the catalog has answered the whole list, and only its roles
-    /// are left to resolve.
-    pub(super) listed: bool,
-    /// The server that answered what has been read of the list; none while
-    /// nothing has.
-    pub(super) server: Option<CatalogServer>,
+    pub(super) progress: ListProgress,
+}
+
+/// How much of a queued list has been read, and from which server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ListProgress {
+    /// No call has answered.
+    Unread,
+    /// `server` has answered the list up to `from`, where the next call reads.
+    ReadTo { from: u32, server: CatalogServer },
+    /// `server` has answered the whole list, and only its roles are left to
+    /// resolve.
+    Listed { server: CatalogServer },
+}
+
+impl ListProgress {
+    /// The server that answered what has been read; none while nothing has.
+    pub(super) fn server(self) -> Option<CatalogServer> {
+        match self {
+            Self::Unread => None,
+            Self::ReadTo { server, .. } | Self::Listed { server } => Some(server),
+        }
+    }
 }
 
 /// The targets of one call that resolves roles.
@@ -454,7 +469,43 @@ fn list_step(
                 .ok_or_else(|| DbError::unreadable("a queued list's server", key.clone()))
         })
         .transpose()?;
-    Ok(ListStep { list, artist_key, from, listed, server })
+    let progress = match (from, listed, server) {
+        (0, false, None) => ListProgress::Unread,
+        (1.., false, Some(server)) => ListProgress::ReadTo { from, server },
+        (_, true, Some(server)) => ListProgress::Listed { server },
+        _ => return Err(DbError::unreadable("a queued list's progress", list_key)),
+    };
+    Ok(ListStep { list, artist_key, progress })
+}
+
+/// Set a queued list to be read on now from `progress`.
+fn read_list_from_on(
+    sql: &impl bae_store::WriteStatements,
+    list_key: &str,
+    artist_key: &str,
+    progress: ListProgress,
+) -> Result<(), DbError> {
+    let (from_position, listed) = match progress {
+        ListProgress::Unread => (0, false),
+        ListProgress::ReadTo { from, .. } => (from, false),
+        ListProgress::Listed { .. } => (0, true),
+    };
+    let server = progress.server().map(CatalogServer::key);
+    sql.run(&ReadListFromParams { list_key, artist_key, from_position, listed, server })?;
+    Ok(())
+}
+
+/// Set a list to be read again from its beginning, forgetting what this read
+/// of it answered. The entries saved before stay until the new read ends.
+fn start_list_over_on(
+    sql: &impl bae_store::WriteStatements,
+    list_key: &str,
+    artist_key: &str,
+) -> Result<(), DbError> {
+    sql.run(&ForgetListedSeenParams { list_key, artist_key })?;
+    sql.run(&ForgetUnresolvedRolesParams { list_key, artist_key })?;
+    sql.run(&CountListParams { list_key, artist_key, total: None, fetched: 0 })?;
+    read_list_from_on(sql, list_key, artist_key, ListProgress::Unread)
 }
 
 /// The stored name of a kind of role target.
@@ -710,16 +761,13 @@ impl Records {
         Ok(kind.map(|kind| RoleTargets { kind, targets: roles }))
     }
 
-    /// Start `step`'s list again from its beginning, as after a call that
-    /// answers so, for `server`, the one now picked. The entries saved before
-    /// stay until the new read ends.
-    pub(super) async fn restart_list(
-        &self,
-        step: &ListStep,
-        server: CatalogServer,
-    ) -> Result<(), DbError> {
-        let read = ListRead { next: ListNext::Start, ..ListRead::default() };
-        self.store_list_read(step, server, read).await
+    /// Start `step`'s list again from its beginning, as when another server
+    /// is picked than the one that answered what has been read of it.
+    pub(super) async fn restart_list(&self, step: &ListStep) -> Result<(), DbError> {
+        let step = step.clone();
+        self.store
+            .write(move |sql| start_list_over_on(&sql, step.list.key(), &step.artist_key))
+            .await
     }
 
     /// Store what a call of `step`'s list at `server` answered, with where the
@@ -755,30 +803,19 @@ impl Records {
                     artist_key,
                     roles: &json(&unresolved),
                 })?;
-                let entries = Some(read.entries);
-                let (from_position, listed, entries) = match read.next {
-                    ListNext::Done => (step.from, true, entries),
-                    ListNext::From(next) => (next, false, entries),
-                    ListNext::Start => {
-                        sql.run(&ForgetListedSeenParams { list_key, artist_key })?;
-                        sql.run(&ForgetUnresolvedRolesParams { list_key, artist_key })?;
-                        (0, false, None)
-                    }
+                let progress = match read.next {
+                    ListNext::Start => return start_list_over_on(&sql, list_key, artist_key),
+                    ListNext::From(from) => ListProgress::ReadTo { from, server },
+                    ListNext::Done => ListProgress::Listed { server },
                 };
                 sql.run(&CountListParams {
                     list_key,
                     artist_key,
-                    total: entries.map(|entries| entries.total),
-                    fetched: entries.map_or(0, |entries| entries.fetched),
+                    total: Some(read.entries.total),
+                    fetched: read.entries.fetched,
                 })?;
-                let server = (from_position > 0 || listed).then(|| server.key());
-                sql.run(&ReadListFromParams {
-                    list_key,
-                    artist_key,
-                    from_position,
-                    listed,
-                    server,
-                })?;
+                read_list_from_on(&sql, list_key, artist_key, progress)?;
+                let listed = matches!(progress, ListProgress::Listed { .. });
                 if listed && !has_unresolved_on(&sql, list_key, artist_key)? {
                     finish_list_on(&sql, list_key, artist_key, &saved_at)?;
                 }

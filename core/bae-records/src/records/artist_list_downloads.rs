@@ -14,7 +14,7 @@
 //! network. It runs beside the downloads of people's data, so a list's pages
 //! hold no person's picture and bio back.
 
-use super::artist_lists::{ListFailure, ListStep};
+use super::artist_lists::{ListFailure, ListProgress, ListStep, RoleTargets};
 use super::person_downloads::{DownloadSessionError, DownloadSources, LookedAt, RETRY};
 use super::Records;
 use bae_catalogs::artist_lists::{ArtistList, ListRead, ListedItem, ROLE_BATCH};
@@ -45,14 +45,21 @@ type People = LiveResults<coven::LiveQuery<Option<(String, i64)>, DbError>>;
 /// Whether the device has a usable network.
 type Network = LiveResults<coven::LiveQuery<Option<bool>, DbError>>;
 
+/// The call that a list's progress asks for next.
+enum NextCall {
+    /// Read the list from the position `from`.
+    Read { from: u32 },
+    /// Resolve roles of a list that the catalog has answered whole.
+    Resolve(RoleTargets),
+}
+
 /// What one call of a list came to.
 enum Answer {
     /// A page of the list, as the server picked answered it.
     Read(CatalogServer, ListRead),
-    /// The list was read so far at another server than the one now picked,
-    /// this one.
-    Moved(CatalogServer),
-    Resolved(super::artist_lists::RoleTargets, Vec<ListedItem>),
+    /// The list was read so far at another server than the one now picked.
+    Moved,
+    Resolved(RoleTargets, Vec<ListedItem>),
     Failed(CallError),
     /// No role waited to be resolved.
     Nothing,
@@ -215,7 +222,7 @@ impl ListWorker {
             Answer::Read(server, read) => {
                 (self.records.store_list_read(&step, server, read).await, None)
             }
-            Answer::Moved(server) => (self.records.restart_list(&step, server).await, None),
+            Answer::Moved => (self.records.restart_list(&step).await, None),
             Answer::Resolved(targets, items) => {
                 (self.records.store_resolved_roles(&step, targets, items).await, None)
             }
@@ -278,39 +285,41 @@ impl ListWorker {
     /// The next call of `step`'s list, unless the library closes or a list of
     /// a page opened meanwhile comes first.
     async fn ask(&mut self, step: &ListStep, work: CallWork, network: &mut Network) -> Answer {
-        let targets = match step.listed {
-            false => None,
-            true => match self.records.unresolved_roles(step, ROLE_BATCH).await {
-                Ok(Some(targets)) => Some(targets),
-                Ok(None) => return Answer::Nothing,
-                Err(error) => return Answer::Unread(error),
-            },
+        let call = match step.progress {
+            ListProgress::Unread => NextCall::Read { from: 0 },
+            ListProgress::ReadTo { from, .. } => NextCall::Read { from },
+            ListProgress::Listed { .. } => {
+                match self.records.unresolved_roles(step, ROLE_BATCH).await {
+                    Ok(Some(targets)) => NextCall::Resolve(targets),
+                    Ok(None) => return Answer::Nothing,
+                    Err(error) => return Answer::Unread(error),
+                }
+            }
         };
         let class = CallClass::of_work(CallPriority::Background, work);
         let sources = self.sources.clone();
         let asked = step.clone();
-        let asked_targets = targets;
         let asking = async move {
             let session = sources.session().await.map_err(CallError::Session)?;
             let server = session.people_server(asked.list.catalog());
             // The two servers order and count a list differently: going on at
             // this one from where the other stopped would leave entries unread,
             // which the end of the read then deletes.
-            if asked.server.is_some_and(|read_at| read_at != server) {
-                return Ok(Answer::Moved(server));
+            if asked.progress.server().is_some_and(|read_at| read_at != server) {
+                return Ok(Answer::Moved);
             }
-            match asked_targets {
-                None => match session
-                    .read_artist_list(asked.list, &asked.artist_key, asked.from, class)
-                    .await
-                {
-                    Ok(read) => Ok(Answer::Read(server, read)),
-                    // An artist that the catalog's own service lacks is an
-                    // empty list, so only a mirror's absence comes here.
-                    Err(error) if error.is_absent() => Err(CallError::NoRecord),
-                    Err(error) => Err(CallError::Catalog(error)),
-                },
-                Some(targets) => session
+            match call {
+                NextCall::Read { from } => {
+                    match session.read_artist_list(asked.list, &asked.artist_key, from, class).await
+                    {
+                        Ok(read) => Ok(Answer::Read(server, read)),
+                        // An artist that the catalog's own service lacks is an
+                        // empty list, so only a mirror's absence comes here.
+                        Err(error) if error.is_absent() => Err(CallError::NoRecord),
+                        Err(error) => Err(CallError::Catalog(error)),
+                    }
+                }
+                NextCall::Resolve(targets) => session
                     .resolve_roles(targets.kind, &targets.targets, class)
                     .await
                     .map(|items| Answer::Resolved(targets, items))

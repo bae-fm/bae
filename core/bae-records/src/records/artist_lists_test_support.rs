@@ -137,5 +137,5 @@ impl Records {
 
 /// The step that reads the list `list` of `artist_key` from its start.
 fn step_for_test(list: ArtistList, artist_key: &str) -> ListStep {
-    ListStep { list, artist_key: artist_key.to_owned(), from: 0, listed: false, server: None }
+    ListStep { list, artist_key: artist_key.to_owned(), progress: ListProgress::Unread }
 }

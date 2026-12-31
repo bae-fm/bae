@@ -395,13 +395,14 @@ CREATE TABLE IF NOT EXISTS artist_lists_saved (
 -- The lists this device is reading, which it goes on with after a restart.
 -- `from_position` is where the next call reads the list from, and `listed` is
 -- 1 once the catalog has answered the whole list, when only its roles are left
--- to resolve (`artist_list_unresolved`). `server` is the server that answered
--- what has been read, NULL while nothing has: the two servers order and count
--- a list differently, so a read goes on only at that one. `next_at`, in milliseconds since the
--- epoch, is when the list is to be read on: 0 for now, and NULL for a list that
--- waits until someone opens a page that shows it or the library opens again.
--- `failure` says why the last call failed: `no_record` when the mirror has no
--- such artist. The table is this device's own.
+-- to resolve (`artist_list_unresolved`) and `from_position` is 0. `server` is
+-- the server that answered what has been read, NULL while nothing has: the two
+-- servers order and count a list differently, so a read goes on only at that
+-- one. `next_at`, in milliseconds since the epoch, is when the list is to be
+-- read on: 0 for now, and NULL for a list that waits until someone opens a page
+-- that shows it or the library opens again. `failure` says why the last call
+-- failed: `no_record` when the mirror has no such artist. The table is this
+-- device's own.
 CREATE TABLE IF NOT EXISTS artist_list_queue (
     list_key TEXT NOT NULL,
     artist_key TEXT NOT NULL,
@@ -412,6 +413,7 @@ CREATE TABLE IF NOT EXISTS artist_list_queue (
     next_at INTEGER,
     failure TEXT CHECK (failure IN ('unreachable', 'needs_key', 'no_record')),
     CHECK ((server IS NULL) = (from_position = 0 AND listed = 0)),
+    CHECK (listed = 0 OR from_position = 0),
     PRIMARY KEY (list_key, artist_key)
 ) STRICT;
 

@@ -118,6 +118,9 @@ async fn the_mirrors_are_asked_with_no_read_of_the_keyring() {
     catalogs.search_session(LookupCatalog::Discogs).await.expect("the mirror needs no key");
     let downloads = library.start_person_downloads().await;
     let _page = downloads.open_person_page(PERSON);
+    // Opening the page only tells the workers, whose queues read empty until
+    // they have queued: the person's document and their list show that each did.
+    host.wait_for_request("/artists/4242", 2).await;
     library.records().people_downloaded_for_test().await;
     library.records().artist_lists_until_for_test(|lists| lists.is_empty()).await;
     downloads.close().await;

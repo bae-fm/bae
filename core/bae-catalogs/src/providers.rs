@@ -8,6 +8,7 @@
 //! library, which asks it everything a provider answers. A test builds its own
 //! and shares nothing with any other test.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -267,8 +268,8 @@ pub(crate) fn no_discogs_server(discogs_wants_key: bool) -> CatalogError {
 
 /// One operation's view of the catalogs: the client for the library's stored
 /// Discogs key, when there is one discogs.com may be asked with, the server
-/// each catalog is asked at while bae finds and reads releases, and the other
-/// providers a release fetch follows links into.
+/// picked for each catalog, and the other providers a release fetch follows
+/// links into.
 #[derive(Clone)]
 pub struct CatalogSession {
     client: Option<Arc<DiscogsClient>>,
@@ -379,9 +380,9 @@ impl CatalogSession {
 
     /// The client that asks Discogs at [`Self::people_server`]: none where
     /// discogs.com is picked without a key.
-    fn people_discogs(&self) -> Option<Arc<DiscogsClient>> {
+    fn people_discogs(&self) -> Option<Cow<'_, DiscogsClient>> {
         let server = self.people_server(LookupCatalog::Discogs);
-        self.providers.discogs_of(server, self.client.as_ref())
+        self.providers.discogs_of(server, self.client.as_deref())
     }
 
     /// Ask the sources the records of `request` lead to, discogs.com among
