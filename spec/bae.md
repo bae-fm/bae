@@ -10566,10 +10566,13 @@ finds no UPnP receivers; once Apple grants bae the multicast networking
 entitlement, the iPhone can browse the network itself, which finds UPnP
 receivers too. The Chromecast and AirPlay
 receivers found, and what the picker and the settings show of them, are the
-same either way. On macOS and iOS the first search makes the system ask the person to let bae
-use the local network, under the line "bae searches your local network for
-receivers, such as speakers and TVs, to play your music on.", in the device's
-language. While the person refuses, the search finds no receivers. While Play on other devices is off, Android's and iOS's
+same either way. On macOS and iOS the system asks the person to let bae use the local network
+the first time that bae searches it, announces a computer there or connects to an
+address there, under a line
+in the device's language. On iOS the line
+is "bae searches your local network for speakers and TVs to play your music on,
+and for your own computers." On macOS the line goes on: "bae also lets your
+other devices find this Mac." While the person refuses, the search finds no receivers. While Play on other devices is off, Android's and iOS's
 players offer no Play on.
 The picker and the settings list the receivers found, by name, after the receiver
 playback is on, which stays listed while a new search hasn't found it

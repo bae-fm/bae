@@ -307,174 +307,174 @@
       }
     },
     "NSLocalNetworkUsageDescription" : {
-      "comment" : "The line macOS shows under its local network permission prompt, the first time bae searches for receivers to play on.",
+      "comment" : "The line macOS shows under its local network permission prompt, the first time bae searches for speakers and TVs to play on or for the person's own computers, or lets their devices find this Mac.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يبحث bae في شبكتك المحلية عن أجهزة الاستقبال، مثل مكبرات الصوت وأجهزة التلفزيون، لتشغيل موسيقاك عليها."
+            "value" : "يبحث bae في شبكتك المحلية عن مكبرات صوت وأجهزة تلفزيون لتشغيل موسيقاك عليها، وعن أجهزة الكمبيوتر الخاصة بك. يتيح bae أيضًا لأجهزتك الأخرى العثور على هذا الـ Mac."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae търси в локалната ви мрежа приемници, като тонколони и телевизори, на които да пуска музиката ви."
+            "value" : "bae търси в локалната ви мрежа тонколони и телевизори, на които да пуска музиката ви, както и вашите компютри. bae също така позволява на другите ви устройства да намират този Mac."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae hledá ve vaší místní síti přijímače, například reproduktory a televizory, na kterých může přehrávat vaši hudbu."
+            "value" : "bae hledá ve vaší místní síti reproduktory a televizory, na kterých může přehrávat vaši hudbu, a také vaše počítače. bae také umožňuje vašim dalším zařízením najít tento Mac."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae søger på dit lokale netværk efter modtagere, f.eks. højttalere og tv'er, som din musik kan afspilles på."
+            "value" : "bae søger på dit lokale netværk efter højttalere og tv'er, som din musik kan afspilles på, og efter dine egne computere. bae lader også dine andre enheder finde denne Mac."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae sucht in deinem lokalen Netzwerk nach Empfängern wie Lautsprechern und Fernsehern, auf denen deine Musik abgespielt werden kann."
+            "value" : "bae sucht in deinem lokalen Netzwerk nach Lautsprechern und Fernsehern, auf denen deine Musik abgespielt werden kann, und nach deinen eigenen Computern. Außerdem können deine anderen Geräte durch bae diesen Mac finden."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το bae αναζητά στο τοπικό σας δίκτυο δέκτες, όπως ηχεία και τηλεοράσεις, για να παίζει τη μουσική σας σε αυτούς."
+            "value" : "Το bae αναζητά στο τοπικό σας δίκτυο ηχεία και τηλεοράσεις, για να παίζει τη μουσική σας σε αυτά, καθώς και τους δικούς σας υπολογιστές. Το bae επιτρέπει επίσης στις άλλες συσκευές σας να βρίσκουν αυτό το Mac."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae searches your local network for receivers, such as speakers and TVs, to play your music on."
+            "value" : "bae searches your local network for speakers and TVs to play your music on, and for your own computers. bae also lets your other devices find this Mac."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae busca en tu red local receptores, como altavoces y televisores, para reproducir tu música en ellos."
+            "value" : "bae busca en tu red local altavoces y televisores para reproducir tu música en ellos, y también tus propios ordenadores. bae también permite que tus otros dispositivos encuentren este Mac."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae etsii lähiverkostasi vastaanottimia, kuten kaiuttimia ja televisioita, joilla musiikkiasi voi toistaa."
+            "value" : "bae etsii lähiverkostasi kaiuttimia ja televisioita, joilla musiikkiasi voi toistaa, sekä omia tietokoneitasi. bae antaa myös muiden laitteidesi löytää tämän Macin."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae recherche sur votre réseau local des récepteurs, comme des enceintes et des téléviseurs, pour y lire votre musique."
+            "value" : "bae recherche sur votre réseau local des enceintes et des téléviseurs pour y lire votre musique, ainsi que vos propres ordinateurs. bae permet aussi à vos autres appareils de trouver ce Mac."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae מחפש ברשת המקומית שלך מקלטים, כמו רמקולים וטלוויזיות, כדי לנגן בהם את המוזיקה שלך."
+            "value" : "bae מחפש ברשת המקומית שלך רמקולים וטלוויזיות כדי לנגן בהם את המוזיקה שלך, וגם את המחשבים שלך. bae גם מאפשר למכשירים האחרים שלך למצוא את ה-Mac הזה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae u vašoj lokalnoj mreži traži prijamnike, poput zvučnika i televizora, na kojima može reproducirati vašu glazbu."
+            "value" : "bae u vašoj lokalnoj mreži traži zvučnike i televizore na kojima može reproducirati vašu glazbu te vaša računala. bae omogućuje i vašim drugim uređajima da pronađu ovaj Mac."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A bae vevőket, például hangszórókat és tévéket keres a helyi hálózaton, hogy azokon játssza le a zenédet."
+            "value" : "A bae hangszórókat és tévéket keres a helyi hálózaton, hogy azokon játssza le a zenédet, valamint a saját számítógépeidet is keresi. A bae azt is lehetővé teszi, hogy a többi eszközöd megtalálja ezt a Macet."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae cerca nella tua rete locale ricevitori, come altoparlanti e TV, su cui riprodurre la tua musica."
+            "value" : "bae cerca nella tua rete locale altoparlanti e TV su cui riprodurre la tua musica, e i tuoi computer. bae permette anche agli altri tuoi dispositivi di trovare questo Mac."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae は、音楽を再生するためにローカルネットワーク上のスピーカーやテレビなどのレシーバーを探します。"
+            "value" : "bae は、音楽を再生するスピーカーやテレビと、あなたのコンピュータをローカルネットワーク上で探します。bae は、あなたのほかのデバイスがこの Mac を見つけられるようにもします。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae는 음악을 재생할 스피커와 TV 같은 수신기를 로컬 네트워크에서 찾습니다."
+            "value" : "bae는 음악을 재생할 스피커와 TV, 그리고 사용자의 컴퓨터를 로컬 네트워크에서 찾습니다. bae는 사용자의 다른 기기가 이 Mac을 찾을 수 있게도 합니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae søker i det lokale nettverket ditt etter mottakere, for eksempel høyttalere og TV-er, som musikken din kan spilles av på."
+            "value" : "bae søker i det lokale nettverket ditt etter høyttalere og TV-er som musikken din kan spilles av på, og etter dine egne datamaskiner. bae lar også de andre enhetene dine finne denne Macen."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae zoekt in je lokale netwerk naar ontvangers, zoals speakers en tv's, om je muziek op af te spelen."
+            "value" : "bae zoekt in je lokale netwerk naar speakers en tv's om je muziek op af te spelen, en naar je eigen computers. bae laat je andere apparaten ook deze Mac vinden."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae wyszukuje w sieci lokalnej odbiorniki, takie jak głośniki i telewizory, aby odtwarzać na nich Twoją muzykę."
+            "value" : "bae wyszukuje w sieci lokalnej głośniki i telewizory, aby odtwarzać na nich Twoją muzykę, a także Twoje komputery. bae pozwala też Twoim innym urządzeniom znaleźć tego Maca."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae procura receptores na sua rede local, como caixas de som e TVs, para tocar sua música neles."
+            "value" : "O bae procura na sua rede local caixas de som e TVs para tocar sua música, e também os seus próprios computadores. O bae também permite que seus outros dispositivos encontrem este Mac."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae procura recetores na sua rede local, como colunas e televisores, para reproduzir a sua música neles."
+            "value" : "O bae procura na sua rede local colunas e televisores para reproduzir a sua música, e também os seus próprios computadores. O bae também permite que os seus outros dispositivos encontrem este Mac."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae caută în rețeaua ta locală receptoare, cum ar fi difuzoare și televizoare, pe care să redea muzica ta."
+            "value" : "bae caută în rețeaua ta locală difuzoare și televizoare pe care să redea muzica ta, precum și computerele tale. bae le permite și celorlalte dispozitive ale tale să găsească acest Mac."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae hľadá vo vašej miestnej sieti prijímače, napríklad reproduktory a televízory, na ktorých môže prehrávať vašu hudbu."
+            "value" : "bae hľadá vo vašej miestnej sieti reproduktory a televízory, na ktorých môže prehrávať vašu hudbu, a tiež vaše počítače. bae tiež umožňuje vašim ďalším zariadeniam nájsť tento Mac."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae söker i ditt lokala nätverk efter mottagare, till exempel högtalare och tv-apparater, att spela upp din musik på."
+            "value" : "bae söker i ditt lokala nätverk efter högtalare och tv-apparater att spela upp din musik på, och efter dina egna datorer. bae låter också dina andra enheter hitta den här Macen."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae, müziğini çalmak için yerel ağında hoparlör ve TV gibi alıcıları arar."
+            "value" : "bae, yerel ağında müziğini çalmak için hoparlör ve TV'leri, ayrıca kendi bilgisayarlarını arar. bae, diğer aygıtlarının bu Mac'i bulmasını da sağlar."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae шукає у вашій локальній мережі приймачі, як-от колонки й телевізори, щоб відтворювати на них вашу музику."
+            "value" : "bae шукає у вашій локальній мережі колонки й телевізори, щоб відтворювати на них вашу музику, а також ваші комп’ютери. bae також дає змогу іншим вашим пристроям знаходити цей Mac."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 会在你的本地网络中查找音箱、电视等接收设备，以便在上面播放你的音乐。"
+            "value" : "bae 会在你的本地网络中查找音箱和电视，以便在上面播放你的音乐，还会查找你自己的电脑。bae 也会让你的其他设备找到这台 Mac。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 會在你的區域網路中尋找揚聲器、電視等接收裝置，以便在上面播放你的音樂。"
+            "value" : "bae 會在你的區域網路中尋找揚聲器和電視，以便在上面播放你的音樂，也會尋找你自己的電腦。bae 也會讓你的其他裝置找到這部 Mac。"
           }
         }
       }

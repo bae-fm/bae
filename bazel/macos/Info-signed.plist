@@ -63,13 +63,14 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_airplay._tcp</string>
+		<string>_bae._tcp</string>
 		<string>_googlecast._tcp</string>
 		<string>_raop._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>bae uses the camera to scan restore codes and invitations.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>bae searches your local network for receivers, such as speakers and TVs, to play your music on.</string>
+	<string>bae searches your local network for speakers and TVs to play your music on, and for your own computers. bae also lets your other devices find this Mac.</string>
 	<key>NSAccentColorName</key>
 	<string>AccentColor</string>
 	<key>NSPrincipalClass</key>
