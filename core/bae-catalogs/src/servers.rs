@@ -10,7 +10,7 @@ use bae_util::http::{is_cacheable, CachedResponse};
 use serde::{Deserialize, Serialize};
 
 /// Where one catalog is asked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum CatalogServer {
     /// Our mirror of the catalog, which takes no key, no wait between
     /// requests, and has no pictures of Discogs'.

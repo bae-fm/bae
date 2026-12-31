@@ -11,23 +11,13 @@ use crate::discogs::client::{
 };
 use crate::discogs::models::{DiscogsMaster, DiscogsRelease};
 use crate::musicbrainz::{
-    DiscogsPage, MbReleaseResponse, MusicBrainz, MusicBrainzError, ReleaseSearchParams,
-    SearchRecording, SearchRelease,
+    DiscogsPage, MbReleaseResponse, MusicBrainzError, ReleaseSearchParams, SearchRecording,
+    SearchRelease,
 };
 use crate::rate_limiter::CallClass;
 use crate::servers::CatalogServer;
 
 impl Providers {
-    /// MusicBrainz at `server`.
-    pub(super) fn musicbrainz_of(&self, server: CatalogServer) -> &MusicBrainz {
-        match server {
-            CatalogServer::Official => &self.musicbrainz,
-            CatalogServer::Mirror => {
-                &self.mirrors.as_ref().expect("a mirror is asked where one is built").musicbrainz
-            }
-        }
-    }
-
     /// The client that asks Discogs at `server`: `official`, which holds the
     /// library's key for discogs.com and is none without one, or our mirror's,
     /// which sends none.
@@ -39,8 +29,8 @@ impl Providers {
         match server {
             CatalogServer::Official => official.map(Cow::Borrowed),
             CatalogServer::Mirror => {
-                let mirrors = self.mirrors.as_ref().expect("a mirror is asked where one is built");
-                Some(Cow::Owned(DiscogsClient::keyless(mirrors.discogs.clone())))
+                let discogs = self.catalogs[&server].discogs.clone();
+                Some(Cow::Owned(DiscogsClient::keyless(discogs)))
             }
         }
     }
@@ -63,7 +53,7 @@ impl Providers {
         release_id: &str,
         class: CallClass,
     ) -> Result<(MbReleaseResponse, String), MusicBrainzError> {
-        self.musicbrainz_of(server).lookup_release_by_id(release_id, class).await
+        self.catalogs[&server].musicbrainz.lookup_release_by_id(release_id, class).await
     }
 
     pub(crate) async fn musicbrainz_release_group_json(
@@ -72,7 +62,7 @@ impl Providers {
         release_group_id: &str,
         class: CallClass,
     ) -> Result<String, MusicBrainzError> {
-        self.musicbrainz_of(server).fetch_release_group_json(release_group_id, class).await
+        self.catalogs[&server].musicbrainz.fetch_release_group_json(release_group_id, class).await
     }
 
     pub(crate) async fn musicbrainz_discogs_pages(
@@ -81,7 +71,7 @@ impl Providers {
         pages: &[DiscogsPage],
         class: CallClass,
     ) -> Result<HashMap<DiscogsPage, Vec<String>>, MusicBrainzError> {
-        self.musicbrainz_of(server).lookup_discogs_pages(pages, class).await
+        self.catalogs[&server].musicbrainz.lookup_discogs_pages(pages, class).await
     }
 
     /// The releases a Disc ID is registered against; none where the server
@@ -92,7 +82,7 @@ impl Providers {
         discid: &str,
         class: CallClass,
     ) -> Result<Vec<(MbReleaseResponse, String)>, MusicBrainzError> {
-        match self.musicbrainz_of(server).lookup_by_discid(discid, class).await {
+        match self.catalogs[&server].musicbrainz.lookup_by_discid(discid, class).await {
             Err(MusicBrainzError::NotFound(_)) => Ok(Vec::new()),
             answer => answer,
         }
@@ -104,7 +94,7 @@ impl Providers {
         isrcs: &[String],
         class: CallClass,
     ) -> Result<Vec<SearchRecording>, MusicBrainzError> {
-        self.musicbrainz_of(server).search_recordings_by_isrcs(isrcs, class).await
+        self.catalogs[&server].musicbrainz.search_recordings_by_isrcs(isrcs, class).await
     }
 
     pub(crate) async fn musicbrainz_release_search(
@@ -113,7 +103,7 @@ impl Providers {
         params: &ReleaseSearchParams,
         class: CallClass,
     ) -> Result<Vec<SearchRelease>, MusicBrainzError> {
-        self.musicbrainz_of(server).search_releases_with_params(params, class).await
+        self.catalogs[&server].musicbrainz.search_releases_with_params(params, class).await
     }
 
     /// A release and its raw JSON. `official` asks discogs.com with the

@@ -53,11 +53,9 @@ pub struct Providers {
     /// galleries are fetched with — the archive has no rate to keep or answers
     /// worth holding, so it needs nothing of its own.
     http: Http,
-    musicbrainz: Arc<MusicBrainz>,
-    discogs: Arc<Discogs>,
+    /// The catalogs at each server this build has.
+    catalogs: BTreeMap<CatalogServer, Catalogs>,
     wikidata: Arc<Wikidata>,
-    /// Our mirrors, in a build that has them.
-    mirrors: Option<Mirrors>,
     /// The number the next piece of work these providers' limiters tell apart
     /// is known by.
     next_work: Arc<AtomicU64>,
@@ -68,9 +66,9 @@ pub struct Providers {
     diagnostics: Diagnostics,
 }
 
-/// Our mirrors of the catalogs.
+/// The catalogs at one server.
 #[derive(Clone)]
-struct Mirrors {
+struct Catalogs {
     musicbrainz: Arc<MusicBrainz>,
     discogs: Arc<Discogs>,
 }
@@ -79,11 +77,15 @@ impl Providers {
     /// The official services, as a build with no mirrors asks them.
     pub fn new(http: Http, diagnostics: Diagnostics) -> Self {
         Self {
-            musicbrainz: Arc::new(MusicBrainz::new(http.clone(), diagnostics.clone())),
-            discogs: Arc::new(Discogs::new(http.clone(), diagnostics.clone())),
+            catalogs: BTreeMap::from([(
+                CatalogServer::Official,
+                Catalogs {
+                    musicbrainz: Arc::new(MusicBrainz::new(http.clone(), diagnostics.clone())),
+                    discogs: Arc::new(Discogs::new(http.clone(), diagnostics.clone())),
+                },
+            )]),
             wikidata: Arc::new(Wikidata::new(http.clone(), diagnostics.clone())),
             http,
-            mirrors: None,
             next_work: Arc::default(),
             awaited: Arc::default(),
             diagnostics,
@@ -95,16 +97,17 @@ impl Providers {
     pub fn with_mirrors(mut self, address: &str) -> Self {
         let musicbrainz = MusicBrainz::mirror(self.http.clone(), address, self.diagnostics.clone());
         let discogs = Discogs::mirror(self.http.clone(), address, self.diagnostics.clone());
-        self.mirrors =
-            Some(Mirrors { musicbrainz: Arc::new(musicbrainz), discogs: Arc::new(discogs) });
+        let mirrors = Catalogs { musicbrainz: Arc::new(musicbrainz), discogs: Arc::new(discogs) };
+        self.catalogs.insert(CatalogServer::Mirror, mirrors);
         self
     }
 
     /// The servers this build has.
     pub fn build_servers(&self) -> BuildServers {
-        match self.mirrors {
-            Some(_) => BuildServers::MirrorsAndOfficial,
-            None => BuildServers::Official,
+        if self.catalogs.contains_key(&CatalogServer::Mirror) {
+            BuildServers::MirrorsAndOfficial
+        } else {
+            BuildServers::Official
         }
     }
 
@@ -134,10 +137,11 @@ impl Providers {
         let diagnostics = Diagnostics::noop();
         Self {
             http,
-            musicbrainz,
-            discogs,
+            catalogs: BTreeMap::from([(
+                CatalogServer::Official,
+                Catalogs { musicbrainz, discogs },
+            )]),
             wikidata,
-            mirrors: None,
             next_work: Arc::default(),
             awaited: Arc::default(),
             diagnostics,
@@ -151,7 +155,7 @@ impl Providers {
         musicbrainz: Arc<MusicBrainz>,
         discogs: Arc<Discogs>,
     ) -> Self {
-        self.mirrors = Some(Mirrors { musicbrainz, discogs });
+        self.catalogs.insert(CatalogServer::Mirror, Catalogs { musicbrainz, discogs });
         self
     }
 
@@ -199,19 +203,17 @@ impl Providers {
         let mut awaited = self.awaited.lock().expect("awaited work lock poisoned");
         awaited.insert(by, works.clone());
         let all: BTreeSet<CallWork> = awaited.values().flatten().copied().collect();
-        self.musicbrainz.await_work(&all);
-        self.discogs.await_work(&all);
         self.wikidata.await_work(&all);
-        if let Some(mirrors) = &self.mirrors {
-            mirrors.musicbrainz.await_work(&all);
-            mirrors.discogs.await_work(&all);
+        for catalogs in self.catalogs.values() {
+            catalogs.musicbrainz.await_work(&all);
+            catalogs.discogs.await_work(&all);
         }
     }
 
     /// Return once MusicBrainz keeps a call of `work` waiting by turning
     /// everyone away, with `waiting`, or once it no longer does, without.
     pub async fn musicbrainz_held_up(&self, work: CallWork, waiting: bool) {
-        self.musicbrainz.held_up(work, waiting).await;
+        self.catalogs[&CatalogServer::Official].musicbrainz.held_up(work, waiting).await;
     }
 
     /// Run `asking`, whose calls are part of `work`, and `say` each time
@@ -249,9 +251,10 @@ impl Providers {
         api_key: String,
         observer: Option<DiscogsValidationObserver>,
     ) -> DiscogsClient {
+        let discogs = self.catalogs[&CatalogServer::Official].discogs.clone();
         match observer {
-            Some(observer) => DiscogsClient::with_observer(self.discogs.clone(), api_key, observer),
-            None => DiscogsClient::new(self.discogs.clone(), api_key),
+            Some(observer) => DiscogsClient::with_observer(discogs, api_key, observer),
+            None => DiscogsClient::new(discogs, api_key),
         }
     }
 }
@@ -279,7 +282,17 @@ pub struct CatalogSession {
     /// Whether discogs.com is the server picked and this session has no key to
     /// ask it with.
     discogs_wants_key: bool,
+    /// MusicBrainz at [`Self::people_server`].
+    people_musicbrainz: Arc<MusicBrainz>,
+    /// Discogs at [`Self::people_server`]: none where discogs.com is picked
+    /// without a key.
+    people_discogs: Option<DiscogsClient>,
     providers: crate::providers::Providers,
+}
+
+/// The server a session that asks `asked` asks `catalog` at for people.
+fn people_server(asked: &AskedServers, catalog: LookupCatalog) -> CatalogServer {
+    asked.of(catalog).unwrap_or(CatalogServer::Official)
 }
 
 impl CatalogSession {
@@ -301,7 +314,7 @@ impl CatalogSession {
         providers: Providers,
     ) -> Self {
         let can_ask = |catalog, server| match (server, catalog) {
-            (CatalogServer::Mirror, _) => providers.mirrors.is_some(),
+            (CatalogServer::Mirror, _) => providers.catalogs.contains_key(&CatalogServer::Mirror),
             (CatalogServer::Official, LookupCatalog::Discogs) => client.is_some(),
             (CatalogServer::Official, LookupCatalog::MusicBrainz) => true,
         };
@@ -310,7 +323,12 @@ impl CatalogSession {
         let kept = |catalog| asked.of(catalog).filter(|server| can_ask(catalog, *server));
         let asked =
             AskedServers::new(kept(LookupCatalog::MusicBrainz), kept(LookupCatalog::Discogs));
-        Self { client, asked, discogs_wants_key, providers }
+        let musicbrainz_server = people_server(&asked, LookupCatalog::MusicBrainz);
+        let people_musicbrainz = providers.catalogs[&musicbrainz_server].musicbrainz.clone();
+        let discogs_server = people_server(&asked, LookupCatalog::Discogs);
+        let people_discogs =
+            providers.discogs_of(discogs_server, client.as_deref()).map(Cow::into_owned);
+        Self { client, asked, discogs_wants_key, people_musicbrainz, people_discogs, providers }
     }
 
     /// The catalogs this session asks.
@@ -370,19 +388,7 @@ impl CatalogSession {
     /// them. The server picked. baeium's switches decide none of this, so
     /// there a catalog switched off is asked at its own service.
     pub fn people_server(&self, catalog: LookupCatalog) -> CatalogServer {
-        self.asked.of(catalog).unwrap_or(CatalogServer::Official)
-    }
-
-    /// MusicBrainz at [`Self::people_server`].
-    fn people_musicbrainz(&self) -> &MusicBrainz {
-        self.providers.musicbrainz_of(self.people_server(LookupCatalog::MusicBrainz))
-    }
-
-    /// The client that asks Discogs at [`Self::people_server`]: none where
-    /// discogs.com is picked without a key.
-    fn people_discogs(&self) -> Option<Cow<'_, DiscogsClient>> {
-        let server = self.people_server(LookupCatalog::Discogs);
-        self.providers.discogs_of(server, self.client.as_deref())
+        people_server(&self.asked, catalog)
     }
 
     /// Ask the sources the records of `request` lead to, discogs.com among
@@ -399,8 +405,8 @@ impl CatalogSession {
     ) {
         crate::person_sources::ask_sources(
             &self.providers,
-            self.people_musicbrainz(),
-            self.people_discogs().as_deref(),
+            &self.people_musicbrainz,
+            self.people_discogs.as_ref(),
             request,
             states,
             class,
@@ -419,8 +425,8 @@ impl CatalogSession {
     ) {
         crate::artist_search::ask_catalog_people(
             &self.providers,
-            self.people_musicbrainz(),
-            self.people_discogs().as_deref(),
+            &self.people_musicbrainz,
+            self.people_discogs.as_ref(),
             &self.asked(),
             name,
             states,
@@ -439,8 +445,8 @@ impl CatalogSession {
     ) {
         crate::artist_search::ask_catalog_artists(
             &self.providers,
-            self.people_musicbrainz(),
-            self.people_discogs().as_deref(),
+            &self.people_musicbrainz,
+            self.people_discogs.as_ref(),
             catalog,
             name,
             states,
@@ -459,7 +465,7 @@ impl CatalogSession {
         let release = self.release_of_listed_album(key, class).await?;
         // The listed album's own catalog is asked whatever is switched on, so
         // only the missing key keeps discogs.com from being asked.
-        if release.catalog() == LookupCatalog::Discogs && self.people_discogs().is_none() {
+        if release.catalog() == LookupCatalog::Discogs && self.people_discogs.is_none() {
             return Err(CatalogError::DiscogsNotConfigured);
         }
         let read = self.fetch_payloads(&release, ReadDepth::Complete, class).await?.extract()?;
@@ -481,7 +487,7 @@ impl CatalogSession {
         work_key: &str,
         class: CallClass,
     ) -> Result<crate::source_release::SourceWork, CatalogError> {
-        let work = self.people_musicbrainz().listed_work(work_key, class).await?;
+        let work = self.people_musicbrainz.listed_work(work_key, class).await?;
         Ok(crate::musicbrainz_mapper::source_work_alone(&work))
     }
 
@@ -492,8 +498,8 @@ impl CatalogSession {
         class: CallClass,
     ) -> Result<LookupRef, CatalogError> {
         crate::listed_albums::release_of(
-            self.people_musicbrainz(),
-            self.people_discogs().as_deref(),
+            &self.people_musicbrainz,
+            self.people_discogs.as_ref(),
             key,
             class,
         )
@@ -512,8 +518,8 @@ impl CatalogSession {
         class: CallClass,
     ) -> Result<crate::artist_lists::ListRead, CatalogError> {
         crate::artist_lists::read_list(
-            self.people_musicbrainz(),
-            self.people_discogs().as_deref(),
+            &self.people_musicbrainz,
+            self.people_discogs.as_ref(),
             list,
             artist_key,
             from,
@@ -530,7 +536,7 @@ impl CatalogSession {
         targets: &BTreeMap<String, Vec<bae_types::credit_role::CreditRole>>,
         class: CallClass,
     ) -> Result<Vec<crate::artist_lists::ListedItem>, CatalogError> {
-        crate::artist_lists::resolve_roles(self.people_musicbrainz(), kind, targets, class).await
+        crate::artist_lists::resolve_roles(&self.people_musicbrainz, kind, targets, class).await
     }
 
     /// Ask MusicBrainz for releases matching `params`.
