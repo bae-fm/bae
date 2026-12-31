@@ -198,7 +198,6 @@
     <string name="releases_load_failed">Nie udało się odczytać wydań.</string>
     <string name="release_place_pinned">Przypięte</string>
     <string name="release_place_in_cloud">W chmurze</string>
-    <string name="release_place_on_another_device">Na innym urządzeniu</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d wydanie</item>
         <item quantity="few">%1$d wydania</item>

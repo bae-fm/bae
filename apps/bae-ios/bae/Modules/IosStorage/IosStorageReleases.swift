@@ -167,7 +167,7 @@ extension BridgePhoneReleasePlace {
         case .pinned: String(localized: "Pinned")
         case .pinning: String(localized: "Pinning")
         case .inCloud: String(localized: "In cloud")
-        case .onAnotherDevice: String(localized: "On another device")
+        case .onAnotherDevice(let device): device.localizedLine
         }
     }
 }

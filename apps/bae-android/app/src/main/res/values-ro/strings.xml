@@ -200,7 +200,6 @@
     <string name="releases_load_failed">Edițiile nu au putut fi citite.</string>
     <string name="release_place_pinned">Fixat</string>
     <string name="release_place_in_cloud">În cloud</string>
-    <string name="release_place_on_another_device">Pe alt dispozitiv</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d ediție</item>
         <item quantity="few">%1$d ediții</item>

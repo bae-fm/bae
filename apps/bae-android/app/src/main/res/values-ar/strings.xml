@@ -204,7 +204,6 @@
     <string name="releases_load_failed">تعذّرت قراءة الإصدارات.</string>
     <string name="release_place_pinned">مثبّت</string>
     <string name="release_place_in_cloud">في السحابة</string>
-    <string name="release_place_on_another_device">على جهاز آخر</string>
     <plurals name="releases_count">
         <item quantity="zero">%1$d إصدار</item>
         <item quantity="one">إصدار واحد</item>

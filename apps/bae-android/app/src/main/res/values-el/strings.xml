@@ -196,7 +196,6 @@
     <string name="releases_load_failed">Δεν ήταν δυνατή η ανάγνωση των κυκλοφοριών.</string>
     <string name="release_place_pinned">Καρφιτσωμένα</string>
     <string name="release_place_in_cloud">Στο cloud</string>
-    <string name="release_place_on_another_device">Σε άλλη συσκευή</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d κυκλοφορία</item>
         <item quantity="other">%1$d κυκλοφορίες</item>

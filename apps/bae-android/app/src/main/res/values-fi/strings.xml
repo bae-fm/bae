@@ -196,7 +196,6 @@
     <string name="releases_load_failed">Julkaisuja ei voitu lukea.</string>
     <string name="release_place_pinned">Kiinnitetty</string>
     <string name="release_place_in_cloud">Pilvessä</string>
-    <string name="release_place_on_another_device">Toisella laitteella</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d julkaisu</item>
         <item quantity="other">%1$d julkaisua</item>

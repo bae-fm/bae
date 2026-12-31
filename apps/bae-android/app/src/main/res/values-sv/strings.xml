@@ -196,7 +196,6 @@
     <string name="releases_load_failed">Det gick inte att läsa utgåvorna.</string>
     <string name="release_place_pinned">Fäst</string>
     <string name="release_place_in_cloud">I molnet</string>
-    <string name="release_place_on_another_device">På en annan enhet</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d utgåva</item>
         <item quantity="other">%1$d utgåvor</item>

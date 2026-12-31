@@ -260,7 +260,6 @@
     <string name="releases_load_failed">Could not load your releases.</string>
     <string name="release_place_pinned">Pinned</string>
     <string name="release_place_in_cloud">In cloud</string>
-    <string name="release_place_on_another_device">On another device</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d release</item>
         <item quantity="other">%1$d releases</item>

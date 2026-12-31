@@ -196,7 +196,6 @@
     <string name="releases_load_failed">Kunne ikke læse udgivelserne.</string>
     <string name="release_place_pinned">Fastgjort</string>
     <string name="release_place_in_cloud">I skyen</string>
-    <string name="release_place_on_another_device">På en anden enhed</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d udgivelse</item>
         <item quantity="other">%1$d udgivelser</item>

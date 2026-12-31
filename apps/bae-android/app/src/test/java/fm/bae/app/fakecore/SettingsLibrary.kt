@@ -84,7 +84,7 @@ internal object SettingsLibrary {
                 title = album.title,
                 artistLine = creditLineNamed("Artist"),
                 totalSize = 388_000_000uL,
-                place = BridgePhoneReleasePlace.IN_CLOUD,
+                place = BridgePhoneReleasePlace.InCloud,
                 cover = null,
             )
         return FakeCoreState

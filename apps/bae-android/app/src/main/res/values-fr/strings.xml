@@ -195,7 +195,6 @@
     <string name="releases_load_failed">Impossible de lire les sorties.</string>
     <string name="release_place_pinned">Épinglé</string>
     <string name="release_place_in_cloud">Dans le cloud</string>
-    <string name="release_place_on_another_device">Sur un autre appareil</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d sortie</item>
         <item quantity="many">%1$d de sorties</item>

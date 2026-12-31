@@ -6332,9 +6332,10 @@ finishes.
 releases as a list the person only reads, with no control that changes where a release's files are: no upload,
 move, make local or delete files. Each row shows the release's album title, its
 credits and its files' total size, and its state: *Pinned* when this phone
-keeps every file whole, *Pinning* while the pin runs, *In cloud* when its files
-are in storage and not pinned here, and *Only on Ana's Mac*, naming the device, when its files are
-on one other device only (a phone never has a release's files as local). A
+keeps every file whole, *Pinning* while the pin runs, *Only on Ana's Mac*,
+naming the device, when an audio file of it is on one other device only, and *In
+cloud* otherwise, which includes a release with no files and one whose picture
+alone is on another device (a phone never has a release's files as local). A
 segmented control filters the list: *All*, *Pinned* (the releases this phone
 keeps whole) or *Not pinned* (every other release). Under the control a line
 gives the shown list's count and total size, such as "8 releases · 3.1 GB". The line shows for an empty list too, and an empty list says it has no releases under it. The

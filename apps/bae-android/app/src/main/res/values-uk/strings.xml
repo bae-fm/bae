@@ -198,7 +198,6 @@
     <string name="releases_load_failed">Не вдалося прочитати релізи.</string>
     <string name="release_place_pinned">Закріплено</string>
     <string name="release_place_in_cloud">У хмарі</string>
-    <string name="release_place_on_another_device">На іншому пристрої</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d реліз</item>
         <item quantity="few">%1$d релізи</item>

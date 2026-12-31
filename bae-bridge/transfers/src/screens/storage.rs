@@ -1,6 +1,6 @@
 //! What the Storage Manager pulls beside its list's view and count: its selection, and each transfer queue holding work.
 
-use bae_bridge_shared::BridgeError;
+use bae_bridge_shared::{BridgeError, BridgeOtherDevice};
 
 /// The Storage Manager's answer for a selection of releases.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -82,10 +82,15 @@ pub enum BridgePhoneReleaseFilter {
 }
 
 /// Where a release's files are on this phone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePhoneReleasePlace {
     Pinned,
     Pinning,
+    /// No other device alone has an audio file of the release.
     InCloud,
-    OnAnotherDevice,
+    /// `device` alone has an audio file of the release, so this phone can't
+    /// play it.
+    OnAnotherDevice {
+        device: BridgeOtherDevice,
+    },
 }

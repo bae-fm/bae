@@ -192,7 +192,6 @@
     <string name="releases_load_failed">Die Releases konnten nicht gelesen werden.</string>
     <string name="release_place_pinned">Angeheftet</string>
     <string name="release_place_in_cloud">In der Cloud</string>
-    <string name="release_place_on_another_device">Auf einem anderen Gerät</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d Veröffentlichung</item>
         <item quantity="other">%1$d Veröffentlichungen</item>

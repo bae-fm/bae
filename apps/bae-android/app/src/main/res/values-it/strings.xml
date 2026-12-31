@@ -195,7 +195,6 @@
     <string name="releases_load_failed">Impossibile leggere le pubblicazioni.</string>
     <string name="release_place_pinned">Fissato</string>
     <string name="release_place_in_cloud">Nel cloud</string>
-    <string name="release_place_on_another_device">Su un altro dispositivo</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d pubblicazione</item>
         <item quantity="many">%1$d di pubblicazioni</item>

@@ -204,7 +204,6 @@
     <string name="releases_load_failed">Vydania sa nepodarilo načítať.</string>
     <string name="release_place_pinned">Pripnuté</string>
     <string name="release_place_in_cloud">V cloude</string>
-    <string name="release_place_on_another_device">V inom zariadení</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d vydanie</item>
         <item quantity="few">%1$d vydania</item>

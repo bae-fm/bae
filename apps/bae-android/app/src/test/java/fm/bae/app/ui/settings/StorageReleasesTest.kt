@@ -27,7 +27,7 @@ class StorageReleasesTest {
 
     @Test
     fun eachReleaseShowsItsCreditsSizeAndPlace() {
-        compose.setContent { TestTheme { Page(listOf(row("Copper Sky", BridgePhoneReleasePlace.IN_CLOUD))) } }
+        compose.setContent { TestTheme { Page(listOf(row("Copper Sky", BridgePhoneReleasePlace.InCloud))) } }
 
         compose.onNodeWithText("Copper Sky").assertExists()
         compose.onNodeWithText("Odile Fen · 388 MB").assertExists()

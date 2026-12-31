@@ -189,7 +189,6 @@
     <string name="releases_load_failed">无法读取发行。</string>
     <string name="release_place_pinned">已固定</string>
     <string name="release_place_in_cloud">在云端</string>
-    <string name="release_place_on_another_device">在其他设备上</string>
     <plurals name="releases_count">
         <item quantity="other">%1$d个发行</item>
     </plurals>

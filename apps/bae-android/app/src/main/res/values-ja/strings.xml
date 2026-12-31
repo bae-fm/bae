@@ -189,7 +189,6 @@
     <string name="releases_load_failed">リリースを読み込めませんでした。</string>
     <string name="release_place_pinned">ピン留め</string>
     <string name="release_place_in_cloud">クラウド内</string>
-    <string name="release_place_on_another_device">別のデバイス</string>
     <plurals name="releases_count">
         <item quantity="other">%1$d件のリリース</item>
     </plurals>

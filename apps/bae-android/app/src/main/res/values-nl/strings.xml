@@ -192,7 +192,6 @@
     <string name="releases_load_failed">Kan de releases niet lezen.</string>
     <string name="release_place_pinned">Vastgezet</string>
     <string name="release_place_in_cloud">In de cloud</string>
-    <string name="release_place_on_another_device">Op een ander apparaat</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d release</item>
         <item quantity="other">%1$d releases</item>

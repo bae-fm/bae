@@ -201,7 +201,7 @@ enum BoardSettings {
             "Winter Kitchen",
             "Odile Fen",
             megabytes: 331,
-            .onAnotherDevice
+            .onAnotherDevice(device: .active(name: "Ana’s Mac"))
         ),
     ]
 

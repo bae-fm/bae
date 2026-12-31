@@ -196,7 +196,6 @@
     <string name="releases_load_failed">Nem sikerült beolvasni a kiadásokat.</string>
     <string name="release_place_pinned">Rögzítve</string>
     <string name="release_place_in_cloud">A felhőben</string>
-    <string name="release_place_on_another_device">Másik eszközön</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d kiadás</item>
         <item quantity="other">%1$d kiadás</item>

@@ -196,7 +196,6 @@
     <string name="releases_load_failed">Não foi possível ler as edições.</string>
     <string name="release_place_pinned">Fixado</string>
     <string name="release_place_in_cloud">Na nuvem</string>
-    <string name="release_place_on_another_device">Noutro dispositivo</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d edição</item>
         <item quantity="many">%1$d de edições</item>

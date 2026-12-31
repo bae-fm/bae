@@ -31,8 +31,8 @@ internal class FakePhoneReleases(
     private fun rows(filter: BridgePhoneReleaseFilter) =
         when (filter) {
             BridgePhoneReleaseFilter.ALL -> releases
-            BridgePhoneReleaseFilter.PINNED -> releases.filter { it.place == BridgePhoneReleasePlace.PINNED }
-            BridgePhoneReleaseFilter.NOT_PINNED -> releases.filter { it.place != BridgePhoneReleasePlace.PINNED }
+            BridgePhoneReleaseFilter.PINNED -> releases.filter { it.place == BridgePhoneReleasePlace.Pinned }
+            BridgePhoneReleaseFilter.NOT_PINNED -> releases.filter { it.place != BridgePhoneReleasePlace.Pinned }
         }
 
     fun openView(filter: BridgePhoneReleaseFilter): TransfersListViewSubscription {

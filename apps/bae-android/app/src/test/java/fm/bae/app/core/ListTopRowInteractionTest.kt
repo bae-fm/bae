@@ -108,7 +108,7 @@ private fun numberedRelease(number: Int): BridgePhoneReleaseRow =
         title = "Release %03d".format(number),
         artistLine = creditLineNamed("Artist"),
         totalSize = 1_000_000uL,
-        place = BridgePhoneReleasePlace.IN_CLOUD,
+        place = BridgePhoneReleasePlace.InCloud,
         cover = null,
     )
 

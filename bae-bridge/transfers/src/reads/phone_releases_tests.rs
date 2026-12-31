@@ -3,8 +3,9 @@
 //! uploaded.
 
 use super::*;
+use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::storage_listing::{
-    insert_file, write_library, RELEASE_EARLY, RELEASE_LATE,
+    import_file, insert_file, write_library, ALBUM_A, ALBUM_B, RELEASE_EARLY, RELEASE_LATE,
 };
 use bae_views::test_storage::{queue_upload, run_on_library_with_storage};
 
@@ -55,8 +56,7 @@ fn on_uploaded_library(test: impl AsyncFnOnce(&Store) + Send + 'static) {
     });
 }
 
-/// The list lists releases by album title with their credits, size and place:
-/// the uploaded one is stored here, the other is on this device only.
+/// The list lists releases by album title with their credits, size and place.
 #[test]
 fn the_list_shows_each_release_by_title_with_its_size_and_place() {
     on_uploaded_library(async |store| {
@@ -64,8 +64,63 @@ fn the_list_shows_each_release_by_title_with_its_size_and_place() {
         let titles: Vec<_> = all.iter().map(|row| row.title.as_str()).collect();
         assert_eq!(titles, ["Album Title A", "Album Title B"]);
         assert_eq!(all.iter().map(|row| row.total_size).collect::<Vec<_>>(), [10, 20]);
-        assert_ne!(all[0].place, BridgePhoneReleasePlace::OnAnotherDevice);
-        assert_eq!(all[1].place, BridgePhoneReleasePlace::OnAnotherDevice);
+        assert_eq!(all[0].place, BridgePhoneReleasePlace::InCloud);
+        assert_eq!(all[1].place, BridgePhoneReleasePlace::InCloud, "no other device has its audio");
+    });
+}
+
+/// A release's place names the device that alone has its audio, as a former
+/// device once a member removes it. A release whose picture alone is on another
+/// device, and one with no files, read as in the cloud.
+///
+/// It runs over two stores that sync three times, so its time is two store
+/// creations and those syncs.
+#[test]
+fn a_release_s_place_names_the_other_device_its_audio_is_on() {
+    use bae_records::test_fixtures::library_rows;
+    use bae_util::content_type::ContentType::{Flac, Jpeg};
+    const NO_FILES: &str = "5a1c0a52-0a3c-4c3e-9d0f-1d2b3c4d5e01";
+    bae_store::test_devices::run_two_store_test(bae_app_base::SCHEMA, async |devices| {
+        let dir = bae_util::test_files::TestFolder::new();
+        let (a, b) = (devices.a(), devices.b());
+        RecordsFixture::new()
+            .album(ALBUM_A, "Album Title A", None, &[])
+            .album(ALBUM_B, "Album Title B", None, &[])
+            .album(NO_FILES, "Album Title C", None, &[])
+            .release(ALBUM_A, RELEASE_EARLY)
+            .release(ALBUM_B, RELEASE_LATE)
+            .release(NO_FILES, NO_FILES)
+            .write(&bae_records::test_fixtures::test_records(b))
+            .await;
+        import_file(b, &dir, RELEASE_EARLY, "track.flac", Flac).await;
+        import_file(b, &dir, RELEASE_LATE, "front.jpg", Jpeg).await;
+        devices.converge_rows(library_rows::every_release).await;
+        devices.converge_rows(library_rows::every_release_file).await;
+        devices.converge_rows(library_rows::every_coven_file_id).await;
+        let places = async || {
+            let listed = rows(a, BridgePhoneReleaseFilter::All).await;
+            listed.into_iter().map(|row| row.place).collect::<Vec<_>>()
+        };
+        let on = |device| BridgePhoneReleasePlace::OnAnotherDevice { device };
+        let name = || "Device B".to_string();
+
+        let active = on(BridgeOtherDevice::Active { name: name() });
+        assert_eq!(
+            places().await,
+            [active, BridgePhoneReleasePlace::InCloud, BridgePhoneReleasePlace::InCloud]
+        );
+
+        let device = b.device_id();
+        a.write(move |sql| sql.remove_device(device).map(|_| ())).await.unwrap();
+        let mut elsewhere =
+            bae_records::release_storage::subscribe_shown_other_device_for_test(a, RELEASE_EARLY);
+        // The write journals the removal, and a pass of this device claims it.
+        bae_app_base::followed::query_matching(&mut elsewhere, |device| {
+            matches!(device, Some(bae_store::OtherDevice::Former { .. }))
+        })
+        .await;
+        let state = bae_bridge_shared::BridgeFormerDeviceState::Removed;
+        assert_eq!(places().await[0], on(BridgeOtherDevice::Former { name: name(), state }));
     });
 }
 

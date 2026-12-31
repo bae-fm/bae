@@ -192,7 +192,6 @@
     <string name="releases_load_failed">Изданията не можаха да бъдат прочетени.</string>
     <string name="release_place_pinned">Закачено</string>
     <string name="release_place_in_cloud">В облака</string>
-    <string name="release_place_on_another_device">На друго устройство</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d издание</item>
         <item quantity="other">%1$d издания</item>

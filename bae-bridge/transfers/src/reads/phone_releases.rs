@@ -9,8 +9,9 @@
 //! column, so a filtered window is a read of its own.
 
 use crate::screens::{BridgePhoneReleaseFilter, BridgePhoneReleasePlace};
-use bae_bridge_shared::{BridgeCreditLine, BridgeImageRef};
+use bae_bridge_shared::{BridgeCreditLine, BridgeImageRef, BridgeOtherDevice};
 use bae_records::records::fragments::AlbumSummary;
+use bae_records::release_storage::elsewhere_of_json;
 use bae_store::list_windows::{
     sql_bound, window_with_start, ListWindow, OrderKey, RowsWithStart, SortValue, WindowRead,
     WindowWithStart,
@@ -29,37 +30,37 @@ impl BridgePhoneReleaseFilter {
     }
 }
 
-// Each release of the phones' list with where its files are on this phone
-// (`place`: 0 pinned, 1 pinning, 2 in the cloud, 3 on another device): every
-// file pinned here comes first, then the download queue's entry, then whether
-// the files are stored. A pin that failed leaves the release where its files
-// are.
+// Each release of the phones' list with whether this phone keeps every file of
+// it (`phone_pinned`), and whether its pin waits or runs in the download queue
+// (`phone_pinning`), which a pin that failed does not.
 coven::fragment!(
     PhoneListing {
-        place: sql,
         phone_release_id: sql,
         phone_total_size: sql,
         phone_added: sql,
         phone_album_id: sql,
         phone_title_key: sql,
         phone_pinned: sql,
+        phone_pinning: sql,
     },
     r#"
     SELECT kept.release_id AS phone_release_id, kept.album_id AS phone_album_id,
            kept.total_size AS phone_total_size,
            kept.album_title_sort_key AS phone_title_key, kept.created_at AS phone_added,
-           kept.pinned_whole AS phone_pinned,
-           CASE WHEN kept.pinned_whole = 1 THEN 0
-                WHEN kept.download_queued = 1 THEN 1
-                WHEN kept.stored = 0 THEN 3
-                ELSE 2 END AS place
+           kept.pinned_whole AS phone_pinned, kept.download_queued AS phone_pinning
     FROM @bae_views::fragments::ReleaseListing AS kept
 "#
 );
 
 // Each release of the phones' list as its row shows it.
 coven::fragment!(
-    PhoneListRow { release_id: String, total_size: i64, place: i64 }
+    PhoneListRow {
+        release_id: String,
+        total_size: i64,
+        pinned: bool,
+        pinning: bool,
+        elsewhere: String,
+    }
     record BridgePhoneReleaseRow {
         release_id,
         title: String = crate::reads::phone_releases::title(album)?,
@@ -67,15 +68,18 @@ coven::fragment!(
             crate::reads::phone_releases::artist_line(album)?,
         total_size: u64 = checked total_size,
         place: crate::screens::BridgePhoneReleasePlace =
-            crate::reads::phone_releases::place_of(place)?,
+            crate::reads::phone_releases::place(pinned, pinning, elsewhere)?,
         cover: Option<bae_bridge_shared::BridgeImageRef> = crate::reads::phone_releases::cover(album)?,
     },
     r#"
     SELECT listed.phone_release_id AS release_id, listed.phone_total_size AS total_size,
-           listed.place, album.*
+           listed.phone_pinned AS pinned, listed.phone_pinning AS pinning,
+           storage.elsewhere, album.*
     FROM @crate::reads::phone_releases::PhoneListing AS listed
     CROSS JOIN @bae_records::records::fragments::AlbumSummary AS album
             ON album.summary_album_id = listed.phone_album_id
+    CROSS JOIN @bae_records::release_storage::ReleaseStorage AS storage
+            ON storage.release_id = listed.phone_release_id
 "#
 );
 
@@ -250,14 +254,28 @@ coven::read!(
 "#
 );
 
-pub(crate) fn place_of(place: i64) -> Result<BridgePhoneReleasePlace, DbError> {
-    match place {
-        0 => Ok(BridgePhoneReleasePlace::Pinned),
-        1 => Ok(BridgePhoneReleasePlace::Pinning),
-        2 => Ok(BridgePhoneReleasePlace::InCloud),
-        3 => Ok(BridgePhoneReleasePlace::OnAnotherDevice),
-        place => Err(DbError::unreadable("a release's place on this phone", place)),
+/// Where a release's files are on this phone: every file pinned here comes
+/// first, then its pin in the download queue, then the other device that alone
+/// has its audio, which the `elsewhere` text of its storage row names. A
+/// release with no files, or whose picture alone is on another device, plays
+/// here as one in the cloud does.
+pub(crate) fn place(
+    pinned: bool,
+    pinning: bool,
+    elsewhere: String,
+) -> Result<BridgePhoneReleasePlace, DbError> {
+    if pinned {
+        return Ok(BridgePhoneReleasePlace::Pinned);
     }
+    if pinning {
+        return Ok(BridgePhoneReleasePlace::Pinning);
+    }
+    Ok(match elsewhere_of_json(&elsewhere)? {
+        Some(device) => BridgePhoneReleasePlace::OnAnotherDevice {
+            device: BridgeOtherDevice::from_core(device),
+        },
+        None => BridgePhoneReleasePlace::InCloud,
+    })
 }
 
 /// The release's album title.

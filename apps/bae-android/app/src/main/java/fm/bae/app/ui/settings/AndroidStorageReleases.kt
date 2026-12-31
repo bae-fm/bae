@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.coreString
 import fm.bae.app.creditLineText
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.PhoneReleasePageStore
@@ -44,6 +45,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge_shared.bridgeOtherDeviceLine
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
 import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
@@ -195,14 +197,12 @@ fun AndroidReleaseList(
 /** Where the release's files are on this phone, in words. */
 @Composable
 private fun BridgePhoneReleasePlace.words(): String =
-    stringResource(
-        when (this) {
-            BridgePhoneReleasePlace.PINNED -> R.string.release_place_pinned
-            BridgePhoneReleasePlace.PINNING -> R.string.pinning
-            BridgePhoneReleasePlace.IN_CLOUD -> R.string.release_place_in_cloud
-            BridgePhoneReleasePlace.ON_ANOTHER_DEVICE -> R.string.release_place_on_another_device
-        },
-    )
+    when (this) {
+        BridgePhoneReleasePlace.Pinned -> stringResource(R.string.release_place_pinned)
+        BridgePhoneReleasePlace.Pinning -> stringResource(R.string.pinning)
+        BridgePhoneReleasePlace.InCloud -> stringResource(R.string.release_place_in_cloud)
+        is BridgePhoneReleasePlace.OnAnotherDevice -> LocalContext.current.coreString(bridgeOtherDeviceLine(device))
+    }
 
 /** The line under a release's title: its credits, then its files' size. */
 private fun releaseFacts(
