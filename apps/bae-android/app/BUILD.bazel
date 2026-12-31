@@ -446,6 +446,7 @@ android_unit_tests(
         "AndroidProgressRingTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "CodeGroupTransformationTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "ErrorLocalizedTest": {"native_libs": ["//bazel/android:host_bridge"]},
+        "GalleryImageFitTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "GalleryLoadingTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "GalleryMotionTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "GalleryPicturesTest": {"native_libs": ["//bazel/android:host_bridge"]},
