@@ -53,12 +53,21 @@ mac_app_sh_binary(
 )
 
 # The relay's WebAssembly module, which its Worker's JavaScript
-# (bae-relay-worker/worker/check.js) runs. The test of the Worker builds it too.
+# (bae-relay-worker/worker/check.js) runs, as the release deploys it. `manual`
+# keeps CI's `//...` from building the optimized module.
 worker_module(
     name = "relay_module",
     library = "//service/bae-relay-worker:bae_relay_worker_shared",
     module = "bae_relay_worker.wasm",
     tags = ["manual"],
+)
+
+# The module that relay_test runs, built with the build's own settings.
+worker_module(
+    name = "relay_test_module",
+    library = "//service/bae-relay-worker:bae_relay_worker_shared",
+    module = "bae_relay_worker.wasm",
+    optimized = False,
 )
 
 # The relay's tables, and the statements of its owner's commands.
@@ -87,12 +96,12 @@ py_test(
     srcs = ["//service/bae-relay-worker:worker/tests/relay_test.py"],
     args = [
         "$(rootpath :workerd)",
-        "$(rootpath :relay_module)",
+        "$(rootpath :relay_test_module)",
         "$(rootpath //service/bae-relay-worker:wrangler.json)",
         "$(rootpath relay/schema.sql)",
     ],
     data = [
-        ":relay_module",
+        ":relay_test_module",
         ":relay_statements",
         ":workerd",
         "relay/schema.sql",
