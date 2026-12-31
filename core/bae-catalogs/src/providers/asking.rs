@@ -45,8 +45,8 @@ impl Providers {
         }
     }
 
-    /// [`Self::discogs_of`] for a request that is made whether or not there is
-    /// a key.
+    /// [`Self::discogs_of`] for a caller that asks discogs.com only with a
+    /// key: panics when `server` is discogs.com and `official` is none.
     fn discogs_to_ask<'a>(
         &self,
         server: CatalogServer,
