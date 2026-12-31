@@ -191,7 +191,7 @@ config_setting(
     flag_values = {":bridge": "phone_host_linux"},
 )
 
-# the catalog service's Worker
+# the Workers of the catalog service and the relay
 config_setting(
     name = "worker",
     flag_values = {":bridge": "worker"},

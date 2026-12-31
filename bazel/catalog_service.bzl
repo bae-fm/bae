@@ -1,10 +1,11 @@
-"""What the catalog service's release ships (service/release.py).
+"""What the releases of bae's two Workers ship: the catalog service
+(service/release.py) and the relay (service/relay.py).
 
-Its Worker's WebAssembly module is bae-catalog-worker built for the Worker,
-optimized and stripped, as each of bae's releases is (release.bzl). No crash
-reporter reads its symbols, so it keeps no line tables.
+A Worker's WebAssembly module is its crate built for the Worker, optimized and
+stripped, as each of bae's releases is (release.bzl). No crash reporter reads its
+symbols, so it keeps no line tables.
 
-Its update job is installed on a Mac, optimized as a local release of an app is
+The catalog service's update job is installed on a Mac, optimized as a local release of an app is
 (bazel/macos/local_release.bzl).
 """
 
@@ -55,7 +56,7 @@ def _worker_module_impl(ctx):
         fail("the library builds no one .wasm file: %s" % ctx.files.library)
 
     # The name the Worker's JavaScript imports.
-    module = ctx.actions.declare_file("bae_catalog_worker.wasm")
+    module = ctx.actions.declare_file(ctx.attr.module)
     ctx.actions.symlink(output = module, target_file = modules[0])
     return DefaultInfo(files = depset([module]))
 
@@ -63,6 +64,7 @@ worker_module = rule(
     implementation = _worker_module_impl,
     attrs = {
         "library": attr.label(cfg = _worker_transition, mandatory = True),
+        "module": attr.string(mandatory = True),
     },
 )
 

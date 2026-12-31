@@ -46,6 +46,7 @@ crate_order = [
     "bae-catalog-service",
     "bae-catalog-worker",
     "bae-catalog-job",
+    "bae-relay-worker",
     "bae-local-cache",
     "bae-records",
     "bae-members",

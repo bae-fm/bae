@@ -97,6 +97,31 @@ class Cloudflare:
             self.call(f"/accounts/{self.account}/r2/buckets", body)
 
 
+def log_in(support):
+    """Install wrangler in the folder `support`. Gives the command that runs it,
+    the one that prints the login's token, and Cloudflare's API with that login."""
+    subprocess.run(
+        [program("npm"), "install", "--prefix", support / "wrangler", WRANGLER],
+        check=True,
+    )
+    wrangler = [
+        program("node"),
+        str(support / "wrangler/node_modules/wrangler/bin/wrangler.js"),
+    ]
+    token_command = [*wrangler, "auth", "token"]
+    token = subprocess.run(
+        token_command, check=True, capture_output=True, text=True
+    ).stdout.split()[-1]
+    cloudflare = Cloudflare(token, os.environ.get("CLOUDFLARE_ACCOUNT_ID"))
+    return wrangler, token_command, cloudflare
+
+
+def raise_address_space():
+    """Wrangler's runtime reserves more address space than a shell may allow."""
+    _, most = resource.getrlimit(resource.RLIMIT_AS)
+    resource.setrlimit(resource.RLIMIT_AS, (most, most))
+
+
 def copies(settings):
     """The copies of the data, from the buckets the Worker binds: `DATA`, the
     primary one, and `DATA_<REGION>`, each a copy in that region."""
@@ -127,9 +152,7 @@ def main():
     arguments = parser.parse_args()
     settings = json.loads(arguments.settings.read_text())
 
-    # Wrangler's runtime reserves more address space than a shell may allow.
-    _, most = resource.getrlimit(resource.RLIMIT_AS)
-    resource.setrlimit(resource.RLIMIT_AS, (most, most))
+    raise_address_space()
 
     home = Path.home()
     log = str(home / "Library/Logs/bae-catalog-job.log")
@@ -139,16 +162,7 @@ def main():
     support.mkdir(parents=True, exist_ok=True)
     node = program("node")
     builds_next = program("builds-next")
-    subprocess.run(
-        [program("npm"), "install", "--prefix", support / "wrangler", WRANGLER],
-        check=True,
-    )
-    wrangler = [node, str(support / "wrangler/node_modules/wrangler/bin/wrangler.js")]
-    token_command = [*wrangler, "auth", "token"]
-    token = subprocess.run(
-        token_command, check=True, capture_output=True, text=True
-    ).stdout.split()[-1]
-    cloudflare = Cloudflare(token, os.environ.get("CLOUDFLARE_ACCOUNT_ID"))
+    wrangler, token_command, cloudflare = log_in(support)
 
     data = copies(settings)
     for copy in data:

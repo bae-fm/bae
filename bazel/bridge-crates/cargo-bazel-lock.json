@@ -1,5 +1,5 @@
 {
-  "checksum": "b9c8866c65879fdb2060ad1a4e54d9620e4fa9c0b28a696e6b5f33fd0a2f047d",
+  "checksum": "21c5114d5a4f543fc11568694349ec2f47e7a5311d6edcecb8e346b74bad1fd8",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -43442,7 +43442,7 @@
             ],
             "cfg(target_os = \"windows\")": [
               {
-                "id": "windows-core 0.61.2",
+                "id": "windows-core 0.62.2",
                 "target": "windows_core"
               }
             ],

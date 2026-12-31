@@ -1,0 +1,134 @@
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
+load("//bazel:rust_test.bzl", "rust_test")
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_shared_library")
+
+package(default_visibility = ["//visibility:public"])
+
+check_srcs()
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-relay-worker",
+    crate_name = "bae_relay_worker",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.0.0-dev",
+    rustc_env = {"CARGO_PKG_NAME": "bae-relay-worker"} | MEMBER_RUSTC_ENV,
+    rustc_flags = [] + MEMBER_RUSTC_FLAGS,
+    crate_features = [],
+    deps = [
+        "@crates//:ciborium-0.2.2",
+        "@crates//:der-0.8.3",
+        "@crates//:ed25519-dalek-3.0.0",
+        "@crates//:hex-0.4.3",
+        "@crates//:p256-0.14.0",
+        "@crates//:p384-0.14.0",
+        "@crates//:rsa-0.10.0",
+        "@crates//:serde-1.0.230",
+        "@crates//:serde_json-1.0.157",
+        "@crates//:thiserror-2.0.21",
+        "@crates//:x509-cert-0.3.2",
+    ],
+    proc_macro_deps = [],
+    aliases = {},
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:worker": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+write_file(
+    name = "link_root",
+    out = "link.rs",
+    content = ["pub use bae_relay_worker_rlib::*;", ""],
+    newline = "unix",
+)
+
+rust_shared_library(
+    name = "bae_relay_worker_shared",
+    crate_name = "bae_relay_worker",
+    srcs = ["link.rs"],
+    crate_root = "link.rs",
+    edition = "2021",
+    version = "0.0.0-dev",
+    deps = [
+        ":bae-relay-worker",
+    ],
+    aliases = {":bae-relay-worker": "bae_relay_worker_rlib"},
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:worker": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    tags = ["manual"],
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-relay-worker",
+    compile_data = [
+        "tests/data/android-factory.pem",
+        "tests/data/android-p384-root.pem",
+        "tests/data/android-rsa-root.pem",
+        "tests/data/android-unlocked.pem",
+        "tests/data/apple-assertion.cbor",
+        "tests/data/apple-attestation.cbor",
+        "tests/data/apple-root.pem",
+        "tests/data/google-roots.json",
+    ],
+    crate_features = [],
+    deps = [],
+    proc_macro_deps = [],
+    aliases = {},
+    data = [
+        "//:Cargo.toml",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
+        ":files",
+    ],
+    rustc_flags = MEMBER_RUSTC_FLAGS,
+    lint_config = ":lints",
+    size = "medium",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)

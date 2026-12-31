@@ -1,6 +1,7 @@
 load("//bazel:catalog_service.bzl", "local_program", "worker_module")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_app_sh_binary")
+load("@rules_python//python:defs.bzl", "py_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -12,6 +13,7 @@ check_srcs()
 worker_module(
     name = "module",
     library = "//service/bae-catalog-worker:bae_catalog_worker_shared",
+    module = "bae_catalog_worker.wasm",
     tags = ["manual"],
 )
 
@@ -48,4 +50,115 @@ mac_app_sh_binary(
         "//service/bae-catalog-worker:wrangler.json",
     ],
     tags = ["manual"],
+)
+
+# The relay's WebAssembly module, which its Worker's JavaScript
+# (bae-relay-worker/worker/check.js) runs. The test of the Worker builds it too.
+worker_module(
+    name = "relay_module",
+    library = "//service/bae-relay-worker:bae_relay_worker_shared",
+    module = "bae_relay_worker.wasm",
+    tags = ["manual"],
+)
+
+# The relay's tables, and the statements of its owner's commands.
+filegroup(
+    name = "relay_statements",
+    srcs = glob(["relay/*.sql"]),
+)
+
+alias(
+    name = "workerd",
+    actual = select({
+        "@platforms//os:linux": "@workerd_linux_64//:bin/workerd",
+        "@platforms//os:macos": "@workerd_darwin_arm64//:bin/workerd",
+    }),
+    tags = ["manual"],
+)
+
+# The relay's Worker in Cloudflare's runtime, with the vendors, the clock and
+# the callers of its tests (bae-relay-worker/worker/tests).
+# `builds-next bazel test //service:relay_test --test_filter=<part of a name>`
+py_test(
+    name = "relay_test",
+    size = "small",
+    # One for each file of tests, which use no state of each other.
+    shard_count = 5,
+    srcs = ["//service/bae-relay-worker:worker/tests/relay_test.py"],
+    args = [
+        "$(rootpath :workerd)",
+        "$(rootpath :relay_module)",
+        "$(rootpath //service/bae-relay-worker:wrangler.json)",
+        "$(rootpath relay/schema.sql)",
+    ],
+    data = [
+        ":relay_module",
+        ":relay_statements",
+        ":workerd",
+        "relay/schema.sql",
+        "//service/bae-relay-worker:files",
+        "//service/bae-relay-worker:wrangler.json",
+    ],
+    main = "//service/bae-relay-worker:worker/tests/relay_test.py",
+)
+
+# What relay.py reads.
+_RELAY = [
+    ":relay_statements",
+    "release.py",
+    "relay.py",
+    "//service/bae-relay-worker:files",
+    "//service/bae-relay-worker:wrangler.json",
+]
+
+_RELAY_ARGS = [
+    "$(rootpath relay.py)",
+    "--package",
+    "$(rootpath //service/bae-relay-worker:wrangler.json)",
+]
+
+# Releases the relay from the source it is run from: creates its database and
+# deploys its Worker. `builds-next bazel run //service:relay_release`
+mac_app_sh_binary(
+    name = "relay_release",
+    srcs = ["release.sh"],
+    args = _RELAY_ARGS + [
+        "release",
+        "--module",
+        "$(rootpath :relay_module)",
+    ],
+    data = _RELAY + [":relay_module"],
+    tags = ["manual"],
+)
+
+# Lists the computers that stand out by what they use of the relay.
+# `builds-next bazel run //service:relay_computers`
+mac_app_sh_binary(
+    name = "relay_computers",
+    srcs = ["release.sh"],
+    args = _RELAY_ARGS + ["computers"],
+    data = _RELAY,
+    tags = ["manual"],
+)
+
+# Blocks a computer at the relay, or removes its block.
+# `builds-next bazel run //service:relay_block -- <key> [--remove]`
+mac_app_sh_binary(
+    name = "relay_block",
+    srcs = ["release.sh"],
+    args = _RELAY_ARGS + ["block"],
+    data = _RELAY,
+    tags = ["manual"],
+)
+
+py_test(
+    name = "relay_program_test",
+    size = "small",
+    srcs = [
+        "relay.py",
+        "relay_program_test.py",
+        "release.py",
+    ],
+    data = _RELAY,
+    imports = ["."],
 )
