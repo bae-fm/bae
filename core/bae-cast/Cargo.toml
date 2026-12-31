@@ -7,7 +7,7 @@ publish = false
 
 [build-dependencies]
 # Sets the `desktop` cfg, which a debug desktop test host's reported discovery
-# compiles under.
+# compiles under, and the `system_bonjour` cfg, under which UPnP is left out.
 bae-desktop-cfg = { workspace = true }
 # Compiles the discovery test's read of playback's receiver fragment.
 bae-fragments-build = { workspace = true, optional = true }
@@ -30,6 +30,8 @@ bae-playback = { workspace = true }
 # The preferences row that turns casting on.
 bae-preferences = { workspace = true }
 bae-diagnostics = { workspace = true }
+# The browse of the local network that finds Cast and AirPlay receivers.
+bae-local-discovery = { workspace = true }
 # Error text with its cause chain, for the protocol failures it reports.
 bae-util = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync", "net", "io-util", "time"] }
@@ -112,19 +114,6 @@ async-trait = { workspace = true }
 # nonblocking socket and a poll that a library's close wakes, on each platform.
 mio = { workspace = true }
 
-# bae's own mDNS browse of Cast devices and of AirPlay receivers. iOS uses it only
-# with the `multicast` feature: without the multicast networking entitlement it
-# browses through the system's Bonjour service.
-[target.'cfg(not(target_os = "ios"))'.dependencies]
-mdns-sd = { workspace = true }
-
-[target.'cfg(target_os = "ios")'.dependencies]
-mdns-sd = { workspace = true, optional = true }
-
-# The poll and pipe under the system Bonjour browse (src/renderer/bonjour/).
-[target.'cfg(target_vendor = "apple")'.dependencies]
-libc = { workspace = true }
-
 [dev-dependencies]
 # The async tests of bae's Cast client.
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "test-util"] }
@@ -163,7 +152,7 @@ discovery-test = ["test-utils", "dep:bae-fragments-build"]
 # on every other platform, instead of the system's Bonjour service. It needs the
 # multicast networking entitlement, which the iOS build signs with only when it
 # turns this on.
-multicast = ["dep:mdns-sd"]
+multicast = ["bae-local-discovery/multicast"]
 
 [lints]
 workspace = true

@@ -1363,6 +1363,7 @@ dependencies = [
  "bae-fragments-build",
  "bae-import",
  "bae-local-cache",
+ "bae-local-discovery",
  "bae-members",
  "bae-playback",
  "bae-preferences",
@@ -1378,10 +1379,8 @@ dependencies = [
  "ed25519-dalek",
  "hex",
  "hkdf 0.12.4",
- "libc",
  "local-ip-address",
  "md-5 0.10.6",
- "mdns-sd",
  "mio",
  "num-bigint",
  "prost",
@@ -2497,6 +2496,24 @@ dependencies = [
  "png",
  "rusqlite",
  "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "bae-local-discovery"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-desktop-cfg",
+ "bae-diagnostics",
+ "bae-networks",
+ "bae-util",
+ "hex",
+ "libc",
+ "mdns-sd",
+ "sha2 0.10.9",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tracing",

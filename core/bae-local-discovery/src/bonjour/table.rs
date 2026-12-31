@@ -13,23 +13,21 @@
 use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 
-use crate::renderer::advert::{ServiceAdvert, ServiceChange};
-use crate::renderer::discovery::RendererServiceType;
+use crate::advert::{ServiceAdvert, ServiceChange, ServiceType};
 
 /// The identity of a browsed service: its instance name, type and domain.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct ServiceKey {
-    pub service_type: RendererServiceType,
+    pub service_type: ServiceType,
     pub name: String,
     pub domain: String,
 }
 
 impl ServiceKey {
     /// The service's full name as an mDNS browse reports it
-    /// (`Living Room._googlecast._tcp.local.`), which the discoveries take the
-    /// instance name from.
+    /// (`Den._http._tcp.local.`).
     fn fullname(&self) -> String {
-        format!("{}.{}{}", self.name, self.service_type.bonjour_service_type(), self.domain)
+        format!("{}.{}{}", self.name, self.service_type.with_dot(), self.domain)
     }
 }
 
@@ -153,7 +151,7 @@ impl BonjourTable {
     /// Every service reported as resolved goes away, as when the connection to
     /// Bonjour ends and nothing can confirm them: the changes that remove them,
     /// each with the service type it was reported under.
-    pub(crate) fn remove_all(&mut self) -> Vec<(RendererServiceType, ServiceChange)> {
+    pub(crate) fn remove_all(&mut self) -> Vec<(ServiceType, ServiceChange)> {
         std::mem::take(&mut self.entries)
             .into_iter()
             .filter(|(key, entry)| entry.advert(key).is_some())
@@ -181,8 +179,8 @@ impl BonjourTable {
 
 /// The key/value pairs of a TXT record as `DNSServiceResolve` returns it: a run
 /// of strings, each one length byte then that many bytes of `key=value`, or of
-/// `key` alone for a key with no value. Keys are lower-cased, as the discoveries
-/// look them up. A string with no key is skipped, and a length that runs past
+/// `key` alone for a key with no value. Keys are lower-cased, as a
+/// [`ServiceAdvert`] has them. A string with no key is skipped, and a length that runs past
 /// the record ends it.
 pub(crate) fn parse_txt(record: &[u8]) -> HashMap<String, String> {
     let mut pairs = HashMap::new();

@@ -45,6 +45,9 @@ MAC_BRIDGE_CRATE_CONFIGS = {
     "//core/bae-local-cache:bae-local-cache": {
         "macos_release_exports": "macos"
     },
+    "//core/bae-local-discovery:bae-local-discovery": {
+        "macos_release_exports": "macos"
+    },
     "//core/bae-members:bae-members": {
         "macos_release_exports": "macos"
     },

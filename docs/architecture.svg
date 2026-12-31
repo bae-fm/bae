@@ -182,6 +182,9 @@
 <rect class="box shared" x="486" y="806" width="160" height="43" rx="7"/>
 <text class="name" x="495" y="825">bae-networks</text>
 <text class="sub" x="495" y="841">the machine’s networks</text>
+<rect class="box shared" x="654" y="806" width="160" height="43" rx="7"/>
+<text class="name" x="663" y="825">bae-local-discovery</text>
+<text class="sub" x="663" y="841">finds, announces</text>
 <text class="row" x="16" y="898">coven</text>
 <text class="sub" x="16" y="914">separate repo</text>
 <rect class="box coven" x="150" y="879" width="413" height="43" rx="7"/>

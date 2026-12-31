@@ -1,0 +1,57 @@
+[package]
+name = "bae-local-discovery"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_local_discovery"
+path = "src/lib.rs"
+
+[build-dependencies]
+# Sets the `desktop` and `system_bonjour` cfgs.
+bae-desktop-cfg = { workspace = true }
+
+[dependencies]
+# The threads that read a browse, which report a panic.
+bae-diagnostics = { workspace = true }
+# The machine's addresses, and the ones a choice of network gives.
+bae-networks = { workspace = true }
+# The hash of a computer's public key, written as hex.
+hex = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+# The addresses a search has found, which its caller waits on.
+tokio = { workspace = true, features = ["sync"] }
+tracing = { workspace = true }
+
+# bae's own mDNS, and the socket it is checked with before it starts. iOS uses
+# them only with the `multicast` feature: without the multicast networking
+# entitlement it browses through the system's Bonjour service.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+mdns-sd = { workspace = true }
+socket2 = { workspace = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+mdns-sd = { workspace = true, optional = true }
+socket2 = { workspace = true, optional = true }
+
+# The poll and pipe under the system Bonjour browse (src/bonjour/).
+[target.'cfg(target_vendor = "apple")'.dependencies]
+libc = { workspace = true }
+
+[dev-dependencies]
+# The hang guard bounding the tests' waits.
+bae-util = { workspace = true, features = ["test-utils"] }
+tokio = { workspace = true, features = ["macros", "rt", "time"] }
+
+[features]
+# Browses through bae's own multicast on iOS, as on every other platform,
+# instead of the system's Bonjour service. It needs the multicast networking
+# entitlement, which the iOS build signs with only when it turns this on.
+multicast = ["dep:mdns-sd", "dep:socket2"]
+
+[lints]
+workspace = true

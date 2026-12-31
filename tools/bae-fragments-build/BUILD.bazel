@@ -765,6 +765,7 @@ rust_test(
         "//core/bae-import/tables:files",
         "//core/bae-import:files",
         "//core/bae-local-cache:files",
+        "//core/bae-local-discovery:files",
         "//core/bae-mcp:files",
         "//core/bae-members:files",
         "//core/bae-mirror:files",

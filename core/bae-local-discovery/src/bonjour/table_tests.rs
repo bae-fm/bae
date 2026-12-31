@@ -1,12 +1,18 @@
 use super::*;
-use crate::test_support::v4;
 
-fn key(service_type: RendererServiceType, name: &str) -> ServiceKey {
+const HTTP: ServiceType = ServiceType::new("_http._tcp");
+const PRINTER: ServiceType = ServiceType::new("_ipp._tcp");
+
+fn v4(a: u8, b: u8, c: u8, d: u8) -> IpAddr {
+    IpAddr::from([a, b, c, d])
+}
+
+fn key(service_type: ServiceType, name: &str) -> ServiceKey {
     ServiceKey { service_type, name: name.to_string(), domain: "local.".to_string() }
 }
 
-fn cast_key(name: &str) -> ServiceKey {
-    key(RendererServiceType::GoogleCast, name)
+fn http_key(name: &str) -> ServiceKey {
+    key(HTTP, name)
 }
 
 fn txt_of(pairs: &[(&str, &str)]) -> HashMap<String, String> {
@@ -23,7 +29,7 @@ fn resolved_with(change: Option<ServiceChange>) -> ServiceAdvert {
 #[test]
 fn a_service_is_reported_once_it_resolves_and_has_an_address() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
 
     assert_eq!(table.found(&living, 4), Sighting::New);
     let resolved = table.resolved(
@@ -36,7 +42,7 @@ fn a_service_is_reported_once_it_resolves_and_has_an_address() {
     assert_eq!(resolved.change, None, "no address yet, so nothing to reach");
 
     let advert = resolved_with(table.address(&living, v4(192, 168, 1, 20), true));
-    assert_eq!(advert.fullname, "Living Room._googlecast._tcp.local.");
+    assert_eq!(advert.fullname, "Living Room._http._tcp.local.");
     assert_eq!(advert.port, 8009);
     assert_eq!(advert.addresses, vec![v4(192, 168, 1, 20)]);
     assert_eq!(advert.txt, txt_of(&[("id", "abc"), ("fn", "Den")]));
@@ -45,7 +51,7 @@ fn a_service_is_reported_once_it_resolves_and_has_an_address() {
 #[test]
 fn a_service_found_on_a_second_interface_is_resolved_once() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
 
     assert_eq!(table.found(&living, 4), Sighting::New);
     assert_eq!(table.found(&living, 7), Sighting::Known);
@@ -54,7 +60,7 @@ fn a_service_found_on_a_second_interface_is_resolved_once() {
 #[test]
 fn a_second_address_adds_to_the_first() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
     table.found(&living, 4);
     table.resolved(&living, "host.local.", 8009, HashMap::new());
     table.address(&living, v4(192, 168, 1, 20), true);
@@ -67,7 +73,7 @@ fn a_second_address_adds_to_the_first() {
 #[test]
 fn an_address_repeated_is_kept_once() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
     table.found(&living, 4);
     table.resolved(&living, "host.local.", 8009, HashMap::new());
     table.address(&living, v4(192, 168, 1, 20), true);
@@ -80,16 +86,14 @@ fn an_address_repeated_is_kept_once() {
 #[test]
 fn the_last_address_going_removes_the_service() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
     table.found(&living, 4);
     table.resolved(&living, "host.local.", 8009, HashMap::new());
     table.address(&living, v4(192, 168, 1, 20), true);
 
     assert_eq!(
         table.address(&living, v4(192, 168, 1, 20), false),
-        Some(ServiceChange::Removed {
-            fullname: "Living Room._googlecast._tcp.local.".to_string()
-        })
+        Some(ServiceChange::Removed { fullname: "Living Room._http._tcp.local.".to_string() })
     );
     assert_eq!(table.address(&living, v4(192, 168, 1, 20), false), None);
 }
@@ -97,7 +101,7 @@ fn the_last_address_going_removes_the_service() {
 #[test]
 fn a_new_record_for_the_same_host_reports_the_service_again() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
     table.found(&living, 4);
     table.resolved(&living, "host.local.", 8009, txt_of(&[("fn", "Den")]));
     table.address(&living, v4(192, 168, 1, 20), true);
@@ -113,7 +117,7 @@ fn a_new_record_for_the_same_host_reports_the_service_again() {
 #[test]
 fn a_new_host_drops_the_old_hosts_addresses() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
     table.found(&living, 4);
     table.resolved(&living, "old.local.", 8009, HashMap::new());
     table.address(&living, v4(192, 168, 1, 20), true);
@@ -129,7 +133,7 @@ fn a_new_host_drops_the_old_hosts_addresses() {
 #[test]
 fn a_service_stays_until_every_interface_has_lost_it() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
     table.found(&living, 4);
     table.found(&living, 7);
     table.resolved(&living, "host.local.", 8009, HashMap::new());
@@ -141,7 +145,7 @@ fn a_service_stays_until_every_interface_has_lost_it() {
         Lost {
             gone: true,
             change: Some(ServiceChange::Removed {
-                fullname: "Living Room._googlecast._tcp.local.".to_string()
+                fullname: "Living Room._http._tcp.local.".to_string()
             }),
         }
     );
@@ -150,7 +154,7 @@ fn a_service_stays_until_every_interface_has_lost_it() {
 #[test]
 fn a_service_lost_before_it_resolved_is_forgotten_without_a_change() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
     table.found(&living, 4);
 
     assert_eq!(table.lost(&living, 4), Lost { gone: true, change: None });
@@ -160,7 +164,7 @@ fn a_service_lost_before_it_resolved_is_forgotten_without_a_change() {
 #[test]
 fn answers_for_a_service_not_found_are_ignored() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
+    let living = http_key("Living Room");
 
     let resolved = table.resolved(&living, "host.local.", 8009, HashMap::new());
     assert_eq!(resolved, Resolved { look_up_host: false, change: None });
@@ -171,55 +175,14 @@ fn answers_for_a_service_not_found_are_ignored() {
 #[test]
 fn the_same_name_on_two_service_types_is_two_services() {
     let mut table = BonjourTable::default();
-    let airplay = key(RendererServiceType::AirPlay, "Kitchen");
-    let raop = key(RendererServiceType::Raop, "Kitchen");
+    let http = key(HTTP, "Kitchen");
+    let printer = key(PRINTER, "Kitchen");
 
-    assert_eq!(table.found(&airplay, 4), Sighting::New);
-    assert_eq!(table.found(&raop, 4), Sighting::New);
-    table.resolved(&raop, "kitchen.local.", 7000, HashMap::new());
-    let advert = resolved_with(table.address(&raop, v4(10, 0, 0, 5), true));
-    assert_eq!(advert.fullname, "Kitchen._raop._tcp.local.");
-}
-
-#[test]
-fn a_resolved_advert_maps_to_the_receiver_the_mdns_browse_would_make() {
-    let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
-    table.found(&living, 4);
-    table.resolved(
-        &living,
-        "host.local.",
-        8009,
-        parse_txt(b"\x07id=abc1\x0eFN=Living Room\x08md=Cast!"),
-    );
-    let advert = resolved_with(table.address(&living, v4(192, 168, 1, 20), true));
-
-    let device = crate::cast::discovery::device_from_advert(&advert)
-        .expect("a device with an id and an address");
-
-    assert_eq!(device.id, "abc1");
-    assert_eq!(device.name, "Living Room");
-    assert_eq!(device.model.as_deref(), Some("Cast!"));
-}
-
-#[test]
-fn a_resolved_raop_advert_maps_to_an_airplay_receiver() {
-    let mut table = BonjourTable::default();
-    let raop = key(RendererServiceType::Raop, "A483E771D10D@Kitchen");
-    table.found(&raop, 4);
-    table.resolved(&raop, "kitchen.local.", 7000, parse_txt(b"\x08am=Boxy1"));
-    let advert = resolved_with(table.address(&raop, v4(10, 0, 0, 5), true));
-
-    let device = crate::airplay::discovery::device_from_advert(
-        crate::airplay::discovery::AirPlayService::Raop,
-        &advert,
-    )
-    .expect("a receiver with an address");
-
-    assert_eq!(device.id, "A483E771D10D");
-    assert_eq!(device.name, "Kitchen");
-    assert_eq!(device.model.as_deref(), Some("Boxy1"));
-    assert_eq!((device.addr, device.port), (v4(10, 0, 0, 5), 7000));
+    assert_eq!(table.found(&http, 4), Sighting::New);
+    assert_eq!(table.found(&printer, 4), Sighting::New);
+    table.resolved(&printer, "kitchen.local.", 7000, HashMap::new());
+    let advert = resolved_with(table.address(&printer, v4(10, 0, 0, 5), true));
+    assert_eq!(advert.fullname, "Kitchen._ipp._tcp.local.");
 }
 
 #[test]
@@ -243,8 +206,8 @@ fn a_txt_key_stated_twice_keeps_the_first() {
 #[test]
 fn removing_all_removes_only_the_services_reported_as_resolved() {
     let mut table = BonjourTable::default();
-    let living = cast_key("Living Room");
-    let den = cast_key("Den");
+    let living = http_key("Living Room");
+    let den = http_key("Den");
     table.found(&living, 4);
     table.resolved(&living, "host.local.", 8009, HashMap::new());
     table.address(&living, v4(192, 168, 1, 20), true);
@@ -253,8 +216,8 @@ fn removing_all_removes_only_the_services_reported_as_resolved() {
     assert_eq!(
         table.remove_all(),
         vec![(
-            RendererServiceType::GoogleCast,
-            ServiceChange::Removed { fullname: "Living Room._googlecast._tcp.local.".to_string() }
+            HTTP,
+            ServiceChange::Removed { fullname: "Living Room._http._tcp.local.".to_string() }
         )]
     );
     assert_eq!(table.found(&den, 4), Sighting::New, "the table is empty");

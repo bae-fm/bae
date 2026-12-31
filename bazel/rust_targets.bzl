@@ -329,6 +329,10 @@ RUST_TARGETS = {
         "core/bae-local-cache/build.rs": False,
         "core/bae-local-cache/src/lib.rs": False,
     },
+    "core/bae-local-discovery": {
+        "core/bae-local-discovery/build.rs": False,
+        "core/bae-local-discovery/src/lib.rs": False,
+    },
     "core/bae-mcp": {
         "core/bae-mcp/build.rs": False,
         "core/bae-mcp/src/lib.rs": False,

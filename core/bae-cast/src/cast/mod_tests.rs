@@ -4,9 +4,10 @@
 use std::net::{IpAddr, Ipv6Addr};
 
 use super::channel::receiver_time;
-use super::discovery::{instance_name, map_device};
+use super::discovery::{device_from_advert, instance_name, map_device};
 use crate::renderer::{RendererConnection, RendererDevice};
-use crate::test_support::v4;
+use crate::test_support::{txt, v4};
+use bae_local_discovery::ServiceAdvert;
 use bae_playback::renderer::RendererKind;
 
 /// The Cast connection's address and port, for asserting on a mapped device.
@@ -35,6 +36,22 @@ fn resolved_service_maps_to_device() {
     assert_eq!(cast_addr(&device), (v4(192, 168, 1, 40), 8009));
     assert_eq!(device.model.as_deref(), Some("Chromecast Audio"), "the TXT `md` record");
     assert_eq!(device.receiver().address, "192.168.1.40", "where discovery found it");
+}
+
+#[test]
+fn a_resolved_advert_maps_to_a_cast_device() {
+    let device = device_from_advert(&ServiceAdvert {
+        fullname: "Living Room._googlecast._tcp.local.".to_string(),
+        port: 8009,
+        addresses: vec![v4(192, 168, 1, 20)],
+        txt: txt(&[("id", "abc1"), ("fn", "Den"), ("md", "Cast!")]),
+    })
+    .expect("a device with an id and an address");
+
+    assert_eq!(device.id, "abc1");
+    assert_eq!(device.name, "Den");
+    assert_eq!(device.model.as_deref(), Some("Cast!"));
+    assert_eq!(cast_addr(&device), (v4(192, 168, 1, 20), 8009));
 }
 
 #[test]

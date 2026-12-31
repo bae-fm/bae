@@ -291,6 +291,7 @@ PACKAGES = {
     "core/bae-import/list": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],
     "core/bae-import/tables": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],
     "core/bae-local-cache": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],
+    "core/bae-local-discovery": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "core/bae-mcp": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "core/bae-members": ["any", "bazel", "cargo", "cargo_toml", "rs", "sql", "toml"],
     "core/bae-mirror": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],

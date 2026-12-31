@@ -19,8 +19,8 @@ use bae_diagnostics::{Diagnostics, ReportedThread};
 use tracing::{debug, warn};
 
 use super::table::{parse_txt, BonjourTable, Lost, Resolved, ServiceKey, Sighting};
-use crate::renderer::advert::{ChangeSource, ServiceChange};
-use crate::renderer::discovery::RendererServiceType;
+use crate::advert::{ChangeSource, ServiceChange, ServiceType};
+use crate::transport::{Transport, TransportError};
 
 type DnsServiceRef = *mut c_void;
 type DnsServiceFlags = u32;
@@ -143,7 +143,7 @@ struct LookupContext {
 /// What a browse's callback is given back.
 struct BrowseContext {
     driver: *mut Driver,
-    service_type: RendererServiceType,
+    service_type: ServiceType,
 }
 
 /// Everything the browse thread owns. The callbacks reach it through a raw
@@ -153,19 +153,23 @@ struct Driver {
     connection: DnsServiceRef,
     browses: Vec<Lookup>,
     table: BonjourTable,
-    senders: HashMap<RendererServiceType, mpsc::Sender<ServiceChange>>,
+    senders: HashMap<ServiceType, mpsc::Sender<ServiceChange>>,
     pending: Vec<Work>,
     lookups: HashMap<ServiceKey, Lookups>,
+    /// Bonjour refused a browse it had taken, as it does when the person
+    /// doesn't let bae look on the local network. The browse ends once the
+    /// callback has returned.
+    refused: bool,
     /// Set when the driver is dropped, which ends the browse thread's work.
     ended: Arc<AtomicBool>,
 }
 
 impl Driver {
-    fn send(&self, service_type: RendererServiceType, change: Option<ServiceChange>) {
+    fn send(&self, service_type: ServiceType, change: Option<ServiceChange>) {
         let Some(change) = change else { return };
         if let Some(sender) = self.senders.get(&service_type) {
             if sender.send(change).is_err() {
-                debug!("bonjour discovery: the reader of {service_type:?} is gone");
+                debug!("bonjour browse: the reader of {service_type} is gone");
             }
         }
     }
@@ -204,7 +208,7 @@ impl Drop for DriverHandle {
 
 /// A live browse over the system's Bonjour service: the connection's thread,
 /// and the pipe that wakes it to stop.
-pub(crate) struct BonjourBrowse {
+pub struct BonjourBrowse {
     ended: Arc<AtomicBool>,
     /// Both ends of the pipe stay open until the browse is stopped, so waking a
     /// thread that has already ended writes to an open pipe.
@@ -222,25 +226,28 @@ fn close_pipe(read: RawFd, write: RawFd) {
 }
 
 impl BonjourBrowse {
-    pub(crate) fn start(
+    /// Browse for `types`, and give the changes of each through a source of
+    /// its own. A type that can't be browsed for is logged under `label` and
+    /// has no source; when that is each of them, the start fails.
+    pub fn start(
         label: &str,
-        types: &[RendererServiceType],
+        types: &[ServiceType],
+        _transport: &Transport,
         diagnostics: &Diagnostics,
-    ) -> Option<(Self, Vec<(RendererServiceType, ChangeSource)>)> {
+    ) -> Result<(Self, Vec<(ServiceType, ChangeSource)>), TransportError> {
         let mut connection: DnsServiceRef = std::ptr::null_mut();
         // SAFETY: `connection` is a valid place for the new ref.
         let status = unsafe { DNSServiceCreateConnection(&mut connection) };
         if status != NO_ERROR {
-            warn!("{label}: failed to open a Bonjour connection: error {status}");
-            return None;
+            return Err(TransportError::Bonjour(status));
         }
         let mut pipe_fds = [0 as c_int; 2];
         // SAFETY: `pipe_fds` has room for the two descriptors `pipe` writes.
         if unsafe { libc::pipe(pipe_fds.as_mut_ptr()) } != 0 {
-            warn!("{label}: failed to open the stop pipe: {}", std::io::Error::last_os_error());
+            let error = std::io::Error::last_os_error();
             // SAFETY: `connection` is open and nothing else uses it.
             unsafe { DNSServiceRefDeallocate(connection) };
-            return None;
+            return Err(TransportError::StopPipe(error));
         }
         let [stop_read, stop_write] = pipe_fds;
 
@@ -253,13 +260,15 @@ impl BonjourBrowse {
             senders: HashMap::new(),
             pending: Vec::new(),
             lookups: HashMap::new(),
+            refused: false,
             ended: ended.clone(),
         }));
         let handle = DriverHandle(driver);
-        let mut sources: Vec<(RendererServiceType, ChangeSource)> = Vec::new();
+        let mut sources: Vec<(ServiceType, ChangeSource)> = Vec::new();
+        let mut refused = None;
         for &service_type in types {
-            let regtype = CString::new(service_type.bonjour_service_type())
-                .expect("a service type has no NUL byte");
+            let regtype =
+                CString::new(service_type.with_dot()).expect("a service type has no NUL byte");
             let mut context = Box::new(BrowseContext { driver, service_type });
             let mut browse = connection;
             // SAFETY: with the share flag `browse` names the connection going
@@ -277,10 +286,8 @@ impl BonjourBrowse {
                 )
             };
             if status != NO_ERROR {
-                warn!(
-                    "{label}: failed to browse {}: error {status}",
-                    service_type.bonjour_service_type()
-                );
+                warn!("{label}: failed to browse {service_type}: error {status}");
+                refused = Some(status);
                 continue;
             }
             let (sender, receiver) = mpsc::channel();
@@ -291,9 +298,9 @@ impl BonjourBrowse {
             driver.browses.push(Lookup { sd_ref: browse, _context: context });
             sources.push((service_type, Box::new(move || receiver.recv().ok())));
         }
-        if sources.is_empty() {
+        if let (Some(status), true) = (refused, sources.is_empty()) {
             close_pipe(stop_read, stop_write);
-            return None;
+            return Err(TransportError::Bonjour(status));
         }
 
         // A browse thread that panics drops the driver, which ends every source.
@@ -304,26 +311,33 @@ impl BonjourBrowse {
         );
         match spawned {
             Ok(thread) => {
-                Some((Self { ended, stop_read, stop_write, thread: Some(thread) }, sources))
+                Ok((Self { ended, stop_read, stop_write, thread: Some(thread) }, sources))
             }
-            Err(e) => {
-                warn!("{label}: failed to start the Bonjour browse thread: {e}");
+            Err(error) => {
                 // The closure, and the driver handle in it, dropped unrun.
                 close_pipe(stop_read, stop_write);
-                None
+                Err(TransportError::Thread(error))
             }
         }
     }
 
-    /// Whether the browse thread has ended by itself, because the connection to
-    /// Bonjour failed or the thread panicked.
-    pub(crate) fn has_ended(&self) -> bool {
+    /// Whether the browse has ended by itself, because Bonjour failed or
+    /// refused it, or its thread panicked. Its sources end once they have
+    /// reported each service they found as gone.
+    pub fn has_ended(&self) -> bool {
         self.ended.load(Ordering::Acquire)
     }
 
+    /// Stop browsing. Each source ends, and reports nothing as gone.
+    pub fn stop(self) {
+        drop(self);
+    }
+}
+
+impl Drop for BonjourBrowse {
     /// Wake the thread to stop, and wait for it. Its connection closes, and
     /// every source ends.
-    pub(crate) fn stop(mut self, label: &str) {
+    fn drop(&mut self) {
         let wake = 1u8;
         loop {
             // SAFETY: `stop_write` is the open write end of the pipe, and `wake`
@@ -337,7 +351,7 @@ impl BonjourBrowse {
             // nothing could stop the thread: the join below would wait forever.
             assert!(
                 error.kind() == std::io::ErrorKind::Interrupted,
-                "{label}: failed to wake the Bonjour browse thread: {error}"
+                "failed to wake the Bonjour browse thread: {error}"
             );
         }
         if let Some(thread) = self.thread.take() {
@@ -367,7 +381,7 @@ fn run(handle: DriverHandle, stop_read: RawFd) {
             if error.kind() == std::io::ErrorKind::Interrupted {
                 continue;
             }
-            warn!("bonjour discovery: waiting for answers failed: {error}");
+            warn!("bonjour browse: waiting for answers failed: {error}");
             // SAFETY: no callback is running.
             end_browse(unsafe { &mut *handle.0 });
             break;
@@ -380,13 +394,18 @@ fn run(handle: DriverHandle, stop_read: RawFd) {
             // which only this thread uses, and no reference to it is live here.
             let status = unsafe { DNSServiceProcessResult(connection) };
             if status != NO_ERROR {
-                warn!("bonjour discovery: the Bonjour connection failed: error {status}");
+                warn!("bonjour browse: the Bonjour connection failed: error {status}");
                 // SAFETY: the callbacks have returned.
                 end_browse(unsafe { &mut *handle.0 });
                 break;
             }
             // SAFETY: as above, and the callbacks have returned.
-            carry_out_pending(unsafe { &mut *handle.0 });
+            let driver = unsafe { &mut *handle.0 };
+            if driver.refused {
+                end_browse(driver);
+                break;
+            }
+            carry_out_pending(driver);
         }
     }
 }
@@ -414,7 +433,7 @@ fn carry_out_pending(driver: &mut Driver) {
                 let Some(lookups) = driver.lookups.get_mut(&key) else {
                     // The service went away, or its resolve never started, so
                     // there is no host to look up.
-                    debug!("bonjour discovery: no lookups of {} to look up a host for", key.name);
+                    debug!("bonjour browse: no lookups of {} to look up a host for", key.name);
                     continue;
                 };
                 // The old host's lookup stops before the new one starts.
@@ -437,8 +456,8 @@ fn start_resolve(
 ) -> Option<Lookup> {
     // The name and domain came from C strings, so they hold no NUL byte.
     let name = CString::new(key.name.as_str()).expect("a name read from a C string");
-    let regtype = CString::new(key.service_type.bonjour_service_type())
-        .expect("a service type has no NUL byte");
+    let regtype =
+        CString::new(key.service_type.with_dot()).expect("a service type has no NUL byte");
     let domain = CString::new(key.domain.as_str()).expect("a domain read from a C string");
     let mut context = Box::new(LookupContext { driver, key: key.clone(), interface });
     let mut sd_ref = connection;
@@ -456,7 +475,7 @@ fn start_resolve(
         )
     };
     if status != NO_ERROR {
-        warn!("bonjour discovery: failed to resolve {}: error {status}", key.name);
+        warn!("bonjour browse: failed to resolve {}: error {status}", key.name);
         return None;
     }
     Some(Lookup { sd_ref, _context: context })
@@ -486,7 +505,7 @@ fn start_host_lookup(
         )
     };
     if status != NO_ERROR {
-        warn!("bonjour discovery: failed to look up the host of {}: error {status}", key.name);
+        warn!("bonjour browse: failed to look up the host of {}: error {status}", key.name);
         return None;
     }
     Some(Lookup { sd_ref, _context: context })
@@ -520,17 +539,15 @@ extern "C" fn on_browse(
         (context, &mut *context.driver)
     };
     if error != NO_ERROR {
-        warn!(
-            "bonjour discovery: browsing {} failed: error {error}",
-            context.service_type.bonjour_service_type()
-        );
+        warn!("bonjour browse: browsing {} failed: error {error}", context.service_type);
+        driver.refused = true;
         return;
     }
     // SAFETY: Bonjour gives NUL-terminated strings valid for the callback.
     let (Some(name), Some(domain)) = (unsafe { text_of(name) }, unsafe { text_of(domain) }) else {
         warn!(
-            "bonjour discovery: ignoring an answer for {} with no name or domain",
-            context.service_type.bonjour_service_type()
+            "bonjour browse: ignoring an answer for {} with no name or domain",
+            context.service_type
         );
         return;
     };
@@ -566,7 +583,7 @@ extern "C" fn on_resolve(
         (context, &mut *context.driver)
     };
     if error != NO_ERROR {
-        warn!("bonjour discovery: resolving {} failed: error {error}", context.key.name);
+        warn!("bonjour browse: resolving {} failed: error {error}", context.key.name);
         return;
     }
     // SAFETY: Bonjour gives a NUL-terminated host and `txt_len` bytes of
@@ -578,7 +595,7 @@ extern "C" fn on_resolve(
             std::slice::from_raw_parts(txt, usize::from(txt_len))
         }
     }) else {
-        warn!("bonjour discovery: ignoring the resolve of {} with no host", context.key.name);
+        warn!("bonjour browse: ignoring the resolve of {} with no host", context.key.name);
         return;
     };
     // The port arrives in network byte order.
@@ -610,16 +627,13 @@ extern "C" fn on_address(
         (context, &mut *context.driver)
     };
     if error != NO_ERROR {
-        warn!(
-            "bonjour discovery: looking up the host of {} failed: error {error}",
-            context.key.name
-        );
+        warn!("bonjour browse: looking up the host of {} failed: error {error}", context.key.name);
         return;
     }
     // SAFETY: Bonjour gives a socket address valid for the callback.
     let Some(address) = (unsafe { ip_of(address) }) else {
         debug!(
-            "bonjour discovery: skipping an address of {} that is link-local or of an unknown family",
+            "bonjour browse: skipping an address of {} that is link-local or of an unknown family",
             context.key.name
         );
         return;
@@ -629,7 +643,7 @@ extern "C" fn on_address(
 }
 
 /// The address a socket address names. A link-local IPv6 address is left out,
-/// since the receiver is reachable on it only with the interface it was found
+/// since the service is reachable on it only with the interface it was found
 /// on, which `IpAddr` does not carry.
 ///
 /// # Safety

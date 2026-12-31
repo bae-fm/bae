@@ -21,6 +21,7 @@ members = [
     "core/bae-catalogs",
     "core/bae-cast",
     "core/bae-local-cache",
+    "core/bae-local-discovery",
     "core/bae-members",
     "core/bae-pictures",
     "core/bae-sync-status",
@@ -243,6 +244,7 @@ bae-import-tables = { path = "core/bae-import/tables" }
 bae-import-list = { path = "core/bae-import/list" }
 bae-import = { path = "core/bae-import" }
 bae-loc = { path = "tools/bae-loc" }
+bae-local-discovery = { path = "core/bae-local-discovery" }
 bae-mcp = { path = "core/bae-mcp" }
 bae-mirror = { path = "core/bae-mirror" }
 bae-networks = { path = "core/bae-networks" }
@@ -390,6 +392,7 @@ serde = "1.0.228"
 serde_json = "1.0.150"
 sha1 = "0.11"
 sha2 = "0.10"
+socket2 = { version = "0.6", features = ["all"] }
 strsim = "0.11"
 tempfile = "3.8"
 # bae's UTC date-times. The `std` feature reads the wall clock, and `parsing`

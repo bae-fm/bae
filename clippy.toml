@@ -88,12 +88,16 @@ disallowed-methods = [
     # allow-invalid.
     { path = "bae_bridge_shared::fast_value_stream::StreamPulls::new", reason = "get a stream from fast_value_stream.rs, which builds it beside its writer" },
     { path = "bae_bridge_shared::fast_value_stream::StreamValues::new", allow-invalid = true, reason = "get a stream from fast_value_stream.rs, which builds its values beside its writer" },
-    # A Mac asks its owner whether to accept an AirPlay connection whenever
-    # something connects to its AirPlay receiver, and the mDNS browse is what
-    # leads a test to one. Only bae-cast's Cast and AirPlay discoveries make
-    # the daemon; tests list receivers through RendererDiscovery::reported and
-    # the fake receivers on 127.0.0.1.
-    { path = "mdns_sd::ServiceDaemon::new", reason = "only bae-cast's Cast and AirPlay discoveries browse mDNS; tests list receivers through RendererDiscovery::reported and the fakes on 127.0.0.1" },
+    # An mDNS daemon speaks to the real network unless it is given a port and
+    # the interfaces to speak on, and a browse of the real network leads a test
+    # to someone's receiver: a Mac asks its owner whether to accept an AirPlay
+    # connection whenever something connects to its AirPlay receiver.
+    # bae-local-discovery's transport makes each daemon, on the port and the
+    # interfaces its caller names. Its tests name a port of their own on
+    # 127.0.0.1, and tests of casting list receivers through
+    # RendererDiscovery::reported and the fake receivers on 127.0.0.1.
+    { path = "mdns_sd::ServiceDaemon::new", reason = "only bae-local-discovery's transport makes an mDNS daemon, on the port and interfaces its caller names; tests list receivers through RendererDiscovery::reported and the fakes on 127.0.0.1" },
+    { path = "mdns_sd::ServiceDaemon::new_with_port", reason = "only bae-local-discovery's transport makes an mDNS daemon, on the port and interfaces its caller names; tests list receivers through RendererDiscovery::reported and the fakes on 127.0.0.1" },
     # File system. bae reads and writes a library's files only through coven,
     # which checks that an original still has its recorded size and
     # modification time and reads a stored file from the cache or storage;

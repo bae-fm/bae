@@ -56,8 +56,8 @@ pub(crate) trait Browse: Sized {
     /// what it read reports it through `diagnostics`, skips it, and reads on.
     fn start(devices: &PublishedDevices, diagnostics: &Diagnostics) -> Option<Self>;
 
-    /// Whether the browse has ended by itself, such as when the system's
-    /// Bonjour service dropped its connection. It still holds what it took
+    /// Whether the browse has ended by itself, such as when its mDNS
+    /// daemon or the system's Bonjour service failed. It still holds what it took
     /// until it is stopped, and reads nothing more.
     fn has_ended(&self) -> bool {
         false

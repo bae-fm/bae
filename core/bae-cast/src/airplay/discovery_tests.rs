@@ -26,6 +26,25 @@ fn airplay2_service_maps_to_device() {
     assert!(matches!(device.capabilities.as_ref().unwrap().dialect, Dialect::AirPlay2 { .. }));
 }
 
+/// What a browse resolved maps by its full name, port, addresses and record.
+#[test]
+fn a_resolved_raop_advert_maps_to_an_airplay_receiver() {
+    let advert = ServiceAdvert {
+        fullname: "A483E771D10D@Kitchen._raop._tcp.local.".to_string(),
+        port: 7000,
+        addresses: vec![v4(10, 0, 0, 5)],
+        txt: txt(&[("am", "Boxy1")]),
+    };
+
+    let device =
+        device_from_advert(AirPlayService::Raop, &advert).expect("a receiver with an address");
+
+    assert_eq!(device.id, "A483E771D10D");
+    assert_eq!(device.name, "Kitchen");
+    assert_eq!(device.model.as_deref(), Some("Boxy1"));
+    assert_eq!((device.addr, device.port), (v4(10, 0, 0, 5), 7000));
+}
+
 /// A RAOP instance name `MAC@Name` yields the MAC as the id and the suffix as
 /// the name.
 #[test]

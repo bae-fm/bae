@@ -9,16 +9,15 @@ use std::collections::HashMap;
 use std::net::IpAddr;
 
 use bae_diagnostics::{Diagnostics, ReportedThread};
+use bae_local_discovery::{ChangeSource, ServiceAdvert, ServiceBrowser, ServiceChange, Transport};
 use bae_util::task_failure::caught_sync;
 use tracing::{debug, warn};
 
-use crate::renderer::advert::{ChangeSource, ServiceAdvert, ServiceChange};
 use crate::renderer::discovery::RendererServiceType;
 use crate::renderer::protocol_discovery::{
     instance_label, preferred_address, stated, Browse, ProtocolDiscovery,
 };
 use crate::renderer::published_devices::PublishedDevices;
-use crate::renderer::service_browser::ServiceBrowser;
 use crate::renderer::{RendererConnection, RendererDevice};
 
 /// Browses for Cast devices and publishes the current list as
@@ -37,9 +36,12 @@ impl Browse for CastBrowse {
     fn start(devices: &PublishedDevices, diagnostics: &Diagnostics) -> Option<Self> {
         let (browser, sources) = ServiceBrowser::start(
             "cast discovery",
-            &[RendererServiceType::GoogleCast],
+            &[RendererServiceType::GoogleCast.service_type()],
+            &Transport::local_network(),
             diagnostics,
-        )?;
+        )
+        .inspect_err(|error| warn!("cast discovery: failed to start: {error}"))
+        .ok()?;
         let (_, changes) =
             sources.into_iter().next().expect("a started browse has a source for its one type");
         devices.clear();
@@ -56,7 +58,7 @@ impl Browse for CastBrowse {
             Ok(reader) => reader,
             Err(error) => {
                 warn!("cast discovery: failed to start the browse reader thread: {error}");
-                browser.stop("cast discovery");
+                browser.stop();
                 return None;
             }
         };
@@ -70,7 +72,7 @@ impl Browse for CastBrowse {
     fn stop(self) {
         // Stopping the browse ends the changes, so the reader thread's loop
         // ends and it can be joined.
-        self.browser.stop("cast discovery");
+        self.browser.stop();
         self.reader.join();
     }
 }

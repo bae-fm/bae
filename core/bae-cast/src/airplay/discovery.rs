@@ -16,17 +16,16 @@ use std::collections::HashMap;
 use std::net::IpAddr;
 
 use bae_diagnostics::{Diagnostics, ReportedThread};
+use bae_local_discovery::{ChangeSource, ServiceAdvert, ServiceBrowser, ServiceChange, Transport};
 use bae_util::task_failure::caught_sync;
 use tracing::{debug, warn};
 
 use super::capabilities::{AirPlayCapabilities, Dialect, UnreadableSetting};
-use crate::renderer::advert::{ChangeSource, ServiceAdvert, ServiceChange};
 use crate::renderer::discovery::{sort_for_picker, RendererServiceType};
 use crate::renderer::protocol_discovery::{
     self, preferred_address, stated, Browse, ProtocolDiscovery,
 };
 use crate::renderer::published_devices::PublishedDevices;
-use crate::renderer::service_browser::ServiceBrowser;
 use crate::renderer::{RendererConnection, RendererDevice};
 
 /// The two AirPlay service types browsed for.
@@ -142,8 +141,15 @@ pub(crate) struct AirPlayBrowse {
 
 impl Browse for AirPlayBrowse {
     fn start(devices: &PublishedDevices, diagnostics: &Diagnostics) -> Option<Self> {
-        let types = SERVICES.map(AirPlayService::renderer_type);
-        let (browser, sources) = ServiceBrowser::start("airplay discovery", &types, diagnostics)?;
+        let types = SERVICES.map(|service| service.renderer_type().service_type());
+        let (browser, sources) = ServiceBrowser::start(
+            "airplay discovery",
+            &types,
+            &Transport::local_network(),
+            diagnostics,
+        )
+        .inspect_err(|error| warn!("airplay discovery: failed to start: {error}"))
+        .ok()?;
         devices.clear();
 
         // One shared table both service browses feed, behind a mutex, so a
@@ -154,7 +160,7 @@ impl Browse for AirPlayBrowse {
         for (service_type, changes) in sources {
             let service = SERVICES
                 .into_iter()
-                .find(|service| service.renderer_type() == service_type)
+                .find(|service| service.renderer_type().service_type() == service_type)
                 .expect("the browse reports only the types it was asked for");
             let devices = devices.clone();
             let table = table.clone();
@@ -174,7 +180,7 @@ impl Browse for AirPlayBrowse {
             }
         }
         if readers.is_empty() {
-            browser.stop("airplay discovery");
+            browser.stop();
             return None;
         }
         Some(Self { browser, readers })
@@ -185,7 +191,7 @@ impl Browse for AirPlayBrowse {
     }
 
     fn stop(self) {
-        self.browser.stop("airplay discovery");
+        self.browser.stop();
         for reader in self.readers {
             reader.join();
         }

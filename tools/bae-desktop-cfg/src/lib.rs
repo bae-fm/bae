@@ -1,4 +1,6 @@
-//! The `desktop` cfg, written once for every crate with desktop-only code.
+//! The `desktop` cfg, written once for every crate with desktop-only code, and
+//! the `system_bonjour` cfg of the crates that browse the local network
+//! ([`emit_system_bonjour`]).
 //!
 //! Mobile is a sync and playback client: no import pipeline, no signal
 //! extraction, no metadata providers. What only the desktop builds carry is
@@ -26,6 +28,23 @@ pub fn emit() {
     println!("cargo::rustc-check-cfg=cfg(desktop)");
     if is_desktop_build() {
         println!("cargo::rustc-cfg=desktop");
+    }
+}
+
+/// Prints the cargo directives of a build script that sets `system_bonjour`,
+/// for a crate with a `multicast` feature: on iOS without the feature, services
+/// on the local network are found through the system's Bonjour service, because
+/// the app cannot open the multicast sockets bae's own browse needs. The iOS
+/// build turns the feature on once Apple has granted the multicast networking
+/// entitlement.
+pub fn emit_system_bonjour() {
+    println!("cargo::rerun-if-env-changed=CARGO_CFG_TARGET_OS");
+    println!("cargo::rerun-if-env-changed=CARGO_FEATURE_MULTICAST");
+    println!("cargo::rustc-check-cfg=cfg(system_bonjour)");
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS")
+        .expect("cargo sets CARGO_CFG_TARGET_OS for a build script");
+    if target_os == "ios" && std::env::var_os("CARGO_FEATURE_MULTICAST").is_none() {
+        println!("cargo::rustc-cfg=system_bonjour");
     }
 }
 

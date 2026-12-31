@@ -14,6 +14,8 @@
 //! through the same code bae's own browse uses (`crate::cast::discovery`,
 //! `crate::airplay::discovery`).
 
+use bae_local_discovery::ServiceType;
+
 use crate::airplay::AirPlayDiscovery;
 use crate::cast::CastDiscovery;
 #[cfg(not(system_bonjour))]
@@ -33,25 +35,13 @@ pub enum RendererServiceType {
 }
 
 impl RendererServiceType {
-    /// The fully-qualified type bae's own mDNS browse subscribes to.
-    #[cfg(not(system_bonjour))]
-    pub(crate) fn mdns_service_type(self) -> &'static str {
-        match self {
-            Self::GoogleCast => "_googlecast._tcp.local.",
-            Self::AirPlay => "_airplay._tcp.local.",
-            Self::Raop => "_raop._tcp.local.",
-        }
-    }
-
-    /// The type the system's Bonjour service browses and names a service
-    /// under, with its trailing dot.
-    #[cfg(any(system_bonjour, test))]
-    pub(crate) fn bonjour_service_type(self) -> &'static str {
-        match self {
-            Self::GoogleCast => "_googlecast._tcp.",
-            Self::AirPlay => "_airplay._tcp.",
-            Self::Raop => "_raop._tcp.",
-        }
+    /// The type to browse the local network for.
+    pub(crate) const fn service_type(self) -> ServiceType {
+        ServiceType::new(match self {
+            Self::GoogleCast => "_googlecast._tcp",
+            Self::AirPlay => "_airplay._tcp",
+            Self::Raop => "_raop._tcp",
+        })
     }
 }
 

@@ -1,19 +1,43 @@
-//! A service advertisement as Cast and AirPlay discovery read it, whichever
-//! transport found it.
-//!
-//! bae finds Cast and AirPlay receivers through one of two transports, chosen
-//! when it is built: its own mDNS browse, or the system's Bonjour service
-//! (`system_bonjour`, set by `build.rs`). Each turns what it hears into
-//! [`ServiceChange`]s, and the Cast and AirPlay discoveries read only those, so
-//! the receivers they publish do not depend on the transport.
+//! A service as a browse reports it, whichever transport found it.
 
 use std::collections::HashMap;
+use std::fmt;
 use std::net::IpAddr;
+
+/// A DNS-SD service type, such as `_http._tcp`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ServiceType(&'static str);
+
+impl ServiceType {
+    /// The type named `name`: its name and its protocol, with no domain.
+    pub const fn new(name: &'static str) -> Self {
+        Self(name)
+    }
+
+    /// The type as bae's own mDNS names it, in the local domain.
+    #[cfg(not(system_bonjour))]
+    pub(crate) fn in_local_domain(self) -> String {
+        format!("{}.local.", self.0)
+    }
+
+    /// The type as the system's Bonjour service names it, with its trailing
+    /// dot.
+    #[cfg(any(system_bonjour, test))]
+    pub(crate) fn with_dot(self) -> String {
+        format!("{}.", self.0)
+    }
+}
+
+impl fmt::Display for ServiceType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.0)
+    }
+}
 
 /// One resolved service: where it answers and what its TXT record says.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ServiceAdvert {
-    /// The service's full name (`Living Room._googlecast._tcp.local.`), which
+pub struct ServiceAdvert {
+    /// The service's full name (`Den._http._tcp.local.`), which
     /// also names it when it goes away.
     pub fullname: String,
     pub port: u16,
@@ -22,9 +46,9 @@ pub(crate) struct ServiceAdvert {
     pub txt: HashMap<String, String>,
 }
 
-/// What a transport tells discovery about one service.
+/// What a browse reports about one service.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ServiceChange {
+pub enum ServiceChange {
     /// The service resolved, or resolved again with a new address or record.
     Resolved(ServiceAdvert),
     /// The service went away.
@@ -33,7 +57,7 @@ pub(crate) enum ServiceChange {
 
 /// The changes one browsed service type reports, one per call: the next one,
 /// waiting for it, or `None` once the browse has stopped.
-pub(crate) type ChangeSource = Box<dyn FnMut() -> Option<ServiceChange> + Send>;
+pub type ChangeSource = Box<dyn FnMut() -> Option<ServiceChange> + Send>;
 
 #[cfg(not(system_bonjour))]
 impl ServiceChange {
