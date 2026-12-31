@@ -159,7 +159,7 @@
           props.relay ? h(P.Row, { label: 'Use bae’s relay', note: 'The relay connects devices that cannot reach ' + P.deviceName + ' directly. It passes on encrypted data that it cannot read. For 90 days it keeps how much each library moves, how many connections it makes and on which days, with no addresses.' },
             h(P.Switch, { on: props.relay !== 'off', label: 'Use bae’s relay' })) : null),
         notice ? h(P.Notice, notice) : null,
-        h(P.Note, null, 'Devices connect while bae is open and ' + P.deviceName + ' is awake.'));
+        h(P.Note, null, 'Devices connect while this library is open in bae and ' + P.deviceName + ' is awake.'));
     }
     // What the Sync settings show, in place of the cloud home, on every other device of a library that a computer keeps: the computer's name (`name`) and how this device reaches it (`via`: 'local', 'internet' or 'relay'). While the computer does not answer, the status names it and this section is not there. `bare` draws one row, Kept on, for a box that holds other rows too, as the welcome window's library details do.
     function KeptOn(props) {

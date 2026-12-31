@@ -17,7 +17,7 @@ body{margin:0;background:var(--background)}
 </helmet>
 <x-import component-from-global-scope="Bae.MacWelcomeWindow">
   <x-import component-from-global-scope="Bae.MacWelcomeHome"></x-import>
-  <x-import component-from-global-scope="Bae.MacAlert" title="Delete Home music?" message="Sync will end for your other devices, which keep what they have. Your audio files stay in their folders. bae will delete the files other computers sent to this Mac.">
+  <x-import component-from-global-scope="Bae.MacAlert" title="Delete Home music?" message="Sync will end for your other devices, which keep what they have. Your audio files stay in their folders. bae will delete the files other computers sent to this Mac, and this library’s restore code from iCloud Keychain.">
     <x-import component-from-global-scope="Bae.MacButton" destructive="{{yes}}" size="alert">Delete</x-import>
     <x-import component-from-global-scope="Bae.MacButton" size="alert">Cancel</x-import>
   </x-import>

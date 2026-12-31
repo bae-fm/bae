@@ -7644,11 +7644,13 @@ can choose *Invite…* on a Mac, Windows and Linux or *Invite* on Android and
 iOS, where it comes last. On a Mac, Windows and Linux, when a synced
 library's storage cannot be read from its settings, *Invite…* opens no sheet
 and the page says *Something went wrong.*
-Choosing a person opens their page for an admin. The page shows their role
-and devices, offers *Make admin* or *Make member* and *Remove from library…*,
-and offers *Remove…* in each device's menu. If the viewer loses their admin
-role while the page is open, the app disables the role button. A member's person
-rows open nothing: a member has nothing to do there. On Android
+Choosing a person opens their page for an admin. The page shows their role and
+devices, offers *Make admin* or *Make member* and *Remove from library…*, and
+offers *Remove…* in each device's menu. The person whose computer keeps the
+library cannot be removed, and neither can that computer (§6.5). If the viewer
+loses their admin role while the page is open, the app disables the role button.
+A member's person rows open nothing: a member has nothing to do there.
+On Android
 the Name row opens the rename dialog and on iOS the Your name sheet, whose
 **Save** is off while the name is blank, and listening history is chosen from
 radio rows in a dialog on Android and from a screen of checked rows on iOS.
@@ -9487,7 +9489,7 @@ fail, saying the laptop left the library and its files are still on it.
   offer restoring it, and so does the laptop, now that it no longer holds the
   library (§5.6). They are deleted when Dan leaves the library, by one of his
   devices as it applies his removal, whether an admin removed him or he removed
-  himself, or when he deletes the code from the iCloud Keychain list (§5.6)
+  himself, when he deletes a library that his own computer keeps (§6.5), or when he deletes the code from the iCloud Keychain list (§5.6)
   ([coven §13.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#131-a-persons-new-device-the-restore-code)).
   On an Android phone the code coven saved in Block Store is that phone's
   own, and removing a library from the phone keeps it too: the phone's first
@@ -9512,26 +9514,26 @@ person loses the computer, the shared copy is lost with it, and the other
 devices keep what they have.
 
 **Setting it up.** *This Mac* is the last choice of *Set up sync…* (§6.2). Its
-screen, *Set up sync: This Mac*, says what to know first: "Your other devices can
-connect while bae is open and this Mac is awake. The library's shared copy will be
-on this Mac alone. If you lose this Mac, your other devices keep only what they
-already have." *Set up* starts, *Creating the shared copy on this Mac…* shows
-while it runs, with *Cancel*, and the setup ends on the restore code. A setup that
-fails stays on the screen and says *Could not create the shared copy* with the
-reason, such as *There is no space left on this Mac.*, and *Details*. *Set up*
-tries again. The Sync page's notice of a setup that ended undone is the one that
-§6.2 gives. A port that another app uses does not stop the setup: it ends, and
-Sync shows the port's problem.
+screen, *Set up sync: This Mac*, says what to know first: "Your other devices
+can connect while this library is open in bae and this Mac is awake. The
+library's shared copy will be on this Mac alone. If you lose this Mac, your
+other devices keep only what they already have." *Set up* starts, *Creating the
+shared copy on this Mac…* shows while it runs, with *Cancel*, and the setup ends
+on the restore code. A setup that fails stays on the screen and says *Could not
+create the shared copy* with the reason, such as *There is no space left on this
+Mac.*, and *Details*. *Set up* tries again. The Sync page's notice of a setup
+that ended undone is the one that §6.2 gives. A port that another app uses does
+not stop the setup: it ends, and Sync shows the port's problem.
 
 **The restore code** connects a new device to the keeping computer. It cannot
-bring the library back once that computer is lost. On each screen that shows this
-library's code, the text under it says so: "Print this code or save it in a
+bring the library back once that computer is lost. On each screen that shows
+this library's code, the text under it says so: "Print this code or save it in a
 password manager. It adds a new device while Ana's Mac keeps this library. It
 cannot bring the library back if you lose Ana's Mac." The printed page says the
 same.
 
-**Sync on the keeping computer.** A section *Kept on this Mac* takes the place of
-*Cloud home*:
+**Sync on the keeping computer.** A section *Kept on this Mac* takes the place
+of *Cloud home*:
 
 - *Available on* names a network or *Every network*, as the Subsonic page does
   (§8.1), without *This Mac only*. Under it stand the addresses that devices
@@ -9542,7 +9544,8 @@ same.
   router to this Mac, then enter your home's address." Text that is no address
   stays in the field, with "Enter an address such as music.example.com or
   203.0.113.5:4610."
-- Under the section: "Devices connect while bae is open and this Mac is awake."
+- Under the section: "Devices connect while this library is open in bae and
+  this Mac is awake."
 
 When no device can connect, the status is *Not reachable* with "Devices cannot
 connect to this Mac.", and the row or a notice gives the reason:
@@ -9598,15 +9601,15 @@ shows *Waiting to pin* with "01 Harbor Lights.flac is missing on Ana's Mac.",
 once the file is back.
 
 **Storage on the other devices.** A release that the keeping computer has reads
-*Ana's Mac* in the Storage column and *On Ana's Mac* in the Storage sheet, on the
-phones' album page and in their Releases list. An import that another computer
-has not finished sending reads *Only on Ben's MacBook* in the four places, as in a
-library in the cloud (§4.2). The Storage Manager's filter is *All*, *Local* and
-*Ana's Mac*. An import goes to *This Mac* or *Ana's Mac*, and a local release
-offers *Move to Ana's Mac*. A release that Ana's Mac has offers *Pin* and
-*Export…*, and no *Move to This Mac*. The move would take the release from the
-other devices, and another computer cannot tell the files that Ana imported, which
-are in her folders, from the ones that a computer sent.
+*Ana's Mac* in the Storage column and *On Ana's Mac* in the Storage sheet, on
+the phones' album page and in their Releases list. An import that another
+computer has not finished sending reads *Only on Ben's MacBook* in the four
+places, as in a library in the cloud (§4.2). The Storage Manager's filter is
+*All*, *Local* and *Ana's Mac*. An import goes to *This Mac* or *Ana's Mac*, and
+a local release offers *Move to Ana's Mac*. A release that Ana's Mac has offers
+*Pin* and *Export…*, and no *Move to This Mac*. The move would take the release
+from the other devices, and another computer cannot tell the files that Ana
+imported, which are in her folders, from the ones that a computer sent.
 
 The other words that name the cloud name Ana's Mac here too: *Import to* in the
 import editor, the bulk import and Settings; the alert *Move to Ana's Mac*; and
@@ -9615,20 +9618,20 @@ of §4.2.
 
 **Sync on the other devices.** A section *Kept on Ana's Mac* takes the place of
 *Cloud home*. Its row *Connection* says *On your local network* or *Over the
-internet*. A device tries the library's addresses, uses the first that answers, and
-moves to a local one when it can. A library's *Details* say *Kept on* and the
-computer's name where they give the provider for a library in the cloud.
+internet*. A device tries the library's addresses, uses the first that answers,
+and moves to a local one when it can. A library's *Details* say *Kept on* and
+the computer's name where they give the provider for a library in the cloud.
 
 **The keeping computer does not answer.** A computer that sleeps is ordinary, so
 the status is *Waiting for Ana's Mac* in the plain text color, and bae shows no
 alert and no entry under *Needs attention*. The line says "Ana's Mac has not
-answered since 2:14 PM. Check that it is awake and that this library is open there
-in bae. Until it answers, this Mac plays what it has.", with the date in place of
-the time for an earlier day, then "Your changes stay here until then." while
-changes or files wait to go out, and *Retry now*. The words are the same however
-long the computer is away. Pins wait, and their queue says *Waiting for Ana's
-Mac*. A person who plays a release that this device does not have reads "Ana's Mac
-does not answer, and this release is not pinned to this Mac."
+answered since 2:14 PM. Check that it is awake and that this library is open
+there in bae. Until it answers, this Mac plays what it has.", with the date in
+place of the time for an earlier day, then "Your changes stay here until then."
+while changes or files wait to go out, and *Retry now*. The words are the same
+however long the computer is away. Pins wait, and their queue says *Waiting for
+Ana's Mac*. A person who plays a release that this device does not have reads
+"Ana's Mac does not answer, and this release is not pinned to this Mac."
 
 A device that a person adds with a code while the computer does not answer keeps
 the code as typed and says *The computer that keeps this library does not answer*
@@ -9638,15 +9641,15 @@ let you in…* and adds the same notice, with *bae keeps trying.* A person who o
 Add a device or an invite on another device gets the code, with the notice *Ana's
 Mac does not answer* / *The new device cannot connect until it does.*
 
-**Local network access.** macOS and iOS ask the person before bae may connect to a
-local address, at the first such connection, which can come while the person adds a
-device, joins or restores. When the person has refused, and no address over the
-internet answers, the status is *Local network off*, with "bae cannot look
-for Ana's Mac on your local network. Turn on Local Network for bae in System
-Settings." and *Open System Settings…* (on iOS, *Settings* and *Open Settings*).
-The code's screen says *bae cannot use your local network* / *The computer that
-keeps this library may be on it. Turn on Local Network for bae in System
-Settings.*, with the same button.
+**Local network access.** macOS and iOS ask the person before bae may connect to
+a local address, at the first such connection, which can come while the person
+adds a device, joins or restores. When the person has refused, and no address
+over the internet answers, the status is *Local network off*, with "bae cannot
+look for Ana's Mac on your local network. Turn on Local Network for bae in
+System Settings." and *Open System Settings…* (on iOS, *Settings* and *Open
+Settings*). The code's screen says *bae cannot use your local network* / *The
+computer that keeps this library may be on it. Turn on Local Network for bae in
+System Settings.*, with the same button.
 
 **The other sync states** have the words of §6.4 with the computer's name in
 place of the provider's, and these differ:
@@ -9675,32 +9678,57 @@ place of the provider's, and these differ:
   *Reset from shared copy…*.
 - A failure that says "Could not reach the cloud." names the computer.
 
-**People and devices.** Inviting a person has no step for an account's email, an S3
-key or a provider. No access has to be shared, so the code shows at once, and the
-states of §5.6 for sharing the library with an address do not occur. An open
-invite has no address to name. Its row says *Member invite* or *Admin invite*
-with when the person made it and when it ends, as in "Made Dec 31, 2:14 PM · Ends
-Jan 7", and *Cancel this invite?* says "The member invite that ends Jan 7 will stop
-working." Removing a person or a device has nothing left to do at a
-provider. *Your devices* says *Keeps this library* under the keeping computer. That
-computer has no *Remove…* there, since the other devices would lose the place they
-sync with.
+**Resetting a device.** Each word of the reset in §5.6 and §6.4 that names the
+cloud names Ana's Mac on the other devices: *Reset from Ana's Mac…* where a
+library did not open, *Reset from Ana's Mac?*, *Could not reset from Ana's Mac*,
+*Reset from Ana's Mac did not finish.*, *Finish reset from Ana's Mac*, and the
+notice "bae reset this device's copy from Ana's Mac." The keeping computer
+offers the reset too, also when its library does not open, and says *the shared
+copy* in the notice and *shared copy* in the others. Its reset keeps the shared
+copy and the person's originals, and the computer goes on keeping the library
+for the other devices. No provider can refuse a sign-in here, so *Sign in
+again…* does not occur.
 
-**Unpinning and deleting.** Unpin's alert says "The release stays on Ana's Mac and
-plays from there while it answers." Deleting a release says that bae deletes it
-from the person's devices and keeps the original files "in the folders they were
-imported from", since another computer may have imported them.
+**Saved restore codes.** The list of saved codes on the first screen says *Kept
+on a computer* where it gives the provider and account of a library in the
+cloud. *Delete…* there says that it does not delete the library, or anything on
+this device "or on the computer that keeps the library".
+
+**People and devices.** Inviting a person has no step for an account's email, an
+S3 key or a provider. No access has to be shared, so the code shows at once, and
+the states of §5.6 for sharing the library with an address do not occur. An open
+invite has no address to name. Its row says *Member invite* or *Admin invite*
+with when the person made it and when it ends, as in "Made Dec 31, 2:14 PM ·
+Ends Jan 7", and *Cancel this invite?* says "The member invite that ends Jan 7
+will stop working." Removing a person or a device has nothing left to do at a
+provider. *Your devices* says *Keeps this library* under the keeping computer.
+That computer has no *Remove…*, there or on its person's page, since the other
+devices would lose the place they sync with. For the same reason that person's
+page has no *Remove from library…* and says "Ana's Mac keeps this library, so
+you cannot remove Ana."
+
+**Unpinning and deleting.** Unpin's alert says "The release stays on Ana's Mac
+and plays from there while it answers." Deleting a release says that bae deletes
+it from the person's devices and keeps the original files "in the folders they
+were imported from", since another computer may have imported them. The files
+that another computer sent to Ana's Mac are deleted there, and the originals on
+both computers stay. A delete that fails says that the release or the album is
+still "on your devices".
 
 **Removing and deleting the library.** On another device, *Remove* says "The
-library will remain on Ana's Mac and on your other devices." While Ana's Mac does
-not answer, the device cannot leave the library through it and may wait for good.
-*Remove* then says "Ana's Mac does not answer. bae will remove the library from
-this Mac, which stays in the library's list of devices.", after "Unsent changes
-will be lost." when there are some. It deletes the library from this device
-without leaving, as for a library that cannot open (§6.4). The keeping computer
-offers *Delete…* in place of *Remove…*, and its alert, "Delete “Household”?", says
-"Sync will end for your other devices, which keep what they have. Your audio files
-stay in their folders. bae will delete the files other computers sent to this Mac."
+library will remain on Ana's Mac and on your other devices." While Ana's Mac
+does not answer, the device cannot leave the library through it and may wait for
+good. *Remove* then says "Ana's Mac does not answer. bae will remove the library
+from this Mac, which stays in the library's list of devices.", after "Unsent
+changes will be lost." when there are some. It deletes the library from this
+device without leaving, as for a library that cannot open (§6.4). The keeping
+computer offers *Delete…* in place of *Remove…*, and its alert, "Delete
+“Household”?", says "Sync will end for your other devices, which keep what they
+have. Your audio files stay in their folders. bae will delete the files other
+computers sent to this Mac, and this library's restore code from iCloud
+Keychain." *Delete* takes the code too, because it can restore nothing once the
+shared copy is gone. On Windows and Linux, where bae saves no code, the alert
+does not name it.
 
 ---
 ## 7. Playback

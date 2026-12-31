@@ -1466,6 +1466,14 @@
    "x": 6192,
    "y": 260
   },
+  "mac.settings.person.kept-on.dc.html": {
+   "h": 600,
+   "page": "people",
+   "title": "MacOS: The person whose computer keeps the library",
+   "w": 690,
+   "x": 3080,
+   "y": 19162
+  },
   "mac.settings.playback.dc.html": {
    "h": 600,
    "page": "settings",
@@ -2217,6 +2225,14 @@
    "w": 412,
    "x": 1968,
    "y": 260
+  },
+  "android.settings.person.kept-on.dc.html": {
+   "h": 916,
+   "page": "people",
+   "title": "The person whose computer keeps the library",
+   "w": 412,
+   "x": 1968,
+   "y": 20916
   },
   "android.playback.cast-picker.dc.html": {
    "h": 916,
@@ -5418,6 +5434,14 @@
    "x": 1968,
    "y": 1656
   },
+  "ios.settings.person.kept-on.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "The person whose computer keeps the library",
+   "w": 402,
+   "x": 1928,
+   "y": 19902
+  },
   "ios.settings.person.s3.dc.html": {
    "h": 874,
    "page": "people",
@@ -6717,7 +6741,7 @@
   "ios.library.person.lists-fetching.dc.html": {
    "h": 1300,
    "page": "home",
-   "title": "Person, the catalogs’ lists still fetching",
+   "title": "Person, the catalogs\u2019 lists still fetching",
    "w": 402,
    "x": 1928,
    "y": 137290
@@ -6741,7 +6765,7 @@
   "ios.library.person.discogs-notice.dc.html": {
    "h": 1560,
    "page": "home",
-   "title": "Person, Discogs’ data notice under a section",
+   "title": "Person, Discogs\u2019 data notice under a section",
    "w": 402,
    "x": 3374,
    "y": 137290
@@ -10857,6 +10881,14 @@
    "w": 690,
    "x": 770,
    "y": 3480
+  },
+  "gpui.settings.person.kept-on.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: The person whose computer keeps the library",
+   "w": 690,
+   "x": 3080,
+   "y": 6560
   },
   "gpui.settings.person.s3.dc.html": {
    "h": 600,
@@ -16455,10 +16487,13 @@
   "mac.settings.storage.kept-here.dc.html",
   "mac.settings.devices.kept-here.dc.html",
   "mac.settings.invite.kept-here.dc.html",
+  "mac.settings.person.kept-on.dc.html",
   "ios.settings.devices.kept-on.dc.html",
   "ios.settings.invite.kept-on.dc.html",
+  "ios.settings.person.kept-on.dc.html",
   "android.settings.devices.kept-on.dc.html",
   "android.settings.invite.kept-on.dc.html",
+  "android.settings.person.kept-on.dc.html",
   "mac.storage.window.kept-here.dc.html",
   "mac.storage.window.kept-on.dc.html",
   "mac.storage.window.original-missing.dc.html",
@@ -16511,6 +16546,7 @@
   "gpui.settings.storage.kept-here.dc.html",
   "gpui.settings.devices.kept-here.dc.html",
   "gpui.settings.invite.kept-here.dc.html",
+  "gpui.settings.person.kept-on.dc.html",
   "gpui.storage.window.kept-here.dc.html",
   "gpui.storage.window.kept-on.dc.html",
   "gpui.storage.window.original-missing.dc.html",
