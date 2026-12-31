@@ -98,17 +98,17 @@ async function sign(kind, key, bytes) {
 const DAY = 86_400_000;
 
 // A certificate of `key` that `issuer` signs, or that signs itself.
-async function certify({ kind = "p256", key, subject, issuer, serial, ends, extension }) {
+async function certify({ kind = "p256", key, subject, issuer, extension }) {
   const self = { kind, key, subject };
   const by = issuer ?? self;
   const algorithm = sequence(oid(KINDS[by.kind].oid));
-  const number = serial ?? join(new Uint8Array([1]), crypto.getRandomValues(new Uint8Array(15)));
+  const number = join(new Uint8Array([1]), crypto.getRandomValues(new Uint8Array(15)));
   const fields = sequence(
     tagged(0, small(2)),
     integer(number),
     algorithm,
     name(by.subject),
-    sequence(time(world.time - DAY), time(ends ?? world.time + 3650 * DAY)),
+    sequence(time(world.time - DAY), time(world.time + 3650 * DAY)),
     name(subject),
     new Uint8Array(await crypto.subtle.exportKey("spki", key.publicKey)),
     ...(extension === undefined ? [] : [tagged(3, sequence(extension))]),
@@ -186,7 +186,6 @@ async function phoneKey() {
 export async function iPhone({
   app = `${APPLE_TEAM}.fm.bae.bae`,
   environment = "appattest\0\0\0\0\0\0\0",
-  issuer = apple.issuer,
 } = {}) {
   const { key, id } = await phoneKey();
   const about = await sha256(utf8(app));
@@ -208,10 +207,10 @@ export async function iPhone({
         oid("1.2.840.113635.100.8.2"),
         octets(sequence(tagged(1, octets(nonce)))),
       );
-      const leaf = await certify({ key, subject: id, issuer, extension });
+      const leaf = await certify({ key, subject: id, issuer: apple.issuer, extension });
       return cbor({
         fmt: "apple-appattest",
-        attStmt: { x5c: [leaf.der, issuer.der], receipt: new Uint8Array(0) },
+        attStmt: { x5c: [leaf.der, apple.issuer.der], receipt: new Uint8Array(0) },
         authData: data,
       });
     },
@@ -234,20 +233,22 @@ export async function androidPhone({
   locked = true,
   verified = 0,
   under = "p384",
-  ends,
 } = {}) {
-  const { key, id } = await phoneKey();
   const issuer = await certify({
     key: await newKey("p256"),
-    subject: `issuer of ${id}`,
+    subject: "a phone's issuer",
     issuer: google[under],
-    ends,
   });
+  let key;
   return {
-    id,
+    // Android makes a key for a challenge that it has: there is none before.
+    id: null,
     platform: 2,
     serial: issuer.serial,
     async attest(statement) {
+      const made = await phoneKey();
+      key = made.key;
+      this.id = made.id;
       const description = sequence(
         small(300),
         enumerated(1),

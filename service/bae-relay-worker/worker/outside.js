@@ -4,8 +4,9 @@
 export const now = () => Date.now();
 
 // Call `act` after `ms` milliseconds, unless the function this gives is called
-// first.
-export function after(ms, act) {
+// first. `owner` is the context of the object, or the connection, that waits: a
+// timer has to run where it was set, and the tests find it there.
+export function after(_owner, ms, act) {
   const timer = setTimeout(act, ms);
   return () => clearTimeout(timer);
 }

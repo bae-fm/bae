@@ -11,7 +11,6 @@ Each uses the login that `wrangler login` made on this Mac.
 import argparse
 import datetime
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -24,7 +23,7 @@ from pathlib import Path
 # Python that runs isolated from its environment looks for no module beside the
 # program.
 sys.path.insert(0, str(Path(__file__).absolute().parent))
-from release import log_in, raise_address_space  # noqa: E402
+from release import deploy, log_in, raise_address_space  # noqa: E402
 
 # The database's tables, and the statements of the commands.
 STATEMENTS = Path(__file__).absolute().parent / "relay"
@@ -127,12 +126,7 @@ def release(package, module, connect):
             shutil.copyfile(source, staged / source.name)
         shutil.copyfile(module, staged / "bae_relay_worker.wasm")
         (staged / "wrangler.json").write_text(json.dumps(settings))
-        subprocess.run(
-            [*wrangler, "deploy"],
-            cwd=staged,
-            env=os.environ | {"CLOUDFLARE_ACCOUNT_ID": cloudflare.account},
-            check=True,
-        )
+        deploy(wrangler, cloudflare, staged)
     print(f"The relay runs at {values['RELAY_NAME']}.")
 
 
@@ -206,13 +200,13 @@ def main():
         release(arguments.package, arguments.module, connect)
         return
     now = int(time.time())
-    relay = Relay(connect()[1], arguments.package)
     try:
+        relay = Relay(connect()[1], arguments.package)
         if arguments.command == "computers":
             computers(relay, now)
         else:
             block(relay, arguments.key, arguments.remove, now)
-    except urllib.error.URLError as error:
+    except (urllib.error.URLError, subprocess.CalledProcessError) as error:
         done = "read the computers" if arguments.command == "computers" else "change the block"
         raise SystemExit(f"Cloudflare did not {done}: {error}") from error
 

@@ -22,7 +22,7 @@ fn phone() -> Vec<u8> {
 fn enrolled(environment: Environment, app: &str, now: u64) -> Result<Vec<u8>, Fault> {
     let root = Certificate::from_pem(ROOT).unwrap();
     let statement = Sha256::digest(SIGNED).into();
-    let expected = Expected { app, environment, root: &root, statement, phone: &phone(), now };
+    let expected = Expected { app, environment, root: &root, statement, now };
     enroll(ATTESTATION, &expected)
 }
 

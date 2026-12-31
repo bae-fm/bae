@@ -5,6 +5,7 @@ import { check } from "./check.js";
 import * as database from "./database.js";
 import {
   AGREEMENT_TIME,
+  ANSWERS_A_MINUTE,
   BURST,
   DAY,
   DAY_BYTES,
@@ -28,7 +29,6 @@ const SAVED_BYTES = 16 * 1024 * 1024;
 const DAY_KEY = "day:";
 const VOUCHES_KEY = "vouches";
 
-const seconds = () => Math.floor(now() / SECOND);
 const dayOf = (time) => new Date(time).toISOString().slice(0, 10);
 
 // What the object stores, beside its alarm:
@@ -76,6 +76,8 @@ export class Computer extends DurableObject {
       if (credit !== undefined) this.#addStream(peer, credit);
       else if (peer.challenge === null) this.#computer = peer;
     }
+    // A restart ended the computer's connection without a word.
+    if (this.#computer === null) this.#forgetVouches();
     ctx.blockConcurrencyWhile(async () => {
       this.#wakesAt = (await ctx.storage.getAlarm()) ?? Infinity;
     });
@@ -182,7 +184,9 @@ export class Computer extends DurableObject {
     }
     if (kind === m.DATA || kind === m.GRANT || kind === m.END_STREAM) {
       if (bytes.length < m.STREAM_HEAD) return false;
-      const stream = this.#streams.get(m.view(bytes).getUint32(1));
+      const number = m.view(bytes).getUint32(1);
+      if (number === 0 || number >= peer.next) return false;
+      const stream = this.#streams.get(number);
       // The stream ended while the message was on its way.
       if (stream === undefined) return true;
       if (kind === m.DATA) return this.#pass(stream, bytes, stream.toDevice);
@@ -192,12 +196,18 @@ export class Computer extends DurableObject {
       m.close(stream.socket, m.FINISHED);
       return true;
     }
-    const lengths = { [m.AGREE]: 97, [m.DISAGREE]: 33, [m.END_AGREEMENT]: 33 };
-    if (bytes.length !== lengths[kind]) return false;
+    const lengths = { [m.AGREE]: 129, [m.DISAGREE]: 65, [m.END_AGREEMENT]: 33 };
+    if (bytes.length !== lengths[kind] || !countsAnswer(peer)) return false;
     const phone = m.hex(bytes.subarray(1, 33));
-    if (kind === m.AGREE) this.#agree(phone, bytes.subarray(33));
-    else if (kind === m.DISAGREE) this.#answer(phone, { refused: m.COMPUTER_DISAGREED, until: 0 });
-    else this.#endAgreement(phone);
+    if (kind === m.END_AGREEMENT) {
+      this.#endAgreement(phone);
+      return true;
+    }
+    // An answer to a question that is over has no effect.
+    const challenge = m.hex(bytes.subarray(33, 65));
+    if (this.#asked.get(phone)?.challenge !== challenge) return true;
+    if (kind === m.AGREE) this.#agree(phone, bytes.subarray(65));
+    else this.#answer(phone, { refused: m.COMPUTER_DISAGREED, until: 0 });
     return true;
   }
 
@@ -292,7 +302,7 @@ export class Computer extends DurableObject {
     }
     if (this.#waiting.size > 0 && !this.#pacing) {
       this.#pacing = true;
-      after(Math.ceil(((1 - this.#tokens) * SECOND) / RATE), () => {
+      after(this.ctx, Math.ceil(((1 - this.#tokens) * SECOND) / RATE), () => {
         this.#pacing = false;
         this.#release();
       });
@@ -337,7 +347,7 @@ export class Computer extends DurableObject {
     for (const phone of [...this.#asked.keys()]) {
       this.#answer(phone, { refused: m.COMPUTER_NOT_CONNECTED, until: 0 });
     }
-    if (this.#vouches().length > 0) this.ctx.storage.kv.delete(VOUCHES_KEY);
+    this.#forgetVouches();
   }
 
   #forget(peer) {
@@ -365,12 +375,16 @@ export class Computer extends DurableObject {
     return this.ctx.storage.kv.get(VOUCHES_KEY) ?? [];
   }
 
+  #forgetVouches() {
+    if (this.#vouches().length > 0) this.ctx.storage.kv.delete(VOUCHES_KEY);
+  }
+
   // What the database says of the computer now, or null when the read fails.
   async #read() {
     this.#reads += 1;
     const read = this.#reads;
     try {
-      return { read, ...(await database.computer(this.env.DB, this.#name, seconds())) };
+      return { read, ...(await database.computer(this.env.DB, this.#name, database.seconds())) };
     } catch (error) {
       console.error("reading the computer's vouches failed", error);
       return null;
@@ -380,18 +394,19 @@ export class Computer extends DurableObject {
   // Take what the database says. `first` is the read of a computer that has
   // just connected.
   #apply({ read, vouches, blocked, change }, first = false) {
+    // A read that began later ended before this one, and may be the older of the
+    // two. The change stays in the list, and the job has the object read again.
+    if (read < this.#applied) return;
+    this.#applied = read;
     if (change !== null) {
       this.ctx.waitUntil(database.told(this.env.DB, this.#name, change));
     }
-    // A read that began later may have ended before this one.
-    if (read < this.#applied) return;
-    this.#applied = read;
     if (this.#computer === null) return;
     if (blocked) return this.#drop(this.#computer, m.BLOCKED);
     const known = this.#vouches();
     if (!first && JSON.stringify(known) === JSON.stringify(vouches)) return;
     if (vouches.length > 0) this.ctx.storage.kv.put(VOUCHES_KEY, vouches);
-    else if (known.length > 0) this.ctx.storage.kv.delete(VOUCHES_KEY);
+    else this.#forgetVouches();
     this.#computer.socket.send(
       m.message(m.VOUCHES, ...vouches.flatMap(({ phone, ends }) => [m.unhex(phone), [ends, 8]])),
     );
@@ -420,7 +435,7 @@ export class Computer extends DurableObject {
     if (asked === undefined) {
       const challenge = m.newChallenge();
       asked = { ...Promise.withResolvers(), challenge: m.hex(challenge) };
-      asked.stopWaiting = after(AGREEMENT_TIME, () =>
+      asked.stopWaiting = after(this.ctx, AGREEMENT_TIME, () =>
         this.#answer(phone, { refused: m.COMPUTER_SILENT, until: 0 }),
       );
       this.#asked.set(phone, asked);
@@ -439,7 +454,6 @@ export class Computer extends DurableObject {
 
   #agree(phone, signature) {
     const asked = this.#asked.get(phone);
-    if (asked === undefined) return;
     const agreement = {
       check: "agreement",
       computer: this.#name,
@@ -453,7 +467,7 @@ export class Computer extends DurableObject {
     this.#asked.delete(phone);
     this.#change(async () => {
       try {
-        const answer = await database.vouch(this.env.DB, phone, this.#name, seconds());
+        const answer = await database.vouch(this.env.DB, phone, this.#name, database.seconds());
         if (answer.ends !== undefined) await this.#refresh();
         asked.resolve(answer);
       } catch (error) {
@@ -468,7 +482,7 @@ export class Computer extends DurableObject {
     this.#change(async () => {
       let ended = m.AGREEMENT_ENDED;
       try {
-        await database.endAgreement(this.env.DB, phone, this.#name, seconds());
+        await database.endAgreement(this.env.DB, phone, this.#name, database.seconds());
         await this.tell();
       } catch (error) {
         console.error("ending an agreement failed", error);
@@ -517,12 +531,12 @@ export class Computer extends DurableObject {
     this.#resting = true;
     const look = () => {
       const rested = now() - this.#movedAt;
-      if (rested < SECOND) return after(SECOND - rested, look);
+      if (rested < SECOND) return after(this.ctx, SECOND - rested, look);
       this.#resting = false;
       if (this.#unsaved > 0) this.#save();
       this.#wakeBy(now() + SILENCE);
     };
-    after(SECOND, look);
+    after(this.ctx, SECOND, look);
   }
 
   // Have the alarm run at `time`, or before. The runtime holds back what the
@@ -590,6 +604,15 @@ export class Computer extends DurableObject {
     }
     return true;
   }
+}
+
+// Count a message of the computer about a phone. Gives false past the most of a
+// minute.
+function countsAnswer(peer) {
+  const minute = Math.floor(now() / MINUTE);
+  peer.answers = peer.minute === minute ? peer.answers + 1 : 1;
+  peer.minute = minute;
+  return peer.answers <= ANSWERS_A_MINUTE;
 }
 
 // Whether a connection should have proved its key by now. The proof is its first

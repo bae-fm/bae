@@ -39,8 +39,6 @@ pub(crate) struct Expected<'a> {
     pub(crate) root: &'a Certificate,
     /// The SHA-256 of the bytes the statement is for.
     pub(crate) statement: [u8; 32],
-    /// The id the phone gives its key: the SHA-256 of its point.
-    pub(crate) phone: &'a [u8],
     pub(crate) now: u64,
 }
 
@@ -67,14 +65,13 @@ pub(crate) fn enroll(attestation: &[u8], expected: &Expected<'_>) -> Result<Vec<
         return Err(Fault::Attestation("the statement is for another challenge"));
     }
     let key = leaf.p256_point()?;
-    if Sha256::digest(&key).as_slice() != expected.phone {
-        return Err(Fault::Attestation("the statement is for another key"));
-    }
 
     let data = Authenticator::read(data)?;
     data.check_app(expected.app)?;
     let environment = match data.credential {
-        Some(credential) if credential.id == expected.phone => credential.environment,
+        Some(credential) if credential.id == Sha256::digest(&key).as_slice() => {
+            credential.environment
+        }
         _ => return Err(Fault::Attestation("the statement names another key")),
     };
     let wanted = match expected.environment {

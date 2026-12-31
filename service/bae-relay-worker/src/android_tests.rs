@@ -2,8 +2,7 @@
 
 use super::{enroll, Enrolled, Expected};
 use crate::Fault;
-use der::{Decode, Encode};
-use rsa::sha2::{Digest, Sha256};
+use der::Encode;
 
 /// Google's own sample app.
 const SAMPLE: App = App {
@@ -35,8 +34,6 @@ impl Sample {
             .iter()
             .map(|certificate| certificate.to_der().unwrap())
             .collect();
-        let leaf = x509_cert::Certificate::from_der(&chain[0]).unwrap();
-        let point = leaf.tbs_certificate().subject_public_key_info().subject_public_key.raw_bytes();
         let mut attestation = Vec::new();
         for certificate in &chain {
             attestation.extend(u16::try_from(certificate.len()).unwrap().to_be_bytes());
@@ -51,7 +48,6 @@ impl Sample {
                 signer: &hex::decode(self.app.signer).unwrap(),
                 roots: &roots,
                 challenge: &self.challenge,
-                phone: &Sha256::digest(point),
                 now: self.now,
             },
         )

@@ -69,7 +69,6 @@ enum Check {
     /// That a phone's new key may vouch.
     Enrollment {
         platform: Platform,
-        phone: Hex,
         relay: String,
         challenge: Hex,
         attestation: Hex,
@@ -99,6 +98,8 @@ enum Check {
 enum Answer {
     Signed,
     Enrolled {
+        /// The phone's id: the SHA-256 of its key.
+        id: Hex,
         key: Hex,
         /// An Android phone's certificates, which Google may revoke later.
         serials: Vec<String>,
@@ -150,7 +151,6 @@ fn check(check: Check) -> Result<Answer, Fault> {
         }
         Check::Enrollment {
             platform,
-            phone,
             relay,
             challenge,
             attestation,
@@ -169,24 +169,18 @@ fn check(check: Check) -> Result<Answer, Fault> {
                         environment: apple::Environment::Production,
                         root: &Certificate::from_pem(&apple_root)?,
                         statement,
-                        phone: &phone.0,
                         now,
                     };
                     let key = apple::enroll(&attestation.0, &expected).map_err(of_attestation)?;
-                    Ok(Answer::Enrolled { key: Hex(key), serials: Vec::new() })
+                    Ok(enrolled(key, Vec::new()))
                 }
                 Platform::Android => {
                     let roots: Vec<Vec<u8>> = google_roots.into_iter().map(|root| root.0).collect();
-                    let expected = android::Expected::of_bae(
-                        &android_signer.0,
-                        &roots,
-                        &statement,
-                        &phone.0,
-                        now,
-                    );
-                    let enrolled =
+                    let expected =
+                        android::Expected::of_bae(&android_signer.0, &roots, &statement, now);
+                    let made =
                         android::enroll(&attestation.0, &expected).map_err(of_attestation)?;
-                    Ok(Answer::Enrolled { key: Hex(enrolled.key), serials: enrolled.serials })
+                    Ok(enrolled(made.key, made.serials))
                 }
             }
         }
@@ -210,6 +204,10 @@ fn check(check: Check) -> Result<Answer, Fault> {
             Ok(Answer::Google { roots: google_roots(&roots)?, revoked })
         }
     }
+}
+
+fn enrolled(key: Vec<u8>, serials: Vec<String>) -> Answer {
+    Answer::Enrolled { id: Hex(Sha256::digest(&key).to_vec()), key: Hex(key), serials }
 }
 
 /// A signature that does not verify in an attestation is one of its

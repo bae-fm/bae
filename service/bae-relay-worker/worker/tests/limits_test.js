@@ -1,6 +1,8 @@
 // The limits, and what the relay stores.
+import unsafe from "workerd:unsafe";
 import * as m from "../messages.js";
 import {
+  ANSWERS_A_MINUTE,
   BURST,
   COMPUTERS_AT_ONCE,
   COMPUTERS_IN_A_MONTH,
@@ -8,6 +10,7 @@ import {
   DAY_BYTES,
   DEVICES,
   HOUR,
+  MINUTE,
   MONTH_SECONDS,
   MOST_CREDIT,
   MOST_DATA,
@@ -32,7 +35,6 @@ import {
   enrolled,
   household,
   joinDevice,
-  newAddress,
   newComputer,
   object,
   PhoneConnection,
@@ -166,28 +168,38 @@ export async function a_phone_that_asks_too_often_hears_from_when() {
   equal((await ask(phone, m.READ, computer)).code, m.NO_VOUCH);
 }
 
-export async function an_address_opens_so_many_connections_a_minute() {
-  const address = newAddress();
-  const codes = new Set();
-  // The runtime counts by its own clock, so a minute may begin in between.
-  for (let made = 0; made < 241 && !codes.has(m.TOO_MANY_CONNECTIONS); made += 1) {
-    const device = await connectDevice({ id: made.toString(16).padStart(64, "0") }, address);
-    codes.add(await device.closed());
-  }
-  equal([...codes], [m.NOT_HERE, m.TOO_MANY_CONNECTIONS]);
-  equal(await (await connectDevice(await newComputer())).closed(), m.NOT_HERE);
+export async function a_connection_past_an_addresss_limit_reaches_no_object() {
+  const { computer, connection } = await household(await enrolled(iPhone()));
+  world.counted = [];
+  world.over = "connections";
+  equal(await (await connectDevice(computer, "2001:db8::7")).closed(), m.TOO_MANY_CONNECTIONS);
+  equal(world.counted, [["connections", "2001:db8:0:0"]]);
+  equal(await connection.rest(), []);
+  world.over = null;
+  await joinDevice(computer, connection);
 }
 
-export async function an_address_opens_so_many_enrollments_a_minute() {
-  const address = newAddress();
-  const { id } = await iPhone();
-  let code = null;
-  for (let made = 0; made < 21 && code === null; made += 1) {
-    const connection = await Connection.open(`/enroll/${id}`, address);
-    const first = await connection.next();
-    if (first.is === "closed") code = first.code;
-  }
-  equal(code, m.TOO_MANY_ENROLLMENTS);
+export async function an_enrollment_past_an_addresss_limit_gets_no_challenge() {
+  world.counted = [];
+  world.over = "enrollments";
+  const connection = await Connection.open("/enroll", "192.0.2.7");
+  equal(await connection.closed(), m.TOO_MANY_ENROLLMENTS);
+  equal(world.counted, [
+    ["connections", "192.0.2.7"],
+    ["enrollments", "192.0.2.7"],
+  ]);
+}
+
+export async function a_computer_that_says_too_much_about_phones_is_closed() {
+  const connection = await connectComputer(await newComputer());
+  const phone = new Uint8Array(32);
+  for (let sent = 0; sent < ANSWERS_A_MINUTE; sent += 1) connection.send(m.END_AGREEMENT, phone);
+  for (let sent = 0; sent < ANSWERS_A_MINUTE; sent += 1) await connection.next("agreement ended");
+  await advance(MINUTE);
+  connection.send(m.END_AGREEMENT, phone);
+  await connection.next("agreement ended");
+  for (let sent = 0; sent < ANSWERS_A_MINUTE; sent += 1) connection.send(m.DISAGREE, phone, phone);
+  equal(await connection.closed(), m.BROKEN_MESSAGE);
 }
 
 export async function an_ipv6_address_counts_by_its_first_64_bits() {
@@ -211,6 +223,15 @@ export async function a_key_without_a_vouch_stores_nothing() {
     database().prepare(`SELECT 1 FROM ${table} WHERE computer = ?1`).bind(computer.id),
   );
   for (const { results } of await database().batch(tables)) equal(results, []);
+}
+
+export async function a_restart_leaves_no_vouches_of_a_computer_that_stays_away() {
+  const { computer } = await household(await enrolled(iPhone()));
+  equal(await storedOf(computer), ["vouches", "alarm"]);
+  await unsafe.abortAllDurableObjects();
+  equal(await storedOf(computer), ["alarm"]);
+  await advance(VOUCH_SECONDS * SECOND);
+  equal(await storedOf(computer), []);
 }
 
 export async function the_counts_of_a_day_reach_the_database_and_leave_the_object() {
@@ -250,7 +271,7 @@ export async function the_counts_of_a_day_reach_the_database_and_leave_the_objec
 }
 
 export async function other_requests_get_no_content() {
-  const paths = ["/", `/device/${"0".repeat(64)}`, "/device/1", `/library/${"0".repeat(64)}`];
+  const paths = ["/", "/enroll", `/device/${"0".repeat(64)}`, "/device/1", `/library/${"0".repeat(64)}`];
   for (const path of paths) {
     const answer = await relay.fetch(new Request(`https://relay.test${path}`), {});
     equal([answer.status, await answer.text()], [404, ""]);

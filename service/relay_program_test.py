@@ -5,6 +5,7 @@ import io
 import json
 import sqlite3
 import unittest
+import unittest.mock
 import urllib.error
 from pathlib import Path
 
@@ -105,6 +106,18 @@ class RelayTest(unittest.TestCase):
         self.cloudflare.fails = True
         with self.assertRaises(urllib.error.URLError):
             relay.computers(self.relay, NOW)
+
+    def test_a_login_that_fails_is_told_as_a_failed_read(self):
+        arguments = ["relay.py", "--package", str(PACKAGE / "wrangler.json"), "computers"]
+        fails = unittest.mock.Mock(side_effect=urllib.error.URLError("no network"))
+        with (
+            unittest.mock.patch.object(relay, "log_in", fails),
+            unittest.mock.patch.object(relay.Path, "mkdir"),
+            unittest.mock.patch("sys.argv", arguments),
+            self.assertRaises(SystemExit) as ended,
+        ):
+            relay.main()
+        self.assertIn("did not read the computers", str(ended.exception))
 
     def test_a_release_names_each_empty_setting(self):
         def connect():

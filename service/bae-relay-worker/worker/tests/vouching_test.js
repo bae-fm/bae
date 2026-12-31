@@ -30,17 +30,18 @@ const id = (phone) => Uint8Array.fromHex(phone.id);
 const vouchesOf = async (phone) =>
   (await database().prepare("SELECT * FROM vouch WHERE phone = ?1").bind(phone.id).all()).results;
 
-export async function a_phone_vouches_and_the_computer_and_the_phone_hear_the_end() {
-  for (const phone of [await enrolled(iPhone()), await enrolled(androidPhone())]) {
-    const computer = await newComputer();
-    const connection = await connectComputer(computer);
-    const ends = seconds() + VOUCH_SECONDS;
-    equal(await vouch(phone, computer, connection), { is: "vouched", ends });
-    equal(connection.vouches, [{ phone: phone.id, ends }]);
-    equal(await ask(phone, m.READ, computer), { is: "vouched", ends });
-    await joinDevice(computer, connection);
-  }
+async function vouches(phone) {
+  const computer = await newComputer();
+  const connection = await connectComputer(computer);
+  const ends = seconds() + VOUCH_SECONDS;
+  equal(await vouch(phone, computer, connection), { is: "vouched", ends });
+  equal(connection.vouches, [{ phone: phone.id, ends }]);
+  equal(await ask(phone, m.READ, computer), { is: "vouched", ends });
+  await joinDevice(computer, connection);
 }
+
+export const an_iphone_vouches = async () => vouches(await enrolled(iPhone()));
+export const an_android_phone_vouches = async () => vouches(await enrolled(androidPhone()));
 
 export async function a_signature_for_another_computer_is_refused() {
   const phone = await enrolled(iPhone());
@@ -74,7 +75,7 @@ export async function a_wrong_agreement_makes_no_vouch() {
   const connection = await connectComputer(computer);
   const answer = ask(phone, m.VOUCH, computer);
   const asked = await connection.next("asked");
-  connection.send(m.AGREE, id(phone), await agreementTo(other, asked));
+  connection.send(m.AGREE, await agreementTo(other, asked));
   equal(await connection.closed(), m.WRONG_PROOF);
   equal(await answer, refused(m.COMPUTER_NOT_CONNECTED));
   equal(await vouchesOf(phone), []);
@@ -86,8 +87,8 @@ export async function a_vouch_that_the_computer_refuses_drops_or_leaves_takes_no
   let connection = await connectComputer(computer);
 
   let answer = ask(phone, m.VOUCH, computer);
-  await connection.next("asked");
-  connection.send(m.DISAGREE, id(phone));
+  let asked = await connection.next("asked");
+  connection.send(m.DISAGREE, id(phone), asked.challenge);
   equal(await answer, refused(m.COMPUTER_DISAGREED));
 
   answer = ask(phone, m.VOUCH, computer);
@@ -97,13 +98,30 @@ export async function a_vouch_that_the_computer_refuses_drops_or_leaves_takes_no
 
   connection = await connectComputer(computer);
   answer = ask(phone, m.VOUCH, computer);
-  const asked = await connection.next("asked");
+  asked = await connection.next("asked");
   await advance(AGREEMENT_TIME);
   equal(await answer, refused(m.COMPUTER_SILENT));
   // An agreement that comes too late makes no vouch.
-  connection.send(m.AGREE, id(phone), await agreementTo(computer, asked));
+  connection.send(m.AGREE, await agreementTo(computer, asked));
   equal(await connection.rest(), []);
   equal(await vouchesOf(phone), []);
+}
+
+export async function a_late_answer_does_not_touch_the_next_question() {
+  const phone = await enrolled(iPhone());
+  const computer = await newComputer();
+  const connection = await connectComputer(computer);
+  const first = ask(phone, m.VOUCH, computer);
+  const early = await connection.next("asked");
+  await advance(AGREEMENT_TIME);
+  equal(await first, refused(m.COMPUTER_SILENT));
+  const second = ask(phone, m.VOUCH, computer);
+  const later = await connection.next("asked");
+  connection.send(m.AGREE, await agreementTo(computer, early));
+  connection.send(m.DISAGREE, id(phone), early.challenge);
+  equal(await connection.rest(), []);
+  connection.send(m.AGREE, await agreementTo(computer, later));
+  equal((await second).is, "vouched");
 }
 
 export async function streams_stay_until_the_last_vouch_ends() {
@@ -167,8 +185,7 @@ export async function an_agreement_and_its_end_apply_in_their_order() {
   const connection = await connectComputer(computer);
   const answer = ask(phone, m.VOUCH, computer);
   const asked = await connection.next("asked");
-  const signature = await agreementTo(computer, asked);
-  connection.send(m.AGREE, id(phone), signature);
+  connection.send(m.AGREE, await agreementTo(computer, asked));
   connection.send(m.END_AGREEMENT, id(phone));
   equal((await answer).is, "vouched");
   equal((await connection.next("vouches")).vouches.length, 1);
@@ -198,6 +215,9 @@ export async function a_vouch_that_ended_is_not_renewed() {
   const { computer, connection } = await household(phone);
   await advance(VOUCH_SECONDS * SECOND);
   await connection.next("vouches");
+  // The job that deletes old rows leaves the reason for a while.
+  await advance(DAY);
+  await eachSixHours();
   equal(await ask(phone, m.RENEW, computer), refused(m.VOUCH_EXPIRED));
   equal((await vouch(phone, computer, connection)).is, "vouched");
 
@@ -232,7 +252,7 @@ export async function a_phone_revoked_while_the_computer_decides_makes_no_vouch(
   const asked = await connection.next("asked");
   revoke(phone.serial);
   await eachSixHours();
-  connection.send(m.AGREE, id(phone), await agreementTo(computer, asked));
+  connection.send(m.AGREE, await agreementTo(computer, asked));
   equal(await answer, refused(m.CERTIFICATE_REVOKED));
 }
 

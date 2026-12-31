@@ -5,13 +5,16 @@ import { equal } from "./equal.js";
 import { world } from "./outside.js";
 import {
   advance,
+  ask,
   attested,
+  block,
   Connection,
   database,
   eachMinute,
   eachSixHours,
   enroll,
   enrolled,
+  household,
   NAME,
   settings,
   signedBytes,
@@ -21,77 +24,79 @@ import { androidPhone, iPhone, revoke, sha256 } from "./vendors.js";
 const refused = (code, until = 0) => ({ is: "refused", code, until });
 const isEnrolled = { is: "enrolled" };
 
-export async function phones_of_each_vendor_and_root_enroll() {
-  for (const phone of [iPhone(), androidPhone({ under: "rsa" }), androidPhone({ under: "p384" })]) {
-    equal(await enroll(await phone), isEnrolled);
-  }
-}
+const enrolls = async (phone) => equal(await enroll(await phone), isEnrolled);
+export const an_iphone_enrolls = () => enrolls(iPhone());
+export const a_phone_under_googles_rsa_root_enrolls = () => enrolls(androidPhone({ under: "rsa" }));
+export const a_phone_under_googles_p384_root_enrolls = () =>
+  enrolls(androidPhone({ under: "p384" }));
 
 export async function a_repeated_enrollment_changes_nothing() {
-  const phone = await enrolled(androidPhone());
+  const phone = await enrolled(iPhone());
+  const { computer } = await household(phone);
   equal(await enroll(phone), isEnrolled);
+  equal((await ask(phone, m.READ, computer)).is, "vouched");
 }
 
 export async function an_attestation_under_another_root_is_refused() {
   equal(await enroll(await androidPhone({ under: "other" })), refused(m.WRONG_ATTESTATION));
 }
 
-export async function a_changed_attestation_is_refused() {
-  for (const made of [iPhone(), androidPhone()]) {
-    const phone = await made;
-    const { attest } = phone;
-    phone.attest = async (statement) => {
-      const attestation = await attest(statement);
-      // A byte of the certificate that the hardware signed.
-      attestation[attestation.length >> 2] ^= 1;
-      return attestation;
-    };
-    equal((await enroll(phone)).code, m.WRONG_ATTESTATION);
-  }
+async function changed(phone) {
+  const connection = await Connection.open("/enroll");
+  const { challenge } = await connection.next("challenge");
+  const attestation = await phone.attest(await statementFor(challenge));
+  // A byte of the certificate that the hardware signed.
+  attestation[attestation.length >> 2] ^= 1;
+  equal(await attested(connection, phone, attestation), refused(m.WRONG_ATTESTATION));
 }
+export const a_changed_iphone_attestation_is_refused = async () => changed(await iPhone());
+export const a_changed_android_attestation_is_refused = async () => changed(await androidPhone());
 
-export async function an_attestation_for_another_relay_or_challenge_is_refused() {
-  for (const make of [iPhone, androidPhone]) {
-    equal(await enroll(await make(), "other.test"), refused(m.WRONG_ATTESTATION));
-    const phone = await make();
-    const seen = await Connection.open(`/enroll/${phone.id}`);
-    const { challenge } = await seen.next("challenge");
-    const statement = await sha256(signedBytes("bae relay enrollment", NAME, challenge));
-    const attestation = await phone.attest(statement);
-    const replayed = await Connection.open(`/enroll/${phone.id}`);
-    await replayed.next("challenge");
-    equal(await attested(replayed, phone, attestation), refused(m.WRONG_ATTESTATION));
-  }
+const statementFor = (challenge) =>
+  sha256(signedBytes("bae relay enrollment", NAME, challenge));
+
+const elsewhere = async (phone) =>
+  equal(await enroll(await phone, "other.test"), refused(m.WRONG_ATTESTATION));
+export const an_iphone_attestation_for_another_relay_is_refused = () => elsewhere(iPhone());
+export const an_android_attestation_for_another_relay_is_refused = () => elsewhere(androidPhone());
+
+async function replayed(phone) {
+  const seen = await Connection.open("/enroll");
+  const { challenge } = await seen.next("challenge");
+  const attestation = await phone.attest(await statementFor(challenge));
+  const other = await Connection.open("/enroll");
+  await other.next("challenge");
+  equal(await attested(other, phone, attestation), refused(m.WRONG_ATTESTATION));
 }
+export const a_replayed_iphone_attestation_is_refused = async () => replayed(await iPhone());
+export const a_replayed_android_attestation_is_refused = async () => replayed(await androidPhone());
 
 export async function a_message_past_the_most_bytes_ends_the_connection() {
-  const { id } = await iPhone();
-  const connection = await Connection.open(`/enroll/${id}`);
+  const connection = await Connection.open("/enroll");
   await connection.next("challenge");
   connection.send(m.ENROLL, new Uint8Array(PHONE_BYTES));
   equal(await connection.closed(), m.BROKEN_MESSAGE);
 }
 
-export async function other_apps_are_refused() {
-  for (const phone of [
-    iPhone({ app: "OTHERTEAM1.fm.bae.bae" }),
-    iPhone({ app: "TEAM123456.fm.bae.other" }),
-    androidPhone({ app: "fm.bae.other" }),
-    androidPhone({ signer: "cd".repeat(32) }),
-  ]) {
-    equal(await enroll(await phone), refused(m.OTHER_APP));
-  }
-}
+const otherApp = async (phone) => equal(await enroll(await phone), refused(m.OTHER_APP));
+export const an_iphone_app_of_another_team_is_refused = () =>
+  otherApp(iPhone({ app: "OTHERTEAM1.fm.bae.bae" }));
+export const another_iphone_app_is_refused = () =>
+  otherApp(iPhone({ app: "TEAM123456.fm.bae.other" }));
+export const another_android_app_is_refused = () => otherApp(androidPhone({ app: "fm.bae.other" }));
+export const an_android_app_that_another_signed_is_refused = () =>
+  otherApp(androidPhone({ signer: "cd".repeat(32) }));
 
 export async function a_development_build_is_refused() {
   const phone = await iPhone({ environment: "appattestdevelop" });
   equal(await enroll(phone), refused(m.DEVELOPMENT_APP));
 }
 
-export async function an_unlocked_phone_is_refused() {
-  equal(await enroll(await androidPhone({ locked: false })), refused(m.PHONE_NOT_VERIFIED));
-  equal(await enroll(await androidPhone({ verified: 1 })), refused(m.PHONE_NOT_VERIFIED));
-}
+const notVerified = async (phone) =>
+  equal(await enroll(await phone), refused(m.PHONE_NOT_VERIFIED));
+export const an_unlocked_phone_is_refused = () => notVerified(androidPhone({ locked: false }));
+export const a_phone_with_another_system_is_refused = () =>
+  notVerified(androidPhone({ verified: 1 }));
 
 export async function a_revoked_certificate_is_refused() {
   const phone = await androidPhone();
@@ -108,24 +113,48 @@ export async function a_platform_without_a_setting_is_off() {
   equal(await enroll(await androidPhone()), refused(m.PLATFORM_OFF));
 }
 
-export async function a_failed_fetch_keeps_the_copy_until_it_is_7_days_old() {
+async function keepsTheCopy(answer) {
   const { status } = world.google;
-  for (const answer of [null, "a page", '{"entries":[]}']) {
-    world.google.status = answer;
-    let failed = false;
-    await eachSixHours().catch(() => {
-      failed = true;
-    });
-    equal(failed, true);
-  }
+  const row = () => database().prepare("SELECT * FROM google").first();
+  const kept = await row();
+  world.google.status = answer;
+  const failed = await eachSixHours().then(
+    () => false,
+    () => true,
+  );
+  world.google.status = status;
+  equal([failed, await row()], [true, kept]);
+}
+export const a_failed_fetch_keeps_the_copy = () => keepsTheCopy(null);
+export const an_answer_that_is_no_json_keeps_the_copy = () => keepsTheCopy("a page");
+export const an_answer_without_a_list_keeps_the_copy = () => keepsTheCopy('{"entries":[]}');
+
+export async function a_copy_older_than_7_days_enrolls_no_android_phone() {
   await advance(6 * DAY);
-  equal(await enroll(await androidPhone()), isEnrolled);
+  await enrolls(androidPhone());
   await advance(DAY);
   equal(await enroll(await androidPhone()), refused(m.GOOGLE_COPY_OLD));
-  equal(await enroll(await iPhone()), isEnrolled);
-  world.google.status = status;
+  await enrolls(iPhone());
   await eachSixHours();
-  equal(await enroll(await androidPhone()), isEnrolled);
+  await enrolls(androidPhone());
+}
+
+export async function a_new_relay_tells_of_blocks_while_google_fails() {
+  const { computer, connection } = await household(await enrolled(iPhone()));
+  await database().prepare("DELETE FROM google").run();
+  await block(computer);
+  const { status } = world.google;
+  world.google.status = null;
+  // The read of the block takes longer than the fetch that fails.
+  const ended = [];
+  world.before = async () => {
+    await scheduler.wait(20);
+    ended.push("the read");
+  };
+  await eachMinute().catch(() => ended.push("the run"));
+  world.google.status = status;
+  equal(ended, ["the read", "the run"]);
+  equal(await connection.closed(), m.BLOCKED);
 }
 
 export async function a_new_relay_fetches_googles_lists_in_a_minute() {

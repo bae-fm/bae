@@ -8,6 +8,7 @@ import {
   advance,
   agreementTo,
   ask,
+  block,
   connectComputer,
   connectDevice,
   Connection,
@@ -19,6 +20,7 @@ import {
   joinDevice,
   NAME,
   newComputer,
+  object,
   statements,
   vouch,
 } from "./sides.js";
@@ -32,7 +34,6 @@ const run = (statement, ...values) =>
     .prepare(statements()[statement])
     .bind(...values)
     .all();
-const block = ({ id }) => run("BLOCK", id, seconds());
 const unblock = ({ id }) => run("UNBLOCK", id);
 
 export async function a_block_reaches_an_open_connection_in_the_next_run() {
@@ -52,6 +53,14 @@ export async function a_block_reaches_an_open_connection_in_the_next_run() {
 
   await unblock(computer);
   await joinDevice(computer, await connectComputer(computer));
+}
+
+export async function a_block_that_a_newer_read_missed_reaches_the_next_run() {
+  const { computer, connection } = await household(await enrolled(iPhone()));
+  await object(computer).readBefore(computer.id);
+  equal(await connection.rest(), []);
+  await eachMinute();
+  equal(await connection.closed(), m.BLOCKED);
 }
 
 export async function a_block_is_read_when_a_device_connects() {
@@ -81,7 +90,7 @@ export async function a_block_while_the_computer_decides_makes_no_vouch() {
   const answer = ask(phone, m.VOUCH, computer);
   const asked = await connection.next("asked");
   await block(computer);
-  connection.send(m.AGREE, Uint8Array.fromHex(phone.id), await agreementTo(computer, asked));
+  connection.send(m.AGREE, await agreementTo(computer, asked));
   equal(await answer, refused(m.COMPUTER_NOT_CONNECTED));
 }
 

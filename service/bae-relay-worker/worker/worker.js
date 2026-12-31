@@ -3,9 +3,8 @@
 // computer.
 import { check } from "./check.js";
 import * as database from "./database.js";
-import { SECOND } from "./limits.js";
 import * as m from "./messages.js";
-import { get, now } from "./outside.js";
+import { get } from "./outside.js";
 import * as phone from "./phone.js";
 
 export { Computer } from "./computer.js";
@@ -20,8 +19,9 @@ const EACH_MINUTE = "* * * * *";
 const MOST_TOLD = 1000;
 const TOLD_TOGETHER = 50;
 
-// The addresses, each with the key of a computer or the id of a phone.
-const PATH = /^\/(computer|device|phone|enroll)\/([0-9a-f]{64})$/;
+// The addresses. All but the one to enroll at have the key of a computer or the
+// id of a phone.
+const PATH = /^\/(?:(enroll)|(computer|device|phone)\/([0-9a-f]{64}))$/;
 
 export default {
   async fetch(request, env) {
@@ -30,7 +30,7 @@ export default {
     if (path === null || request.method !== "GET" || upgrade !== "websocket") {
       return new Response(null, { status: 404 });
     }
-    const [, side, id] = path;
+    const [, enrolls, side, id] = path;
     const key = network(request.headers.get("CF-Connecting-IP"));
     if (!(await env.CONNECTIONS.limit({ key })).success) return refuse(m.TOO_MANY_CONNECTIONS);
     if (side === "computer" || side === "device") {
@@ -39,30 +39,30 @@ export default {
       const { refused, until } = await answer.json();
       return refuse(refused, until);
     }
-    if (side === "enroll" && !(await env.ENROLLMENTS.limit({ key })).success) {
+    if (enrolls && !(await env.ENROLLMENTS.limit({ key })).success) {
       return refuse(m.TOO_MANY_ENROLLMENTS);
     }
     const { 0: client, 1: socket } = new WebSocketPair();
-    phone.converse(env, id, socket, side === "enroll" ? phone.enroll : phone.request);
+    if (enrolls) phone.converse(socket, (...sent) => phone.enroll(env, ...sent), true);
+    else phone.converse(socket, (...sent) => phone.request(env, id, ...sent), false);
     return new Response(null, { status: 101, webSocket: client });
   },
 
   async scheduled({ cron }, env) {
-    if (cron === EACH_MINUTE) {
-      // A new relay has no copy of Google's lists yet.
-      const parts = [tellComputers(env)];
-      if (!(await database.hasGoogle(env.DB))) parts.push(fetchGoogle(env));
-      return void (await Promise.all(parts));
-    }
-    // Each part runs when the other fails, and a failure still fails the run.
-    const parts = await Promise.allSettled([
-      fetchGoogle(env),
-      database.clean(env.DB, Math.floor(now() / SECOND)),
-    ]);
-    const failed = parts.filter(({ status }) => status === "rejected");
-    if (failed.length > 0) throw new AggregateError(failed.map(({ reason }) => reason));
+    if (cron === EACH_MINUTE) await each(tellComputers(env), fetchFirstGoogle(env));
+    else await each(fetchGoogle(env), clean(env));
   },
 };
+
+// Wait for each of `parts`. One that fails cuts off no other, and still fails the
+// run.
+async function each(...parts) {
+  const ended = await Promise.allSettled(parts);
+  const failed = ended.filter(({ status }) => status === "rejected");
+  if (failed.length > 0) throw new AggregateError(failed.map(({ reason }) => reason));
+}
+
+const clean = async (env) => database.clean(env.DB, database.seconds());
 
 // Close a connection for the reason `code` as it opens. A WebSocket's client
 // hears a close code, and not each hears an HTTP status.
@@ -105,6 +105,11 @@ async function tellComputers(env) {
   }
 }
 
+// A new relay has no copy of Google's lists yet.
+async function fetchFirstGoogle(env) {
+  if (!(await database.hasGoogle(env.DB))) await fetchGoogle(env);
+}
+
 // Fetch what Google publishes about Android's attestations. A fetch that fails
 // or that gives something else leaves the last good copy.
 async function fetchGoogle(env) {
@@ -117,5 +122,5 @@ async function fetchGoogle(env) {
   );
   const checked = check({ check: "google", roots, status });
   if (checked.refused !== undefined) throw new Error("Google's lists have another form");
-  await database.keepGoogle(env.DB, checked.google, Math.floor(now() / SECOND));
+  await database.keepGoogle(env.DB, checked.google, database.seconds());
 }

@@ -116,6 +116,16 @@ def log_in(support):
     return wrangler, token_command, cloudflare
 
 
+def deploy(wrangler, cloudflare, staged):
+    """Deploy the Worker whose files the folder `staged` contains."""
+    subprocess.run(
+        [*wrangler, "deploy"],
+        cwd=staged,
+        env=os.environ | {"CLOUDFLARE_ACCOUNT_ID": cloudflare.account},
+        check=True,
+    )
+
+
 def raise_address_space():
     """Wrangler's runtime reserves more address space than a shell may allow."""
     _, most = resource.getrlimit(resource.RLIMIT_AS)
@@ -179,12 +189,7 @@ def main():
             (arguments.settings, "wrangler.json"),
         ):
             shutil.copyfile(source, Path(staged) / name)
-        subprocess.run(
-            [*wrangler, "deploy"],
-            cwd=staged,
-            env=os.environ | {"CLOUDFLARE_ACCOUNT_ID": cloudflare.account},
-            check=True,
-        )
+        deploy(wrangler, cloudflare, staged)
 
     job = support / "catalog-job"
     replace(job, arguments.job.read_bytes(), 0o755)

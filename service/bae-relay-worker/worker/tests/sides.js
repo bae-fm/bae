@@ -2,7 +2,7 @@
 // spec/bae.md §12: they build and read each message themselves.
 import relay, { Computer as Relayed } from "../worker.js";
 import * as m from "../messages.js";
-import { timersDone, world } from "./outside.js";
+import { runTimers, world } from "./outside.js";
 import { join, sha256 } from "./vendors.js";
 
 export const NAME = "relay.test";
@@ -26,6 +26,9 @@ function failing(db) {
       };
     },
     async batch(statements) {
+      const { before } = world;
+      world.before = null;
+      await before?.();
       const answer = await db.batch(statements);
       const { holding } = world;
       world.holding = null;
@@ -38,15 +41,30 @@ function failing(db) {
   };
 }
 
-const outsideOf = (env) => ({ ...env, DB: failing(env.DB) });
+// A limit of connections for each address, whose answer a test gives.
+const limit = (name) => ({
+  async limit({ key }) {
+    world.counted.push([name, key]);
+    return { success: world.over !== name };
+  },
+});
 
-// The object as production runs it, with a way for a test to run its alarm.
+const outsideOf = (env) => ({
+  ...env,
+  DB: failing(env.DB),
+  CONNECTIONS: limit("connections"),
+  ENROLLMENTS: limit("enrollments"),
+});
+
+// The object as production runs it, with a way for a test to run its timers and
+// its alarm.
 export class Computer extends Relayed {
   constructor(ctx, env) {
     super(ctx, outsideOf(env));
   }
 
   async wake() {
+    runTimers((owner) => owner === this.ctx);
     const set = await this.ctx.storage.getAlarm();
     if (set === null || set > world.time) return;
     await this.ctx.storage.deleteAlarm();
@@ -56,6 +74,15 @@ export class Computer extends Relayed {
   // Read a change while the first read of a computer that connects is under way.
   readTwice() {
     world.holding = () => this.tell();
+  }
+
+  // Read the rows, which change after another read that began later is done.
+  readBefore(computer) {
+    world.before = async () => {
+      await this.tell();
+      await block({ id: computer });
+    };
+    return this.tell();
   }
 
   // Have the object count `bytes` of a day that has yet to begin.
@@ -81,6 +108,8 @@ export const settings = (changed) => {
 export const database = () => env.DB;
 // The owner's statements, which the tests' settings contain.
 export const statements = () => env;
+export const block = ({ id }) =>
+  env.DB.prepare(env.BLOCK).bind(id, world.time / 1000).run();
 export const object = (computer) => env.COMPUTERS.getByName(computer.id);
 export const storedOf = (computer) => object(computer).stored();
 
@@ -93,7 +122,7 @@ const awake = new Set();
 // Let `ms` pass: run the timers and the alarms that are due by then.
 export async function advance(ms) {
   world.time += ms;
-  await timersDone();
+  runTimers((owner) => owner instanceof WebSocket);
   for (const computer of awake) await object(computer).wake();
 }
 
@@ -271,8 +300,11 @@ export async function connectComputer(computer) {
   return connection;
 }
 
-export const agreementTo = (computer, { phone, challenge }) =>
-  computer.sign("bae relay agreement", NAME, challenge, Uint8Array.fromHex(phone));
+// The fields of the message with which `computer` agrees to what the relay asked.
+export async function agreementTo(computer, { phone, challenge }) {
+  const id = Uint8Array.fromHex(phone);
+  return join(id, challenge, await computer.sign("bae relay agreement", NAME, challenge, id));
+}
 
 export const connectDevice = (computer, address) =>
   Connection.open(`/device/${computer.id}`, address);
@@ -287,7 +319,7 @@ export async function joinDevice(computer, connection) {
 
 // Enroll the key of `phone`, and give the relay's answer.
 export async function enroll(phone, name = NAME) {
-  const connection = await Connection.open(`/enroll/${phone.id}`);
+  const connection = await Connection.open("/enroll");
   const { challenge } = await connection.next("challenge");
   const statement = await sha256(signedBytes("bae relay enrollment", name, challenge));
   return attested(connection, phone, await phone.attest(statement));
@@ -295,15 +327,10 @@ export async function enroll(phone, name = NAME) {
 
 export async function attested(connection, phone, attestation) {
   connection.send(m.ENROLL, new Uint8Array([phone.platform]), attestation);
-  const [answer] = await answered(connection);
-  return answer;
-}
-
-// The relay's answer, and the challenge of the next message.
-async function answered(connection) {
   const answer = await connection.next();
-  const { challenge } = await connection.next("challenge");
-  return [answer, challenge];
+  const code = await connection.closed();
+  if (code !== m.FINISHED) throw new Error(`the relay closed with ${code}`);
+  return answer;
 }
 
 // The connection of an enrolled phone.
@@ -327,8 +354,8 @@ export class PhoneConnection {
       signedBytes("bae relay request", NAME, this.challenge, request(signed)),
     );
     this.connection.socket.send(join(request(computer), signature));
-    const [answer, challenge] = await answered(this.connection);
-    this.challenge = challenge;
+    const answer = await this.connection.next();
+    this.challenge = (await this.connection.next("challenge")).challenge;
     return answer;
   }
 }
@@ -346,8 +373,7 @@ export async function ask(phone, kind, computer, signed = computer) {
 export async function vouch(phone, computer, connection) {
   const answer = ask(phone, m.VOUCH, computer);
   const asked = await connection.next("asked");
-  const signature = await agreementTo(computer, asked);
-  connection.send(m.AGREE, Uint8Array.fromHex(asked.phone), signature);
+  connection.send(m.AGREE, await agreementTo(computer, asked));
   const given = await answer;
   if (given.is === "vouched") connection.vouches = (await connection.next("vouches")).vouches;
   return given;

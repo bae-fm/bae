@@ -3,24 +3,24 @@
 // its own.
 import { check } from "./check.js";
 import * as database from "./database.js";
-import { PHONE_BYTES, PHONE_TIME, SECOND } from "./limits.js";
+import { PHONE_BYTES, PHONE_TIME } from "./limits.js";
 import * as m from "./messages.js";
-import { after, appleRoot, now } from "./outside.js";
+import { after, appleRoot } from "./outside.js";
 
 const PLATFORMS = { 1: "apple", 2: "android" };
 const REQUEST_BYTES = 33;
 
-const seconds = () => Math.floor(now() / SECOND);
 const refusal = (refused) => ({ refused, until: 0 });
 
 // Whether the settings name bae's app for `platform`.
 const accepts = (env, platform) =>
   (platform === "apple" ? env.APPLE_TEAM_ID : env.ANDROID_CERTIFICATE_DIGEST) !== "";
 
-// Answer the phone `id` on `socket`: each message with `answer`, which gives a
-// message, or `refused` and `until`, or null for a message that is none of the
-// phone's. Each challenge is for one message.
-export function converse(env, id, socket, answer) {
+// Answer a phone on `socket`: each message with `answer`, which gets the message
+// and its challenge and gives a message, or `refused` and `until`, or null for a
+// message that is none of the phone's. Each challenge is for one message, and
+// `once` ends the connection after the first answer.
+export function converse(socket, answer, once) {
   socket.binaryType = "arraybuffer";
   socket.accept();
   let challenge = m.newChallenge();
@@ -31,7 +31,7 @@ export function converse(env, id, socket, answer) {
     stopWaiting();
     m.close(socket, code);
   };
-  const stopWaiting = after(PHONE_TIME, () => end(m.TIME_UP));
+  const stopWaiting = after(socket, PHONE_TIME, () => end(m.TIME_UP));
   const take = async ({ data }) => {
     if (!open || data === m.PING) {
       if (open) socket.send(m.PONG);
@@ -44,7 +44,7 @@ export function converse(env, id, socket, answer) {
     if (data.byteLength > PHONE_BYTES) return end(m.BROKEN_MESSAGE);
     let answered;
     try {
-      answered = await answer(env, id, m.hex(asked), new Uint8Array(data));
+      answered = await answer(m.hex(asked), new Uint8Array(data));
     } catch (error) {
       console.error("a phone's request failed", error);
       answered = refusal(m.RELAY_FAILED);
@@ -54,6 +54,7 @@ export function converse(env, id, socket, answer) {
     socket.send(
       answered.refused === undefined ? answered : m.refused(answered.refused, answered.until),
     );
+    if (once) return end(m.FINISHED);
     challenge = m.newChallenge();
     socket.send(m.message(m.CHALLENGE, challenge));
   };
@@ -71,18 +72,17 @@ export function converse(env, id, socket, answer) {
   socket.send(m.message(m.CHALLENGE, challenge));
 }
 
-// Enroll the phone's key.
-export async function enroll(env, id, challenge, bytes) {
+// Enroll a phone's key, which the attestation names.
+export async function enroll(env, challenge, bytes) {
   const platform = PLATFORMS[bytes[1]];
   if (bytes[0] !== m.ENROLL || platform === undefined) return null;
   if (!accepts(env, platform)) return refusal(m.PLATFORM_OFF);
-  const time = seconds();
+  const time = database.seconds();
   const googleRoots = platform === "android" ? await database.googleRoots(env.DB, time) : [];
   if (googleRoots === null) return refusal(m.GOOGLE_COPY_OLD);
   const checked = check({
     check: "enrollment",
     platform,
-    phone: id,
     relay: env.RELAY_NAME,
     challenge,
     attestation: m.hex(bytes.subarray(2)),
@@ -93,7 +93,7 @@ export async function enroll(env, id, challenge, bytes) {
     googleRoots,
   });
   if (checked.refused !== undefined) return refusal(checked.refused);
-  const refused = await database.enroll(env.DB, { id, platform, ...checked.enrolled }, time);
+  const refused = await database.enroll(env.DB, { platform, ...checked.enrolled }, time);
   return refused ?? m.message(m.ENROLLED);
 }
 
@@ -116,7 +116,7 @@ export async function request(env, id, challenge, bytes) {
     appleTeam: env.APPLE_TEAM_ID,
   });
   if (checked.refused !== undefined) return refusal(checked.refused);
-  const refused = await database.admit(env.DB, id, checked.requested.counter, seconds());
+  const refused = await database.admit(env.DB, id, checked.requested.counter, database.seconds());
   if (refused !== null) return refused;
   const answer = await act(env, id, m.hex(bytes.subarray(1, REQUEST_BYTES)));
   return answer.ends === undefined ? answer : m.message(m.VOUCHED, [answer.ends, 8]);
@@ -125,7 +125,7 @@ export async function request(env, id, challenge, bytes) {
 const vouch = (env, id, computer) => env.COMPUTERS.getByName(computer).ask(id);
 
 async function renew(env, id, computer) {
-  const answer = await database.renew(env.DB, id, computer, seconds());
+  const answer = await database.renew(env.DB, id, computer, database.seconds());
   if (answer.ends === undefined) return answer;
   try {
     await env.COMPUTERS.getByName(computer).tell();
@@ -137,4 +137,4 @@ async function renew(env, id, computer) {
   return answer;
 }
 
-const read = (env, id, computer) => database.read(env.DB, id, computer, seconds());
+const read = (env, id, computer) => database.read(env.DB, id, computer, database.seconds());

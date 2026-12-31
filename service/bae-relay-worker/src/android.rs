@@ -8,7 +8,6 @@ use crate::Fault;
 use der::asn1::{AnyRef, ObjectIdentifier};
 use der::{Decode, Tag};
 use p256::ecdsa::signature::Verifier;
-use rsa::sha2::{Digest, Sha256};
 
 /// bae's id on Android.
 const PACKAGE: &[u8] = b"fm.bae.app";
@@ -38,8 +37,6 @@ pub(crate) struct Expected<'a> {
     pub(crate) roots: &'a [Vec<u8>],
     /// The SHA-256 of the bytes the attestation is for.
     pub(crate) challenge: &'a [u8],
-    /// The id the phone gives its key: the SHA-256 of its point.
-    pub(crate) phone: &'a [u8],
     pub(crate) now: u64,
 }
 
@@ -48,10 +45,9 @@ impl<'a> Expected<'a> {
         signer: &'a [u8],
         roots: &'a [Vec<u8>],
         challenge: &'a [u8],
-        phone: &'a [u8],
         now: u64,
     ) -> Self {
-        Self { package: PACKAGE, signer, roots, challenge, phone, now }
+        Self { package: PACKAGE, signer, roots, challenge, now }
     }
 }
 
@@ -78,11 +74,10 @@ pub(crate) fn enroll(attestation: &[u8], expected: &Expected<'_>) -> Result<Enro
     let description = description.ok_or(Fault::Attestation("the key has no description"))?;
     check_description(AnyRef::from_der(description)?, expected)?;
 
-    let key = leaf.p256_point()?;
-    if Sha256::digest(&key).as_slice() != expected.phone {
-        return Err(Fault::Attestation("the chain is for another key"));
-    }
-    Ok(Enrolled { key, serials: chain.iter().map(Certificate::serial).collect() })
+    Ok(Enrolled {
+        key: leaf.p256_point()?,
+        serials: chain.iter().map(Certificate::serial).collect(),
+    })
 }
 
 /// Check that the enrolled key with the point `key` signed `signed`.

@@ -16,44 +16,32 @@ export const world = {
   // and `lost` after, where the answer does not arrive.
   failing: null,
   lost: null,
-  // What the next read of a computer's vouches waits for once it is done.
+  // What happens just before, or just after, the next batch of statements.
+  before: null,
   holding: null,
+  // Which addresses are over a limit, by the limit's name, and the addresses
+  // that the relay asked about.
+  over: null,
+  counted: [],
 };
 
 const timers = new Set();
 
 export const now = () => world.time;
 
-// A timer has to run in the object that set it, so each looks at the clock
-// itself, and `timersDone` waits for those whose time has come.
-export function after(ms, act) {
-  const timer = { at: world.time + ms, ...Promise.withResolvers() };
-  const stop = () => {
-    clearInterval(timer.interval);
-    timers.delete(timer);
-    timer.resolve();
-  };
-  timer.stop = stop;
-  timer.interval = setInterval(() => {
-    if (world.time < timer.at) return;
-    stop();
-    act();
-  }, 1);
+export function after(owner, ms, act) {
+  const timer = { owner, at: world.time + ms, act };
   timers.add(timer);
-  return stop;
+  return () => timers.delete(timer);
 }
 
-export async function timersDone() {
-  for (;;) {
-    const due = [...timers].filter(({ at }) => at <= world.time);
-    if (due.length === 0) return;
-    while (due.some((timer) => timers.has(timer))) await scheduler.wait(1);
+// Run the timers that are due of the owners that `mine` says yes to.
+export function runTimers(mine) {
+  for (const timer of timers) {
+    if (timer.at > world.time || !mine(timer.owner)) continue;
+    timers.delete(timer);
+    timer.act();
   }
-}
-
-// workerd runs until no timer is left.
-export function stopTimers() {
-  for (const timer of [...timers]) timer.stop();
 }
 
 export const answeredAt = (_ctx, socket) =>

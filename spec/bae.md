@@ -13999,10 +13999,10 @@ to end, so the relay reads none of their bytes. The relay has no web address for
 a library, and answers each request that is none of the WebSocket connections
 below with a 404 and no content.
 
-The relay is made to be of little use to anybody else. A real phone with bae's
-app has to vouch for a computer before the relay passes a byte for it, a phone
-vouches for few computers, and each computer has limits that fit a household
-(§12.7).
+bae limits the relay so that it is of little use to anybody else. A real phone
+with bae's app has to vouch for a computer before the relay passes a byte for
+it, a phone vouches for few computers, and each computer has limits that fit a
+household (§12.7).
 
 ### 12.1 Words
 
@@ -14027,7 +14027,7 @@ Each side opens a WebSocket to the relay's name over TLS:
 |---|---|
 | `/computer/<key>` | the computer with this key |
 | `/device/<key>` | a device, for the computer with this key |
-| `/enroll/<id>` | a phone, to enroll its key |
+| `/enroll` | a phone, to enroll a key |
 | `/phone/<id>` | an enrolled phone, to vouch, renew and read |
 
 A key is the 32 raw bytes of an Ed25519 public key, and a phone's id is the
@@ -14078,13 +14078,14 @@ A phone's key is an ECDSA key on P-256 in the phone's hardware. The key as an
 uncompressed point has 65 bytes, and their SHA-256 is the phone's id.
 
 - **An iPhone** makes the key with App Attest, whose key identifier is this id
-  in Base64. The app gives App Attest the SHA-256 of the bytes above as the
+  in Base64, before or after it opens the connection to enroll. The app gives App Attest the SHA-256 of the bytes above as the
   `clientDataHash`, for the attestation and for each request. The attestation is
   the attestation object, and the signature of a request is the assertion object,
   each as App Attest returns it. The count in an assertion has to be higher than
   in the key's last one.
-- **An Android phone** makes a signing key in its hardware, with the SHA-256 of
-  the bytes above as the attestation challenge. The attestation is the key's
+- **An Android phone** makes a signing key in its hardware once it has the
+  relay's challenge, since Android attests a key only as it makes it. The SHA-256
+  of the bytes above is the attestation challenge. The attestation is the key's
   chain of certificates from the key's own to Google's root, each in DER after
   its length as a `u16`. The signature of a request is ECDSA with SHA-256 over
   the bytes above, in DER.
@@ -14097,8 +14098,8 @@ uncompressed point has 65 bytes, and their SHA-256 is the phone's id.
 | 32 | computer | Proof | signature of `bae relay computer` |
 | 2 | relay | Vouches | for each valid vouch: the phone's id, its end as a time |
 | 3 | relay | Agreement asked | the phone's id, challenge |
-| 33 | computer | Agree | the phone's id, signature of `bae relay agreement` |
-| 34 | computer | Disagree | the phone's id |
+| 33 | computer | Agree | the phone's id, the challenge that it answers, signature of `bae relay agreement` |
+| 34 | computer | Disagree | the phone's id, the challenge that it answers |
 | 35 | computer | End agreement | the phone's id |
 | 4 | relay | Agreement ended | the phone's id |
 | 10 | relay | Agreement not ended | the phone's id |
@@ -14154,13 +14155,12 @@ bytes than its rate allows (§12.7).
 **The end of a stream.** The device ends its stream by closing its connection
 with the code 1000, and the computer with *End stream*. Bytes that a side sent
 before it ended the stream still arrive. The computer hears of each end that it
-did not ask for with *Ended*, and drops a message about a stream that it does
-not know. The relay does the same, as an end and a message can cross.
+did not ask for with *Ended*, and drops a message about a stream that has ended.
+The relay does the same, as an end and a message can cross. A message about a
+stream that the relay never opened breaks the protocol.
 
 **Who may open one.** The relay joins each device that knows the computer's key,
-and proves nothing about it: the computer checks each device inside TLS. The
-computer ends a stream whose device did not prove itself within 10 seconds, so
-that strangers who learned the key take no places from the household for long.
+and proves nothing about it: the computer checks each device inside TLS.
 
 ### 12.6 The phone
 
@@ -14175,21 +14175,25 @@ that strangers who learned the key take no places from the household for long.
 | 9 | relay | Vouched | the vouch's end as a time |
 | 7 | relay | Refused | reason as a `u16`, time |
 
-The relay sends a challenge as the connection opens and after each of its
-answers. The phone sends one message for each challenge and waits for the
-answer. A phone's message has at most 32,768 bytes. The relay closes a phone's
-connection after 2 minutes. Each step can be repeated with the same result, so a
-phone that heard no answer sends the message again.
+The relay sends a challenge as the connection opens, and on `/phone/<id>` after
+each of its answers. The phone sends one message for each challenge and waits for
+the answer. A phone's message has at most 32,768 bytes. The relay closes a
+phone's connection after 2 minutes. A phone that heard no answer to *Vouch*,
+*Renew* or *Read* sends the message again with a new signature, and the result is
+the same.
 
-**Enrolling** happens once for each key, and an enrolled key that enrolls again
-stays as it is. The relay checks:
+**Enrolling** happens once for each key. The relay answers one *Enroll* and
+closes the connection with 1000. A phone that heard no answer sends *Read* for a
+computer: the refusal 4030 says that the key is not enrolled, and the phone then
+enrolls a new key. The relay takes the phone's id from the key that the
+attestation names, and checks:
 
-- that the attestation is for this key and this challenge, and that its
-  certificates lead to Apple's App Attest root or to one of Google's roots;
+- that the attestation is for this challenge, and that its certificates lead to
+  Apple's App Attest root or to one of Google's roots;
 - that the app is bae: `fm.bae.bae` of bae's team at Apple, or `fm.bae.app`
-  signed with bae's certificate on Android. An iPhone app that a person signed
-  with their own Apple ID, baeium and development builds are refused, and so is
-  App Attest's development environment;
+  signed with bae's certificate on Android. The relay refuses an iPhone app that
+  a person signed with their own Apple ID, baeium, development builds and App
+  Attest's development environment;
 - on Android, that the phone's hardware made the key, that the phone is locked and
   started its maker's system, and that Google revoked none of the certificates.
 
@@ -14207,8 +14211,8 @@ for a computer that the phone vouches for moves the end to 90 days from then.
 Several phones may vouch for one computer.
 
 **Renewing** moves the end of a vouch to 90 days from then, and needs no
-agreement. The app renews as it connects. A vouch that ended, for whatever
-reason, cannot be renewed: the phone vouches again, and the computer agrees
+agreement. The app renews as it connects. A phone cannot renew a vouch that
+ended, for whatever reason: the phone vouches again, and the computer agrees
 again.
 
 **Reading** gives the end of the phone's vouch for a computer.
@@ -14243,6 +14247,7 @@ until the connection has read the change.
 | device connections open at once for a computer | 16 | the relay refuses the new one |
 | new connections a minute from one internet address | 120 | the relay refuses the new one |
 | enrollments a minute from one internet address | 10 | the relay refuses the new one |
+| *Agree*, *Disagree* and *End agreement* in a minute, over one connection of a computer | 60 | the relay closes the connection with 4000 |
 | requests an hour of one phone | 60 | the relay refuses the request until the next hour |
 
 What a household needs of them:
@@ -14262,6 +14267,8 @@ What a household needs of them:
   network can return within one minute.
 - **Enrollments.** A phone enrolls once. Ten phones behind one address can enroll
   within one minute.
+- **A computer's messages about phones.** A computer sends one for each phone
+  that asks or that leaves the library.
 - **Requests.** A phone that renews and reads for 5 computers makes 10 requests
   each time that it does.
 
@@ -14278,14 +14285,14 @@ Durable Object) and one database (D1).
 |---|---|---|
 | a phone: its id, key, platform, Apple's count, whether it is revoked, and its requests in the hour of its last one | database | 90 days after its last request, or longer while a vouch of it is kept |
 | the serial numbers of an Android phone's certificates | database | as long as the phone |
-| a vouch: the phone, the computer, its start and end, and whether the computer ended it | database | until it ended and 30 days have passed since its start, or longer while a block keeps its place |
+| a vouch: the phone, the computer, its start and end, and whether the computer ended it | database | 90 days after its end, so that the phone can hear why it ended, or longer while a block keeps its place |
 | a block: the computer and its time | database | until the relay's owner removes it |
 | which computers have yet to hear of a change | database | until their object read it |
 | a computer's counts of each day: the most device connections open at once, connections made, bytes each way | database | 90 days |
 | Google's roots and the serial numbers that it revoked | database | until the next good copy |
-| the valid vouches | the computer's object | while the computer is connected |
+| the valid vouches | the computer's object | while the computer is connected. After a restart, until the object runs again, at the latest when the first of them ends |
 | the counts of the current day, and of a day that the database lacks | the computer's object | until the database has them and the day is over |
-| for each open connection: when the relay last heard of it, its stream and credit, or the challenge that it has yet to answer | with the connection | as long as the connection |
+| for each open connection: when the relay last heard of it, a device's stream and credit, and a computer's next stream number and the challenge that it has yet to answer | with the connection | as long as the connection |
 
 An object hibernates while nothing moves: Cloudflare removes it from memory and
 keeps its connections open. The object stores the day's bytes after each 16 MiB
@@ -14305,7 +14312,7 @@ it, as the relay then opens a stream.
 
 | Code | Name | The computer | A device | A phone |
 |---|---|---|---|---|
-| 1000 | finished | *Ended*: the device ended the stream | closed: the computer ended the stream | |
+| 1000 | finished | *Ended*: the device ended the stream | closed: the computer ended the stream | closed: the relay answered *Enroll* |
 | 4000 | broken-message | closed: it broke the protocol. *Ended*: the device did | closed: it broke the protocol | closed: it broke the protocol |
 | 4001 | wrong-proof | closed: a proof or an agreement is not signed with its key over the relay's challenge | | |
 | 4002 | time-up | closed: it proved no key in 30 seconds, or was silent for 90 | closed: it was silent for 90 seconds | closed: 2 minutes are over |
@@ -14338,7 +14345,7 @@ it, as the relay then opens a stream.
 | 4039 | | | | *Refused*: the vouch ended before its time, as the computer ended its agreement |
 | 4040 | | | | *Refused*: it has no vouch for this computer |
 
-A failure of the relay is never told as *no vouch* or *not here*. When the relay
+The relay never tells a failure of its own as *no vouch* or *not here*. When the relay
 cannot read its database, it opens no stream and closes the connection of a
 computer that connects, and the side tries again. Streams that are open go on
 until the last vouch ends that the relay read before.
