@@ -11,9 +11,6 @@ struct StorageBandValues: Sendable {
     /// The change on its way, nil when there is none.
     let change: BridgeStorageRowStatus?
     let transitioning: Bool
-    /// Why this device can't play the release, in the current locale, or nil
-    /// when it can.
-    let unplayableLine: String?
     let downloadStatus: BridgeReleaseDownloadStatus?
     /// The error of a failed move to This Mac, nil when none failed.
     let moveToThisDeviceError: BridgeError?
@@ -25,7 +22,6 @@ struct StorageBandValues: Sendable {
         storageActions = band.storageActions
         change = band.change
         transitioning = band.transitioning
-        unplayableLine = band.unplayableLine?.localizedLine
         downloadStatus = band.downloadStatus
         moveToThisDeviceError = band.moveToThisDeviceError
         moveFailure = band.moveFailure
@@ -67,13 +63,6 @@ struct MacStorageBand: View {
                 )
             }
             failure
-            // Why this Mac can't play the release: the device its audio is
-            // on, or its originals missing here.
-            if let unplayable = storage.unplayableLine {
-                Text(unplayable)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
-            }
             if !storage.transitioning {
                 transferActions
             }

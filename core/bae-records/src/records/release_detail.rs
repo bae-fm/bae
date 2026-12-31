@@ -6,7 +6,6 @@
 
 use super::read::*;
 use super::*;
-use bae_store::OtherDevice;
 
 // One release's detail, a row for each release: its row's columns, then its
 // labels, barcodes, media, Discogs details, total length, credits, files,
@@ -505,37 +504,6 @@ fn release_files_of_json(json: &str) -> Result<DbReleaseFiles, DbError> {
         total_size: stored.total_size,
         source_audio: stored.source_audio,
     })
-}
-
-/// The other device a release's audio is on, from the `elsewhere` text of its
-/// storage row ([`crate::release_storage::ReleaseStorage`]); `None` when no
-/// other device alone holds an audio file of the release. A device that coven
-/// doesn't register, or that is this device, fails the read: the release's
-/// storage row names only a device that coven's record of a file names, and
-/// never this one, so either is a bug.
-pub(crate) fn elsewhere_of_json(json: &str) -> Result<Option<OtherDevice>, DbError> {
-    type Registration = (String, String, i64, i64);
-    const COLUMN: &str = "a release's other device";
-    let Some((device, registration)) =
-        serde_json::from_str::<Option<(String, Option<Registration>)>>(json)
-            .map_err(|error| DbError::unreadable_json(COLUMN, json, error))?
-    else {
-        return Ok(None);
-    };
-    let fail = |cause: String| DbError::unreadable(COLUMN, cause);
-    let Some((name, state, member_removed, is_self)) = registration else {
-        return Err(fail(format!(
-            "the release's storage row names the device {device}, which coven doesn't register"
-        )));
-    };
-    if is_self != 0 {
-        return Err(fail(format!(
-            "the release's storage row names this device, {device}, as the other device \
-             that alone holds one of its audio files"
-        )));
-    }
-    let state = state.parse().map_err(|error| fail(format!("{error}")))?;
-    Ok(Some(OtherDevice::registered(name, state, member_removed != 0)))
 }
 
 // Each device coven registers, with its name and state.

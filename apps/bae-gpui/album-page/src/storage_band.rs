@@ -7,14 +7,14 @@ use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone, StorageActionWords, StorageWords},
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    theme::{GpuiTheme, ThemeSpace},
     BridgeError, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
     BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiNotice, KeptMeasure, NoticeHeading,
-    NoticeLook, Presentations, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
+    ButtonTone, GpuiButton, GpuiNotice, KeptMeasure, NoticeHeading, NoticeLook, Presentations,
+    WindowAction,
 };
 use bae_gpui_storage_cells::{
     transfer_chip_box, GpuiStorageChip, StorageChipParts, StorageChipRelease,
@@ -326,14 +326,8 @@ impl GpuiStorageBand {
     fn content(&self, chip: Option<AnyElement>, cx: &App) -> gpui::Div {
         let theme = self.chips.theme.read(cx).theme();
         let strings = self.chips.strings.read(cx);
-        let state = GpuiStorageState(self.storage.storage_state).element(theme, strings, cx);
-        // Why this computer can't play the release.
-        let unplayable = self.storage.unplayable_line.as_ref().map(|line| {
-            GpuiThemeTextStyle::DETAIL
-                .styled_div(true)
-                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shown_text(SharedString::from(strings.message(line).into_owned()), cx))
-        });
+        let state =
+            GpuiStorageState(self.storage.storage_state.clone()).element(theme, strings, cx);
         let notices = self.notices(theme, strings, cx);
         let buttons = (!self.storage.transitioning).then(|| self.buttons(theme, strings, cx));
         div()
@@ -351,7 +345,6 @@ impl GpuiStorageBand {
                     .children(chip.map(|chip| div().flex_none().child(chip))),
             )
             .children(notices)
-            .children(unplayable)
             .children(buttons)
     }
 }

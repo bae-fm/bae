@@ -16,7 +16,6 @@ bae-bridge-album-grid = { workspace = true }
 bae-bridge-shared = { workspace = true }
 bae-catalogs = { workspace = true }
 bae-members = { workspace = true }
-bae-mirror = { workspace = true }
 bae-records = { workspace = true }
 bae-store = { workspace = true }
 bae-transfers = { workspace = true }

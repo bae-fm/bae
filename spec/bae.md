@@ -6442,15 +6442,16 @@ what holds their queue back, whether the person paused it and the release it
 runs. The footer shows a queue exactly while its read returns a row.
 
 On desktop, a release's Storage sheet says where its files are (*Local*,
-*Pinned* or *In cloud*), with at most one chip for the change on its way: an
+*Pinned*, *In cloud*, or, when another device alone has its audio, that device:
+*Only on Ana's Mac*, or its forms for a device that was removed or replaced),
+with at most one chip for the change on its way: an
 upload, a pin or a move to this computer, waiting or running. A notice names an
 original that the upload waits for, and another says that a pin or a move to
 this computer failed, with the reason behind *Details*. For a failed move to
 the cloud the notice is the Storage Manager's: *Could not move to the cloud*,
 naming the file whose original changed since import, with *Details* when coven
-kept the error and *Cancel upload*, which ends the move. The sheet says why this computer can't
-play the release, offers the storage actions that apply to it, and *Export…*
-and *Save as…*, and hides them all while a change is under way, except that a
+kept the error and *Cancel upload*, which ends the move. The sheet offers the
+storage actions that apply to it, and *Export…* and *Save as…*, and hides them all while a change is under way, except that a
 pin waiting its turn keeps them, with *Cancel pinning* in *Pin*'s place. Under
 them a table lists the release's files with their audio, size and kind. The
 person sorts the table by *Name*, *Size* or *Kind*, by *Name* at first, and a

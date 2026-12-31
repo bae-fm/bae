@@ -1,15 +1,30 @@
-/// Where a release's files are: on the one device holding its originals, or
-/// in storage, with whether this device keeps them offline.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+use bae_bridge_shared::BridgeOtherDevice;
+use bae_records::ReleaseStorageState;
+
+/// Where a release's files are: on another device that alone has its audio,
+/// so that this device can't play it, on the one device holding its
+/// originals, or in storage, with whether this device keeps them offline.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeReleaseStorageState {
+    OnOtherDevice { device: BridgeOtherDevice },
     OnOneDevice,
     InStorage { pinned: bool },
 }
 
-mirror_enum! {
-    BridgeReleaseStorageState = bae_views::album_detail::ReleaseStorageState,
-    from_core: pub fn,
-    variants: { OnOneDevice, InStorage { pinned } },
+impl BridgeReleaseStorageState {
+    /// Where a release's files are, from the state its files give and the
+    /// other device its audio is on, when it is on one. Audio on another
+    /// device is a file that storage lacks, so such a release is never in
+    /// storage.
+    pub(crate) fn of(state: ReleaseStorageState, device: Option<bae_store::OtherDevice>) -> Self {
+        match (device, state) {
+            (Some(device), _) => {
+                Self::OnOtherDevice { device: BridgeOtherDevice::from_core(device) }
+            }
+            (None, ReleaseStorageState::OnOneDevice) => Self::OnOneDevice,
+            (None, ReleaseStorageState::InStorage { pinned }) => Self::InStorage { pinned },
+        }
+    }
 }
 
 /// What the album-detail download control shows for one release: the join of

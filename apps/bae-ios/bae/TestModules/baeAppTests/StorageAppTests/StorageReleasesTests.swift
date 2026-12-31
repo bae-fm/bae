@@ -273,7 +273,6 @@ final class AlbumPinActionsTests: HostedTestCase {
             storageActions: [pinned ? .unpin : .pin],
             change: nil,
             transitioning: false,
-            unplayableLine: nil,
             showsTransferLines: false,
             downloadStatus: nil,
             moveToThisDeviceError: nil,

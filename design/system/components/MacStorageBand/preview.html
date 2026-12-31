@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Storage and transfers" height=2510 -->
+<!-- @dsCard section="macOS" group="Storage and transfers" height=2400 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacStorageBand</title></head>
@@ -23,7 +23,6 @@
     W('Moving to This Mac', h(B.MacStorageBand, { moveToThisDevice: 'moving', progress: 0.4 })),
     W('Could not move to This Mac', h(B.MacStorageBand, { moveToThisDevice: 'failed' })),
     W('Could not move to the cloud', h(B.MacStorageBand, { state: 'local', changed: '01 Harbor Lights.flac' })),
-    W('Why', h(B.MacStorageBand, { state: 'cloud', why: 'Only on Studio Mac' })),
     W('Kept on this Mac', h(B.MacStorageBand, { state: 'on', place: 'this Mac' })),
     W('Kept here, original missing', h(B.MacStorageBand, { state: 'on', place: 'this Mac', missing: '01 Harbor Lights.flac' })),
     W('Kept here, original changed', h(B.MacStorageBand, { state: 'on', place: 'this Mac', changed: '01 Harbor Lights.flac' })),

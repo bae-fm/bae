@@ -133,11 +133,8 @@ extension ShotScene {
             storage.storageState = .inStorage(pinned: false)
             storage.storageActions = [.pin, .moveToThisDevice]
         case .onAnotherMac:
-            storage.unplayableLine = BridgeMessage(
-                key: "core.release.on_device",
-                args: [
-                    BridgeMessageArg(name: "device", value: "Ana’s Mac")
-                ]
+            storage.storageState = .onOtherDevice(
+                device: .active(name: "Ana’s Mac")
             )
         case .uploading:
             storage.change = .uploading(step: .sending)

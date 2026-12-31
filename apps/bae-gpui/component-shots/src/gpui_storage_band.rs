@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use bae_gpui_album_page::{GpuiStorageBand, StorageBandActions};
 use bae_gpui_bae_kit::{
-    BridgeDownloadEntryStep, BridgeError, BridgeErrorCategory, BridgeMessage, BridgeMessageArg,
-    BridgeMoveFailure, BridgeReleaseDownloadStatus, BridgeReleaseStorageBand,
+    BridgeDownloadEntryStep, BridgeError, BridgeErrorCategory, BridgeMoveFailure,
+    BridgeOtherDevice, BridgeReleaseDownloadStatus, BridgeReleaseStorageBand,
     BridgeReleaseStorageState, BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::Presentations;
@@ -70,12 +70,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
     component("gpui.component.storage-band.could-not-move-to-the-cloud", |window, cx| {
         draw(move_failed(), window, cx)
     }),
-    component("gpui.component.storage-band.why", |window, cx| {
-        let line = BridgeMessage {
-            key: "core.release.on_device".to_owned(),
-            args: vec![BridgeMessageArg::new("device", "Studio Mac".to_owned())],
-        };
-        draw(BridgeReleaseStorageBand { unplayable_line: Some(line), ..cloud() }, window, cx)
+    component("gpui.component.storage-band.not-sent-yet", |window, cx| {
+        let device = BridgeOtherDevice::Active { name: "Ben’s MacBook".to_owned() };
+        let state = BridgeReleaseStorageState::OnOtherDevice { device };
+        draw(BridgeReleaseStorageBand { storage_actions: Vec::new(), ..resting(state) }, window, cx)
     }),
 ];
 

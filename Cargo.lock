@@ -1067,7 +1067,6 @@ dependencies = [
  "bae-diagnostics",
  "bae-fragments-build",
  "bae-members",
- "bae-mirror",
  "bae-playback",
  "bae-records",
  "bae-store",

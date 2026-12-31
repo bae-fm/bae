@@ -16,5 +16,9 @@ extension ShotScene {
             "mac.component.storage-state.in-cloud",
             .inStorage(pinned: false)
         ),
+        storageState(
+            "mac.component.storage-state.not-sent-yet",
+            .onOtherDevice(device: .active(name: "Ben’s MacBook"))
+        ),
     ]
 }

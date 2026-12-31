@@ -9,8 +9,6 @@ coven::records!();
 
 #[macro_use]
 extern crate bae_bridge_shared;
-#[macro_use]
-extern crate bae_mirror;
 
 mod actions;
 mod app_services;

@@ -6,9 +6,7 @@
 use crate::types::{
     BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageState,
 };
-use bae_bridge_shared::{
-    BridgeError, BridgeMessage, BridgeMoveFailure, BridgeOtherDevice, BridgeStorageRowStatus,
-};
+use bae_bridge_shared::{BridgeError, BridgeMoveFailure, BridgeStorageRowStatus};
 use bae_records::release_storage::ReleaseBandStorage;
 use bae_records::UploadStep;
 use bae_store::{DbError, Store};
@@ -30,8 +28,6 @@ coven::read!(
         change: Option<bae_bridge_shared::BridgeStorageRowStatus> =
             crate::reads::release_storage::change(storage, download)?,
         transitioning: bool = crate::reads::release_storage::transitioning(actions),
-        unplayable_line: Option<bae_bridge_shared::BridgeMessage> =
-            crate::reads::release_storage::unplayable_line(storage)?,
         shows_transfer_lines: bool =
             crate::reads::release_storage::shows_transfer_lines(storage, actions, download)?,
         download_status: Option<crate::types::BridgeReleaseDownloadStatus> =
@@ -65,7 +61,7 @@ fn state_of(storage: &ReleaseBandStorage) -> Result<bae_records::ReleaseStorageS
 pub(crate) fn storage_state(
     storage: ReleaseBandStorage,
 ) -> Result<BridgeReleaseStorageState, DbError> {
-    Ok(BridgeReleaseStorageState::from_core(state_of(&storage)?))
+    Ok(BridgeReleaseStorageState::of(state_of(&storage)?, storage.other_device()?))
 }
 
 pub(crate) fn storage_actions(actions: ReleaseStorageActions) -> Vec<BridgeReleaseStorageAction> {
@@ -86,14 +82,6 @@ pub(crate) fn change(
 
 pub(crate) fn transitioning(actions: ReleaseStorageActions) -> bool {
     actions.actions().transitioning
-}
-
-/// The line saying why this device can't play the release; `None` when it
-/// can.
-pub(crate) fn unplayable_line(
-    storage: ReleaseBandStorage,
-) -> Result<Option<BridgeMessage>, DbError> {
-    Ok(storage.other_device()?.map(|device| BridgeOtherDevice::from_core(device).line()))
 }
 
 pub(crate) fn download_status(

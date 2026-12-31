@@ -8,8 +8,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacStorageBand`, a release's storage in its Storage sheet, in each
-    /// state the band draws. The `why` row's reason is the one core gives for
-    /// a release whose audio is on another device.
+    /// state the band draws.
     public static let macStorageBandScenes: [ShotScene] = [
         storageBand("mac.component.storage-band.in-cloud", height: 120),
         storageBand(
@@ -87,9 +86,10 @@ extension ShotScene {
             height: 190
         ),
         storageBand(
-            "mac.component.storage-band.why",
-            playability: .onOtherDevice(device: .active(name: "Studio Mac")),
-            height: 150
+            "mac.component.storage-band.not-sent-yet",
+            state: .onOtherDevice(device: .active(name: "Ben’s MacBook")),
+            actions: [],
+            height: 120
         ),
     ]
 
@@ -101,7 +101,6 @@ extension ShotScene {
         moveError: BridgeError? = nil,
         moveFailure: BridgeMoveFailure? = nil,
         change: BridgeStorageRowStatus? = nil,
-        playability: BridgeReleasePlayability = .playable,
         height: CGFloat
     ) -> ShotScene {
         component(
@@ -118,9 +117,6 @@ extension ShotScene {
                 change: change,
                 transitioning: change != nil
                     && change != .pinning(step: .queued),
-                unplayableLine: bridgeReleasePlayabilityLine(
-                    playability: playability
-                ),
                 showsTransferLines: false,
                 downloadStatus: download,
                 moveToThisDeviceError: moveError,

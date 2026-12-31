@@ -39,3 +39,9 @@ impl BridgeOtherDevice {
         }
     }
 }
+
+/// [`BridgeOtherDevice::line`], for the apps.
+#[uniffi::export]
+pub fn bridge_other_device_line(device: &BridgeOtherDevice) -> BridgeMessage {
+    device.line()
+}

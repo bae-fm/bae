@@ -4,11 +4,10 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeFile, BridgeFileKind, BridgeMessage, BridgeMessageArg, BridgeMoveFailure,
-    BridgeOtherDevice, BridgeReleasePlayability, BridgeReleaseStorageAction,
-    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeReleaseUploadTransfer,
-    BridgeStorageRowStatus, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadBar, BridgeUploadStep,
+    BridgeFile, BridgeFileKind, BridgeMoveFailure, BridgeOtherDevice, BridgeReleasePlayability,
+    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
+    BridgeReleaseUploadTransfer, BridgeStorageRowStatus, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -73,12 +72,9 @@ pub fn on_another_device() -> FakeBridgeHost {
         track.current = None;
     }
     let library = showing_in(main_window::library_without_the_first(), page);
-    let mut band = resting(BridgeReleaseStorageState::OnOneDevice);
+    let device = BridgeOtherDevice::Active { name: OTHER_DEVICE.into() };
+    let mut band = resting(BridgeReleaseStorageState::OnOtherDevice { device });
     band.storage_actions = Vec::new();
-    band.unplayable_line = Some(BridgeMessage {
-        key: "core.release.on_device".into(),
-        args: vec![BridgeMessageArg::new("device", OTHER_DEVICE.into())],
-    });
     stocked(library, band, None)
 }
 
@@ -113,7 +109,6 @@ pub fn resting(state: BridgeReleaseStorageState) -> BridgeReleaseStorageBand {
         ],
         change: None,
         transitioning: false,
-        unplayable_line: None,
         shows_transfer_lines: false,
         download_status: None,
         move_to_this_device_error: None,

@@ -79,7 +79,6 @@ pub fn release_band(
         storage_actions: actions.to_vec(),
         change: None,
         transitioning: false,
-        unplayable_line: None,
         shows_transfer_lines: false,
         download_status: None,
         move_to_this_device_error: None,

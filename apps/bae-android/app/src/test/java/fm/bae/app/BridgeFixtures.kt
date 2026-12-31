@@ -128,7 +128,6 @@ object BridgeFixtures {
             storageActions = emptyList(),
             change = null,
             transitioning = false,
-            unplayableLine = null,
             showsTransferLines = showsTransferLines,
             downloadStatus = null,
             moveToThisDeviceError = null,

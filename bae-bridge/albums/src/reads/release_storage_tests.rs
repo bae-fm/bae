@@ -1,6 +1,8 @@
 use super::*;
+use bae_bridge_shared::{BridgeFormerDeviceState, BridgeOtherDevice};
 use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::ReleaseStorageState::*;
+use bae_store::{FormerDeviceState, OtherDevice};
 use BridgeReleaseDownloadStatus as Status;
 use ReleaseStorageAction::*;
 
@@ -19,6 +21,69 @@ fn failure(detail: &str) -> UiError {
 /// That failure as the bridge carries it.
 fn told(detail: &str) -> BridgeError {
     BridgeError::from_core(failure(detail))
+}
+
+/// The state of a release whose audio is on another device names that device
+/// and says when it was removed or replaced.
+macro_rules! the_state_names_the_other_device {
+    ($($name:ident: $device:expr => $shown:expr;)*) => {$(
+        #[test]
+        fn $name() {
+            assert_eq!(
+                BridgeReleaseStorageState::of(OnOneDevice, Some($device)),
+                BridgeReleaseStorageState::OnOtherDevice { device: $shown }
+            );
+        }
+    )*};
+}
+
+the_state_names_the_other_device! {
+    the_state_names_an_active_device:
+        OtherDevice::Active { name: "Device Name".to_string() }
+        => BridgeOtherDevice::Active { name: "Device Name".to_string() };
+    the_state_names_a_removed_device:
+        OtherDevice::Former { name: "Device Name".to_string(), state: FormerDeviceState::Removed }
+        => BridgeOtherDevice::Former {
+            name: "Device Name".to_string(),
+            state: BridgeFormerDeviceState::Removed,
+        };
+    the_state_names_a_replaced_device:
+        OtherDevice::Former { name: "Device Name".to_string(), state: FormerDeviceState::Replaced }
+        => BridgeOtherDevice::Former {
+            name: "Device Name".to_string(),
+            state: BridgeFormerDeviceState::Replaced,
+        };
+}
+
+/// The band of a release whose audio only another device holds names that
+/// device. One whose picture alone is on another device is on one device.
+#[test]
+fn the_band_names_the_other_device_that_has_the_audio() {
+    use bae_records::test_fixtures::{library::RecordsFixture, library_rows, storage_listing};
+    use bae_util::content_type::ContentType::{Flac, Jpeg};
+    use storage_listing::{ALBUM_A, RELEASE_EARLY, RELEASE_LATE};
+    bae_store::test_devices::run_two_store_test(bae_app_base::SCHEMA, async |devices| {
+        let dir = bae_util::test_files::TestFolder::new();
+        let (a, b) = (devices.a(), devices.b());
+        RecordsFixture::new()
+            .album(ALBUM_A, "Album Title", None, &[])
+            .release(ALBUM_A, RELEASE_EARLY)
+            .release(ALBUM_A, RELEASE_LATE)
+            .write(&bae_records::test_fixtures::test_records(b))
+            .await;
+        storage_listing::import_file(b, &dir, RELEASE_EARLY, "track.flac", Flac).await;
+        storage_listing::import_file(b, &dir, RELEASE_LATE, "front.jpg", Jpeg).await;
+        devices.converge_rows(library_rows::every_release).await;
+        devices.converge_rows(library_rows::every_release_file).await;
+        devices.converge_rows(library_rows::every_coven_file_id).await;
+        let state = async |release| {
+            find_release_storage_band(a, release).await.unwrap().expect("the release").storage_state
+        };
+
+        let device = BridgeOtherDevice::Active { name: "Device B".to_string() };
+        assert_eq!(state(RELEASE_EARLY).await, BridgeReleaseStorageState::OnOtherDevice { device });
+        assert_eq!(state(RELEASE_LATE).await, BridgeReleaseStorageState::OnOneDevice);
+    });
 }
 
 /// A pin's entry in the queue decides the control, whatever the release's
