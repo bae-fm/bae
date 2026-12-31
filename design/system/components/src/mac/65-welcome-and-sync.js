@@ -4,7 +4,7 @@
   function restoreGroups() { return ['CVR1'].concat(RESTORE_CODE.slice(5).match(/.{1,4}/g)); }
 
   function desktopRestoreCode(P) {
-    // The library's restore code in Settings: hidden but for its ends until the person shows it, with Print… and Copy beside it, and what the code is for under it. `shown` draws it shown; `s3` adds that an S3 library also needs its key.
+    // The library's restore code in Settings: hidden but for its ends until the person shows it, with Print… and Copy beside it, and what the code is for under it. `shown` draws it shown; `s3` adds that an S3 library also needs its key; `keptOn` names the computer that keeps the library, which the code needs.
     function RestoreCode(props) {
       var shownState = React.useState(null), copiedState = React.useState(false);
       var shown = shownState[0] != null ? shownState[0] : flag(props.shown);
@@ -25,7 +25,7 @@
             try { navigator.clipboard.writeText(code); } catch (e) {}
             copiedState[1](true);
           } })),
-        h(P.Note, null, RESTORE_NOTE),
+        h(P.Note, null, restoreNote(props)),
         flag(props.s3) ? h(P.Note, null, RESTORE_S3_NOTE) : null);
     }
     return { RestoreCode: RestoreCode };
@@ -76,7 +76,7 @@
             h('div', { className: 'bae-m-welcome-actions-half' }, h(P.Button, { size: 'large' }, 'Enter code')))));
     }
 
-    // The libraries on this device, as the welcome window lists them, at most 420pt wide and centred, as the app caps its welcome column. `state`: '' (both open), 'removing' (bae is leaving the first), 'open-failed' (the first could not open), 'unreadable' or 'damaged-join' (a third row that bae cannot read).
+    // The libraries on this device, as the welcome window lists them, at most 420pt wide and centred, as the app caps its welcome column. `state`: '' (both open), 'removing' (bae is leaving the first), 'open-failed' (the first could not open), 'unreadable' or 'damaged-join' (a third row that bae cannot read). `resetFrom`: where a reset loads the first library from, the cloud unless given (Ana’s Mac, the shared copy).
     function WelcomeLibraryList(props) {
       var s = props.state || '';
       var removing = s === 'removing';
@@ -84,7 +84,7 @@
         h(P.Section, { title: 'Your libraries' },
           h(P.Box, null,
             removing ? null : h(P.Row, { label: 'Home music', strong: true, button: true }, h(P.MoreMenu)),
-            s === 'open-failed' ? h(P.Nested, null, h(P.Notice, { tone: 'danger', title: 'Could not open', subtitle: 'Something is wrong with this library’s data.', secondary: 'Details', action: 'Reset from cloud…', buttons: 'below' })) : null,
+            s === 'open-failed' ? h(P.Nested, null, h(P.Notice, { tone: 'danger', title: 'Could not open', subtitle: 'Something is wrong with this library’s data.', secondary: 'Details', action: 'Reset from ' + (props.resetFrom || 'cloud') + '…', buttons: 'below' })) : null,
             removing ? h(P.Row, { label: 'Home music', strong: true, note: 'Leaving the library…' }, h('div', { className: 'bae-m-welcome-libraries-wait' }, h(P.ProgressRing, { turns: true, label: 'Loading' }))) : null,
             h(P.Row, { label: 'Odile’s records', strong: true, button: true, off: removing }, h(P.MoreMenu, { off: removing })),
             s === 'damaged-join' ? h(P.Row, { label: 'Unfinished join that cannot be read', strong: true, note: '3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81' }, h(P.Button, null, 'Discard…')) : null,
@@ -92,7 +92,7 @@
           h(P.SheetFooter, null, h(P.Button, { off: removing, menu: true }, 'Add library…'))));
     }
 
-    // The welcome window's content: the logo over "Your music, everywhere", then the library list (`state`) and the content that follows it (`children`). `empty` shows a larger logo above the welcome actions.
+    // The welcome window's content: the logo over "Your music, everywhere", then the library list (`state`, `resetFrom`) and the content that follows it (`children`). `empty` shows a larger logo above the welcome actions.
     function WelcomeHome(props) {
       if (props.empty) {
         return h('div', { className: 'bae-m-welcome-home bae-m-welcome-home-empty' },
@@ -103,7 +103,7 @@
       return h('div', { className: 'bae-m-welcome-home' },
         h(Logo, { size: 72, bob: true, glow: true }),
         h('div', { className: 'bae-m-welcome-tagline' }, 'Your music, everywhere'),
-        h('div', { className: 'bae-m-welcome-home-libraries' }, h(P.WelcomeLibraryList, { state: props.state }), props.children));
+        h('div', { className: 'bae-m-welcome-home-libraries' }, h(P.WelcomeLibraryList, { state: props.state, resetFrom: props.resetFrom }), props.children));
     }
 
     // The rows that say where a library's data is, as coven records it: the provider, then on S3 the endpoint, region and bucket, and on Dropbox or OneDrive the account and the folder when bae knows them (`account`, `folder`). iCloud has the provider alone.
@@ -131,6 +131,41 @@
         h(P.Section, { title: 'Cloud home' },
           h(P.Box, null, rows),
           provider === 's3' && props.oldKey ? h(P.Notice, { tone: 'info', dismiss: true, title: 'Saved the new S3 key.', subtitle: deleteOldKey(props.oldKey) }) : null));
+    }
+
+    // What the Sync settings of a library kept on this computer show in place of the cloud home: the networks its devices reach it on (`network`, with the `addresses` they connect at), its `port` and the `external` address for devices away from home. With no external address, its row says what to set up on the router first. `items`, `chosen` and `open` are the network pop-up's.
+    // `problem` is why no device can connect: 'network-gone' (the chosen network is not connected) and 'port-taken' stand at their rows; 'failed' (bae could not listen) and 'firewall' (Windows Firewall blocks bae) are a notice under the box. Two more leave devices connecting at the addresses they have, and stop them finding this computer by themselves: 'not-announced' (announcing it on the local network failed) and 'local-network-off' (macOS refuses bae the local network). `externalInvalid`: the external address is no address.
+    // `relay`: 'off', 'on' or 'waiting' (on, with no phone added yet) adds the switch for bae's relay. With no `relay` there is no switch, as in the baeium edition.
+    function KeptHere(props) {
+      var problem = props.problem, port = props.port || '4610';
+      var reached = !problem || problem === 'not-announced' || problem === 'local-network-off';
+      var notice = {
+        failed: { tone: 'danger', title: 'bae could not start listening for devices', secondary: 'Details', action: 'Retry' },
+        firewall: { tone: 'danger', title: 'Windows Firewall blocks bae', subtitle: 'No device can connect until you allow bae through the firewall.', action: 'Open Windows Security…', buttons: 'below' },
+        'not-announced': { tone: 'warning', title: 'Devices may not find ' + P.deviceName, subtitle: 'bae could not announce it on your local network. A device that knows its address still connects.', secondary: 'Details', action: 'Retry', buttons: 'below' },
+        'local-network-off': { tone: 'warning', title: 'Local network access is off', subtitle: 'Devices cannot find ' + P.deviceName + ' if its address changes. Turn it on for bae in System Settings.', action: 'Open System Settings…', buttons: 'below' }
+      }[problem];
+      var network = props.network || 'Every network';
+      var external = props.external || '';
+      return h(P.Section, { title: 'Kept on ' + P.deviceName },
+        h(P.Box, null,
+          h(P.Row, reached ? { label: 'Available on', note: 'Devices connect at', copy: props.addresses } : problem === 'network-gone' ? { label: 'Available on', note: props.network ? network + ' is not connected' : 'No network is connected', noteTone: 'warning' } : { label: 'Available on' },
+            h(P.PopUpButton, { label: 'Available on', menuInside: true, open: props.open, items: props.items, chosen: props.chosen }, network)),
+          h(P.Row, problem === 'port-taken' ? { label: 'Port', note: 'Another app is using this port', noteTone: 'danger' } : { label: 'Port' },
+            h(P.PortField, { value: port, state: problem === 'port-taken' ? 'error' : null })),
+          h(P.Row, props.externalInvalid ? { label: 'External address', note: 'Enter an address such as music.example.com or 203.0.113.5:' + port + '.', noteTone: 'danger' }
+            : { label: 'External address', note: external ? 'For devices away from home' : 'For devices away from home. Forward port ' + port + ' on your router to ' + P.deviceName + ', then enter your home’s address.' },
+            h('div', { className: 'bae-m-kepthere-external' }, h(P.TextField, { label: 'External address', labelHidden: true, value: external, placeholder: 'music.example.com', state: props.externalInvalid ? 'error' : null }))),
+          props.relay ? h(P.Row, { label: 'Use bae’s relay', note: (props.relay === 'waiting' ? 'Starts once you add a phone. ' : '') + 'Connects devices that cannot reach ' + P.deviceName + ' directly. The relay passes on encrypted data that it cannot read. For 90 days it keeps how much each library moves, how many connections it makes and on which days, with no addresses.' },
+            h(P.Switch, { on: props.relay !== 'off', label: 'Use bae’s relay' })) : null),
+        notice ? h(P.Notice, notice) : null,
+        h(P.Note, null, 'Devices connect while bae is open and ' + P.deviceName + ' is awake.'));
+    }
+    // What the Sync settings show, in place of the cloud home, on every other device of a library that a computer keeps: the computer's name (`name`) and how this device reaches it (`via`: 'local', 'internet' or 'relay'). While the computer does not answer, the status names it and this section is not there. `bare` draws one row, Kept on, for a box that holds other rows too, as the welcome window's library details do.
+    function KeptOn(props) {
+      if (props.bare) return h(P.Row, { label: 'Kept on', value: props.name });
+      return h(P.Section, { title: 'Kept on ' + props.name },
+        h(P.Box, null, h(P.Row, { label: 'Connection', value: KEPT_CONNECTION[props.via] })));
     }
 
     // The S3 storage form for a new library: where the data goes and the key that reaches it, then Cancel and Set up. `opened`: the sheet has just opened, so the Endpoint field has the focus, as a sheet's first field does. `error`: 'none', or what S3 storage refused: 'key' and 'denied' show above the form, 'region' under the region, and 'bucket' and 'occupied' under the bucket.
@@ -176,7 +211,7 @@
         state === 'notEmpty' ? setupNotice(state) : null);
     }
 
-    // The invite form's fields: the person's account email on Dropbox, OneDrive or iCloud, or on S3 the key they join with, then their role and how long the invite lasts. `storage`: 'dropbox', 'onedrive', 'icloud' or 's3' (the default); `keyOwner`: on S3, 'theirs' (their own key, in two fields) or 'mine' (they use yours).
+    // The invite form's fields: the person's account email on Dropbox, OneDrive or iCloud, or on S3 the key they join with, then their role and how long the invite lasts. `storage`: 'dropbox', 'onedrive', 'icloud', 's3' (the default) or 'computer', which needs neither; `keyOwner`: on S3, 'theirs' (their own key, in two fields) or 'mine' (they use yours).
     function InviteFields(props) {
       var storage = props.storage || 's3';
       var s3 = storage === 's3';
@@ -211,8 +246,8 @@
     }
 
     return { WelcomeActions: WelcomeActions, WelcomeLibraryList: WelcomeLibraryList, WelcomeHome: WelcomeHome,
-      CloudHome: CloudHome, S3Form: S3Form, FolderPicker: FolderPicker, InviteFields: InviteFields, SyncStatus: SyncStatus };
+      CloudHome: CloudHome, KeptHere: KeptHere, KeptOn: KeptOn, S3Form: S3Form, FolderPicker: FolderPicker, InviteFields: InviteFields, SyncStatus: SyncStatus };
   }
   desktopParts(MAC, desktopLibrarySetup(MAC));
   var MacWelcomeActions = MAC.WelcomeActions, MacWelcomeLibraryList = MAC.WelcomeLibraryList, MacWelcomeHome = MAC.WelcomeHome;
-  var MacCloudHome = MAC.CloudHome, MacS3Form = MAC.S3Form, MacFolderPicker = MAC.FolderPicker, MacInviteFields = MAC.InviteFields, MacSyncStatus = MAC.SyncStatus;
+  var MacCloudHome = MAC.CloudHome, MacKeptHere = MAC.KeptHere, MacKeptOn = MAC.KeptOn, MacS3Form = MAC.S3Form, MacFolderPicker = MAC.FolderPicker, MacInviteFields = MAC.InviteFields, MacSyncStatus = MAC.SyncStatus;

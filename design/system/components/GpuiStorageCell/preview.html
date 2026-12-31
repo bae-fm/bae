@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=542 -->
+<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=692 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiStorageCell</title></head>
@@ -22,7 +22,11 @@
     N('Move to this device queued', h(B.GpuiStorageCell, { state: 'moveToThisDeviceQueued' })),
     N('Upload blocked', h(B.GpuiStorageCell, { state: 'uploadBlocked' })),
     N('Move failed', h(B.GpuiStorageCell, { state: 'moveFailed' })),
-    N('Move to this device failed', h(B.GpuiStorageCell, { state: 'moveToThisDeviceFailed' }))));
+    N('Move to this device failed', h(B.GpuiStorageCell, { state: 'moveToThisDeviceFailed' })),
+    N('Kept on a computer', h(B.GpuiStorageCell, { state: 'on', place: 'Ana’s Mac' })),
+    N('Not sent yet', h(B.GpuiStorageCell, { state: 'onlyOn', place: 'Ben’s MacBook' })),
+    N('Original missing', h(B.GpuiStorageCell, { state: 'missing' })),
+    N('Original changed', h(B.GpuiStorageCell, { state: 'changed' }))));
 </script>
 </body>
 </html>

@@ -36,12 +36,18 @@
       provider === 's3' && props.oldKey ? h('div', { className: 'bae-i-cloudhome-notice' }, h(IosNotice, { tone: 'info', dismiss: true, title: 'Saved the new S3 key.', subtitle: deleteOldKey(props.oldKey) })) : null);
   }
 
-  // The library's restore code in the Sync settings, as AndroidRestoreCode on iOS: the code in a list, hidden but for its ends until the person shows it (`shown`), with Show code (Hide once shown), Copy and Print as rows under it, and what the code is for in the note under the list. `s3` adds that an S3 library also needs its key. The masked code reads as a picture, Restore code, partly hidden, and the shown code reads as its groups.
+  // What the Sync settings show, in place of the cloud home, for a library that a computer keeps, as MacKeptOn on iOS: the computer's name and how this device reaches it (`via`). `bare` is the one row Kept on, for a list that holds other rows too.
+  function IosKeptOn(props) {
+    if (props.bare) return h(IosRow, { title: 'Kept on', value: props.name });
+    return h(IosSection, { title: 'Kept on ' + props.name }, h(IosList, null, h(IosRow, { title: 'Connection', value: KEPT_CONNECTION[props.via] })));
+  }
+
+  // The library's restore code in the Sync settings, as AndroidRestoreCode on iOS: the code in a list, hidden but for its ends until the person shows it (`shown`), with Show code (Hide once shown), Copy and Print as rows under it, and what the code is for in the note under the list. `s3` adds that an S3 library also needs its key. `keptOn` names the computer that keeps the library, which the code needs. The masked code reads as a picture, Restore code, partly hidden, and the shown code reads as its groups.
   function IosRestoreCode(props) {
     var shown = flag(props.shown);
     var groups = ['CVR1'].concat(RESTORE_CODE.slice(5).match(/.{1,4}/g));
     var masked = groups.slice(0, 2).concat(Array(11).fill('••••'), [RESTORE_CODE.slice(-4)]).join(' ');
-    return h(IosSection, { title: 'Restore code', note: RESTORE_NOTE + (flag(props.s3) ? ' ' + RESTORE_S3_NOTE : '') },
+    return h(IosSection, { title: 'Restore code', note: restoreNote(props) + (flag(props.s3) ? ' ' + RESTORE_S3_NOTE : '') },
       h(IosList, null,
         shown ? h('div', { className: 'bae-i-row bae-i-restore-code' }, groups.join(' '))
           : h('div', { className: 'bae-i-row bae-i-restore-code', role: 'img', 'aria-label': 'Restore code, partly hidden' }, h('span', { 'aria-hidden': true }, masked)),

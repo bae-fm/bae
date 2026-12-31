@@ -1,0 +1,17 @@
+<!-- @dsCard section="Android" group="Sync and sharing" height=600 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>AndroidKeptOn</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
+<body class="bae-preview bae-preview-android" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('On the local network', h(B.AndroidKeptOn, { name: 'Ana’s Mac', via: 'local' })),
+    W('Away from home', h(B.AndroidKeptOn, { name: 'Ana’s Mac', via: 'internet' })),
+    W('Through the relay', h(B.AndroidKeptOn, { name: 'Ana’s Mac', via: 'relay' })),
+    W('Bare, in a card', h(B.AndroidCard, null, h(B.AndroidRow, { title: 'Status', subtitle: 'Synced', tone: 'success' }), h(B.AndroidKeptOn, { name: 'Ana’s Mac', bare: true })))));
+</script>
+</body>
+</html>

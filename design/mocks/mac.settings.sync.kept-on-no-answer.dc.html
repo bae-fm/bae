@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>macOS: Sync, Ana’s Mac does not answer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.MacSettingsWindow" pane="Library" title="Sync" back="Library">
+  <x-import component-from-global-scope="Bae.MacSyncStatus" status="Waiting for Ana’s Mac" cause="Ana’s Mac has not answered since 2:14 PM. Check that it is awake and that this library is open there in bae. Until it answers, this Mac plays what it has." fix="Retry now" last-synced="2 hours ago"></x-import>
+  <x-import component-from-global-scope="Bae.MacSection" title="Restore code">
+    <x-import component-from-global-scope="Bae.MacRestoreCode" kept-on="Ana’s Mac"></x-import>
+  </x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

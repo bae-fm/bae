@@ -1,6 +1,6 @@
 # MacAvatarButton
 
-The person's picture, or their initials, at the end of the title bar. It opens their menu: Add device…, Invite someone… (or Set up a cloud home…), Playlists, History, Settings….
+The person's picture, or their initials, at the end of the title bar. It opens their menu: Add device…, Invite someone… (or Set up sync…), Playlists, History, Settings….
 
 | Prop | What it does |
 |---|---|

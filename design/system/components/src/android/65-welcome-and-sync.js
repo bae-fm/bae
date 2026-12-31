@@ -50,7 +50,7 @@
         h(AndroidButton, { kind: 'outlined' }, shown ? 'Hide' : 'Show code'),
         h(AndroidButton, { kind: 'outlined' }, 'Copy'),
         h(AndroidButton, { kind: 'outlined' }, 'Print')),
-      h(AndroidNote, null, RESTORE_NOTE),
+      h(AndroidNote, null, restoreNote(props)),
       flag(props.s3) ? h(AndroidNote, null, RESTORE_S3_NOTE) : null);
   }
 
@@ -65,6 +65,14 @@
         h(AndroidRow, { title: 'Access key ID', subtitle: props.keyId || 'AKIA4EXAMPLEOLD' }),
         h(AndroidRow, { title: 'Replace key', button: true })),
       props.oldKey ? h('div', { className: 'bae-a-cloudhome-notice' }, h(AndroidNotice, { tone: 'info', dismiss: true, title: 'Saved the new S3 key.', subtitle: deleteOldKey(props.oldKey) })) : null);
+  }
+
+  // As MacKeptOn, on Android.
+  function AndroidKeptOn(props) {
+    if (props.bare) return h(AndroidRow, { title: 'Kept on', subtitle: props.name });
+    return h('div', { className: 'bae-a-cloudhome' },
+      h(AndroidSection, { title: 'Kept on ' + props.name }),
+      h(AndroidCard, null, h(AndroidRow, { title: 'Connection', subtitle: KEPT_CONNECTION[props.via] })));
   }
 
   function AndroidS3KeyFields(props) {

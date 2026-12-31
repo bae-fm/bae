@@ -311,7 +311,9 @@
             "name": "The cloud home",
             "about": "Where the library's data is, and what this device uses to reach it.",
             "components": [
-              "MacCloudHome"
+              "MacCloudHome",
+              "MacKeptHere",
+              "MacKeptOn"
             ]
           },
           {
@@ -719,6 +721,7 @@
               "MacFileDetails",
               "MacFailedTransferRow",
               "MacOutputRow",
+              "MacOriginalNotice",
               "MacReleaseFileTable"
             ]
           },
@@ -996,7 +999,8 @@
             "name": "The cloud home",
             "about": "Where the library's data is, and what this device uses to reach it.",
             "components": [
-              "AndroidCloudHome"
+              "AndroidCloudHome",
+              "AndroidKeptOn"
             ]
           },
           {
@@ -1391,6 +1395,7 @@
         "components": [
           "IosSyncStatus",
           "IosCloudHome",
+          "IosKeptOn",
           "IosS3KeyFields",
           "IosRestoreCode",
           "IosInviteFields",
@@ -1876,7 +1881,9 @@
             "name": "The cloud home",
             "about": "Where the library's data is, and what this device uses to reach it.",
             "components": [
-              "GpuiCloudHome"
+              "GpuiCloudHome",
+              "GpuiKeptHere",
+              "GpuiKeptOn"
             ]
           },
           {
@@ -2077,6 +2084,7 @@
               "GpuiFileDetails",
               "GpuiFailedTransferRow",
               "GpuiOutputRow",
+              "GpuiOriginalNotice",
               "GpuiReleaseFileTable"
             ]
           },

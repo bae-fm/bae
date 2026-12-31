@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Windows and screens" height=1596 -->
+<!-- @dsCard section="macOS" group="Windows and screens" height=1996 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacSettingsSidebar</title></head>
@@ -15,7 +15,8 @@
     N('Open pane', onWindow(h(B.MacSettingsSidebar, { pane: 'Library' }))),
     N('With a status', onWindow(h(B.MacSettingsSidebar, { pane: 'Library', status: 'Offline', statusPane: 'Library' }))),
     N('Status on another pane', onWindow(h(B.MacSettingsSidebar, { pane: 'Appearance', status: 'Offline', statusPane: 'Library', statusTone: 'warning' }))),
-    N('Status tone danger', onWindow(h(B.MacSettingsSidebar, { pane: 'Library', status: 'Offline', statusPane: 'Library', statusTone: 'danger' })))));
+    N('Status tone danger', onWindow(h(B.MacSettingsSidebar, { pane: 'Library', status: 'Offline', statusPane: 'Library', statusTone: 'danger' }))),
+    N('Library kept on this Mac', onWindow(h(B.MacSettingsSidebar, { pane: 'Library', keptHere: true })))));
 </script>
 </body>
 </html>

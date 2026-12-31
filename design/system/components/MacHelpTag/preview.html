@@ -8,7 +8,7 @@
   var B = window.Bae, h = React.createElement;
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    N('Showing', h('div', { style: { paddingBottom: 28 } }, h(B.MacHelpTag, { text: 'On Ana’s Mac' }, h(B.MacButton, { off: true }, 'Not on this device')))),
+    N('Showing', h('div', { style: { paddingBottom: 28 } }, h(B.MacHelpTag, { text: 'Only on Ana’s Mac' }, h(B.MacButton, { off: true }, 'Not on this device')))),
     N('Hidden', h(B.MacHelpTag, null, h(B.MacButton, { off: true }, 'Not on this device')))));
 </script>
 </body>

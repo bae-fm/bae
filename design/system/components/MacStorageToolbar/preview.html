@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Storage and transfers" height=860 -->
+<!-- @dsCard section="macOS" group="Storage and transfers" height=1290 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacStorageToolbar</title></head>
@@ -13,7 +13,9 @@
     W('Default', h(B.MacStorageWindow, { width: 842, height: 172 })),
     W('Inspector on', h(B.MacStorageWindow, { width: 842, height: 172, inspector: true })),
     W('Filtered', h(B.MacStorageWindow, { width: 842, height: 172, filter: 'Cloud', search: 'harbor' })),
-    W('No library', h(B.MacStorageWindow, { width: 842, height: 172, disabled: true }))));
+    W('No library', h(B.MacStorageWindow, { width: 842, height: 172, disabled: true })),
+    W('No filters', h(B.MacStorageWindow, { width: 842, height: 172, filters: '' })),
+    W('Kept on another computer', h(B.MacStorageWindow, { width: 842, height: 172, filters: 'All, Local, Ana’s Mac' }))));
 </script>
 </body>
 </html>

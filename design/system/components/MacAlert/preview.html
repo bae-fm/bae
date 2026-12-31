@@ -23,6 +23,9 @@
     W('Long message', over(h(B.MacAlert, { title: title, message: longMessage }, remove(), cancel()), 800)),
     W('Suppression', over(h(B.MacAlert, { title: title, message: message, suppress: 'Do not show this again' }, remove(), cancel()))),
     W('Details', over(h(B.MacAlert, { title: title, message: message, details: 'SqliteFailure(DatabaseBusy)\ndatabase is locked' }, remove(), cancel()))),
+    W('On a computer: remove', over(h(B.MacAlert, { title: title, message: 'The library will remain on Ana’s Mac and on your other devices.' }, remove(), cancel()))),
+    W('On a computer: unpin', over(h(B.MacAlert, { title: 'Unpin “Glass Harbor”?', message: 'bae will remove its files from this Mac now. The release stays on Ana’s Mac and plays from there while it answers.', suppress: 'Do not show this again' }, remove('Unpin'), cancel()))),
+    W('On a computer: delete', over(h(B.MacAlert, { title: 'Delete this release of “Glass Harbor”?', message: 'bae will permanently delete this release from your devices, and keep the original files in their folders on Ana’s Mac.' }, h(B.MacButton, { destructive: true, size: 'alert' }, 'Delete'), cancel()))),
     W('Over a sheet', h(B.MacWindow, { height: 360 }, h(B.MacSheet, { overlay: true, dimmed: true, width: 600, height: 280 }), h(B.MacAlert, { title: title, message: message, overSheet: true }, remove(), cancel())))));
 </script>
 </body>

@@ -120,17 +120,18 @@
             note ? h('div', { className: 'bae-m-cgal-sec bae-m-cgal-note' }, note) : null)),
           h('div', { className: 'bae-m-cgal-right' }, h(P.CoverPreview, { name: sel.name, image: sel.image, ratio: sel.ratio, source: sel.section === 'Cover' ? 'Library' : sel.section, position: all.indexOf(sel) + 1, count: all.length, saved: sel.isCover }))));
     }
-    // A release's storage at rest (`state`: local, pinned or cloud): Local, Pinned or In cloud.
+    // A release's storage at rest (`state`: local, pinned or cloud): Local, Pinned or In cloud. Two more name a computer (`place`): `on`, the one that keeps the library, and `onlyOn`, one whose import has not reached storage.
     function StorageState(props) {
       var s = props.state || 'cloud';
-      return h('span', { className: 'bae-m-sband-rest' }, { local: 'Local', pinned: 'Pinned', cloud: 'In cloud' }[s]);
+      return h('span', { className: 'bae-m-sband-rest' }, s === 'on' ? 'On ' + props.place : s === 'onlyOn' ? 'Only on ' + props.place : { local: 'Local', pinned: 'Pinned', cloud: 'In cloud' }[s]);
     }
-    // The Storage sheet shows the release's resting state and its current transfer, if present. A notice explains a missing original or a failed operation. `changed`: the file whose original changed since import, so the release's move to the cloud failed; its notice offers Cancel upload, and the release offers no storage action until then. The reason the release can't play precedes its actions. A queued pin shows Cancel pinning in place of Pin.
+    // The Storage sheet shows the release's resting state and its current transfer, if present. A notice explains a missing original or a failed operation. `changed`: the file whose original changed since import, so the release's move to the cloud failed; its notice offers Cancel upload, and the release offers no storage action until then. The reason the release can't play (`why`) precedes its actions. A queued pin shows Cancel pinning in place of Pin. `place` names the computer of `on` and `onlyOn`. With `on`, this computer keeps the library, and `missing` and `changed` draw MacOriginalNotice. `failure`: the reason a pin failed, under its title.
     function StorageBand(props) {
       var s = props.state || 'cloud';
       var d = props.download, m = props.moveToThisDevice;
       var rest = s === 'uploading' || s === 'waiting' ? 'local' : s;
-      var restLabel = h(P.StorageState, { state: rest });
+      var kept = s === 'on' && (props.missing || props.changed);
+      var restLabel = h(P.StorageState, { state: rest, place: props.place });
       var pill = s === 'uploading' ? h(P.StorageChip, { state: 'uploading', progress: props.progress, long: true })
         : s === 'waiting' ? h(P.StorageChip, { state: 'uploadQueued', long: true })
         : d === 'queued' ? h(P.StorageChip, { state: 'queued', long: true })
@@ -139,15 +140,16 @@
         : m === 'moving' ? h(P.StorageChip, { state: 'detaching', progress: props.progress, long: true })
         : null;
       var missing = s === 'waiting' && props.missing ? h(P.Notice, { tone: 'warning', title: props.missing + ' is missing', subtitle: 'Restore it to finish uploading.' }) : null;
-      var moveFailure = props.changed ? h(P.Notice, { tone: 'danger', title: 'Could not move to the cloud', subtitle: props.changed + ' changed since import.', secondary: 'Details', action: 'Cancel upload', buttons: 'below' }) : null;
+      var moveFailure = props.changed && !kept ? h(P.Notice, { tone: 'danger', title: 'Could not move to the cloud', subtitle: props.changed + ' changed since import.', secondary: 'Details', action: 'Cancel upload', buttons: 'below' }) : null;
       var failed = d === 'failed' ? 'Could not pin' : m === 'failed' ? 'Could not move to ' + P.localDevice : null;
       var still = s === 'uploading' || s === 'waiting' || d === 'downloading' || m === 'queued' || m === 'moving';
-      var actions = props.actions || (props.changed ? 'Export…,Save as…' : 'Pin,Move to ' + P.localDevice + '…,Export…,Save as…');
+      var actions = props.actions || (props.changed || s === 'on' || s === 'onlyOn' ? 'Export…,Save as…' : 'Pin,Move to ' + P.localDevice + '…,Export…,Save as…');
       return h('div', { className: 'bae-m-sband' },
         h('div', { className: 'bae-m-sband-line' }, restLabel, pill),
+        kept ? h(P.OriginalNotice, { missing: props.missing, changed: props.changed }) : null,
         missing,
         moveFailure,
-        failed ? h(P.Notice, { tone: 'danger', title: failed, secondary: 'Details' }) : null,
+        failed ? h(P.Notice, { tone: 'danger', title: failed, subtitle: props.failure, secondary: 'Details' }) : null,
         props.why ? h('div', { className: 'bae-muted bae-m-detail' }, props.why) : null,
         still ? null : h('div', { style: { display: 'flex', gap: 'var(--space-related)', flexWrap: 'wrap' } }, list(actions).map(function (a) { return d === 'queued' && a === 'Pin' ? 'Cancel pinning' : a; }).map(function (a) { return h(P.Button, { key: a }, a); })));
     }

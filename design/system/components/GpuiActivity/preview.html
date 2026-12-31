@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Waits, notices and errors" height=1040 -->
+<!-- @dsCard section="Windows and Linux" group="Waits, notices and errors" height=1420 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiActivity</title></head>
@@ -14,7 +14,9 @@
     W('Metadata', h(B.GpuiActivity, { metadata: '3 of 12 people' })),
     W('Metadata waits', h(B.GpuiActivity, { metadata: '3 of 12 people', metadataWait: 'MusicBrainz is busy' })),
     W('Status unknown', h(B.GpuiActivity, { error: 'Could not read sync status' })),
-    W('Sync needs you', h(B.GpuiActivity, { attention: 'Signed out of Dropbox', syncing: true }))));
+    W('Sync needs you', h(B.GpuiActivity, { attention: 'Signed out of Dropbox', syncing: true })),
+    W('Keeping computer', h(B.GpuiActivity, { attention: 'Devices cannot connect to this computer' })),
+    W('No answer', h(B.GpuiActivity, { pins: '1 of 3 releases', downloadsWait: 'Waiting for Ana’s Mac' }))));
 </script>
 </body>
 </html>

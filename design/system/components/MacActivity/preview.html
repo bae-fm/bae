@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Waits, notices and errors" height=1040 -->
+<!-- @dsCard section="macOS" group="Waits, notices and errors" height=1420 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacActivity</title></head>
@@ -16,7 +16,9 @@
     W('Metadata', h(B.MacActivity, { metadata: '3 of 12 people' })),
     W('Metadata waits', h(B.MacActivity, { metadata: '3 of 12 people', metadataWait: 'MusicBrainz is busy' })),
     W('Status unknown', h(B.MacActivity, { error: 'Could not read sync status' })),
-    W('Sync needs you', h(B.MacActivity, { attention: 'Signed out of Dropbox', syncing: true }))));
+    W('Sync needs you', h(B.MacActivity, { attention: 'Signed out of Dropbox', syncing: true })),
+    W('Keeping computer', h(B.MacActivity, { attention: 'Devices cannot connect to this Mac' })),
+    W('No answer', h(B.MacActivity, { pins: '1 of 3 releases', downloadsWait: 'Waiting for Ana’s Mac' }))));
 </script>
 </body>
 </html>

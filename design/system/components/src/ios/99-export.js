@@ -33,7 +33,7 @@
     IosAccentPicker: IosAccentPicker, IosUsageKey: IosUsageKey, IosStorageUsage: IosStorageUsage,
     IosPinningScreen: IosPinningScreen, IosPinsAtOnce: IosPinsAtOnce, IosPinningRow: IosPinningRow,
     IosSyncStatus: IosSyncStatus,
-    IosCloudHome: IosCloudHome,
+    IosCloudHome: IosCloudHome, IosKeptOn: IosKeptOn,
     IosRestoreCode: IosRestoreCode,
     IosS3KeyFields: IosS3KeyFields,
     IosPinControl: IosPinControl,

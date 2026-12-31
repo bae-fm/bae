@@ -2,6 +2,13 @@
 
   var RESTORE_CODE = 'CVR1-UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XTPLPFT7V4SEH2KVJ72CEUVW75EFR6EDT4SYWB5WKH7DNSIPZZ7FK4ZRI3R2WYOJFLJOOA7LQSAJ2XUID5ZZZZG6ZDMEN4KHVDGAJGXBENYJQWX6HH7566TFJGVQ6KBNXJBTFQXKWOVOMPZOM7WBBR6QMW4WXFOGO6MVN6A6WFHYM6L3VFZ5ZFKKIBJ5J6WJIBAGI3MNB';
   var RESTORE_NOTE = 'Print this code or save it in a password manager. It gets you back into your library if you lose all your devices.';
+  // What the code is for in a library that a computer keeps (`name`: this Mac, Ana’s Mac): the code needs that computer, so it does not get back a person who lost it.
+  function restoreKeptNote(name) { return 'Print this code or save it in a password manager. It adds a new device while ' + name + ' keeps this library. It cannot bring the library back if you lose ' + name + '.'; }
+  function restoreNote(props) { return props.keptOn ? restoreKeptNote(props.keptOn) : RESTORE_NOTE; }
+  // How a device reaches the computer that keeps its library (`via`), as the Sync page's Connection row says it.
+  var KEPT_CONNECTION = { local: 'On your local network', internet: 'Over the internet', relay: 'Through bae’s relay' };
+  // Whether the originals a notice names are several, given as a count (`10 files`), or one file's name.
+  function originalsMany(files) { return /^\d+ files$/.test(files); }
   var RESTORE_S3_NOTE = 'You will also need your S3 access key and secret.';
   function flag(v) { return v === true || v === 'true'; }
 

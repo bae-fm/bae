@@ -4,7 +4,7 @@ The invite form's fields: the email of the person's account on Dropbox, OneDrive
 
 | Prop | |
 | --- | --- |
-| `storage` | `s3` (the default), `dropbox`, `onedrive` or `icloud`. |
+| `storage` | `s3` (the default), `dropbox`, `onedrive`, `icloud`, or `computer` for a library that a computer keeps, which needs no account and no key. |
 | `keyOwner` | On S3: `theirs` (the default), their own key in two fields, or `mine`, a note that they use your key. |
 
 Each field is named by its row's label, as VoiceOver reads it: “Dropbox email”, “Microsoft account email”, “Apple Account email”, “Access key ID”, “Secret access key”.

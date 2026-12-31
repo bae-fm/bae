@@ -87,7 +87,7 @@
     var s = props.state || 'queued';
     var state = s === 'queued' ? h('div', { className: 'bae-a-librow-sub' }, 'Queued to pin')
       : s === 'active' ? h('div', null, h('div', { className: 'bae-a-pinrow-bar' }, h(AndroidProgress, { name: 'Pinning', value: props.progress || 0.4 })), h('div', { className: 'bae-a-fine bae-muted' }, props.bytes || '120 MB of 300 MB'))
-      : h(AndroidNotice, { quiet: true, tone: 'danger', title: 'Could not pin', secondary: 'Details', action: 'Retry' });
+      : h(AndroidNotice, { quiet: true, tone: 'danger', title: 'Could not pin', subtitle: props.failure, secondary: 'Details', action: 'Retry' });
     return h('div', { className: 'bae-a-dlrow2' },
       h('div', { className: 'bae-a-dlrow2-head' },
         h('div', { className: cx('bae-a-librow-title', !props.title && 'bae-a-dlrow2-gone') }, props.title || 'Release no longer in library'),

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>macOS settings: Set up a cloud home, signing in to OneDrive</title>
+<title>macOS settings: Set up sync, signing in to OneDrive</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/bae/tokens.css">
 <link rel="stylesheet" href="ds/bae/components/bundle.css">
@@ -45,11 +45,11 @@ body{margin:0}
   <x-import component-from-global-scope="Bae.MacSection">
     <x-import component-from-global-scope="Bae.MacBox">
       <x-import component-from-global-scope="Bae.MacRow" label="Sync" value="Not synced" chevron="{{yes}}" note="This library is only on this Mac.">
-        <x-import component-from-global-scope="Bae.MacButton">Set up a cloud home…</x-import>
+        <x-import component-from-global-scope="Bae.MacButton">Set up sync…</x-import>
       </x-import>
     </x-import>
   </x-import>
-  <x-import component-from-global-scope="Bae.MacSheet" title="Set up a cloud home: OneDrive" overlay="{{yes}}">
+  <x-import component-from-global-scope="Bae.MacSheet" title="Set up sync: OneDrive" overlay="{{yes}}">
     <x-import component-from-global-scope="Bae.MacProgress" label="Signing in to OneDrive in your browser…"></x-import>
     <x-import component-from-global-scope="Bae.MacNote">Finish signing in in the browser window that opened, then come back here.</x-import>
     <x-import component-from-global-scope="Bae.MacSheetFooter">

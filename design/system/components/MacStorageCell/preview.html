@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Storage and transfers" height=542 -->
+<!-- @dsCard section="macOS" group="Storage and transfers" height=692 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacStorageCell</title></head>
@@ -24,7 +24,11 @@
     N('Move to this device queued', h(B.MacStorageCell, { state: 'moveToThisDeviceQueued' })),
     N('Upload blocked', h(B.MacStorageCell, { state: 'uploadBlocked' })),
     N('Move failed', h(B.MacStorageCell, { state: 'moveFailed' })),
-    N('Move to this device failed', h(B.MacStorageCell, { state: 'moveToThisDeviceFailed' }))));
+    N('Move to this device failed', h(B.MacStorageCell, { state: 'moveToThisDeviceFailed' })),
+    N('Kept on a computer', h(B.MacStorageCell, { state: 'on', place: 'Ana’s Mac' })),
+    N('Not sent yet', h(B.MacStorageCell, { state: 'onlyOn', place: 'Ben’s MacBook' })),
+    N('Original missing', h(B.MacStorageCell, { state: 'missing' })),
+    N('Original changed', h(B.MacStorageCell, { state: 'changed' }))));
 </script>
 </body>
 </html>

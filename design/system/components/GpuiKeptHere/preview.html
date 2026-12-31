@@ -1,0 +1,26 @@
+<!-- @dsCard section="Windows and Linux" group="Sync and sharing" height=3532 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiKeptHere</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Running', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com' })),
+    W('Every address', h(B.GpuiKeptHere, { addresses: [{ text: '192.168.1.20:4610', after: '(Wi-Fi)' }, { text: '100.64.0.3:4610', after: '(Tailscale)' }], external: 'music.example.com' })),
+    W('No external address', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610' })),
+    W('Not an address', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'my house', externalInvalid: true })),
+    W('Port taken', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com', problem: 'port-taken' })),
+    W('Network not connected', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com', network: 'Wi-Fi', problem: 'network-gone' })),
+    W('No network', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com', problem: 'network-gone' })),
+    W('Could not start', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com', problem: 'failed' })),
+    W('Not announced', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com', problem: 'not-announced' })),
+    W('Windows Firewall blocks bae', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com', problem: 'firewall' })),
+    W('Relay off', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com', relay: 'off' })),
+    W('Relay on', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com', relay: 'on' })),
+    W('Relay on, no phone yet', h(B.GpuiKeptHere, { addresses: '192.168.1.20:4610', external: 'music.example.com', relay: 'waiting' }))));
+</script>
+</body>
+</html>

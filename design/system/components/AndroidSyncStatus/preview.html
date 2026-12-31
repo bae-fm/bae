@@ -1,4 +1,4 @@
-<!-- @dsCard section="Android" group="Sync and sharing" height=800 -->
+<!-- @dsCard section="Android" group="Sync and sharing" height=1010 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AndroidSyncStatus</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
@@ -9,7 +9,7 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Status', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'warning' })), W('Tone success', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'success' })), W('No tone', h(B.AndroidSyncStatus, { status: 'Signed out of S3' })), W('Cause', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'warning', cause: 'Your changes stay on this device.' })), W('Countdown', h(B.AndroidSyncStatus, { status: 'Waiting to sync', tone: 'warning', cause: 'Dropbox asked bae to slow down.', countdown: 'Resuming in 42 seconds.' })), W('Fix', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'warning', fix: 'Sign in to S3' })), W('Last synced', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'warning', lastSynced: '3 days ago' }))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Status', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'warning' })), W('Tone success', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'success' })), W('No tone', h(B.AndroidSyncStatus, { status: 'Signed out of S3' })), W('Cause', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'warning', cause: 'Your changes stay on this device.' })), W('Countdown', h(B.AndroidSyncStatus, { status: 'Waiting to sync', tone: 'warning', cause: 'Dropbox asked bae to slow down.', countdown: 'Resuming in 42 seconds.' })), W('Fix', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'warning', fix: 'Sign in to S3' })), W('No answer', h(B.AndroidSyncStatus, { status: 'Waiting for Ana’s Mac', cause: 'Ana’s Mac has not answered since 2:14 PM. Check that it is awake and that this library is open there in bae. Until it answers, this device plays what it has.', fix: 'Retry now' })), W('Last synced', h(B.AndroidSyncStatus, { status: 'Signed out of S3', tone: 'warning', lastSynced: '3 days ago' }))));
 </script>
 </body>
 </html>

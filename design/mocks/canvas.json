@@ -1549,7 +1549,7 @@
   "mac.settings.sync-setup.choose-cloud.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: choose a cloud home",
+   "title": "MacOS: Set up sync: choose where to keep it",
    "w": 690,
    "x": 0,
    "y": 260
@@ -1557,7 +1557,7 @@
   "mac.settings.sync-setup.dropbox-checking-folder.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, checking the folder",
+   "title": "MacOS: Set up sync: Dropbox, checking the folder",
    "w": 690,
    "x": 3080,
    "y": 2180
@@ -1565,7 +1565,7 @@
   "mac.settings.sync-setup.dropbox-choose-home.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, choose a cloud home",
+   "title": "MacOS: Set up sync: Dropbox, chosen",
    "w": 690,
    "x": 0,
    "y": 2180
@@ -1573,7 +1573,7 @@
   "mac.settings.sync-setup.dropbox-restore-code.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, restore code",
+   "title": "MacOS: Set up sync: Dropbox, restore code",
    "w": 690,
    "x": 9240,
    "y": 2180
@@ -1581,7 +1581,7 @@
   "mac.settings.sync-setup.dropbox-done.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, done",
+   "title": "MacOS: Set up sync: Dropbox, done",
    "w": 690,
    "x": 10010,
    "y": 2180
@@ -1589,7 +1589,7 @@
   "mac.settings.sync-setup.dropbox-choose-folder.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, choose a shared folder",
+   "title": "MacOS: Set up sync: Dropbox, choose a shared folder",
    "w": 690,
    "x": 2310,
    "y": 2180
@@ -1597,7 +1597,7 @@
   "mac.settings.sync-setup.dropbox-folder-made.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, new folder made",
+   "title": "MacOS: Set up sync: Dropbox, new folder made",
    "w": 690,
    "x": 6160,
    "y": 2180
@@ -1605,7 +1605,7 @@
   "mac.settings.sync-setup.dropbox-reading-folders.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, reading folders",
+   "title": "MacOS: Set up sync: Dropbox, reading folders",
    "w": 690,
    "x": 1540,
    "y": 2180
@@ -1613,7 +1613,7 @@
   "mac.settings.sync-setup.dropbox-making-folder.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, making the folder",
+   "title": "MacOS: Set up sync: Dropbox, making the folder",
    "w": 690,
    "x": 5390,
    "y": 2180
@@ -1621,7 +1621,7 @@
   "mac.settings.sync-setup.dropbox-naming-folder.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, naming a new folder",
+   "title": "MacOS: Set up sync: Dropbox, naming a new folder",
    "w": 690,
    "x": 4620,
    "y": 2180
@@ -1629,7 +1629,7 @@
   "mac.settings.sync-setup.dropbox-name-taken.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, the new folder's name is taken",
+   "title": "MacOS: Set up sync: Dropbox, the new folder's name is taken",
    "w": 690,
    "x": 0,
    "y": 4800
@@ -1637,7 +1637,7 @@
   "mac.settings.sync-setup.dropbox-no-folders.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, no shared folders",
+   "title": "MacOS: Set up sync: Dropbox, no shared folders",
    "w": 690,
    "x": 10780,
    "y": 2180
@@ -1645,7 +1645,7 @@
   "mac.settings.sync-setup.dropbox-folder-not-empty.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, folder not empty",
+   "title": "MacOS: Set up sync: Dropbox, folder not empty",
    "w": 690,
    "x": 3850,
    "y": 2180
@@ -1653,7 +1653,7 @@
   "mac.settings.sync-setup.dropbox-signing-in.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, signing in",
+   "title": "MacOS: Set up sync: Dropbox, signing in",
    "w": 690,
    "x": 770,
    "y": 2180
@@ -1661,7 +1661,7 @@
   "mac.settings.sync-setup.dropbox-step-2.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, step 2 of 3",
+   "title": "MacOS: Set up sync: Dropbox, step 2 of 3",
    "w": 690,
    "x": 7700,
    "y": 2180
@@ -1669,7 +1669,7 @@
   "mac.settings.sync-setup.dropbox-step-3.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, step 3 of 3",
+   "title": "MacOS: Set up sync: Dropbox, step 3 of 3",
    "w": 690,
    "x": 8470,
    "y": 2180
@@ -1677,7 +1677,7 @@
   "mac.settings.sync-setup.dropbox-step-1.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: Dropbox, step 1 of 3",
+   "title": "MacOS: Set up sync: Dropbox, step 1 of 3",
    "w": 690,
    "x": 6930,
    "y": 2180
@@ -1685,7 +1685,7 @@
   "mac.settings.sync-setup.icloud.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: iCloud",
+   "title": "MacOS: Set up sync: iCloud",
    "w": 690,
    "x": 770,
    "y": 1220
@@ -1693,7 +1693,7 @@
   "mac.settings.sync-setup.icloud-choose-home.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: iCloud, choose a cloud home",
+   "title": "MacOS: Set up sync: iCloud, chosen",
    "w": 690,
    "x": 0,
    "y": 1220
@@ -1701,7 +1701,7 @@
   "mac.settings.sync-setup.icloud-restore-code.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: iCloud, restore code",
+   "title": "MacOS: Set up sync: iCloud, restore code",
    "w": 690,
    "x": 3850,
    "y": 1220
@@ -1709,7 +1709,7 @@
   "mac.settings.sync-setup.icloud-done.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: iCloud, done",
+   "title": "MacOS: Set up sync: iCloud, done",
    "w": 690,
    "x": 4620,
    "y": 1220
@@ -1717,7 +1717,7 @@
   "mac.settings.sync-setup.icloud-step-2.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: iCloud, step 2 of 3",
+   "title": "MacOS: Set up sync: iCloud, step 2 of 3",
    "w": 690,
    "x": 2310,
    "y": 1220
@@ -1725,7 +1725,7 @@
   "mac.settings.sync-setup.icloud-step-3.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: iCloud, step 3 of 3",
+   "title": "MacOS: Set up sync: iCloud, step 3 of 3",
    "w": 690,
    "x": 3080,
    "y": 1220
@@ -1733,7 +1733,7 @@
   "mac.settings.sync-setup.icloud-step-1.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: iCloud, step 1 of 3",
+   "title": "MacOS: Set up sync: iCloud, step 1 of 3",
    "w": 690,
    "x": 1540,
    "y": 1220
@@ -1741,7 +1741,7 @@
   "mac.settings.sync-setup.onedrive-choose-folder.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, choose a folder",
+   "title": "MacOS: Set up sync: OneDrive, choose a folder",
    "w": 690,
    "x": 2310,
    "y": 3140
@@ -1749,7 +1749,7 @@
   "mac.settings.sync-setup.onedrive-checking-folder.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, checking the folder",
+   "title": "MacOS: Set up sync: OneDrive, checking the folder",
    "w": 690,
    "x": 3080,
    "y": 3140
@@ -1757,7 +1757,7 @@
   "mac.settings.sync-setup.onedrive-choose-home.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, choose a cloud home",
+   "title": "MacOS: Set up sync: OneDrive, chosen",
    "w": 690,
    "x": 0,
    "y": 3140
@@ -1765,7 +1765,7 @@
   "mac.settings.sync-setup.onedrive-restore-code.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, restore code",
+   "title": "MacOS: Set up sync: OneDrive, restore code",
    "w": 690,
    "x": 9240,
    "y": 3140
@@ -1773,7 +1773,7 @@
   "mac.settings.sync-setup.onedrive-done.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, done",
+   "title": "MacOS: Set up sync: OneDrive, done",
    "w": 690,
    "x": 10010,
    "y": 3140
@@ -1781,7 +1781,7 @@
   "mac.settings.sync-setup.onedrive-folder-made.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, new folder made",
+   "title": "MacOS: Set up sync: OneDrive, new folder made",
    "w": 690,
    "x": 6160,
    "y": 3140
@@ -1789,7 +1789,7 @@
   "mac.settings.sync-setup.onedrive-reading-folders.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, reading folders",
+   "title": "MacOS: Set up sync: OneDrive, reading folders",
    "w": 690,
    "x": 1540,
    "y": 3140
@@ -1797,7 +1797,7 @@
   "mac.settings.sync-setup.onedrive-making-folder.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, making the folder",
+   "title": "MacOS: Set up sync: OneDrive, making the folder",
    "w": 690,
    "x": 5390,
    "y": 3140
@@ -1805,7 +1805,7 @@
   "mac.settings.sync-setup.onedrive-naming-folder.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, naming a new folder",
+   "title": "MacOS: Set up sync: OneDrive, naming a new folder",
    "w": 690,
    "x": 4620,
    "y": 3140
@@ -1813,7 +1813,7 @@
   "mac.settings.sync-setup.onedrive-no-folders.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, no folders",
+   "title": "MacOS: Set up sync: OneDrive, no folders",
    "w": 690,
    "x": 10780,
    "y": 3140
@@ -1821,7 +1821,7 @@
   "mac.settings.sync-setup.onedrive-folder-not-empty.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, folder not empty",
+   "title": "MacOS: Set up sync: OneDrive, folder not empty",
    "w": 690,
    "x": 3850,
    "y": 3140
@@ -1829,7 +1829,7 @@
   "mac.settings.sync-setup.onedrive-signing-in.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, signing in",
+   "title": "MacOS: Set up sync: OneDrive, signing in",
    "w": 690,
    "x": 770,
    "y": 3140
@@ -1837,7 +1837,7 @@
   "mac.settings.sync-setup.onedrive-step-2.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, step 2 of 3",
+   "title": "MacOS: Set up sync: OneDrive, step 2 of 3",
    "w": 690,
    "x": 7700,
    "y": 3140
@@ -1845,7 +1845,7 @@
   "mac.settings.sync-setup.onedrive-step-3.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, step 3 of 3",
+   "title": "MacOS: Set up sync: OneDrive, step 3 of 3",
    "w": 690,
    "x": 8470,
    "y": 3140
@@ -1853,7 +1853,7 @@
   "mac.settings.sync-setup.onedrive-step-1.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: OneDrive, step 1 of 3",
+   "title": "MacOS: Set up sync: OneDrive, step 1 of 3",
    "w": 690,
    "x": 6930,
    "y": 3140
@@ -1861,7 +1861,7 @@
   "mac.settings.sync-setup.s3.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible",
+   "title": "MacOS: Set up sync: S3-compatible",
    "w": 690,
    "x": 770,
    "y": 4100
@@ -1869,7 +1869,7 @@
   "mac.settings.sync-setup.s3-access-denied.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, key can\u2019t use the S3 storage",
+   "title": "MacOS: Set up sync: S3-compatible, key can\u2019t use the S3 storage",
    "w": 690,
    "x": 6930,
    "y": 4100
@@ -1877,7 +1877,7 @@
   "mac.settings.sync-setup.s3-bucket-not-empty.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, S3 storage not empty",
+   "title": "MacOS: Set up sync: S3-compatible, S3 storage not empty",
    "w": 690,
    "x": 9240,
    "y": 4100
@@ -1885,7 +1885,7 @@
   "mac.settings.sync-setup.s3-bucket-not-found.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, S3 storage not found",
+   "title": "MacOS: Set up sync: S3-compatible, S3 storage not found",
    "w": 690,
    "x": 8470,
    "y": 4100
@@ -1893,7 +1893,7 @@
   "mac.settings.sync-setup.s3-choose-home.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, choose a cloud home",
+   "title": "MacOS: Set up sync: S3-compatible, chosen",
    "w": 690,
    "x": 0,
    "y": 4100
@@ -1901,7 +1901,7 @@
   "mac.settings.sync-setup.s3-restore-code.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, restore code",
+   "title": "MacOS: Set up sync: S3-compatible, restore code",
    "w": 690,
    "x": 4620,
    "y": 4100
@@ -1909,7 +1909,7 @@
   "mac.settings.sync-setup.s3-done.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, done",
+   "title": "MacOS: Set up sync: S3-compatible, done",
    "w": 690,
    "x": 5390,
    "y": 4100
@@ -1917,7 +1917,7 @@
   "mac.settings.sync-setup.s3-key-not-accepted.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, key not accepted",
+   "title": "MacOS: Set up sync: S3-compatible, key not accepted",
    "w": 690,
    "x": 6160,
    "y": 4100
@@ -1925,7 +1925,7 @@
   "mac.settings.sync-setup.s3-region-mismatch.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, region doesn\u2019t match",
+   "title": "MacOS: Set up sync: S3-compatible, region doesn\u2019t match",
    "w": 690,
    "x": 7700,
    "y": 4100
@@ -1933,7 +1933,7 @@
   "mac.settings.sync-setup.s3-step-1.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, step 1 of 4",
+   "title": "MacOS: Set up sync: S3-compatible, step 1 of 4",
    "w": 690,
    "x": 1540,
    "y": 4100
@@ -1941,7 +1941,7 @@
   "mac.settings.sync-setup.s3-step-3.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, step 3 of 4",
+   "title": "MacOS: Set up sync: S3-compatible, step 3 of 4",
    "w": 690,
    "x": 3080,
    "y": 4100
@@ -1949,7 +1949,7 @@
   "mac.settings.sync-setup.s3-step-4.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, step 4 of 4",
+   "title": "MacOS: Set up sync: S3-compatible, step 4 of 4",
    "w": 690,
    "x": 3850,
    "y": 4100
@@ -1957,7 +1957,7 @@
   "mac.settings.sync-setup.s3-step-2.dc.html": {
    "h": 600,
    "page": "sync-setup",
-   "title": "MacOS: Set up a cloud home: S3-compatible, step 2 of 4",
+   "title": "MacOS: Set up sync: S3-compatible, step 2 of 4",
    "w": 690,
    "x": 2310,
    "y": 4100
@@ -4146,6 +4146,14 @@
    "x": 0,
    "y": 14808
   },
+  "all.settings.sync.states-table-kept.dc.html": {
+   "h": 2126,
+   "page": "sync",
+   "title": "Every platform: Sync status of a library that a computer keeps: every state, as a table",
+   "w": 1300,
+   "x": 0,
+   "y": 27114
+  },
   "android.playback.cast-pin.refused-snackbar.dc.html": {
    "h": 916,
    "page": "loading",
@@ -4429,7 +4437,7 @@
   "mac.library.avatar-menu.no-cloud-home-asks.dc.html": {
    "h": 760,
    "page": "home",
-   "title": "MacOS: your menu, with no cloud home",
+   "title": "MacOS: your menu, not synced",
    "w": 1200,
    "x": 7670,
    "y": 7220
@@ -4437,7 +4445,7 @@
   "mac.library.avatar-menu.no-cloud-home-sheet.dc.html": {
    "h": 760,
    "page": "home",
-   "title": "MacOS: Add device\u2026 with no cloud home",
+   "title": "MacOS: Add device\u2026 not synced",
    "w": 1200,
    "x": 8950,
    "y": 7220
@@ -6090,6 +6098,14 @@
    "x": 0,
    "y": 18300
   },
+  "android.album.page.pin-failed-original-missing.dc.html": {
+   "h": 916,
+   "page": "album",
+   "title": "Album: could not pin, the original missing on Ana\u2019s Mac",
+   "w": 412,
+   "x": 0,
+   "y": 22594
+  },
   "android.album.track-credits.dc.html": {
    "h": 1160,
    "page": "album",
@@ -7498,6 +7514,22 @@
    "x": 1968,
    "y": 240
   },
+  "android.errors.snackbar.play-no-answer.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Snackbar: Ana\u2019s Mac does not answer",
+   "w": 412,
+   "x": 0,
+   "y": 789194
+  },
+  "android.errors.snackbar.play-original-missing.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Snackbar: the original is missing on Ana\u2019s Mac",
+   "w": 412,
+   "x": 492,
+   "y": 789194
+  },
   "android.library.work.scrolled-half.dc.html": {
    "h": 916,
    "page": "home",
@@ -7553,6 +7585,86 @@
    "w": 412,
    "x": 4824,
    "y": 260
+  },
+  "android.settings.devices.kept-on.dc.html": {
+   "h": 916,
+   "page": "people",
+   "title": "Your devices: Ana\u2019s Mac keeps the library",
+   "w": 412,
+   "x": 0,
+   "y": 20916
+  },
+  "android.settings.invite.kept-on.dc.html": {
+   "h": 916,
+   "page": "people",
+   "title": "Invite: Ana\u2019s Mac keeps the library",
+   "w": 412,
+   "x": 492,
+   "y": 20916
+  },
+  "android.settings.restore-code.printed-kept-on.dc.html": {
+   "h": 792,
+   "page": "sync",
+   "title": "Restore code: printed, the library kept on Ana\u2019s Mac",
+   "w": 612,
+   "x": 984,
+   "y": 22288
+  },
+  "android.settings.sync.kept-on.dc.html": {
+   "h": 916,
+   "page": "sync",
+   "title": "Sync: kept on Ana\u2019s Mac",
+   "w": 412,
+   "x": 0,
+   "y": 22288
+  },
+  "android.settings.sync.kept-on-no-answer.dc.html": {
+   "h": 916,
+   "page": "sync",
+   "title": "Sync: Ana\u2019s Mac does not answer",
+   "w": 412,
+   "x": 492,
+   "y": 22288
+  },
+  "android.settings.sync.through-relay.dc.html": {
+   "h": 916,
+   "page": "sync",
+   "title": "Sync: through bae\u2019s relay",
+   "w": 412,
+   "x": 0,
+   "y": 25578
+  },
+  "android.storage.pinning.kept-on-no-answer.dc.html": {
+   "h": 916,
+   "page": "storage",
+   "title": "Pinning: Ana\u2019s Mac does not answer",
+   "w": 412,
+   "x": 492,
+   "y": 15048
+  },
+  "android.storage.releases.kept-on.dc.html": {
+   "h": 916,
+   "page": "storage",
+   "title": "Releases: the library kept on Ana\u2019s Mac",
+   "w": 412,
+   "x": 0,
+   "y": 15048
+  },
+  "android.welcome.add-code.no-answer.dc.html": {
+   "h": 916,
+   "page": "welcome",
+   "title": "Enter code: the computer does not answer",
+   "w": 412,
+   "x": 492,
+   "y": 31308
+  },
+  "android.welcome.library-details.kept-on.dc.html": {
+   "h": 916,
+   "page": "welcome",
+   "title": "Welcome: details of a library that Ana\u2019s Mac keeps",
+   "w": 412,
+   "x": 0,
+   "y": 31308
   },
   "ios.album.page.scrolled-half.dc.html": {
    "h": 874,
@@ -8053,7 +8165,7 @@
   "gpui.settings.sync-setup.choose-cloud.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, choose a cloud home",
+   "title": "Windows and Linux: Set up sync, choose where to keep it",
    "w": 690,
    "x": 0,
    "y": 480
@@ -8061,7 +8173,7 @@
   "gpui.settings.sync-setup.dropbox-choose-home.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox chosen",
+   "title": "Windows and Linux: Set up sync, Dropbox chosen",
    "w": 690,
    "x": 770,
    "y": 480
@@ -8069,7 +8181,7 @@
   "gpui.settings.sync-setup.onedrive-choose-home.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive chosen",
+   "title": "Windows and Linux: Set up sync, OneDrive chosen",
    "w": 690,
    "x": 1540,
    "y": 480
@@ -8077,7 +8189,7 @@
   "gpui.settings.sync-setup.s3-choose-home.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, S3-compatible chosen",
+   "title": "Windows and Linux: Set up sync, S3-compatible chosen",
    "w": 690,
    "x": 2310,
    "y": 480
@@ -8085,7 +8197,7 @@
   "gpui.settings.sync-setup.dropbox-signing-in.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, signing in to Dropbox",
+   "title": "Windows and Linux: Set up sync, signing in to Dropbox",
    "w": 690,
    "x": 0,
    "y": 1480
@@ -8093,7 +8205,7 @@
   "gpui.settings.sync-setup.dropbox-reading-folders.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, reading folders",
+   "title": "Windows and Linux: Set up sync, Dropbox, reading folders",
    "w": 690,
    "x": 770,
    "y": 1480
@@ -8101,7 +8213,7 @@
   "gpui.settings.sync-setup.dropbox-no-folders.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, no Dropbox shared folders",
+   "title": "Windows and Linux: Set up sync, no Dropbox shared folders",
    "w": 690,
    "x": 1540,
    "y": 1480
@@ -8109,7 +8221,7 @@
   "gpui.settings.sync-setup.dropbox-choose-folder.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox folder",
+   "title": "Windows and Linux: Set up sync, Dropbox folder",
    "w": 690,
    "x": 2310,
    "y": 1480
@@ -8117,7 +8229,7 @@
   "gpui.settings.sync-setup.dropbox-checking-folder.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, checking the folder",
+   "title": "Windows and Linux: Set up sync, Dropbox, checking the folder",
    "w": 690,
    "x": 3080,
    "y": 1480
@@ -8125,7 +8237,7 @@
   "gpui.settings.sync-setup.dropbox-folder-not-empty.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, folder not empty",
+   "title": "Windows and Linux: Set up sync, Dropbox, folder not empty",
    "w": 690,
    "x": 3850,
    "y": 1480
@@ -8133,7 +8245,7 @@
   "gpui.settings.sync-setup.dropbox-naming-folder.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, naming a new folder",
+   "title": "Windows and Linux: Set up sync, Dropbox, naming a new folder",
    "w": 690,
    "x": 0,
    "y": 2480
@@ -8149,7 +8261,7 @@
   "gpui.settings.sync-setup.dropbox-making-folder.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, making the folder",
+   "title": "Windows and Linux: Set up sync, Dropbox, making the folder",
    "w": 690,
    "x": 1540,
    "y": 2480
@@ -8157,7 +8269,7 @@
   "gpui.settings.sync-setup.dropbox-folder-made.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, new folder made",
+   "title": "Windows and Linux: Set up sync, Dropbox, new folder made",
    "w": 690,
    "x": 2310,
    "y": 2480
@@ -8165,7 +8277,7 @@
   "gpui.settings.sync-setup.dropbox-step-1.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, step 1",
+   "title": "Windows and Linux: Set up sync, Dropbox, step 1",
    "w": 690,
    "x": 0,
    "y": 3480
@@ -8173,7 +8285,7 @@
   "gpui.settings.sync-setup.dropbox-step-2.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, step 2",
+   "title": "Windows and Linux: Set up sync, Dropbox, step 2",
    "w": 690,
    "x": 770,
    "y": 3480
@@ -8181,7 +8293,7 @@
   "gpui.settings.sync-setup.dropbox-step-3.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, step 3",
+   "title": "Windows and Linux: Set up sync, Dropbox, step 3",
    "w": 690,
    "x": 1540,
    "y": 3480
@@ -8189,7 +8301,7 @@
   "gpui.settings.sync-setup.dropbox-restore-code.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, restore code",
+   "title": "Windows and Linux: Set up sync, Dropbox, restore code",
    "w": 690,
    "x": 2310,
    "y": 3480
@@ -8197,7 +8309,7 @@
   "gpui.settings.sync-setup.dropbox-done.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, Dropbox, done",
+   "title": "Windows and Linux: Set up sync, Dropbox, done",
    "w": 690,
    "x": 3080,
    "y": 3480
@@ -8205,7 +8317,7 @@
   "gpui.settings.sync-setup.onedrive-signing-in.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, signing in to OneDrive",
+   "title": "Windows and Linux: Set up sync, signing in to OneDrive",
    "w": 690,
    "x": 0,
    "y": 4480
@@ -8213,7 +8325,7 @@
   "gpui.settings.sync-setup.onedrive-reading-folders.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, reading folders",
+   "title": "Windows and Linux: Set up sync, OneDrive, reading folders",
    "w": 690,
    "x": 770,
    "y": 4480
@@ -8221,7 +8333,7 @@
   "gpui.settings.sync-setup.onedrive-no-folders.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, no folders",
+   "title": "Windows and Linux: Set up sync, OneDrive, no folders",
    "w": 690,
    "x": 1540,
    "y": 4480
@@ -8229,7 +8341,7 @@
   "gpui.settings.sync-setup.onedrive-choose-folder.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, choose a folder",
+   "title": "Windows and Linux: Set up sync, OneDrive, choose a folder",
    "w": 690,
    "x": 2310,
    "y": 4480
@@ -8237,7 +8349,7 @@
   "gpui.settings.sync-setup.onedrive-checking-folder.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, checking the folder",
+   "title": "Windows and Linux: Set up sync, OneDrive, checking the folder",
    "w": 690,
    "x": 3080,
    "y": 4480
@@ -8245,7 +8357,7 @@
   "gpui.settings.sync-setup.onedrive-folder-not-empty.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, folder not empty",
+   "title": "Windows and Linux: Set up sync, OneDrive, folder not empty",
    "w": 690,
    "x": 3850,
    "y": 4480
@@ -8253,7 +8365,7 @@
   "gpui.settings.sync-setup.onedrive-naming-folder.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, naming a new folder",
+   "title": "Windows and Linux: Set up sync, OneDrive, naming a new folder",
    "w": 690,
    "x": 0,
    "y": 5480
@@ -8261,7 +8373,7 @@
   "gpui.settings.sync-setup.onedrive-making-folder.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, making the folder",
+   "title": "Windows and Linux: Set up sync, OneDrive, making the folder",
    "w": 690,
    "x": 770,
    "y": 5480
@@ -8269,7 +8381,7 @@
   "gpui.settings.sync-setup.onedrive-folder-made.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, new folder made",
+   "title": "Windows and Linux: Set up sync, OneDrive, new folder made",
    "w": 690,
    "x": 1540,
    "y": 5480
@@ -8277,7 +8389,7 @@
   "gpui.settings.sync-setup.onedrive-step-1.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, step 1",
+   "title": "Windows and Linux: Set up sync, OneDrive, step 1",
    "w": 690,
    "x": 0,
    "y": 6480
@@ -8285,7 +8397,7 @@
   "gpui.settings.sync-setup.onedrive-step-2.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, step 2",
+   "title": "Windows and Linux: Set up sync, OneDrive, step 2",
    "w": 690,
    "x": 770,
    "y": 6480
@@ -8293,7 +8405,7 @@
   "gpui.settings.sync-setup.onedrive-step-3.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, step 3",
+   "title": "Windows and Linux: Set up sync, OneDrive, step 3",
    "w": 690,
    "x": 1540,
    "y": 6480
@@ -8301,7 +8413,7 @@
   "gpui.settings.sync-setup.onedrive-restore-code.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, restore code",
+   "title": "Windows and Linux: Set up sync, OneDrive, restore code",
    "w": 690,
    "x": 2310,
    "y": 6480
@@ -8309,7 +8421,7 @@
   "gpui.settings.sync-setup.onedrive-done.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, OneDrive, done",
+   "title": "Windows and Linux: Set up sync, OneDrive, done",
    "w": 690,
    "x": 3080,
    "y": 6480
@@ -8317,7 +8429,7 @@
   "gpui.settings.sync-setup.s3.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, S3",
+   "title": "Windows and Linux: Set up sync, S3",
    "w": 690,
    "x": 0,
    "y": 7480
@@ -8365,7 +8477,7 @@
   "gpui.settings.sync-setup.s3-step-1.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, S3-compatible, step 1",
+   "title": "Windows and Linux: Set up sync, S3-compatible, step 1",
    "w": 690,
    "x": 0,
    "y": 8480
@@ -8373,7 +8485,7 @@
   "gpui.settings.sync-setup.s3-step-2.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, S3-compatible, step 2",
+   "title": "Windows and Linux: Set up sync, S3-compatible, step 2",
    "w": 690,
    "x": 770,
    "y": 8480
@@ -8381,7 +8493,7 @@
   "gpui.settings.sync-setup.s3-step-3.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, S3-compatible, step 3",
+   "title": "Windows and Linux: Set up sync, S3-compatible, step 3",
    "w": 690,
    "x": 1540,
    "y": 8480
@@ -8389,7 +8501,7 @@
   "gpui.settings.sync-setup.s3-step-4.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, S3-compatible, step 4",
+   "title": "Windows and Linux: Set up sync, S3-compatible, step 4",
    "w": 690,
    "x": 2310,
    "y": 8480
@@ -8397,7 +8509,7 @@
   "gpui.settings.sync-setup.s3-restore-code.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, S3-compatible, restore code",
+   "title": "Windows and Linux: Set up sync, S3-compatible, restore code",
    "w": 690,
    "x": 3080,
    "y": 8480
@@ -8405,7 +8517,7 @@
   "gpui.settings.sync-setup.s3-done.dc.html": {
    "h": 600,
    "page": "gpui-sync-setup",
-   "title": "Windows and Linux: Set up a cloud home, S3-compatible, done",
+   "title": "Windows and Linux: Set up sync, S3-compatible, done",
    "w": 690,
    "x": 3850,
    "y": 8480
@@ -9101,7 +9213,7 @@
   "gpui.library.avatar-menu.no-cloud-home-asks.dc.html": {
    "h": 760,
    "page": "gpui-library",
-   "title": "Windows and Linux: Your menu, with no cloud home",
+   "title": "Windows and Linux: Your menu, not synced",
    "w": 1200,
    "x": 3840,
    "y": 3540
@@ -9109,7 +9221,7 @@
   "gpui.library.avatar-menu.no-cloud-home-sheet.dc.html": {
    "h": 760,
    "page": "gpui-library",
-   "title": "Windows and Linux: Add a device without a cloud home",
+   "title": "Windows and Linux: Add a device, not synced",
    "w": 1200,
    "x": 5120,
    "y": 3540
@@ -10114,6 +10226,62 @@
    "x": 6400,
    "y": 10120
   },
+  "gpui.album.storage.kept-here.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026, on this computer, which keeps the library",
+   "w": 1200,
+   "x": 0,
+   "y": 11620
+  },
+  "gpui.album.storage.kept-on.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026, on Ana\u2019s Mac, which keeps the library",
+   "w": 1200,
+   "x": 3840,
+   "y": 11620
+  },
+  "gpui.album.storage.kept-on-original-missing.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026, a pin failed, the original missing on Ana\u2019s Mac",
+   "w": 1200,
+   "x": 5120,
+   "y": 11620
+  },
+  "gpui.album.storage.original-changed.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026, an original changed on this computer",
+   "w": 1200,
+   "x": 2560,
+   "y": 11620
+  },
+  "gpui.album.storage.original-missing.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026, an original missing on this computer",
+   "w": 1200,
+   "x": 1280,
+   "y": 11620
+  },
+  "gpui.errors.alert.play-no-answer.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Alert: Ana\u2019s Mac does not answer",
+   "w": 1200,
+   "x": 0,
+   "y": 18750
+  },
+  "gpui.errors.alert.play-original-missing.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Alert: the original is missing on Ana\u2019s Mac",
+   "w": 1200,
+   "x": 1280,
+   "y": 18750
+  },
   "gpui.settings.appearance.dc.html": {
    "h": 600,
    "page": "gpui-settings",
@@ -10994,6 +11162,214 @@
    "x": 4960,
    "y": 6240
   },
+  "gpui.import.several.kept-here.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: several selected, the library kept on this computer",
+   "w": 1400,
+   "x": 0,
+   "y": 7820
+  },
+  "gpui.settings.devices.kept-here.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Your devices, the library kept on this computer",
+   "w": 690,
+   "x": 0,
+   "y": 6560
+  },
+  "gpui.settings.import.kept-here.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, the library kept on this computer",
+   "w": 690,
+   "x": 0,
+   "y": 13250
+  },
+  "gpui.settings.invite.kept-here.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Invite a person, the library kept on this computer",
+   "w": 690,
+   "x": 770,
+   "y": 6560
+  },
+  "gpui.settings.storage.kept-here.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Storage, the library kept on this computer",
+   "w": 690,
+   "x": 770,
+   "y": 13250
+  },
+  "gpui.settings.sync-setup.choose-cloud-baeium.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up sync, choose where to keep it, baeium edition",
+   "w": 690,
+   "x": 0,
+   "y": 9560
+  },
+  "gpui.settings.sync-setup.this-computer.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up sync, This computer",
+   "w": 690,
+   "x": 770,
+   "y": 9560
+  },
+  "gpui.settings.sync-setup.this-computer-restore-code.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up sync, This computer, restore code",
+   "w": 690,
+   "x": 2310,
+   "y": 9560
+  },
+  "gpui.settings.sync-setup.this-computer-step.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up sync, This computer, creating the shared copy",
+   "w": 690,
+   "x": 1540,
+   "y": 9560
+  },
+  "gpui.settings.sync.kept-here.dc.html": {
+   "h": 660,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, kept on this computer",
+   "w": 690,
+   "x": 0,
+   "y": 8160
+  },
+  "gpui.settings.sync.kept-here-bad-address.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, kept on this computer, external address not an address",
+   "w": 690,
+   "x": 1540,
+   "y": 8160
+  },
+  "gpui.settings.sync.kept-here-failed.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, kept on this computer, could not start",
+   "w": 690,
+   "x": 3850,
+   "y": 8160
+  },
+  "gpui.settings.sync.kept-here-firewall.dc.html": {
+   "h": 640,
+   "page": "gpui-sync",
+   "title": "Windows: Sync, kept on this computer, Windows Firewall blocks bae",
+   "w": 690,
+   "x": 5390,
+   "y": 8160
+  },
+  "gpui.settings.sync.kept-here-network-gone.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, kept on this computer, network not connected",
+   "w": 690,
+   "x": 3080,
+   "y": 8160
+  },
+  "gpui.settings.sync.kept-here-no-address.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, kept on this computer, no external address",
+   "w": 690,
+   "x": 770,
+   "y": 8160
+  },
+  "gpui.settings.sync.kept-here-not-announced.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, kept on this computer, could not announce it on the network",
+   "w": 690,
+   "x": 4620,
+   "y": 8160
+  },
+  "gpui.settings.sync.kept-here-port-taken.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, kept on this computer, port taken",
+   "w": 690,
+   "x": 2310,
+   "y": 8160
+  },
+  "gpui.settings.sync.kept-on.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, kept on Ana\u2019s Mac",
+   "w": 690,
+   "x": 0,
+   "y": 9440
+  },
+  "gpui.settings.sync.kept-on-no-answer.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, Ana\u2019s Mac does not answer",
+   "w": 690,
+   "x": 770,
+   "y": 9440
+  },
+  "gpui.settings.sync.relay-switch.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, the switch for bae\u2019s relay",
+   "w": 690,
+   "x": 0,
+   "y": 10660
+  },
+  "gpui.settings.sync.through-relay.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, through bae\u2019s relay",
+   "w": 690,
+   "x": 770,
+   "y": 10660
+  },
+  "gpui.storage.release-menu.kept-here.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: A release\u2019s menu, the library kept on this computer",
+   "w": 1100,
+   "x": 3540,
+   "y": 8200
+  },
+  "gpui.storage.release-menu.kept-on.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: A release\u2019s menu, the library kept on Ana\u2019s Mac",
+   "w": 1100,
+   "x": 4720,
+   "y": 8200
+  },
+  "gpui.storage.window.kept-here.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: Storage Manager, the library kept on this computer",
+   "w": 1100,
+   "x": 0,
+   "y": 8200
+  },
+  "gpui.storage.window.kept-on.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: Storage Manager, the library kept on Ana\u2019s Mac",
+   "w": 1100,
+   "x": 1180,
+   "y": 8200
+  },
+  "gpui.storage.window.original-missing.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: Storage Manager, an original missing, in the inspector",
+   "w": 1100,
+   "x": 2360,
+   "y": 8200
+  },
   "gpui.updates.checking.dc.html": {
    "h": 360,
    "page": "gpui-welcome",
@@ -11049,6 +11425,446 @@
    "w": 480,
    "x": 3360,
    "y": 8360
+  },
+  "gpui.welcome.add-code.no-answer.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Enter code, the computer does not answer",
+   "w": 690,
+   "x": 1540,
+   "y": 9200
+  },
+  "gpui.welcome.delete.kept-here.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Delete, the library kept on this computer",
+   "w": 690,
+   "x": 0,
+   "y": 9200
+  },
+  "gpui.welcome.library-details.kept-on.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: details of a library that Ana\u2019s Mac keeps",
+   "w": 690,
+   "x": 770,
+   "y": 9200
+  },
+  "ios.album.page.pin-failed-original-missing.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album: could not pin, the original missing on Ana\u2019s Mac",
+   "w": 402,
+   "x": 0,
+   "y": 21580
+  },
+  "ios.errors.alert.play-no-answer.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Alert: Ana\u2019s Mac does not answer",
+   "w": 402,
+   "x": 0,
+   "y": 788180
+  },
+  "ios.errors.alert.play-original-missing.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Alert: the original is missing on Ana\u2019s Mac",
+   "w": 402,
+   "x": 482,
+   "y": 788180
+  },
+  "ios.settings.devices.kept-on.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Your devices: Ana\u2019s Mac keeps the library",
+   "w": 402,
+   "x": 0,
+   "y": 19902
+  },
+  "ios.settings.invite.kept-on.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: Ana\u2019s Mac keeps the library",
+   "w": 402,
+   "x": 482,
+   "y": 19902
+  },
+  "ios.settings.sync.kept-on.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: kept on Ana\u2019s Mac",
+   "w": 402,
+   "x": 0,
+   "y": 21274
+  },
+  "ios.settings.sync.kept-on-local-network-off.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: local network access off",
+   "w": 402,
+   "x": 964,
+   "y": 21274
+  },
+  "ios.settings.sync.kept-on-no-answer.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: Ana\u2019s Mac does not answer",
+   "w": 402,
+   "x": 482,
+   "y": 21274
+  },
+  "ios.settings.sync.through-relay.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: through bae\u2019s relay",
+   "w": 402,
+   "x": 0,
+   "y": 24564
+  },
+  "ios.storage.pinning.kept-on-no-answer.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "Pinning: Ana\u2019s Mac does not answer",
+   "w": 402,
+   "x": 482,
+   "y": 14034
+  },
+  "ios.storage.releases.kept-on.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "Releases: the library kept on Ana\u2019s Mac",
+   "w": 402,
+   "x": 0,
+   "y": 14034
+  },
+  "ios.welcome.add-code.local-network-off.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Enter code: local network access off",
+   "w": 402,
+   "x": 964,
+   "y": 30294
+  },
+  "ios.welcome.add-code.no-answer.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Enter code: the computer does not answer",
+   "w": 402,
+   "x": 482,
+   "y": 30294
+  },
+  "ios.welcome.library-details.kept-on.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: details of a library that Ana\u2019s Mac keeps",
+   "w": 402,
+   "x": 0,
+   "y": 30294
+  },
+  "mac.album.storage.kept-here.dc.html": {
+   "h": 1020,
+   "page": "album",
+   "title": "MacOS: Storage\u2026, on this Mac, which keeps the library",
+   "w": 1200,
+   "x": 0,
+   "y": 19940
+  },
+  "mac.album.storage.kept-on.dc.html": {
+   "h": 1020,
+   "page": "album",
+   "title": "MacOS: Storage\u2026, on Ana\u2019s Mac, which keeps the library",
+   "w": 1200,
+   "x": 3840,
+   "y": 19940
+  },
+  "mac.album.storage.kept-on-original-missing.dc.html": {
+   "h": 1020,
+   "page": "album",
+   "title": "MacOS: Storage\u2026, a pin failed, the original missing on Ana\u2019s Mac",
+   "w": 1200,
+   "x": 5120,
+   "y": 19940
+  },
+  "mac.album.storage.original-changed.dc.html": {
+   "h": 1020,
+   "page": "album",
+   "title": "MacOS: Storage\u2026, an original changed on this Mac",
+   "w": 1200,
+   "x": 2560,
+   "y": 19940
+  },
+  "mac.album.storage.original-missing.dc.html": {
+   "h": 1020,
+   "page": "album",
+   "title": "MacOS: Storage\u2026, an original missing on this Mac",
+   "w": 1200,
+   "x": 1280,
+   "y": 19940
+  },
+  "mac.errors.alert.play-no-answer.dc.html": {
+   "h": 760,
+   "page": "home",
+   "title": "MacOS: Alert: Ana\u2019s Mac does not answer",
+   "w": 1200,
+   "x": 0,
+   "y": 787280
+  },
+  "mac.errors.alert.play-original-missing.dc.html": {
+   "h": 760,
+   "page": "home",
+   "title": "MacOS: Alert: the original is missing on Ana\u2019s Mac",
+   "w": 1200,
+   "x": 1280,
+   "y": 787280
+  },
+  "mac.import.several.kept-here.dc.html": {
+   "h": 900,
+   "page": "import",
+   "title": "MacOS: several selected, the library kept on this Mac",
+   "w": 1400,
+   "x": 0,
+   "y": 7820
+  },
+  "mac.settings.devices.kept-here.dc.html": {
+   "h": 600,
+   "page": "people",
+   "title": "MacOS: Your devices, the library kept on this Mac",
+   "w": 690,
+   "x": 0,
+   "y": 19162
+  },
+  "mac.settings.import.kept-here.dc.html": {
+   "h": 600,
+   "page": "settings",
+   "title": "MacOS: Import, the library kept on this Mac",
+   "w": 690,
+   "x": 0,
+   "y": 35450
+  },
+  "mac.settings.invite.kept-here.dc.html": {
+   "h": 600,
+   "page": "people",
+   "title": "MacOS: Invite a person, the library kept on this Mac",
+   "w": 690,
+   "x": 770,
+   "y": 19162
+  },
+  "mac.settings.storage.kept-here.dc.html": {
+   "h": 600,
+   "page": "settings",
+   "title": "MacOS: Storage, the library kept on this Mac",
+   "w": 690,
+   "x": 770,
+   "y": 35450
+  },
+  "mac.settings.sync-setup.choose-cloud-baeium.dc.html": {
+   "h": 600,
+   "page": "sync-setup",
+   "title": "MacOS: Set up sync, choose where to keep it, baeium edition",
+   "w": 690,
+   "x": 0,
+   "y": 5880
+  },
+  "mac.settings.sync-setup.this-computer.dc.html": {
+   "h": 600,
+   "page": "sync-setup",
+   "title": "MacOS: Set up sync, This Mac",
+   "w": 690,
+   "x": 770,
+   "y": 5880
+  },
+  "mac.settings.sync-setup.this-computer-restore-code.dc.html": {
+   "h": 600,
+   "page": "sync-setup",
+   "title": "MacOS: Set up sync, This Mac, restore code",
+   "w": 690,
+   "x": 2310,
+   "y": 5880
+  },
+  "mac.settings.sync-setup.this-computer-step.dc.html": {
+   "h": 600,
+   "page": "sync-setup",
+   "title": "MacOS: Set up sync, This Mac, creating the shared copy",
+   "w": 690,
+   "x": 1540,
+   "y": 5880
+  },
+  "mac.settings.sync.kept-here.dc.html": {
+   "h": 660,
+   "page": "sync",
+   "title": "MacOS: Sync, kept on this Mac",
+   "w": 690,
+   "x": 0,
+   "y": 19254
+  },
+  "mac.settings.sync.kept-here-bad-address.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, kept on this Mac, external address not an address",
+   "w": 690,
+   "x": 1540,
+   "y": 19254
+  },
+  "mac.settings.sync.kept-here-failed.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, kept on this Mac, could not start",
+   "w": 690,
+   "x": 3850,
+   "y": 19254
+  },
+  "mac.settings.sync.kept-here-local-network-off.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, kept on this Mac, local network access off",
+   "w": 690,
+   "x": 5390,
+   "y": 19254
+  },
+  "mac.settings.sync.kept-here-network-gone.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, kept on this Mac, network not connected",
+   "w": 690,
+   "x": 3080,
+   "y": 19254
+  },
+  "mac.settings.sync.kept-here-no-address.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, kept on this Mac, no external address",
+   "w": 690,
+   "x": 770,
+   "y": 19254
+  },
+  "mac.settings.sync.kept-here-not-announced.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, kept on this Mac, could not announce it on the network",
+   "w": 690,
+   "x": 4620,
+   "y": 19254
+  },
+  "mac.settings.sync.kept-here-port-taken.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, kept on this Mac, port taken",
+   "w": 690,
+   "x": 2310,
+   "y": 19254
+  },
+  "mac.settings.sync.kept-on.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, kept on Ana\u2019s Mac",
+   "w": 690,
+   "x": 0,
+   "y": 20534
+  },
+  "mac.settings.sync.kept-on-local-network-off.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, local network access off",
+   "w": 690,
+   "x": 1540,
+   "y": 20534
+  },
+  "mac.settings.sync.kept-on-no-answer.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, Ana\u2019s Mac does not answer",
+   "w": 690,
+   "x": 770,
+   "y": 20534
+  },
+  "mac.settings.sync.relay-switch.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, the switch for bae\u2019s relay",
+   "w": 690,
+   "x": 0,
+   "y": 23824
+  },
+  "mac.settings.sync.through-relay.dc.html": {
+   "h": 600,
+   "page": "sync",
+   "title": "MacOS: Sync, through bae\u2019s relay",
+   "w": 690,
+   "x": 770,
+   "y": 23824
+  },
+  "mac.storage.release-menu.kept-here.dc.html": {
+   "h": 660,
+   "page": "storage",
+   "title": "MacOS: A release\u2019s menu, the library kept on this Mac",
+   "w": 1100,
+   "x": 3540,
+   "y": 12754
+  },
+  "mac.storage.release-menu.kept-on.dc.html": {
+   "h": 660,
+   "page": "storage",
+   "title": "MacOS: A release\u2019s menu, the library kept on Ana\u2019s Mac",
+   "w": 1100,
+   "x": 4720,
+   "y": 12754
+  },
+  "mac.storage.window.kept-here.dc.html": {
+   "h": 660,
+   "page": "storage",
+   "title": "MacOS: Storage Manager, the library kept on this Mac",
+   "w": 1100,
+   "x": 0,
+   "y": 12754
+  },
+  "mac.storage.window.kept-on.dc.html": {
+   "h": 660,
+   "page": "storage",
+   "title": "MacOS: Storage Manager, the library kept on Ana\u2019s Mac",
+   "w": 1100,
+   "x": 1180,
+   "y": 12754
+  },
+  "mac.storage.window.original-missing.dc.html": {
+   "h": 660,
+   "page": "storage",
+   "title": "MacOS: Storage Manager, an original missing, in the inspector",
+   "w": 1100,
+   "x": 2360,
+   "y": 12754
+  },
+  "mac.welcome.add-code.local-network-off.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Enter code, local network access off",
+   "w": 690,
+   "x": 2310,
+   "y": 29474
+  },
+  "mac.welcome.add-code.no-answer.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Enter code, the computer does not answer",
+   "w": 690,
+   "x": 1540,
+   "y": 29474
+  },
+  "mac.welcome.delete.kept-here.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Delete, the library kept on this Mac",
+   "w": 690,
+   "x": 0,
+   "y": 29474
+  },
+  "mac.welcome.library-details.kept-on.dc.html": {
+   "h": 680,
+   "page": "welcome",
+   "title": "MacOS: Welcome: details of a library that Ana\u2019s Mac keeps",
+   "w": 690,
+   "x": 770,
+   "y": 29474
   }
  },
  "createdOnFiles": {
@@ -11346,7 +12162,32 @@
   "row-gpui-import-states",
   "row-gpui-import-matches",
   "row-gpui-import-narrow",
-  "gpui-updates-title"
+  "gpui-updates-title",
+  "row-sync-setup-set-up-sync-this-mac",
+  "row-sync-sync-the-library-kept-on-this-mac",
+  "row-sync-sync-a-library-that-another-computer-keeps",
+  "row-sync-sync-baes-relay",
+  "row-sync-sync-states-of-a-library-that-a-computer-keeps",
+  "row-settings-settings-the-library-kept-on-this-mac",
+  "row-people-a-library-that-a-computer-keeps",
+  "row-storage-storage-manager-a-library-that-a-computer-keeps",
+  "row-storage-storage-a-library-that-a-computer-keeps",
+  "row-album-storage-a-library-that-a-computer-keeps",
+  "row-album-album-a-library-that-a-computer-keeps",
+  "row-import-import-the-library-kept-on-this-mac",
+  "row-welcome-a-library-that-a-computer-keeps",
+  "row-home-a-failed-play-in-a-library-that-a-computer-keeps",
+  "row-gpui-sync-setup-set-up-sync-this-computer",
+  "row-gpui-sync-sync-the-library-kept-on-this-computer",
+  "row-gpui-sync-sync-a-library-that-another-computer-keeps",
+  "row-gpui-sync-sync-baes-relay",
+  "row-gpui-settings-settings-the-library-kept-on-this-computer",
+  "row-gpui-people-a-library-that-a-computer-keeps",
+  "row-gpui-storage-storage-manager-a-library-that-a-computer-keeps",
+  "row-gpui-album-storage-a-library-that-a-computer-keeps",
+  "row-gpui-import-import-the-library-kept-on-this-computer",
+  "row-gpui-welcome-a-library-that-a-computer-keeps",
+  "row-gpui-library-a-failed-play-in-a-library-that-a-computer-keeps"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -11796,7 +12637,7 @@
    "kind": "title1",
    "maxW": 1570,
    "page": "sync-setup",
-   "text": "Set up a cloud home (macOS)",
+   "text": "Set up sync (macOS)",
    "w": 240,
    "x": 0,
    "y": 20
@@ -11805,7 +12646,7 @@
    "kind": "title1",
    "maxW": 8000,
    "page": "sync-setup",
-   "text": "Set up a cloud home: Dropbox (macOS)",
+   "text": "Set up sync: Dropbox (macOS)",
    "w": 240,
    "x": 0,
    "y": 1940
@@ -11814,7 +12655,7 @@
    "kind": "title1",
    "maxW": 5310,
    "page": "sync-setup",
-   "text": "Set up a cloud home: iCloud (macOS)",
+   "text": "Set up sync: iCloud (macOS)",
    "w": 240,
    "x": 0,
    "y": 980
@@ -11823,7 +12664,7 @@
    "kind": "title1",
    "maxW": 8000,
    "page": "sync-setup",
-   "text": "Set up a cloud home: OneDrive (macOS)",
+   "text": "Set up sync: OneDrive (macOS)",
    "w": 240,
    "x": 0,
    "y": 2900
@@ -11832,7 +12673,7 @@
    "kind": "title1",
    "maxW": 8000,
    "page": "sync-setup",
-   "text": "Set up a cloud home: S3 (macOS)",
+   "text": "Set up sync: S3 (macOS)",
    "w": 240,
    "x": 0,
    "y": 3860
@@ -12147,7 +12988,7 @@
    "fill": "blue",
    "page": "sync-setup",
    "size": 24,
-   "text": "Set up a cloud home:\ndesktop only, from Set up a cloud home\u2026 on a library that isn't synced. The baeium edition offers S3 only, so it opens on the S3 form. Each step that waits says so: signing in in the browser, listing folders, then setup's own steps over a bar. When setup fails, its screen comes back with what was entered: the reason sits under the field it\u2019s about, or at the top when it\u2019s about no one field. Every screen has Cancel and no Back: Cancel takes you back one screen, and on Choose it closes the sheet. The sheet ends on the restore code, for every provider: bae can\u2019t tell whether iCloud Keychain carries it off this Mac. Done lands on the Sync page, which reads Syncing\u2026 while the library uploads, then Synced, and holds the Restore code section.\n\nEach provider's row below shows every step coven reports, in order, with the words bae shows. No step has a count, so the bar moves without filling.",
+   "text": "Set up sync:\ndesktop only, from Set up sync\u2026 on a library that isn't synced. The baeium edition offers S3 and This Mac. This Mac has one step, which says what to know first, then setup's own step. Each step that waits says so: signing in in the browser, listing folders, then setup's own steps over a bar. When setup fails, its screen comes back with what was entered: the reason sits under the field it\u2019s about, or at the top when it\u2019s about no one field. Every screen has Cancel and no Back: Cancel takes you back one screen, and on Choose it closes the sheet. The sheet ends on the restore code, for every choice: bae can\u2019t tell whether iCloud Keychain carries it off this Mac. Done lands on the Sync page, which reads Syncing\u2026 while the library uploads, then Synced, and holds the Restore code section.\n\nEach provider's row below shows every step coven reports, in order, with the words bae shows. No step has a count, so the bar moves without filling.",
    "w": 380,
    "x": 770,
    "y": 260
@@ -12174,7 +13015,7 @@
    "fill": "blue",
    "page": "sync",
    "size": 24,
-   "text": "How the sync states behave:\n- coven gives the state; bae picks the words and the fix.\n- When several hold, the first shows: Not synced, Removed from the library, Device needs reset, New restore code, Update needed, Signed out, No access, Folder missing, Clock is wrong, Cloud full, Offline \u00b7 unsent changes, Offline, Sync failed, Syncing\u2026, Waiting to sync, Synced.\n- Not synced is desktop only: a phone joins a library and never makes one.\n- Syncing\u2026 only while something is sent or received, not on quiet passes.\n- Waiting to sync: online, but sync waits for something. Amber while the provider asked bae to wait, saying when it resumes. Gray otherwise, as after a failure that clears by itself, which has Retry now, or while this device waits for another to save a fresh copy of the library. A paused upload puts no state on the Sync page: Transfers shows it.\n- Synced means data and files both: a file still uploading is Syncing\u2026.\n- Offline with changes waiting is Offline \u00b7 unsent changes, with no count.\n- Signed out names the provider. Dropbox and OneDrive sign in from bae, and so does iCloud on a device that has no sign-in for it; an iCloud account that iCloud refuses signs in from System Settings. S3 has no sign-in: Signed out of S3 asks for a new access key for the same S3 storage. For Dropbox, OneDrive and S3, an expired sign-in reads the same as none saved.\n- Sync failed: any failure with no state of its own, its cause in plain words. Its button is Retry now, and bae also retries the failure by itself. A failure that sync does not try again until the person has fixed its cause, and a start that failed, have Reconnect instead. Damaged data in the cloud is not Sync failed: it shows Device needs reset, with Reset from cloud\u2026. The Sync page names no file: a release's file that cannot be uploaded shows on its release in Storage Manager.\n- The Library page's Sync row shows the state only. The top of the Sync page shows the state, its cause and its fix, then Last synced under a problem state (never under Synced), then the storage details.\n- Settings' Library row (Android) and the settings sidebar's Library item (macOS) show the state only when it's amber or red.\n- No Sync stopped, no Checking sync\u2026 and no Disconnect anywhere.\n- No raw ids on the Sync page: a row shows a name or isn't there.",
+   "text": "How the sync states behave:\n- coven gives the state; bae picks the words and the fix.\n- When several hold, the first shows: Not synced, Removed from the library, Device needs reset, New restore code, Update needed, Signed out, No access, Folder missing, Clock is wrong, Cloud full, Offline \u00b7 unsent changes, Offline, No local network access, Waiting for the computer that keeps the library, Sync failed, Syncing\u2026, Waiting to sync, Synced.\n- Not synced is desktop only: a phone joins a library and never makes one.\n- Syncing\u2026 only while something is sent or received, not on quiet passes.\n- Waiting to sync: online, but sync waits for something. Amber while the provider asked bae to wait, saying when it resumes. Gray otherwise, as after a failure that clears by itself, which has Retry now, or while this device waits for another to save a fresh copy of the library. A paused upload puts no state on the Sync page: Transfers shows it.\n- Synced means data and files both: a file still uploading is Syncing\u2026.\n- Offline with changes waiting is Offline \u00b7 unsent changes, with no count.\n- Signed out names the provider. Dropbox and OneDrive sign in from bae, and so does iCloud on a device that has no sign-in for it; an iCloud account that iCloud refuses signs in from System Settings. S3 has no sign-in: Signed out of S3 asks for a new access key for the same S3 storage. For Dropbox, OneDrive and S3, an expired sign-in reads the same as none saved.\n- Sync failed: any failure with no state of its own, its cause in plain words. Its button is Retry now, and bae also retries the failure by itself. A failure that sync does not try again until the person has fixed its cause, and a start that failed, have Reconnect instead. Damaged data in the cloud is not Sync failed: it shows Device needs reset, with Reset from cloud\u2026. The Sync page names no file: a release's file that cannot be uploaded shows on its release in Storage Manager.\n- The Library page's Sync row shows the state only. The top of the Sync page shows the state, its cause and its fix, then Last synced under a problem state (never under Synced), then the storage details.\n- Settings' Library row (Android) and the settings sidebar's Library item (macOS) show the state only when it's amber or red.\n- No Sync stopped, no Checking sync\u2026 and no Disconnect anywhere.\n- No raw ids on the Sync page: a row shows a name or isn't there.",
    "w": 460,
    "x": 8470,
    "y": 260
@@ -13079,7 +13920,7 @@
    "kind": "title1",
    "maxW": 3000,
    "page": "gpui-sync-setup",
-   "text": "Choose a cloud home",
+   "text": "Choose where to keep the library",
    "w": 240,
    "x": 0,
    "y": 240
@@ -13890,6 +14731,231 @@
    "w": 240,
    "x": 0,
    "y": 8120
+  },
+  "row-sync-setup-set-up-sync-this-mac": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "sync-setup",
+   "text": "Set up sync: This Mac",
+   "w": 240,
+   "x": 0,
+   "y": 5640
+  },
+  "row-sync-sync-the-library-kept-on-this-mac": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "sync",
+   "text": "Sync: the library kept on this Mac",
+   "w": 240,
+   "x": 0,
+   "y": 19014
+  },
+  "row-sync-sync-a-library-that-another-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "sync",
+   "text": "Sync: a library that another computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 20294
+  },
+  "row-sync-sync-baes-relay": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "sync",
+   "text": "Sync: bae\u2019s relay",
+   "w": 240,
+   "x": 0,
+   "y": 23584
+  },
+  "row-sync-sync-states-of-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "sync",
+   "text": "Sync states of a library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 26874
+  },
+  "row-settings-settings-the-library-kept-on-this-mac": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "settings",
+   "text": "Settings: the library kept on this Mac",
+   "w": 240,
+   "x": 0,
+   "y": 35210
+  },
+  "row-people-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "people",
+   "text": "A library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 18922
+  },
+  "row-storage-storage-manager-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "storage",
+   "text": "Storage Manager: a library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 12514
+  },
+  "row-storage-storage-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "storage",
+   "text": "Storage: a library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 13794
+  },
+  "row-album-storage-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "album",
+   "text": "Storage\u2026: a library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 19700
+  },
+  "row-album-album-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "album",
+   "text": "Album: a library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 21340
+  },
+  "row-import-import-the-library-kept-on-this-mac": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "import",
+   "text": "Import: the library kept on this Mac",
+   "w": 240,
+   "x": 0,
+   "y": 7580
+  },
+  "row-welcome-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "welcome",
+   "text": "A library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 29234
+  },
+  "row-home-a-failed-play-in-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "home",
+   "text": "A failed play in a library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 787040
+  },
+  "row-gpui-sync-setup-set-up-sync-this-computer": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-sync-setup",
+   "text": "Set up sync: This computer",
+   "w": 240,
+   "x": 0,
+   "y": 9320
+  },
+  "row-gpui-sync-sync-the-library-kept-on-this-computer": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-sync",
+   "text": "Sync: the library kept on this computer",
+   "w": 240,
+   "x": 0,
+   "y": 7920
+  },
+  "row-gpui-sync-sync-a-library-that-another-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-sync",
+   "text": "Sync: a library that another computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 9200
+  },
+  "row-gpui-sync-sync-baes-relay": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-sync",
+   "text": "Sync: bae\u2019s relay",
+   "w": 240,
+   "x": 0,
+   "y": 10420
+  },
+  "row-gpui-settings-settings-the-library-kept-on-this-computer": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-settings",
+   "text": "Settings: the library kept on this computer",
+   "w": 240,
+   "x": 0,
+   "y": 13010
+  },
+  "row-gpui-people-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-people",
+   "text": "A library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 6320
+  },
+  "row-gpui-storage-storage-manager-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-storage",
+   "text": "Storage Manager: a library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 7960
+  },
+  "row-gpui-album-storage-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-album",
+   "text": "Storage\u2026: a library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 11380
+  },
+  "row-gpui-import-import-the-library-kept-on-this-computer": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-import",
+   "text": "Import: the library kept on this computer",
+   "w": 240,
+   "x": 0,
+   "y": 7580
+  },
+  "row-gpui-welcome-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-welcome",
+   "text": "A library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 8960
+  },
+  "row-gpui-library-a-failed-play-in-a-library-that-a-computer-keeps": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-library",
+   "text": "A failed play in a library that a computer keeps",
+   "w": 240,
+   "x": 0,
+   "y": 18510
   }
  },
  "order": [
@@ -15246,7 +16312,109 @@
   "gpui.import.narrow.several.dc.html",
   "gpui.import.lightbox.dc.html",
   "gpui.import.lightbox.loading.dc.html",
-  "gpui.import.lightbox.failed.dc.html"
+  "gpui.import.lightbox.failed.dc.html",
+  "mac.settings.sync-setup.choose-cloud-baeium.dc.html",
+  "mac.settings.sync-setup.this-computer.dc.html",
+  "mac.settings.sync-setup.this-computer-step.dc.html",
+  "mac.settings.sync-setup.this-computer-restore-code.dc.html",
+  "mac.settings.sync.kept-here.dc.html",
+  "mac.settings.sync.kept-here-no-address.dc.html",
+  "mac.settings.sync.kept-here-bad-address.dc.html",
+  "mac.settings.sync.kept-here-port-taken.dc.html",
+  "mac.settings.sync.kept-here-network-gone.dc.html",
+  "mac.settings.sync.kept-here-failed.dc.html",
+  "mac.settings.sync.kept-here-not-announced.dc.html",
+  "mac.settings.sync.kept-here-local-network-off.dc.html",
+  "mac.settings.sync.kept-on.dc.html",
+  "mac.settings.sync.kept-on-no-answer.dc.html",
+  "mac.settings.sync.kept-on-local-network-off.dc.html",
+  "ios.settings.sync.kept-on.dc.html",
+  "ios.settings.sync.kept-on-no-answer.dc.html",
+  "ios.settings.sync.kept-on-local-network-off.dc.html",
+  "android.settings.sync.kept-on.dc.html",
+  "android.settings.sync.kept-on-no-answer.dc.html",
+  "android.settings.restore-code.printed-kept-on.dc.html",
+  "mac.settings.sync.relay-switch.dc.html",
+  "mac.settings.sync.through-relay.dc.html",
+  "ios.settings.sync.through-relay.dc.html",
+  "android.settings.sync.through-relay.dc.html",
+  "all.settings.sync.states-table-kept.dc.html",
+  "mac.settings.import.kept-here.dc.html",
+  "mac.settings.storage.kept-here.dc.html",
+  "mac.settings.devices.kept-here.dc.html",
+  "mac.settings.invite.kept-here.dc.html",
+  "ios.settings.devices.kept-on.dc.html",
+  "ios.settings.invite.kept-on.dc.html",
+  "android.settings.devices.kept-on.dc.html",
+  "android.settings.invite.kept-on.dc.html",
+  "mac.storage.window.kept-here.dc.html",
+  "mac.storage.window.kept-on.dc.html",
+  "mac.storage.window.original-missing.dc.html",
+  "mac.storage.release-menu.kept-here.dc.html",
+  "mac.storage.release-menu.kept-on.dc.html",
+  "ios.storage.releases.kept-on.dc.html",
+  "ios.storage.pinning.kept-on-no-answer.dc.html",
+  "android.storage.releases.kept-on.dc.html",
+  "android.storage.pinning.kept-on-no-answer.dc.html",
+  "mac.album.storage.kept-here.dc.html",
+  "mac.album.storage.original-missing.dc.html",
+  "mac.album.storage.original-changed.dc.html",
+  "mac.album.storage.kept-on.dc.html",
+  "mac.album.storage.kept-on-original-missing.dc.html",
+  "ios.album.page.pin-failed-original-missing.dc.html",
+  "android.album.page.pin-failed-original-missing.dc.html",
+  "mac.import.several.kept-here.dc.html",
+  "mac.welcome.delete.kept-here.dc.html",
+  "mac.welcome.library-details.kept-on.dc.html",
+  "mac.welcome.add-code.no-answer.dc.html",
+  "mac.welcome.add-code.local-network-off.dc.html",
+  "ios.welcome.library-details.kept-on.dc.html",
+  "ios.welcome.add-code.no-answer.dc.html",
+  "ios.welcome.add-code.local-network-off.dc.html",
+  "android.welcome.library-details.kept-on.dc.html",
+  "android.welcome.add-code.no-answer.dc.html",
+  "mac.errors.alert.play-no-answer.dc.html",
+  "mac.errors.alert.play-original-missing.dc.html",
+  "ios.errors.alert.play-no-answer.dc.html",
+  "ios.errors.alert.play-original-missing.dc.html",
+  "android.errors.snackbar.play-no-answer.dc.html",
+  "android.errors.snackbar.play-original-missing.dc.html",
+  "gpui.settings.sync-setup.choose-cloud-baeium.dc.html",
+  "gpui.settings.sync-setup.this-computer.dc.html",
+  "gpui.settings.sync-setup.this-computer-step.dc.html",
+  "gpui.settings.sync-setup.this-computer-restore-code.dc.html",
+  "gpui.settings.sync.kept-here.dc.html",
+  "gpui.settings.sync.kept-here-no-address.dc.html",
+  "gpui.settings.sync.kept-here-bad-address.dc.html",
+  "gpui.settings.sync.kept-here-port-taken.dc.html",
+  "gpui.settings.sync.kept-here-network-gone.dc.html",
+  "gpui.settings.sync.kept-here-failed.dc.html",
+  "gpui.settings.sync.kept-here-not-announced.dc.html",
+  "gpui.settings.sync.kept-here-firewall.dc.html",
+  "gpui.settings.sync.kept-on.dc.html",
+  "gpui.settings.sync.kept-on-no-answer.dc.html",
+  "gpui.settings.sync.relay-switch.dc.html",
+  "gpui.settings.sync.through-relay.dc.html",
+  "gpui.settings.import.kept-here.dc.html",
+  "gpui.settings.storage.kept-here.dc.html",
+  "gpui.settings.devices.kept-here.dc.html",
+  "gpui.settings.invite.kept-here.dc.html",
+  "gpui.storage.window.kept-here.dc.html",
+  "gpui.storage.window.kept-on.dc.html",
+  "gpui.storage.window.original-missing.dc.html",
+  "gpui.storage.release-menu.kept-here.dc.html",
+  "gpui.storage.release-menu.kept-on.dc.html",
+  "gpui.album.storage.kept-here.dc.html",
+  "gpui.album.storage.original-missing.dc.html",
+  "gpui.album.storage.original-changed.dc.html",
+  "gpui.album.storage.kept-on.dc.html",
+  "gpui.album.storage.kept-on-original-missing.dc.html",
+  "gpui.import.several.kept-here.dc.html",
+  "gpui.welcome.delete.kept-here.dc.html",
+  "gpui.welcome.library-details.kept-on.dc.html",
+  "gpui.welcome.add-code.no-answer.dc.html",
+  "gpui.errors.alert.play-no-answer.dc.html",
+  "gpui.errors.alert.play-original-missing.dc.html"
  ],
  "pages": [
   {

@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Storage and transfers" height=520 -->
+<!-- @dsCard section="iOS" group="Storage and transfers" height=690 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosPinningRow</title></head>
@@ -15,7 +15,8 @@
     W('Queued', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { title: 'Late Arrivals', detail: '10 files · 344 MB' }))),
     W('Pinning', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { title: 'Late Arrivals', detail: '10 files · 344 MB', state: 'active', progress: 0.35, bytes: '120 MB of 344 MB' }))),
     W('Failed', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { title: 'Late Arrivals', detail: '10 files · 344 MB', state: 'failed' }))),
-    W('Release removed', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { detail: '10 files · 344 MB' })))));
+    W('Release removed', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { detail: '10 files · 344 MB' }))),
+    W('Failed, original missing', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { title: 'Late Arrivals', detail: '10 files · 344 MB', state: 'failed', failure: '01 Harbor Lights.flac is missing on Ana’s Mac.' })))));
 </script>
 </body>
 </html>

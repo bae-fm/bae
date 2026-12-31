@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>macOS settings: Set up a cloud home, OneDrive, folder not empty</title>
+<title>macOS settings: Set up sync, OneDrive, folder not empty</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/bae/tokens.css">
 <link rel="stylesheet" href="ds/bae/components/bundle.css">
@@ -45,11 +45,11 @@ body{margin:0;background:var(--elevated)}
   <x-import component-from-global-scope="Bae.MacSection">
     <x-import component-from-global-scope="Bae.MacBox">
       <x-import component-from-global-scope="Bae.MacRow" label="Sync" value="Not synced" chevron="{{yes}}" note="This library is only on this Mac.">
-        <x-import component-from-global-scope="Bae.MacButton">Set up a cloud home…</x-import>
+        <x-import component-from-global-scope="Bae.MacButton">Set up sync…</x-import>
       </x-import>
     </x-import>
   </x-import>
-  <x-import component-from-global-scope="Bae.MacSheet" title="Set up a cloud home: OneDrive" overlay="{{yes}}">
+  <x-import component-from-global-scope="Bae.MacSheet" title="Set up sync: OneDrive" overlay="{{yes}}">
     <x-import component-from-global-scope="Bae.MacFolderPicker" provider="onedrive" state="notEmpty"></x-import><x-import component-from-global-scope="Bae.MacSheetFooter" split="2"><x-import component-from-global-scope="Bae.MacButton">New folder…</x-import><x-import component-from-global-scope="Bae.MacButton">Look again</x-import><x-import component-from-global-scope="Bae.MacButton">Cancel</x-import><x-import component-from-global-scope="Bae.MacButton" kind="primary" off="{{yes}}">Set up</x-import></x-import>
   </x-import>
 </x-import>

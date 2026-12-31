@@ -1,4 +1,4 @@
-<!-- @dsCard section="Android" group="Sync and sharing" height=820 -->
+<!-- @dsCard section="Android" group="Sync and sharing" height=1280 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AndroidRestoreCode</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
@@ -9,7 +9,8 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Hidden', h(B.AndroidRestoreCode, null)), W('Shown', h(B.AndroidRestoreCode, { shown: 'true' })), W('S3', h(B.AndroidRestoreCode, { s3: 'true' }))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Hidden', h(B.AndroidRestoreCode, null)), W('Shown', h(B.AndroidRestoreCode, { shown: 'true' })), W('S3', h(B.AndroidRestoreCode, { s3: 'true' })),
+    W('Kept on a computer', h(B.AndroidRestoreCode, { keptOn: 'Ana’s Mac' }))));
 </script>
 </body>
 </html>

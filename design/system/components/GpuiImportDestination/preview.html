@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Import" height=160 -->
+<!-- @dsCard section="Windows and Linux" group="Import" height=205 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiImportDestination</title></head>
@@ -10,6 +10,7 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('This Mac', h(B.GpuiImportDestination, { to: 'This computer' })),
     W('Cloud', h(B.GpuiImportDestination, { to: 'Cloud' })),
+    W('Another computer', h(B.GpuiImportDestination, { to: 'Ana’s Mac' })),
     W('Off', h(B.GpuiImportDestination, { to: 'Cloud', off: true }))));
 </script>
 </body>

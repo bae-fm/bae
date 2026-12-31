@@ -116,7 +116,7 @@
       return h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, padding: '0 var(--space-field-inset)' } },
         h('div', { className: 'bae-m-table', style: { '--bae-cols': tableTemplate(cs) } }, tableHead(cs, P.glyphs), h('div', { className: 'bae-m-table-body' }, rows)));
     }
-    // The title and filters share a toolbar with the platform's window controls.
+    // The title and filters share a toolbar with the platform's window controls. `filters`: the choices, All, Local and Cloud unless given; empty draws none, as on the computer that keeps the library.
     function StorageToolbar(props) {
       var search = h(P.SearchField, { kind: 'filter', label: 'Filter', value: props.search, off: props.disabled });
       var inspector = h('span', { className: 'bae-m-storewin-item', role: 'button', 'aria-label': 'Inspector', 'aria-disabled': props.disabled ? true : null },
@@ -124,11 +124,11 @@
       var buttons = P.windowControls === 'buttons';
       return h('header', { className: 'bae-m-storewin-bar' },
         h('span', { className: 'bae-m-storewin-title' }, 'Storage Manager'),
-        h('span', { className: 'bae-m-storewin-centre' }, h(P.SegmentedControl, { options: 'All, Local, Cloud', selected: props.filter || 'All', off: props.disabled })),
+        h('span', { className: 'bae-m-storewin-centre' }, props.filters === '' ? null : h(P.SegmentedControl, { options: props.filters || 'All, Local, Cloud', selected: props.filter || 'All', off: props.disabled })),
         buttons ? h('div', { className: 'bae-g-storewin-controls' }, search, inspector, windowButtons(P)) :
           h(React.Fragment, null, h('span', { style: { flex: 1 } }), search, inspector));
     }
-    // The Storage Manager's window, its own frame as in the app: the toolbar, then the release list and, while `inspector` is on, the inspector. The list is the MacTable with the MacStorageFooter under it (or, with no library open, the first child alone); the other children are the inspector's, and a window with none draws no inspector column. `empty`: the words the window shows over a table with no releases, such as No matches.
+    // The Storage Manager's window, its own frame as in the app: the toolbar, then the release list and, while `inspector` is on, the inspector. The list is the MacTable with the MacStorageFooter under it (or, with no library open, the first child alone); the other children are the inspector's, and a window with none draws no inspector column. `empty`: the words the window shows over a table with no releases, such as No matches. `filters` is the toolbar's.
     function StorageWindow(props) {
       var isType = function (c, t) { var p = inner(c); return p && p.type === t; };
       // A sheet or an alert over the window is drawn last, as the window's own child, so its scrim covers the whole window.
@@ -141,19 +141,19 @@
         : k.slice(0, 1);
       var rest = table.length ? k.filter(function (c) { return !isType(c, P.Table) && !isType(c, P.StorageFooter); }) : k.slice(1);
       return h('div', { className: 'bae-m-storewin', style: { width: Number(props.width || 1100), height: Number(props.height || 660) } }, P.windowControls === 'lights' ? macLights() : null,
-        h(P.StorageToolbar, { filter: props.filter, search: props.search, inspector: props.inspector, disabled: props.disabled }),
+        h(P.StorageToolbar, { filter: props.filter, filters: props.filters, search: props.search, inspector: props.inspector, disabled: props.disabled }),
         h('div', { className: 'bae-m-storewin-body' },
           h('div', { className: 'bae-m-storewin-list' }, list),
           props.inspector && rest.length ? h('div', { className: 'bae-m-storewin-inspector' }, rest) : null),
         all.filter(isModal));
     }
-    // The Storage Manager's release table, AppKit's NSTableView: the header (`columns`), then one row a release, every other row on the hover fill, the `selected` rows (their numbers, from 1, separated by commas) in the accent's tint. `rows` holds the releases, one entry a row with a field a column in the columns' order: the release's title, its artist, media, storage (a MacStorageChip state, and its progress for a state that moves: "uploading 0.62"), files, size and date added. The Release column draws MacReleaseCell and every other column MacStorageCell. `loading`: that many rows still on their way after the given ones, each a placeholder bar in its Release column.
+    // The Storage Manager's release table, AppKit's NSTableView: the header (`columns`), then one row a release, every other row on the hover fill, the `selected` rows (their numbers, from 1, separated by commas) in the accent's tint. `rows` holds the releases, one entry a row with a field a column in the columns' order: the release's title, its artist, media, storage (a MacStorageChip state, with its progress for a state that moves: "uploading 0.62", or the computer it names: "on Ana’s Mac"), files, size and date added. The Release column draws MacReleaseCell and every other column MacStorageCell. `loading`: that many rows still on their way after the given ones, each a placeholder bar in its Release column.
     function Table(props) {
       var cs = cols(props.columns);
       var sel = list(props.selected).map(Number);
       var cell = function (c, v) {
         if (c.title === 'Release') return h(P.ReleaseCell, { title: v });
-        if (c.title === 'Storage') { var st = String(v || '').split(' '); return h(P.StorageCell, { state: st[0], progress: st[1] }); }
+        if (c.title === 'Storage') { var st = String(v || '').split(' '), names = st[0] === 'on' || st[0] === 'onlyOn'; return h(P.StorageCell, { state: st[0], progress: names ? null : st[1], place: names ? st.slice(1).join(' ') : null }); }
         return h(P.StorageCell, { value: v, numeric: c.title === 'Files' || c.title === 'Size', date: c.title === 'Date added' });
       };
       var rows = entries(props.rows).map(function (r, i) {
@@ -169,12 +169,12 @@
     }
     // The Release column's cell: the release's 24pt cover beside its title.
     function ReleaseCell(props) { return h('span', { className: 'bae-m-relcell' }, h(Artwork, { title: props.title, size: 24, radius: 'radius-artwork' }), h('span', { className: 'bae-ellipsis' }, props.title)); }
-    // Every other column's cell in the Storage Manager's table: its text (`value`: the artist, the media, the date added), a number at the column's end in tabular figures (`numeric`: files, size), a date in tabular figures at its start (`date`: the date added), or the storage column's MacStorageChip (`state`, with `progress` for a state that moves).
+    // Every other column's cell in the Storage Manager's table: its text (`value`: the artist, the media, the date added), a number at the column's end in tabular figures (`numeric`: files, size), a date in tabular figures at its start (`date`: the date added), or the storage column's MacStorageChip (`state`, with `progress` for a state that moves and `place` for one that names a computer).
     function StorageCell(props) {
-      if (props.state) return h(P.StorageChip, { state: props.state, progress: props.progress });
+      if (props.state) return h(P.StorageChip, { state: props.state, progress: props.progress, place: props.place });
       return h('span', { className: cx('bae-m-storecell-text', props.numeric ? 'bae-num bae-m-storecell-num' : props.date && 'bae-num') }, props.value);
     }
-    // The Storage column, as MacStorageChip draws it: one word, with no icon. Every state that stands still is a plain word: Local, Pinned and Cloud at rest, Queued, and Waiting and Error in their tone's colour. Only the states with progress (Uploading, Pinning, Moving) are filled chips. Moving: Uploading, Pinning and Moving (to This Mac) fill with `progress`. A pin, upload or move to This Mac waiting its turn shows the chip Queued (`queued`, `uploadQueued`, `moveToThisDeviceQueued`). An upload held by a missing original shows the chip Waiting, in warning (`uploadBlocked`). A pin, move or move to This Mac that failed shows the chip Error, in danger (`downloadFailed`, `moveFailed`, `moveToThisDeviceFailed`). The inspector says what is queued or moving, what failed, and what an upload waits for. Nothing says how many wait ahead or what holds the queue back. `long`, for a release's Storage sheet (MacStorageBand), names what a waiting or moving change does, as everywhere but the column: Queued to upload, Queued to pin, Queued to move to This Mac, Moving to This Mac….
+    // The Storage column, as MacStorageChip draws it: one word, with no icon. Every state that stands still is a plain word: Local, Pinned and Cloud at rest, Queued, and Waiting and Error in their tone's colour. Only the states with progress (Uploading, Pinning, Moving) are filled chips. Moving: Uploading, Pinning and Moving (to This Mac) fill with `progress`. A pin, upload or move to This Mac waiting its turn shows the chip Queued (`queued`, `uploadQueued`, `moveToThisDeviceQueued`). An upload held by a missing original shows the chip Waiting, in warning (`uploadBlocked`). A pin, move or move to This Mac that failed shows the chip Error, in danger (`downloadFailed`, `moveFailed`, `moveToThisDeviceFailed`). In a library that a computer keeps, the word names the computer (`place`): `on`, the one that keeps the release's files for every device, and `onlyOn`, one that has not sent its import yet, with Only on before the name; on the computer that keeps the library, a release whose original is gone or altered shows Missing (`missing`) or Changed (`changed`), in warning. The inspector says what is queued or moving, what failed, and what an upload waits for. Nothing says how many wait ahead or what holds the queue back. `long`, for a release's Storage sheet (MacStorageBand), names what a waiting or moving change does, as everywhere but the column: Queued to upload, Queued to pin, Queued to move to This Mac, Moving to This Mac….
     function StorageChip(props) {
       var s = props.state || 'cloud';
       // A state that stands still is a word in the row's text; a problem's word takes its tone's colour. Only a state with progress is a filled chip.
@@ -186,6 +186,8 @@
       if (s === 'downloadFailed' || s === 'moveFailed' || s === 'moveToThisDeviceFailed') return word('danger', 'Error');
       if (s === 'queued' || s === 'uploadQueued' || s === 'moveToThisDeviceQueued') return word(null, props.long ? { queued: 'Queued to pin', uploadQueued: 'Queued to upload', moveToThisDeviceQueued: 'Queued to move to ' + P.localDevice }[s] : 'Queued');
       if (s === 'uploadBlocked') return word('warning', 'Waiting');
+      if (s === 'missing' || s === 'changed') return word('warning', s === 'missing' ? 'Missing' : 'Changed');
+      if (s === 'on' || s === 'onlyOn') return word(null, s === 'on' ? props.place : 'Only on ' + props.place);
       return word(null, { local: 'Local', pinned: 'Pinned', cloud: 'Cloud' }[s]);
     }
     // A release's transfer that stopped, at the top of the inspector: the kind's icon, title and detail, the cancel mark; under them what happened (`notice`, with `subtitle`) and its buttons. A pin (`pin`) or a move to This Mac (`moveToThisDevice`) that failed shows the notice Could not pin or Could not move to This Mac, with Details and Retry; a move to the cloud (`upload`) names its file in `subtitle` and gives its own `tone` and `action`.
@@ -275,15 +277,23 @@
         h('span', { ref: fullName, className: 'bae-m-filerow-full-name', 'data-cut': 'middle', 'data-cut-start': P.middleCutStart }, line),
         h(CutWords, { text: line, cut: shown === line ? null : shown }));
     }
-    // One file in the inspector: a mark for queued to upload (`queued`), to pin (`pin-queued`) or to move to This Mac (`move-queued`), all dashed, sending, pinning or moving to This Mac (`moving`, a ring filling), or the file a move stopped on (`error`, in danger) or an upload waits for (`waiting`, in warning); its name and size. The mark is the only thing on the row that says where the file stands, so its words lead the row's name. The inspector's list makes each row one button, named by the mark's words, the file's name and its size; `selected` is the chosen row, in the accent's tint.
+    // On the computer that keeps the library, a release's original files that are gone (`missing`) or altered since import (`changed`), each a file's name or a count (`10 files`), and what the person can do about them. The Storage sheet shows it, and the inspector does with `inspector`, as a row of its own.
+    function OriginalNotice(props) {
+      var files = props.missing || props.changed, many = originalsMany(files);
+      var notice = h(P.Notice, Object.assign({ tone: 'warning', quiet: props.inspector, action: P.revealFolder, buttons: 'below' }, props.missing
+        ? { title: files + (many ? ' are missing' : ' is missing'), subtitle: many ? 'Put them back in their folder, or connect the drive they are on.' : 'Put it back in its folder, or connect the drive it is on.' }
+        : { title: files + (many ? ' have changed' : ' has changed'), subtitle: (many ? 'Put the original files back' : 'Put the original file back') + ', or delete this release and import it again.' }));
+      return props.inspector ? h('div', { className: 'bae-m-dlrow' }, notice) : notice;
+    }
+    // One file in the inspector: a mark for queued to upload (`queued`), to pin (`pin-queued`) or to move to This Mac (`move-queued`), all dashed, sending, pinning or moving to This Mac (`moving`, a ring filling), or the file a move stopped on (`error`, in danger) or an upload waits for (`waiting`, in warning), or an original that is gone (`missing`) or altered (`changed`) on the computer that keeps the library, in warning; its name and size. The mark is the only thing on the row that says where the file stands, so its words lead the row's name. The inspector's list makes each row one button, named by the mark's words, the file's name and its size; `selected` is the chosen row, in the accent's tint.
     function FileRow(props) {
       var s = props.state || 'rest';
-      var label = { queued: 'Queued to upload', 'pin-queued': 'Queued to pin', 'move-queued': 'Queued to move to ' + P.localDevice, sending: 'Uploading', pinning: 'Pinning', moving: 'Moving to ' + P.localDevice + '…', error: 'Could not move to the cloud', waiting: 'Waiting for a file' }[s];
+      var label = { queued: 'Queued to upload', 'pin-queued': 'Queued to pin', 'move-queued': 'Queued to move to ' + P.localDevice, sending: 'Uploading', pinning: 'Pinning', moving: 'Moving to ' + P.localDevice + '…', error: 'Could not move to the cloud', waiting: 'Waiting for a file', missing: 'Missing', changed: 'Changed' }[s];
       // A stopped file's mark is the tone's status glyph in the row's body text, regular, as the app draws StatusGlyph with no font of its own, framed in the lead column's square.
       var bang = function (tone) { return h(StatusGlyph, { tone: tone, set: P.glyphs, size: tokenPoints('type-body-size'), weight: 'regular', frame: [tokenPoints('size-lead'), tokenPoints('size-lead')] }); };
       var queued = s === 'queued' || s === 'pin-queued' || s === 'move-queued';
       var download = s === 'pinning' || s === 'moving';
-      var mark = s === 'rest' ? null : s === 'error' ? bang('danger') : s === 'waiting' ? bang('warning') :
+      var mark = s === 'rest' ? null : s === 'error' ? bang('danger') : s === 'waiting' || s === 'missing' || s === 'changed' ? bang('warning') :
         queued ? h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', role: 'img', 'aria-label': label, className: 'bae-muted' }, h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeDasharray: '2 2' })) :
         h(P.ProgressRing, { value: props.progress ?? 0.4, label: label });
       // The button takes its name from the mark's words, the file's name and its size, so the mark is no element of its own.
@@ -304,7 +314,8 @@
       StorageWindow: StorageWindow, StorageToolbar: StorageToolbar, Table: Table, ReleaseCell: ReleaseCell,
       StorageCell: StorageCell, StorageChip: StorageChip, StorageFooter: StorageFooter, TransferQueueRate: TransferQueueRate,
       TransferSummary: TransferSummary, TransferReadout: TransferReadout, FileRow: FileRow, FileDetails: FileDetails,
-      FailedTransferRow: FailedTransferRow, OutputRow: OutputRow, ProgressRing: ProgressRing, ReleaseFileTable: ReleaseFileTable
+      FailedTransferRow: FailedTransferRow, OutputRow: OutputRow, ProgressRing: ProgressRing, ReleaseFileTable: ReleaseFileTable,
+      OriginalNotice: OriginalNotice
     };
   }
   desktopParts(MAC, desktopStorageManager(MAC));
@@ -312,6 +323,6 @@
   var MacTransferReadout = MAC.TransferReadout, MacFileDetails = MAC.FileDetails, MacFileRow = MAC.FileRow;
   var MacReleaseCell = MAC.ReleaseCell, MacStorageCell = MAC.StorageCell, MacStorageFooter = MAC.StorageFooter;
   var MacStorageToolbar = MAC.StorageToolbar, MacTransferSummary = MAC.TransferSummary, MacFailedTransferRow = MAC.FailedTransferRow;
-  var MacOutputRow = MAC.OutputRow;
+  var MacOutputRow = MAC.OutputRow, MacOriginalNotice = MAC.OriginalNotice;
   var MacTable = MAC.Table, MacStorageWindow = MAC.StorageWindow, MacReleaseFileTable = MAC.ReleaseFileTable;
   var MacUsageKey = MAC.UsageKey, MacStorageUsage = MAC.StorageUsage;

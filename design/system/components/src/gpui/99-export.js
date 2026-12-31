@@ -52,12 +52,12 @@
   var GpuiReleaseCell = GPUI.ReleaseCell, GpuiStorageCell = GPUI.StorageCell, GpuiStorageChip = GPUI.StorageChip;
   var GpuiStorageFooter = GPUI.StorageFooter, GpuiTransferQueueRate = GPUI.TransferQueueRate;
   var GpuiTransferSummary = GPUI.TransferSummary, GpuiTransferReadout = GPUI.TransferReadout;
-  var GpuiFileRow = GPUI.FileRow, GpuiFileDetails = GPUI.FileDetails, GpuiFailedTransferRow = GPUI.FailedTransferRow, GpuiOutputRow = GPUI.OutputRow, GpuiProgressRing = GPUI.ProgressRing;
+  var GpuiFileRow = GPUI.FileRow, GpuiFileDetails = GPUI.FileDetails, GpuiFailedTransferRow = GPUI.FailedTransferRow, GpuiOutputRow = GPUI.OutputRow, GpuiOriginalNotice = GPUI.OriginalNotice, GpuiProgressRing = GPUI.ProgressRing;
   var GpuiSettingsWindow = GPUI.SettingsWindow, GpuiSettingsSidebar = GPUI.SettingsSidebar, GpuiPageHeading = GPUI.PageHeading;
   var GpuiNested = GPUI.Nested, GpuiFieldRow = GPUI.FieldRow, GpuiFileNameField = GPUI.FileNameField;
   var GpuiWelcomeWindow = GPUI.WelcomeWindow, GpuiWelcomeHome = GPUI.WelcomeHome, GpuiWelcomeLibraryList = GPUI.WelcomeLibraryList;
   var GpuiWelcomeActions = GPUI.WelcomeActions, GpuiQRScanner = GPUI.QRScanner;
-  var GpuiCloudHome = GPUI.CloudHome, GpuiS3Form = GPUI.S3Form, GpuiFolderPicker = GPUI.FolderPicker;
+  var GpuiCloudHome = GPUI.CloudHome, GpuiKeptHere = GPUI.KeptHere, GpuiKeptOn = GPUI.KeptOn, GpuiS3Form = GPUI.S3Form, GpuiFolderPicker = GPUI.FolderPicker;
   var GpuiInviteFields = GPUI.InviteFields, GpuiSyncStatus = GPUI.SyncStatus, GpuiStorageUsage = GPUI.StorageUsage, GpuiUsageKey = GPUI.UsageKey;
   var GpuiBrowseSplit = GPUI.BrowseSplit, GpuiLibraryPage = GPUI.LibraryPage;
   var GpuiArtistAlbumGrid = GPUI.ArtistAlbumGrid, GpuiArtistAlbumTile = GPUI.ArtistAlbumTile;
@@ -80,7 +80,7 @@
     GpuiNested: GpuiNested, GpuiFieldRow: GpuiFieldRow, GpuiFileNameField: GpuiFileNameField,
     GpuiWelcomeWindow: GpuiWelcomeWindow, GpuiWelcomeHome: GpuiWelcomeHome, GpuiWelcomeLibraryList: GpuiWelcomeLibraryList,
     GpuiWelcomeActions: GpuiWelcomeActions, GpuiQRScanner: GpuiQRScanner,
-    GpuiCloudHome: GpuiCloudHome, GpuiS3Form: GpuiS3Form, GpuiFolderPicker: GpuiFolderPicker,
+    GpuiCloudHome: GpuiCloudHome, GpuiKeptHere: GpuiKeptHere, GpuiKeptOn: GpuiKeptOn, GpuiS3Form: GpuiS3Form, GpuiFolderPicker: GpuiFolderPicker,
     GpuiInviteFields: GpuiInviteFields, GpuiSyncStatus: GpuiSyncStatus, GpuiStorageUsage: GpuiStorageUsage, GpuiUsageKey: GpuiUsageKey,
     GpuiAlert: GpuiAlert, GpuiSheet: GpuiSheet, GpuiSheetFooter: GpuiSheetFooter, GpuiModalHeader: GpuiModalHeader,
     GpuiPopover: GpuiPopover, GpuiPopUpButton: GpuiPopUpButton, GpuiSavePanelFormat: GpuiSavePanelFormat,
@@ -118,7 +118,7 @@
     GpuiReleaseCell: GpuiReleaseCell, GpuiStorageCell: GpuiStorageCell, GpuiStorageChip: GpuiStorageChip,
     GpuiStorageFooter: GpuiStorageFooter, GpuiTransferQueueRate: GpuiTransferQueueRate,
     GpuiTransferSummary: GpuiTransferSummary, GpuiTransferReadout: GpuiTransferReadout,
-    GpuiFileRow: GpuiFileRow, GpuiFileDetails: GpuiFileDetails, GpuiFailedTransferRow: GpuiFailedTransferRow, GpuiOutputRow: GpuiOutputRow,
+    GpuiFileRow: GpuiFileRow, GpuiFileDetails: GpuiFileDetails, GpuiFailedTransferRow: GpuiFailedTransferRow, GpuiOutputRow: GpuiOutputRow, GpuiOriginalNotice: GpuiOriginalNotice,
     GpuiAlbumArtistField: GpuiAlbumArtistField, GpuiAlbumPicker: GpuiAlbumPicker, GpuiAnswerAction: GpuiAnswerAction,
     GpuiFindOnline: GpuiFindOnline, GpuiFormHeading: GpuiFormHeading, GpuiIdentifierBand: GpuiIdentifierBand,
     GpuiIdentifierChip: GpuiIdentifierChip, GpuiIdentifyBar: GpuiIdentifyBar, GpuiImportDestination: GpuiImportDestination,

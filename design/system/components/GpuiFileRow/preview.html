@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=520 -->
+<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=615 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiFileRow</title></head>
@@ -18,7 +18,9 @@
     W('Error', h(B.GpuiFileRow, { name: '01 Harbor Lights.flac', size: '34.1 MB', state: 'error' })),
     W('Waiting', h(B.GpuiFileRow, { name: '01 Harbor Lights.flac', size: '34.1 MB', state: 'waiting' })),
     W('Selected', h(B.GpuiFileRow, { name: '01 Harbor Lights.flac', size: '34.1 MB', selected: true })),
-    W('Long name', h(B.GpuiFileRow, { name: '01 Harbor Lights (Recorded Live at the Harbor Hall, Second Night).flac', size: '98.4 MB' }))));
+    W('Long name', h(B.GpuiFileRow, { name: '01 Harbor Lights (Recorded Live at the Harbor Hall, Second Night).flac', size: '98.4 MB' })),
+    W('Original missing', h(B.GpuiFileRow, { name: '01 Harbor Lights.flac', size: '34.1 MB', state: 'missing' })),
+    W('Original changed', h(B.GpuiFileRow, { name: '01 Harbor Lights.flac', size: '34.1 MB', state: 'changed' }))));
 </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Sync and sharing" height=518 -->
+<!-- @dsCard section="Windows and Linux" group="Sync and sharing" height=628 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiSyncStatus</title></head>
@@ -16,6 +16,7 @@
     W('Cause', status({ cause: cause })),
     W('Countdown', status({ cause: cause, countdown: 'Resuming in 42 seconds.' })),
     W('Fix', status({ fix: 'Retry now' })),
+    W('No answer', status({ status: 'Waiting for Ana’s Mac', tone: null, cause: 'Ana’s Mac has not answered since 2:14 PM. Check that it is awake and that this library is open there in bae. Until it answers, this computer plays what it has.', fix: 'Retry now' })),
     W('Last synced', status({ lastSynced: '3 days ago' })),
     W('Tone success', status({ tone: 'success' }))));
 </script>

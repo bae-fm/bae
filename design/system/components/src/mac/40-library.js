@@ -96,7 +96,7 @@
       if (props.state === 'paused') return h(P.IconButton, { icon: 'pause', label: 'Activity' });
       return null;
     }
-    // The person's picture, or initials, that opens their menu: Add device…, Invite someone… (or Set up a cloud home…), Playlists, History, Settings…. `name`: their name (the boards' person is Ana); `image`: their picture.
+    // The person's picture, or initials, that opens their menu: Add device…, Invite someone… (or Set up sync…), Playlists, History, Settings…. `name`: their name (the boards' person is Ana); `image`: their picture.
     function AvatarButton(props) {
       return h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Your menu', className: 'bae-m-iconbtn bae-m-avatarbtn' }, h(Avatar, { name: props.name || 'Ana', image: props.image, size: 22, set: P.glyphs }));
     }

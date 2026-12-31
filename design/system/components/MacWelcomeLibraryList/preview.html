@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Welcome, joining and adding a device" height=1142 -->
+<!-- @dsCard section="macOS" group="Welcome, joining and adding a device" height=1430 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacWelcomeLibraryList</title></head>
@@ -9,7 +9,8 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Open', h(B.MacWelcomeLibraryList, null)), W('Removing', h(B.MacWelcomeLibraryList, { state: 'removing' })), W('Open failed', h(B.MacWelcomeLibraryList, { state: 'open-failed' })), W('Unreadable', h(B.MacWelcomeLibraryList, { state: 'unreadable' })), W('Damaged join', h(B.MacWelcomeLibraryList, { state: 'damaged-join' }))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Open', h(B.MacWelcomeLibraryList, null)), W('Removing', h(B.MacWelcomeLibraryList, { state: 'removing' })), W('Open failed', h(B.MacWelcomeLibraryList, { state: 'open-failed' })), W('Unreadable', h(B.MacWelcomeLibraryList, { state: 'unreadable' })), W('Damaged join', h(B.MacWelcomeLibraryList, { state: 'damaged-join' })),
+    W('Open failed, kept on another computer', h(B.MacWelcomeLibraryList, { state: 'open-failed', resetFrom: 'Ana’s Mac' }))));
 </script>
 </body>
 </html>

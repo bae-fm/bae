@@ -95,8 +95,8 @@ bae solves this in four steps:
   folder. bae reads them, measures them and plays them; it never copies, moves
   or rewrites them (§3, §4).
 - **It syncs the library.** The library syncs between the household's devices
-  using coven, through cloud storage the household already pays for. No bae
-  server has the library or syncs it (§6).
+  using coven, through cloud storage the household already pays for or through one of its own
+  computers (§6.5). No bae server has the library or syncs it (§6).
 
 ### 1.1 Desktops and phones
 
@@ -298,8 +298,8 @@ screens with the same layout, colours and controls, with these differences:
   that contains the library folder. A folder that the system can't open shows
   "Could not show the folder in the file manager." in the Settings window, and a
   folder that is no longer there shows "The folder is no longer there." Like the Mac, Windows and Linux support local libraries and
-  cloud setup. On Windows and Linux, bae offers S3, Dropbox and OneDrive
-  for sync (§6.2). The app cannot join or restore an iCloud library.
+  setting up sync. On Windows and Linux, bae offers S3, Dropbox, OneDrive and
+  *This computer* for sync (§6.2). The app cannot join or restore an iCloud library.
 - The welcome screen lets the person scan, type or paste a code (§5.6).
   Linux offers *Copy code* for invites and device pairing. Windows also
   offers *Share…* (§5.6).
@@ -594,8 +594,8 @@ device's sheet, Invite someone for an admin, Playlists and History. The person's
 and the library screen's More menu, after Libraries, open Settings and its
 pages (§9.5), and the Activity sheet's Pinning line opens the Pinning screen
 (§4.3). The Activity sheet's sync failure
-opens the Sync page, which shows the sync status and its fix, the cloud
-home with Replace key on S3, and the restore code with Show code, Copy and
+opens the Sync page, which shows the sync status and its fix, where the library
+is kept, with Replace key on S3, and the restore code with Show code, Copy and
 Print, and whose fixes reset, restore or remove the library as the Android
 app's do. The Settings Library page opens People and devices, which lists
 the library's people and the person's devices, and lets the person change
@@ -836,8 +836,8 @@ any more (§2.4) and an artist nothing credits and no band membership names any 
 hangs on it. A save that takes a credit out and writes it again deletes
 nothing. Both
 deletes ask first, saying that bae permanently deletes the release, or every
-release of the album, from the person's devices and the cloud, and keeps the
-original files in their folders. On desktops the
+release of the album, from the person's devices and the cloud, and keeps the original files in their folders.
+Where a computer keeps the library, both leave the cloud out (§6.5). On desktops the
 album page's menu offers *Delete release* and *Delete album…*, and a grid
 card's menu offers *Delete album…* when it acts on one album; on Android and
 iOS the album page's menu offers *Delete album…*, which on iOS asks in a
@@ -1449,15 +1449,14 @@ then *Invite someone…* for an admin, *Playlists*, *History* and
 *Settings…*. Android and iOS omit the ellipses from these labels.
 Add device opens the pairing of a new device, as *Add device…* on Your devices
 does; Invite someone opens the invite, as People's *Invite…* does; on a Mac,
-Windows or Linux computer whose library has no cloud home yet, *Set up a cloud home…* comes first and
-opens the cloud home setup, as the Sync page's *Set up a cloud home…* does, and
+Windows or Linux computer whose library does not sync yet, *Set up sync…* comes first and
+opens the setup, as the Sync page's *Set up sync…* does, and
 Add device and Invite someone each open a sheet, titled *Add a device* or
-*Invite someone*, that says the cloud home comes first: "To add a device, set
-up a cloud home first. Your library and music stay on this Mac until you do."
+*Invite someone*, that says setting up sync comes first: "To add a device, set up sync first. Your library and music stay on this Mac until you do."
 (an invite says "To invite someone, …"), with
-*Cancel* and *Set up a cloud home…*. On Windows and Linux, these sheets say
-*this computer* in place of *this Mac*. While a setup of a cloud home runs, the
-library counts as having one, so the menu offers no *Set up a cloud home…*, and
+*Cancel* and *Set up sync…*. On Windows and Linux, these sheets say
+*this computer* in place of *this Mac*. While a setup runs, the
+library counts as syncing, so the menu offers no *Set up sync…*, and
 *Invite someone…* is disabled until the setup records where the library is
 stored, as it ends. On macOS, Windows and Linux, Playlists
 and History open in the pane that switches between *Queue*, *Playlists* and
@@ -6112,7 +6111,7 @@ coven:
 A release with any audio file on another device only cannot play here. Every
 device shows it, and bae has no setting that hides it. Its album and release
 views show the words *Not on this device* in place of *Play*, and name that
-device, "On Ana's Mac", in the help tag a desktop shows when the pointer rests on
+device, "Only on Ana's Mac", in the help tag a desktop shows when the pointer rests on
 the words, and in a sheet that the info button beside the words opens on
 Android and iOS, which VoiceOver on iOS names *Show where it is*. The sheet is
 titled *Not on this device* and says that line, and on iOS it closes with
@@ -6127,8 +6126,9 @@ that alone holds the audio file with the lowest file id among the release's
 audio files that another device alone holds. The views show *Play*
 again once coven records the file in storage, and name the device's new state
 when a member removes the device. A device removed
-from the library, or whose person was, reads "On Ana's Mac, a removed device",
-and one replaced when it was reset reads "On Ana's Mac, a replaced device":
+from the library, or whose person was, reads "Only on Ana's Mac, a
+removed device", and one replaced when it was reset reads "Only on Ana's Mac, a
+replaced device":
 its files stay on it, and no device can move them to storage any more. Such
 a release still offers moving it to storage here, and coven refuses the move,
 the app showing coven's reason that another device holds the file; it offers
@@ -6141,15 +6141,18 @@ doesn't ask the disk whether
 an original is still there. An original gone or changed since import fails
 what reads it, when it reads it: playing a track says its original files are
 missing or changed, moving the release to storage fails as it reads the
-file (one already moving waits or fails as below), and an export fails.
+file (one already moving waits or fails as below), and an export fails. On a
+computer that keeps the library, bae also marks the release and says what the
+person can do (§6.5).
 
 A release is *uploaded* once every one of its files is in storage.
 In the apps' words the library's place in storage is *the cloud*: a release
 there reads In cloud (Cloud in the Storage manager's Storage column), the
 move is Move to cloud, and no screen says "storage"
-alone for it. Where sync is set up, the place itself, the folder or S3 storage on
-the household's provider that coven's store lives in, is the person's *cloud
-home*: the Sync settings section and the setup steps. The Storage manager and a
+alone for it. Where a computer keeps the library, the place has that computer's
+name in place of *the cloud* (§6.5). In Sync settings, the place itself, the folder or S3 storage on
+the household's provider that coven's store is in, is the person's *cloud
+home*. A person who has not set up sync does not read *cloud home*. The Storage manager and a
 release's Storage sheet keep "Storage", since they cover the files on this
 device too.
 Until then it is local, on every device. The rows sync anyway, so every
@@ -6302,7 +6305,7 @@ releases as a list the person only reads, with no control that changes where a r
 move, make local or delete files. Each row shows the release's album title, its
 credits and its files' total size, and its state: *Pinned* when this phone
 keeps every file whole, *Pinning* while the pin runs, *In cloud* when its files
-are in storage and not pinned here, and *On another device* when its files are
+are in storage and not pinned here, and *Only on Ana's Mac*, naming the device, when its files are
 on one other device only (a phone never has a release's files as local). A
 segmented control filters the list: *All*, *Pinned* (the releases this phone
 keeps whole) or *Not pinned* (every other release). Under the control a line
@@ -6610,7 +6613,7 @@ for a release, the desktop Storage Manager's row menu (one alert for the
 selection, naming one release by its album title and counting several), the
 Android album's ⋮ menu and the iOS album's More. The alert says the files
 leave this device now and the release stays in the cloud and plays from there
-while online. Unpin in the alert unpins; with "Do not show this again" ticked
+while online, and names the computer that keeps the library where one does (§6.5). Unpin in the alert unpins; with "Do not show this again" ticked
 it first turns the setting off, and if that write fails nothing unpins and the
 error reaches the person. Cancel changes nothing, ticked or not. On iOS the
 alert has no box: *Unpin, do not ask again* turns the setting off and then
@@ -6630,7 +6633,8 @@ as a bug.
 ### 4.4 Making a release local again
 
 Making an uploaded release local again brings its files into a folder the
-person picks, and leaves them on this device only. Only the desktop apps offer it.
+person picks, and leaves them on this device only. Only the desktop apps offer it, and
+not for a release that the computer keeping the library has (§6.5).
 The move names the local destination as the import picker does. The action
 reads *Move to This Mac…* on macOS and *Move to This computer…* on Windows
 and Linux.
@@ -6916,7 +6920,7 @@ appears. The categories appear in this order.
 - **Pinned**: releases kept whole to play offline, and the pins on the way to
   being kept (the partial downloads a stopped pin keeps). Pinned releases don't
   count toward the cache (§4.3).
-- **Cache**: tracks played from the cloud, covers' copies and originals,
+- **Cache**: tracks played from where the library is kept, covers' copies and originals,
   pictures, the tiles the viewer zoomed pictures from (§4.3), and on a
   desktop the catalog images found while importing. bae downloads them again
   when the person plays or opens them, and cuts the tiles again from the
@@ -7539,8 +7543,7 @@ history setting.
   only points the row's `private_circle` at the circle the admission made
   when it names another, the old circle's key being lost with the old keys.
 - **The person who made the library** is its first member and admin from the
-  moment it exists, with this device registered, though it has no cloud home
-  yet. **Create new library…** on a Mac asks their name first. coven records
+  moment it exists, with this device registered, though it does not sync yet. **Create new library…** on a Mac asks their name first. coven records
   that name and their private circle, which bae names `bae-person:` and the
   member id coven makes for them, as their join facts in the library's first
   slot, as an admission records a joiner's, and makes the circle with them as
@@ -7741,8 +7744,8 @@ store, the removal fails to the person, changing nothing, and they retry it. Cov
 history doesn't have removed yet, which the removal on this device may not have
 reached; the app then says the removal hasn't reached this device yet and asks
 to **Retry** after the next sync, or **Not yet**. While a request to one of
-the accounts runs, coven changes nothing and the app says this device is still
-syncing with the cloud and to wait for it to end, with **Retry** and
+the accounts runs, coven changes nothing and the app says this device is still syncing with
+the cloud, or with the computer that keeps the library, and to wait for it to end, with **Retry** and
 **Cancel**. Another person's device
 removed by an admin gets only **Close**: its person does the step.
 
@@ -8296,7 +8299,9 @@ Cancelling the dialog prints nothing, and closing the window drops a request
 the dialog has not answered. Where a Linux desktop has no print service, bae
 says so, and **Copy** still works. bae drops the code when the person
 closes Settings on a Mac or leaves the Sync page on Windows, Linux or a phone.
-The section says to print the code or keep it in a password manager.
+The section says to print the code or keep it in a password manager. Where a
+computer keeps the library, the section and the page say what the code cannot
+do (§6.5).
 The section says nothing about iCloud Keychain or a phone's backup because
 bae cannot read the settings that decide whether they hold the code. On S3 the section also says she will need
 her access key and secret.
@@ -8345,15 +8350,16 @@ storage (§4.2).
 ### 6.2 Storage
 
 A library's *storage* is where coven stores it: S3-compatible storage,
-Dropbox, OneDrive, or iCloud on Apple devices. On macOS, Windows and Linux,
-a library can stay on one computer without a cloud home. Phones join
-existing libraries in the cloud. They do not create libraries, show
-*Not synced* or offer cloud setup. The baeium edition offers S3 only.
-On Windows and Linux, the cloud setup opens on Dropbox when the build
-registers it, then OneDrive if the build registers that provider alone.
-When the build registers neither, cloud setup opens on S3.
+Dropbox, OneDrive, or iCloud on Apple devices. One of the person's own
+computers can also keep the library (§6.5). On macOS, Windows and Linux,
+a library can stay on one computer without syncing. Phones join
+existing libraries. They do not create libraries, show
+*Not synced* or offer to set up sync. The baeium edition offers S3 and the
+person's own computer. On Windows and Linux, the setup opens on Dropbox when the
+build registers it, then OneDrive if the build registers that provider alone.
+When the build registers neither, the setup opens on S3.
 
-Every kind of storage holds the same thing: encrypted objects under random names
+Each kind of storage in the cloud holds the same thing: encrypted objects under random names
 (§4.5). coven's
 [Part VI](https://github.com/bae-fm/coven/blob/main/spec/coven.md#part-vi-storage)
 says what each provider needs.
@@ -8419,14 +8425,18 @@ one, coven sends that upload again at once: the upload waits neither for another
 change nor for other uploads still on their way to end ([coven
 §17.9](https://github.com/bae-fm/coven/blob/main/spec/coven.md#179-uploads)).
 
-**Choosing where, on macOS, Windows and Linux.** *Set up a cloud home…* opens a
-sheet that lists the providers this build offers, in the order iCloud (on a Mac
-alone), Dropbox, OneDrive and S3-compatible, one row each with a line saying
+**Choosing where, on macOS, Windows and Linux.** *Set up sync…* opens a
+sheet titled *Set up sync*, which says "Choose where to keep this library. bae
+encrypts everything before it leaves this Mac." The sheet lists the choices this
+build offers, in the order iCloud (on a Mac
+alone), Dropbox, OneDrive, S3-compatible and *This Mac* (*This computer* on
+Windows and Linux), one row each with a line saying
 what it is (iCloud uses the Apple Account the Mac is signed in to; Dropbox, a
 shared folder in the person's Dropbox; OneDrive, a folder in their OneDrive; S3,
-S3 storage they manage). The first provider starts chosen, and choosing a row
-only selects it. *Continue* opens the selected provider's screen: the S3 form,
-iCloud's one line, or, for Dropbox and OneDrive, the browser's sign-in, which
+S3 storage they manage; This Mac, "Your devices connect to this Mac, with no cloud
+account."). The first choice starts chosen, and choosing a row
+only selects it. *Continue* opens the selected choice's screen: the S3 form,
+iCloud's one line, what to know before this Mac keeps the library (§6.5), or, for Dropbox and OneDrive, the browser's sign-in, which
 opens as that screen does and has no button of its own to press. Every screen
 has *Cancel* and no Back: on the list it closes the sheet, and on a provider's
 screen it goes back one screen, to the list. On Windows and Linux, Escape does
@@ -8444,16 +8454,15 @@ form's one action, *Set up*. On the S3 form *Set up* is off until the person has
 typed the region, the bucket, the access key ID and the secret access key, and
 Return in a field presses it. A setup that fails leaves the form as typed and
 shows why, under the field that the reason names or else above the fields, and
-the next setup clears the reason. A build that offers one provider, as baeium
-offers S3, has no list: the sheet opens on that provider's screen, and *Cancel*
-closes it. On a Mac the sheet is at most as tall as the room under the place
+the next setup clears the reason. The baeium edition's list has *S3-compatible* and *This Mac*. On a Mac the sheet is at most as tall as the room under the place
 where it hangs in its window. A taller step scrolls, with its buttons in view
 below it.
 
-Setup ends on the library's restore code, for every provider, because bae can't
+Setup ends on the library's restore code, for each choice, because bae can't
 tell whether the computer's keychain carries the code anywhere else, and losing
-the computer could otherwise lose the library. Once the storage is connected
-the sheet shows the code masked, as Settings does, with Show, Copy and Print…
+the computer could otherwise lose the library. Where the computer itself keeps the library, the code
+adds devices and cannot bring the library back, and its text says so (§6.5). Once
+the storage is connected the sheet shows the code masked, as Settings does, with Show, Copy and Print…
 and *Done*, which lands on the Sync page, whose Restore code section holds the
 same code, which Settings keeps there alone. When the person presses *Done*
 while bae still makes the code, the Sync page shows the code once core answers.
@@ -8490,7 +8499,7 @@ screen again as it was entered. Closing the setup's screen cancels its setup
 the same way. A setup bae was stopped partway through is undone as the
 library opens if it hadn't reached that point, and otherwise finishes once
 sync starts, which the library does at launch for it as for a library with
-storage set up. While a setup runs, the Sync page says "Setting up your cloud home…"
+storage set up. While a setup runs, the Sync page says "Setting up sync…"
 in place of any state that names no problem; a library with no location
 recorded yet shows that where Settings would offer setting up sync, and
 Settings shows the location once the setup ends. The Sync page shows every
@@ -8555,7 +8564,8 @@ share app folders.
 shows the provider first. S3 then shows the endpoint, when the library records
 one, the region, the bucket, and the access key ID with *Replace key…* (§6.2).
 Dropbox and OneDrive show the account, once coven has recorded it, and the
-folder, when it has a label. iCloud shows the provider alone.
+folder, when it has a label. iCloud shows the provider alone. A library that a
+computer keeps has no *Cloud home* (§6.5).
 
 **The folder in Settings.** Every connection to a Dropbox shared folder or a
 OneDrive folder reads the folder's name and web address as the signed-in
@@ -8820,8 +8830,9 @@ coven gives the state
 and when several hold the first of these shows: Not synced, Removed from the
 library, Device needs reset, New restore code, Update needed, Signed out, No
 access, Folder missing, Clock is wrong, Cloud full,
-Offline · unsent changes, Offline, Sync failed, Syncing…, Waiting to sync,
-Synced. The apps share the Mac wording and buttons below unless a state
+Offline · unsent changes, Offline, No local network access, Waiting for the
+computer that keeps the library, Not reachable, Sync failed, Syncing…, Waiting to
+sync, Synced. §6.5 gives the words for a library that a computer keeps. The apps share the Mac wording and buttons below unless a state
 lists a platform difference. Lines and buttons say *this Mac* on macOS,
 *this computer* on Windows and Linux, and *this device* on Android and iOS.
 
@@ -8832,10 +8843,9 @@ storage* where the line names the place the library is kept.
 
 - **Ordinary sync states.**
   - On macOS, Windows and Linux, bae shows *Not synced* for a local library.
-    *This library is only on this Mac.* / *Set up a cloud home to
-    invite people and use it from your other devices.*, with *Set up a cloud
-    home…*.
-  - On macOS, Windows and Linux, *Setting up your cloud home…* replaces
+    *This library is only on this Mac.* / *Set up sync to
+    invite people and use it from your other devices.*, with *Set up sync…*.
+  - On macOS, Windows and Linux, *Setting up sync…* replaces
     the normal status during setup unless sync reports a problem (§6.2). *Creating
     the library in Dropbox.* / *Your music stays on this Mac until you move it
     to the cloud.*
@@ -9001,9 +9011,9 @@ rows and the fix that connects that location again, never other storage: a
 new access key for its S3 storage, the provider's sign-in for Dropbox and
 OneDrive, iCloud's own setup for iCloud. A provider sign-in started there
 shows its steps until it ends, and why if it fails, even while the status
-offers no fix, as while the cloud home sets up. On macOS, Windows and Linux,
-the Sync page shows *Not synced* and offers cloud setup when the library
-has no cloud home.
+offers no fix, as while setup runs. On macOS, Windows and Linux,
+the Sync page shows *Not synced* and offers *Set up sync…* when the library
+does not sync.
 
 The Sync page's cause names no file. A release's files upload as trailing
 files, which never reach coven's sync state, so no state a pending record
@@ -9022,7 +9032,7 @@ hour; her phone shows the album at once, each row referencing its file, which
 coven records on the Mac only until the last of the album's files is stored
 and one write switches them all to storage. Until then the phone can't read
 the files, and can't tell an upload still running on the Mac from a release
-the Mac keeps local: either way the release reads as on Ana's Mac (§4.2), and
+the Mac keeps local: either way the release reads as only on Ana's Mac (§4.2), and
 a picture this device cannot read appears as missing, as does a picture
 that is still loading. bae does not report progress for the picture or
 mark an album or track as on its way. No device waits for another's upload,
@@ -9351,7 +9361,8 @@ is an admin entry, so it needs storage. Offline, removal says so and waits
 rather than deleting the local copy and leaving a device listed that will
 never come back. A library that doesn't sync was never synced: it has no
 members to leave and exists only on this device, so it is deleted at once, and
-the Mac calls that **Delete**, never Remove. If the laptop has left but closing
+the Mac calls that **Delete**, never Remove. So does the computer that keeps a
+library, for its own words (§6.5). If the laptop has left but closing
 its copy then fails, coven discards the closed copy without opening it, and the
 removal goes on to delete bae's files for it. Only if that discard fails too does the removal
 fail, saying the laptop left the library and its files are still on it.
@@ -9360,7 +9371,8 @@ fail, saying the laptop left the library and its files are still on it.
   Mac?", naming the library, and Delete asks "Delete “Household”?"; on Android
   Remove asks "Remove “Household” from this device?", and on iOS "Remove
   “Household” from this iPhone?". Remove says
-  "The library will remain in the cloud and on your other devices." Delete says
+  "The library will remain in the cloud and on your other devices.", and names the
+  computer that keeps the library where one does (§6.5). Delete says
   the library isn't synced, so it will be deleted for good, and that the audio
   files stay in their folders. The first screens on a Mac, on Android and on
   iOS ask this way, and no platform's Settings removes the library. A
@@ -9477,6 +9489,176 @@ fail, saying the laptop left the library and its files are still on it.
   own, and removing a library from the phone keeps it too: the phone's first
   screen offers restoring it. It goes when Dan deletes it from that list, or
   when the phone applies his removal from the library.
+
+### 6.5 A library that a computer keeps
+
+Ana wants her phone and Ben's laptop to have her library, and wants no cloud
+account. Her Mac can keep the library: it has the library's shared copy, and the
+other devices sync with the Mac. bae calls the place by that computer's name, such
+as *Ana's Mac*, and *this Mac* on the computer itself (*this computer* on Windows
+and Linux). A person whose library a computer keeps does not read *the cloud* or
+*cloud home* in bae.
+
+Other devices can connect while the library is open in bae on that computer and
+the computer is awake. The shared copy has the library's changes, snapshots and
+covers and the files that other computers sent, encrypted. The audio that the
+computer imported stays in its folders as the person's own files. bae makes no
+second copy of it and serves it to the other devices from there. When the
+person loses the computer, the shared copy is lost with it, and the other
+devices keep what they have.
+
+**Setting it up.** *This Mac* is the last choice of *Set up sync…* (§6.2). Its
+screen, *Set up sync: This Mac*, says what to know first: "Your other devices can
+connect while bae is open and this Mac is awake. The library's shared copy will be
+on this Mac alone. If you lose this Mac, your other devices keep only what they
+already have." *Set up* starts, *Creating the shared copy on this Mac…* shows
+while it runs, and the setup ends on the restore code.
+
+**The restore code** connects a new device to the keeping computer. It cannot
+bring the library back once that computer is lost. On each screen that shows this
+library's code, the text under it says so: "Print this code or save it in a
+password manager. It adds a new device while Ana's Mac keeps this library. It
+cannot bring the library back if you lose Ana's Mac." The printed page says the
+same.
+
+**Sync on the keeping computer.** A section *Kept on this Mac* takes the place of
+*Cloud home*:
+
+- *Available on* names a network or *Every network*, as the Subsonic page does
+  (§8.1), without *This Mac only*. Under it stand the addresses that devices
+  connect to, with *Copy*.
+- *Port* starts at 4610.
+- *External address* is the address that devices use away from home. While it is
+  empty, the row says "For devices away from home. Forward port 4610 on your
+  router to this Mac, then enter your home's address." Text that is no address
+  stays in the field, with "Enter an address such as music.example.com or
+  203.0.113.5:4610."
+- Under the section: "Devices connect while bae is open and this Mac is awake."
+
+When no device can connect, the status is *Not reachable* with "Devices cannot
+connect to this Mac.", and the row or a notice gives the reason:
+
+- the port's row: *Another app is using this port*;
+- the network's row: *Wi-Fi is not connected*, naming the network, or *No network
+  is connected* where the row says *Every network*;
+- a notice *bae could not start listening for devices*, with *Details* and
+  *Retry*;
+- on Windows, a notice *Windows Firewall blocks bae* / *No device can connect
+  until you allow bae through the firewall.*, with *Open Windows Security…*.
+
+An entry under *Needs attention* in Activity, *Devices cannot connect to this
+Mac*, opens Sync. The library goes on syncing with the shared copy on this
+computer. Two problems leave the status at *Synced*, since devices that know an
+address still connect. Each has a notice: *Devices may not find this Mac* / *bae
+could not announce it on your local network. A device that knows its address
+still connects.*, with *Details* and *Retry*; and on a Mac *Local network access
+is off* / *Devices cannot find this Mac if its address changes. Turn it on for
+bae in System Settings.*, with *Open System Settings…*.
+
+**What the keeping computer leaves out.** Its albums have one state, so bae shows
+no import destination on the import screens or in Settings, no *Local* and *Cloud*
+filter, no *Move to cloud*, *Move to This Mac* or *Pin*, no uploads or downloads
+of its own albums, no *Transfers* in Settings and no *Pinned* in Settings →
+Storage. The Storage column says which computer has each album: *This Mac*, or
+*Only on Ben's MacBook* for an import that Ben's MacBook has not finished sending.
+The Storage sheet says *On this Mac* or *Only on Ben's MacBook*.
+
+**A missing or changed original.** The computer has the files as the person's own,
+so a person can move or edit one. The Storage column says *Missing* or *Changed*.
+The Storage sheet and the inspector name the file, or count several:
+
+- *01 Harbor Lights.flac is missing* / *Put it back in its folder, or connect the
+  drive it is on.*
+- *01 Harbor Lights.flac has changed* / *Put the original file back, or delete
+  this release and import it again.*
+
+Both have *Reveal in Finder* (*Show in file manager* on Windows and Linux). bae
+does not say that the release waits, and has no upload to cancel. Another device
+that plays the track says "Harbor Lights cannot play. Its file is missing on Ana's
+Mac.", or *has changed* in place of *is missing*. A pin there shows *Could not
+pin* and names the file and the computer.
+
+**Storage on the other devices.** A release that the keeping computer has reads
+*Ana's Mac* in the Storage column and *On Ana's Mac* in the Storage sheet, on the
+phones' album page and in their Releases list. An import that another computer
+has not finished sending reads *Only on Ben's MacBook* in the four places, as in a
+library in the cloud (§4.2). The Storage Manager's filter is *All*, *Local* and
+*Ana's Mac*. An import goes to *This Mac* or *Ana's Mac*, and a local release
+offers *Move to Ana's Mac*. A release that Ana's Mac has offers *Pin* and
+*Export…* and no *Move to This Mac*: its files are Ana's originals, and moving
+them would take them from her folders.
+
+**Sync on the other devices.** A section *Kept on Ana's Mac* takes the place of
+*Cloud home*. Its row *Connection* says *On your local network* or *Over the
+internet*. A device tries the library's addresses, uses the first that answers, and
+moves to a local one when it can. A library's *Details* say *Kept on* and the
+computer's name where they give the provider for a library in the cloud.
+
+**The keeping computer does not answer.** A computer that sleeps is ordinary, so
+the status is *Waiting for Ana's Mac* in the plain text color, and bae shows no
+alert and no entry under *Needs attention*. The line says "Ana's Mac has not
+answered since 2:14 PM. Check that it is awake and that this library is open there
+in bae. Until it answers, this Mac plays what it has.", with the date in place of
+the time for an earlier day, then "Your changes stay here until then." while
+changes or files wait to go out, and *Retry now*. The words are the same however
+long the computer is away. Pins wait, and their queue says *Waiting for Ana's
+Mac*. A person who plays a release that this device does not have reads "Ana's Mac
+does not answer, and this release is not pinned to this Mac."
+
+A device that a person adds with a code while the computer does not answer keeps
+the code as typed and says *The computer that keeps this library does not answer*
+/ *Check that it is awake and that the library is open there in bae.*, with *Try
+again*.
+
+**Local network access.** macOS and iOS ask the person before bae may connect to a
+local address, at the first such connection, which can come while the person adds a
+device, joins or restores. When the person has refused, and no address over the
+internet answers, the status is *No local network access*, with "bae cannot look
+for Ana's Mac on your local network. Turn on Local Network for bae in System
+Settings." and *Open System Settings…* (on iOS, *Settings* and *Open Settings*).
+The code's screen says *bae cannot use your local network* / *The computer that
+keeps this library may be on it. Turn on Local Network for bae in System
+Settings.*, with the same button.
+
+**The other sync states** have the words of §6.4 with the computer's name in
+place of the provider's, and these differ:
+
+- *Signed out*, *Clock is wrong*, *Cloud full* and the wait after a provider asks
+  bae to slow down do not occur.
+- *Offline* occurs on the other devices. The keeping computer says *Not reachable*
+  while no network is connected.
+- *Ana's Mac is full* takes the place of *Cloud full* on the other devices:
+  "Changes, new music and covers cannot upload until there is space on Ana's
+  Mac.", with *Retry now*. Ana's Mac says that it has no space left, as for *Sync
+  failed*.
+- *Shared copy missing* takes the place of *Cloud folder missing*, on the keeping
+  computer: "The library's shared copy is gone from this Mac." / "Put its folder
+  back from the Trash or a backup.", with *Retry now*. *No access to the shared
+  copy* takes the place of *No access to the cloud* there: "bae cannot read or
+  change the shared copy on this Mac." / "Check the permissions of its folder.",
+  with *Retry now*. The other devices wait for the computer in both.
+- *Removed from the library* does not occur on the keeping computer.
+- *Device needs reset* says that data *on Ana's Mac* is damaged and offers *Reset
+  from Ana's Mac…*. The keeping computer says *in the shared copy* and offers
+  *Reset from shared copy…*.
+- A failure that says "Could not reach the cloud." names the computer.
+
+**People and devices.** Inviting a person has no step for an account's email, an S3
+key or a provider. Removing a person or a device has nothing left to do at a
+provider. *Your devices* says *Keeps this library* under the keeping computer. That
+computer has no *Remove…* there, since the other devices would lose the place they
+sync with.
+
+**Unpinning and deleting.** Unpin's alert says "The release stays on Ana's Mac and
+plays from there while it answers." Deleting a release says that bae deletes it
+from the person's devices and keeps the original files in their folders on Ana's
+Mac (*in your folders* on the keeping computer).
+
+**Removing and deleting the library.** On another device, *Remove* says "The
+library will remain on Ana's Mac and on your other devices." The keeping computer
+offers *Delete…* in place of *Remove…*, and its alert, "Delete “Household”?", says
+"Sync will end for your other devices, which keep what they have. Your audio files
+stay in their folders. bae will delete the files other computers sent to this Mac."
 
 ---
 ## 7. Playback
@@ -10738,7 +10920,7 @@ The Windows and Linux welcome list refreshes after a removal. A row's ⋯ menu,
 or a right click, offers *Finish restoring* or *Finish reset from cloud* for a
 library whose reset or restore stopped partway, *Finish removing* for one whose
 removal stopped partway, *Details…* for one that opens, and then *Delete…* for an openable
-library kept on this computer or *Remove…* for a synced library or a copy it
+library that does not sync or that this computer keeps or *Remove…* for a synced library or a copy it
 cannot open. *Details…* opens a popover beside the ⋯ with what the Mac's
 shows. A library whose name cannot be read has a *Remove…* button on its row
 in place of the menu. Under the list, *Add library…* offers *Create new
@@ -11462,15 +11644,13 @@ main window. With storage, **Sync** and
 **People and devices** follow and open their own pages. Sync shows the
 sync state. People and devices shows the counts, as in "2 people · 3
 devices". For a library with no storage, **Sync** says "Not synced",
-explains that the library is only on this Mac, and offers *Set up a cloud
-home…*. VoiceOver reads the label and the explanation as one button, the
-status as text, and *Set up a cloud home…* as a separate button. The first
+explains that the library is only on this Mac, and offers *Set up sync…*. VoiceOver reads the label and the explanation as one button, the
+status as text, and *Set up sync…* as a separate button. The first
 screen's library list offers removal (§6.4).
 
 On Windows and Linux, Library settings shows the same rows, with *Open
 folder* beside **Library folder**. For a library with no storage, **Sync** says
-"Not synced", explains "Your library stays on this computer." and offers *Set
-up a cloud home…*. **Sync** and **People and devices** open their pages inside
+"Not synced", explains "Your library stays on this computer." and offers *Set up sync…*. **Sync** and **People and devices** open their pages inside
 the pane. A page's heading names it and goes back to **Library**, which returns
 the keyboard to the row that opened the page. A read that fails shows why in
 its place, with *Retry* when reading again can help.
@@ -11624,7 +11804,8 @@ and so `CompiledSchemaDiffers`: an open refuses a library whose schema differs
 from the one bae's build compiled for it.
 Appendix G lists which categories offer it.
 The network category's line, "Could not reach the cloud. Check your
-connection.", leaves out "try again", since *Retry* says it.
+connection.", leaves out "try again", since *Retry* says it. For a
+library that a computer keeps, the line names that computer (§6.5).
 
 A failure while bringing a library up has a step as well as a category: bae
 starting, opening secure storage, reading sign-in settings, listing this
@@ -14262,7 +14443,7 @@ which reads only the concern it uses.
 | `library_full_width` | off | the Mac's Full-Width Library command lets the library page use the full available window width |
 | `album_head_detail` | less | the desktop Detail setting in Appearance. More shows the release's edition and copy lines below the artist and year in the album header. Less hides those lines. The More sketch uses a sample country code and CD. While the Appearance pane stays open, the choice marks the selected level while bae writes it, then follows the stored setting. A person who opens the pane again sees the stored setting marked. |
 | `ask_before_unpinning` | on | Unpin asks first; the dialog's Don't show this again turns it off, Settings → Storage turns it back on |
-| `import_destination` | cloud | where an import goes: this device or the cloud. The import editor and bulk import both offer this choice. Settings offers it as Import to and disables it while automatic import is off. With no cloud storage, imports stay on this device and the app hides the choice. |
+| `import_destination` | cloud | where an import goes: this device or the cloud. The import editor and bulk import both offer this choice. Settings offers it as Import to and disables it while automatic import is off. Where another computer keeps the library, the second choice has that computer's name. With no sync, and on the computer that keeps the library, imports stay on this device and the app hides the choice. |
 | `identify_automatically` | on | identifying found releases on their own |
 | `import_when_identified` | off | importing what a final answer picks unattended |
 | `musicbrainz_server`, `discogs_server` | the mirror; in baeium the official service | the server each catalog is asked at (§3.4, which says what baeium still asks of a catalog that is `off`): `mirror`, `official` or `off`, and NULL while the person has not chosen. bae writes `mirror` and `official`, and reads NULL and `off` as the mirror. baeium, which has no mirrors, writes `official` and `off`, and reads NULL and `mirror` as the official service |

@@ -1,0 +1,17 @@
+<!-- @dsCard section="macOS" group="Sync and sharing" height=380 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MacKeptOn</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('On the local network', h(B.MacKeptOn, { name: 'Ana’s Mac', via: 'local' })),
+    W('Away from home', h(B.MacKeptOn, { name: 'Ana’s Mac', via: 'internet' })),
+    W('Through the relay', h(B.MacKeptOn, { name: 'Ana’s Mac', via: 'relay' })),
+    W('Bare, in a box', h(B.MacBox, null, h(B.MacRow, { label: 'Status', value: 'Synced', tone: 'success' }), h(B.MacKeptOn, { name: 'Ana’s Mac', bare: true })))));
+</script>
+</body>
+</html>

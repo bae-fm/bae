@@ -449,10 +449,10 @@
       return h('div', { className: cx('bae-m-qrscan', state === 'camera' && 'bae-m-qrscan-camera'), role: state === 'camera' ? 'img' : null, 'aria-label': state === 'camera' ? 'Camera' : null },
         state === 'starting' && P.cameraStartingSpinner ? h(P.Spinner, { label: words }) : words ? h('span', null, words) : null);
     }
-    // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`; `statusLabel` names the chip to a screen reader when its own words draw a symbol.
+    // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`; `statusLabel` names the chip to a screen reader when its own words draw a symbol. `keptHere`: this computer keeps the library and transfers nothing, so the list has no Transfers.
     function SettingsSidebar(props) {
       return h('nav', { className: 'bae-m-sidebar', 'aria-label': 'Settings panes' },
-        PANES.map(function (p) {
+        PANES.filter(function (p) { return !(props.keptHere && p === 'Transfers'); }).map(function (p) {
           var flagged = props.status && p === props.statusPane;
           var selected = p === props.pane;
           return h('button', { key: p, type: 'button', className: cx('bae-m-pane', selected && 'bae-m-pane-on'), 'aria-current': selected ? 'page' : null, 'aria-label': flagged ? p + ', ' + (props.statusLabel || props.status) : null },
@@ -466,12 +466,12 @@
         props.back ? h(P.BackButton, { to: props.back }) : null,
         h('h1', null, props.title));
     }
-    // The Settings window, 690 by 600 unless given: the panes’ sidebar beside the open pane under its heading (`title`, with `back` on a page inside a pane). `front`: the window stands in front of another window, so it casts the shadow macOS draws under a front window.
+    // The Settings window, 690 by 600 unless given: the panes’ sidebar beside the open pane under its heading (`title`, with `back` on a page inside a pane). `keptHere` is the sidebar's. `front`: the window stands in front of another window, so it casts the shadow macOS draws under a front window.
     function SettingsWindow(props) {
       var lights = P.windowControls === 'lights';
       return h('div', { className: cx('bae-m-window bae-m-settingswin', props.front && 'bae-m-window-front'), style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
         lights ? null : windowButtons(P),
-        h(P.SettingsSidebar, { pane: props.pane, status: props.status, statusLabel: props.statusLabel, statusPane: props.statusPane, statusTone: props.statusTone }),
+        h(P.SettingsSidebar, { pane: props.pane, keptHere: props.keptHere, status: props.status, statusLabel: props.statusLabel, statusPane: props.statusPane, statusTone: props.statusTone }),
         lights ? macLights(true) : null,
         h('main', { className: 'bae-m-main' },
           h(P.PageHeading, { title: props.title, back: props.back }),

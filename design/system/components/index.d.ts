@@ -3,7 +3,7 @@ import type * as React from 'react';
 // ---- macOS ----
 
 /** The Settings window: the pane list on the left, the pane on the right. title heads the pane; back names the pane a Back button returns to. status puts a short status beside statusPane in the pane list, in statusTone. A MacSheet with overlay inside covers the whole window. The window is 600 pt tall; a pane taller than that runs under its bottom edge, and scroll (px) draws it scrolled that far, and the heading stays in place. */
-export interface MacSettingsWindowProps { pane: 'Appearance' | 'Library' | 'Playback' | 'Transfers' | 'Storage' | 'Import' | 'Save as' | 'Subsonic' | 'Automation' | 'About'; title: string; back?: string; statusPane?: string; status?: string; statusLabel?: string; statusTone?: 'warning' | 'danger' | 'success'; width?: number; height?: number; front?: boolean; children?: React.ReactNode }
+export interface MacSettingsWindowProps { pane: 'Appearance' | 'Library' | 'Playback' | 'Transfers' | 'Storage' | 'Import' | 'Save as' | 'Subsonic' | 'Automation' | 'About'; title: string; back?: string; statusPane?: string; status?: string; statusLabel?: string; statusTone?: 'warning' | 'danger' | 'success'; keptHere?: boolean; width?: number; height?: number; front?: boolean; children?: React.ReactNode }
 export declare function MacSettingsWindow(props: MacSettingsWindowProps): React.ReactElement;
 
 /** A window as AppKit draws one whose content reaches under its title bar: the rounded window, the traffic lights at AppKit's place, and the content. A MacSheet with overlay inside is attached to it. */
@@ -272,7 +272,7 @@ export declare function AndroidTrackRow(props: AndroidTrackRowProps): React.Reac
 export declare function AndroidEyebrow(props: { children?: React.ReactNode }): React.ReactElement;
 export interface AndroidAlbumHeaderProps { /** Only another device holds the files: Not on this device in place of Play, with an info button that opens a sheet naming the device. */ unplayable?: string; title: string; artist?: string; year?: string; /** The release shown, when the album holds more than one: a button after the year that opens the menu of the album's releases. */ release?: string; /** The picture's title, when the title is not the album's name. */ cover?: string; rating?: number | string; noCover?: boolean; children?: React.ReactNode; /** The library lacks the album: Not in your library stands where Play stood. */ notInLibrary?: boolean; /** The library's rating system for albums: `heart` shows one heart at three stars or more in place of the rating, `none` shows no rating. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
 export declare function AndroidAlbumHeader(props: AndroidAlbumHeaderProps): React.ReactElement;
-export interface AndroidPinControlProps { state?: 'queued' | 'downloading' | 'failed'; progress?: number; bytes?: string }
+export interface AndroidPinControlProps { state?: 'queued' | 'downloading' | 'failed'; failure?: string; progress?: number; bytes?: string }
 export declare function AndroidPinControl(props: AndroidPinControlProps): React.ReactElement;
 export declare function AndroidUploadLine(props: { phase?: string; missing?: string }): React.ReactElement;
 export interface MacAlbumPanelProps { title: string; artist?: string; year?: string; releases?: string; release?: string; unplayable?: string; unplayableHover?: boolean; noCover?: boolean; options?: string; optionsOpen?: boolean; highlighted?: string; /** The album's stars, 0 while no one has rated it; leave it out to draw no rating. */ rating?: number | string; children?: React.ReactNode; /** The library's rating system for albums: `heart` shows one heart at three stars or more in place of the rating, `none` shows no rating. */ ratingSystem?: 'stars' | 'heart' | 'none'; /** The release shows data from Discogs: the notice under the tracks. */ discogsNotice?: boolean }
@@ -340,12 +340,14 @@ export declare function MacListHeading(props: MacListHeadingProps): React.ReactE
 export declare function MacWorkDetail(props: { title: string; children?: React.ReactNode }): React.ReactElement;
 export declare function MacDivider(props: {}): React.ReactElement;
 export declare function MacContentUnavailable(props: { title: string; description?: string; children?: React.ReactNode }): React.ReactElement;
-export declare function MacStorageWindow(props: { filter?: 'All' | 'Local' | 'Cloud'; search?: string; inspector?: boolean; disabled?: boolean; empty?: boolean; width?: number; height?: number; children?: React.ReactNode }): React.ReactElement;
+export declare function MacStorageWindow(props: { filter?: string; filters?: string; search?: string; inspector?: boolean; disabled?: boolean; empty?: boolean; width?: number; height?: number; children?: React.ReactNode }): React.ReactElement;
 export declare function MacTable(props: { columns: string; rows?: string; selected?: number | string; loading?: number }): React.ReactElement;
-export declare function MacStorageCell(props: { value?: string; numeric?: boolean; state?: string; progress?: number | string }): React.ReactElement;
+export declare function MacStorageCell(props: { value?: string; numeric?: boolean; state?: string; place?: string; progress?: number | string }): React.ReactElement;
 export declare function MacReleaseCell(props: { title: string }): React.ReactElement;
-export declare function MacStorageChip(props: { state?: 'local' | 'pinned' | 'cloud' | 'uploading' | 'pinning' | 'detaching' | 'downloadFailed' | 'moveFailed' | 'moveToThisDeviceFailed' | 'queued' | 'uploadQueued' | 'uploadBlocked' | 'moveToThisDeviceQueued'; progress?: number; file?: string; long?: boolean }): React.ReactElement;
+export declare function MacStorageChip(props: { state?: 'local' | 'pinned' | 'cloud' | 'uploading' | 'pinning' | 'detaching' | 'downloadFailed' | 'moveFailed' | 'moveToThisDeviceFailed' | 'queued' | 'uploadQueued' | 'uploadBlocked' | 'moveToThisDeviceQueued' | 'on' | 'onlyOn' | 'missing' | 'changed'; place?: string; progress?: number; file?: string; long?: boolean }): React.ReactElement;
 export declare function MacFailedTransferRow(props: { kind?: 'pin' | 'moveToThisDevice'; title?: string; detail?: string; ago?: string }): React.ReactElement;
+/** On the computer that keeps the library, a release's originals that are gone or changed: a file's name or a count, and what to do. */
+export declare function MacOriginalNotice(props: { missing?: string; changed?: string; inspector?: boolean }): React.ReactElement;
 /** A release's export or save in the Storage Manager's inspector. */
 export declare function MacOutputRow(props: { state?: 'queued' | 'active' | 'failed'; save?: boolean; percent?: string; title?: string; detail?: string; ago?: string }): React.ReactElement;
 /** What bae keeps on this device, heading Settings → Storage: the total, one bar split by kind, a legend line per kind. parts: "Label:size:share,…" in the kinds' fixed order; each kind keeps its colour. */
@@ -355,7 +357,7 @@ export declare function AndroidStorageUsage(props: StorageUsageProps): React.Rea
 export declare function MacStorageFooter(props: { releases?: string; total?: string; uploads?: string; pins?: string; exports?: string; uploadsWait?: string; pinsWait?: string; exportsWait?: string }): React.ReactElement;
 export declare function MacTransferSummary(props: { kind?: 'upload' | 'pin' | 'moveToThisDevice'; waiting?: boolean; counts?: string; bytes?: string; rate?: string; progress?: number; cancel?: boolean }): React.ReactElement;
 export declare function MacTransferReadout(props: { kind?: 'upload' | 'pin' | 'moveToThisDevice'; bytes?: string; rate?: string; progress?: number }): React.ReactElement;
-export declare function MacFileRow(props: { name: string; size?: string; state?: 'rest' | 'queued' | 'sending' | 'pinning'; progress?: number; selected?: boolean }): React.ReactElement;
+export declare function MacFileRow(props: { name: string; size?: string; state?: 'rest' | 'queued' | 'pin-queued' | 'move-queued' | 'sending' | 'pinning' | 'moving' | 'error' | 'waiting' | 'missing' | 'changed'; progress?: number; selected?: boolean }): React.ReactElement;
 export declare function MacFileDetails(props: { name: string; folder?: string; kind?: string; format?: string; size?: string }): React.ReactElement;
 export declare function MacNotice(props: NoticeProps): React.ReactElement;
 /** An error's causes, one a line, in an inset panel with Copy in its corner (an alert's `details`). */
@@ -368,7 +370,7 @@ export declare function AndroidNotice(props: NoticeProps): React.ReactElement;
 export declare function AndroidActivity(props: { children?: React.ReactNode; attention?: string; error?: string; syncing?: boolean; uploads?: string; uploadProgress?: number; uploadsWait?: string; pins?: string; pinProgress?: number; downloadsWait?: string; /** How many people's metadata is downloaded of the batch, such as 3 of 12 people. */ metadata?: string; metadataProgress?: number; /** What the metadata downloads wait for, in place of their count. */ metadataWait?: string }): React.ReactElement;
 export declare function AndroidSegmentedControl(props: { options: string; selected?: string; /** What the choice is, over the buttons. */ label?: string; /** What the chosen option means, under the buttons. */ helper?: string }): React.ReactElement;
 export declare function AndroidPinningBar(props: { failed?: boolean; paused?: boolean; idle?: boolean }): React.ReactElement;
-export declare function AndroidPinningRow(props: { title?: string; detail?: string; state?: 'queued' | 'active' | 'failed'; progress?: number; bytes?: string }): React.ReactElement;
+export declare function AndroidPinningRow(props: { title?: string; detail?: string; state?: 'queued' | 'active' | 'failed'; failure?: string; progress?: number; bytes?: string }): React.ReactElement;
 export declare function AndroidSnackbar(props: { message: string; action?: string; close?: boolean; lift?: number }): React.ReactElement;
 export declare function MacImportSidebar(props: { tab?: 'Found' | 'Imported' | 'Skipped'; found?: string; imported?: string; skipped?: string; filter?: string; narrowed?: string; identifying?: number; importing?: boolean; /** The share, from 0 to 1, of the folders the scans listed that they have read, on a ring. */ scanning?: number; filtered?: boolean; empty?: string; /** The list at its 410-point floor, as the window's smallest width leaves it. */ narrow?: boolean; children?: React.ReactNode }): React.ReactElement;
 export declare function MacImportGroupHeader(props: { name: string; closed?: boolean }): React.ReactElement;
@@ -403,7 +405,7 @@ export declare function MacModalHeader(props: { title: string; subtitle?: string
 export declare function MacCoverGallery(props: { title?: string; album?: string; files?: string; embedded?: string; catalogs?: string; cover?: string; selected?: string; remote?: 'unlinked' | 'fetching' | 'failed'; /** The words a `failed` notice shows for why. */ failure?: string; scrolled?: string }): React.ReactElement;
 export declare function MacLightbox(props: { /** `Source:picture,picture;Other source:picture`, in the Change cover sheet's order; a picture is its name, and a name with "booklet" is a 2:1 spread. */ groups?: string; /** The shown picture, `Source:name` (the first unless given). */ selected?: string; /** The release's cover, `Source:name`, drawn as artwork seeded by `album`. */ cover?: string; album?: string; /** Each picture's artwork seed, in order, where a board's other lists draw the same files under their own seeds. */ seeds?: string; /** Sources whose picture list this device has not stored: each a name and a spinner. */ unknown?: string; /** Sources whose pictures are still downloading: grey tiles that pulse. */ loading?: string; /** The words Live Text reads in the shown picture, lines split by `|`. */ text?: string; /** Where those words are, `left,top,width,height` in percent of the picture; `text` needs it. */ textBox?: string; state?: 'loading' | 'failed'; /** The share of the picture's file read, 0 to 1, while loading. */ share?: number; details?: boolean }): React.ReactElement;
 export declare function MacLightboxCaption(props: { /** The shown picture's name. */ label: string; /** The line for Discogs' data notice, when a picture of the gallery is from Discogs: `shown` draws the notice, `kept` keeps its height. */ discogs?: 'shown' | 'kept' }): React.ReactElement;
-export declare function MacStorageBand(props: { state?: 'local' | 'pinned' | 'cloud' | 'uploading' | 'waiting'; missing?: string; changed?: string; download?: 'queued' | 'downloading' | 'failed'; moveToThisDevice?: 'queued' | 'moving' | 'failed'; progress?: number; why?: string; actions?: string }): React.ReactElement;
+export declare function MacStorageBand(props: { state?: 'local' | 'pinned' | 'cloud' | 'uploading' | 'waiting' | 'on' | 'onlyOn'; place?: string; missing?: string; changed?: string; download?: 'queued' | 'downloading' | 'failed'; moveToThisDevice?: 'queued' | 'moving' | 'failed'; failure?: string; progress?: number; why?: string; actions?: string }): React.ReactElement;
 export declare function Stars(props: { value?: number; size?: number; who?: string }): React.ReactElement;
 /** A rating under the Heart system, read-only: filled when `on` (three stars or more). */
 export declare function Heart(props: { /** macOS and the iPhone draw the SF Symbol, Android the Material one. */ set?: 'mac' | 'ios'; on?: boolean; size?: number }): React.ReactElement;
@@ -425,21 +427,21 @@ export declare function MacWelcomeActions(props: {}): React.ReactElement;
 export declare function AndroidWelcomeActions(props: {}): React.ReactElement;
 
 /** The libraries on this Mac, as the welcome window lists them, with Add library… under them. state: '' (both open), removing (bae is leaving the first), open-failed (the first could not open), unreadable or damaged-join (a third row bae cannot read). */
-export interface MacWelcomeLibraryListProps { state?: '' | 'removing' | 'open-failed' | 'unreadable' | 'damaged-join' }
+export interface MacWelcomeLibraryListProps { state?: '' | 'removing' | 'open-failed' | 'unreadable' | 'damaged-join'; resetFrom?: string }
 export declare function MacWelcomeLibraryList(props: MacWelcomeLibraryListProps): React.ReactElement;
 /** The libraries on this device, as the welcome screen lists them, with Add library as the card's last row. */
 export interface AndroidWelcomeLibraryListProps { state?: '' | 'removing' | 'unreadable' | 'damaged-join' }
 export declare function AndroidWelcomeLibraryList(props: AndroidWelcomeLibraryListProps): React.ReactElement;
 
 /** The welcome window's content: the logo over "Your music, everywhere", then MacWelcomeLibraryList (state) and children under them. empty: no library yet, so a larger logo sits over MacWelcomeActions. */
-export interface MacWelcomeHomeProps { empty?: boolean; state?: MacWelcomeLibraryListProps['state']; children?: React.ReactNode }
+export interface MacWelcomeHomeProps { empty?: boolean; state?: MacWelcomeLibraryListProps['state']; resetFrom?: string; children?: React.ReactNode }
 export declare function MacWelcomeHome(props: MacWelcomeHomeProps): React.ReactElement;
 /** The welcome screen's content, as MacWelcomeHome's; empty puts AndroidWelcomeActions at the bottom. */
 export interface AndroidWelcomeHomeProps { empty?: boolean; state?: AndroidWelcomeLibraryListProps['state']; children?: React.ReactNode }
 export declare function AndroidWelcomeHome(props: AndroidWelcomeHomeProps): React.ReactElement;
 
-/** The library's restore code in Settings, hidden but for its ends until shown, with Show or Hide, Print… and Copy. s3 adds that an S3 library also needs its key. */
-export interface RestoreCodeProps { shown?: boolean | 'true'; s3?: boolean | 'true' }
+/** The library's restore code in Settings, hidden but for its ends until shown, with Show or Hide, Print… and Copy. s3 adds that an S3 library also needs its key; keptOn names the computer that keeps the library, which the code needs. */
+export interface RestoreCodeProps { shown?: boolean | 'true'; s3?: boolean | 'true'; keptOn?: string }
 export declare function MacRestoreCode(props: RestoreCodeProps): React.ReactElement;
 export declare function AndroidRestoreCode(props: RestoreCodeProps): React.ReactElement;
 
@@ -447,6 +449,15 @@ export declare function AndroidRestoreCode(props: RestoreCodeProps): React.React
 export interface CloudHomeProps { keyId?: string; oldKey?: string }
 export declare function MacCloudHome(props: CloudHomeProps & { provider?: 's3' | 'dropbox' | 'onedrive' | 'icloud'; endpoint?: string; region?: string; bucket?: string; account?: string; folder?: string; bare?: boolean }): React.ReactElement;
 export declare function AndroidCloudHome(props: CloudHomeProps): React.ReactElement;
+
+/** The Sync settings of a library kept on this Mac: the networks devices reach it on, its port, its external address, and what stops them. relay adds the switch for bae's relay. */
+export interface MacKeptHereProps { network?: string; addresses?: string | { text: string; after?: string }[]; port?: string; external?: string; externalInvalid?: boolean; problem?: 'port-taken' | 'network-gone' | 'failed' | 'firewall' | 'not-announced' | 'local-network-off'; relay?: 'off' | 'on' | 'waiting'; open?: boolean; items?: string; chosen?: string }
+export declare function MacKeptHere(props: MacKeptHereProps): React.ReactElement;
+
+/** The computer that keeps the library, on its other devices, and how this device reaches it. bare: the one row Kept on. */
+export interface KeptOnProps { name: string; via?: 'local' | 'internet' | 'relay'; bare?: boolean }
+export declare function MacKeptOn(props: KeptOnProps): React.ReactElement;
+export declare function AndroidKeptOn(props: KeptOnProps): React.ReactElement;
 
 /** The two fields of an S3 access key. focus names the focused field (secret by default); refused shows that S3 storage turned the key down. */
 export interface S3KeyFieldsProps { keyId?: string; secret?: string; refused?: boolean | 'true'; focus?: 'id' | 'secret' }
@@ -462,9 +473,9 @@ export interface MacFolderPickerProps { provider?: 'dropbox' | 'onedrive'; state
 export declare function MacFolderPicker(props: MacFolderPickerProps): React.ReactElement;
 
 /** The invite form's fields: the account email, or on S3 the key the person joins with, then their role and how long the invite lasts. */
-export interface MacInviteFieldsProps { storage?: 'dropbox' | 'onedrive' | 'icloud' | 's3'; keyOwner?: 'theirs' | 'mine' }
+export interface MacInviteFieldsProps { storage?: 'dropbox' | 'onedrive' | 'icloud' | 's3' | 'computer'; keyOwner?: 'theirs' | 'mine' }
 export declare function MacInviteFields(props: MacInviteFieldsProps): React.ReactElement;
-export interface AndroidInviteFieldsProps { storage?: 'dropbox' | 'onedrive' | 's3'; keyOwner?: 'theirs' | 'mine' }
+export interface AndroidInviteFieldsProps { storage?: 'dropbox' | 'onedrive' | 's3' | 'computer'; keyOwner?: 'theirs' | 'mine' }
 export declare function AndroidInviteFields(props: AndroidInviteFieldsProps): React.ReactElement;
 
 /** How the library syncs: the status in its tone, what caused it (cause) with the time left before sync tries again under it (countdown), a button that does it (fix), and when this device last synced. */
@@ -536,7 +547,7 @@ export declare function MacArtistAlbumGrid(props: { children?: React.ReactNode }
 export declare function MacCoverTile(props: { name: string; image?: string; detail?: string; ratio?: number; cover?: boolean; selected?: boolean }): React.ReactElement;
 export declare function MacCoverPreview(props: { name?: string; image?: string; ratio?: number; source?: string; position?: number; count?: number; saved?: boolean; empty?: boolean }): React.ReactElement;
 export declare function MacThumbnailStrip(props: { /** `Source:picture,picture;Other source:picture`, in the Change cover sheet's order; a picture is its name, and a name with "booklet" is a 2:1 spread. */ groups?: string; /** The shown picture, `Source:name` (the first unless given). */ selected?: string; /** The release's cover, `Source:name`, drawn as artwork seeded by `album`. */ cover?: string; album?: string; /** Each picture's artwork seed, in order, where a board's other lists draw the same files under their own seeds. */ seeds?: string; /** Sources whose picture list this device has not stored: each a name and a spinner. */ unknown?: string; /** Sources whose pictures are still downloading: grey tiles that pulse. */ loading?: string }): React.ReactElement;
-export declare function MacStorageState(props: { state?: 'local' | 'pinned' | 'cloud' }): React.ReactElement;
+export declare function MacStorageState(props: { state?: 'local' | 'pinned' | 'cloud' | 'on' | 'onlyOn'; place?: string }): React.ReactElement;
 export interface AndroidLibraryHeaderProps { view?: string; collapsed?: boolean; searching?: boolean; search?: string; sync?: 'moving' | 'attention' | 'paused'; syncProgress?: number | string; avatar?: string; avatarImage?: string }
 export declare function AndroidLibraryHeader(props: AndroidLibraryHeaderProps): React.ReactElement;
 export declare function AndroidSearchBar(props: { search?: string }): React.ReactElement;
@@ -547,7 +558,7 @@ export declare function AndroidTrackLead(props: { position?: string; time?: stri
 /** A grey bar where text or a picture will be while it loads. */
 export declare function MacPlaceholderLine(props: { width: number | string; height: number | string; radius?: number | string; fixed?: boolean }): React.ReactElement;
 /** The Settings window's list of panes, with the traffic lights inside it. */
-export declare function MacSettingsSidebar(props: { pane?: string; status?: string; statusLabel?: string; statusPane?: string; statusTone?: string }): React.ReactElement;
+export declare function MacSettingsSidebar(props: { pane?: string; status?: string; statusLabel?: string; statusPane?: string; statusTone?: string; keptHere?: boolean }): React.ReactElement;
 /** A Settings pane's heading, with the back button on a page inside a pane. */
 export declare function MacPageHeading(props: { title: string; back?: string }): React.ReactElement;
 /** One value of a file name pattern, as macOS's token field draws it. */
@@ -565,7 +576,7 @@ export declare function MacFactsGrid(props: { facts: string | [string, string | 
 /** One transfer queue's rate or hold under the Storage Manager's list, with Pause or Resume. */
 export declare function MacTransferQueueRate(props: { kind: 'uploads' | 'pins' | 'exports'; rate?: string; wait?: string }): React.ReactElement;
 /** The Storage Manager's toolbar. */
-export declare function MacStorageToolbar(props: { filter?: 'All' | 'Local' | 'Cloud'; search?: string; inspector?: boolean; disabled?: boolean }): React.ReactElement;
+export declare function MacStorageToolbar(props: { filter?: string; filters?: string; search?: string; inspector?: boolean; disabled?: boolean }): React.ReactElement;
 /** One kind in a storage legend: dot, label, size. */
 export declare function MacUsageKey(props: { label: string; size: string }): React.ReactElement;
 /** One kind in a storage legend on Android. */

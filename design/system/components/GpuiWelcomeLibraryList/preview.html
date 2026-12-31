@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Welcome, joining and adding a device" height=1142 -->
+<!-- @dsCard section="Windows and Linux" group="Welcome, joining and adding a device" height=1430 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiWelcomeLibraryList</title></head>
@@ -12,7 +12,8 @@
     W('Removing', h(B.GpuiWelcomeLibraryList, { state: 'removing' })),
     W('Open failed', h(B.GpuiWelcomeLibraryList, { state: 'open-failed' })),
     W('Unreadable', h(B.GpuiWelcomeLibraryList, { state: 'unreadable' })),
-    W('Damaged join', h(B.GpuiWelcomeLibraryList, { state: 'damaged-join' }))));
+    W('Damaged join', h(B.GpuiWelcomeLibraryList, { state: 'damaged-join' })),
+    W('Open failed, kept on another computer', h(B.GpuiWelcomeLibraryList, { state: 'open-failed', resetFrom: 'Ana’s Mac' }))));
 </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=377 -->
+<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=577 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiStorageChip</title></head>
@@ -7,7 +7,12 @@
 <script>
   var B = window.Bae, h = React.createElement;
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, N('At rest', h('span', { style: { display: 'flex', gap: 6 } }, h(B.GpuiStorageChip, { state: 'local' }), h(B.GpuiStorageChip, { state: 'pinned' }), h(B.GpuiStorageChip, { state: 'cloud' }))), N('Moving', h('span', { style: { display: 'flex', gap: 6 } }, h(B.GpuiStorageChip, { state: 'uploading', progress: 0.6 }), h(B.GpuiStorageChip, { state: 'pinning', progress: 0.3 }))), N('Download failed', h(B.GpuiStorageChip, { state: 'downloadFailed' })), N('Move failed', h(B.GpuiStorageChip, { state: 'moveFailed' })), N('Could not move to This Mac', h(B.GpuiStorageChip, { state: 'moveToThisDeviceFailed' })), N('Queued', h(B.GpuiStorageChip, { state: 'queued' })), N('Long', h('span', { style: { display: 'flex', gap: 6 } }, h(B.GpuiStorageChip, { state: 'uploadQueued', long: true }), h(B.GpuiStorageChip, { state: 'queued', long: true }), h(B.GpuiStorageChip, { state: 'moveToThisDeviceQueued', long: true }), h(B.GpuiStorageChip, { state: 'detaching', progress: 0.45, long: true }))), N('Queued to move to This Mac', h(B.GpuiStorageChip, { state: 'moveToThisDeviceQueued' })), N('Upload blocked', h(B.GpuiStorageChip, { state: 'uploadBlocked' }))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, N('At rest', h('span', { style: { display: 'flex', gap: 6 } }, h(B.GpuiStorageChip, { state: 'local' }), h(B.GpuiStorageChip, { state: 'pinned' }), h(B.GpuiStorageChip, { state: 'cloud' }))), N('Moving', h('span', { style: { display: 'flex', gap: 6 } }, h(B.GpuiStorageChip, { state: 'uploading', progress: 0.6 }), h(B.GpuiStorageChip, { state: 'pinning', progress: 0.3 }))), N('Download failed', h(B.GpuiStorageChip, { state: 'downloadFailed' })), N('Move failed', h(B.GpuiStorageChip, { state: 'moveFailed' })), N('Could not move to This Mac', h(B.GpuiStorageChip, { state: 'moveToThisDeviceFailed' })), N('Queued', h(B.GpuiStorageChip, { state: 'queued' })), N('Long', h('span', { style: { display: 'flex', gap: 6 } }, h(B.GpuiStorageChip, { state: 'uploadQueued', long: true }), h(B.GpuiStorageChip, { state: 'queued', long: true }), h(B.GpuiStorageChip, { state: 'moveToThisDeviceQueued', long: true }), h(B.GpuiStorageChip, { state: 'detaching', progress: 0.45, long: true }))), N('Queued to move to This Mac', h(B.GpuiStorageChip, { state: 'moveToThisDeviceQueued' })), N('Upload blocked', h(B.GpuiStorageChip, { state: 'uploadBlocked' })),
+    N('Kept on this computer', h(B.GpuiStorageChip, { state: 'on', place: 'This computer' })),
+    N('Kept on another computer', h(B.GpuiStorageChip, { state: 'on', place: 'Ana’s Mac' })),
+    N('Not sent yet', h(B.GpuiStorageChip, { state: 'onlyOn', place: 'Ben’s MacBook' })),
+    N('Original missing', h(B.GpuiStorageChip, { state: 'missing' })),
+    N('Original changed', h(B.GpuiStorageChip, { state: 'changed' }))));
 </script>
 </body>
 </html>

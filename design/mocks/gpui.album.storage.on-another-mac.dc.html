@@ -28,7 +28,7 @@ body{margin:0;background:var(--background)}
     <x-import component-from-global-scope="Bae.GpuiAlbumTile" title="Copper Sky" artist="Odile Fen" year="1972"></x-import>
   </x-import>
   <div style="padding:0 16px 32px">
-    <x-import component-from-global-scope="Bae.GpuiAlbumPanel" unplayable="On Ana’s Mac" title="Low Tide Hours" artist="Mara Quill" year="1992" discogs-notice="{{yes}}">
+    <x-import component-from-global-scope="Bae.GpuiAlbumPanel" unplayable="Only on Ana’s Mac" title="Low Tide Hours" artist="Mara Quill" year="1992" discogs-notice="{{yes}}">
       <x-import component-from-global-scope="Bae.GpuiTrackColumns">
         <div>
           <x-import component-from-global-scope="Bae.GpuiTrackRow" position="1" title="Harbor Lights" duration="4:32"></x-import>
@@ -51,7 +51,7 @@ body{margin:0;background:var(--background)}
     <x-import component-from-global-scope="Bae.GpuiModalHeader" title="Storage">
       <x-import component-from-global-scope="Bae.GpuiButton">Done</x-import>
     </x-import>
-    <x-import component-from-global-scope="Bae.GpuiStorageBand" state="local" why="On Ana’s Mac" actions="Export…,Save as…"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiStorageBand" state="onlyOn" place="Ana’s Mac" actions="Export…,Save as…"></x-import>
     <x-import component-from-global-scope="Bae.GpuiDivider"></x-import>
     <div style="padding:var(--space-related) var(--space-edge) var(--space-inline)">
       <x-import component-from-global-scope="Bae.GpuiEyebrow">Files</x-import>

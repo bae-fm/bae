@@ -4,7 +4,8 @@ The Storage Manager's toolbar, as macOS 26 draws a window's toolbar: 52pt tall w
 
 | Prop | |
 | --- | --- |
-| `filter` | All, Local or Cloud; All unless given. |
+| `filter` | The chosen filter; All unless given. |
+| `filters` | The filters: All, Local and Cloud unless given. In a library that another computer keeps, the last names the computer (All, Local, Ana’s Mac). Empty draws none: on the computer that keeps the library, each release is on it or on a computer that has not sent it. |
 | `search` | The text typed in the Filter field. |
 | `inspector` | The Inspector toggle is on while the inspector shows. |
 | `disabled` | No library is open: the filter, the field and the toggle are off. |
