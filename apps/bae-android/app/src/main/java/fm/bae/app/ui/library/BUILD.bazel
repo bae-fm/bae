@@ -53,6 +53,7 @@ kt_jvm_library(
         "PictureTile.kt",
         "PlaylistEntries.kt",
         "PlaylistsBrowser.kt",
+        "SourceNames.kt",
         "ViewSortItems.kt",
     ],
     deps = [

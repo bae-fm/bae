@@ -99,11 +99,11 @@ private fun PersonLightboxContent(
     val context = LocalContext.current
     when (gallery) {
         is BridgePersonGallery.Pictures -> {
-            PersonLightboxPictures(gallery, onDismiss)
+            PersonLightboxPictures(gallery, onDismiss, modifier = Modifier.countsLayout("PersonLightboxContent"))
         }
 
         BridgePersonGallery.Waiting -> {
-            PersonLightboxWait(onDismiss)
+            PersonLightboxWait(onDismiss, modifier = Modifier.countsLayout("PersonLightboxContent"))
         }
 
         is BridgePersonGallery.Unreachable -> {
@@ -112,6 +112,7 @@ private fun PersonLightboxContent(
                 title = context.coreString("ui.person.lightbox.unreachable", mapOf("sources" to sources)),
                 detail = null,
                 onDismiss = onDismiss,
+                modifier = Modifier.countsLayout("PersonLightboxContent"),
             )
         }
 
@@ -120,6 +121,7 @@ private fun PersonLightboxContent(
                 title = BridgeFetchedSource.DISCOGS.siteName(),
                 detail = context.coreString("ui.person.lightbox.needs_key"),
                 onDismiss = onDismiss,
+                modifier = Modifier.countsLayout("PersonLightboxContent"),
             )
         }
 
@@ -128,6 +130,7 @@ private fun PersonLightboxContent(
                 title = context.coreString("ui.person.lightbox.none", mapOf("person" to name)),
                 detail = null,
                 onDismiss = onDismiss,
+                modifier = Modifier.countsLayout("PersonLightboxContent"),
             )
         }
     }
@@ -135,8 +138,11 @@ private fun PersonLightboxContent(
 
 /** The spinner while core has no picture and still asks a source. */
 @Composable
-private fun PersonLightboxWait(onDismiss: () -> Unit) {
-    LightboxFace(label = null, onDismiss = onDismiss) {
+private fun PersonLightboxWait(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LightboxFace(label = null, onDismiss = onDismiss, modifier = modifier.countsLayout("PersonLightboxWait")) {
         AndroidSpinner(color = BaeTheme.colors.onFill)
     }
 }
@@ -147,8 +153,9 @@ private fun PersonLightboxMessage(
     title: String,
     detail: String?,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    LightboxFace(label = null, onDismiss = onDismiss) {
+    LightboxFace(label = null, onDismiss = onDismiss, modifier = modifier.countsLayout("PersonLightboxMessage")) {
         AndroidNotice(
             title = title,
             advice = detail,
@@ -168,6 +175,7 @@ private fun PersonLightboxMessage(
 private fun PersonLightboxPictures(
     gallery: BridgePersonGallery.Pictures,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val pictures = remember(gallery, context) { GalleryPictures(gallery.groups.map { context.galleryGroup(it) }) }
@@ -175,7 +183,11 @@ private fun PersonLightboxPictures(
     val listed = gallery.groups.flatMap { it.pictures() }
     val shown = listed.firstOrNull { it.id == chosen } ?: gallery.opensOn
     val page = listed.indexOfFirst { it.id == shown.id }
-    LightboxFace(label = context.caption(shown), onDismiss = onDismiss) {
+    LightboxFace(
+        label = context.caption(shown),
+        onDismiss = onDismiss,
+        modifier = modifier.countsLayout("PersonLightboxPictures"),
+    ) {
         PersonLightboxPager(
             pictures = pictures,
             page = page,

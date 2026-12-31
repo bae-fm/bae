@@ -1,6 +1,7 @@
 package fm.bae.app.ui.albumpage
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -65,6 +66,7 @@ import fm.bae.app.ui.components.loadedState
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.ui.work.countsOnGloballyPositioned
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_shared.BridgePictureFit
 import kotlin.math.roundToInt
@@ -92,7 +94,7 @@ fun <Key : Any> AndroidThumbnailStrip(
     val scope = rememberScreenScope()
     // Where the strip's left edge is in the window, and what the strip last put at its centre (with its place along
     // the strip then), so a scroll by hand is left where the person put it.
-    val strip = remember { StripPlace<Key>() }
+    val strip = remember(scroll, scope) { StripPlace<Key>(scroll, scope) }
     BoxWithConstraints(
         modifier =
             modifier
@@ -139,13 +141,7 @@ fun <Key : Any> AndroidThumbnailStrip(
                                 onClick = { onShow(page) },
                                 modifier =
                                     Modifier.countsOnGloballyPositioned("AndroidThumbnailStrip") { placed ->
-                                        if (!on) return@countsOnGloballyPositioned
-                                        val (target, moved) =
-                                            strip.newTarget(picture.key, placed, scroll.value, viewport)
-                                                ?: return@countsOnGloballyPositioned
-                                        scope.launch {
-                                            if (moved) scroll.animateScrollTo(target) else scroll.scrollTo(target)
-                                        }
+                                        if (on) strip.centre(picture.key, placed, viewport)
                                     },
                             )
                         }
@@ -156,23 +152,40 @@ fun <Key : Any> AndroidThumbnailStrip(
     }
 }
 
-private class StripPlace<Key : Any> {
+private class StripPlace<Key : Any>(
+    private val scroll: ScrollState,
+    private val scope: CoroutineScope,
+) {
     var left = 0f
     private var centred: Pair<Key, Int>? = null
 
     /**
-     * Where the strip, now [scrolled] that far, scrolls to put the thumbnail of [key] at the centre of its [viewport],
-     * and whether another picture was there before, or null when it last put this one there.
+     * Scrolls the strip to put the thumbnail of [key] at the centre of its [viewport], unless it last put this one
+     * there: with an animation when another picture was there before.
      */
-    fun newTarget(
+    fun centre(
         key: Key,
         placed: LayoutCoordinates,
-        scrolled: Int,
+        viewport: Float,
+    ) {
+        val (target, moved) = newTarget(key, placed, viewport) ?: return
+        scope.launch {
+            if (moved) scroll.animateScrollTo(target) else scroll.scrollTo(target)
+        }
+    }
+
+    /**
+     * Where the strip scrolls to put the thumbnail of [key] at the centre of its [viewport], and whether another
+     * picture was there before, or null when it last put this one there.
+     */
+    private fun newTarget(
+        key: Key,
+        placed: LayoutCoordinates,
         viewport: Float,
     ): Pair<Int, Boolean>? {
         // The thumbnail's centre along the strip, whatever the strip is scrolled to now. A picture that loads before
         // it changes this and not its width.
-        val centre = (placed.positionInRoot().x - left + scrolled + placed.size.width / 2f).roundToInt()
+        val centre = (placed.positionInRoot().x - left + scroll.value + placed.size.width / 2f).roundToInt()
         if (centred == key to centre) return null
         val moved = centred?.let { it.first != key } ?: false
         centred = key to centre

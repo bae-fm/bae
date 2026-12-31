@@ -91,6 +91,7 @@ bae_swift_library(
         "UiStore.swift",
         "UiStore+Alerts.swift",
         "UiStore+PersonLink.swift",
+        "UiStore+PlaylistSheets.swift",
         "UserDefaults+Codable.swift",
         "VisionArtworkAnalyzer.swift",
         "VisionQRCodeDecoder.swift",

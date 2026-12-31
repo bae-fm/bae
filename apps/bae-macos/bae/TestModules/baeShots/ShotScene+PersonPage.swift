@@ -606,6 +606,57 @@ extension ShotScene {
         }
     }
 
+    /// The lightbox a stage shows, if it shows one, and the load of its
+    /// picture.
+    @MainActor
+    private struct LightboxShot {
+        let lightbox: PersonLightbox?
+        let load: LightboxImageLoad
+
+        /// Whether the lightbox shows what core answered: its words, or its
+        /// picture once `images` has loaded it. True without a lightbox.
+        func isShown(images: ImageStore) -> Bool {
+            switch lightbox?.content {
+            case .waiting: false
+            case .pictures:
+                load.phase.image != nil && images.unansweredImages == 0
+            case .message, nil: true
+            }
+        }
+    }
+
+    /// The reads of a person's editor that a stage's page takes, and what
+    /// they have answered.
+    @MainActor
+    private struct EditorReadsShot {
+        private let modal: PersonModal?
+        private let editorAsked = AskedReads()
+        private let picturesAsked = AskedReads()
+        private let editorAnswers = UnansweredCount()
+        let reads: PersonEditorReads
+
+        init(_ person: BoardPerson, modal: PersonModal?) {
+            self.modal = modal
+            reads = personEditor(
+                person,
+                keptPictures: modal?.keptPictures ?? 2,
+                discogsCopy: modal?.discogsCopy,
+                keptSources: modal?.keptSources ?? [],
+                asked: editorAsked,
+                picturesAsked: picturesAsked,
+                answers: editorAnswers
+            )
+        }
+
+        /// Whether the editor's reads have answered, for a modal that shows
+        /// the editor. True for any other.
+        var isShown: Bool {
+            modal?.editorShot == nil
+                || (editorAsked.hasRows && picturesAsked.hasRows
+                    && editorAnswers.value == 0)
+        }
+    }
+
     /// `person`'s page in the library window, with `gallery` in the lightbox
     /// over it.
     static func personLightboxStage(
@@ -641,23 +692,12 @@ extension ShotScene {
     ) -> ShotStage {
         let uiStore = UiStore()
         let asked = AskedReads()
-        let editorAsked = AskedReads()
-        let picturesAsked = AskedReads()
-        let editorAnswers = UnansweredCount()
         let reads = personPage(
             person,
             otherNames: modal?.editorShot?.otherNames,
             onAlbums: { asked.mark() }
         )
-        let editorReads = personEditor(
-            person,
-            keptPictures: modal?.keptPictures ?? 2,
-            discogsCopy: modal?.discogsCopy,
-            keptSources: modal?.keptSources ?? [],
-            asked: editorAsked,
-            picturesAsked: picturesAsked,
-            answers: editorAnswers
-        )
+        let editor = EditorReadsShot(person, modal: modal)
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             artists: person.list.map {
@@ -665,7 +705,7 @@ extension ShotScene {
             },
             composers: person.list.map(composerSummary),
             personReads: reads,
-            personEditorReads: editorReads,
+            personEditorReads: editor.reads,
             personSources: personSources(modal)
         )
         open(person, inPlace: inPlace, in: uiStore, session: backing.session)
@@ -674,14 +714,16 @@ extension ShotScene {
                 modal,
                 over: person,
                 reads: reads,
-                editorReads: editorReads,
+                editorReads: editor.reads,
                 in: uiStore
             )
         }
-        let lightbox = gallery.map {
-            presentLightbox(of: person, $0, in: uiStore)
-        }
-        let load = LightboxImageLoad.withoutLiveText()
+        let shot = LightboxShot(
+            lightbox: gallery.map {
+                presentLightbox(of: person, $0, in: uiStore)
+            },
+            load: .withoutLiveText()
+        )
         let images = coverGalleryImages()
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
@@ -690,26 +732,16 @@ extension ShotScene {
             playbackStore: inPlace ? boardPlayback() : playingGlassWeather(),
             images: images,
             size: CGSize(width: 1200, height: height),
-            window: AnyView(MacMainWindowContainer(lightboxLoad: load))
+            window: AnyView(MacMainWindowContainer(lightboxLoad: shot.load))
         )
         let stage = ShotStage(window, images: images) {
             let artists = backing.session.artists.list?.positionCount ?? 0
             let composers = backing.session.composers.list?.positionCount ?? 0
             // An editor scene also waits for the editor's reads to answer.
-            let editorShown =
-                modal?.editorShot == nil
-                || (editorAsked.hasRows && picturesAsked.hasRows
-                    && editorAnswers.value == 0)
-            let lightboxShown =
-                switch lightbox?.content {
-                case .waiting: false
-                case .pictures:
-                    load.phase.image != nil && images.unansweredImages == 0
-                case .message, nil: true
-                }
-            return lightboxShown && (inPlace || artists > 0 || composers > 0)
+            return shot.isShown(images: images)
+                && (inPlace || artists > 0 || composers > 0)
                 && asked.hasRows
-                && editorShown
+                && editor.isShown
         }
         return modal?.awaited(stage) ?? stage
     }

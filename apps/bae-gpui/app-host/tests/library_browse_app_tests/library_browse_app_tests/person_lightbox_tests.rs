@@ -262,3 +262,30 @@ fn the_page_of_another_person_closes_the_lightbox(cx: &mut TestAppContext) {
     assert_eq!(stage.calls("subscribe_person_gallery.cancel").len(), 1);
     stage.close();
 }
+
+#[gpui::test]
+fn another_persons_head_closes_the_lightbox(cx: &mut TestAppContext) {
+    let mut stage = open(false, true, BridgePersonGallery::Waiting, cx);
+    press_photo(&mut stage, cx);
+    assert!(has_button(&mut stage, "Close"));
+    // The person merged into another one on another device, whose head this page's read then
+    // answers with.
+    stage.people.answer_head_of(PERSON, head("survivor", "Survivor"));
+    stage.settle(cx);
+    assert!(says(&mut stage, "Survivor"));
+    assert!(!has_button(&mut stage, "Close"));
+    assert_eq!(stage.calls("subscribe_person_gallery.cancel").len(), 1);
+    stage.close();
+}
+
+#[gpui::test]
+fn a_removed_person_closes_the_lightbox(cx: &mut TestAppContext) {
+    let mut stage = open(false, true, BridgePersonGallery::Waiting, cx);
+    press_photo(&mut stage, cx);
+    assert!(has_button(&mut stage, "Close"));
+    stage.people.remove_person(PERSON);
+    stage.settle(cx);
+    assert!(!has_button(&mut stage, "Close"));
+    assert_eq!(stage.calls("subscribe_person_gallery.cancel").len(), 1);
+    stage.close();
+}

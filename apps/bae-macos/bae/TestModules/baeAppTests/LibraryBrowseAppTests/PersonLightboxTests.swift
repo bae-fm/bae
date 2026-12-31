@@ -28,7 +28,7 @@ struct PersonLightboxTests {
     @Test(
         "A click on the photo opens the main picture, and the arrow keys go on to each source's"
     )
-    func thePhotoOpensThePictures() async throws {
+    func thePhotoOpensThePicturesAndTheArrowsGoOnToEachSources() async throws {
         let gallery = Self.pictures([
             Self.kept(["main", "second"]),
             Self.commons,
@@ -69,7 +69,7 @@ struct PersonLightboxTests {
     @Test(
         "Without a photo, a linked record's pictures open, else words say none"
     )
-    func aPersonWithoutAPhotoOpensTheirRecordsPictures() async throws {
+    func withoutAPhotoARecordsPicturesOpenElseWordsSayNone() async throws {
         try await Self.open(photo: false, gallery: .waiting) { run in
             try await run.withKeyFocus {
                 try run.pressPhoto()
@@ -110,7 +110,7 @@ struct PersonLightboxTests {
     }
 
     @Test("A person with no photo and no linked record has no button")
-    func aPersonWithNothingToAskHasNoButton() async throws {
+    func aPersonWithNoPhotoAndNoRecordHasNoButton() async throws {
         try await Self.open(photo: false, linked: false, gallery: .noPictures) {
             run in
             let button = try run.element(named: "Artist", as: .button)
@@ -121,7 +121,7 @@ struct PersonLightboxTests {
     @Test(
         "With no picture, the lightbox names the sources bae cannot reach, then the key Discogs needs"
     )
-    func theLightboxSaysWhyItHasNoPicture() async throws {
+    func withNoPictureTheLightboxSaysWhy() async throws {
         try await Self.open(
             photo: false,
             gallery: .unreachable(sources: [.commons, .discogs])
@@ -142,7 +142,7 @@ struct PersonLightboxTests {
     }
 
     @Test("A source that has not answered keeps its name beside the pictures")
-    func aWaitingSourceKeepsItsName() async throws {
+    func aWaitingSourceKeepsItsNameUntilItsCallFails() async throws {
         let waiting = BridgePersonGalleryGroup.waiting(source: .commons)
         let kept = Self.kept(["main", "second"])
         try await Self.open(
@@ -168,7 +168,7 @@ struct PersonLightboxTests {
     }
 
     @Test("A double-click on a person's picture leaves its size")
-    func aDoubleClickLeavesThePictureAsItIs() async throws {
+    func aDoubleClickLeavesAPicturesSize() async throws {
         let gallery = Self.pictures([
             Self.commons
         ])
@@ -198,7 +198,7 @@ struct PersonLightboxTests {
     }
 
     @Test("Closing the lightbox ends its read while a source is asked")
-    func closingEndsTheRead() async throws {
+    func closingTheLightboxEndsItsRead() async throws {
         try await Self.open(photo: false, gallery: .waiting) { run in
             try await run.withKeyFocus {
                 try run.pressPhoto()
@@ -264,6 +264,27 @@ struct PersonLightboxTests {
         }
     }
 
+    @Test("The page of another person closes the lightbox")
+    func thePageOfAnotherPersonClosesTheLightbox() async throws {
+        let gallery = Self.pictures([Self.kept(["main", "second"])])
+        try await Self.open(photo: true, gallery: gallery) { run in
+            try await run.withKeyFocus {
+                try await run.openLightbox(showing: Self.keptCaption)
+                run.target.uiStore.openPerson(
+                    FakePeopleState.personId("Composer 01")
+                )
+                try await run.settled("the lightbox to close") {
+                    run.target.uiStore.lightbox == nil
+                }
+                #expect(
+                    run.handle.fakePeople.endedGalleries(of: Self.personId) == 1
+                )
+            }
+        }
+    }
+}
+
+extension PersonLightboxTests {
     /// Opens the artist's page in the main window, with a head that has a
     /// picture and links a record as given, over a core whose lightbox read
     /// answers `gallery`, and runs `body` on it.
@@ -338,17 +359,18 @@ struct PersonLightboxTests {
         -> BridgePersonGallery
     {
         let ids = groups.flatMap { $0.pictures.map(\.id) }
+        var place = 0
         func linked(_ pictures: [BridgePersonGalleryPicture])
             -> [BridgePersonGalleryPicture]
         {
             guard ids.count > 1 else { return pictures }
             return pictures.map { picture in
                 var picture = picture
-                let place = ids.firstIndex(of: picture.id)!
                 picture.neighbours = BridgePersonGalleryNeighbours(
                     previous: ids[(place + ids.count - 1) % ids.count],
                     next: ids[(place + 1) % ids.count]
                 )
+                place += 1
                 return picture
             }
         }

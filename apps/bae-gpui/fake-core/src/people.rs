@@ -191,6 +191,11 @@ impl FakePeople {
         self.heads.lock().unwrap().publish(head.person_id.clone(), head);
     }
 
+    /// Each read of `person_id`'s head hears `head`, another person's, as after a merge.
+    pub fn answer_head_of(&self, person_id: &str, head: BridgePersonHead) {
+        self.heads.lock().unwrap().publish(person_id.to_owned(), head);
+    }
+
     /// Answer the live reads of what the person's page shows in `language` again.
     pub fn answer_shown_text(&self, person_id: &str, language: &str, text: BridgePersonShownText) {
         let key = (person_id.to_owned(), language.to_owned());

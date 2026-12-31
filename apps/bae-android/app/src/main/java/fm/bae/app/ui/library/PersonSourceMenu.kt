@@ -1,6 +1,5 @@
 package fm.bae.app.ui.library
 
-import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,6 @@ import fm.bae.app.ui.components.AndroidDiscogsDataNotice
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge_people.BridgeFetchedSource
 import uniffi.bae_bridge_people.BridgeLinkedSourceMenus
 import uniffi.bae_bridge_people.BridgeLinksRowState
 import uniffi.bae_bridge_people.BridgePersonSource
@@ -59,42 +57,6 @@ class SourcesShown(
     val discogsDataNotice: () -> String = ::bridgeDiscogsDataNotice,
     val onRetry: () -> Unit,
 )
-
-/** The source a fetched source stands for in a stored value; Wikimedia Commons gives pictures only, so none. */
-private fun BridgeFetchedSource.personSource(): BridgePersonSource? =
-    when (this) {
-        BridgeFetchedSource.WIKIPEDIA -> BridgePersonSource.WIKIPEDIA
-        BridgeFetchedSource.DISCOGS -> BridgePersonSource.DISCOGS
-        BridgeFetchedSource.MUSIC_BRAINZ -> BridgePersonSource.MUSIC_BRAINZ
-        BridgeFetchedSource.COMMONS -> null
-    }
-
-/** A source's name; Commons is the one that is no person source. */
-@Composable
-internal fun BridgeFetchedSource.siteName(): String = LocalContext.current.siteName(this)
-
-/** [source]'s name, outside composition. */
-internal fun Context.siteName(source: BridgeFetchedSource): String =
-    source.personSource()?.siteName() ?: getString(R.string.person_source_commons)
-
-/** The names of sources on one line, the last after "or" ("Wikipedia or Discogs"). */
-@Composable
-internal fun List<String>.orLine(): String = namesEndingIn(R.string.source_names_or)
-
-/** The names of sources on one line, the last after "and" ("Wikimedia Commons and Discogs"). */
-@Composable
-internal fun List<String>.andLine(): String = namesEndingIn(R.string.source_names_and)
-
-/** The names on one line, the last joined to the others by [lastJoin]. */
-@Composable
-private fun List<String>.namesEndingIn(lastJoin: Int): String {
-    val last = lastOrNull() ?: return ""
-    return if (size == 1) {
-        last
-    } else {
-        stringResource(lastJoin, LocalContext.current.namesLine(dropLast(1)), last)
-    }
-}
 
 /**
  * The rows of the name's or the bio's source menu as core hands them: [menu] picks it from the sources read. The one

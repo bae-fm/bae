@@ -209,21 +209,28 @@ private fun PersonPageOf(
         modifier = Modifier.countsLayout("PersonPageOf"),
     )
     if (showsPictures) PersonPicturesOpen(session, id, name, onDismiss = { showsPictures = false })
-    asking?.let { link ->
-        val close = { asking = null }
-        AndroidDialog(
-            onDismissRequest = close,
-            parts =
-                openLinkParts(
-                    url = link.url,
-                    onOpen = {
-                        close()
-                        pageLinks.open(link.url)
-                    },
-                    onDismiss = close,
-                ),
-        )
-    }
+    asking?.let { link -> OpenLinkShown(link, onOpen = { pageLinks.open(it) }, onDismiss = { asking = null }) }
+}
+
+/** The dialog that asks before [link] opens; Open closes it and then hands the link's address to [onOpen]. */
+@Composable
+private fun OpenLinkShown(
+    link: BridgeWebLink,
+    onOpen: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AndroidDialog(
+        onDismissRequest = onDismiss,
+        parts =
+            openLinkParts(
+                url = link.url,
+                onOpen = {
+                    onDismiss()
+                    onOpen(link.url)
+                },
+                onDismiss = onDismiss,
+            ),
+    )
 }
 
 /**

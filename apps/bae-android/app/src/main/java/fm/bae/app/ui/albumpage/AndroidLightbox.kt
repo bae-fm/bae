@@ -174,18 +174,21 @@ fun LightboxStage(
     }
 }
 
-/** What a lightbox shows on its stage, with Close over it at the top end. [label] names the lightbox for a screen reader,
- *  which says the name before Close: the shown picture's caption, or null while it shows no picture. */
+/**
+ * What a lightbox shows on its stage, with Close over it at the top end. [label] names the lightbox for a screen
+ * reader, which says the name before Close: the shown picture's caption, or null while it shows no picture.
+ */
 @Composable
 fun LightboxFace(
     label: String?,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val named = label?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
     // A notice on the stage is as tall as its words, so the box centres it.
     Box(
-        modifier = Modifier.fillMaxSize().then(named).countsLayout("LightboxFace"),
+        modifier = modifier.fillMaxSize().then(named).countsLayout("LightboxFace"),
         contentAlignment = Alignment.Center,
     ) {
         content()

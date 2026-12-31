@@ -228,7 +228,9 @@ extension WorkBudgets {
         .renamePersonOtherName: 0,
         .openPersonCatalogSearch: 112,
         .typePersonCatalogSearch: 29,
-        .pickPersonCatalogRecord: 18,
+        // The round picture on the page under the sheet becomes a button as the
+        // person gets a linked record.
+        .pickPersonCatalogRecord: 23,
         .cancelPersonMerge: 0,
         .choosePersonMergeName: 0,
         .confirmPersonMerge: 0,

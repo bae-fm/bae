@@ -210,63 +210,6 @@ public struct MacPersonPage: View {
         }
     }
 
-    private func header(_ head: BridgePersonHead) -> some View {
-        HStack(spacing: ThemeSpace.section) {
-            if head.opensPictures() {
-                Button {
-                    presentPictures(of: head)
-                } label: {
-                    picture(head)
-                }
-                .buttonStyle(.accentRound)
-                .accessibilityLabel(Text(verbatim: head.name))
-            }
-            else {
-                picture(head)
-            }
-            VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                Text(head.name)
-                    .themeText(.title)
-                    .lineLimit(2)
-                    .padding(.bottom, ThemeSpace.inline)
-                if let names = head.alsoKnownAs {
-                    Text(
-                        "Also known as \(ListFormatter.localizedString(byJoining: names.map(\.name)))"
-                    )
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
-                }
-            }
-        }
-    }
-
-    private func picture(_ head: BridgePersonHead) -> some View {
-        Artwork(
-            imageRef: head.picture,
-            pointSize: Self.pictureSize,
-            cornerRadius: nil
-        )
-        .frame(width: Self.pictureSize, height: Self.pictureSize)
-        .clipShape(Circle())
-    }
-
-    /// The person's pictures in the lightbox, on their main one.
-    private func presentPictures(of head: BridgePersonHead) {
-        let uiStore = uiStore
-        let lightbox = PersonLightbox(
-            personId: head.personId,
-            name: head.name,
-            sources: sources,
-            counting: commandCount,
-            onFailure: { error in
-                uiStore.closePersonLightbox()
-                uiStore.showError(error)
-            }
-        )
-        uiStore.presentLightbox(.person(lightbox))
-        lightbox.open()
-    }
-
     /// Whether the head shows anything under its header: the bio, or the
     /// notice about data from Discogs.
     private var headSourcesShown: Bool {
@@ -331,5 +274,64 @@ public struct MacPersonPage: View {
             showFailure: { uiStore.showError($0) },
             using: { openURL($0) }
         )
+    }
+}
+
+extension MacPersonPage {
+    private func header(_ head: BridgePersonHead) -> some View {
+        HStack(spacing: ThemeSpace.section) {
+            if head.opensPictures() {
+                Button {
+                    presentPictures(of: head)
+                } label: {
+                    picture(head)
+                }
+                .buttonStyle(.accentRound)
+                .accessibilityLabel(Text(verbatim: head.name))
+            }
+            else {
+                picture(head)
+            }
+            VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                Text(head.name)
+                    .themeText(.title)
+                    .lineLimit(2)
+                    .padding(.bottom, ThemeSpace.inline)
+                if let names = head.alsoKnownAs {
+                    Text(
+                        "Also known as \(ListFormatter.localizedString(byJoining: names.map(\.name)))"
+                    )
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+    }
+
+    private func picture(_ head: BridgePersonHead) -> some View {
+        Artwork(
+            imageRef: head.picture,
+            pointSize: Self.pictureSize,
+            cornerRadius: nil
+        )
+        .frame(width: Self.pictureSize, height: Self.pictureSize)
+        .clipShape(Circle())
+    }
+
+    /// The person's pictures in the lightbox, on their main one.
+    private func presentPictures(of head: BridgePersonHead) {
+        let uiStore = uiStore
+        let lightbox = PersonLightbox(
+            personId: head.personId,
+            name: head.name,
+            sources: sources,
+            counting: commandCount,
+            onFailure: { error in
+                uiStore.closePersonLightbox()
+                uiStore.showError(error)
+            }
+        )
+        uiStore.presentLightbox(.person(lightbox))
+        lightbox.open()
     }
 }
