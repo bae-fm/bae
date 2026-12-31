@@ -6925,10 +6925,9 @@ appears. The categories appear in this order.
   desktop the catalog images found while importing. bae downloads them again
   when the person plays or opens them, and cuts the tiles again from the
   picture when the person zooms it.
-- **Shared copy**: on the computer that keeps the library, in *Pinned*'s place and
-  first, what the other devices sync with (§6.5).
-- **Library**: the library's database, its settings and keys, and the copies
-  of files coven keeps until they are stored.
+- **Library**: the library's database, its settings and keys, the copies
+  of files coven keeps until they are stored, and, on a computer that keeps the
+  library, the shared copy (§6.5).
 - **From before the reset**: the installation a reset of this device kept
   (§6.4), while one is here. Nothing uses it.
 
@@ -9567,24 +9566,22 @@ still connects.*, with *Details* and *Retry*; and on a Mac *Local network access
 is off* / *Devices cannot find this Mac if its address changes. Turn on Local
 Network for bae in System Settings.*, with *Open System Settings…*.
 
-**What the keeping computer leaves out.** Its albums have one state, so bae shows
-no import destination on the import screens or in Settings, no *Local* and *Cloud*
-filter, no *Move to cloud*, *Move to This Mac* or *Pin*, no uploads or downloads
-of its own albums and no *Transfers* in Settings. In Settings → Storage, *Shared
-copy* takes the place of *Pinned* and comes first (§4.7). It counts the encrypted
-changes, snapshots and covers and the files that other computers sent. A note
-under *Cache* says "The shared copy is what your other devices sync with,
-encrypted, with the files other computers sent to this Mac. Your own releases stay
-in your folders, and bae does not count them here." The Storage column says which computer has each album: *This Mac*, or
-*Only on Ben's MacBook* for an import that Ben's MacBook has not finished sending.
-The Storage sheet says *On this Mac* or *Only on Ben's MacBook*.
+**What the keeping computer leaves out.** Its albums have one state, so bae
+shows no import destination on the import screens or in Settings, no *Local* and
+*Cloud* filter, no *Move to cloud*, *Move to This Mac* or *Pin*, no uploads or
+downloads of its own albums and no *Transfers* in Settings. Settings → Storage
+has no *Pinned*, and counts the shared copy in *Library* (§4.7). The Storage
+column says which computer has each album: *This Mac*, or *Only on Ben's
+MacBook* for an import that Ben's MacBook has not finished sending. The Storage
+sheet says *On this Mac* or *Only on Ben's MacBook*.
 
-**A missing or changed original.** The computer has the files as the person's own, so a person can move or edit one. coven checks each original's size and time
-when the library opens, and again when this computer or another device reads it. It
-checks the ones with a problem again when the person comes back to bae. So a mark
-appears after one of these checks and goes away after one that finds the file as
-bae imported it. The mark has no *Retry*. Such a release sorts first. The Storage
-column says *Missing* or *Changed*.
+**A missing or changed original.** The computer has the files as the person's
+own, so a person can move or edit one. coven checks each original's size and
+time when the library opens, and again when this computer or another device
+reads it. It checks the ones with a problem again when the person comes back to
+bae. So a mark appears after one of these checks and goes away after one that
+finds the file as bae imported it. The mark has no *Retry*. Such a release sorts
+with the failures, first (§4.2). The Storage column says *Missing* or *Changed*.
 The Storage sheet and the inspector name the file, or count several:
 
 - *01 Harbor Lights.flac is missing* / *Put it back in its folder, or connect the

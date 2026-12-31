@@ -17,7 +17,7 @@ body{margin:0}
 </helmet>
 <x-import component-from-global-scope="Bae.MacSettingsWindow" pane="Storage" title="Storage" kept-here="{{yes}}">
   <x-import component-from-global-scope="Bae.MacBox">
-    <x-import component-from-global-scope="Bae.MacStorageUsage" total="2.1 GB" parts="Shared copy:1.4 GB:0.666667,Cache:280 MB:0.133333,Library:420 MB:0.2"></x-import>
+    <x-import component-from-global-scope="Bae.MacStorageUsage" total="2.1 GB" parts="Cache:280 MB:0.133333,Library:1.8 GB:0.866667"></x-import>
   </x-import>
   <x-import component-from-global-scope="Bae.MacSection" title="Cache">
     <x-import component-from-global-scope="Bae.MacBox">
@@ -29,7 +29,6 @@ body{margin:0}
       </x-import>
     </x-import>
   </x-import>
-  <x-import component-from-global-scope="Bae.MacNote">The shared copy is what your other devices sync with, encrypted, with the files other computers sent to this Mac. Your own releases stay in your folders, and bae does not count them here.</x-import>
 </x-import>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>

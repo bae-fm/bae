@@ -21,7 +21,6 @@
 .bae-usage-seg-3 { background: var(--accent-orchid-selection); }
 .bae-usage-seg-4 { background: var(--accent-mint-selection); }
 .bae-usage-seg-5 { background: var(--hairline-strong); }
-.bae-usage-seg-6 { background: var(--accent-sky-selection); }
 .bae-usage-legend { display: flex; flex-wrap: wrap; column-gap: var(--space-group); row-gap: var(--space-inline); color: var(--text-secondary); }
 .bae-usage-key { display: inline-flex; align-items: center; gap: var(--space-inline); white-space: nowrap; color: var(--text-secondary); }
 .bae-usage-key-m { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
