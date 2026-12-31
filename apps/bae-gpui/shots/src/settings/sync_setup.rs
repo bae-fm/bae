@@ -86,14 +86,6 @@ fn chosen_folder(provider: &BridgeCloudProvider) -> WindowStep {
     }
 }
 
-fn choose_cloud(
-    renderer: &ShotRenderer,
-    name: &str,
-    board: BoardSize,
-) -> gpui::Result<CapturedShot> {
-    sheet(renderer, name, board, fixture::folders(), &[])
-}
-
 fn choose_home(
     renderer: &ShotRenderer,
     name: &str,
@@ -356,8 +348,7 @@ fn set_up(
 use BridgeCloudProvider::{Dropbox, OneDrive};
 use BridgeStorageSetupStep::{CheckingLocation, Connecting, CreatingStore, ReadingAccount};
 
-pub(super) const SCENES: [Scene<Draw>; 45] = [
-    shot("gpui.settings.sync-setup.choose-cloud", choose_cloud),
+pub(super) const SCENES: [Scene<Draw>; 44] = [
     shot("gpui.settings.sync-setup.dropbox-choose-home", |r, n, b| choose_home(r, n, b, Dropbox)),
     shot("gpui.settings.sync-setup.dropbox-signing-in", |r, n, b| signing_in(r, n, b, Dropbox)),
     shot("gpui.settings.sync-setup.dropbox-reading-folders", |r, n, b| {

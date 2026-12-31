@@ -115,13 +115,6 @@ extension ShotScene {
     #if BAE_OAUTH_PROVIDERS
         private static let syncSetupOAuthScenes: [ShotScene] = [
             ShotScene(
-                id: "mac.settings.sync-setup.choose-cloud",
-                size: CGSize(width: 690, height: 600),
-                frame: .window(title: "Settings", titleBar: .hidden)
-            ) {
-                providers(.cloudKit)
-            },
-            ShotScene(
                 id: "mac.settings.sync-setup.dropbox-signing-in",
                 size: CGSize(width: 690, height: 600),
                 frame: .window(title: "Settings", titleBar: .hidden)

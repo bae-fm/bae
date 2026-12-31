@@ -32,7 +32,7 @@ struct ShotElementListTests {
 
     @Test
     func unsyncedLibraryRowListsTheStatusAndBothButtons() async throws {
-        let list = try await list("mac.settings.sync-setup.choose-cloud")
+        let list = try await list("mac.settings.library.not-synced")
 
         #expect(
             list.elements.contains {

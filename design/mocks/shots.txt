@@ -449,7 +449,6 @@ gpui.settings.subsonic.off
 gpui.settings.subsonic.port-taken
 gpui.settings.subsonic.running
 gpui.settings.subsonic.start-failed
-gpui.settings.sync-setup.choose-cloud
 gpui.settings.sync-setup.dropbox-checking-folder
 gpui.settings.sync-setup.dropbox-choose-folder
 gpui.settings.sync-setup.dropbox-choose-home
@@ -819,7 +818,6 @@ mac.settings.subsonic.off
 mac.settings.subsonic.port-taken
 mac.settings.subsonic.running
 mac.settings.subsonic.start-failed
-mac.settings.sync-setup.choose-cloud
 mac.settings.sync-setup.dropbox-checking-folder
 mac.settings.sync-setup.dropbox-choose-folder
 mac.settings.sync-setup.dropbox-choose-home
