@@ -103,7 +103,7 @@ struct SyncPageInteractionTests {
             try await settings.settled("the page to say so") {
                 try settings.nodes()
                     .contains {
-                        $0.textWords == "Setting up your cloud home…"
+                        $0.textWords == "Setting up sync…"
                     }
             }
             #expect(
@@ -598,7 +598,7 @@ extension SyncPageInteractionTests {
                 try await settings.settled("the Sync page to open") {
                     try settings.nodes().contains { $0.textWords == "Status" }
                 }
-                try settings.expectText("Setting up your cloud home…")
+                try settings.expectText("Setting up sync…")
                 let line = settings.app.line
                 let asked = RecordedCall("generateRestoreCode")
                 #expect(!line.calls.all.contains(asked))

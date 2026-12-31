@@ -366,7 +366,7 @@ extension TitleBarInteractionTests {
                     "\(OpenMenu.titles())"
                 )
                 #expect(!invite.isAccessibilityEnabled())
-                #expect(OpenMenu.line("Set up a cloud home…") == nil)
+                #expect(OpenMenu.line("Set up sync…") == nil)
                 try run.key(.escape)
                 try await run.settled("the menu to close") {
                     OpenMenu.lines() == nil
@@ -375,19 +375,19 @@ extension TitleBarInteractionTests {
         }
     }
 
-    @Test("Set up a cloud home… in the person's menu opens the setup")
+    @Test("Set up sync… in the person's menu opens the setup")
     func setUpACloudHomeAsksTheWindowForTheSetup() async throws {
         try await Self.open(hasCloudHome: false) { _, run in
             try await Self.choose(
-                "Set up a cloud home…",
+                "Set up sync…",
                 in: run,
                 counting: .cloudHomeSetup(.openCloudHomeSetupFromPersonMenu),
-                opensSheetShowing: "Set up a cloud home"
+                opensSheetShowing: "Set up sync"
             )
         }
     }
 
-    @Test("Add device… with no cloud home says the cloud home comes first")
+    @Test("Add device… with no cloud home says sync comes first")
     func aLibraryWithNoCloudHomeAsksForOneFirst() async throws {
         try await Self.open(hasCloudHome: false) { app, run in
             try await Self.choose(
@@ -395,20 +395,20 @@ extension TitleBarInteractionTests {
                 in: run,
                 counting: .cloudHomeSetup(.askForCloudHomeFromPersonMenu),
                 opensSheetShowing:
-                    "To add a device, set up a cloud home first. Your library and music stay on this Mac until you do."
+                    "To add a device, set up sync first. Your library and music stay on this Mac until you do."
             )
             #expect(!app.line.calls.all.contains { $0.name == "addDevice" })
         }
     }
 
-    @Test("Cancel on the sheet that asks for a cloud home first closes it")
+    @Test("Cancel on the sheet that asks for sync first closes it")
     func cancelClosesTheQuestion() async throws {
         try await Self.open(hasCloudHome: false) { app, run in
             try await Self.give(.admin, on: app, run)
             try await run.withKeyFocus {
                 let sheet = try await Self.askForCloudHome(
                     "Invite someone…",
-                    saying: "To invite someone, set up a cloud home first.",
+                    saying: "To invite someone, set up sync first.",
                     in: run
                 )
                 let cancel = try run.listedControl(named: "Cancel", in: sheet)
@@ -423,17 +423,17 @@ extension TitleBarInteractionTests {
         }
     }
 
-    @Test("Set up a cloud home… on that sheet opens the setup")
+    @Test("Set up sync… on that sheet opens the setup")
     func setUpACloudHomeOpensTheSetup() async throws {
         try await Self.open(hasCloudHome: false) { _, run in
             try await run.withKeyFocus {
                 let question = try await Self.askForCloudHome(
                     "Add device…",
-                    saying: "To add a device, set up a cloud home first.",
+                    saying: "To add a device, set up sync first.",
                     in: run
                 )
                 let setUp = try run.listedControl(
-                    named: "Set up a cloud home…",
+                    named: "Set up sync…",
                     in: question
                 )
                 try await run.checkBudget(
@@ -446,7 +446,7 @@ extension TitleBarInteractionTests {
                 let setup = try #require(run.window.attachedSheet)
                 #expect(
                     try run.alertWords(in: setup)
-                        .contains("Set up a cloud home")
+                        .contains("Set up sync")
                 )
                 let cancel = try run.listedControl(named: "Cancel", in: setup)
                 try run.window.closeSheet { try run.press(cancel) }

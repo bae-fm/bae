@@ -58,7 +58,7 @@ pub(crate) struct SyncPageParts<S, C> {
     /// The time that *Last synced* and a countdown are told from.
     pub(crate) now: Rc<dyn Fn() -> SystemTime>,
     pub(crate) actions: SyncFixActions,
-    /// Opens the sheet of *Set up a cloud home…*.
+    /// Opens the sheet of *Set up sync…*.
     pub(crate) set_up: WindowAction,
 }
 
@@ -357,7 +357,7 @@ where
     fn set_up_button(&self, cx: &App) -> AnyElement {
         let theme = self.of.parts.theme.read(cx).theme();
         let strings = self.of.parts.strings.read(cx);
-        let label = text!(strings, Localizable, "Set up a cloud home…").into_owned();
+        let label = text!(strings, Localizable, "Set up sync…").into_owned();
         let set_up = self.of.set_up.clone();
         div()
             .flex()

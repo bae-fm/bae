@@ -195,7 +195,7 @@
     <string name="storage_kind_before_reset">من قبل إعادة الضبط</string>
     <string name="storage_clear_cache">مسح ذاكرة التخزين المؤقت</string>
     <string name="storage_keep_up_to">الاحتفاظ بحد أقصى</string>
-    <string name="storage_cache_note">يحتفظ bae هنا بالمقاطع التي شغّلتها من السحابة والأغلفة والصور، ويعيد تنزيلها عندما تشغّلها أو تفتحها.</string>
+    <string name="storage_cache_note">يحتفظ bae هنا بالمقاطع التي شغّلتها والأغلفة والصور، ويعيد تنزيلها عندما تشغّلها أو تفتحها.</string>
     <string name="storage_releases">الإصدارات</string>
     <string name="releases_filter_all">الكل</string>
     <string name="releases_filter_pinned">مثبّت</string>
@@ -564,7 +564,7 @@
     <string name="onboarding_unreadable_join_title">انضمام غير مكتمل تتعذّر قراءته</string>
     <string name="onboarding_unreadable_join_discard">تجاهل…</string>
     <string name="onboarding_discard_join_title">هل تريد تجاهل الانضمام غير المكتمل؟</string>
-    <string name="onboarding_discard_join_message">لم يكتمل، ولا يستطيع هذا الهاتف قراءة ما حفظه. يؤدي التجاهل إلى إزالته من هذا الهاتف. لا تتأثر المكتبة في السحابة.</string>
+    <string name="onboarding_discard_join_message">لم يكتمل، ولا يستطيع هذا الهاتف قراءة ما حفظه. يؤدي التجاهل إلى إزالته من هذا الهاتف. لن تتغيّر المكتبة نفسها.</string>
     <string name="onboarding_discard_join_confirm">تجاهل</string>
     <string name="album_rated_by">تقييم %1$s: %2$d</string>
     <string name="stars_none">غير مقيّم</string>

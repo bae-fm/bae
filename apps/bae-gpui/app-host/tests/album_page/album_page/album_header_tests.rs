@@ -41,7 +41,7 @@ async fn resting_on_the_words_in_place_of_play_names_the_device(_cx: &mut TestAp
         window.visual.executor().advance_clock(Duration::from_secs(1));
     });
     let painted = stage.painted();
-    assert!(painted.contains(&"On Ana’s Mac".to_owned()), "{painted:?}");
+    assert!(painted.contains(&"Only on Ana’s Mac".to_owned()), "{painted:?}");
     stage.finish();
 }
 

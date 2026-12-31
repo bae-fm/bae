@@ -189,7 +189,7 @@
     <string name="storage_kind_before_reset">З часів до скидання</string>
     <string name="storage_clear_cache">Очистити кеш</string>
     <string name="storage_keep_up_to">Зберігати до</string>
-    <string name="storage_cache_note">bae зберігає тут треки, які ви відтворювали з хмари, обкладинки й зображення, і завантажує їх знову, коли ви їх відтворюєте або відкриваєте.</string>
+    <string name="storage_cache_note">bae зберігає тут треки, які ви відтворювали, обкладинки й зображення, і завантажує їх знову, коли ви їх відтворюєте або відкриваєте.</string>
     <string name="storage_releases">Релізи</string>
     <string name="releases_filter_all">Усі</string>
     <string name="releases_filter_pinned">Закріплено</string>
@@ -546,7 +546,7 @@
     <string name="onboarding_unreadable_join_title">Незавершене приєднання, яке неможливо прочитати</string>
     <string name="onboarding_unreadable_join_discard">Відхилити…</string>
     <string name="onboarding_discard_join_title">Відхилити незавершене приєднання?</string>
-    <string name="onboarding_discard_join_message">Воно не завершилося, і цей телефон не може прочитати те, що воно зберегло. Відхилення прибирає його з цього телефона. Бібліотеку в хмарі не буде змінено.</string>
+    <string name="onboarding_discard_join_message">Воно не завершилося, і цей телефон не може прочитати те, що воно зберегло. Відхилення прибирає його з цього телефона. Сама бібліотека не зміниться.</string>
     <string name="onboarding_discard_join_confirm">Відхилити</string>
     <string name="album_rated_by">Оцінка від %1$s: %2$d</string>
     <string name="stars_none">Без оцінки</string>

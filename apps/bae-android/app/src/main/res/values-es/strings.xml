@@ -186,7 +186,7 @@
     <string name="storage_kind_before_reset">De antes del restablecimiento</string>
     <string name="storage_clear_cache">Vaciar la caché</string>
     <string name="storage_keep_up_to">Conservar hasta</string>
-    <string name="storage_cache_note">bae guarda aquí las pistas que reprodujiste desde la nube, las portadas y las imágenes, y las vuelve a descargar cuando las reproduces o las abres.</string>
+    <string name="storage_cache_note">bae guarda aquí las pistas que reprodujiste, las portadas y las imágenes, y las vuelve a descargar cuando las reproduces o las abres.</string>
     <string name="storage_releases">Lanzamientos</string>
     <string name="releases_filter_all">Todas</string>
     <string name="releases_filter_pinned">Fijado</string>
@@ -535,7 +535,7 @@
     <string name="onboarding_unreadable_join_title">Unión sin terminar que no se puede leer</string>
     <string name="onboarding_unreadable_join_discard">Descartar…</string>
     <string name="onboarding_discard_join_title">¿Descartar la unión sin terminar?</string>
-    <string name="onboarding_discard_join_message">No terminó y este teléfono no puede leer lo que guardó. Al descartarla, se quita de este teléfono. La biblioteca en la nube no se toca.</string>
+    <string name="onboarding_discard_join_message">No terminó y este teléfono no puede leer lo que guardó. Al descartarla, se quita de este teléfono. La biblioteca en sí no cambiará.</string>
     <string name="onboarding_discard_join_confirm">Descartar</string>
     <string name="album_rated_by">%1$s lo valoró con %2$d</string>
     <string name="stars_none">Sin valoración</string>

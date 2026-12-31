@@ -15,7 +15,7 @@ import Testing
 @testable import baeWorkBudgets
 
 /// Spec, §6.2 *Choosing where, on macOS*: the cloud home setup sheet that
-/// *Set up a cloud home…* opens, its list of providers, the S3 form and the
+/// *Set up sync…* opens, its list of providers, the S3 form and the
 /// restore code setup ends on.
 @MainActor
 @Suite("Cloud home setup interactions", .serialized)
@@ -94,7 +94,7 @@ struct CloudHomeSetupInteractionTests {
                 }
             } check: {
                 _ = try settings.control(
-                    "Set up a cloud home…",
+                    "Set up sync…",
                     role: kAXButtonRole
                 )
             }
@@ -255,7 +255,7 @@ struct CloudHomeSetupInteractionTests {
             try await sheet.settle()
             let words = try sheet.words()
             #expect(
-                words.contains("Set up a cloud home: S3-compatible"),
+                words.contains("Set up sync: S3-compatible"),
                 "\(words)"
             )
             #expect(!words.contains(Self.dropboxSummary), "\(words)")
@@ -414,7 +414,7 @@ extension CloudHomeSetupInteractionTests {
             try await settings.withKeyFocus {
                 try settings.click(
                     settings.control(
-                        "Set up a cloud home…",
+                        "Set up sync…",
                         role: kAXButtonRole
                     )
                 )

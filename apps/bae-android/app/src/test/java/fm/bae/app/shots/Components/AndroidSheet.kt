@@ -20,7 +20,7 @@ class AndroidSheetShots : BaeBoardShot() {
     fun androidComponentSheetNote() =
         component("android.component.sheet.note") {
             SheetOverScrim(
-                AndroidSheetHeading("Not on this device", "On Ana’s Mac"),
+                AndroidSheetHeading("Not on this device", "Only on Ana’s Mac"),
                 top = 60.dp,
             ) { Slot() }
         }

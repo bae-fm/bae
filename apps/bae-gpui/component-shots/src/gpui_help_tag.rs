@@ -7,7 +7,7 @@ use gpui::{div, px, relative, AnyElement, App, IntoElement, ParentElement, Style
 use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
-    component("gpui.component.help-tag.showing", |_, cx| help(Some("On Ana’s Mac"), cx)),
+    component("gpui.component.help-tag.showing", |_, cx| help(Some("Only on Ana’s Mac"), cx)),
     component("gpui.component.help-tag.hidden", |_, cx| help(None, cx)),
 ];
 

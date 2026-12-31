@@ -5,7 +5,7 @@ use std::{borrow::Cow, rc::Rc};
 use bae_gpui_bae_kit::{strings::Strings, text};
 use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry, WindowAction};
 
-/// The lines of the person's menu: *Set up a cloud home…* first while the library has none,
+/// The lines of the person's menu: *Set up sync…* first while the library has none,
 /// *Add device…* and, for an admin, *Invite someone…*, then *Playlists* and *History*, then
 /// *Settings…*. *Invite someone…* is disabled without `on_invite`.
 pub struct GpuiLibraryAvatarMenu {
@@ -25,9 +25,8 @@ impl GpuiLibraryAvatarMenu {
             GpuiMenuItem::new(title.into_owned(), move |window, cx| choose(window, cx))
         };
         let line = |title: Cow<'_, str>, choose| MenuEntry::Item(item(title, choose));
-        let set_up = (!self.has_cloud_home).then(|| {
-            line(text!(strings, Localizable, "Set up a cloud home…"), self.on_set_up_cloud_home)
-        });
+        let set_up = (!self.has_cloud_home)
+            .then(|| line(text!(strings, Localizable, "Set up sync…"), self.on_set_up_cloud_home));
         let invite = self.is_admin.then(|| {
             let title = text!(strings, Localizable, "Invite someone…");
             match self.on_invite {

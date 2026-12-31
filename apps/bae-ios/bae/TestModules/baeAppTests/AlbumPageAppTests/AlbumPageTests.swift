@@ -236,7 +236,7 @@ final class AlbumPageTests: HostedTestCase {
             try await screen.tap(.button("Show where it is"))
         }
         XCTAssertNotNil(screen.find(.text("Not on this device")))
-        XCTAssertNotNil(screen.find(.text("On Studio Mac")))
+        XCTAssertNotNil(screen.find(.text("Only on Studio Mac")))
         XCTAssertNotNil(screen.find(.button("Done")))
     }
 

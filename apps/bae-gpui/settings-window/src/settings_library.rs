@@ -46,8 +46,8 @@ use crate::{
     GpuiPageHeading, LibraryBack, PageBack,
 };
 
-/// Makes the view of the Sync page, which shows the pane's restore code and whose *Set up a cloud
-/// home…* runs the action it is given.
+/// Makes the view of the Sync page, which shows the pane's restore code and whose *Set up
+/// sync…* runs the action it is given.
 pub type MakeSyncPage =
     Rc<dyn Fn(Entity<RestoreCodeReveal>, WindowAction, &mut Window, &mut App) -> AnyView>;
 
@@ -100,7 +100,7 @@ impl FolderOpener {
 pub struct LibraryPaneCaller {
     /// The page behind *Sync*.
     pub sync_page: MakeSyncPage,
-    /// Opens the sheet of *Set up a cloud home…*.
+    /// Opens the sheet of *Set up sync…*.
     pub set_up_cloud_home: SetUpCloudHome,
     /// The page behind *People and devices*.
     pub people_page: MakePeoplePage,
@@ -293,7 +293,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         cx.notify();
     }
 
-    /// Opens the sheet of *Set up a cloud home…*, which `done` hears the end of.
+    /// Opens the sheet of *Set up sync…*, which `done` hears the end of.
     fn set_up(&mut self, done: WindowAction, window: &mut Window, cx: &mut Context<Self>) {
         (self.caller.set_up_cloud_home)(self.restore_code.clone(), done, window, cx);
     }
@@ -561,14 +561,14 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         row
     }
 
-    /// The Sync row of a library with no storage, with Set up a cloud home….
+    /// The Sync row of a library with no storage, with Set up sync….
     fn not_synced_row(&self, cx: &Context<Self>) -> GpuiRow {
         let theme = self.parts.theme.read(cx).theme();
         let strings = self.parts.strings.read(cx);
         let label: SharedString = text!(strings, Localizable, "Sync").into_owned().into();
         let value = text!(strings, Localizable, "Not synced").into_owned();
         let note = text!(strings, Core, "ui.gpui.settings.library.stays_on_computer").into_owned();
-        let set_up = text!(strings, Localizable, "Set up a cloud home…").into_owned().into();
+        let set_up = text!(strings, Localizable, "Set up sync…").into_owned().into();
         let mut row = GpuiRow::new(label);
         row.value = Some(value.into());
         row.note = Some(note.into());

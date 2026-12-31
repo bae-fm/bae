@@ -1,4 +1,4 @@
-//! The question that says a cloud home comes first.
+//! The question that says sync comes first.
 
 use std::{cell::Cell, rc::Rc};
 

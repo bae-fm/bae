@@ -4,7 +4,7 @@ import MacComponents
 import SwiftUI
 
 /// The sheet that says a device or a person joins only through a cloud
-/// home: Cancel, or Set up a cloud home…, which opens the setup.
+/// home: Cancel, or Set up sync…, which opens the setup.
 public struct MacLibraryAvatarMenuNoCloudHome: View {
     @CountsBody(MacLibraryAvatarMenuNoCloudHome.self)
     private var countsBody
@@ -37,7 +37,7 @@ public struct MacLibraryAvatarMenuNoCloudHome: View {
                 MacButton("Cancel", action: onCancel)
                     .keyboardShortcut(.cancelAction)
                 MacButton(
-                    "Set up a cloud home…",
+                    "Set up sync…",
                     kind: .primary,
                     action: onSetUp
                 )
@@ -57,9 +57,9 @@ public struct MacLibraryAvatarMenuNoCloudHome: View {
     private var message: LocalizedStringKey {
         switch reason {
         case .addDevice:
-            "To add a device, set up a cloud home first. Your library and music stay on this Mac until you do."
+            "To add a device, set up sync first. Your library and music stay on this Mac until you do."
         case .invite:
-            "To invite someone, set up a cloud home first. Your library and music stay on this Mac until you do."
+            "To invite someone, set up sync first. Your library and music stay on this Mac until you do."
         }
     }
 }

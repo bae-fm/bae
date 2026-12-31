@@ -11,7 +11,7 @@ enum InstallationDiscardAlert {
             String(localized: "Discard the unfinished join?"),
             message: String(
                 localized:
-                    "It did not finish, and this Mac cannot read what it saved. Discarding removes it from this Mac. The library in the cloud is not touched."
+                    "It did not finish, and this Mac cannot read what it saved. Discarding removes it from this Mac. The library itself will not change."
             )
         ),
         [

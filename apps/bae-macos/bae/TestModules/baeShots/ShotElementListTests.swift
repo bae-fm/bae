@@ -47,7 +47,7 @@ struct ShotElementListTests {
         )
         #expect(
             list.elements.contains {
-                $0.role == "button" && $0.label == "Set up a cloud home…"
+                $0.role == "button" && $0.label == "Set up sync…"
             }
         )
     }

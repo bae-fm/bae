@@ -13,7 +13,7 @@ extension ShotScene {
     /// admin (`mac.settings.library`), whose Ratings rows are pop-ups, and for
     /// a member (`mac.settings.library.member`), whose Ratings rows are plain
     /// values. A library with no storage, whose creator is its admin, draws
-    /// its Sync row with Set up a cloud home… above its Ratings
+    /// its Sync row with Set up sync… above its Ratings
     /// (`mac.settings.library.not-synced`). Renaming the library shows the
     /// Rename library sheet over the pane (`mac.settings.library.rename`), then
     /// the new name (`mac.settings.library.renamed`), and the change this Mac

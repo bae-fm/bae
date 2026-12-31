@@ -468,7 +468,7 @@ async fn invite_waits_for_the_setups_storage(_cx: &mut TestAppContext) {
     bar.setup_runs();
     bar.role(BridgeMemberRole::Admin);
     bar.press("avatar-button");
-    assert!(!bar.painted("Set up a cloud home…"));
+    assert!(!bar.painted("Set up sync…"));
     assert!(!takes_clicks(&bar.menu_line("Invite someone…")));
     bar.layers.component.input("Close the menu", |window| window.shortcut("escape"));
     assert!(!bar.painted("Add device…"));
@@ -500,7 +500,7 @@ async fn a_library_with_no_cloud_home_asks_for_one_first(_cx: &mut TestAppContex
     // Add device…, after the setup's line.
     bar.press("menu-line-1");
     assert!(bar.asked.borrow().is_empty());
-    assert!(bar.painted("Cancel"), "the question says the cloud home comes first");
+    assert!(bar.painted("Cancel"), "the question says sync comes first");
     bar.finish();
 }
 

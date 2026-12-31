@@ -11,15 +11,15 @@ use gpui::{
     px, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, Render, Window,
 };
 
-/// What the person asked for, which needs a cloud home first.
+/// What the person asked for, which needs sync first.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum NoCloudHomeReason {
     AddDevice,
     Invite,
 }
 
-/// Asks the person who wants to add a device or invite someone to set up a cloud home first:
-/// *Cancel*, or *Set up a cloud home…*, which opens the setup.
+/// Asks the person who wants to add a device or invite someone to set up sync first:
+/// *Cancel*, or *Set up sync…*, which opens the setup.
 pub struct GpuiLibraryAvatarMenuNoCloudHome {
     reason: NoCloudHomeReason,
     set_up: WindowAction,
@@ -101,7 +101,7 @@ impl Render for GpuiLibraryAvatarMenuNoCloudHome {
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
-        let set_up_label = text!(strings, Localizable, "Set up a cloud home…").into_owned();
+        let set_up_label = text!(strings, Localizable, "Set up sync…").into_owned();
         let sheet = cx.weak_entity();
         let cancel =
             GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)

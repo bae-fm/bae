@@ -251,7 +251,7 @@ private struct AlbumPlayButton: View {
 }
 
 /// Where a release only another device holds is: a sheet titled "Not on
-/// this device" with Done, and core's words for the device ("On Ana's
+/// this device" with Done, and core's words for the device ("Only on Ana's
 /// Mac").
 private struct IosAlbumOnAnotherDeviceSheet: View, Identifiable {
     @CountsBody(IosAlbumOnAnotherDeviceSheet.self)

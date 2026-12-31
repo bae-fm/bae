@@ -187,7 +187,7 @@
     <string name="storage_kind_before_reset">Fra før nulstillingen</string>
     <string name="storage_clear_cache">Ryd cache</string>
     <string name="storage_keep_up_to">Behold op til</string>
-    <string name="storage_cache_note">bae gemmer numre, du har afspillet fra skyen, covers og billeder her og henter dem igen, når du afspiller eller åbner dem.</string>
+    <string name="storage_cache_note">bae gemmer numre, du har afspillet, covers og billeder her og henter dem igen, når du afspiller eller åbner dem.</string>
     <string name="storage_releases">Udgivelser</string>
     <string name="releases_filter_all">Alle</string>
     <string name="releases_filter_pinned">Fastgjort</string>
@@ -526,7 +526,7 @@
     <string name="onboarding_unreadable_join_title">Ufuldstændig tilslutning, der ikke kan læses</string>
     <string name="onboarding_unreadable_join_discard">Kassér…</string>
     <string name="onboarding_discard_join_title">Vil du kassere den ufuldstændige tilslutning?</string>
-    <string name="onboarding_discard_join_message">Den blev ikke gennemført, og denne telefon kan ikke læse det, den gemte. Når du kasserer den, fjernes den fra denne telefon. Biblioteket i skyen berøres ikke.</string>
+    <string name="onboarding_discard_join_message">Den blev ikke gennemført, og denne telefon kan ikke læse det, den gemte. Når du kasserer den, fjernes den fra denne telefon. Selve biblioteket ændres ikke.</string>
     <string name="onboarding_discard_join_confirm">Kassér</string>
     <string name="album_rated_by">%1$s har givet %2$d</string>
     <string name="stars_none">Ikke bedømt</string>

@@ -154,7 +154,7 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
         }
     }
 
-    /// Opens the sheet that says `reason` needs a cloud home first.
+    /// Opens the sheet that says `reason` needs sync first.
     fn ask_for_cloud_home(&self, reason: NoCloudHomeReason) -> WindowAction {
         let set_up = self.person.handlers.set_up_cloud_home.clone();
         let (stack, theme, strings) =

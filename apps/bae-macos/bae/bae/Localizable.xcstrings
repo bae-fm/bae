@@ -137261,175 +137261,175 @@
         }
       }
     },
-    "Choose where this library is kept. Everything is encrypted on this Mac before it is uploaded." : {
+    "Choose where to keep this library. bae encrypts everything before it leaves this Mac." : {
       "comment" : "Set up sync's sheet: the line above the list of storage providers.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اختر المكان الذي تُحفظ فيه هذه المكتبة. يُشفَّر كل شيء على هذا الـ Mac قبل رفعه."
+            "value" : "اختر المكان الذي تُحفظ فيه هذه المكتبة. يشفّر bae كل شيء قبل أن يغادر هذا الـ Mac."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Изберете къде се съхранява тази библиотека. Всичко се криптира на този Mac, преди да бъде качено."
+            "value" : "Изберете къде да се съхранява тази библиотека. bae криптира всичко, преди да напусне този Mac."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyberte, kde se tato knihovna uchovává. Vše se na tomto Macu zašifruje před nahráním."
+            "value" : "Vyberte, kde se má tato knihovna uchovávat. bae vše zašifruje, než to opustí tento Mac."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vælg, hvor dette bibliotek opbevares. Alt krypteres på denne Mac, før det uploades."
+            "value" : "Vælg, hvor dette bibliotek skal opbevares. bae krypterer alt, før det forlader denne Mac."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle, wo diese Mediathek aufbewahrt wird. Alles wird auf diesem Mac verschlüsselt, bevor es hochgeladen wird."
+            "value" : "Wähle, wo diese Mediathek aufbewahrt werden soll. bae verschlüsselt alles, bevor es diesen Mac verlässt."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Επιλέξτε πού φυλάσσεται αυτή η βιβλιοθήκη. Όλα κρυπτογραφούνται σε αυτό το Mac πριν από τη μεταφόρτωση."
+            "value" : "Επιλέξτε πού θα φυλάσσεται αυτή η βιβλιοθήκη. Το bae κρυπτογραφεί τα πάντα πριν φύγουν από αυτό το Mac."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose where this library is kept. Everything is encrypted on this Mac before it is uploaded."
+            "value" : "Choose where to keep this library. bae encrypts everything before it leaves this Mac."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige dónde se guarda esta biblioteca. Todo se cifra en este Mac antes de subirse."
+            "value" : "Elige dónde guardar esta biblioteca. bae cifra todo antes de que salga de este Mac."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valitse, missä tämä kirjasto säilytetään. Kaikki salataan tällä Macilla ennen lähettämistä."
+            "value" : "Valitse, missä tämä kirjasto säilytetään. bae salaa kaiken, ennen kuin se lähtee tältä Macilta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez où cette bibliothèque est conservée. Tout est chiffré sur ce Mac avant d’être envoyé."
+            "value" : "Choisissez où conserver cette bibliothèque. bae chiffre tout avant que cela quitte ce Mac."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בחרו היכן הספרייה הזו נשמרת. הכול מוצפן ב-Mac הזה לפני ההעלאה."
+            "value" : "בחרו היכן לשמור את הספרייה הזו. bae מצפין הכול לפני שהוא יוצא מה-Mac הזה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odaberite gdje se ova fonoteka čuva. Sve se šifrira na ovom Macu prije prijenosa."
+            "value" : "Odaberite gdje želite čuvati ovu fonoteku. bae šifrira sve prije nego što napusti ovaj Mac."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Válaszd ki, hol tárolódjon ez a könyvtár. Minden titkosítva lesz ezen a Macen a feltöltés előtt."
+            "value" : "Válaszd ki, hol tárolódjon ez a könyvtár. A bae mindent titkosít, mielőtt az elhagyja ezt a Macet."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli dove viene conservata questa libreria. Tutto viene cifrato su questo Mac prima di essere caricato."
+            "value" : "Scegli dove conservare questa libreria. bae cifra tutto prima che lasci questo Mac."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このライブラリの保存先を選んでください。すべてアップロードの前にこの Mac で暗号化されます。"
+            "value" : "このライブラリの保存先を選んでください。bae は、すべてをこの Mac から送り出す前に暗号化します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 라이브러리를 보관할 위치를 선택하세요. 모든 항목은 업로드하기 전에 이 Mac에서 암호화됩니다."
+            "value" : "이 라이브러리를 보관할 위치를 선택하세요. bae는 모든 항목이 이 Mac을 떠나기 전에 암호화합니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Velg hvor dette biblioteket oppbevares. Alt krypteres på denne Mac-en før det lastes opp."
+            "value" : "Velg hvor dette biblioteket skal oppbevares. bae krypterer alt før det forlater denne Mac-en."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies waar deze bibliotheek wordt bewaard. Alles wordt op deze Mac versleuteld voordat het wordt geüpload."
+            "value" : "Kies waar je deze bibliotheek wilt bewaren. bae versleutelt alles voordat het deze Mac verlaat."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybierz, gdzie przechowywana jest ta biblioteka. Wszystko jest szyfrowane na tym Macu przed wysłaniem."
+            "value" : "Wybierz, gdzie przechowywać tę bibliotekę. bae szyfruje wszystko, zanim opuści ten Mac."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha onde esta biblioteca fica guardada. Tudo é criptografado neste Mac antes de ser enviado."
+            "value" : "Escolha onde guardar esta biblioteca. O bae criptografa tudo antes de sair deste Mac."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha onde esta biblioteca fica guardada. Tudo é cifrado neste Mac antes de ser enviado."
+            "value" : "Escolha onde guardar esta biblioteca. O bae cifra tudo antes de sair deste Mac."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alege unde este păstrată această bibliotecă. Totul este criptat pe acest Mac înainte de a fi încărcat."
+            "value" : "Alege unde să fie păstrată această bibliotecă. bae criptează totul înainte să părăsească acest Mac."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyberte, kde sa táto knižnica uchováva. Všetko sa na tomto Macu zašifruje pred nahratím."
+            "value" : "Vyberte, kde sa má táto knižnica uchovávať. bae všetko zašifruje, skôr než to opustí tento Mac."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Välj var det här biblioteket förvaras. Allt krypteras på den här Macen innan det laddas upp."
+            "value" : "Välj var det här biblioteket ska förvaras. bae krypterar allt innan det lämnar den här Macen."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu kitaplığın nerede saklanacağını seçin. Her şey yüklenmeden önce bu Mac’te şifrelenir."
+            "value" : "Bu kitaplığın nerede saklanacağını seçin. bae, her şeyi bu Mac’ten ayrılmadan önce şifreler."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть, де зберігається ця бібліотека. Усе шифрується на цьому Mac перед вивантаженням."
+            "value" : "Виберіть, де зберігати цю бібліотеку. bae шифрує все, перш ніж воно залишить цей Mac."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择此资料库的存放位置。所有内容在上传前都会在这台 Mac 上加密。"
+            "value" : "选择此资料库的存放位置。所有内容在离开这台 Mac 之前，bae 都会先加密。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇此資料庫的存放位置。所有內容在上傳前都會在這台 Mac 上加密。"
+            "value" : "選擇此資料庫的存放位置。所有內容在離開這台 Mac 之前，bae 都會先加密。"
           }
         }
       }
@@ -164262,175 +164262,175 @@
         }
       }
     },
-    "bae keeps tracks you played from the cloud, covers and pictures here, and downloads them again when you play or open them." : {
+    "bae keeps tracks you played, covers and pictures here, and downloads them again when you play or open them." : {
       "comment" : "Note under the Cached files row on Settings → Storage.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يحتفظ bae هنا بالمقاطع التي شغّلتها من السحابة والأغلفة والصور، ويعيد تنزيلها عندما تشغّلها أو تفتحها."
+            "value" : "يحتفظ bae هنا بالمقاطع التي شغّلتها والأغلفة والصور، ويعيد تنزيلها عندما تشغّلها أو تفتحها."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae пази тук парчетата, които сте пускали от облака, обложките и снимките, и ги изтегля отново, когато ги пуснете или отворите."
+            "value" : "bae пази тук парчетата, които сте пускали, обложките и снимките, и ги изтегля отново, когато ги пуснете или отворите."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae tu uchovává skladby, které jste přehráli z cloudu, obálky a obrázky, a znovu je stáhne, když je přehrajete nebo otevřete."
+            "value" : "bae tu uchovává skladby, které jste přehráli, obálky a obrázky, a znovu je stáhne, když je přehrajete nebo otevřete."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae gemmer numre, du har afspillet fra skyen, covers og billeder her og henter dem igen, når du afspiller eller åbner dem."
+            "value" : "bae gemmer numre, du har afspillet, covers og billeder her og henter dem igen, når du afspiller eller åbner dem."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae speichert hier Titel, die du aus der Cloud abgespielt hast, sowie Cover und Bilder, und lädt sie erneut, wenn du sie abspielst oder öffnest."
+            "value" : "bae speichert hier Titel, die du abgespielt hast, sowie Cover und Bilder, und lädt sie erneut, wenn du sie abspielst oder öffnest."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το bae κρατά εδώ τα κομμάτια που παίξατε από το cloud, τα εξώφυλλα και τις εικόνες, και τα κατεβάζει ξανά όταν τα παίζετε ή τα ανοίγετε."
+            "value" : "Το bae κρατά εδώ τα κομμάτια που παίξατε, τα εξώφυλλα και τις εικόνες, και τα κατεβάζει ξανά όταν τα παίζετε ή τα ανοίγετε."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae keeps tracks you played from the cloud, covers and pictures here, and downloads them again when you play or open them."
+            "value" : "bae keeps tracks you played, covers and pictures here, and downloads them again when you play or open them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae guarda aquí las pistas que reprodujiste desde la nube, las portadas y las imágenes, y las vuelve a descargar cuando las reproduces o las abres."
+            "value" : "bae guarda aquí las pistas que reprodujiste, las portadas y las imágenes, y las vuelve a descargar cuando las reproduces o las abres."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae säilyttää täällä pilvestä toistamasi kappaleet, kansikuvat ja kuvat ja lataa ne uudelleen, kun toistat tai avaat ne."
+            "value" : "bae säilyttää toistamasi kappaleet, kansikuvat ja kuvat täällä ja lataa ne uudelleen, kun toistat tai avaat ne."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae conserve ici les pistes que vous avez lues depuis le cloud, les pochettes et les images, et les télécharge de nouveau quand vous les lisez ou les ouvrez."
+            "value" : "bae conserve ici les pistes que vous avez lues, les pochettes et les images, et les télécharge de nouveau quand vous les lisez ou les ouvrez."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae שומר כאן רצועות שהשמעת מהענן, עטיפות ותמונות, ומוריד אותן שוב כשאתה משמיע או פותח אותן."
+            "value" : "bae שומר כאן רצועות שהשמעת, עטיפות ותמונות, ומוריד אותן שוב כשאתה משמיע או פותח אותן."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae ovdje čuva skladbe koje ste reproducirali iz oblaka, omote i slike te ih ponovno preuzima kada ih reproducirate ili otvorite."
+            "value" : "bae ovdje čuva skladbe koje ste reproducirali, omote i slike te ih ponovno preuzima kada ih reproducirate ili otvorite."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A bae itt tárolja a felhőből lejátszott számokat, a borítókat és a képeket, és újra letölti őket, amikor lejátszod vagy megnyitod őket."
+            "value" : "A bae itt tárolja a lejátszott számokat, a borítókat és a képeket, és újra letölti őket, amikor lejátszod vagy megnyitod őket."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae conserva qui i brani che hai riprodotto dal cloud, le copertine e le immagini, e li scarica di nuovo quando li riproduci o li apri."
+            "value" : "bae conserva qui i brani che hai riprodotto, le copertine e le immagini, e li scarica di nuovo quando li riproduci o li apri."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae は、クラウドから再生したトラック、カバー、画像をここに保存し、再生したり開いたりしたときに再びダウンロードします。"
+            "value" : "bae は、再生したトラック、カバー、画像をここに保存し、再生したり開いたりしたときに再びダウンロードします。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae는 클라우드에서 재생한 트랙, 커버, 이미지를 여기에 보관하고, 재생하거나 열 때 다시 다운로드합니다."
+            "value" : "bae는 재생한 트랙, 커버, 이미지를 여기에 보관하고, 재생하거나 열 때 다시 다운로드합니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae lagrer spor du har spilt av fra skyen, omslag og bilder her, og laster dem ned igjen når du spiller av eller åpner dem."
+            "value" : "bae lagrer spor du har spilt av, omslag og bilder her, og laster dem ned igjen når du spiller av eller åpner dem."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae bewaart hier nummers die je vanuit de cloud hebt afgespeeld, hoezen en afbeeldingen, en downloadt ze opnieuw wanneer je ze afspeelt of opent."
+            "value" : "bae bewaart hier nummers die je hebt afgespeeld, hoezen en afbeeldingen, en downloadt ze opnieuw wanneer je ze afspeelt of opent."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae przechowuje tu utwory odtwarzane z chmury, okładki i obrazy oraz pobiera je ponownie, gdy je odtwarzasz lub otwierasz."
+            "value" : "bae przechowuje tu utwory odtwarzane, okładki i obrazy oraz pobiera je ponownie, gdy je odtwarzasz lub otwierasz."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae guarda aqui as faixas que você reproduziu da nuvem, as capas e as imagens, e as baixa de novo quando você as reproduz ou abre."
+            "value" : "O bae guarda aqui as faixas que você reproduziu, as capas e as imagens, e as baixa de novo quando você as reproduz ou abre."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae guarda aqui as faixas que reproduziu a partir da nuvem, as capas e as imagens, e transfere-as novamente quando as reproduz ou abre."
+            "value" : "O bae guarda aqui as faixas que reproduziu, as capas e as imagens, e transfere-as novamente quando as reproduz ou abre."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae păstrează aici piesele redate din cloud, copertele și imaginile și le descarcă din nou când le redai sau le deschizi."
+            "value" : "bae păstrează aici piesele redate, copertele și imaginile și le descarcă din nou când le redai sau le deschizi."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae tu uchováva skladby, ktoré ste prehrali z cloudu, obaly a obrázky, a znova ich stiahne, keď ich prehráte alebo otvoríte."
+            "value" : "bae tu uchováva skladby, ktoré ste prehrali, obaly a obrázky, a znova ich stiahne, keď ich prehráte alebo otvoríte."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae sparar spår du spelat från molnet, omslag och bilder här och hämtar dem igen när du spelar eller öppnar dem."
+            "value" : "bae sparar spår du spelat, omslag och bilder här och hämtar dem igen när du spelar eller öppnar dem."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae, buluttan oynattığınız parçaları, kapakları ve resimleri burada tutar ve bunları oynattığınızda ya da açtığınızda yeniden indirir."
+            "value" : "bae, oynattığınız parçaları, kapakları ve resimleri burada tutar ve bunları oynattığınızda ya da açtığınızda yeniden indirir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae зберігає тут треки, які ви відтворювали з хмари, обкладинки й зображення, і завантажує їх знову, коли ви їх відтворюєте або відкриваєте."
+            "value" : "bae зберігає тут треки, які ви відтворювали, обкладинки й зображення, і завантажує їх знову, коли ви їх відтворюєте або відкриваєте."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 在此保存你从云端播放过的曲目、封面和图片，并在你播放或打开它们时重新下载。"
+            "value" : "bae 在此保存你播放过的曲目、封面和图片，并在你播放或打开它们时重新下载。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 在此保存你從雲端播放過的曲目、封面和圖片，並在你播放或開啟它們時重新下載。"
+            "value" : "bae 在此保存你播放過的曲目、封面和圖片，並在你播放或開啟它們時重新下載。"
           }
         }
       }
@@ -176928,175 +176928,175 @@
         }
       }
     },
-    "It did not finish, and this Mac cannot read what it saved. Discarding removes it from this Mac. The library in the cloud is not touched." : {
+    "It did not finish, and this Mac cannot read what it saved. Discarding removes it from this Mac. The library itself will not change." : {
       "comment" : "Welcome: message of that confirmation; discarding removes it from this Mac only",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يكتمل، ولا يستطيع هذا الـ Mac قراءة ما حفظه. يؤدي التجاهل إلى إزالته من هذا الـ Mac. لا تتأثر المكتبة في السحابة."
+            "value" : "لم يكتمل، ولا يستطيع هذا الـ Mac قراءة ما حفظه. يؤدي التجاهل إلى إزالته من هذا الـ Mac. لن تتغيّر المكتبة نفسها."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "То не завърши и този Mac не може да прочете това, което е запазило. Отхвърлянето го премахва от този Mac. Библиотеката в облака не се засяга."
+            "value" : "То не завърши и този Mac не може да прочете това, което е запазило. Отхвърлянето го премахва от този Mac. Самата библиотека няма да се промени."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nebylo dokončeno a tento Mac nemůže přečíst, co uložilo. Zahozením se odebere z tohoto Macu. Knihovna v cloudu zůstane nedotčená."
+            "value" : "Nebylo dokončeno a tento Mac nemůže přečíst, co uložilo. Zahozením se odebere z tohoto Macu. Samotná knihovna se nezmění."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den blev ikke gennemført, og denne Mac kan ikke læse det, den gemte. Når du kasserer den, fjernes den fra denne Mac. Biblioteket i skyen berøres ikke."
+            "value" : "Den blev ikke gennemført, og denne Mac kan ikke læse det, den gemte. Når du kasserer den, fjernes den fra denne Mac. Selve biblioteket ændres ikke."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It did not finish, and this Mac cannot read what it saved. Discarding removes it from this Mac. The library in the cloud is not touched."
+            "value" : "It did not finish, and this Mac cannot read what it saved. Discarding removes it from this Mac. The library itself will not change."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es wurde nicht abgeschlossen, und dieser Mac kann nicht lesen, was es gespeichert hat. Beim Verwerfen wird es von diesem Mac entfernt. Die Mediathek in der Cloud bleibt unberührt."
+            "value" : "Es wurde nicht abgeschlossen, und dieser Mac kann nicht lesen, was es gespeichert hat. Beim Verwerfen wird es von diesem Mac entfernt. Die Mediathek selbst ändert sich nicht."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Δεν ολοκληρώθηκε και αυτό το Mac δεν μπορεί να διαβάσει όσα αποθήκευσε. Η απόρριψη την αφαιρεί από αυτό το Mac. Η βιβλιοθήκη στο cloud δεν επηρεάζεται."
+            "value" : "Δεν ολοκληρώθηκε και αυτό το Mac δεν μπορεί να διαβάσει όσα αποθήκευσε. Η απόρριψη την αφαιρεί από αυτό το Mac. Η ίδια η βιβλιοθήκη δεν θα αλλάξει."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No terminó y este Mac no puede leer lo que guardó. Al descartarla, se quita de este Mac. La biblioteca en la nube no se toca."
+            "value" : "No terminó y este Mac no puede leer lo que guardó. Al descartarla, se quita de este Mac. La biblioteca en sí no cambiará."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ei valmistunut, eikä tämä Mac pysty lukemaan sen tallentamaa. Hylkääminen poistaa sen tältä Macilta. Pilvessä olevaan kirjastoon ei kosketa."
+            "value" : "Se ei valmistunut, eikä tämä Mac pysty lukemaan sen tallentamaa. Hylkääminen poistaa sen tältä Macilta. Itse kirjasto ei muutu."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elle n’a pas abouti et ce Mac ne peut pas lire ce qu’elle a enregistré. L’abandonner la retire de ce Mac. La bibliothèque dans le cloud n’est pas touchée."
+            "value" : "Elle n’a pas abouti et ce Mac ne peut pas lire ce qu’elle a enregistré. L’abandonner la retire de ce Mac. La bibliothèque elle-même ne changera pas."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "היא לא הסתיימה, וה-Mac הזה לא יכול לקרוא את מה שהיא שמרה. ההשלכה מסירה אותה מה-Mac הזה. הספרייה בענן לא נפגעת."
+            "value" : "היא לא הסתיימה, וה-Mac הזה לא יכול לקרוא את מה שהיא שמרה. ההשלכה מסירה אותה מה-Mac הזה. הספרייה עצמה לא תשתנה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nije dovršeno, a ovaj Mac ne može pročitati što je spremilo. Odbacivanjem se uklanja s ovog Maca. Fonoteka u oblaku ostaje netaknuta."
+            "value" : "Nije dovršeno, a ovaj Mac ne može pročitati što je spremilo. Odbacivanjem se uklanja s ovog Maca. Sama fonoteka neće se promijeniti."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nem fejeződött be, és ez a Mac nem tudja elolvasni, amit elmentett. Az eldobás eltávolítja erről a Macről. A felhőben lévő könyvtárhoz nem nyúl hozzá."
+            "value" : "Nem fejeződött be, és ez a Mac nem tudja elolvasni, amit elmentett. Az eldobás eltávolítja erről a Macről. Maga a könyvtár nem változik."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non è stata completata e questo Mac non riesce a leggere ciò che ha salvato. Scartarla la rimuove da questo Mac. La libreria nel cloud non viene toccata."
+            "value" : "Non è stata completata e questo Mac non riesce a leggere ciò che ha salvato. Scartarla la rimuove da questo Mac. La libreria stessa non cambierà."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "参加は完了しておらず、この Mac は保存された内容を読み取れません。破棄すると、この Mac から削除されます。クラウド上のライブラリには影響しません。"
+            "value" : "参加は完了しておらず、この Mac は保存された内容を読み取れません。破棄すると、この Mac から削除されます。ライブラリ自体は変更されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "참여가 끝나지 않았고, 이 Mac은 저장된 내용을 읽을 수 없습니다. 삭제하면 이 Mac에서 제거됩니다. 클라우드의 라이브러리는 건드리지 않습니다."
+            "value" : "참여가 끝나지 않았고, 이 Mac은 저장된 내용을 읽을 수 없습니다. 삭제하면 이 Mac에서 제거됩니다. 라이브러리 자체는 변경되지 않습니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den ble ikke ferdig, og denne Macen kan ikke lese det den lagret. Når du forkaster den, fjernes den fra denne Macen. Biblioteket i skyen berøres ikke."
+            "value" : "Den ble ikke ferdig, og denne Macen kan ikke lese det den lagret. Når du forkaster den, fjernes den fra denne Macen. Selve biblioteket endres ikke."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hij is niet voltooid en deze Mac kan niet lezen wat hij heeft opgeslagen. Weggooien verwijdert hem van deze Mac. De bibliotheek in de cloud blijft ongemoeid."
+            "value" : "Hij is niet voltooid en deze Mac kan niet lezen wat hij heeft opgeslagen. Weggooien verwijdert hem van deze Mac. De bibliotheek zelf verandert niet."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie zostało dokończone, a ten Mac nie może odczytać tego, co zapisało. Odrzucenie usuwa je z tego Maca. Biblioteka w chmurze pozostaje nietknięta."
+            "value" : "Nie zostało dokończone, a ten Mac nie może odczytać tego, co zapisało. Odrzucenie usuwa je z tego Maca. Sama biblioteka się nie zmieni."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ela não foi concluída, e este Mac não consegue ler o que ela salvou. Descartá-la a remove deste Mac. A biblioteca na nuvem não é afetada."
+            "value" : "Ela não foi concluída, e este Mac não consegue ler o que ela salvou. Descartá-la a remove deste Mac. A biblioteca em si não mudará."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi concluída e este Mac não consegue ler o que ela guardou. Descartá-la remove-a deste Mac. A biblioteca na nuvem não é afetada."
+            "value" : "Não foi concluída e este Mac não consegue ler o que ela guardou. Descartá-la remove-a deste Mac. A biblioteca em si não será alterada."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nu s-a terminat, iar acest Mac nu poate citi ce a salvat. Renunțarea o elimină de pe acest Mac. Biblioteca din cloud nu este atinsă."
+            "value" : "Nu s-a terminat, iar acest Mac nu poate citi ce a salvat. Renunțarea o elimină de pe acest Mac. Biblioteca în sine nu se va schimba."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nedokončilo sa a tento Mac nevie prečítať, čo uložilo. Zahodením sa odstráni z tohto Macu. Knižnica v cloude zostane nedotknutá."
+            "value" : "Nedokončilo sa a tento Mac nevie prečítať, čo uložilo. Zahodením sa odstráni z tohto Macu. Samotná knižnica sa nezmení."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den slutfördes inte, och den här Macen kan inte läsa det den sparade. När du kasserar den tas den bort från den här Macen. Biblioteket i molnet berörs inte."
+            "value" : "Den slutfördes inte, och den här Macen kan inte läsa det den sparade. När du kasserar den tas den bort från den här Macen. Själva biblioteket ändras inte."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tamamlanmadı ve bu Mac kaydettiğini okuyamıyor. Silmek, onu bu Mac’ten kaldırır. Buluttaki kitaplığa dokunulmaz."
+            "value" : "Tamamlanmadı ve bu Mac kaydettiğini okuyamıyor. Silmek, onu bu Mac’ten kaldırır. Kitaplığın kendisi değişmez."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Воно не завершилося, і цей Mac не може прочитати те, що воно зберегло. Відхилення прибирає його з цього Mac. Бібліотеку в хмарі не буде змінено."
+            "value" : "Воно не завершилося, і цей Mac не може прочитати те, що воно зберегло. Відхилення прибирає його з цього Mac. Сама бібліотека не зміниться."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "加入未完成，且这台 Mac 无法读取它保存的内容。丢弃后会将其从这台 Mac 上移除。云端的音乐库不受影响。"
+            "value" : "加入未完成，且这台 Mac 无法读取它保存的内容。丢弃后会将其从这台 Mac 上移除。音乐库本身不会改变。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "加入未完成，且這部 Mac 無法讀取它儲存的內容。捨棄後會將其從這部 Mac 移除。雲端的音樂庫不受影響。"
+            "value" : "加入未完成，且這部 Mac 無法讀取它儲存的內容。捨棄後會將其從這部 Mac 移除。音樂庫本身不會改變。"
           }
         }
       }
@@ -185243,521 +185243,521 @@
         }
       }
     },
-    "Set up a cloud home" : {
-      "comment" : "Cloud home setup sheet title on the provider-selection step",
+    "Set up sync" : {
+      "comment" : "Title of the sheet that sets up sync, while it lists the storage providers",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إعداد منزل سحابي"
+            "value" : "إعداد المزامنة"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройване на облачен дом"
+            "value" : "Настройване на синхронизирането"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nastavit cloudový domov"
+            "value" : "Nastavit synchronizaci"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer et skyhjem"
+            "value" : "Konfigurer synkronisering"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloud-Zuhause einrichten"
+            "value" : "Synchronisierung einrichten"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ρύθμιση σπιτιού στο cloud"
+            "value" : "Ρύθμιση συγχρονισμού"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set up a cloud home"
+            "value" : "Set up sync"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar un hogar en la nube"
+            "value" : "Configurar sincronización"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Määritä pilvikoti"
+            "value" : "Määritä synkronointi"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurer un espace cloud"
+            "value" : "Configurer la synchronisation"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הגדרת בית בענן"
+            "value" : "הגדרת סנכרון"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Postavi dom u oblaku"
+            "value" : "Postavi sinkronizaciju"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Felhőotthon beállítása"
+            "value" : "Szinkronizálás beállítása"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configura una casa nel cloud"
+            "value" : "Configura sincronizzazione"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クラウドホームを設定"
+            "value" : "同期を設定"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "클라우드 홈 설정"
+            "value" : "동기화 설정"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer et skyhjem"
+            "value" : "Konfigurer synkronisering"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudthuis instellen"
+            "value" : "Synchronisatie instellen"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skonfiguruj dom w chmurze"
+            "value" : "Skonfiguruj synchronizację"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar uma casa na nuvem"
+            "value" : "Configurar sincronização"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar uma casa na nuvem"
+            "value" : "Configurar sincronização"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurează o casă în cloud"
+            "value" : "Configurează sincronizarea"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nastaviť cloudový domov"
+            "value" : "Nastaviť synchronizáciu"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurera ett molnhem"
+            "value" : "Konfigurera synkronisering"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bulut evi kur"
+            "value" : "Eşitlemeyi kur"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Налаштувати хмарний дім"
+            "value" : "Налаштувати синхронізацію"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置云端家园"
+            "value" : "设置同步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "設定雲端家園"
+            "value" : "設定同步"
           }
         }
       }
     },
-    "Set up a cloud home: %@" : {
-      "comment" : "Cloud home setup sheet title once a provider is chosen; %@ is the provider's name",
+    "Set up sync: %@" : {
+      "comment" : "Title of the sheet that sets up sync, once a provider is chosen; %@ is the provider's name",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إعداد منزل سحابي: %@"
+            "value" : "إعداد المزامنة: %@"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройване на облачен дом: %@"
+            "value" : "Настройване на синхронизирането: %@"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nastavit cloudový domov: %@"
+            "value" : "Nastavit synchronizaci: %@"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer et skyhjem: %@"
+            "value" : "Konfigurer synkronisering: %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloud-Zuhause einrichten: %@"
+            "value" : "Synchronisierung einrichten: %@"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ρύθμιση σπιτιού στο cloud: %@"
+            "value" : "Ρύθμιση συγχρονισμού: %@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set up a cloud home: %@"
+            "value" : "Set up sync: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar un hogar en la nube: %@"
+            "value" : "Configurar sincronización: %@"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Määritä pilvikoti: %@"
+            "value" : "Määritä synkronointi: %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurer un espace cloud: %@"
+            "value" : "Configurer la synchronisation: %@"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הגדרת בית בענן: %@"
+            "value" : "הגדרת סנכרון: %@"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Postavi dom u oblaku: %@"
+            "value" : "Postavi sinkronizaciju: %@"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Felhőotthon beállítása: %@"
+            "value" : "Szinkronizálás beállítása: %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configura una casa nel cloud: %@"
+            "value" : "Configura sincronizzazione: %@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クラウドホームを設定：%@"
+            "value" : "同期を設定：%@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "클라우드 홈 설정: %@"
+            "value" : "동기화 설정: %@"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer et skyhjem: %@"
+            "value" : "Konfigurer synkronisering: %@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudthuis instellen: %@"
+            "value" : "Synchronisatie instellen: %@"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skonfiguruj dom w chmurze: %@"
+            "value" : "Skonfiguruj synchronizację: %@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar uma casa na nuvem: %@"
+            "value" : "Configurar sincronização: %@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar uma casa na nuvem: %@"
+            "value" : "Configurar sincronização: %@"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurează o casă în cloud: %@"
+            "value" : "Configurează sincronizarea: %@"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nastaviť cloudový domov: %@"
+            "value" : "Nastaviť synchronizáciu: %@"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurera ett molnhem: %@"
+            "value" : "Konfigurera synkronisering: %@"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bulut evi kur: %@"
+            "value" : "Eşitlemeyi kur: %@"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Налаштувати хмарний дім: %@"
+            "value" : "Налаштувати синхронізацію: %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置云端家园：%@"
+            "value" : "设置同步：%@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "設定雲端家園：%@"
+            "value" : "設定同步：%@"
           }
         }
       }
     },
-    "Set up a cloud home…" : {
-      "comment" : "The person's menu and the sheet that asks for a cloud home first: opens the setup of the library's cloud home.",
+    "Set up sync…" : {
+      "comment" : "The person's menu, Settings and the sheet that asks for sync first: opens the sheet that sets up sync.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إعداد منزل سحابي…"
+            "value" : "إعداد المزامنة…"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройване на облачен дом…"
+            "value" : "Настройване на синхронизирането…"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nastavit cloudový domov…"
+            "value" : "Nastavit synchronizaci…"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer et skyhjem…"
+            "value" : "Konfigurer synkronisering…"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloud-Zuhause einrichten …"
+            "value" : "Synchronisierung einrichten …"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ρύθμιση σπιτιού στο cloud…"
+            "value" : "Ρύθμιση συγχρονισμού…"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set up a cloud home…"
+            "value" : "Set up sync…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar un hogar en la nube…"
+            "value" : "Configurar sincronización…"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Määritä pilvikoti…"
+            "value" : "Määritä synkronointi…"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurer un espace cloud…"
+            "value" : "Configurer la synchronisation…"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הגדרת בית בענן…"
+            "value" : "הגדרת סנכרון…"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Postavi dom u oblaku…"
+            "value" : "Postavi sinkronizaciju…"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Felhőotthon beállítása…"
+            "value" : "Szinkronizálás beállítása…"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configura una casa nel cloud…"
+            "value" : "Configura sincronizzazione…"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クラウドホームを設定…"
+            "value" : "同期を設定…"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "클라우드 홈 설정…"
+            "value" : "동기화 설정…"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer et skyhjem…"
+            "value" : "Konfigurer synkronisering…"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudthuis instellen…"
+            "value" : "Synchronisatie instellen…"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skonfiguruj dom w chmurze…"
+            "value" : "Skonfiguruj synchronizację…"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar uma casa na nuvem…"
+            "value" : "Configurar sincronização…"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar uma casa na nuvem…"
+            "value" : "Configurar sincronização…"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurează o casă în cloud…"
+            "value" : "Configurează sincronizarea…"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nastaviť cloudový domov…"
+            "value" : "Nastaviť synchronizáciu…"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurera ett molnhem…"
+            "value" : "Konfigurera synkronisering…"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bulut evi kur…"
+            "value" : "Eşitlemeyi kur…"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Налаштувати хмарний дім…"
+            "value" : "Налаштувати синхронізацію…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置云端家园…"
+            "value" : "设置同步…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "設定雲端家園…"
+            "value" : "設定同步…"
           }
         }
       }
@@ -186800,348 +186800,348 @@
         }
       }
     },
-    "To add a device, set up a cloud home first. Your library and music stay on this Mac until you do." : {
-      "comment" : "The sheet Add device opens on a library with no cloud home yet.",
+    "To add a device, set up sync first. Your library and music stay on this Mac until you do." : {
+      "comment" : "The sheet Add device opens on a library that does not sync yet.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لإضافة جهاز، أعدّ منزلًا سحابيًا أولًا. تبقى مكتبتك وموسيقاك على جهاز Mac هذا حتى تفعل ذلك."
+            "value" : "لإضافة جهاز، أعدّ المزامنة أولًا. تبقى مكتبتك وموسيقاك على جهاز Mac هذا حتى تفعل ذلك."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "За да добавите устройство, първо настройте облачен дом. Дотогава библиотеката и музиката ви остават на този Mac."
+            "value" : "За да добавите устройство, първо настройте синхронизирането. Дотогава библиотеката и музиката ви остават на този Mac."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chcete-li přidat zařízení, nejprve nastavte cloudový domov. Do té doby zůstanou vaše knihovna a hudba na tomto Macu."
+            "value" : "Chcete-li přidat zařízení, nejprve nastavte synchronizaci. Do té doby zůstanou vaše knihovna a hudba na tomto Macu."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer først et skyhjem for at tilføje en enhed. Indtil da bliver dit bibliotek og din musik på denne Mac."
+            "value" : "Konfigurer først synkronisering for at tilføje en enhed. Indtil da bliver dit bibliotek og din musik på denne Mac."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Richte zuerst ein Cloud-Zuhause ein, um ein Gerät hinzuzufügen. Bis dahin bleiben deine Bibliothek und deine Musik auf diesem Mac."
+            "value" : "Richte zuerst die Synchronisierung ein, um ein Gerät hinzuzufügen. Bis dahin bleiben deine Bibliothek und deine Musik auf diesem Mac."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Για να προσθέσετε συσκευή, ρυθμίστε πρώτα ένα σπίτι στο cloud. Μέχρι τότε η βιβλιοθήκη και η μουσική σας μένουν σε αυτό το Mac."
+            "value" : "Για να προσθέσετε συσκευή, ρυθμίστε πρώτα τον συγχρονισμό. Μέχρι τότε η βιβλιοθήκη και η μουσική σας μένουν σε αυτό το Mac."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To add a device, set up a cloud home first. Your library and music stay on this Mac until you do."
+            "value" : "To add a device, set up sync first. Your library and music stay on this Mac until you do."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para añadir un dispositivo, configura primero un hogar en la nube. Hasta entonces, tu biblioteca y tu música se quedan en este Mac."
+            "value" : "Para añadir un dispositivo, configura primero la sincronización. Hasta entonces, tu biblioteca y tu música se quedan en este Mac."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Määritä ensin pilvikoti, jotta voit lisätä laitteen. Siihen asti kirjastosi ja musiikkisi pysyvät tässä Macissa."
+            "value" : "Määritä ensin synkronointi, jotta voit lisätä laitteen. Siihen asti kirjastosi ja musiikkisi pysyvät tässä Macissa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour ajouter un appareil, configurez d’abord un espace cloud. D’ici là, votre bibliothèque et votre musique restent sur ce Mac."
+            "value" : "Pour ajouter un appareil, configurez d’abord la synchronisation. D’ici là, votre bibliothèque et votre musique restent sur ce Mac."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "כדי להוסיף מכשיר, הגדירו קודם בית בענן. עד אז הספרייה והמוזיקה שלכם נשארות ב‑Mac הזה."
+            "value" : "כדי להוסיף מכשיר, הגדירו קודם סנכרון. עד אז הספרייה והמוזיקה שלכם נשארות ב‑Mac הזה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Da biste dodali uređaj, najprije postavite dom u oblaku. Do tada vaša fonoteka i glazba ostaju na ovom Macu."
+            "value" : "Da biste dodali uređaj, najprije postavite sinkronizaciju. Do tada vaša fonoteka i glazba ostaju na ovom Macu."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eszköz hozzáadásához előbb állíts be egy felhőotthont. Addig a könyvtárad és a zenéd ezen a Macen marad."
+            "value" : "Eszköz hozzáadásához előbb állítsd be a szinkronizálást. Addig a könyvtárad és a zenéd ezen a Macen marad."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per aggiungere un dispositivo, configura prima una casa nel cloud. Fino ad allora la tua libreria e la tua musica restano su questo Mac."
+            "value" : "Per aggiungere un dispositivo, configura prima la sincronizzazione. Fino ad allora la tua libreria e la tua musica restano su questo Mac."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "デバイスを追加するには、まずクラウドホームを設定してください。設定するまで、ライブラリと音楽はこのMacに残ります。"
+            "value" : "デバイスを追加するには、まず同期を設定してください。設定するまで、ライブラリと音楽はこのMacに残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기기를 추가하려면 먼저 클라우드 홈을 설정하세요. 설정하기 전까지 라이브러리와 음악은 이 Mac에 있습니다."
+            "value" : "기기를 추가하려면 먼저 동기화를 설정하세요. 설정하기 전까지 라이브러리와 음악은 이 Mac에 있습니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer et skyhjem først for å legge til en enhet. Inntil da blir biblioteket og musikken din på denne Macen."
+            "value" : "Konfigurer synkronisering først for å legge til en enhet. Inntil da blir biblioteket og musikken din på denne Macen."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stel eerst een cloudthuis in om een apparaat toe te voegen. Tot die tijd blijven je bibliotheek en muziek op deze Mac."
+            "value" : "Stel eerst synchronisatie in om een apparaat toe te voegen. Tot die tijd blijven je bibliotheek en muziek op deze Mac."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aby dodać urządzenie, najpierw skonfiguruj dom w chmurze. Do tego czasu biblioteka i muzyka pozostają na tym Macu."
+            "value" : "Aby dodać urządzenie, najpierw skonfiguruj synchronizację. Do tego czasu biblioteka i muzyka pozostają na tym Macu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para adicionar um dispositivo, configure primeiro uma casa na nuvem. Até lá, sua biblioteca e suas músicas ficam neste Mac."
+            "value" : "Para adicionar um dispositivo, configure primeiro a sincronização. Até lá, sua biblioteca e suas músicas ficam neste Mac."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para adicionar um dispositivo, configure primeiro uma casa na nuvem. Até lá, a sua biblioteca e a sua música ficam neste Mac."
+            "value" : "Para adicionar um dispositivo, configure primeiro a sincronização. Até lá, a sua biblioteca e a sua música ficam neste Mac."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pentru a adăuga un dispozitiv, configurează mai întâi o casă în cloud. Până atunci, biblioteca și muzica ta rămân pe acest Mac."
+            "value" : "Pentru a adăuga un dispozitiv, configurează mai întâi sincronizarea. Până atunci, biblioteca și muzica ta rămân pe acest Mac."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ak chcete pridať zariadenie, najprv nastavte cloudový domov. Dovtedy zostanú vaša knižnica a hudba na tomto Macu."
+            "value" : "Ak chcete pridať zariadenie, najprv nastavte synchronizáciu. Dovtedy zostanú vaša knižnica a hudba na tomto Macu."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurera först ett molnhem för att lägga till en enhet. Tills dess stannar ditt bibliotek och din musik på den här Macen."
+            "value" : "Konfigurera först synkronisering för att lägga till en enhet. Tills dess stannar ditt bibliotek och din musik på den här Macen."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cihaz eklemek için önce bir bulut evi kurun. O zamana kadar kitaplığınız ve müziğiniz bu Mac’te kalır."
+            "value" : "Cihaz eklemek için önce eşitlemeyi kurun. O zamana kadar kitaplığınız ve müziğiniz bu Mac’te kalır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Щоб додати пристрій, спершу налаштуйте хмарний дім. Доти ваша бібліотека й музика залишаються на цьому Mac."
+            "value" : "Щоб додати пристрій, спершу налаштуйте синхронізацію. Доти ваша бібліотека й музика залишаються на цьому Mac."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要添加设备，请先设置云端家园。在此之前，你的资料库和音乐会留在这台 Mac 上。"
+            "value" : "要添加设备，请先设置同步。在此之前，你的资料库和音乐会留在这台 Mac 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "若要新增裝置，請先設定雲端家園。在此之前，你的資料庫和音樂會留在這台 Mac 上。"
+            "value" : "若要新增裝置，請先設定同步。在此之前，你的資料庫和音樂會留在這台 Mac 上。"
           }
         }
       }
     },
-    "To invite someone, set up a cloud home first. Your library and music stay on this Mac until you do." : {
-      "comment" : "The sheet Invite someone opens on a library with no cloud home yet.",
+    "To invite someone, set up sync first. Your library and music stay on this Mac until you do." : {
+      "comment" : "The sheet Invite someone opens on a library that does not sync yet.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لدعوة شخص، أعدّ منزلًا سحابيًا أولًا. تبقى مكتبتك وموسيقاك على جهاز Mac هذا حتى تفعل ذلك."
+            "value" : "لدعوة شخص، أعدّ المزامنة أولًا. تبقى مكتبتك وموسيقاك على جهاز Mac هذا حتى تفعل ذلك."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "За да поканите някого, първо настройте облачен дом. Дотогава библиотеката и музиката ви остават на този Mac."
+            "value" : "За да поканите някого, първо настройте синхронизирането. Дотогава библиотеката и музиката ви остават на този Mac."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chcete-li někoho pozvat, nejprve nastavte cloudový domov. Do té doby zůstanou vaše knihovna a hudba na tomto Macu."
+            "value" : "Chcete-li někoho pozvat, nejprve nastavte synchronizaci. Do té doby zůstanou vaše knihovna a hudba na tomto Macu."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer først et skyhjem for at invitere nogen. Indtil da bliver dit bibliotek og din musik på denne Mac."
+            "value" : "Konfigurer først synkronisering for at invitere nogen. Indtil da bliver dit bibliotek og din musik på denne Mac."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Richte zuerst ein Cloud-Zuhause ein, um jemanden einzuladen. Bis dahin bleiben deine Bibliothek und deine Musik auf diesem Mac."
+            "value" : "Richte zuerst die Synchronisierung ein, um jemanden einzuladen. Bis dahin bleiben deine Bibliothek und deine Musik auf diesem Mac."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Για να προσκαλέσετε κάποιον, ρυθμίστε πρώτα ένα σπίτι στο cloud. Μέχρι τότε η βιβλιοθήκη και η μουσική σας μένουν σε αυτό το Mac."
+            "value" : "Για να προσκαλέσετε κάποιον, ρυθμίστε πρώτα τον συγχρονισμό. Μέχρι τότε η βιβλιοθήκη και η μουσική σας μένουν σε αυτό το Mac."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To invite someone, set up a cloud home first. Your library and music stay on this Mac until you do."
+            "value" : "To invite someone, set up sync first. Your library and music stay on this Mac until you do."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para invitar a alguien, configura primero un hogar en la nube. Hasta entonces, tu biblioteca y tu música se quedan en este Mac."
+            "value" : "Para invitar a alguien, configura primero la sincronización. Hasta entonces, tu biblioteca y tu música se quedan en este Mac."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Määritä ensin pilvikoti, jotta voit kutsua jonkun. Siihen asti kirjastosi ja musiikkisi pysyvät tässä Macissa."
+            "value" : "Määritä ensin synkronointi, jotta voit kutsua jonkun. Siihen asti kirjastosi ja musiikkisi pysyvät tässä Macissa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour inviter quelqu’un, configurez d’abord un espace cloud. D’ici là, votre bibliothèque et votre musique restent sur ce Mac."
+            "value" : "Pour inviter quelqu’un, configurez d’abord la synchronisation. D’ici là, votre bibliothèque et votre musique restent sur ce Mac."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "כדי להזמין מישהו, הגדירו קודם בית בענן. עד אז הספרייה והמוזיקה שלכם נשארות ב‑Mac הזה."
+            "value" : "כדי להזמין מישהו, הגדירו קודם סנכרון. עד אז הספרייה והמוזיקה שלכם נשארות ב‑Mac הזה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Da biste nekoga pozvali, najprije postavite dom u oblaku. Do tada vaša fonoteka i glazba ostaju na ovom Macu."
+            "value" : "Da biste nekoga pozvali, najprije postavite sinkronizaciju. Do tada vaša fonoteka i glazba ostaju na ovom Macu."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valaki meghívásához előbb állíts be egy felhőotthont. Addig a könyvtárad és a zenéd ezen a Macen marad."
+            "value" : "Valaki meghívásához előbb állítsd be a szinkronizálást. Addig a könyvtárad és a zenéd ezen a Macen marad."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per invitare qualcuno, configura prima una casa nel cloud. Fino ad allora la tua libreria e la tua musica restano su questo Mac."
+            "value" : "Per invitare qualcuno, configura prima la sincronizzazione. Fino ad allora la tua libreria e la tua musica restano su questo Mac."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "誰かを招待するには、まずクラウドホームを設定してください。設定するまで、ライブラリと音楽はこのMacに残ります。"
+            "value" : "誰かを招待するには、まず同期を設定してください。設定するまで、ライブラリと音楽はこのMacに残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다른 사람을 초대하려면 먼저 클라우드 홈을 설정하세요. 설정하기 전까지 라이브러리와 음악은 이 Mac에 있습니다."
+            "value" : "다른 사람을 초대하려면 먼저 동기화를 설정하세요. 설정하기 전까지 라이브러리와 음악은 이 Mac에 있습니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurer et skyhjem først for å invitere noen. Inntil da blir biblioteket og musikken din på denne Macen."
+            "value" : "Konfigurer synkronisering først for å invitere noen. Inntil da blir biblioteket og musikken din på denne Macen."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stel eerst een cloudthuis in om iemand uit te nodigen. Tot die tijd blijven je bibliotheek en muziek op deze Mac."
+            "value" : "Stel eerst synchronisatie in om iemand uit te nodigen. Tot die tijd blijven je bibliotheek en muziek op deze Mac."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aby kogoś zaprosić, najpierw skonfiguruj dom w chmurze. Do tego czasu biblioteka i muzyka pozostają na tym Macu."
+            "value" : "Aby kogoś zaprosić, najpierw skonfiguruj synchronizację. Do tego czasu biblioteka i muzyka pozostają na tym Macu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para convidar alguém, configure primeiro uma casa na nuvem. Até lá, sua biblioteca e suas músicas ficam neste Mac."
+            "value" : "Para convidar alguém, configure primeiro a sincronização. Até lá, sua biblioteca e suas músicas ficam neste Mac."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para convidar alguém, configure primeiro uma casa na nuvem. Até lá, a sua biblioteca e a sua música ficam neste Mac."
+            "value" : "Para convidar alguém, configure primeiro a sincronização. Até lá, a sua biblioteca e a sua música ficam neste Mac."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pentru a invita pe cineva, configurează mai întâi o casă în cloud. Până atunci, biblioteca și muzica ta rămân pe acest Mac."
+            "value" : "Pentru a invita pe cineva, configurează mai întâi sincronizarea. Până atunci, biblioteca și muzica ta rămân pe acest Mac."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ak chcete niekoho pozvať, najprv nastavte cloudový domov. Dovtedy zostanú vaša knižnica a hudba na tomto Macu."
+            "value" : "Ak chcete niekoho pozvať, najprv nastavte synchronizáciu. Dovtedy zostanú vaša knižnica a hudba na tomto Macu."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konfigurera först ett molnhem för att bjuda in någon. Tills dess stannar ditt bibliotek och din musik på den här Macen."
+            "value" : "Konfigurera först synkronisering för att bjuda in någon. Tills dess stannar ditt bibliotek och din musik på den här Macen."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Birini davet etmek için önce bir bulut evi kurun. O zamana kadar kitaplığınız ve müziğiniz bu Mac’te kalır."
+            "value" : "Birini davet etmek için önce eşitlemeyi kurun. O zamana kadar kitaplığınız ve müziğiniz bu Mac’te kalır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Щоб когось запросити, спершу налаштуйте хмарний дім. Доти ваша бібліотека й музика залишаються на цьому Mac."
+            "value" : "Щоб когось запросити, спершу налаштуйте синхронізацію. Доти ваша бібліотека й музика залишаються на цьому Mac."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要邀请他人，请先设置云端家园。在此之前，你的资料库和音乐会留在这台 Mac 上。"
+            "value" : "要邀请他人，请先设置同步。在此之前，你的资料库和音乐会留在这台 Mac 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "若要邀請他人，請先設定雲端家園。在此之前，你的資料庫和音樂會留在這台 Mac 上。"
+            "value" : "若要邀請他人，請先設定同步。在此之前，你的資料庫和音樂會留在這台 Mac 上。"
           }
         }
       }

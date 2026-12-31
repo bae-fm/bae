@@ -186,7 +186,7 @@
     <string name="storage_kind_before_reset">De antes da redefinição</string>
     <string name="storage_clear_cache">Limpar cache</string>
     <string name="storage_keep_up_to">Manter até</string>
-    <string name="storage_cache_note">O bae guarda aqui as faixas que você reproduziu da nuvem, as capas e as imagens, e as baixa de novo quando você as reproduz ou abre.</string>
+    <string name="storage_cache_note">O bae guarda aqui as faixas que você reproduziu, as capas e as imagens, e as baixa de novo quando você as reproduz ou abre.</string>
     <string name="storage_releases">Lançamentos</string>
     <string name="releases_filter_all">Todos</string>
     <string name="releases_filter_pinned">Fixado</string>
@@ -535,7 +535,7 @@
     <string name="onboarding_unreadable_join_title">Entrada não concluída que não pode ser lida</string>
     <string name="onboarding_unreadable_join_discard">Descartar…</string>
     <string name="onboarding_discard_join_title">Descartar a entrada não concluída?</string>
-    <string name="onboarding_discard_join_message">Ela não foi concluída, e este celular não consegue ler o que ela salvou. Descartá-la a remove deste celular. A biblioteca na nuvem não é afetada.</string>
+    <string name="onboarding_discard_join_message">Ela não foi concluída, e este celular não consegue ler o que ela salvou. Descartá-la a remove deste celular. A biblioteca em si não mudará.</string>
     <string name="onboarding_discard_join_confirm">Descartar</string>
     <string name="album_rated_by">Avaliação de %1$s: %2$d</string>
     <string name="stars_none">Sem avaliação</string>

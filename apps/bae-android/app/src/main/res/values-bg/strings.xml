@@ -183,7 +183,7 @@
     <string name="storage_kind_before_reset">От преди нулирането</string>
     <string name="storage_clear_cache">Изчисти кеша</string>
     <string name="storage_keep_up_to">Задръж до</string>
-    <string name="storage_cache_note">bae пази тук парчетата, които сте пускали от облака, обложките и снимките, и ги изтегля отново, когато ги пуснете или отворите.</string>
+    <string name="storage_cache_note">bae пази тук парчетата, които сте пускали, обложките и снимките, и ги изтегля отново, когато ги пуснете или отворите.</string>
     <string name="storage_releases">Издания</string>
     <string name="releases_filter_all">Всички</string>
     <string name="releases_filter_pinned">Закачено</string>
@@ -528,7 +528,7 @@
     <string name="onboarding_unreadable_join_title">Незавършено присъединяване, което не може да бъде прочетено</string>
     <string name="onboarding_unreadable_join_discard">Отхвърляне…</string>
     <string name="onboarding_discard_join_title">Да се отхвърли ли незавършеното присъединяване?</string>
-    <string name="onboarding_discard_join_message">То не завърши и този телефон не може да прочете това, което е запазило. Отхвърлянето го премахва от този телефон. Библиотеката в облака не се засяга.</string>
+    <string name="onboarding_discard_join_message">То не завърши и този телефон не може да прочете това, което е запазило. Отхвърлянето го премахва от този телефон. Самата библиотека няма да се промени.</string>
     <string name="onboarding_discard_join_confirm">Отхвърляне</string>
     <string name="album_rated_by">Оценка от %1$s: %2$d</string>
     <string name="stars_none">Без оценка</string>

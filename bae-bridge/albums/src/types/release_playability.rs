@@ -25,7 +25,7 @@ impl BridgeReleasePlayability {
 }
 
 /// The line a release shows when this device can't play it, or `None` when
-/// it can. A release on another device names that device ("On Dima's Mac"),
+/// it can. A release on another device names that device ("Only on Dima's Mac"),
 /// and says so when the device was removed from the library or replaced.
 #[uniffi::export]
 pub fn bridge_release_playability_line(

@@ -18,9 +18,9 @@ mirror_enum! {
 }
 
 impl BridgeOtherDevice {
-    /// The line naming this device as the one a release's audio is on
-    /// ("On Dima's Mac"), saying so when it was removed from the library or
-    /// replaced: what a release this device can't play shows, and what
+    /// The line naming this device as the one that alone has a release's audio
+    /// ("Only on Dima's Mac"), saying so when it was removed from the library
+    /// or replaced: what a release this device can't play shows, and what
     /// playing it says.
     pub fn line(&self) -> BridgeMessage {
         let message = |key: &str, name: &str| BridgeMessage {

@@ -251,7 +251,7 @@
     <string name="storage_kind_before_reset">From before the reset</string>
     <string name="storage_clear_cache">Clear cache</string>
     <string name="storage_keep_up_to">Keep up to</string>
-    <string name="storage_cache_note">bae keeps tracks you played from the cloud, covers and pictures here, and downloads them again when you play or open them.</string>
+    <string name="storage_cache_note">bae keeps tracks you played, covers and pictures here, and downloads them again when you play or open them.</string>
     <string name="storage_releases">Releases</string>
     <string name="releases_filter_all">All</string>
     <string name="releases_filter_pinned">Pinned</string>
@@ -622,7 +622,7 @@
     <string name="onboarding_unreadable_join_title">Unfinished join that cannot be read</string>
     <string name="onboarding_unreadable_join_discard">Discard…</string>
     <string name="onboarding_discard_join_title">Discard the unfinished join?</string>
-    <string name="onboarding_discard_join_message">It did not finish, and this phone cannot read what it saved. Discarding removes it from this phone. The library in the cloud is not touched.</string>
+    <string name="onboarding_discard_join_message">It did not finish, and this phone cannot read what it saved. Discarding removes it from this phone. The library itself will not change.</string>
     <string name="onboarding_discard_join_confirm">Discard</string>
     <string name="album_rated_by">%1$s rated it %2$d</string>
     <string name="stars_none">Not rated</string>

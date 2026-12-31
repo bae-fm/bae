@@ -18,7 +18,7 @@ public struct ReleaseDetail: Identifiable, Sendable {
     /// it.
     public var copyLine: String
     /// Why this device can't play the release, in the current locale, or nil
-    /// when it can: the device its audio is on ("On Ana's Mac"), or its
+    /// when it can: the device its audio is on ("Only on Ana's Mac"), or its
     /// originals missing here.
     public var unplayableLine: String?
     /// The release's own cover, or nil when it has none.

@@ -183,7 +183,7 @@
     <string name="storage_kind_before_reset">Van vóór de reset</string>
     <string name="storage_clear_cache">Cache wissen</string>
     <string name="storage_keep_up_to">Bewaar tot</string>
-    <string name="storage_cache_note">bae bewaart hier nummers die je vanuit de cloud hebt afgespeeld, hoezen en afbeeldingen, en downloadt ze opnieuw wanneer je ze afspeelt of opent.</string>
+    <string name="storage_cache_note">bae bewaart hier nummers die je hebt afgespeeld, hoezen en afbeeldingen, en downloadt ze opnieuw wanneer je ze afspeelt of opent.</string>
     <string name="storage_releases">Releases</string>
     <string name="releases_filter_all">Alles</string>
     <string name="releases_filter_pinned">Vastgezet</string>
@@ -528,7 +528,7 @@
     <string name="onboarding_unreadable_join_title">Onvoltooide deelname die niet gelezen kan worden</string>
     <string name="onboarding_unreadable_join_discard">Weggooien…</string>
     <string name="onboarding_discard_join_title">De onvoltooide deelname weggooien?</string>
-    <string name="onboarding_discard_join_message">Hij is niet voltooid en deze telefoon kan niet lezen wat hij heeft opgeslagen. Weggooien verwijdert hem van deze telefoon. De bibliotheek in de cloud blijft ongemoeid.</string>
+    <string name="onboarding_discard_join_message">Hij is niet voltooid en deze telefoon kan niet lezen wat hij heeft opgeslagen. Weggooien verwijdert hem van deze telefoon. De bibliotheek zelf verandert niet.</string>
     <string name="onboarding_discard_join_confirm">Weggooien</string>
     <string name="album_rated_by">%1$s gaf het %2$d</string>
     <string name="stars_none">Niet beoordeeld</string>

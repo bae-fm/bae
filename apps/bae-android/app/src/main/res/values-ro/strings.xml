@@ -191,7 +191,7 @@
     <string name="storage_kind_before_reset">De dinainte de resetare</string>
     <string name="storage_clear_cache">Golește memoria cache</string>
     <string name="storage_keep_up_to">Păstrează până la</string>
-    <string name="storage_cache_note">bae păstrează aici piesele redate din cloud, copertele și imaginile și le descarcă din nou când le redai sau le deschizi.</string>
+    <string name="storage_cache_note">bae păstrează aici piesele redate, copertele și imaginile și le descarcă din nou când le redai sau le deschizi.</string>
     <string name="storage_releases">Ediții</string>
     <string name="releases_filter_all">Toate</string>
     <string name="releases_filter_pinned">Fixat</string>
@@ -535,7 +535,7 @@
     <string name="onboarding_unreadable_join_title">Alăturare neterminată care nu poate fi citită</string>
     <string name="onboarding_unreadable_join_discard">Renunță…</string>
     <string name="onboarding_discard_join_title">Renunți la alăturarea neterminată?</string>
-    <string name="onboarding_discard_join_message">Nu s-a terminat, iar acest telefon nu poate citi ce a salvat. Renunțarea o elimină de pe acest telefon. Biblioteca din cloud nu este atinsă.</string>
+    <string name="onboarding_discard_join_message">Nu s-a terminat, iar acest telefon nu poate citi ce a salvat. Renunțarea o elimină de pe acest telefon. Biblioteca în sine nu se va schimba.</string>
     <string name="onboarding_discard_join_confirm">Renunță</string>
     <string name="album_rated_by">Evaluare de la %1$s: %2$d</string>
     <string name="stars_none">Neevaluat</string>

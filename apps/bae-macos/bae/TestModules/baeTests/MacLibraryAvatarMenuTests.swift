@@ -58,7 +58,7 @@ struct MacLibraryAvatarMenuTests {
     func noCloudHomeStartsWithSetup() {
         #expect(
             lines(hasCloudHome: false, isAdmin: true).prefix(3) == [
-                String(localized: "Set up a cloud home…"),
+                String(localized: "Set up sync…"),
                 String(localized: "Add device…"),
                 String(localized: "Invite someone…"),
             ]

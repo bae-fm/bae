@@ -183,7 +183,7 @@
     <string name="storage_kind_before_reset">Aus der Zeit vor dem Zurücksetzen</string>
     <string name="storage_clear_cache">Cache leeren</string>
     <string name="storage_keep_up_to">Behalten bis zu</string>
-    <string name="storage_cache_note">bae speichert hier Titel, die du aus der Cloud abgespielt hast, sowie Cover und Bilder, und lädt sie erneut, wenn du sie abspielst oder öffnest.</string>
+    <string name="storage_cache_note">bae speichert hier Titel, die du abgespielt hast, sowie Cover und Bilder, und lädt sie erneut, wenn du sie abspielst oder öffnest.</string>
     <string name="storage_releases">Releases</string>
     <string name="releases_filter_all">Alle</string>
     <string name="releases_filter_pinned">Angeheftet</string>
@@ -528,7 +528,7 @@
     <string name="onboarding_unreadable_join_title">Unfertiges Beitreten, das nicht gelesen werden kann</string>
     <string name="onboarding_unreadable_join_discard">Verwerfen …</string>
     <string name="onboarding_discard_join_title">Das unfertige Beitreten verwerfen?</string>
-    <string name="onboarding_discard_join_message">Es wurde nicht abgeschlossen, und dieses Telefon kann nicht lesen, was es gespeichert hat. Beim Verwerfen wird es von diesem Telefon entfernt. Die Mediathek in der Cloud bleibt unberührt.</string>
+    <string name="onboarding_discard_join_message">Es wurde nicht abgeschlossen, und dieses Telefon kann nicht lesen, was es gespeichert hat. Beim Verwerfen wird es von diesem Telefon entfernt. Die Mediathek selbst ändert sich nicht.</string>
     <string name="onboarding_discard_join_confirm">Verwerfen</string>
     <string name="album_rated_by">%1$s hat mit %2$d bewertet</string>
     <string name="stars_none">Nicht bewertet</string>

@@ -451,7 +451,7 @@ class WelcomeLibrariesTest {
         compose
             .onNodeWithText(
                 "It did not finish, and this phone cannot read what it saved. Discarding removes it from this phone. " +
-                    "The library in the cloud is not touched.",
+                    "The library itself will not change.",
             ).assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Discard").performClick()

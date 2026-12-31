@@ -8,8 +8,8 @@ import SwiftUI
 
 /// The person's picture at the end of the title bar, which opens their menu
 /// (`MacLibraryAvatarMenu`). A library with no cloud home yet starts the menu with
-/// Set up a cloud home…, and Add device and Invite someone each open a sheet
-/// that says the cloud home comes first. While a setup that has recorded no
+/// Set up sync…, and Add device and Invite someone each open a sheet
+/// that says sync comes first. While a setup that has recorded no
 /// storage runs, Invite someone… is disabled. The sheets the menu opens are the
 /// window's. While the person has no profile, a plain tile stands in the
 /// picture, so the menu stays reachable. The button draws nothing until the
@@ -142,7 +142,7 @@ struct MacAvatarButton: View {
     }
 
     /// The sheet Invite someone… opens: the form for the library's storage, or
-    /// the one that says the cloud home comes first. A setup that still runs
+    /// the one that says sync comes first. A setup that still runs
     /// has recorded no storage to invite to, so it opens none.
     private func invitation(cloudHome: BridgeCloudHome) -> PersonMenuSheet? {
         switch cloudHome {

@@ -14,7 +14,7 @@ enum LibraryPaneInteraction: Hashable, Sendable {
     /// Dismiss on a finished change under the library's name takes it off the
     /// Library pane, or says why core refused.
     case dismissLibraryAdminChange, refuseDismissLibraryAdminChange
-    /// A click on Set up a cloud home… in Settings' Library pane opens the
+    /// A click on Set up sync… in Settings' Library pane opens the
     /// setup sheet.
     case openCloudHomeSetup
     /// Heart in the Albums or Tracks pop-up of Settings' Library pane makes

@@ -141,7 +141,7 @@ public struct MacSettingsSyncSetup: View {
     private var headerMessage: LocalizedStringKey? {
         switch step {
         case .selectProvider:
-            "Choose where this library is kept. Everything is encrypted on this Mac before it is uploaded."
+            "Choose where to keep this library. bae encrypts everything before it leaves this Mac."
         case .configure(.cloudKit):
             "This library’s cloud home will be bae’s space in iCloud, using the Apple Account this Mac is signed in to."
         case .configure, .restoreCode:
@@ -168,12 +168,12 @@ public struct MacSettingsSyncSetup: View {
     private var headerTitle: String {
         switch step {
         case .selectProvider:
-            String(localized: "Set up a cloud home")
+            String(localized: "Set up sync")
         case .configure(let provider), .restoreCode(let provider, _):
             String(
-                localized: "Set up a cloud home: \(provider.displayName)",
+                localized: "Set up sync: \(provider.displayName)",
                 comment:
-                    "Cloud home setup sheet title once a provider is chosen; the argument is the provider's name"
+                    "Title of the sheet that sets up sync, once a provider is chosen; the argument is the provider's name"
             )
         }
     }

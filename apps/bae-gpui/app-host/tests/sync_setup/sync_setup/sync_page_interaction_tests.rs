@@ -456,7 +456,7 @@ async fn sign_in_runs_through_its_setup(_cx: &mut TestAppContext) {
 
     report_setting_up(&mut page);
 
-    assert!(page.says("Setting up your cloud home…"));
+    assert!(page.says("Setting up sync…"));
     assert!(!page.says("Sign in to Dropbox…"));
     assert!(page.says("Connecting and checking your cloud home…"));
     page.answer(budgets::sync_page_signed_in(), "sign_in_again");
@@ -564,7 +564,7 @@ async fn the_page_follows_a_running_setup_to_its_storage(_cx: &mut TestAppContex
 
     page.app.host.opened_settings().sync().set_status(fixture::syncing());
     page.app.settle().expect("the setup ends");
-    assert!(!page.says("Set up a cloud home…"), "the status says the library has a cloud home");
+    assert!(!page.says("Set up sync…"), "the status says the library has a cloud home");
 
     page.app.host.opened_settings().sync().set_connected(fixture::dropbox_location(), None);
     page.app.settle().expect("the storage is recorded");

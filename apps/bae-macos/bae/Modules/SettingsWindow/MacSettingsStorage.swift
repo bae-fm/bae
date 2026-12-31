@@ -140,7 +140,7 @@ struct StorageSettingsForm: View {
                         SettingsStorageRowWords(
                             title: "Cached files",
                             note:
-                                "bae keeps tracks you played from the cloud, covers and pictures here, and downloads them again when you play or open them."
+                                "bae keeps tracks you played, covers and pictures here, and downloads them again when you play or open them."
                         )
                     }
                     MacRow("Keep up to") {

@@ -123,7 +123,7 @@ private struct StorageLists: View {
 
     private var cacheNote: Text {
         Text(
-            "bae keeps tracks you played from the cloud, covers and pictures here, and downloads them again when you play or open them."
+            "bae keeps tracks you played, covers and pictures here, and downloads them again when you play or open them."
         )
     }
 }

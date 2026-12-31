@@ -187,7 +187,7 @@
     <string name="storage_kind_before_reset">Från före återställningen</string>
     <string name="storage_clear_cache">Rensa cache</string>
     <string name="storage_keep_up_to">Behåll upp till</string>
-    <string name="storage_cache_note">bae sparar spår du spelat från molnet, omslag och bilder här och hämtar dem igen när du spelar eller öppnar dem.</string>
+    <string name="storage_cache_note">bae sparar spår du spelat, omslag och bilder här och hämtar dem igen när du spelar eller öppnar dem.</string>
     <string name="storage_releases">Utgåvor</string>
     <string name="releases_filter_all">Alla</string>
     <string name="releases_filter_pinned">Fäst</string>
@@ -526,7 +526,7 @@
     <string name="onboarding_unreadable_join_title">Ofullständig anslutning som inte går att läsa</string>
     <string name="onboarding_unreadable_join_discard">Kassera…</string>
     <string name="onboarding_discard_join_title">Kassera den ofullständiga anslutningen?</string>
-    <string name="onboarding_discard_join_message">Den slutfördes inte, och den här telefonen kan inte läsa det den sparade. När du kasserar den tas den bort från den här telefonen. Biblioteket i molnet berörs inte.</string>
+    <string name="onboarding_discard_join_message">Den slutfördes inte, och den här telefonen kan inte läsa det den sparade. När du kasserar den tas den bort från den här telefonen. Själva biblioteket ändras inte.</string>
     <string name="onboarding_discard_join_confirm">Kassera</string>
     <string name="album_rated_by">%1$s gav betyget %2$d</string>
     <string name="stars_none">Inte betygsatt</string>

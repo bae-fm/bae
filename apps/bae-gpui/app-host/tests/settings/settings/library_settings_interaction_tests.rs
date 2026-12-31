@@ -97,8 +97,8 @@ mod set_up_cloud_home_opens_the_sheet {
         let budget = budgets::person_press("set_up_cloud_home_opens_the_sheet");
         settings.interaction(budget, |window| window.click("library-set-up-cloud-home"));
 
-        assert!(settings.texts().contains(&"Set up a cloud home".to_string()));
-        assert_eq!(settings.node("Dialog", "Set up a cloud home")["aria"]["role"], "Dialog");
+        assert!(settings.texts().contains(&"Set up sync".to_string()));
+        assert_eq!(settings.node("Dialog", "Set up sync")["aria"]["role"], "Dialog");
     }
 
     #[gpui::test]

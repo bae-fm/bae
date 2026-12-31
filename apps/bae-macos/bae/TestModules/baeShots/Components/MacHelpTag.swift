@@ -21,7 +21,7 @@ extension ShotScene {
     }
 
     private static func helpTagged(showing: Bool) -> some View {
-        MacHelpTag(text: "On Ana’s Mac", showing: showing) {
+        MacHelpTag(text: "Only on Ana’s Mac", showing: showing) {
             MacButton("Not on this device") {}
                 .disabled(true)
         }

@@ -186,7 +186,7 @@
     <string name="storage_kind_before_reset">Avant la réinitialisation</string>
     <string name="storage_clear_cache">Vider le cache</string>
     <string name="storage_keep_up_to">Conserver jusqu’à</string>
-    <string name="storage_cache_note">bae conserve ici les pistes que vous avez lues depuis le cloud, les pochettes et les images, et les télécharge de nouveau quand vous les lisez ou les ouvrez.</string>
+    <string name="storage_cache_note">bae conserve ici les pistes que vous avez lues, les pochettes et les images, et les télécharge de nouveau quand vous les lisez ou les ouvrez.</string>
     <string name="storage_releases">Sorties</string>
     <string name="releases_filter_all">Tous</string>
     <string name="releases_filter_pinned">Épinglé</string>
@@ -535,7 +535,7 @@
     <string name="onboarding_unreadable_join_title">Adhésion inachevée illisible</string>
     <string name="onboarding_unreadable_join_discard">Abandonner…</string>
     <string name="onboarding_discard_join_title">Abandonner l’adhésion inachevée ?</string>
-    <string name="onboarding_discard_join_message">Elle n’a pas abouti et ce téléphone ne peut pas lire ce qu’elle a enregistré. L’abandonner la retire de ce téléphone. La bibliothèque dans le cloud n’est pas touchée.</string>
+    <string name="onboarding_discard_join_message">Elle n’a pas abouti et ce téléphone ne peut pas lire ce qu’elle a enregistré. L’abandonner la retire de ce téléphone. La bibliothèque elle-même ne changera pas.</string>
     <string name="onboarding_discard_join_confirm">Abandonner</string>
     <string name="album_rated_by">%1$s lui a donné %2$d</string>
     <string name="stars_none">Non noté</string>

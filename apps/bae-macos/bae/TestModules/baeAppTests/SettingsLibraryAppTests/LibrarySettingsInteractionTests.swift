@@ -20,15 +20,15 @@ import Testing
 /// the Rename library sheet in the library's window, whose *Rename* renames
 /// the library or says why core refused and whose *Cancel* is off while the
 /// name saves; *Show in Finder* shows the library's folder; *Dismiss* takes an
-/// ended admin change off a synced library's pane; *Set up a cloud home…*
+/// ended admin change off a synced library's pane; *Set up sync…*
 /// opens the setup sheet of a library with no storage; and a choice in the
 /// Albums or Tracks pop-up of Ratings asks core to change that system. Each
 /// interaction counts the work of every view from the click until the app has
 /// settled (§11.6).
 ///
 /// Spec, §9.5: Library settings shows **Name** with *Rename…*, and for a
-/// library with no storage **Sync** says "Not synced" and offers *Set up a
-/// cloud home…*; for an admin **Ratings** follows with **Albums** and
+/// library with no storage **Sync** says "Not synced" and offers *Set up
+/// sync…*; for an admin **Ratings** follows with **Albums** and
 /// **Tracks** pop-ups offering *Stars*, *Heart* and *None*; §5.1, *The
 /// library's name*; §5.3, *Rating systems*.
 @MainActor
@@ -164,13 +164,13 @@ struct LibrarySettingsInteractionTests {
         }
     }
 
-    @Test("Clicking Set up a cloud home… opens the setup sheet")
+    @Test("Clicking Set up sync… opens the setup sheet")
     func setUpCloudHomeOpensTheSheet() async throws {
         try await SettingsInteractionWindow.open(.library) { settings in
             try await settings.withKeyFocus {
                 try settings.expectText("Not synced")
                 let setUp = try settings.control(
-                    "Set up a cloud home…",
+                    "Set up sync…",
                     role: kAXButtonRole
                 )
                 try await settings.interact(.libraryPane(.openCloudHomeSetup)) {
@@ -185,7 +185,7 @@ struct LibrarySettingsInteractionTests {
                     let words = try settings.nodes(in: sheet)
                         .compactMap { $0.textWords ?? $0.controlName }
                     #expect(
-                        words.contains { $0.hasPrefix("Set up a cloud home") },
+                        words.contains { $0.hasPrefix("Set up sync") },
                         "the sheet lists \(words)"
                     )
                     #expect(

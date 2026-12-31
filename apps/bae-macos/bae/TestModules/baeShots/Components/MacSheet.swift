@@ -54,7 +54,7 @@ extension ShotScene {
                 width: 600,
                 height: 240
             ) {
-                MacSheet("Set up a cloud home", width: 460) {
+                MacSheet("Set up sync", width: 460) {
                     PreviewSlot("Content")
                 } footer: {
                     MacSheetFooter {
@@ -102,7 +102,7 @@ extension ShotScene {
 
     /// The sheet the default row shows.
     private static func cloudHomeSheet() -> some View {
-        MacSheet("Set up a cloud home", width: 460) {
+        MacSheet("Set up sync", width: 460) {
             PreviewSlot("Content")
         } footer: {
             cloudHomeFooter()

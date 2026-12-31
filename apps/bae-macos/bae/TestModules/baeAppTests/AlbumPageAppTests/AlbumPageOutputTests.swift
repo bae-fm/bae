@@ -108,7 +108,7 @@ struct AlbumPageOutputTests {
                 saying: "Not on this device",
                 subject: "the album's page"
             )
-            #expect(tag == "On Ana’s Mac")
+            #expect(tag == "Only on Ana’s Mac")
         }
     }
 

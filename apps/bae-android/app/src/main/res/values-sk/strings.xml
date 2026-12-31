@@ -195,7 +195,7 @@
     <string name="storage_kind_before_reset">Spred resetu</string>
     <string name="storage_clear_cache">Vymazať vyrovnávaciu pamäť</string>
     <string name="storage_keep_up_to">Ponechať až</string>
-    <string name="storage_cache_note">bae tu uchováva skladby, ktoré si prehral z cloudu, obaly a obrázky, a znova ich stiahne, keď ich prehráš alebo otvoríš.</string>
+    <string name="storage_cache_note">bae tu uchováva skladby, ktoré si prehral, obaly a obrázky, a znova ich stiahne, keď ich prehráš alebo otvoríš.</string>
     <string name="storage_releases">Vydania</string>
     <string name="releases_filter_all">Všetko</string>
     <string name="releases_filter_pinned">Pripnuté</string>
@@ -544,7 +544,7 @@
     <string name="onboarding_unreadable_join_title">Nedokončené pripojenie, ktoré sa nedá prečítať</string>
     <string name="onboarding_unreadable_join_discard">Zahodiť…</string>
     <string name="onboarding_discard_join_title">Zahodiť nedokončené pripojenie?</string>
-    <string name="onboarding_discard_join_message">Nedokončilo sa a tento telefón nevie prečítať, čo uložilo. Zahodením sa odstráni z tohto telefónu. Knižnica v cloude zostane nedotknutá.</string>
+    <string name="onboarding_discard_join_message">Nedokončilo sa a tento telefón nevie prečítať, čo uložilo. Zahodením sa odstráni z tohto telefónu. Samotná knižnica sa nezmení.</string>
     <string name="onboarding_discard_join_confirm">Zahodiť</string>
     <string name="album_rated_by">Hodnotenie od %1$s: %2$d</string>
     <string name="stars_none">Bez hodnotenia</string>

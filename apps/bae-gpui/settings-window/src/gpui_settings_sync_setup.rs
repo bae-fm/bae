@@ -618,10 +618,10 @@ where
 
     fn title(&self, page: &Page, strings: &Strings) -> SharedString {
         let title = match page.step {
-            Step::Providers { .. } => text!(strings, Localizable, "Set up a cloud home"),
+            Step::Providers { .. } => text!(strings, Localizable, "Set up sync"),
             _ => {
                 let provider = self.choice.display_name(strings).into_owned();
-                text!(strings, Localizable, "Set up a cloud home: %@", provider)
+                text!(strings, Localizable, "Set up sync: %@", provider)
             }
         };
         title.into_owned().into()

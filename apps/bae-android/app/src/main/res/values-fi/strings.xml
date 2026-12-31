@@ -187,7 +187,7 @@
     <string name="storage_kind_before_reset">Ennen nollausta</string>
     <string name="storage_clear_cache">Tyhjennä välimuisti</string>
     <string name="storage_keep_up_to">Säilytä enintään</string>
-    <string name="storage_cache_note">bae säilyttää täällä pilvestä toistamasi kappaleet, kansikuvat ja kuvat ja lataa ne uudelleen, kun toistat tai avaat ne.</string>
+    <string name="storage_cache_note">bae säilyttää toistamasi kappaleet, kansikuvat ja kuvat täällä ja lataa ne uudelleen, kun toistat tai avaat ne.</string>
     <string name="storage_releases">Julkaisut</string>
     <string name="releases_filter_all">Kaikki</string>
     <string name="releases_filter_pinned">Kiinnitetty</string>
@@ -526,7 +526,7 @@
     <string name="onboarding_unreadable_join_title">Keskeneräinen liittyminen, jota ei voi lukea</string>
     <string name="onboarding_unreadable_join_discard">Hylkää…</string>
     <string name="onboarding_discard_join_title">Hylätäänkö keskeneräinen liittyminen?</string>
-    <string name="onboarding_discard_join_message">Se ei valmistunut, eikä tämä puhelin pysty lukemaan sen tallentamaa. Hylkääminen poistaa sen tästä puhelimesta. Pilvessä olevaan kirjastoon ei kosketa.</string>
+    <string name="onboarding_discard_join_message">Se ei valmistunut, eikä tämä puhelin pysty lukemaan sen tallentamaa. Hylkääminen poistaa sen tästä puhelimesta. Itse kirjasto ei muutu.</string>
     <string name="onboarding_discard_join_confirm">Hylkää</string>
     <string name="album_rated_by">%1$s antoi arvosanan %2$d</string>
     <string name="stars_none">Ei arvosteltu</string>

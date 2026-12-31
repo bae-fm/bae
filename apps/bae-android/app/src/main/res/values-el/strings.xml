@@ -187,7 +187,7 @@
     <string name="storage_kind_before_reset">Από πριν από την επαναφορά</string>
     <string name="storage_clear_cache">Εκκαθάριση προσωρινής μνήμης</string>
     <string name="storage_keep_up_to">Διατήρηση έως</string>
-    <string name="storage_cache_note">Το bae κρατά εδώ τα κομμάτια που παίξατε από το cloud, τα εξώφυλλα και τις εικόνες, και τα κατεβάζει ξανά όταν τα παίζετε ή τα ανοίγετε.</string>
+    <string name="storage_cache_note">Το bae κρατά εδώ τα κομμάτια που παίξατε, τα εξώφυλλα και τις εικόνες, και τα κατεβάζει ξανά όταν τα παίζετε ή τα ανοίγετε.</string>
     <string name="storage_releases">Κυκλοφορίες</string>
     <string name="releases_filter_all">Όλα</string>
     <string name="releases_filter_pinned">Καρφιτσωμένα</string>
@@ -526,7 +526,7 @@
     <string name="onboarding_unreadable_join_title">Ημιτελής συμμετοχή που δεν μπορεί να διαβαστεί</string>
     <string name="onboarding_unreadable_join_discard">Απόρριψη…</string>
     <string name="onboarding_discard_join_title">Να απορριφθεί η ημιτελής συμμετοχή;</string>
-    <string name="onboarding_discard_join_message">Δεν ολοκληρώθηκε και αυτό το τηλέφωνο δεν μπορεί να διαβάσει όσα αποθήκευσε. Η απόρριψη την αφαιρεί από αυτό το τηλέφωνο. Η βιβλιοθήκη στο cloud δεν επηρεάζεται.</string>
+    <string name="onboarding_discard_join_message">Δεν ολοκληρώθηκε και αυτό το τηλέφωνο δεν μπορεί να διαβάσει όσα αποθήκευσε. Η απόρριψη την αφαιρεί από αυτό το τηλέφωνο. Η ίδια η βιβλιοθήκη δεν θα αλλάξει.</string>
     <string name="onboarding_discard_join_confirm">Απόρριψη</string>
     <string name="album_rated_by">Βαθμολογία από %1$s: %2$d</string>
     <string name="stars_none">Χωρίς βαθμολογία</string>

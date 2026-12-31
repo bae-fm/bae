@@ -173,7 +173,7 @@ struct MacSettingsLibrary: View {
     }
 
     /// The Sync row: the state of the sync, opening its page; without
-    /// storage, Set up a cloud home….
+    /// storage, Set up sync….
     @ViewBuilder
     private var syncRow: some View {
         if configStore.syncs || setupRunning {
@@ -184,7 +184,7 @@ struct MacSettingsLibrary: View {
         }
         else {
             MacRow("Sync", value: String(localized: "Not synced")) {
-                MacButton("Set up a cloud home…") {
+                MacButton("Set up sync…") {
                     showSyncSetup = true
                 }
             }

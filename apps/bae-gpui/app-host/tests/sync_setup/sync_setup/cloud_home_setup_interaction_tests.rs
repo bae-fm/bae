@@ -1,4 +1,4 @@
-//! The setup sheet that *Set up a cloud home…* opens, over a library with no cloud home.
+//! The setup sheet that *Set up sync…* opens, over a library with no cloud home.
 
 use std::{
     cell::{Cell, RefCell},
@@ -32,8 +32,8 @@ use serde_json::Value;
 use super::stack::Stack;
 use crate::{layer_window::LayerWindow, FakeApp};
 
-const LIST_TITLE: &str = "Set up a cloud home";
-const S3_TITLE: &str = "Set up a cloud home: S3-compatible";
+const LIST_TITLE: &str = "Set up sync";
+const S3_TITLE: &str = "Set up sync: S3-compatible";
 const S3_SUMMARY: &str = "S3 storage you manage.";
 const DROPBOX_SUMMARY: &str = "A shared folder in your Dropbox.";
 
@@ -271,7 +271,7 @@ async fn cancel_on_the_list_closes_the_sheet(_cx: &mut TestAppContext) {
 
     assert_eq!(calls, []);
     assert!(!setup.sheet_open());
-    assert!(setup.says("Set up a cloud home…"));
+    assert!(setup.says("Set up sync…"));
     setup.finish();
 }
 

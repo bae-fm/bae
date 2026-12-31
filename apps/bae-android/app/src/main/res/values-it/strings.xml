@@ -186,7 +186,7 @@
     <string name="storage_kind_before_reset">Da prima del ripristino</string>
     <string name="storage_clear_cache">Svuota la cache</string>
     <string name="storage_keep_up_to">Conserva fino a</string>
-    <string name="storage_cache_note">bae conserva qui i brani che hai riprodotto dal cloud, le copertine e le immagini, e li scarica di nuovo quando li riproduci o li apri.</string>
+    <string name="storage_cache_note">bae conserva qui i brani che hai riprodotto, le copertine e le immagini, e li scarica di nuovo quando li riproduci o li apri.</string>
     <string name="storage_releases">Pubblicazioni</string>
     <string name="releases_filter_all">Tutto</string>
     <string name="releases_filter_pinned">Fissato</string>
@@ -535,7 +535,7 @@
     <string name="onboarding_unreadable_join_title">Adesione non completata che non può essere letta</string>
     <string name="onboarding_unreadable_join_discard">Scarta…</string>
     <string name="onboarding_discard_join_title">Scartare l’adesione non completata?</string>
-    <string name="onboarding_discard_join_message">Non è stata completata e questo telefono non riesce a leggere ciò che ha salvato. Scartarla la rimuove da questo telefono. La libreria nel cloud non viene toccata.</string>
+    <string name="onboarding_discard_join_message">Non è stata completata e questo telefono non riesce a leggere ciò che ha salvato. Scartarla la rimuove da questo telefono. La libreria stessa non cambierà.</string>
     <string name="onboarding_discard_join_confirm">Scarta</string>
     <string name="album_rated_by">Valutazione di %1$s: %2$d</string>
     <string name="stars_none">Non valutato</string>

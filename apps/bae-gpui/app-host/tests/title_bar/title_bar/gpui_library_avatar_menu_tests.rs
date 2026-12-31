@@ -43,5 +43,5 @@ fn member_has_no_invite() {
 
 #[test]
 fn no_cloud_home_starts_with_setup() {
-    assert_eq!(lines(false, true)[..3], ["Set up a cloud home…", "Add device…", "Invite someone…"]);
+    assert_eq!(lines(false, true)[..3], ["Set up sync…", "Add device…", "Invite someone…"]);
 }

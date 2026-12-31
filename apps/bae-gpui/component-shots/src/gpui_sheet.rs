@@ -48,7 +48,7 @@ fn cloud_home(cx: &App) -> GpuiSheet {
     GpuiSheet {
         width: px(460.),
         layout: SheetLayout::Content(Some(SheetHeading {
-            title: "Set up a cloud home".into(),
+            title: "Set up sync".into(),
             message: None,
         })),
         content: preview_slot("Content", cx),

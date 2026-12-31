@@ -189,7 +189,7 @@
     <string name="storage_kind_before_reset">Sprzed resetu</string>
     <string name="storage_clear_cache">Wyczyść pamięć podręczną</string>
     <string name="storage_keep_up_to">Zachowaj do</string>
-    <string name="storage_cache_note">bae przechowuje tu utwory odtwarzane z chmury, okładki i obrazy oraz pobiera je ponownie, gdy je odtwarzasz lub otwierasz.</string>
+    <string name="storage_cache_note">bae przechowuje tu utwory odtwarzane, okładki i obrazy oraz pobiera je ponownie, gdy je odtwarzasz lub otwierasz.</string>
     <string name="storage_releases">Wydania</string>
     <string name="releases_filter_all">Wszystkie</string>
     <string name="releases_filter_pinned">Przypięte</string>
@@ -546,7 +546,7 @@
     <string name="onboarding_unreadable_join_title">Niedokończone dołączanie, którego nie można odczytać</string>
     <string name="onboarding_unreadable_join_discard">Odrzuć…</string>
     <string name="onboarding_discard_join_title">Odrzucić niedokończone dołączanie?</string>
-    <string name="onboarding_discard_join_message">Nie zostało dokończone, a ten telefon nie może odczytać tego, co zapisało. Odrzucenie usuwa je z tego telefonu. Biblioteka w chmurze pozostaje nietknięta.</string>
+    <string name="onboarding_discard_join_message">Nie zostało dokończone, a ten telefon nie może odczytać tego, co zapisało. Odrzucenie usuwa je z tego telefonu. Sama biblioteka się nie zmieni.</string>
     <string name="onboarding_discard_join_confirm">Odrzuć</string>
     <string name="album_rated_by">Ocena od %1$s: %2$d</string>
     <string name="stars_none">Bez oceny</string>

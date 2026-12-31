@@ -180,7 +180,7 @@
     <string name="storage_kind_before_reset">重置前的数据</string>
     <string name="storage_clear_cache">清除缓存</string>
     <string name="storage_keep_up_to">最多保留</string>
-    <string name="storage_cache_note">bae 在此保存你从云端播放过的曲目、封面和图片，并在你播放或打开它们时重新下载。</string>
+    <string name="storage_cache_note">bae 在此保存你播放过的曲目、封面和图片，并在你播放或打开它们时重新下载。</string>
     <string name="storage_releases">发行</string>
     <string name="releases_filter_all">全部</string>
     <string name="releases_filter_pinned">已固定</string>
@@ -519,7 +519,7 @@
     <string name="onboarding_unreadable_join_title">无法读取的未完成加入</string>
     <string name="onboarding_unreadable_join_discard">丢弃…</string>
     <string name="onboarding_discard_join_title">要丢弃未完成的加入吗？</string>
-    <string name="onboarding_discard_join_message">加入未完成，且这部手机无法读取它保存的内容。丢弃后会将其从这部手机上移除。云端的音乐库不受影响。</string>
+    <string name="onboarding_discard_join_message">加入未完成，且这部手机无法读取它保存的内容。丢弃后会将其从这部手机上移除。音乐库本身不会改变。</string>
     <string name="onboarding_discard_join_confirm">丢弃</string>
     <string name="album_rated_by">%1$s 评了 %2$d 星</string>
     <string name="stars_none">未评分</string>

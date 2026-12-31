@@ -14,8 +14,7 @@ use super::{system, window, Draw};
 use crate::shot;
 
 /// Opens the sheet on its list of providers.
-const OPEN: [WindowStep; 2] =
-    [WindowStep::Click("Library"), WindowStep::Click("Set up a cloud home…")];
+const OPEN: [WindowStep; 2] = [WindowStep::Click("Library"), WindowStep::Click("Set up sync…")];
 
 const CONTINUE: WindowStep = WindowStep::ClickAndLeave("Continue");
 
@@ -310,7 +309,7 @@ fn set_up(
     let mut steps = vec![
         WindowStep::Click("Library"),
         WindowStep::Click("Sync"),
-        WindowStep::ClickAndLeave("Set up a cloud home…"),
+        WindowStep::ClickAndLeave("Set up sync…"),
     ];
     steps.extend(choose(provider.clone()));
     steps.push(CONTINUE);

@@ -180,7 +180,7 @@
     <string name="storage_kind_before_reset">リセット前のデータ</string>
     <string name="storage_clear_cache">キャッシュを消去</string>
     <string name="storage_keep_up_to">保持する上限</string>
-    <string name="storage_cache_note">bae は、クラウドから再生したトラック、カバー、画像をここに保存し、再生したり開いたりしたときに再びダウンロードします。</string>
+    <string name="storage_cache_note">bae は、再生したトラック、カバー、画像をここに保存し、再生したり開いたりしたときに再びダウンロードします。</string>
     <string name="storage_releases">リリース</string>
     <string name="releases_filter_all">すべて</string>
     <string name="releases_filter_pinned">ピン留め</string>
@@ -519,7 +519,7 @@
     <string name="onboarding_unreadable_join_title">読み取れない未完了の参加</string>
     <string name="onboarding_unreadable_join_discard">破棄…</string>
     <string name="onboarding_discard_join_title">未完了の参加を破棄しますか？</string>
-    <string name="onboarding_discard_join_message">参加は完了しておらず、この携帯電話は保存された内容を読み取れません。破棄すると、この携帯電話から削除されます。クラウド上のライブラリには影響しません。</string>
+    <string name="onboarding_discard_join_message">参加は完了しておらず、この携帯電話は保存された内容を読み取れません。破棄すると、この携帯電話から削除されます。ライブラリ自体は変更されません。</string>
     <string name="onboarding_discard_join_confirm">破棄</string>
     <string name="album_rated_by">%1$sさんの評価: %2$d</string>
     <string name="stars_none">未評価</string>
