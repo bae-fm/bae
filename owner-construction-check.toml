@@ -1282,10 +1282,11 @@ task_types = [
     "bae_gpui_import_confirmation::gpui_album_change_cover::GpuiAlbumChangeCover",
     "bae_gpui_import_confirmation::gpui_cover_gallery::GpuiCoverGallery",
     "bae_gpui_import_confirmation::gpui_cover_gallery::sections::Sections",
-    # A lightbox is built over a gallery's or a folder's reads and the window's pictures as it
-    # opens, and keeps them while it is up.
+    # A lightbox is built over a gallery's, a folder's or a person's reads and the window's
+    # pictures as it opens, and keeps them while it is up.
     "bae_gpui_picture_gallery::cover_lightbox::GpuiCoverLightbox",
     "bae_gpui_picture_gallery::folder_lightbox::GpuiFolderLightbox",
+    "bae_gpui_picture_gallery::person_lightbox::GpuiPersonLightbox",
     # The grid builds an album's page over its window's parts as the album opens, and the page
     # keeps its reads while the album is the open one.
     "bae_gpui_album_page::album_panel_container::AlbumPageParts",
@@ -1349,10 +1350,12 @@ task_types = [
     "bae_gpui_release_editing::release_metadata_edit_session::ReleaseMetadataEditSession",
     "bae_gpui_release_editing::release_editor_catalog_search::CatalogSearchParts",
     "bae_gpui_release_editing::release_editor_catalog_search::ReleaseEditorCatalogSearch",
-    # A cover picker and a folder's lightbox keep their reads while they show.
+    # A cover picker, a folder's lightbox and a person's lightbox keep their reads while they
+    # show.
     "bae_gpui_services::cover_gallery_state::CoverGalleryState",
     "bae_gpui_services::cover_gallery_state::Reading",
     "bae_gpui_services::folder_images_lightbox::FolderImagesLightbox",
+    "bae_gpui_services::person_lightbox::PersonLightbox",
     # A cell of the Storage Manager's table draws with the library's pictures and
     # transfer stores, and keeps them while the table shows it.
     "bae_gpui_storage_cells::storage_cell::StorageCellParts",
