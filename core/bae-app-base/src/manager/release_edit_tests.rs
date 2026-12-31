@@ -243,7 +243,7 @@ async fn a_release_keeps_its_discogs_page_until_its_values_are_replaced() {
         })
         .to_string(),
     );
-    test.fakes.seed_discogs_artist_image("11", None);
+    test.fakes.seed_discogs_artist_absent("11");
     test.fakes.seed_discogs_page_lookup(&[(
         bae_catalogs::musicbrainz::DiscogsPage::Release(discogs_release_id.to_string()),
         None,
@@ -476,7 +476,7 @@ async fn a_reidentify_leaves_none_of_the_previous_source_s_roles_or_works() {
     })
     .to_string();
     test.fakes.seed_discogs_release(discogs_release_id, discogs_raw);
-    test.fakes.seed_discogs_artist_image("1", None);
+    test.fakes.seed_discogs_artist_absent("1");
     test.fakes.seed_discogs_page_lookup(&[(
         bae_catalogs::musicbrainz::DiscogsPage::Release(discogs_release_id.to_string()),
         None,

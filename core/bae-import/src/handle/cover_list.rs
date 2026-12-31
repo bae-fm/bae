@@ -3,7 +3,6 @@
 //! run's both fetch their cover with.
 
 use super::*;
-use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::{ArchiveCover, RemoteImage};
 
 impl ImportServiceHandle {
@@ -17,7 +16,7 @@ impl ImportServiceHandle {
         steps: &crate::CatalogApplySteps,
     ) -> Result<Option<(&'a ArchiveCover, RemoteImage)>, crate::ImportError> {
         for cover in covers {
-            let step = crate::CatalogApplyStep::FetchingCover(Catalog::MusicBrainz);
+            let step = crate::CatalogApplyStep::FetchingCover;
             let fetch = async {
                 self.services
                     .remote_images

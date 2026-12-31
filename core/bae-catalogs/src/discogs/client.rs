@@ -191,26 +191,6 @@ impl Discogs {
     pub fn seed_artist_down(&self, artist_id: &str) {
         self.seed_response(&self.artist_url(artist_id), 503, String::new());
     }
-
-    /// Pre-populate an artist document whose image list yields `image_url`.
-    /// `None` is the 404 the endpoint gives for an artist it does not have.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn seed_artist_image_response(&self, artist_id: &str, image_url: Option<String>) {
-        let url = self.artist_url(artist_id);
-        match image_url {
-            Some(uri) => self.seed_response(
-                &url,
-                200,
-                serde_json::json!({
-                    "id": artist_id.parse::<u64>().expect("a Discogs artist id is a number"),
-                    "name": "Artist Name",
-                    "images": [{ "type": "primary", "uri": uri }],
-                })
-                .to_string(),
-            ),
-            None => self.seed_artist_absent(artist_id),
-        }
-    }
 }
 
 #[derive(Error)]

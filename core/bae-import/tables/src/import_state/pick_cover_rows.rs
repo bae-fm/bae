@@ -53,23 +53,21 @@ pub enum PickCoverState {
     },
     Failed {
         error: UiError,
-        /// The catalog whose cover the fetch failed at; `None` where it
-        /// failed at no entry's picture.
-        catalog: Option<Catalog>,
     },
 }
 
 impl PickCover {
     /// What a pane says of a failed fetch; `None` while it is to fetch.
     pub fn failure(&self) -> Option<bae_identify::CoverFailure> {
-        let PickCoverState::Failed { error, catalog } = &self.state else {
+        let PickCoverState::Failed { error } = &self.state else {
             return None;
         };
         let UiError::Diagnostic { category, .. } = error;
-        Some(match (category, catalog) {
-            (UiErrorCategory::CatalogLookupFailed { catalog: _, failure }, Some(source)) => {
+        Some(match category {
+            // A pick's covers are the Cover Art Archive's, MusicBrainz's art.
+            UiErrorCategory::CatalogLookupFailed { catalog: _, failure } => {
                 bae_identify::CoverFailure::Lookup(SourceFailure {
-                    source: *source,
+                    source: Catalog::MusicBrainz,
                     failure: failure.clone(),
                 })
             }
@@ -94,8 +92,6 @@ pub enum PickCoverFetched {
     Nothing,
     Failed {
         error: UiError,
-        /// The catalog whose cover it failed at.
-        catalog: Option<Catalog>,
     },
 }
 
@@ -149,7 +145,7 @@ coven::fragment!(
             'covers', json(pick.covers), 'replaced', json(pick.replaced),
             'import_asked', pick.import_asked, 'automatic_import', pick.automatic_import,
             'error', pick.error,
-            'category', pick.category, 'failed_catalog', pick.failed_catalog)
+            'category', pick.category)
             AS pick_cover
     FROM import_candidate_pick_cover AS pick
 "#
@@ -206,20 +202,18 @@ coven::write!(
         automatic_import: bool,
         error: Option<&'p str>,
         category: Option<String>,
-        failed_catalog: Option<&'static str>,
     ),
     r#"
     INSERT INTO import_candidate_pick_cover
         (content_hash, fetch_id, candidate_key, covers, replaced, import_asked, automatic_import,
-         error, category, failed_catalog)
+         error, category)
     VALUES (:content_hash, :fetch_id, :candidate_key, :covers, :replaced, :import_asked,
-        :automatic_import, :error, :category, :failed_catalog)
+        :automatic_import, :error, :category)
     ON CONFLICT (content_hash) DO UPDATE SET
         fetch_id = excluded.fetch_id, candidate_key = excluded.candidate_key,
         covers = excluded.covers, replaced = excluded.replaced,
         import_asked = excluded.import_asked, automatic_import = excluded.automatic_import,
-        error = excluded.error, category = excluded.category,
-        failed_catalog = excluded.failed_catalog
+        error = excluded.error, category = excluded.category
 "#
 );
 
@@ -305,12 +299,11 @@ pub(super) struct StoredPickCover {
     automatic_import: i64,
     error: Option<String>,
     category: Option<String>,
-    failed_catalog: Option<String>,
 }
 
 impl StoredPickCover {
     pub(super) fn of(pick: &PickCover) -> Self {
-        let (import_asked, error, category, failed_catalog) = state_columns(&pick.state);
+        let (import_asked, error, category) = state_columns(&pick.state);
         Self {
             fetch_id: pick.fetch_id.clone(),
             candidate_key: hex::encode(pick.candidate_key.as_bytes()),
@@ -320,7 +313,6 @@ impl StoredPickCover {
             automatic_import: i64::from(pick.automatic_import),
             error: error.map(str::to_string),
             category,
-            failed_catalog: failed_catalog.map(str::to_string),
         }
     }
 
@@ -328,21 +320,12 @@ impl StoredPickCover {
         let candidate_key = hex::decode(&self.candidate_key).map_err(|error| {
             DbError::unreadable("a pick cover's candidate key", error.to_string())
         })?;
-        let failed_catalog = self
-            .failed_catalog
-            .map(|catalog| {
-                Catalog::from_str(&catalog).map_err(|_unknown| {
-                    DbError::unreadable("import_candidate_pick_cover.failed_catalog", &catalog)
-                })
-            })
-            .transpose()?;
         let state = match (self.import_asked, self.error, self.category) {
             (Some(import_asked), None, None) => {
                 PickCoverState::ToFetch { import_asked: import_asked != 0 }
             }
             (None, Some(error), Some(category)) => PickCoverState::Failed {
                 error: super::error_of(error, &category, "import_candidate_pick_cover.category")?,
-                catalog: failed_catalog,
             },
             _ => return Err(DbError::unreadable("a pick cover's state", &self.fetch_id)),
         };
@@ -359,20 +342,12 @@ impl StoredPickCover {
 
 /// The columns that hold `state`: whether Import was asked, while it is to
 /// fetch, or how it failed.
-fn state_columns(
-    state: &PickCoverState,
-) -> (Option<bool>, Option<&str>, Option<String>, Option<&'static str>) {
+fn state_columns(state: &PickCoverState) -> (Option<bool>, Option<&str>, Option<String>) {
     match state {
-        PickCoverState::ToFetch { import_asked } => (Some(*import_asked), None, None, None),
-        PickCoverState::Failed {
-            error: UiError::Diagnostic { category, detail, fields: _ },
-            catalog,
-        } => (
-            None,
-            Some(detail.as_str()),
-            Some(category_column(category.clone())),
-            catalog.map(|catalog| catalog.as_str()),
-        ),
+        PickCoverState::ToFetch { import_asked } => (Some(*import_asked), None, None),
+        PickCoverState::Failed { error: UiError::Diagnostic { category, detail, fields: _ } } => {
+            (None, Some(detail.as_str()), Some(category_column(category.clone())))
+        }
     }
 }
 
@@ -405,7 +380,7 @@ pub(super) fn store_pick_cover(
         serde_json::to_string(covers).map_err(|error| DbError::encode("a pick's covers", error))?;
     let replaced = serde_json::to_string(replaced)
         .map_err(|error| DbError::encode("the fetches a pick's cover fetch replaced", error))?;
-    let (import_asked, error, category, failed_catalog) = state_columns(state);
+    let (import_asked, error, category) = state_columns(state);
     sql.run(&UpsertPickCoverParams {
         content_hash,
         fetch_id,
@@ -416,7 +391,6 @@ pub(super) fn store_pick_cover(
         automatic_import: *automatic_import,
         error,
         category,
-        failed_catalog,
     })?;
     Ok(())
 }
@@ -745,9 +719,8 @@ impl ImportTables {
                         delete_pick_cover(sql, &content_hash)?;
                         super::picture_check_rows::mark_cover_fetch_ended_on(sql, &content_hash)?;
                     }
-                    PickCoverFetched::Failed { error, catalog } => {
-                        pick.state =
-                            PickCoverState::Failed { error: error.clone(), catalog: *catalog };
+                    PickCoverFetched::Failed { error } => {
+                        pick.state = PickCoverState::Failed { error: error.clone() };
                         store_pick_cover(sql, &content_hash, &pick)?;
                     }
                 }

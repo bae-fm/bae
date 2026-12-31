@@ -12,9 +12,9 @@ use bae_catalogs::catalog::Catalog;
 pub enum CatalogApplyStep {
     /// Reading a release's documents from its catalog.
     ReadingRelease(Catalog),
-    /// Fetching the cover the release is read with from the catalog that
-    /// offers it.
-    FetchingCover(Catalog),
+    /// Fetching the cover the release is read with from the Cover Art
+    /// Archive.
+    FetchingCover,
     /// Reading a release while MusicBrainz turns everyone away and keeps one
     /// of the read's calls waiting.
     MusicBrainzBusy,

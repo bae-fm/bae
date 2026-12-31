@@ -6,9 +6,9 @@ use super::super::{BridgeCatalog, BridgeMessage, BridgeMessageArg, MUSICBRAINZ_B
 pub enum BridgeCatalogApplyStep {
     /// Reading a release's documents from its catalog.
     ReadingRelease { catalog: BridgeCatalog },
-    /// Fetching the cover the release is read with from the catalog that
-    /// offers it.
-    FetchingCover { catalog: BridgeCatalog },
+    /// Fetching the cover the release is read with from the Cover Art
+    /// Archive.
+    FetchingCover,
     /// Reading a release while MusicBrainz turns everyone away and keeps one
     /// of the read's calls waiting.
     MusicBrainzBusy,
@@ -21,31 +21,25 @@ impl BridgeCatalogApplyStep {
             S::ReadingRelease(catalog) => {
                 Self::ReadingRelease { catalog: BridgeCatalog::from_core(catalog) }
             }
-            S::FetchingCover(catalog) => {
-                Self::FetchingCover { catalog: BridgeCatalog::from_core(catalog) }
-            }
+            S::FetchingCover => Self::FetchingCover,
             S::MusicBrainzBusy => Self::MusicBrainzBusy,
         }
     }
 }
 
-/// The line an apply shows while it waits on `step`: the read, naming its
-/// catalog, or that MusicBrainz is busy.
+/// The line an apply shows while it waits on `step`: the release's read,
+/// naming its catalog, the cover's fetch, or that MusicBrainz is busy.
 #[uniffi::export]
 pub fn bridge_catalog_apply_step_line(step: BridgeCatalogApplyStep) -> BridgeMessage {
-    let (key, catalog) = match step {
-        BridgeCatalogApplyStep::ReadingRelease { catalog } => {
-            ("core.import.apply_step.reading_release", catalog)
+    let (key, args) = match step {
+        BridgeCatalogApplyStep::ReadingRelease { catalog } => (
+            "core.import.apply_step.reading_release",
+            vec![BridgeMessageArg::new("catalog", catalog.name().to_string())],
+        ),
+        BridgeCatalogApplyStep::FetchingCover => {
+            ("core.import.apply_step.fetching_cover", Vec::new())
         }
-        BridgeCatalogApplyStep::FetchingCover { catalog } => {
-            ("core.import.apply_step.fetching_cover", catalog)
-        }
-        BridgeCatalogApplyStep::MusicBrainzBusy => {
-            return BridgeMessage { key: MUSICBRAINZ_BUSY_KEY.to_string(), args: Vec::new() };
-        }
+        BridgeCatalogApplyStep::MusicBrainzBusy => (MUSICBRAINZ_BUSY_KEY, Vec::new()),
     };
-    BridgeMessage {
-        key: key.to_string(),
-        args: vec![BridgeMessageArg::new("catalog", catalog.name().to_string())],
-    }
+    BridgeMessage { key: key.to_string(), args }
 }

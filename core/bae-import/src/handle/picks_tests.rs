@@ -464,9 +464,7 @@ async fn a_pick_tells_each_catalog_read_it_waits_on() {
                 bae_catalogs::catalog::Catalog::MusicBrainz
             )),
             None,
-            Some(crate::CatalogApplyStep::FetchingCover(
-                bae_catalogs::catalog::Catalog::MusicBrainz
-            )),
+            Some(crate::CatalogApplyStep::FetchingCover),
             None,
         ]
     );
@@ -503,20 +501,13 @@ async fn a_pick_of_a_held_release_tells_no_read() {
                 bae_catalogs::catalog::Catalog::MusicBrainz
             )),
             None,
-            Some(crate::CatalogApplyStep::FetchingCover(
-                bae_catalogs::catalog::Catalog::MusicBrainz
-            )),
+            Some(crate::CatalogApplyStep::FetchingCover),
             None,
         ]
     );
     assert_eq!(
         *again_told.lock().unwrap(),
-        vec![
-            Some(crate::CatalogApplyStep::FetchingCover(
-                bae_catalogs::catalog::Catalog::MusicBrainz
-            )),
-            None,
-        ]
+        vec![Some(crate::CatalogApplyStep::FetchingCover), None,]
     );
 }
 

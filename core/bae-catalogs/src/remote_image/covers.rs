@@ -156,9 +156,10 @@ impl CoverService {
 /// own language: core sends no prose about a cover.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CoverLabel {
-    /// The catalog's lead image of one entity: a Discogs search result's
-    /// image, a MusicBrainz release's front image, or (`release_group`) the
-    /// front image of the release group the album belongs to.
+    /// The catalog's lead image of one entity: the image of a Discogs
+    /// release's or master's page, a MusicBrainz release's front image, or
+    /// (`release_group`) the front image of the release group the album
+    /// belongs to.
     Lead { release_group: bool },
     /// One image of the catalog's own gallery of an entity.
     Gallery { types: Vec<CoverImageType>, comment: String },
@@ -264,7 +265,7 @@ impl CoverStanding {
     }
 }
 
-/// One entry of the covers a release offers, or of the covers a pick tries.
+/// One entry of the covers a release offers.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CoverEntry {
     /// A picture at an address.

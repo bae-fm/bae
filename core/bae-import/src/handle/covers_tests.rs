@@ -95,11 +95,9 @@ async fn linking_the_album_offers_no_catalog_cover() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_release_stored_again_offers_what_it_holds_now() {
     let archive = bae_util::http::serve_not_found().await;
-    // Neither the archive nor Discogs' image host has a picture to give, so a
-    // pick's fetch goes through its covers and finds none.
-    let http = bae_util::http::Http::for_test()
-        .serve("coverartarchive.org", &archive)
-        .serve("images.example", &archive);
+    // The archive has no picture to give, so a pick's fetch goes through its
+    // covers and finds none.
+    let http = bae_util::http::Http::for_test().serve("coverartarchive.org", &archive);
     let fakes = FakeCatalogs::over(http.clone());
     let (handle, _tmp, key, _hash) = pane_fixture_with(fakes.providers(), http).await;
     handle

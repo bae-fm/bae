@@ -227,7 +227,7 @@ fn seed_discogs_for_xref(
     title: &str,
 ) -> String {
     let rendered_master = bae_catalogs::test_releases::discogs_fixture_id(master_id);
-    f.fakes.seed_discogs_artist_image("1", None);
+    f.fakes.seed_discogs_artist_absent("1");
     f.fakes.seed_discogs_master(
         &rendered_master,
         serde_json::json!({ "id": rendered_master.parse::<u64>().expect("a rendered master id is numeric"), "year": 1996 }).to_string(),

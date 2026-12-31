@@ -10,12 +10,13 @@ use bae_import_base::CatalogApplyId;
 use bae_import_base::CatalogApplyStep;
 use bae_store::WriteStatements;
 
-/// The stored `step` value of `step`, and its catalog.
-pub fn step_columns(step: CatalogApplyStep) -> (&'static str, Catalog) {
+/// The stored `step` value of `step`, and the catalog of the release it
+/// reads.
+pub fn step_columns(step: CatalogApplyStep) -> (&'static str, Option<Catalog>) {
     match step {
-        CatalogApplyStep::ReadingRelease(catalog) => ("reading_release", catalog),
-        CatalogApplyStep::FetchingCover(catalog) => ("fetching_cover", catalog),
-        CatalogApplyStep::MusicBrainzBusy => ("musicbrainz_busy", Catalog::MusicBrainz),
+        CatalogApplyStep::ReadingRelease(catalog) => ("reading_release", Some(catalog)),
+        CatalogApplyStep::FetchingCover => ("fetching_cover", None),
+        CatalogApplyStep::MusicBrainzBusy => ("musicbrainz_busy", None),
     }
 }
 
@@ -41,17 +42,19 @@ pub fn step_of(
     let broken = |what: &str| {
         DbError::unreadable(format!("import_catalog_apply_step of {}", apply.as_str()), what)
     };
-    let catalog = Catalog::from_str(&catalog).map_err(|_unknown| broken(&catalog))?;
-    match step.as_str() {
-        "reading_release" => Ok(Some(CatalogApplyStep::ReadingRelease(catalog))),
-        "fetching_cover" => Ok(Some(CatalogApplyStep::FetchingCover(catalog))),
-        "musicbrainz_busy" => Ok(Some(CatalogApplyStep::MusicBrainzBusy)),
-        other => Err(broken(other)),
+    let catalog = catalog
+        .map(|catalog| Catalog::from_str(&catalog).map_err(|_unknown| broken(&catalog)))
+        .transpose()?;
+    match (step.as_str(), catalog) {
+        ("reading_release", Some(catalog)) => Ok(Some(CatalogApplyStep::ReadingRelease(catalog))),
+        ("fetching_cover", None) => Ok(Some(CatalogApplyStep::FetchingCover)),
+        ("musicbrainz_busy", None) => Ok(Some(CatalogApplyStep::MusicBrainzBusy)),
+        (other, _) => Err(broken(other)),
     }
 }
 
 coven::write!(
-    KeepApplyStep(apply: &'p str, step: &'static str, catalog: &'static str),
+    KeepApplyStep(apply: &'p str, step: &'static str, catalog: Option<&'static str>),
     r#"
     INSERT INTO import_catalog_apply_step (apply_id, step, catalog)
     VALUES (:apply, :step, :catalog)
@@ -81,7 +84,7 @@ impl ImportTables {
                 sql.run(&KeepApplyStepParams {
                     apply: apply.as_str(),
                     step,
-                    catalog: catalog.as_str(),
+                    catalog: catalog.map(|catalog| catalog.as_str()),
                 })?;
                 Ok(())
             })

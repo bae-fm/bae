@@ -4,7 +4,6 @@
 use super::*;
 use crate::pick_cover_fetches::RunningPickCover;
 use crate::tables::{EndedPickCover, PickCoverFetch, PickCoverFetched, PickPicture};
-use bae_catalogs::catalog::Catalog;
 use tokio_util::sync::CancellationToken;
 
 /// The fetch's download, as the report of its panic names it.
@@ -43,7 +42,6 @@ impl ImportServiceHandle {
             let panicked = self.services.diagnostics.panicked(panicked);
             PickCoverFetched::Failed {
                 error: crate::ImportError::Internal { detail: panicked.to_string() }.ui_error(),
-                catalog: None,
             }
         });
         let store = bae_util::task_failure::caught(
@@ -89,10 +87,7 @@ impl ImportServiceHandle {
                 if unreported {
                     self.report_cover_failure(fetch, &error);
                 }
-                PickCoverFetched::Failed {
-                    error: error.ui_error(),
-                    catalog: Some(Catalog::MusicBrainz),
-                }
+                PickCoverFetched::Failed { error: error.ui_error() }
             }
         }
     }
@@ -122,7 +117,7 @@ impl ImportServiceHandle {
             Ok(ended) => Ok(ended),
             Err(error) => {
                 self.report_cover_failure(fetch, &error);
-                let failed = PickCoverFetched::Failed { error: error.ui_error(), catalog: None };
+                let failed = PickCoverFetched::Failed { error: error.ui_error() };
                 self.write_pick_cover_end(fetch, failed).await
             }
         }

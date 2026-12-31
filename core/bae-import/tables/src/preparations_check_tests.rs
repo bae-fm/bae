@@ -306,7 +306,7 @@ async fn a_cover_retried_before_its_check_ended_may_still_import() {
         .end_pick_cover_fetch(
             &hash,
             &fetch.fetch_id,
-            crate::PickCoverFetched::Failed { error: failed, catalog: None },
+            crate::PickCoverFetched::Failed { error: failed },
         )
         .await
         .unwrap();
@@ -366,7 +366,7 @@ async fn end_fetch(tables: &crate::ImportTables, hash: &str, fetched: crate::Pic
     tables.end_pick_cover_fetch(hash, &fetch.fetch_id, fetched).await.unwrap();
 }
 
-/// A fetch that failed at MusicBrainz's cover.
+/// A fetch of a pick's cover that failed.
 fn failed_fetch() -> crate::PickCoverFetched {
     crate::PickCoverFetched::Failed {
         error: bae_diagnostics::UiError::Diagnostic {
@@ -374,7 +374,6 @@ fn failed_fetch() -> crate::PickCoverFetched {
             detail: "the download failed".to_string(),
             fields: Default::default(),
         },
-        catalog: Some(bae_catalogs::catalog::Catalog::MusicBrainz),
     }
 }
 

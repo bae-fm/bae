@@ -86,12 +86,6 @@ impl FakeCatalogs {
         self.discogs.seed_master_cache(master_id, raw_json);
     }
 
-    /// Discogs answers artist `artist_id` with a primary image at
-    /// `image_url`, or as an artist it does not have.
-    pub fn seed_discogs_artist_image(&self, artist_id: &str, image_url: Option<String>) {
-        self.discogs.seed_artist_image_response(artist_id, image_url);
-    }
-
     /// Discogs answers artist `artist_id` as an artist it does not have, so a
     /// person linking the artist takes nothing from it.
     pub fn seed_discogs_artist_absent(&self, artist_id: &str) {

@@ -64,7 +64,7 @@ async fn the_row_holds_each_step_while_its_read_runs() {
     read.expect("the apply writes and deletes the step's row");
     step_until(&mut query, None).await;
 
-    let cover = CatalogApplyStep::FetchingCover(Catalog::MusicBrainz);
+    let cover = CatalogApplyStep::FetchingCover;
     let fetched = reads.during(&steps, cover, async { Ok::<_, DbError>("the cover") }).await;
     assert_eq!(fetched.expect("the apply writes and deletes the step's row"), "the cover");
     // The query may never see a step this short, so a new one reads the row
@@ -122,7 +122,7 @@ async fn the_open_empties_every_step() {
     let mut query = tables.subscribe_catalog_apply_step(&apply);
     // A step whose apply neither ended nor was dropped, as a process that
     // ended mid-step leaves it.
-    let reading = CatalogApplyStep::FetchingCover(Catalog::Bandcamp);
+    let reading = CatalogApplyStep::ReadingRelease(Catalog::Bandcamp);
     tables.start_catalog_apply_step(&apply, reading).await.unwrap();
     step_until(&mut query, Some(reading)).await;
 
@@ -140,7 +140,7 @@ async fn a_step_replaces_the_step_its_row_holds() {
     let reading = CatalogApplyStep::ReadingRelease(Catalog::Discogs);
     tables.start_catalog_apply_step(&apply, reading).await.unwrap();
 
-    let cover = CatalogApplyStep::FetchingCover(Catalog::Discogs);
+    let cover = CatalogApplyStep::FetchingCover;
     tables.start_catalog_apply_step(&apply, cover).await.unwrap();
 
     let mut query = tables.subscribe_catalog_apply_step(&apply);

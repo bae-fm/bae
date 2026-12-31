@@ -29,15 +29,12 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     -- cancelled an identification, or after a later run was admitted. A check's
     -- write that keeps the covers allows it again.
     automatic_import INTEGER NOT NULL CHECK (automatic_import IN (0, 1)),
-    -- How the fetch failed: the error chain and its category, and the catalog
-    -- of the entry it failed at, where it failed at one.
+    -- How the fetch failed: the error chain and its category.
     error         TEXT,
     category      TEXT,
-    failed_catalog TEXT CHECK (failed_catalog IN ('musicbrainz', 'discogs')),
     FOREIGN KEY (content_hash) REFERENCES import_candidate_state (content_hash) ON DELETE CASCADE,
     CHECK ((import_asked IS NULL) = (error IS NOT NULL)),
-    CHECK ((category IS NULL) = (error IS NULL)),
-    CHECK (failed_catalog IS NULL OR error IS NOT NULL)
+    CHECK ((category IS NULL) = (error IS NULL))
 ) STRICT;
 
 -- The covers still to fetch, which a library that opens reads without the

@@ -424,7 +424,7 @@ pub fn seed_two_track_discogs_release_in(
     crate::discogs::documents::parse_discogs_release_json(&raw_release)
         .expect("the rendered Discogs release parses");
     fakes.seed_discogs_release(release_id, raw_release);
-    fakes.seed_discogs_artist_image("1", None);
+    fakes.seed_discogs_artist_absent("1");
     let lookups: Vec<_> =
         std::iter::once((crate::musicbrainz::DiscogsPage::Release(release_id.to_string()), linked))
             .chain(
@@ -512,7 +512,7 @@ pub fn seed_discogs_pressing_printed_with(
     crate::discogs::documents::parse_discogs_release_json(&raw_release)
         .expect("the rendered Discogs release parses");
     fakes.seed_discogs_release(release_id, raw_release);
-    fakes.seed_discogs_artist_image("1", None);
+    fakes.seed_discogs_artist_absent("1");
     fakes.seed_discogs_page_lookup(&[(
         crate::musicbrainz::DiscogsPage::Release(release_id.to_string()),
         None,

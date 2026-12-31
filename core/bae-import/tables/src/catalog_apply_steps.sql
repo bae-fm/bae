@@ -10,8 +10,9 @@ CREATE TABLE IF NOT EXISTS import_catalog_apply_step (
     apply_id TEXT PRIMARY KEY,
     step     TEXT NOT NULL CHECK (step IN (
         'reading_release', 'fetching_cover', 'musicbrainz_busy')),
-    catalog  TEXT NOT NULL CHECK (catalog IN (
+    -- The catalog whose release is being read; the other steps name none.
+    catalog  TEXT CHECK (catalog IN (
         'musicbrainz', 'discogs', 'allmusic', 'apple_music', 'bandcamp', 'deezer',
         'genius', 'musik_sammler', 'rateyourmusic', 'spotify', 'wikidata')),
-    CHECK (step <> 'musicbrainz_busy' OR catalog = 'musicbrainz')
+    CHECK ((step = 'reading_release') = (catalog IS NOT NULL))
 ) STRICT;

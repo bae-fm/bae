@@ -85,7 +85,7 @@ struct ReleaseEditorWaitTests {
                 open: { _ in opened },
                 albumSearch: { _ in .fixed([]) },
                 catalogApply: {
-                    FixedCatalogApply(step: .fetchingCover(catalog: .discogs))
+                    FixedCatalogApply(step: .fetchingCover)
                 }
             )
         )
