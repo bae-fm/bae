@@ -6633,8 +6633,8 @@ as a bug.
 ### 4.4 Making a release local again
 
 Making an uploaded release local again brings its files into a folder the
-person picks, and leaves them on this device only. Only the desktop apps offer it, and
-not for a release that the computer keeping the library has (§6.5).
+person picks, and leaves them on this device only. Only the desktop apps offer it. They
+do not offer it for the originals of a computer that keeps the library (§6.5).
 The move names the local destination as the import picker does. The action
 reads *Move to This Mac…* on macOS and *Move to This computer…* on Windows
 and Linux.
@@ -6925,6 +6925,8 @@ appears. The categories appear in this order.
   desktop the catalog images found while importing. bae downloads them again
   when the person plays or opens them, and cuts the tiles again from the
   picture when the person zooms it.
+- **Shared copy**: on the computer that keeps the library, in *Pinned*'s place and
+  first, what the other devices sync with (§6.5).
 - **Library**: the library's database, its settings and keys, and the copies
   of files coven keeps until they are stored.
 - **From before the reset**: the installation a reset of this device kept
@@ -6984,7 +6986,7 @@ holds a copy from before a reset, *From before the reset* offers
 Android and iOS; on iOS it asks in a confirmation dialog. The apps update the page as
 measurements change. Before the first measurement the phones' page shows
 nothing under its title, and the pane on a Mac, Windows or Linux shows *Pinned*
-alone. A measurement failure shows in place of the
+alone, or *Cache* alone on the computer that keeps the library. A measurement failure shows in place of the
 page's measured contents, with Retry when reading again can help: on a Mac,
 Windows or Linux above Pinned, and on Android and iOS in place of the whole page, centred on
 iOS.
@@ -7780,9 +7782,9 @@ screen shows that failure as a row after the libraries, in the same list, even
 when the device holds none: *Unfinished join that cannot be read* with the
 library's id and **Discard…**, which asks "Discard the unfinished
 join?" ("It did not finish, and this Mac cannot read what it saved. Discarding
-removes it from this Mac. The library in the cloud is not touched." on a Mac, "phone" on
+removes it from this Mac. The library itself will not change." on a Mac, "phone" on
 Android and "iPhone" on iOS; "bae cannot read the join details. Discarding them will remove them
-from this computer. Your library in the cloud will not change." on Windows and Linux) with
+from this computer. The library itself will not change." on Windows and Linux) with
 **Discard** and **Cancel**. **Discard** deletes the unfinished
 installation from this device and lists what is under way again, so another unreadable one shows its own row and a join
 that can resume goes on; a discard that fails says why where the listing's
@@ -8830,9 +8832,9 @@ coven gives the state
 and when several hold the first of these shows: Not synced, Removed from the
 library, Device needs reset, New restore code, Update needed, Signed out, No
 access, Folder missing, Clock is wrong, Cloud full,
-Offline · unsent changes, Offline, No local network access, Waiting for the
-computer that keeps the library, Not reachable, Sync failed, Syncing…, Waiting to
-sync, Synced. §6.5 gives the words for a library that a computer keeps. The apps share the Mac wording and buttons below unless a state
+Offline · unsent changes, Offline, Local network off, Sync failed,
+Waiting for the computer that keeps the library, Not reachable, Syncing…, Waiting
+to sync, Synced. §6.5 gives the words for a library that a computer keeps. The apps share the Mac wording and buttons below unless a state
 lists a platform difference. Lines and buttons say *this Mac* on macOS,
 *this computer* on Windows and Linux, and *this device* on Android and iOS.
 
@@ -9359,7 +9361,8 @@ Household from it first removes the laptop from the library, then deletes its
 directory and the secrets the laptop keeps for it; the library stays in storage. Leaving
 is an admin entry, so it needs storage. Offline, removal says so and waits
 rather than deleting the local copy and leaving a device listed that will
-never come back. A library that doesn't sync was never synced: it has no
+never come back. A computer that keeps a library may never answer again, so §6.5
+has other words for that. A library that doesn't sync was never synced: it has no
 members to leave and exists only on this device, so it is deleted at once, and
 the Mac calls that **Delete**, never Remove. So does the computer that keeps a
 library, for its own words (§6.5). If the laptop has left but closing
@@ -9546,20 +9549,26 @@ connect to this Mac.", and the row or a notice gives the reason:
 - on Windows, a notice *Windows Firewall blocks bae* / *No device can connect
   until you allow bae through the firewall.*, with *Open Windows Security…*.
 
-An entry under *Needs attention* in Activity, *Devices cannot connect to this
+*Sync failed* shows in place of *Not reachable* and of *Waiting for Ana's Mac*, so
+neither hides a full disk or a locked keychain. The row or the notice still gives
+the reason. An entry under *Needs attention* in Activity, *Devices cannot connect to this
 Mac*, opens Sync. The library goes on syncing with the shared copy on this
 computer. Two problems leave the status at *Synced*, since devices that know an
 address still connect. Each has a notice: *Devices may not find this Mac* / *bae
 could not announce it on your local network. A device that knows its address
 still connects.*, with *Details* and *Retry*; and on a Mac *Local network access
-is off* / *Devices cannot find this Mac if its address changes. Turn it on for
-bae in System Settings.*, with *Open System Settings…*.
+is off* / *Devices cannot find this Mac if its address changes. Turn on Local
+Network for bae in System Settings.*, with *Open System Settings…*.
 
 **What the keeping computer leaves out.** Its albums have one state, so bae shows
 no import destination on the import screens or in Settings, no *Local* and *Cloud*
 filter, no *Move to cloud*, *Move to This Mac* or *Pin*, no uploads or downloads
-of its own albums, no *Transfers* in Settings and no *Pinned* in Settings →
-Storage. The Storage column says which computer has each album: *This Mac*, or
+of its own albums and no *Transfers* in Settings. In Settings → Storage, *Shared
+copy* takes the place of *Pinned* and comes first (§4.7). It counts the encrypted
+changes, snapshots and covers and the files that other computers sent. A note
+under *Cache* says "The shared copy is what your other devices sync with,
+encrypted, with the files other computers sent to this Mac. Your own releases stay
+in your folders, and bae does not count them here." The Storage column says which computer has each album: *This Mac*, or
 *Only on Ben's MacBook* for an import that Ben's MacBook has not finished sending.
 The Storage sheet says *On this Mac* or *Only on Ben's MacBook*.
 
@@ -9585,8 +9594,10 @@ has not finished sending reads *Only on Ben's MacBook* in the four places, as in
 library in the cloud (§4.2). The Storage Manager's filter is *All*, *Local* and
 *Ana's Mac*. An import goes to *This Mac* or *Ana's Mac*, and a local release
 offers *Move to Ana's Mac*. A release that Ana's Mac has offers *Pin* and
-*Export…* and no *Move to This Mac*: its files are Ana's originals, and moving
-them would take them from her folders.
+*Export…*. A release that another computer sent to it also offers *Move to This
+Mac*, as a release in the cloud does (§4.4). One that Ana's Mac imported does not:
+its files are Ana's originals, in her folders, and the library would stop serving
+them from there.
 
 **Sync on the other devices.** A section *Kept on Ana's Mac* takes the place of
 *Cloud home*. Its row *Connection* says *On your local network* or *Over the
@@ -9613,7 +9624,7 @@ again*.
 **Local network access.** macOS and iOS ask the person before bae may connect to a
 local address, at the first such connection, which can come while the person adds a
 device, joins or restores. When the person has refused, and no address over the
-internet answers, the status is *No local network access*, with "bae cannot look
+internet answers, the status is *Local network off*, with "bae cannot look
 for Ana's Mac on your local network. Turn on Local Network for bae in System
 Settings." and *Open System Settings…* (on iOS, *Settings* and *Open Settings*).
 The code's screen says *bae cannot use your local network* / *The computer that
@@ -9631,12 +9642,16 @@ place of the provider's, and these differ:
   "Changes, new music and covers cannot upload until there is space on Ana's
   Mac.", with *Retry now*. Ana's Mac says that it has no space left, as for *Sync
   failed*.
-- *Shared copy missing* takes the place of *Cloud folder missing*, on the keeping
-  computer: "The library's shared copy is gone from this Mac." / "Put its folder
-  back from the Trash or a backup.", with *Retry now*. *No access to the shared
-  copy* takes the place of *No access to the cloud* there: "bae cannot read or
-  change the shared copy on this Mac." / "Check the permissions of its folder.",
-  with *Retry now*. The other devices wait for the computer in both.
+- *Shared copy missing* takes the place of *Cloud folder missing*. The keeping
+  computer says "The library's shared copy is gone from this Mac." / "Put its
+  folder back from the Trash or a backup." It tells the other devices, which say
+  "Ana's Mac cannot find the library's shared copy." / "Open bae there to see what
+  to do." Both have *Retry now*.
+- *No access to the shared copy* takes the place of *No access to the cloud*. The
+  keeping computer says "bae cannot read or change the shared copy on this Mac." /
+  "Check the permissions of its folder." The other devices say "Ana's Mac cannot
+  read the library's shared copy." / "Open bae there to see what to do." Both have
+  *Retry now*.
 - *Removed from the library* does not occur on the keeping computer.
 - *Device needs reset* says that data *on Ana's Mac* is damaged and offers *Reset
   from Ana's Mac…*. The keeping computer says *in the shared copy* and offers
@@ -9651,11 +9666,16 @@ sync with.
 
 **Unpinning and deleting.** Unpin's alert says "The release stays on Ana's Mac and
 plays from there while it answers." Deleting a release says that bae deletes it
-from the person's devices and keeps the original files in their folders on Ana's
-Mac (*in your folders* on the keeping computer).
+from the person's devices and keeps the original files "in the folders they were
+imported from", since another computer may have imported them.
 
 **Removing and deleting the library.** On another device, *Remove* says "The
-library will remain on Ana's Mac and on your other devices." The keeping computer
+library will remain on Ana's Mac and on your other devices." While Ana's Mac does
+not answer, the device cannot leave the library through it and may wait for good.
+*Remove* then says "Ana's Mac does not answer. bae will remove the library from
+this Mac, which stays in the library's list of devices.", after "Unsent changes
+will be lost." when there are some. It deletes the library from this device
+without leaving, as for a library that cannot open (§6.4). The keeping computer
 offers *Delete…* in place of *Remove…*, and its alert, "Delete “Household”?", says
 "Sync will end for your other devices, which keep what they have. Your audio files
 stay in their folders. bae will delete the files other computers sent to this Mac."

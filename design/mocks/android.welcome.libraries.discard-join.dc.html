@@ -29,7 +29,7 @@ a{color:var(--accent)}a:hover{color:#F6BFD9}
 </helmet>
 <x-import component-from-global-scope="Bae.AndroidScreen">
   <x-import component-from-global-scope="Bae.AndroidWelcomeHome" state="damaged-join"></x-import>
-  <x-import component-from-global-scope="Bae.AndroidDialog" title="Discard the unfinished join?" width="340" message="It did not finish, and this phone cannot read what it saved. Discarding removes it from this phone. The library in the cloud is not touched.">
+  <x-import component-from-global-scope="Bae.AndroidDialog" title="Discard the unfinished join?" width="340" message="It did not finish, and this phone cannot read what it saved. Discarding removes it from this phone. The library itself will not change.">
     <x-import component-from-global-scope="Bae.AndroidDialogActions">
       <x-import component-from-global-scope="Bae.AndroidButton" kind="text" neutral="{{ true }}">Cancel</x-import>
       <x-import component-from-global-scope="Bae.AndroidButton" kind="text" destructive="{{ true }}">Discard</x-import>

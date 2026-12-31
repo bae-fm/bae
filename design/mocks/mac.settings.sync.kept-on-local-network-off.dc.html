@@ -15,8 +15,8 @@
 body{margin:0}
 </style>
 </helmet>
-<x-import component-from-global-scope="Bae.MacSettingsWindow" pane="Library" title="Sync" back="Library" status-pane="Library" status="No local network" status-tone="warning">
-  <x-import component-from-global-scope="Bae.MacSyncStatus" status="No local network access" tone="warning" cause="bae cannot look for Ana’s Mac on your local network. Turn on Local Network for bae in System Settings." fix="Open System Settings…" last-synced="2 hours ago"></x-import>
+<x-import component-from-global-scope="Bae.MacSettingsWindow" pane="Library" title="Sync" back="Library" status-pane="Library" status="Local network off" status-tone="warning">
+  <x-import component-from-global-scope="Bae.MacSyncStatus" status="Local network off" tone="warning" cause="bae cannot look for Ana’s Mac on your local network. Turn on Local Network for bae in System Settings." fix="Open System Settings…" last-synced="2 hours ago"></x-import>
   <x-import component-from-global-scope="Bae.MacSection" title="Restore code">
     <x-import component-from-global-scope="Bae.MacRestoreCode" kept-on="Ana’s Mac"></x-import>
   </x-import>

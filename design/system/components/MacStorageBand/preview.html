@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Storage and transfers" height=2310 -->
+<!-- @dsCard section="macOS" group="Storage and transfers" height=2406 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacStorageBand</title></head>
@@ -28,6 +28,7 @@
     W('Kept here, original missing', h(B.MacStorageBand, { state: 'on', place: 'this Mac', missing: '01 Harbor Lights.flac' })),
     W('Kept here, original changed', h(B.MacStorageBand, { state: 'on', place: 'this Mac', changed: '01 Harbor Lights.flac' })),
     W('Kept on another computer', h(B.MacStorageBand, { state: 'on', place: 'Ana’s Mac', actions: 'Pin,Export…,Save as…' })),
+    W('Sent to another computer', h(B.MacStorageBand, { state: 'on', place: 'Ana’s Mac', actions: 'Pin,Move to This Mac…,Export…,Save as…' })),
     W('Kept on another computer, pin failed', h(B.MacStorageBand, { state: 'on', place: 'Ana’s Mac', download: 'failed', failure: '01 Harbor Lights.flac is missing on Ana’s Mac.', actions: 'Pin,Export…,Save as…' })),
     W('Not sent yet', h(B.MacStorageBand, { state: 'onlyOn', place: 'Ben’s MacBook' }))));
 </script>

@@ -1,4 +1,4 @@
-<!-- @dsCard section="Android" group="Alerts, sheets and popovers" height=660 -->
+<!-- @dsCard section="Android" group="Alerts, sheets and popovers" height=990 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AndroidDialog</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
@@ -11,7 +11,8 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Default', h('div', { style: { position: 'relative', height: 300 } }, h(B.AndroidDialog, { title: 'Remove library from this device?', message: 'The library will remain in the cloud and on your other devices.', width: 340 }, h(B.AndroidDialogActions, null, h(B.AndroidButton, { kind: 'text', neutral: true }, 'Cancel'), h(B.AndroidButton, { kind: 'text' }, 'Remove'))))),
-    W('On a computer', h('div', { style: { position: 'relative', height: 300 } }, h(B.AndroidDialog, { title: 'Remove library from this device?', message: 'The library will remain on Ana’s Mac and on your other devices.', width: 340 }, h(B.AndroidDialogActions, null, h(B.AndroidButton, { kind: 'text', neutral: true }, 'Cancel'), h(B.AndroidButton, { kind: 'text' }, 'Remove')))))));
+    W('On a computer: remove', h('div', { style: { position: 'relative', height: 300 } }, h(B.AndroidDialog, { title: 'Remove library from this device?', message: 'The library will remain on Ana’s Mac and on your other devices.', width: 340 }, h(B.AndroidDialogActions, null, h(B.AndroidButton, { kind: 'text', neutral: true }, 'Cancel'), h(B.AndroidButton, { kind: 'text' }, 'Remove'))))),
+    W('On a computer: remove, no answer', h('div', { style: { position: 'relative', height: 300 } }, h(B.AndroidDialog, { title: 'Remove library from this device?', message: 'Ana’s Mac does not answer. bae will remove the library from this device, which stays in the library’s list of devices.', width: 340 }, h(B.AndroidDialogActions, null, h(B.AndroidButton, { kind: 'text', neutral: true }, 'Cancel'), h(B.AndroidButton, { kind: 'text' }, 'Remove')))))));
 </script>
 </body>
 </html>

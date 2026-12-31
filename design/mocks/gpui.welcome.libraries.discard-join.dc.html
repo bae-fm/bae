@@ -17,7 +17,7 @@ body{margin:0;background:var(--background)}
 </helmet>
 <x-import component-from-global-scope="Bae.GpuiWelcomeWindow">
   <x-import component-from-global-scope="Bae.GpuiWelcomeHome" state="damaged-join"></x-import>
-  <x-import component-from-global-scope="Bae.GpuiAlert" title="Discard the unfinished join?" message="bae cannot read the join details. Discarding them will remove them from this computer. Your library in the cloud will not change.">
+  <x-import component-from-global-scope="Bae.GpuiAlert" title="Discard the unfinished join?" message="bae cannot read the join details. Discarding them will remove them from this computer. The library itself will not change.">
     <x-import component-from-global-scope="Bae.GpuiButton" destructive="{{yes}}" size="alert">Discard</x-import>
     <x-import component-from-global-scope="Bae.GpuiButton" size="alert">Cancel</x-import>
   </x-import>

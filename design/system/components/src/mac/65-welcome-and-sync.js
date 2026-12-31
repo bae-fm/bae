@@ -76,7 +76,7 @@
             h('div', { className: 'bae-m-welcome-actions-half' }, h(P.Button, { size: 'large' }, 'Enter code')))));
     }
 
-    // The libraries on this device, as the welcome window lists them, at most 420pt wide and centred, as the app caps its welcome column. `state`: '' (both open), 'removing' (bae is leaving the first), 'open-failed' (the first could not open), 'unreadable' or 'damaged-join' (a third row that bae cannot read). `resetFrom`: where a reset loads the first library from, the cloud unless given (Ana’s Mac, the shared copy).
+    // The libraries on this device, as the welcome window lists them, at most 420pt wide and centred, as the app caps its welcome column. `state`: '' (both open), 'removing' (bae is leaving the first), 'open-failed' (the first could not open), 'unreadable' or 'damaged-join' (a third row that bae cannot read). `resetFrom`: where a reset loads the first library from, the cloud unless given (`Ana’s Mac`, or `shared copy` on that computer).
     function WelcomeLibraryList(props) {
       var s = props.state || '';
       var removing = s === 'removing';
@@ -135,7 +135,7 @@
 
     // What the Sync settings of a library kept on this computer show in place of the cloud home: the networks its devices reach it on (`network`, with the `addresses` they connect at), its `port` and the `external` address for devices away from home. With no external address, its row says what to set up on the router first. `items`, `chosen` and `open` are the network pop-up's.
     // `problem` is why no device can connect: 'network-gone' (the chosen network is not connected) and 'port-taken' stand at their rows; 'failed' (bae could not listen) and 'firewall' (Windows Firewall blocks bae) are a notice under the box. Two more leave devices connecting at the addresses they have, and stop them finding this computer by themselves: 'not-announced' (announcing it on the local network failed) and 'local-network-off' (macOS refuses bae the local network). `externalInvalid`: the external address is no address.
-    // `relay`: 'off', 'on' or 'waiting' (on, with no phone added yet) adds the switch for bae's relay. With no `relay` there is no switch, as in the baeium edition.
+    // `relay`: 'off' or 'on' adds the switch for bae's relay. With no `relay` there is no switch, as in the baeium edition.
     function KeptHere(props) {
       var problem = props.problem, port = props.port || '4610';
       var reached = !problem || problem === 'not-announced' || problem === 'local-network-off';
@@ -143,7 +143,7 @@
         failed: { tone: 'danger', title: 'bae could not start listening for devices', secondary: 'Details', action: 'Retry' },
         firewall: { tone: 'danger', title: 'Windows Firewall blocks bae', subtitle: 'No device can connect until you allow bae through the firewall.', action: 'Open Windows Security…', buttons: 'below' },
         'not-announced': { tone: 'warning', title: 'Devices may not find ' + P.deviceName, subtitle: 'bae could not announce it on your local network. A device that knows its address still connects.', secondary: 'Details', action: 'Retry', buttons: 'below' },
-        'local-network-off': { tone: 'warning', title: 'Local network access is off', subtitle: 'Devices cannot find ' + P.deviceName + ' if its address changes. Turn it on for bae in System Settings.', action: 'Open System Settings…', buttons: 'below' }
+        'local-network-off': { tone: 'warning', title: 'Local network access is off', subtitle: 'Devices cannot find ' + P.deviceName + ' if its address changes. Turn on Local Network for bae in System Settings.', action: 'Open System Settings…', buttons: 'below' }
       }[problem];
       var network = props.network || 'Every network';
       var external = props.external || '';
@@ -156,7 +156,7 @@
           h(P.Row, props.externalInvalid ? { label: 'External address', note: 'Enter an address such as music.example.com or 203.0.113.5:' + port + '.', noteTone: 'danger' }
             : { label: 'External address', note: external ? 'For devices away from home' : 'For devices away from home. Forward port ' + port + ' on your router to ' + P.deviceName + ', then enter your home’s address.' },
             h('div', { className: 'bae-m-kepthere-external' }, h(P.TextField, { label: 'External address', labelHidden: true, value: external, placeholder: 'music.example.com', state: props.externalInvalid ? 'error' : null }))),
-          props.relay ? h(P.Row, { label: 'Use bae’s relay', note: (props.relay === 'waiting' ? 'Starts once you add a phone. ' : '') + 'Connects devices that cannot reach ' + P.deviceName + ' directly. The relay passes on encrypted data that it cannot read. For 90 days it keeps how much each library moves, how many connections it makes and on which days, with no addresses.' },
+          props.relay ? h(P.Row, { label: 'Use bae’s relay', note: 'The relay connects devices that cannot reach ' + P.deviceName + ' directly. It passes on encrypted data that it cannot read. For 90 days it keeps how much each library moves, how many connections it makes and on which days, with no addresses.' },
             h(P.Switch, { on: props.relay !== 'off', label: 'Use bae’s relay' })) : null),
         notice ? h(P.Notice, notice) : null,
         h(P.Note, null, 'Devices connect while bae is open and ' + P.deviceName + ' is awake.'));
