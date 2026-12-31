@@ -6,8 +6,7 @@ use crate::folders::{self, file, IMAGE, SHEET, SHEET_AUDIO};
 use crate::library::folder_file;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::{
-    CoverLabel, CoverService, CoverStanding, DownscaledCopy, RemoteCover, RemoteImage,
-    RemoteImageSet,
+    ArchiveCover, CoverLabel, CoverStanding, DownscaledCopy, RemoteImage, RemoteImageSet,
 };
 use bae_import::cover_art::PreparedCover;
 use bae_import::folder_scan_status::{UnwatchedCause, WatchRefusal};
@@ -80,12 +79,11 @@ async fn combined(library: &import::Library, sheeted: &FolderCandidate) {
 }
 
 /// The cover of a catalog at `url`, with a copy of a smaller size.
-pub(crate) fn cover(url: &str) -> RemoteCover {
+pub(crate) fn cover(url: &str) -> ArchiveCover {
     let copy = DownscaledCopy { url: format!("{url}?500"), max_edge: 500 };
-    RemoteCover {
+    ArchiveCover {
         image: RemoteImageSet { url: url.to_string(), downscaled: vec![copy] },
         label: CoverLabel::Lead { release_group: false },
-        source: CoverService::MusicBrainz,
         standing: CoverStanding::Stated,
     }
 }
@@ -106,7 +104,10 @@ async fn pictures(library: &import::Library) {
         tables.replace_link(&hash, Some(&link), &[]).await.unwrap();
         for url in ["https://covers.test/1", "https://covers.test/2"] {
             let link = tables.candidate_cover_link(&hash).await.unwrap().unwrap();
-            tables.replace_candidate_covers(&hash, Some((link, vec![cover(url)]))).await.unwrap();
+            tables
+                .replace_candidate_covers(&hash, Some((link, vec![cover(url).into()])))
+                .await
+                .unwrap();
             let bytes = RemoteImage { bytes: vec![1, 2, 3], content_type: ContentType::Jpeg };
             let chosen = PreparedCover::Remote {
                 image: cover(url).image,

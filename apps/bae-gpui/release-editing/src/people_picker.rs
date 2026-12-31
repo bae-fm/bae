@@ -8,11 +8,10 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, CatalogSaysLine, SourceNames},
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize, ThemeSpace},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeArtistCredit, BridgeArtistField, BridgeArtistSearchResult, BridgeCatalogPeopleState,
-    BridgeCatalogPerson, BridgeCatalogSays, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit,
-    BridgeError, BridgeExistingPerson, BridgePersonAssignment, BridgePersonStanding,
-    BridgePictureTurn,
+    BridgeCatalogPerson, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit, BridgeError,
+    BridgeExistingPerson, BridgePersonAssignment, BridgePersonStanding, BridgePictureTurn,
 };
 use bae_gpui_bae_kit_services::{
     ArtistSearchResults, AsyncSubscriptionReader, BridgeListQueries, ImageCore, ImageStore,
@@ -24,17 +23,17 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, Presentations, WindowAction,
 };
 use bae_gpui_components::{
-    Artwork, ArtworkMask, GpuiDiscogsDataNotice, GpuiPickList, GpuiProgressContainer,
-    GpuiSearchSection, OpenWebPage, PickListContent,
+    GpuiDiscogsDataNotice, GpuiPickList, GpuiProgressContainer, GpuiSearchSection, OpenWebPage,
+    PickListContent,
 };
 use bae_gpui_form_fields::TextEditor;
 use bae_gpui_library_kit::{
     GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
     LibraryRowPress, LibraryRowShown,
 };
-use bae_gpui_picture_gallery::{PictureServices, RemotePicture};
+use bae_gpui_picture_gallery::PictureServices;
 use gpui::{
-    div, AnyElement, AnyView, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement,
+    div, AnyElement, AnyView, App, AppContext, Context, Entity, Focusable, IntoElement,
     ParentElement, Render, SharedString, StyleRefinement, Styled, Subscription, Task, WeakEntity,
     Window,
 };
@@ -567,34 +566,12 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
     ) -> AnyElement {
         let id: SharedString = format!("people-catalog-{}", person.found.record_id).into();
         let subtitle = person.found.says.line(self.strings(cx)).map(Into::into);
-        // MusicBrainz's people have no picture.
-        let thumbnail = match &person.found.says {
-            BridgeCatalogSays::Discogs { thumbnail } => thumbnail.as_deref(),
-            BridgeCatalogSays::MusicBrainz { .. } => None,
-        };
-        let picture = match thumbnail {
-            Some(address) => {
-                let style = Artwork {
-                    mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
-                    ..Artwork::square(ThemeSize::ROW_ARTWORK, self.theme(cx))
-                };
-                LibraryRowPicture::Drawn(RemotePicture::element(
-                    &self.services.pictures,
-                    (ElementId::from(id.clone()), "picture"),
-                    address,
-                    style,
-                    window,
-                    cx,
-                ))
-            }
-            None => LibraryRowPicture::Cover(None),
-        };
         let artist = BridgePersonAssignment::Credit { credit: person.credit };
         let press =
             self.picks(BridgeCreditsEdit::Add { credit: BridgeCredited { artist, join: None } });
         self.person_row(
             id,
-            picture,
+            LibraryRowPicture::Cover(None),
             person.found.name.into(),
             subtitle,
             None,

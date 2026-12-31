@@ -720,6 +720,8 @@ async fn mirrored_matchable_linking(
         serde_json::json!({
             "id": 5550001,
             "title": "Album",
+            "artists": [{ "id": 1, "name": "Artist" }],
+            "tracklist": [{ "position": "1", "title": "Track 1", "type_": "track" }],
             "images": [{ "type": "primary", "uri": front }],
         })
         .to_string(),

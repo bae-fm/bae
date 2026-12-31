@@ -35,7 +35,7 @@ enum MacPeoplePickerFixture {
             found: BridgeCatalogArtistMatch(
                 recordId: "record-\(number)",
                 name: "Catalog \(number)",
-                says: .discogs(thumbnail: nil)
+                says: .discogs
             ),
             credit: BridgeArtistCredit(
                 name: "Catalog \(number)",

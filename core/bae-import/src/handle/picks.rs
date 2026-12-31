@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::tables::preparations::StoredPreparation;
-use bae_catalogs::rate_limiter::CallClass;
+use bae_catalogs::catalog::Catalog;
 use bae_store::live_query::LiveValues;
 
 impl ImportServiceHandle {
@@ -182,13 +182,10 @@ impl ImportServiceHandle {
         steps: &crate::CatalogApplySteps,
     ) -> Result<Option<crate::cover_art::PreparedCover>, crate::ImportError> {
         let covers = bae_catalogs::source_release::pick_covers(release, partners);
-        let picture = self
-            .first_picture(&covers, steps, CallClass::AWAITED)
-            .await
-            .map_err(|failed| failed.error)?;
-        Ok(picture.map(|(_, remote, fetched)| crate::cover_art::PreparedCover::Remote {
-            image: remote.image,
-            source: remote.source.catalog(),
+        let picture = self.first_picture(&covers, steps).await?;
+        Ok(picture.map(|(cover, fetched)| crate::cover_art::PreparedCover::Remote {
+            image: cover.image.clone(),
+            source: Catalog::MusicBrainz,
             fetched,
             pick_fetch: None,
         }))

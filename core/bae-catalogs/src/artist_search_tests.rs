@@ -53,10 +53,11 @@ async fn musicbrainz_lists_what_it_says_of_each_artist() {
     assert_eq!(found[1].says, CatalogSays::MusicBrainz(MbArtistSays::default()));
 }
 
-/// A Discogs search lists each artist with its name and thumbnail, asked
-/// with the stored key's client, and is refused without one.
+/// A Discogs search lists each artist with its name and no picture, though its
+/// answer names one, asked with the stored key's client, and is refused
+/// without one.
 #[tokio::test]
-async fn discogs_lists_name_and_thumbnail_and_needs_a_key() {
+async fn discogs_lists_names_and_needs_a_key() {
     let origin = routed_server(vec![("/database/search", 200, DISCOGS_SEARCH.to_string())]).await;
     let http = http_over(&origin);
     let providers = FakeCatalogs::over(http.clone()).providers();
@@ -82,10 +83,7 @@ async fn discogs_lists_name_and_thumbnail_and_needs_a_key() {
 
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].name, "Test Artist");
-    assert_eq!(
-        found[0].says,
-        CatalogSays::Discogs { thumbnail: Some("https://img.example.test/t.jpg".into()) }
-    );
+    assert_eq!(found[0].says, CatalogSays::Discogs);
     assert!(matches!(refused, Err(CatalogError::DiscogsNotConfigured)));
 }
 
@@ -152,7 +150,7 @@ fn matches(prefix: &str, count: usize) -> Vec<CatalogArtistMatch> {
         .map(|i| CatalogArtistMatch {
             record_id: format!("{prefix}-{i}"),
             name: "Test Artist".into(),
-            says: CatalogSays::Discogs { thumbnail: None },
+            says: CatalogSays::Discogs,
         })
         .collect()
 }

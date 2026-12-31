@@ -1,12 +1,8 @@
-use crate::catalog::LookupCatalog;
 use crate::discogs::documents::{
     names_without_suffix, optional_id, parse_discogs_master_json, parse_discogs_release_json,
 };
 use crate::discogs::models::{DiscogsMaster, DiscogsRelease};
-use crate::discogs::remote_cover_from_urls;
 use crate::rate_limiter::{CallClass, CallWork, RateAnswer, RateLimiter, WindowCount};
-use crate::records::MetadataRef;
-use crate::remote_image::RemoteCover;
 use bae_diagnostics::{error_kind, Diagnostics, ErrorFields, TypedError};
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
@@ -197,8 +193,7 @@ impl Discogs {
     }
 
     /// Pre-populate an artist document whose image list yields `image_url`.
-    /// `None` is the 404 the endpoint gives for an artist it does not have,
-    /// which the image lookup reads as "no image".
+    /// `None` is the 404 the endpoint gives for an artist it does not have.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_artist_image_response(&self, artist_id: &str, image_url: Option<String>) {
         let url = self.artist_url(artist_id);
@@ -395,25 +390,10 @@ pub struct DiscogsSearchResult {
     /// them. Absent from the response for a release with none.
     #[serde(default)]
     pub barcode: Vec<String>,
-    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
-    pub cover_image: Option<String>,
-    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
-    pub thumb: Option<String>,
     #[serde(default, deserialize_with = "optional_id")]
     pub master_id: Option<u64>,
     #[serde(rename = "type")]
     pub result_type: String,
-}
-
-impl DiscogsSearchResult {
-    /// The best cover image the search result offers.
-    pub fn remote_cover(&self) -> Option<RemoteCover> {
-        remote_cover_from_urls(
-            self.cover_image.as_deref(),
-            self.thumb.as_deref(),
-            MetadataRef::of_lookup(LookupCatalog::Discogs, self.id.to_string()).release_page(),
-        )
-    }
 }
 
 #[derive(Clone)]
@@ -770,32 +750,6 @@ impl DiscogsClient {
             Ok((master, raw_json))
         })
         .await
-    }
-
-    pub async fn get_artist_image(
-        &self,
-        artist_id: &str,
-        class: CallClass,
-    ) -> Result<Option<String>, DiscogsError> {
-        self.observed(self.get_artist_image_inner(artist_id, class)).await
-    }
-
-    async fn get_artist_image_inner(
-        &self,
-        artist_id: &str,
-        class: CallClass,
-    ) -> Result<Option<String>, DiscogsError> {
-        match self.get_artist_document(artist_id, class).await {
-            Ok(artist) => Ok(artist.pictures.into_iter().next()),
-            Err(DiscogsError::NotFound) => {
-                warn!(
-                    discogs_artist_id = %artist_id,
-                    "Discogs artist image lookup returned not found"
-                );
-                Ok(None)
-            }
-            Err(error) => Err(error),
-        }
     }
 }
 

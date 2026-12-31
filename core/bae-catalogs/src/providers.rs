@@ -20,6 +20,7 @@ use crate::discogs::client::{
 use crate::failure::Failure;
 use crate::musicbrainz::{DiscogsPage, MusicBrainz, ReleaseSearchParams};
 use crate::payloads::{DiscIdRelease, ReadDepth, ReadServers, ReleasePayloads};
+use crate::person_sources::FetchedSource;
 use crate::rate_limiter::{CallClass, CallWork};
 use crate::records::LookupRef;
 use crate::remote_image::RemoteCover;
@@ -362,6 +363,25 @@ impl CatalogSession {
         }
     }
 
+    /// The sources whose pictures a person browses on a person's *Pictures*,
+    /// in the order the screen lists them. A build with mirrors lists Discogs'
+    /// only with discogs.com the server picked, with a key or without one. A
+    /// build without mirrors, which has no server to pick, always lists them.
+    pub fn browsed_picture_sources(&self) -> &'static [FetchedSource] {
+        let discogs = match self.providers.build_servers() {
+            BuildServers::Official => true,
+            BuildServers::MirrorsAndOfficial => {
+                self.discogs_wants_key
+                    || self.asked.of(LookupCatalog::Discogs) == Some(CatalogServer::Official)
+            }
+        };
+        if discogs {
+            &[FetchedSource::Commons, FetchedSource::Discogs]
+        } else {
+            &[FetchedSource::Commons]
+        }
+    }
+
     /// This session asking the catalogs' own services, for what no mirror
     /// answers: people, the artists' lists and the reading of an album on
     /// them. With mirrors, the servers picked have no part in it:
@@ -688,21 +708,6 @@ impl CatalogSession {
             }
         }
         Ok(covers)
-    }
-
-    pub async fn artist_image_url(
-        &self,
-        artist_id: &str,
-        class: CallClass,
-    ) -> Result<Option<String>, CatalogError> {
-        let Some(client) = self.client.as_ref() else {
-            warn!(
-                discogs_artist_id = %artist_id,
-                "Discogs has no usable key to ask for this artist's picture, so the artist gets none"
-            );
-            return Ok(None);
-        };
-        Ok(client.get_artist_image(artist_id, class).await?)
     }
 
     /// The archive's images of a MusicBrainz release, then of its group.

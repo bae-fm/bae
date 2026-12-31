@@ -30,13 +30,13 @@ pub fn split_title(title: &str) -> Option<(Option<&str>, &str)> {
     })
 }
 
-/// The box Discogs fits its thumbnails in: an image's `uri150` and a search
-/// result's `thumb` are both served at most 150 pixels on either side.
+/// The box Discogs fits its thumbnails in: an image's `uri150` is served at
+/// most 150 pixels on either side.
 const DISCOGS_THUMBNAIL_EDGE: u32 = 150;
 
 /// A Discogs cover from the two addresses Discogs gives an image: the image
-/// (`uri`, or a search result's `cover_image`) and its thumbnail (`uri150`, or
-/// `thumb`). A cover with only a thumbnail is that thumbnail at its one size.
+/// (`uri`) and its thumbnail (`uri150`). A cover with only a thumbnail is that
+/// thumbnail at its one size.
 /// `page` is the page of the release or master whose document lists the image.
 pub fn remote_cover_from_urls(
     cover_image: Option<&str>,

@@ -174,7 +174,7 @@ pub(super) fn replace_source_release_on(
                         position: position as i64,
                         url: None,
                         label: None,
-                        source: entry.catalog().as_str(),
+                        source: bae_catalogs::catalog::Catalog::Discogs.as_str(),
                         discogs_page: Some(&page.resource()),
                         standing: None,
                     })?;

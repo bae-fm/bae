@@ -46,16 +46,8 @@ fn is_discogs_host(host: &str) -> bool {
 /// nothing states it for a search result, a release group or a release
 /// document without that block.
 ///
-/// A record's cover is one of three things, read off
-/// `MetadataResult::cover_art`: a stated cover (the record has one), an
-/// unstated address (the record said nothing), or `None` (the record states
-/// it has none). A pick tries the covers of
-/// [`crate::source_release::pick_covers`] in turn, a card of one release shows
-/// [`card_cover`], and [`offered_covers`] is what to offer among covers
-/// otherwise.
-///
-/// `Serialize`/`Deserialize`: reachable from `MetadataResult::cover_art`, which
-/// `identify::TerminalVerdict` persists.
+/// This is a cover a person browses to. What bae takes by itself is an
+/// [`ArchiveCover`]. [`offered_covers`] is what to offer among covers.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RemoteCover {
     pub image: RemoteImageSet,
@@ -73,6 +65,46 @@ impl RemoteCover {
             self.standing = CoverStanding::Stated;
         }
         same
+    }
+}
+
+/// A picture of the Cover Art Archive: the one service bae takes a cover from
+/// by itself, for the draft a pick writes and for the cards of releases and
+/// albums. A picture of Discogs' is a [`RemoteCover`] only.
+///
+/// A record's cover is one of three things, read off
+/// `MetadataResult::cover_art`: a stated cover (the record has one), an
+/// unstated address (the record said nothing), or `None` (the record states
+/// it has none). A pick tries the covers of
+/// [`crate::source_release::pick_covers`] in turn, and a card of one release
+/// shows [`card_cover`].
+///
+/// `Serialize`/`Deserialize`: the columns that list a pick's covers store it,
+/// and `MetadataResult::cover_art` is persisted with an identify verdict.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct ArchiveCover {
+    pub image: RemoteImageSet,
+    pub label: CoverLabel,
+    pub standing: CoverStanding,
+}
+
+impl From<ArchiveCover> for RemoteCover {
+    fn from(cover: ArchiveCover) -> Self {
+        let ArchiveCover { image, label, standing } = cover;
+        Self { image, label, source: CoverService::MusicBrainz, standing }
+    }
+}
+
+impl ArchiveCover {
+    /// Whether `other` is this picture, at the same address.
+    pub fn is_same_picture(&self, other: &ArchiveCover) -> bool {
+        self.image.url == other.image.url
+    }
+
+    /// Whether this is the front of a MusicBrainz release group: the cover
+    /// the album is represented by, which may not be this pressing's.
+    fn is_release_group_front(&self) -> bool {
+        self.label == CoverLabel::Lead { release_group: true }
     }
 }
 
@@ -245,15 +277,6 @@ pub enum CoverEntry {
 }
 
 impl CoverEntry {
-    /// Whether `other` is this entry of a list: a picture by its address,
-    /// unlisted pictures by their page.
-    pub fn is_same_entry(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Self::Picture(this), Self::Picture(other)) => this.image.url == other.image.url,
-            (this, other) => this == other,
-        }
-    }
-
     /// The picture, where the entry is one.
     pub fn picture(&self) -> Option<&RemoteCover> {
         match self {
@@ -262,11 +285,21 @@ impl CoverEntry {
         }
     }
 
-    /// The catalog whose picture this is, or would be.
-    pub fn catalog(&self) -> Catalog {
+    /// The picture of the Cover Art Archive, where the entry is one.
+    pub fn archive(&self) -> Option<ArchiveCover> {
         match self {
-            Self::Picture(cover) => cover.source.catalog(),
-            Self::UnlistedDiscogs(_) => Catalog::Discogs,
+            Self::Picture(RemoteCover {
+                image,
+                label,
+                source: CoverService::MusicBrainz,
+                standing,
+            }) => Some(ArchiveCover {
+                image: image.clone(),
+                label: label.clone(),
+                standing: *standing,
+            }),
+            Self::Picture(RemoteCover { source: CoverService::Discogs { .. }, .. })
+            | Self::UnlistedDiscogs(_) => None,
         }
     }
 
@@ -308,18 +341,17 @@ pub(crate) fn states_a_picture(entries: &[CoverEntry]) -> bool {
     entries.iter().any(CoverEntry::is_stated)
 }
 
-/// The one picture a card shows of `entries`, which has one address and no
+/// The one picture a card shows of `covers`, which has one address and no
 /// second try: the first a catalog states is there; else the album's, where a
 /// pressing's own cover is not stated; else the first there is.
 pub fn card_cover<'a>(
-    entries: impl Iterator<Item = &'a CoverEntry> + Clone,
-) -> Option<RemoteCover> {
-    entries
+    covers: impl Iterator<Item = &'a ArchiveCover> + Clone,
+) -> Option<ArchiveCover> {
+    covers
         .clone()
-        .find(|entry| entry.is_stated())
-        .or_else(|| entries.clone().find(|entry| entry.is_release_group_front()))
-        .or_else(|| entries.clone().find(|entry| entry.picture().is_some()))
-        .and_then(CoverEntry::picture)
+        .find(|cover| cover.standing == CoverStanding::Stated)
+        .or_else(|| covers.clone().find(|cover| cover.is_release_group_front()))
+        .or_else(|| covers.clone().next())
         .cloned()
 }
 
@@ -327,10 +359,9 @@ pub fn card_cover<'a>(
 /// stated, or — only when none is stated — the unstated addresses. A record
 /// that states it has no cover contributes none, so it is never offered.
 ///
-/// The heading of a release group's card ([`preferred_cover`]) and the covers
-/// a stored link claims apply this. A pick's covers keep an unstated one in
-/// its place ([`crate::source_release::pick_covers`]), and a card of one
-/// release takes [`card_cover`].
+/// The covers a stored link offers a picker apply this. A pick's covers keep
+/// an unstated one in its place ([`crate::source_release::pick_covers`]), and a
+/// card of one release takes [`card_cover`].
 pub fn offered_covers(covers: impl IntoIterator<Item = RemoteCover>) -> Vec<RemoteCover> {
     let (stated, unstated): (Vec<_>, Vec<_>) =
         covers.into_iter().partition(|cover| cover.standing == CoverStanding::Stated);
@@ -341,9 +372,11 @@ pub fn offered_covers(covers: impl IntoIterator<Item = RemoteCover>) -> Vec<Remo
     }
 }
 
-/// The cover to show for `covers`: the first [`offered_covers`] offers.
-pub fn preferred_cover(covers: impl IntoIterator<Item = RemoteCover>) -> Option<RemoteCover> {
-    offered_covers(covers).into_iter().next()
+/// The picture the heading of a release group's card shows of `covers`: the
+/// first a catalog states is there, else the first there is.
+pub fn preferred_cover(covers: impl IntoIterator<Item = ArchiveCover>) -> Option<ArchiveCover> {
+    let covers: Vec<ArchiveCover> = covers.into_iter().collect();
+    covers.iter().find(|cover| cover.standing == CoverStanding::Stated).or(covers.first()).cloned()
 }
 
 /// One catalog image: the original, and every downscaled copy the catalog
@@ -438,7 +471,7 @@ impl RemoteImageSet {
     }
 }
 
-impl RemoteCover {
+impl ArchiveCover {
     /// The archive's address for a MusicBrainz release's front image — this
     /// pressing's own cover, if the archive holds one. Unstated: only the
     /// release's document says whether it does ([`musicbrainz_release_cover`]).
@@ -467,7 +500,6 @@ impl RemoteCover {
         Self {
             image: RemoteImageSet::with_copies(front, downscaled),
             label,
-            source: CoverService::MusicBrainz,
             standing: CoverStanding::Unstated,
         }
     }
@@ -488,11 +520,11 @@ const ARCHIVE_COPY_EDGES: [u32; 3] = [250, 500, 1200];
 /// archive's address is offered unstated, as a search result's is.
 pub fn musicbrainz_release_cover(
     response: &crate::musicbrainz::MbReleaseResponse,
-) -> Option<RemoteCover> {
-    let address = RemoteCover::musicbrainz_release(&response.id);
+) -> Option<ArchiveCover> {
+    let address = ArchiveCover::musicbrainz_release(&response.id);
     match &response.cover_art_archive {
         Some(block) => (block.front && !block.darkened)
-            .then_some(RemoteCover { standing: CoverStanding::Stated, ..address }),
+            .then_some(ArchiveCover { standing: CoverStanding::Stated, ..address }),
         None => Some(address),
     }
 }
@@ -506,8 +538,8 @@ pub fn musicbrainz_release_cover(
 /// release's cover, and it may be nothing at all.
 pub fn musicbrainz_album_cover(
     response: &crate::musicbrainz::MbReleaseResponse,
-) -> Option<RemoteCover> {
-    response.release_group.as_ref().map(|group| RemoteCover::musicbrainz_release_group(&group.id))
+) -> Option<ArchiveCover> {
+    response.release_group.as_ref().map(|group| ArchiveCover::musicbrainz_release_group(&group.id))
 }
 
 /// Append `cover` unless the list already offers the same image. Two identity

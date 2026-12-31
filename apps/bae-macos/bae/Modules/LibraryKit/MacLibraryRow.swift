@@ -1,7 +1,6 @@
 import BaeKit
 import BaeKitViews
 import MacComponents
-import PictureGallery
 import SwiftUI
 
 /// One row of a library list: a cover and a title over a second line. A row
@@ -25,9 +24,6 @@ public struct MacLibraryRow: View {
     var picture: BridgeImageRef?
     /// A playlist's picture, in place of `picture`.
     var playlistCover: BridgePlaylistCover?
-    /// The address of a picture a source shows, in place of `picture`: a
-    /// catalog's thumbnail of a person it found.
-    var remotePicture: String?
     var title: String?
     var subtitle: String?
     var chip: String?
@@ -46,7 +42,6 @@ public struct MacLibraryRow: View {
     public init(
         picture: BridgeImageRef? = nil,
         playlistCover: BridgePlaylistCover? = nil,
-        remotePicture: String? = nil,
         title: String? = nil,
         subtitle: String? = nil,
         chip: String? = nil,
@@ -62,7 +57,6 @@ public struct MacLibraryRow: View {
     ) {
         self.picture = picture
         self.playlistCover = playlistCover
-        self.remotePicture = remotePicture
         self.title = title
         self.subtitle = subtitle
         self.chip = chip
@@ -148,14 +142,6 @@ public struct MacLibraryRow: View {
             PlaylistPicture(cover: playlistCover, size: ThemeSize.rowArtwork)
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
         }
-        else if let remotePicture {
-            RemotePicture(address: remotePicture)
-                .frame(
-                    width: ThemeSize.rowArtwork,
-                    height: ThemeSize.rowArtwork
-                )
-                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
-        }
         else {
             Artwork(
                 imageRef: picture,
@@ -225,7 +211,6 @@ public struct MacLibraryRowButton: View {
 
     var picture: BridgeImageRef?
     var playlistCover: BridgePlaylistCover?
-    var remotePicture: String?
     var title: String?
     var subtitle: String?
     var chevron = false
@@ -245,7 +230,6 @@ public struct MacLibraryRowButton: View {
     public init(
         picture: BridgeImageRef? = nil,
         playlistCover: BridgePlaylistCover? = nil,
-        remotePicture: String? = nil,
         title: String? = nil,
         subtitle: String? = nil,
         chevron: Bool = false,
@@ -260,7 +244,6 @@ public struct MacLibraryRowButton: View {
     ) {
         self.picture = picture
         self.playlistCover = playlistCover
-        self.remotePicture = remotePicture
         self.title = title
         self.subtitle = subtitle
         self.chevron = chevron
@@ -280,7 +263,6 @@ public struct MacLibraryRowButton: View {
             MacLibraryRow(
                 picture: picture,
                 playlistCover: playlistCover,
-                remotePicture: remotePicture,
                 title: title,
                 subtitle: subtitle,
                 chevron: chevron,

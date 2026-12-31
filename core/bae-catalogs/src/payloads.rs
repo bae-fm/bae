@@ -13,7 +13,7 @@ use crate::discogs::DiscogsRelease;
 use crate::musicbrainz::{DiscogsPage, MbReleaseResponse};
 use crate::rate_limiter::CallClass;
 use crate::records::{LookupRef, MetadataRef, PayloadSource, ReleaseRecord, SourcePayload};
-use crate::remote_image::{CoverEntry, RemoteCover};
+use crate::remote_image::{ArchiveCover, CoverEntry, RemoteCover};
 use crate::source_release::{
     ArchiveRelease, CatalogFacts, ReleaseCovers, SourceRelease, UnfetchedDocument,
 };
@@ -214,7 +214,8 @@ impl ReleasePayloads {
     fn release_covers(&self) -> Result<Vec<CoverEntry>, CatalogError> {
         let mut covers = Vec::new();
         let musicbrainz_front = |release: &MbReleaseResponse| {
-            crate::remote_image::musicbrainz_release_cover(release).map(CoverEntry::Picture)
+            crate::remote_image::musicbrainz_release_cover(release)
+                .map(|cover| CoverEntry::Picture(cover.into()))
         };
         match self.release.catalog() {
             LookupCatalog::MusicBrainz => {
@@ -250,7 +251,7 @@ impl ReleasePayloads {
         let mut covers: Vec<CoverEntry> = musicbrainz
             .as_ref()
             .and_then(crate::remote_image::musicbrainz_album_cover)
-            .map(CoverEntry::Picture)
+            .map(|cover| CoverEntry::Picture(cover.into()))
             .into_iter()
             .collect();
         for (catalog, key, json) in self.album_documents()? {
@@ -261,7 +262,8 @@ impl ReleasePayloads {
                     covers.extend(self.discogs_entries(page, listed));
                 }
                 LookupCatalog::MusicBrainz => {
-                    covers.push(CoverEntry::Picture(RemoteCover::musicbrainz_release_group(key)))
+                    let front = ArchiveCover::musicbrainz_release_group(key);
+                    covers.push(CoverEntry::Picture(front.into()))
                 }
             }
         }

@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     -- The copy of the files that an import after the fetch is of.
     candidate_key BLOB NOT NULL,
     -- The covers to try in their order until one gives a picture, as a JSON
-    -- array of `CoverEntry`.
+    -- array of `ArchiveCover`.
     covers        TEXT NOT NULL CHECK (json_valid(covers) AND json_array_length(covers) > 0),
     -- The fetches that this one replaced and that have not ended, as a JSON
     -- array of each one's id and the covers of it that `covers` has too. The

@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::downscaled_copies::copies_of;
-use bae_catalogs::remote_image::{CoverEntry, RemoteImageSet};
+use bae_catalogs::remote_image::{ArchiveCover, RemoteImageSet};
 use bae_import_base::cover_art::{PickFetch, PreparedCover};
 use bae_import_base::CoverSelection;
 use bae_store::{statement_optional, WriteStatements as _};
@@ -178,7 +178,7 @@ coven::read!(
 "#
 );
 
-fn entry_of(json: &str) -> Result<CoverEntry, DbError> {
+fn entry_of(json: &str) -> Result<ArchiveCover, DbError> {
     serde_json::from_str(json)
         .map_err(|error| DbError::unreadable_json("the entry a cover's fetch took", json, error))
 }
@@ -188,7 +188,7 @@ fn entry_of(json: &str) -> Result<CoverEntry, DbError> {
 pub(super) fn load_cover_entry_on(
     sql: &impl bae_store::ReadStatements,
     content_hash: &str,
-) -> Result<Option<CoverEntry>, DbError> {
+) -> Result<Option<ArchiveCover>, DbError> {
     let request = CoverEntryOfParams { content_hash: content_hash.to_string() };
     statement_optional(sql, &request)?
         .and_then(|row| row.entry)

@@ -21944,6 +21944,180 @@
         }
       }
     },
+    "With discogs.com, you can also browse Discogs’ pictures of albums and people." : {
+      "comment" : "Import settings: the note under the box of Discogs' server menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With discogs.com, you can also browse Discogs’ pictures of albums and people."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مع discogs.com، يمكنك أيضًا تصفّح صور الألبومات والأشخاص من Discogs."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С discogs.com можете да разглеждате и снимките на албуми и хора от Discogs."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S discogs.com můžete také procházet obrázky alb a lidí z Discogs."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Med discogs.com kan du også se Discogs’ billeder af album og personer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit discogs.com kannst du auch die Bilder von Alben und Personen auf Discogs durchsehen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Με το discogs.com, μπορείτε επίσης να περιηγηθείτε στις εικόνες του Discogs για άλμπουμ και πρόσωπα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con discogs.com, también puedes explorar las imágenes de álbumes y personas de Discogs."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun valittuna on discogs.com, voit selata myös Discogsin kuvia albumeista ja henkilöistä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec discogs.com, vous pouvez aussi parcourir les images d’albums et de personnes de Discogs."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עם discogs.com אפשר לעיין גם בתמונות של אלבומים ואנשים מ-Discogs."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uz discogs.com možete pregledavati i Discogsove slike albuma i osoba."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A discogs.com választásával a Discogs albumokról és személyekről készült képei között is böngészhetsz."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con discogs.com puoi anche sfogliare le immagini di album e persone di Discogs."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "discogs.com を選ぶと、Discogs にあるアルバムや人物の画像も閲覧できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "discogs.com을 사용하면 Discogs의 앨범 및 인물 사진도 둘러볼 수 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Med discogs.com kan du også bla gjennom Discogs’ bilder av album og personer."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met discogs.com kun je ook door Discogs’ afbeeldingen van albums en personen bladeren."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z discogs.com możesz też przeglądać zdjęcia albumów i osób z Discogs."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com o discogs.com, você também pode navegar pelas imagens de álbuns e pessoas do Discogs."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com o discogs.com, também podes explorar as imagens de álbuns e pessoas do Discogs."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cu discogs.com poți răsfoi și imaginile de albume și persoane de pe Discogs."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S discogs.com môžete prechádzať aj obrázky albumov a ľudí z Discogs."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Med discogs.com kan du även bläddra bland Discogs bilder av album och personer."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "discogs.com ile Discogs’un albüm ve kişi görsellerine de göz atabilirsiniz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З discogs.com можна також переглядати зображення альбомів і людей із Discogs."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 discogs.com 后，你还可以浏览 Discogs 上的专辑和人物图片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇 discogs.com 後，你還可以瀏覽 Discogs 上的專輯和人物圖片。"
+          }
+        }
+      }
+    },
     "Work" : {
       "comment" : "A track's Credits: heading over the work the track performs",
       "localizations" : {

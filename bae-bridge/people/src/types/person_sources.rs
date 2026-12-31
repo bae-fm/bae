@@ -265,9 +265,7 @@ pub enum BridgeCatalogSays {
         begin: Option<String>,
         end: Option<String>,
     },
-    Discogs {
-        thumbnail: Option<String>,
-    },
+    Discogs,
 }
 
 /// An artist a catalog's search found.
@@ -283,7 +281,7 @@ impl BridgeCatalogSays {
         use bae_catalogs::artist_search::CatalogSays;
         match says {
             CatalogSays::MusicBrainz(says) => Self::of_musicbrainz(says),
-            CatalogSays::Discogs { thumbnail } => Self::Discogs { thumbnail },
+            CatalogSays::Discogs => Self::Discogs,
         }
     }
 

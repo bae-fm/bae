@@ -190,7 +190,7 @@ impl ImportTables {
             // the pick's, whichever answer's fetch it was.
             let brought = prep.metadata.cover.as_ref().and_then(PreparedCover::pick_fetch);
             let kept = brought.is_some_and(|brought| {
-                pick.covers.iter().any(|entry| entry.is_same_entry(&brought.entry))
+                pick.covers.iter().any(|entry| entry.is_same_picture(&brought.entry))
             });
             metadata.cover = if same_covers || kept {
                 prep.metadata.cover.clone()
@@ -198,7 +198,7 @@ impl ImportTables {
                 // Without the picture of another release's pick.
                 earlier.metadata.cover.clone().filter(|cover| {
                     cover.pick_fetch().is_none_or(|brought| {
-                        pick.covers.iter().any(|entry| entry.is_same_entry(&brought.entry))
+                        pick.covers.iter().any(|entry| entry.is_same_picture(&brought.entry))
                     })
                 })
             };
@@ -248,7 +248,7 @@ impl ImportTables {
                 Some(was) => {
                     let arrived = current.filter(|cover| {
                         cover.pick_fetch().is_some_and(|brought| {
-                            was.covers.iter().any(|entry| entry.is_same_entry(&brought.entry))
+                            was.covers.iter().any(|entry| entry.is_same_picture(&brought.entry))
                         })
                     });
                     if arrived.is_some() {

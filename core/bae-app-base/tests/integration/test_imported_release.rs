@@ -310,12 +310,14 @@ async fn editing_an_imported_candidate_is_refused_and_leaves_its_release() {
 // ── The artists an import creates ───────────────────────────────────────────
 
 /// The library's name lookup finds the track artist that a Discogs import
-/// creates, with the picture that the library downloads after the import.
+/// creates, with the picture that the library downloads after the import: the
+/// one Commons has for the Wikidata item their Discogs record names.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_imported_artist_has_its_picture() {
     let images = bae_catalogs::test_image_host::RemoteImageHost::start().await;
     let http = bae_util::http::Http::for_test()
-        .serve(bae_catalogs::test_image_host::TEST_IMAGE_HOST, images.origin());
+        .serve(bae_catalogs::test_image_host::TEST_IMAGE_HOST, images.origin())
+        .serve("commons.wikimedia.org", images.origin());
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::over(http.clone());
     let fixture = ImportingLibrary::asking(fakes.providers(), http).await;
     fixture
@@ -371,12 +373,40 @@ async fn an_imported_artist_has_its_picture() {
         )
         .await
         .unwrap();
-    let picture_url = images.serve_image(
-        &format!("/discogs-artist-{}.png", coven::IdSource::new_id(&coven::UuidIds)),
+    // The test's own file name and Wikidata item, so no other test's kept
+    // answer or picture is read.
+    let item = format!("Q{track_person_id}");
+    let file = format!("Picture-{track_person_id}.png");
+    images.serve_image(
+        &format!("/wiki/Special:FilePath/{file}"),
         bae_catalogs::test_image_host::cover_png(),
     );
-    fakes.seed_discogs_artist_image(&album_person_id.to_string(), None);
-    fakes.seed_discogs_artist_image(&track_person_id.to_string(), Some(picture_url));
+    fakes.seed_discogs_artist_absent(&album_person_id.to_string());
+    fakes.seed_discogs_artist(
+        &track_person_id.to_string(),
+        serde_json::json!({
+            "id": track_person_id,
+            "name": "Track Artist",
+            "urls": [format!("https://www.wikidata.org/wiki/{item}")],
+        })
+        .to_string(),
+    );
+    let claim = serde_json::json!({ "mainsnak": {
+        "snaktype": "value",
+        "property": "P18",
+        "datavalue": { "value": file, "type": "string" },
+        "datatype": "commonsMedia",
+    }, "type": "statement", "rank": "normal" });
+    let entity = serde_json::json!({
+        "type": "item",
+        "id": item,
+        "claims": { "P18": [claim] },
+        "sitelinks": {},
+    });
+    fakes.seed_wikidata_person(
+        &item,
+        serde_json::json!({ "entities": { item.clone(): entity } }).to_string(),
+    );
 
     let downloads = fixture.library.start_person_downloads().await;
     fixture.import(&key).await.unwrap_or_else(|error| panic!("import failed: {error}"));

@@ -294,7 +294,7 @@ async fn an_unfetched_release_reads_as_nothing() {
 #[tokio::test]
 async fn a_stored_release_carries_what_its_album_s_group_was_read_to_be() {
     use bae_catalogs::records::ReleaseRecord;
-    use bae_catalogs::remote_image::RemoteCover;
+    use bae_catalogs::remote_image::{ArchiveCover, RemoteCover};
 
     let master = |key: &str| MetadataRef::new(Catalog::Discogs, key).unwrap();
     let statements = || {
@@ -308,7 +308,8 @@ async fn a_stored_release_carries_what_its_album_s_group_was_read_to_be() {
     expected.other_records.push(ReleaseRecord::album(
         &MetadataRef::new(Catalog::MusicBrainz, "mb-group-same").unwrap(),
     ));
-    expected.covers.album.push(RemoteCover::musicbrainz_release_group("mb-group-same").into());
+    let front = ArchiveCover::musicbrainz_release_group("mb-group-same");
+    expected.covers.album.push(RemoteCover::from(front).into());
     expected.archive_groups.push("mb-group-same".to_string());
 
     // Stored first, then the statement read.

@@ -1,11 +1,10 @@
 //! The cover of the pressing identification picked, fetched after the match is
 //! stored, and what its end decides: whether the candidate is imported.
 
-use super::cover_list::CoverListFailure;
 use super::*;
 use crate::pick_cover_fetches::RunningPickCover;
 use crate::tables::{EndedPickCover, PickCoverFetch, PickCoverFetched, PickPicture};
-use bae_catalogs::rate_limiter::CallClass;
+use bae_catalogs::catalog::Catalog;
 use tokio_util::sync::CancellationToken;
 
 /// The fetch's download, as the report of its panic names it.
@@ -74,15 +73,12 @@ impl ImportServiceHandle {
 
     async fn download_pick_cover(&self, fetch: &PickCoverFetch) -> PickCoverFetched {
         let steps = crate::CatalogApplySteps::unread();
-        match self.first_picture(&fetch.pick.covers, &steps, CallClass::REQUESTED).await {
-            Ok(Some((entry, cover, fetched))) => PickCoverFetched::Image(PickPicture {
-                entry: entry.clone(),
-                image: cover.image,
-                source: cover.source.catalog(),
-                fetched,
-            }),
+        match self.first_picture(&fetch.pick.covers, &steps).await {
+            Ok(Some((entry, fetched))) => {
+                PickCoverFetched::Image(PickPicture { entry: entry.clone(), fetched })
+            }
             Ok(None) => PickCoverFetched::Nothing,
-            Err(CoverListFailure { catalog, error }) => {
+            Err(error) => {
                 // The cache reports its own faults as bugs, but for a failure
                 // of its table.
                 let unreported = matches!(error, crate::ImportError::Database(_));
@@ -93,7 +89,10 @@ impl ImportServiceHandle {
                 if unreported {
                     self.report_cover_failure(fetch, &error);
                 }
-                PickCoverFetched::Failed { error: error.ui_error(), catalog: Some(catalog) }
+                PickCoverFetched::Failed {
+                    error: error.ui_error(),
+                    catalog: Some(Catalog::MusicBrainz),
+                }
             }
         }
     }

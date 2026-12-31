@@ -114,21 +114,18 @@ async fn round_trip_preserves_the_evidence_the_rows_are_paired_by() {
     discogs.area = Some(ReleaseArea::Region(Region::UkAndEurope));
     discogs.status = Some(ReleaseStatus::Promotion);
     discogs.discogs_details = vec![DiscogsDetail::Reissue, DiscogsDetail::Size12In];
-    // A cover with every copy the archive serves, one with Discogs's one
-    // thumbnail, and one served at its one size.
+    // A cover with every copy the archive serves, and one served at its one
+    // size. A Discogs record states none.
     musicbrainz.cover_art =
-        Some(bae_catalogs::remote_image::RemoteCover::musicbrainz_release("rel-1"));
-    discogs.cover_art = bae_catalogs::discogs::remote_cover_from_urls(
-        Some("https://images.example/front.jpg"),
-        Some("https://images.example/front-150.jpg"),
-        url::Url::parse("https://www.discogs.com/release/42").unwrap(),
-    );
+        Some(bae_catalogs::remote_image::ArchiveCover::musicbrainz_release("rel-1"));
     let mut undescribed = sample_match();
-    undescribed.cover_art = bae_catalogs::discogs::remote_cover_from_urls(
-        Some("https://images.example/only.jpg"),
-        None,
-        url::Url::parse("https://www.discogs.com/release/2").unwrap(),
-    );
+    undescribed.cover_art = Some(bae_catalogs::remote_image::ArchiveCover {
+        image: bae_catalogs::remote_image::RemoteImageSet::original(
+            "https://images.example/only.jpg".to_string(),
+        ),
+        label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
+        standing: bae_catalogs::remote_image::CoverStanding::Stated,
+    });
     undescribed.release_id = "rel-2".to_string();
     undescribed.year = Some(2001);
     undescribed.media = StatedMedia::Undescribed;

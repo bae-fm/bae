@@ -281,7 +281,7 @@ impl BridgeReleaseGroup {
             id,
             titles,
             artists,
-            cover_art: cover_art.map(BridgeRemoteCover::from_core),
+            cover_art: cover_art.map(|cover| BridgeRemoteCover::from_core(cover.into())),
             sources: sources.into_iter().map(BridgeReleaseGroupSource::from_core).collect(),
             offers_rows,
             sections: sections.into_iter().map(BridgePressingSection::from_core).collect(),

@@ -196,6 +196,60 @@ fn a_menu_that_lists_a_discogs_value_names_the_discogs_page() {
     assert_eq!((menus.name.discogs_page, menus.links.discogs_page), (None, None));
 }
 
+/// The sources a *Pictures* with a Discogs section lists.
+const BOTH: &[FetchedSource] = &[FetchedSource::Commons, FetchedSource::Discogs];
+
+/// A *Pictures* without a Discogs section names Discogs nowhere: no section,
+/// not among the sources still asked and not among those out of reach, and its
+/// addresses leave Discogs' out.
+#[test]
+fn pictures_without_discogs_do_not_name_it() {
+    let commons_alone: &[FetchedSource] = &[FetchedSource::Commons];
+    let pictures = |url: &str| {
+        SourceState::Answered(SourceValues {
+            pictures: vec![url.to_string()],
+            ..SourceValues::default()
+        })
+    };
+    let answered = snapshot([
+        SourceState::Asking,
+        pictures("https://img.test/discogs.jpg"),
+        SourceState::Asking,
+        pictures("https://img.test/commons.jpg"),
+    ]);
+    assert_eq!(
+        SourcePictureSections::addresses(commons_alone, &answered),
+        ["https://img.test/commons.jpg"]
+    );
+    let kept = [("https://img.test/commons.jpg".to_string(), false)];
+    let shown = SourcePictureSections::of(commons_alone, &answered, &kept, None);
+    let sources: Vec<_> = shown.sections.iter().map(|section| section.source).collect();
+    assert_eq!(sources, [FetchedSource::Commons]);
+
+    for (state, asking, unreachable) in [
+        (SourceState::Asking, Some(AskingSources::Named(vec![FetchedSource::Commons])), None),
+        (
+            SourceState::Unreachable(SourceFailure::MayPass),
+            None,
+            Some(vec![FetchedSource::Commons]),
+        ),
+    ] {
+        let snapshot = snapshot([state.clone(), state.clone(), state.clone(), state.clone()]);
+        let shown = SourcePictureSections::of(commons_alone, &snapshot, &[], None);
+        assert_eq!(shown.asking, asking, "{state:?}");
+        assert_eq!(shown.unreachable, unreachable, "{state:?}");
+        assert!(shown.sections.is_empty(), "{state:?}");
+    }
+
+    let needs_key = snapshot([
+        SourceState::Asking,
+        SourceState::NeedsKey,
+        SourceState::Asking,
+        SourceState::Answered(SourceValues::default()),
+    ]);
+    assert!(SourcePictureSections::of(commons_alone, &needs_key, &[], None).sections.is_empty());
+}
+
 /// The pictures screen has a section for Discogs and Wikimedia Commons only
 /// while they ask, need the key or show a picture, and names the ones it
 /// cannot reach.
@@ -214,6 +268,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
         ("https://img.test/two.jpg".to_string(), true),
     ];
     let shown = SourcePictureSections::of(
+        BOTH,
         &snapshot([
             pictures(&["https://never.test/shown.jpg"]),
             pictures(&["https://img.test/one.jpg", "https://img.test/two.jpg"]),
@@ -239,6 +294,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
     assert!(shown.unreachable.is_none());
 
     let waiting = SourcePictureSections::of(
+        BOTH,
         &snapshot([
             SourceState::Asking,
             SourceState::NeedsKey,
@@ -256,6 +312,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
     assert!(waiting.asking.is_none(), "a source that needs a key or can't be reached isn't asked");
 
     let asking = SourcePictureSections::of(
+        BOTH,
         &snapshot([
             SourceState::Asking,
             SourceState::Asking,
@@ -270,6 +327,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
     assert!(asking.sections.is_empty(), "a source still asked has no section");
 
     let offline = SourcePictureSections::of(
+        BOTH,
         &snapshot([
             SourceState::Unreachable(SourceFailure::MayPass),
             SourceState::Unreachable(SourceFailure::MayPass),
@@ -295,6 +353,7 @@ fn only_the_discogs_section_names_the_discogs_page() {
     let discogs_page = url::Url::parse("https://www.discogs.com/artist/510001").unwrap();
 
     let shown = SourcePictureSections::of(
+        BOTH,
         &snapshot([
             SourceState::Asking,
             pictures("https://img.test/one.jpg"),
@@ -339,12 +398,12 @@ fn a_busy_musicbrainz_shows_on_the_menus_and_the_pictures_line() {
     assert!(menus.name.musicbrainz_busy);
     assert!(menus.bio.musicbrainz_busy);
     assert!(menus.links.musicbrainz_busy);
-    let pictures = SourcePictureSections::of(&asking, &[], None);
+    let pictures = SourcePictureSections::of(BOTH, &asking, &[], None);
     assert_eq!(pictures.asking, Some(AskingSources::MusicBrainzBusy));
 
     let answered = SourceState::Answered(SourceValues::default());
     let pictured = busy([SourceState::Asking, answered.clone(), SourceState::Asking, answered]);
-    assert_eq!(SourcePictureSections::of(&pictured, &[], None).asking, None);
+    assert_eq!(SourcePictureSections::of(BOTH, &pictured, &[], None).asking, None);
 }
 
 /// A person who links no record has no source to ask, which the answer says

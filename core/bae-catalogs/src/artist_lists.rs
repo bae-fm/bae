@@ -556,7 +556,8 @@ fn discogs_album(listed: DiscogsListedRelease) -> Option<(DiscogsPage, ListedAlb
             title: listed.title,
             credit: listed.artist.map(|artist| without_suffix(&artist)),
             year: listed.year.and_then(|year| i32::try_from(year).ok()),
-            cover_url: listed.thumbnail,
+            // No list shows a picture of Discogs'.
+            cover_url: None,
             sections,
         };
         (page, album)

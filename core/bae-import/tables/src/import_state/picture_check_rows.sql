@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_picture_check (
     -- for is stored.
     check_id      TEXT NOT NULL,
     -- The covers of the release the answer picked, in the order a fetch tries
-    -- them, as a JSON array of `CoverEntry`; NULL where the answer picked none.
+    -- them, as a JSON array of `ArchiveCover`; NULL where the answer picked none.
     covers        TEXT CHECK (covers IS NULL OR json_valid(covers)),
     -- Whether a fetch of those covers ended, with a picture or with none. A
     -- fetch that a later write deletes before its end leaves this 0.

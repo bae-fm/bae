@@ -77,15 +77,11 @@ CREATE TABLE IF NOT EXISTS import_candidate_match (
     -- medium, with its quantity.
     media_kind          TEXT NOT NULL
         CHECK (media_kind IN ('undescribed', 'per_medium', 'formats')),
-    -- The lead cover's original; its downscaled copies are in
+    -- The lead cover's original in the Cover Art Archive; its downscaled copies are in
     -- import_candidate_match_cover_copy.
     cover_url           TEXT,
     -- The cover's label as JSON (a `CoverLabel`).
     cover_label         TEXT,
-    cover_source        TEXT CHECK (cover_source IS NULL OR cover_source IN ('musicbrainz', 'discogs')),
-    -- The page of the Discogs release or master whose document lists a
-    -- Discogs cover; NULL for a MusicBrainz one and for no cover.
-    cover_discogs_page  TEXT CHECK (cover_discogs_page <> ''),
     -- 'stated': the record's catalog says the image exists. 'unstated': an
     -- address the record said nothing about.
     cover_standing      TEXT CHECK (cover_standing IS NULL OR cover_standing IN ('stated', 'unstated')),
@@ -119,8 +115,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_match (
     FOREIGN KEY (verdict_id) REFERENCES import_candidate_verdict (verdict_id) ON DELETE CASCADE,
     FOREIGN KEY (search_run, source, search_state)
         REFERENCES import_candidate_search_source (search_run, catalog, state) ON DELETE CASCADE,
-    CHECK ((cover_url IS NULL) = (cover_label IS NULL) AND (cover_url IS NULL) = (cover_source IS NULL) AND (cover_url IS NULL) = (cover_standing IS NULL)),
-    CHECK ((cover_source IS 'discogs') = (cover_discogs_page IS NOT NULL)),
+    CHECK ((cover_url IS NULL) = (cover_label IS NULL) AND (cover_url IS NULL) = (cover_standing IS NULL)),
     CHECK ((source_tracks_kind = 'listed') = (source_tracks_count IS NOT NULL)),
     CHECK (listing = 'offered' OR named_note IS NULL),
     CHECK ((listing = 'unlisted') = (pressing IS NULL)),

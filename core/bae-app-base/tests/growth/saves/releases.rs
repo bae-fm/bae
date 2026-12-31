@@ -253,7 +253,7 @@ async fn covered(library: &GrownLibrary, opened: &TestLibrary, release: &str) {
     others.write(opened.records()).await;
     releases.extend([release.to_string(), release.to_string()]);
     for release in &releases {
-        let offered = vec![super::files::cover("https://covers.test/offered")];
+        let offered = vec![super::files::cover("https://covers.test/offered").into()];
         lists.replace(release, Some(offered)).await.unwrap();
     }
     lists.mark_opened(release).await.unwrap();

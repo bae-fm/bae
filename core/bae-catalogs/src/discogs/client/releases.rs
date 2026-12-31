@@ -2,13 +2,11 @@
 //! time: each master and each release without one that the artist has a part
 //! in, with the one part, or role, that Discogs gives it. A page holds at most
 //! [`RELEASES_PAGE`] entries. An entry states its title, year, the artists'
-//! line and a thumbnail, and no track or label. Discogs answers the list only
-//! to a request with a key.
+//! line, and no track or label. Discogs answers the list only to a request
+//! with a key.
 
 use super::*;
 use crate::artist_lists::ListEntries;
-use crate::catalog::Catalog;
-use crate::remote_image::served_address;
 
 /// How many entries one page answers: the most Discogs serves.
 const RELEASES_PAGE: u32 = 100;
@@ -26,7 +24,6 @@ pub(crate) struct DiscogsListedRelease {
     pub role: String,
     /// The artists' line Discogs prints.
     pub artist: Option<String>,
-    pub thumbnail: Option<String>,
 }
 
 /// One page of an artist's list.
@@ -65,8 +62,6 @@ struct ListedResponse {
     role: Option<String>,
     #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     artist: Option<String>,
-    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
-    thumb: Option<String>,
 }
 
 impl DiscogsClient {
@@ -111,9 +106,6 @@ impl DiscogsClient {
                         year: listed.year.filter(|year| *year > 0),
                         role: listed.role.unwrap_or_default(),
                         artist: listed.artist,
-                        thumbnail: listed
-                            .thumb
-                            .filter(|thumb| served_address(thumb, Catalog::Discogs).is_some()),
                     })
                 })
                 .collect();

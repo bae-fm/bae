@@ -48,31 +48,17 @@ async fn discogs_response_server(responses: Vec<&'static str>) -> (String, Arc<A
     (url, request_count)
 }
 
-fn search_result_with_cover_fields(
+fn cover_of(
     cover_image: Option<&str>,
     thumb: Option<&str>,
-) -> DiscogsSearchResult {
-    DiscogsSearchResult {
-        id: 1,
-        title: "Artist Name - Album Title".to_string(),
-        year: None,
-        formats: Vec::new(),
-        country: None,
-        label: None,
-        catno: None,
-        barcode: Vec::new(),
-        cover_image: cover_image.map(str::to_string),
-        thumb: thumb.map(str::to_string),
-        master_id: None,
-        result_type: "release".to_string(),
-    }
+) -> Option<crate::remote_image::RemoteCover> {
+    let page = url::Url::parse("https://www.discogs.com/release/1").expect("a release page");
+    crate::discogs::remote_cover_from_urls(cover_image, thumb, page)
 }
 
 #[test]
-fn search_result_remote_cover_uses_thumb_as_cover_when_cover_image_is_absent() {
-    let result = search_result_with_cover_fields(None, Some("https://discogs.example/thumb.jpg"));
-
-    let cover = result.remote_cover().unwrap();
+fn a_cover_uses_the_thumbnail_when_the_image_is_absent() {
+    let cover = cover_of(None, Some("https://discogs.example/thumb.jpg")).unwrap();
 
     assert_eq!(
         cover.image,
@@ -83,10 +69,8 @@ fn search_result_remote_cover_uses_thumb_as_cover_when_cover_image_is_absent() {
 }
 
 #[test]
-fn search_result_remote_cover_reads_the_cover_everywhere_when_thumb_is_absent() {
-    let result = search_result_with_cover_fields(Some("https://discogs.example/full.jpg"), None);
-
-    let cover = result.remote_cover().unwrap();
+fn a_cover_reads_the_image_everywhere_when_the_thumbnail_is_absent() {
+    let cover = cover_of(Some("https://discogs.example/full.jpg"), None).unwrap();
 
     assert_eq!(
         cover.image,
@@ -97,13 +81,12 @@ fn search_result_remote_cover_reads_the_cover_everywhere_when_thumb_is_absent() 
 }
 
 #[test]
-fn search_result_thumb_is_the_cover_bounded_to_150_pixels() {
-    let result = search_result_with_cover_fields(
+fn a_cover_thumbnail_is_bounded_to_150_pixels() {
+    let cover = cover_of(
         Some("https://discogs.example/full.jpg"),
         Some("https://discogs.example/thumb.jpg"),
-    );
-
-    let cover = result.remote_cover().unwrap();
+    )
+    .unwrap();
 
     assert_eq!(
         cover.image,
@@ -121,10 +104,8 @@ fn search_result_thumb_is_the_cover_bounded_to_150_pixels() {
 }
 
 #[test]
-fn search_result_remote_cover_is_absent_without_cover_fields() {
-    let result = search_result_with_cover_fields(None, None);
-
-    assert!(result.remote_cover().is_none());
+fn a_cover_is_absent_without_an_address() {
+    assert!(cover_of(None, None).is_none());
 }
 
 #[test]

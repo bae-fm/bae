@@ -427,12 +427,11 @@ async fn the_scan_stores_the_folders_own_cover() {
     let TerminalVerdict::Found { findings, .. } = &mut with_cover else {
         unreachable!("verdict builds a found verdict");
     };
-    findings.matches[0].cover_art = Some(bae_catalogs::remote_image::RemoteCover {
+    findings.matches[0].cover_art = Some(bae_catalogs::remote_image::ArchiveCover {
         image: bae_catalogs::remote_image::RemoteImageSet::original(
             "https://example.invalid/full.jpg".to_string(),
         ),
         label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-        source: bae_catalogs::remote_image::CoverService::MusicBrainz,
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     });
     store_verdict(&db, &candidate, with_cover).await;

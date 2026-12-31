@@ -88,7 +88,7 @@ async fn an_earlier_draft_leaves_out_an_artist_the_library_no_longer_holds() {
 /// without the folder's pictures or with them.
 fn picking_rel_1(
     hash: &str,
-    cover: Option<bae_catalogs::remote_image::RemoteCover>,
+    cover: Option<bae_catalogs::remote_image::ArchiveCover>,
     pictures: AnswerPictures,
 ) -> NewImportCandidateVerdict {
     picking("rel-1", hash, cover, pictures)
@@ -98,7 +98,7 @@ fn picking_rel_1(
 fn picking(
     release_id: &str,
     hash: &str,
-    cover: Option<bae_catalogs::remote_image::RemoteCover>,
+    cover: Option<bae_catalogs::remote_image::ArchiveCover>,
     pictures: AnswerPictures,
 ) -> NewImportCandidateVerdict {
     NewImportCandidateVerdict {
@@ -114,7 +114,7 @@ fn picking(
                 provenance: Some(release_pick(release_id)),
                 cover: None,
             },
-            covers: cover.into_iter().map(Into::into).collect(),
+            covers: cover.into_iter().collect(),
         }),
         releases: Vec::new(),
         pictures,
@@ -123,7 +123,7 @@ fn picking(
 
 /// The pane candidate with a stored answer that owes a check.
 async fn owing_a_check(
-    cover: Option<bae_catalogs::remote_image::RemoteCover>,
+    cover: Option<bae_catalogs::remote_image::ArchiveCover>,
 ) -> (bae_store::Store, bae_util::test_files::TestFolder, String) {
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
     fetched(&db, "rel-1").await;
@@ -294,17 +294,7 @@ async fn a_failed_check_that_a_decision_ended_is_not_recorded() {
 /// held back no import, so the check's write leaves the fetch to decide it.
 #[tokio::test]
 async fn a_cover_retried_before_its_check_ended_may_still_import() {
-    let cover = bae_catalogs::remote_image::RemoteCover {
-        image: bae_catalogs::remote_image::RemoteImageSet::with_copies(
-            "https://img/front".to_owned(),
-            Vec::new(),
-        ),
-        label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-        source: bae_catalogs::remote_image::CoverService::Discogs {
-            page: url::Url::parse("https://www.discogs.com/release/1").unwrap(),
-        },
-        standing: bae_catalogs::remote_image::CoverStanding::Stated,
-    };
+    let cover = offered_at("https://img/front");
     let (db, _tmp, hash) = owing_a_check(Some(cover.clone())).await;
     let tables = crate::ImportTables::new(db.clone());
     let fetch = tables.load_pick_cover(&hash).await.unwrap().expect("a cover is to fetch");
@@ -340,29 +330,25 @@ async fn a_cover_retried_before_its_check_ended_may_still_import() {
     assert_eq!(pick.state, crate::PickCoverState::ToFetch { import_asked: false });
 }
 
-/// A picture a catalog offers at `url`.
-fn offered_at(url: &str) -> bae_catalogs::remote_image::RemoteCover {
-    bae_catalogs::remote_image::RemoteCover {
+/// A picture the Cover Art Archive may hold at `url`.
+fn offered_at(url: &str) -> bae_catalogs::remote_image::ArchiveCover {
+    bae_catalogs::remote_image::ArchiveCover {
         image: bae_catalogs::remote_image::RemoteImageSet::original(url.to_owned()),
         label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-        source: bae_catalogs::remote_image::CoverService::MusicBrainz,
         standing: bae_catalogs::remote_image::CoverStanding::Unstated,
     }
 }
 
-/// End the fetch of the pick's cover with the picture of `cover`, which the
-/// entry `entry` of its list gave.
+/// End the fetch of the pick's cover with the picture of the entry `entry` of
+/// its list.
 async fn end_fetch_with(
     tables: &crate::ImportTables,
     hash: &str,
-    entry: bae_catalogs::remote_image::CoverEntry,
-    cover: &bae_catalogs::remote_image::RemoteCover,
+    entry: bae_catalogs::remote_image::ArchiveCover,
 ) {
     let fetch = tables.load_pick_cover(hash).await.unwrap().expect("a cover is to fetch");
     let picture = crate::PickPicture {
         entry,
-        image: cover.image.clone(),
-        source: cover.source.catalog(),
         fetched: bae_catalogs::remote_image::RemoteImage {
             bytes: vec![1, 2, 3],
             content_type: bae_util::content_type::ContentType::Jpeg,
@@ -400,7 +386,7 @@ async fn a_check_of_the_same_covers_leaves_the_fetched_one_alone() {
     let (own, album) = (offered_at("https://img/own"), offered_at("https://img/album"));
     let answer = |hash: &str, pictures| {
         let mut row = picking_rel_1(hash, None, pictures);
-        row.pick.as_mut().expect("a pick").covers = vec![own.clone().into(), album.clone().into()];
+        row.pick.as_mut().expect("a pick").covers = vec![own.clone(), album.clone()];
         row
     };
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
@@ -411,7 +397,7 @@ async fn a_check_of_the_same_covers_leaves_the_fetched_one_alone() {
         .store_verdict(&answer(&hash, AnswerPictures::Unread(Box::default())), &coven::UuidIds)
         .await
         .unwrap());
-    end_fetch_with(&tables, &hash, album.clone().into(), &album).await;
+    end_fetch_with(&tables, &hash, album.clone()).await;
     let before =
         crate::preparations::stored_preparation(&tables, &hash).await.unwrap().expect("stored");
 
@@ -430,32 +416,21 @@ async fn a_check_of_the_same_covers_leaves_the_fetched_one_alone() {
     assert_eq!(tables.load_pick_cover(&hash).await.unwrap(), None);
 }
 
-/// A person picks a cover while the pick's fetch runs, and the fetch puts a
-/// picture of discogs.com's list in the draft first, at an address that the
-/// pick's covers don't name: the person read the cover of that fetch, so their
-/// pick replaces it.
+/// A person picks a cover while the pick's fetch runs, and the fetch puts its
+/// picture in the draft first: the person read the cover of that fetch, so
+/// their pick replaces it.
 #[tokio::test]
 async fn a_cover_picked_while_the_fetch_runs_replaces_what_the_fetch_brought() {
     let own = offered_at("https://img/own");
-    let unlisted = bae_catalogs::remote_image::CoverEntry::UnlistedDiscogs(
-        bae_catalogs::musicbrainz::DiscogsPage::Release("100".to_string()),
-    );
-    let listed = bae_catalogs::remote_image::RemoteCover {
-        source: bae_catalogs::remote_image::CoverService::Discogs {
-            page: "https://www.discogs.com/release/100".parse().expect("an address"),
-        },
-        ..offered_at("https://img/discogs")
-    };
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     fetched(&db, "rel-1").await;
     let (_, hash) = stored_pane_candidate(&db).await;
     let tables = crate::ImportTables::new(db.clone());
-    let mut row = picking_rel_1(&hash, None, AnswerPictures::Read);
-    row.pick.as_mut().expect("a pick").covers = vec![own.into(), unlisted.clone()];
+    let row = picking_rel_1(&hash, Some(own.clone()), AnswerPictures::Read);
     assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
     let read = cover_as_read(&tables, &hash).await;
 
-    end_fetch_with(&tables, &hash, unlisted, &listed).await;
+    end_fetch_with(&tables, &hash, own).await;
     let brought =
         crate::preparations::stored_preparation(&tables, &hash).await.unwrap().expect("stored");
     assert!(brought.metadata.cover.is_some());
@@ -626,7 +601,7 @@ async fn a_check_with_no_pick_goes_back_to_the_person_s_cover() {
             picking("rel-2", &hash, Some(second.clone()), AnswerPictures::Unread(Box::default()));
         assert!(tables.store_verdict(&answer, &coven::UuidIds).await.unwrap());
         if arrived {
-            end_fetch_with(&tables, &hash, second.clone().into(), &second).await;
+            end_fetch_with(&tables, &hash, second.clone()).await;
         }
 
         check_picking_nothing(&tables, &hash).await;

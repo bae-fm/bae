@@ -32,7 +32,7 @@
 use crate::agreements::Agreements;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::records::MetadataRef;
-use bae_catalogs::remote_image::RemoteCover;
+use bae_catalogs::remote_image::ArchiveCover;
 use bae_catalogs::search::MetadataResult;
 pub use pressing::{Judgements, Pressing, PressingLink, RowChoice};
 use pressing_sets::{formed_pressings, gather_pressings};
@@ -60,7 +60,7 @@ pub struct ReleaseGroup {
     pub labels: Vec<String>,
     /// Representative cover for the card — the first pressing that surfaced
     /// one, MusicBrainz first.
-    pub cover_art: Option<RemoteCover>,
+    pub cover_art: Option<ArchiveCover>,
     /// Every catalog the album is known on, in the one order surfaces list
     /// sources in, each with its editorial page when it names a group: the
     /// catalogs of the card's records, and each catalog a statement its

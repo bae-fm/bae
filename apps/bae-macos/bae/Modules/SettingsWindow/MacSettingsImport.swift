@@ -219,7 +219,8 @@ private struct MacImportCatalogs: View {
 }
 
 /// One catalog's box: the menu of its servers, and discogs.com's key under it
-/// while discogs.com is picked.
+/// while discogs.com is picked. The Discogs box says under it what discogs.com
+/// adds to browsing.
 private struct MacCatalogServerSection: View {
     @CountsBody(MacCatalogServerSection.self)
     private var countsBody
@@ -269,6 +270,12 @@ private struct MacCatalogServerSection: View {
                 }
                 // A row that holds a field, inset as the other field rows are.
                 .settingsRowInset(ThemeSpace.compact)
+            }
+        } footer: {
+            if catalog == .discogs {
+                Text(
+                    "With discogs.com, you can also browse Discogs’ pictures of albums and people."
+                )
             }
         }
     }

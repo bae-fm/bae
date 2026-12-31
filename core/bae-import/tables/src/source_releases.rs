@@ -21,7 +21,7 @@ use bae_catalogs::musicbrainz::DiscogsPage;
 use bae_catalogs::records::{MetadataRef, ReleaseRecord};
 use bae_catalogs::release_metadata::{AlbumMetadata, ReleaseMetadata};
 use bae_catalogs::remote_image::{
-    CoverEntry, CoverService, CoverStanding, RemoteCover, RemoteImageSet,
+    ArchiveCover, CoverEntry, CoverService, CoverStanding, RemoteCover, RemoteImageSet,
 };
 use bae_catalogs::source_release::{
     ArchiveRelease, CatalogFacts, DisplayCredit, EntryKind, PartDirection, PerformedWork,
@@ -50,10 +50,7 @@ fn catalog_column(value: &str) -> Result<Catalog, DbError> {
 }
 
 /// The service of a stored cover, from its catalog and Discogs page columns.
-pub(crate) fn cover_service(
-    catalog: Catalog,
-    discogs_page: Option<&str>,
-) -> Result<CoverService, DbError> {
+fn cover_service(catalog: Catalog, discogs_page: Option<&str>) -> Result<CoverService, DbError> {
     let page = bae_store::url_column::decode("a stored cover's Discogs page", discogs_page)?;
     CoverService::from_columns(catalog, page)
         .ok_or_else(|| DbError::unreadable("a stored cover's service", catalog.as_str()))
@@ -343,7 +340,7 @@ fn prepared(stored: SourceRelease, kept: Vec<GroupAlbum>) -> PreparedRelease {
     for group in joined.iter().filter(|album| album.catalog() == Catalog::MusicBrainz) {
         bae_catalogs::remote_image::push_unique_entry(
             &mut release.covers.album,
-            RemoteCover::musicbrainz_release_group(group.key()).into(),
+            RemoteCover::from(ArchiveCover::musicbrainz_release_group(group.key())).into(),
         );
         if !release.archive_groups.iter().any(|kept| kept == group.key()) {
             release.archive_groups.push(group.key().to_string());

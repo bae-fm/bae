@@ -41,7 +41,7 @@ fn discogs_matches(page: Option<&str>) -> BridgeCatalogSearchState {
     let found = BridgeCatalogArtistMatch {
         record_id: "284731".into(),
         name: "Person Name".into(),
-        says: BridgeCatalogSays::Discogs { thumbnail: None },
+        says: BridgeCatalogSays::Discogs,
     };
     BridgeCatalogSearchState::Found {
         matches: vec![found],

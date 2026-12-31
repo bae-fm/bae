@@ -17,7 +17,7 @@ extension ShotScene {
             pictures(.sources, viewed: .kept(pictureId: "2"), discogsCopy: "2")
         },
         ShotScene(id: "ios.library.person-pictures.source-open") {
-            pictures(.sources, viewed: discogsViewed(1))
+            pictures(.sources, viewed: commonsViewed(1))
         },
         ShotScene(id: "ios.library.person-pictures.offline") { pictures(.offline) },
         ShotScene(id: "ios.library.person.link") { linking() },
@@ -51,21 +51,21 @@ extension ShotScene {
         "file:///shots/\(source.name)/\(index).png"
     }
 
-    /// The `index`th Discogs picture, opened.
-    static func discogsViewed(_ index: Int) -> IosLibraryPersonPictures.Viewed {
-        .source(.discogs, url: address(.discogs, index), discogsPage: BoardDetails.discogsPage)
+    /// The `index`th Wikimedia Commons picture, opened.
+    static func commonsViewed(_ index: Int) -> IosLibraryPersonPictures.Viewed {
+        .source(.commons, url: address(.commons, index), discogsPage: nil)
     }
 
     /// Juno Vale's pictures sheet over her page, with a picture opened when
     /// `viewed` is set.
     /// The library keeps `keptCount` of her pictures, and a copy of the
-    /// Discogs picture at `copied` when there is one; the one named
+    /// source's picture at `copied` when there is one; the one named
     /// `discogsCopy` came from Discogs.
     static func pictures(
         _ shot: PicturesShot,
         viewed: IosLibraryPersonPictures.Viewed? = nil,
         keptCount: Int = 2,
-        copied: String? = address(.discogs, 3),
+        copied: String? = address(.commons, 3),
         discogsCopy: String? = nil
     ) -> ShotStage {
         let page = BoardPerson.juno
@@ -94,7 +94,7 @@ extension ShotScene {
     static func pictureSections(
         _ shot: PicturesShot,
         keptCount: Int = 2,
-        copied: String? = address(.discogs, 3)
+        copied: String? = address(.commons, 3)
     ) -> ShotStage {
         let library = ShotLibrary()
         let fetched = Recorded(Set<String>())
@@ -156,7 +156,8 @@ extension ShotScene {
     }
 
     /// Sets `library`'s reads to answer the pictures sheet: Juno Vale's `kept`
-    /// pictures, a copy of the Discogs picture at `copied` when there is one, and the sources' pictures as `shot` says. Records
+    /// pictures, a copy of the source's picture at `copied` when there is one,
+    /// and the sources' pictures as `shot` says. Records
     /// each address in `fetched` when the fixture returns its bytes.
     private static func answerPictures(
         _ shot: PicturesShot,
@@ -185,8 +186,8 @@ extension ShotScene {
         )
     }
 
-    /// Wikimedia Commons's three pictures and Discogs's four, or no source
-    /// reached.
+    /// Wikimedia Commons's three pictures, or no source reached. A phone lists
+    /// no other source's.
     private static func sourceSections(_ shot: PicturesShot, kept: String)
         -> BridgePersonSourcePictures
     {
@@ -200,14 +201,14 @@ extension ShotScene {
                             return BridgeSourcePicture(url: url, kept: url == kept)
                         },
                     count: UInt32(count),
-                    discogsPage: source == .discogs ? BoardDetails.discogsPage : nil
+                    discogsPage: nil
                 )
             )
         }
         switch shot {
         case .sources:
             return BridgePersonSourcePictures(
-                sections: [section(.commons, 3), section(.discogs, 4)],
+                sections: [section(.commons, 3)],
                 asking: nil,
                 unreachable: nil
             )
@@ -215,14 +216,14 @@ extension ShotScene {
             return BridgePersonSourcePictures(
                 sections: [],
                 asking: shot == .busy
-                    ? .musicBrainzBusy : .named(sources: [.commons, .discogs]),
+                    ? .musicBrainzBusy : .named(sources: [.commons]),
                 unreachable: nil
             )
         case .offline:
             return BridgePersonSourcePictures(
                 sections: [],
                 asking: nil,
-                unreachable: [.commons, .discogs]
+                unreachable: [.commons]
             )
         }
     }

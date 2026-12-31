@@ -10,7 +10,7 @@ use crate::parse_year;
 use crate::providers::{CatalogSession, Providers};
 use crate::rate_limiter::CallClass;
 use crate::records::{LookupRef, MetadataRef};
-use crate::remote_image::{CoverEntry, RemoteCover};
+use crate::remote_image::ArchiveCover;
 use crate::servers::CatalogServer;
 use crate::CatalogError;
 use crate::{Failure, LookupFailure};
@@ -66,11 +66,12 @@ pub struct MetadataResult {
     /// search result's response carries no relations, so it states none until
     /// its release is read.
     pub links: Vec<MetadataRef>,
-    /// What the record says about its cover: a stated cover, an unstated
-    /// address when it said nothing (a MusicBrainz search result), or `None`
-    /// when it states it has none (a release document whose archive block has
-    /// no front, a Discogs result listing no image).
-    pub cover_art: Option<RemoteCover>,
+    /// What the record says about its cover in the Cover Art Archive: a
+    /// stated cover, an unstated address when it said nothing (a MusicBrainz
+    /// search result), or `None` when it has none there (a release document
+    /// whose archive block has no front, a Discogs record, whose pictures no
+    /// card shows).
+    pub cover_art: Option<ArchiveCover>,
     pub source_group_id: Option<String>,
     /// The albums on the other lookup catalog a statement names as this
     /// record's album — what puts two catalogs' albums on one card.
@@ -268,13 +269,13 @@ pub struct ImportSearchReleaseDetail {
     pub links: Vec<MetadataRef>,
     /// The covers a pick of this release tries
     /// ([`crate::source_release::pick_covers`]).
-    pub cover_art: Vec<CoverEntry>,
+    pub cover_art: Vec<ArchiveCover>,
 }
 
 impl ImportSearchReleaseDetail {
     /// The one picture a card of the pick shows
     /// ([`crate::remote_image::card_cover`]).
-    pub fn default_cover(&self) -> Option<RemoteCover> {
+    pub fn default_cover(&self) -> Option<ArchiveCover> {
         crate::remote_image::card_cover(self.cover_art.iter())
     }
 }
@@ -296,7 +297,6 @@ pub fn discogs_search_result_to_metadata(
         None => (None, r.title.clone()),
     };
     let year = r.year.as_ref().and_then(|y| y.parse::<i32>().ok());
-    let cover_art = r.remote_cover();
     let first_label = r
         .label
         .and_then(|names| names.into_iter().next())
@@ -322,7 +322,7 @@ pub fn discogs_search_result_to_metadata(
         media: formats.media,
         // A Discogs document names no counterpart on another catalog.
         links: Vec::new(),
-        cover_art,
+        cover_art: None,
         source_group_id,
         // A Discogs document names no counterpart on another catalog.
         album_links: AlbumLinks::NotAsked,
@@ -402,13 +402,12 @@ fn mb_discid_release_to_metadata(discid: &str, r: MbReleaseResponse) -> Option<M
     let links = release_links_of(&r.relations);
     // A mirror's answer says nothing of the release's own cover, so the card
     // takes the album's, as every card of one release does.
-    let covers: Vec<CoverEntry> = [
+    let covers: Vec<ArchiveCover> = [
         crate::remote_image::musicbrainz_release_cover(&r),
         crate::remote_image::musicbrainz_album_cover(&r),
     ]
     .into_iter()
     .flatten()
-    .map(CoverEntry::Picture)
     .collect();
     let cover_art = crate::remote_image::card_cover(covers.iter());
     Some(MetadataResult {
@@ -484,10 +483,10 @@ fn mb_discid_releases_to_metadata(
 /// The picture a search result's card shows: the archive's front of its
 /// release group, and of the release itself where the result names no group.
 /// Both are unstated: a search returns no `cover-art-archive` block.
-fn search_result_cover(release: &SearchRelease) -> RemoteCover {
+fn search_result_cover(release: &SearchRelease) -> ArchiveCover {
     match &release.release_group {
-        Some(group) => RemoteCover::musicbrainz_release_group(&group.id),
-        None => RemoteCover::musicbrainz_release(&release.id),
+        Some(group) => ArchiveCover::musicbrainz_release_group(&group.id),
+        None => ArchiveCover::musicbrainz_release(&release.id),
     }
 }
 

@@ -258,13 +258,13 @@ fn a_disc_id_answer_that_states_no_cover_of_its_own_shows_the_albums() {
 
     assert_eq!(
         answered(None).cover_art,
-        Some(RemoteCover::musicbrainz_release_group("mb-group-1"))
+        Some(ArchiveCover::musicbrainz_release_group("mb-group-1"))
     );
     assert_eq!(
         answered(Some(serde_json::json!({ "front": true, "darkened": false }))).cover_art,
-        Some(RemoteCover {
+        Some(ArchiveCover {
             standing: crate::remote_image::CoverStanding::Stated,
-            ..RemoteCover::musicbrainz_release("mb-release-1")
+            ..ArchiveCover::musicbrainz_release("mb-release-1")
         })
     );
 }

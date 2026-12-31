@@ -12,11 +12,11 @@ import org.junit.Test
 import uniffi.bae_bridge_people.BridgePersonPictures
 import uniffi.bae_bridge_people.BridgePersonSourcePictures
 
-/** The component shots of `AndroidPictureSections`, one for each row of its preview: the kept pictures, then each source's. */
+/** The component shots of `AndroidPictureSections`, one for each row of its preview: the kept pictures, then Wikimedia Commons'. */
 class AndroidPictureSectionsShots : BaeBoardShot() {
     @Test
-    fun androidComponentPictureSectionsKeptAndTwoSources() =
-        component("android.component.picture-sections.kept-and-two-sources") { Sections(previewKeptPictures(2), previewPictureSources()) }
+    fun androidComponentPictureSectionsKeptAndASource() =
+        component("android.component.picture-sections.kept-and-a-source") { Sections(previewKeptPictures(2), previewPictureSources()) }
 
     @Test
     fun androidComponentPictureSectionsFetching() =

@@ -143,7 +143,9 @@ impl PeopleServices {
                 asked.as_deref(),
             ),
         );
+        let session = self.person_catalog_session().await?;
         self.watch_person_sources(
+            session,
             person_id,
             text,
             |snapshot, text: &Option<BridgePersonEditText>, discogs_page| {
@@ -159,6 +161,8 @@ impl PeopleServices {
         &self,
         person_id: &str,
     ) -> Result<PersonSourcePicturesWatch, PersonCatalogError> {
+        let session = self.person_catalog_session().await?;
+        let browsed = session.browsed_picture_sources();
         // The library answers for the addresses of the pictures the sources
         // show, and the read moves to new addresses as the sources answer.
         let kept = AskedRead::new(
@@ -169,12 +173,12 @@ impl PeopleServices {
                 ),
             ),
             Vec::new(),
-            SourcePictureSections::addresses,
+            move |snapshot: &SourcesSnapshot| SourcePictureSections::addresses(browsed, snapshot),
         );
-        self.watch_person_sources(person_id, kept, |snapshot, kept: &KeptFlags, discogs_page| {
-            Some(SourcePictureSections::of(snapshot, kept, discogs_page))
-        })
-        .await
+        let shown = move |snapshot: &SourcesSnapshot, kept: &KeptFlags, page: Option<&url::Url>| {
+            Some(SourcePictureSections::of(browsed, snapshot, kept, page))
+        };
+        self.watch_person_sources(session, person_id, kept, shown).await
     }
 
     /// Ask the sources the records `person_id` links lead to what they say of
@@ -183,6 +187,7 @@ impl PeopleServices {
     /// also takes the page of the Discogs record the person links.
     async fn watch_person_sources<L, V>(
         &self,
+        session: CatalogSession,
         person_id: &str,
         library: impl LibraryRead<SourcesSnapshot, L> + 'static,
         shown: impl Fn(&SourcesSnapshot, &L, Option<&url::Url>) -> Option<V> + Send + Sync + 'static,
@@ -210,7 +215,6 @@ impl PeopleServices {
             discogs: record(LookupCatalog::Discogs),
             languages,
         };
-        let session = self.person_catalog_session().await?;
         let (sender, states) = tokio::sync::watch::channel(SourcesSnapshot::asking(&request));
         let stop = bae_app_base::CancellationToken::new();
         let (on_panic, panics) = ask_panics();

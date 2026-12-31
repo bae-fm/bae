@@ -1621,14 +1621,14 @@ person, and storing the same members again adds nobody. A member or band the
 library lacks joins it with a name and a catalog id alone, and bae downloads
 nothing about them until a release credits them or someone opens their page, so
 a download goes one level deep. For a person who keeps no picture, bae fetches
-Discogs' picture of them, else the one Wikimedia Commons has for their Wikidata item, which it asks for
-at 960 pixels wide. The picture becomes their main picture and names the
-address it was copied from, so the person's Pictures sheet shows it as kept.
-bae takes Commons' only once Discogs has answered that it has none, or when it
-holds no key to ask Discogs, since a person keeps the first picture stored.
+the one Wikimedia Commons has for their Wikidata item, which it asks for at 960
+pixels wide, and takes no picture of Discogs'. The picture becomes their main
+picture and names the address it was copied from, so the person's Pictures sheet
+shows it as kept. A person with no picture on Commons gets none, and the person
+at bae can pick one of Discogs' in *Pictures* (*A person's pictures*, below).
 What the person at bae typed or picked meanwhile stays: a field that has text
-keeps it, and a person who keeps a picture gets none. A Discogs record bae
-holds no key to ask about gives nothing.
+keeps it, and a person who keeps a picture gets none. A Discogs record bae holds
+no key to ask about gives nothing.
 
 A source bae can't reach fails nothing. The download stores what the others
 gave, except a field that the missing source could have given a preferred value
@@ -1748,8 +1748,8 @@ names, else what MusicBrainz says of them (its disambiguation, country and
 years, stored with the person's data), and is empty when it says nothing. A
 catalog's person is drawn as the same row, with no mark of which catalog found
 them: MusicBrainz's with no picture and its disambiguation, country and years,
-Discogs' with its thumbnail and an empty second line, since Discogs' search
-says nothing in words. When Discogs found one of the people listed,
+Discogs' with no picture and an empty second line, since Discogs' search says
+nothing in words. When Discogs found one of the people listed,
 Discogs' data notice (§2.5, *Discogs' data notice*) is the last line of the
 catalogs' people. The notice names Discogs once for the list, is a link and no
 person to pick, and opens Discogs' search page for the typed name, which has
@@ -1959,9 +1959,10 @@ list that the ring covers has not answered once, or the lists have no entry, a
 quarter arc turns in place of the share.
 
 bae downloads the cover of an album that the library lacks when a tile that shows
-it is on screen, and keeps it (`catalog_covers`). An album whose catalog serves no
-cover shows the empty cover, as does, on a phone, one whose cover does not
-download.
+it is on screen, and keeps it (`catalog_covers`). An album whose catalog serves
+no cover shows the empty cover, as does, on a phone, one whose cover does not
+download. An album that only Discogs lists shows the empty cover too: the lists
+show no picture of Discogs'.
 
 **A lacked album's page.** A click or tap on an album that the library lacks
 opens its page. The page shows at once the album's cover, title, artists and year
@@ -2046,8 +2047,14 @@ and show offline, and one of them is the main picture their page shows.
 On Android, the person editor marks the round main picture with an accent ring
 and a *Main* chip.
 **Browse sources…** in Edit opens *Pictures*: the kept pictures first, then each
-linked source's pictures (Wikimedia Commons, Discogs), which bae fetches as the
-sheet opens and never stores. Each section's heading counts its pictures. On a
+source's pictures for the person's linked records, which bae fetches as the
+sheet opens and never stores. The sources are Wikimedia Commons and Discogs. bae
+lists Discogs' only with discogs.com the server picked in Import settings
+(§3.4), so bae's phones, which have no choice of server, list Commons' alone.
+baeium, which has no choice of server either, lists both. A *Pictures* that
+doesn't list Discogs names it nowhere: not in a section, not in the line about
+what bae is fetching, and not in the line about what bae can't reach. Each
+section's heading counts its pictures. On a
 Mac, Windows and Linux each picture is a button that picks it, which a screen
 reader reads by its section (a kept picture as "Kept in your library", a
 source's by the source) with the picture's chip as its value: Main, Kept, or on
@@ -3866,7 +3873,9 @@ On macOS, Windows and Linux, Import settings shows *Identify automatically*
 and, under it, the menus *MusicBrainz server* and *Discogs server*. Each has
 two choices: *bae mirror*, and the site's name, *musicbrainz.org* or
 *discogs.com*. While discogs.com is picked, the row *Discogs key* is under the
-Discogs menu. A menu shows the new choice while bae writes it, and when the
+Discogs menu. Under the Discogs box, whichever server is picked, bae says: "With
+discogs.com, you can also browse Discogs’ pictures of albums and people." A menu
+shows the new choice while bae writes it, and when the
 write fails the menu shows the stored one again and the window shows the
 error, as for a switch. baeium's Import settings has one box with *Identify
 automatically*, *Search MusicBrainz* and *Search Discogs*.
@@ -3894,8 +3903,10 @@ Some things only the catalogs' own services answer: people's pages, their Link
 sheet's search, artists' lists, the reading of an album on those lists that the
 library lacks, with the pages it follows, a person's pictures, and the search
 behind an artist picker. In bae they don't depend on the servers picked:
-musicbrainz.org is asked, and discogs.com when a key is stored for it. In
-baeium the two switches decide. The reading of a listed album asks the album's
+musicbrainz.org is asked, and discogs.com when a key is stored for it. bae's
+*Pictures* is the exception for Discogs: it lists Discogs' pictures only with
+discogs.com picked (§2.3, *A person's pictures*). In baeium the two switches
+decide. The reading of a listed album asks the album's
 own catalog, and the other catalog's own service when that one can be asked.
 
 discogs.com needs an API key, and bae doesn't ask it without one. bae keeps
@@ -4045,8 +4056,8 @@ answer it is owed for, and not with the draft's cover, which may have come from
 a later one of them: two equal lists change neither the draft's cover nor a
 fetch that runs. When the lists differ, bae starts a fetch of the new list's
 covers. When the new list has the entry of a picture that an earlier fetch
-brought or is still downloading (a picture at that address, or the pictures of
-that Discogs release or master), the draft takes that picture, or keeps it. The
+brought or is still downloading (a picture at that address), the draft takes
+that picture, or keeps it. The
 draft has it while the new fetch runs, and also when that fetch fails or finds
 nothing. The new fetch's picture replaces it unless the older picture's entry
 comes first in the new list. bae stores the end of the new fetch after the ends
@@ -5023,25 +5034,21 @@ still has: the picker offers the other pictures. A request that fails another
 way is the picker's failure.
 
 **The cover a pick fetches.** A person's pick and a run's pick try the same
-covers in order until one gives a picture, and that picture is the draft's
-cover until the person picks another: each claimed release's own cover, the
-primary's first; then each Discogs master's; then the front of a MusicBrainz
-release group, tried only when nothing before it is stated or gave a picture.
-A mirror doesn't say whether the Cover Art Archive has a picture of a release,
-so such a cover keeps its place among them. A Discogs release or master read
-from a mirror lists no pictures, so it keeps its place too, and when the fetch
-comes to it, and not before, bae asks discogs.com for what it lists, when
-discogs.com is the server picked. A run's reads ask discogs.com for no
-picture. bae goes on to the next cover when there is no picture at an address,
-when discogs.com isn't picked or can't be asked, and when its request for a list of pictures
-fails. A 404 for the pictures of a release or master is not a failed request:
-it means that the page lists none, so bae goes on, and when no later cover
-gives a picture the pick keeps the cover it has, the folder's own or none. A
-request for a list that fails another way stays a failure. A download that
-fails another way ends the fetch as failed, and so does a list's failed request
-when no later cover gave a picture; the failure names the catalog of the cover
-it failed at. A card's picture has one address and no
-second try: where the release's own cover is not stated, it shows the album's. The
+covers in order until one gives a picture, and that picture is the draft's cover
+until the person picks another: each claimed MusicBrainz release's own cover,
+the primary's first; then the front of a MusicBrainz release group, tried only
+when nothing before it is stated or gave a picture. Both are the Cover Art
+Archive's. A pick takes no picture of Discogs', so a release that Discogs alone
+has keeps the cover the draft has, the folder's own or none; the person can
+choose one of Discogs' pictures in the picker. A mirror doesn't say whether the
+Cover Art Archive has a picture of a release, so such a cover keeps its place
+among them. bae goes on to the next cover when there is no picture at an
+address, and when no cover gives a picture the pick keeps the cover it has. A
+download that fails another way ends the fetch as failed, and the failure names
+MusicBrainz. A card's picture has one address and no second try: where the
+release's own cover is not stated, it shows the album's. A card, and a heading
+of an album's releases, show no picture of Discogs', a MusicBrainz release's
+included. The
 apps name each image in the viewer's language, from its parts: what it shows
 (front, back, booklet and the archive's other types, or *Other* when the archive
 gives none), the archive's comment when it gives no type, and for the album's
@@ -13881,7 +13888,7 @@ Keyed by the candidate's content hash.
 | `import_candidate_claimed_record`, `import_candidate_offered_cover` | what the link claims (§3.5, §3.7): the records its claimed releases describe it by, merged, or a linked album's albums; and the covers a linked pressing offers the picker, in order. They follow each later store of a claimed release or change to the albums kept for its album, and go with the link |
 | `import_candidate_pane_failure` | the pane's last command, when it failed, and why |
 | `import_candidate_picture_check`, `import_candidate_check_release` | the check a stored answer is owed against the folder's pictures (§3.4): an id that names it, what the answer's run asked and got (the server each catalog was asked at and the lookup choices, each lookup with what its catalog answered, the releases it read and how each read that failed did so), the covers that the release the answer picked offers, in the order a fetch tries them (§3.7), where the answer picked one, whether a fetch of those covers ended, the draft, author, provenance, link and cover the candidate had before the pick, with its row of `import_candidate_pick_cover` then, if it had one, and the catalog releases that link and provenance name and that the run read, which stay stored while the row does. The check's write and a person's decision about the candidate delete it |
-| `import_candidate_pick_cover` | the covers of the pressing identification picked, while the draft has none of them: the list in the order a fetch tries them (§3.7), each a picture as its catalog offers it or a Discogs release or master whose pictures are not listed; an id that names the fetch; the fetches it replaced that have not ended, each with its id and the covers of it that this list has too, which a library that opens runs again; the copy of the files that an import after it is of; whether *Import automatically when identified* may import once it ends (not while bae still owes the answer's check against the pictures, nor after the person retried the fetch or cancelled an identification, or after bae queued a later run; a check's write that keeps the covers allows it again); and either, while it is to fetch, whether Import was asked of it, or how it failed and the catalog of the cover it failed at. The verdict's write stores the row when the list has a cover. A fetch that gets a picture, or finds none in the list, deletes it, and a fetch that fails writes how it failed into it. A decision about the candidate, a removal and an import delete it in their own writes. The write that admits a later run keeps it and stops it from starting an import. An index has the rows still to fetch |
+| `import_candidate_pick_cover` | the covers of the pressing identification picked, while the draft has none of them: the list in the order a fetch tries them (§3.7), each a picture of the Cover Art Archive; an id that names the fetch; the fetches it replaced that have not ended, each with its id and the covers of it that this list has too, which a library that opens runs again; the copy of the files that an import after it is of; whether *Import automatically when identified* may import once it ends (not while bae still owes the answer's check against the pictures, nor after the person retried the fetch or cancelled an identification, or after bae queued a later run; a check's write that keeps the covers allows it again); and either, while it is to fetch, whether Import was asked of it, or how it failed and the catalog of the cover it failed at. The verdict's write stores the row when the list has a cover. A fetch that gets a picture, or finds none in the list, deletes it, and a fetch that fails writes how it failed into it. A decision about the candidate, a removal and an import delete it in their own writes. The write that admits a later run keeps it and stops it from starting an import. An index has the rows still to fetch |
 | `import_candidate_failure` | why the last import failed: the failure's category and its causes |
 
 This device keeps its own cover fetches for each candidate.
@@ -13928,7 +13935,7 @@ Beside them, keyed by the release an import made:
 | `import_candidate_lookup_choices`, `import_candidate_chosen_catalog`, `import_candidate_discounted_catalog`, `import_candidate_excluded_barcode` | what the person let the lookups use |
 | `import_candidate_verdict` | what a run concluded: found, not found, manual only, failed or error; how each clue stood in the run it laid out; for a run in flight, which image of its artwork it is reading, of how many (both or neither, and only while barcodes or catalog numbers are still scanning); a medium conflict. Owned by a candidate's files, or by a run in flight (A.5), whose row may be `running`; this table names its owner; its matches, its failures and its ledger rows name the verdict. For a found verdict, the write that stores it also stores what it decides (§3.5): the release it picks, or why it picks none (the folder's files rule out the medium of every release found, it found nothing that fits, it found several pressings, it could not read a record in full, or bae cannot check the tracklist). One index leads with the files and goes on with the run, and one has the rows of a run in flight, by their run, each once |
 | `import_candidate_verdict_failure` | the lookups a failed verdict's run could not get answered, in the order it sent them: the clue or fetch (a Disc ID, a barcode, a catalog number, the title search, the ISRCs, an offered row's pressing or a page saying which album it is), the catalog that failed it, and how it failed. The pane says in lines of their own the ones no failed cell of the verdict's ledger shows: every one where the pane offers no releases; under offered releases, the failed fetches of the picked release, and each other lookup once as a line saying the list is missing its results, without repeats |
-| `import_candidate_match` and its `_label`, `_barcode`, `_cover_copy`, `_link`, `_album_link`, `_medium` tables | every release a run returned, once: the ones it offers, the ones set aside, and the ones a lookup found that neither lists, with the pressing row of a listed one; each label with the catalog ids the lookup gave it; a Discogs cover with the page of the release or master whose document lists it. A typed search's releases are rows too, owned by the search and each under the catalog part that returned it, held only while that part stands answered (A.5). A search's release states its pressing row, its card (the list place of the card's first release), its place among its row's records, the section of the card its row shows in and the row's place in that section; a ledger cell's release states the same for the cell's own list. A release a verdict or run lists also states which of its fields the folder's text agrees with (Disc ID, barcode, catalog number, label, year, country, album title, album artist), and states its card and place the same way. A match's album's first year is not kept: it is read from the stored catalog release the match names (A.8), as that release is stored now |
+| `import_candidate_match` and its `_label`, `_barcode`, `_cover_copy`, `_link`, `_album_link`, `_medium` tables | every release a run returned, once: the ones it offers, the ones set aside, and the ones a lookup found that neither lists, with the pressing row of a listed one; each label with the catalog ids the lookup gave it; a cover of a match is the Cover Art Archive's. A typed search's releases are rows too, owned by the search and each under the catalog part that returned it, held only while that part stands answered (A.5). A search's release states its pressing row, its card (the list place of the card's first release), its place among its row's records, the section of the card its row shows in and the row's place in that section; a ledger cell's release states the same for the cell's own list. A release a verdict or run lists also states which of its fields the folder's text agrees with (Disc ID, barcode, catalog number, label, year, country, album title, album artist), and states its card and place the same way. A match's album's first year is not kept: it is read from the stored catalog release the match names (A.8), as that release is stored now |
 | `import_candidate_lookup_value`, `import_candidate_lookup`, `import_candidate_lookup_release` | the run's rows (each Disc ID, barcode and catalog number, the ISRCs, the title search), each row's lookups by catalog with what each answered, and the releases each found, as the match rows holding them; a release a Disc ID's lookup found is what its Disc ID agreement is read from |
 | `import_candidate_card_list`, `import_candidate_card`, `import_candidate_card_text`, `import_candidate_row_statement` | what the card rules decided for a list of releases: the list itself, as its owner's own list or the list of one cell of its owner's ledger; each card's place among the list's cards, the id that names it, the release whose cover it shows, the years its releases state, the catalogs it names and, for a card that holds two albums of one catalog, each section's album; the titles, artists and labels each card names; and what each row lists where its records state a fact (years, label lines with their catalog numbers, barcodes, areas, media), each value once with the catalogs that state it where the records differ. A typed search's list and each ledger cell's list have them |
 | `import_candidate_lookup_provider`, `import_candidate_lookup_isrc`, `import_candidate_lookup_offered_catalog` | the catalogs the run asked, the ISRCs it looked up, and the catalog numbers it offered to pick |

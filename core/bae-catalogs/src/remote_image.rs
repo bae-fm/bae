@@ -15,7 +15,7 @@ pub(crate) use covers::served_address;
 pub(crate) use covers::states_a_picture;
 pub use covers::{
     card_cover, musicbrainz_album_cover, musicbrainz_release_cover, push_unique_cover,
-    push_unique_entry, CoverEntry,
+    push_unique_entry, ArchiveCover, CoverEntry,
 };
 pub use covers::{
     offered_covers, preferred_cover, served_by_discogs, service_of, CoverImageType, CoverLabel,

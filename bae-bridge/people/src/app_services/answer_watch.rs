@@ -93,7 +93,7 @@ impl<S> LibraryRead<S, ()> for NoLibraryRead {
 pub(super) struct AskedRead<S, R, V> {
     query: CancellableLiveQuery<R, V>,
     asked: R,
-    request_of: fn(&S) -> R,
+    request_of: Box<dyn Fn(&S) -> R + Send + Sync>,
 }
 
 impl<S, R, V> AskedRead<S, R, V> {
@@ -101,9 +101,9 @@ impl<S, R, V> AskedRead<S, R, V> {
     pub(super) fn new(
         query: CancellableLiveQuery<R, V>,
         asked: R,
-        request_of: fn(&S) -> R,
+        request_of: impl Fn(&S) -> R + Send + Sync + 'static,
     ) -> Self {
-        Self { query, asked, request_of }
+        Self { query, asked, request_of: Box::new(request_of) }
     }
 }
 

@@ -144,7 +144,6 @@ struct MacPeoplePicker: View {
         else if let answer = catalogAnswer {
             ForEach(answer.people, id: \.found.recordId) { person in
                 MacLibraryRowButton(
-                    remotePicture: person.found.says.thumbnail,
                     title: person.found.name,
                     subtitle: person.found.says.line,
                     chevron: true,

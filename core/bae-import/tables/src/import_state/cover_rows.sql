@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_cover (
     source       TEXT CHECK (source IS NULL OR source IN ('musicbrainz', 'discogs')),
     content_type TEXT,
     -- The fetch of a pick's cover that put a catalog's picture here, and the
-    -- entry of that fetch's list that gave it, as a JSON `CoverEntry`; both
+    -- entry of that fetch's list that gave it, as a JSON `ArchiveCover`; both
     -- NULL for a cover a person chose.
     fetch_id     TEXT,
     entry        TEXT CHECK (entry IS NULL OR json_valid(entry)),

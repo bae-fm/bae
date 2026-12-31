@@ -215,10 +215,10 @@ pub struct SourcePictureSections {
 }
 
 impl SourcePictureSections {
-    /// The addresses of the pictures `snapshot` shows, in the order of its
-    /// sections.
-    pub fn addresses(snapshot: &SourcesSnapshot) -> Vec<String> {
-        Self::picture_sources(snapshot)
+    /// The addresses of the pictures `snapshot` shows of `browsed`, the
+    /// sources whose pictures the screen lists, in the order of its sections.
+    pub fn addresses(browsed: &[FetchedSource], snapshot: &SourcesSnapshot) -> Vec<String> {
+        Self::picture_sources(browsed, snapshot)
             .flat_map(|(_, state)| match state {
                 SourceState::Answered(values) => values.pictures.clone(),
                 SourceState::Asking | SourceState::NeedsKey | SourceState::Unreachable(_) => {
@@ -228,15 +228,19 @@ impl SourcePictureSections {
             .collect()
     }
 
-    /// The sections `snapshot` gives: Discogs and Wikimedia Commons, which
-    /// are the sources with pictures, each when it needs the key or when it
-    /// shows a picture. A source still asked, one that can't be reached and
-    /// one that answered with none have no section. `kept` is the library's
-    /// answer for the addresses [`Self::addresses`] gives of `snapshot`, one
-    /// row for each picture in the same order, with whether a picture kept
-    /// for the person copies it. `discogs_page` is the page of the Discogs
-    /// record the person links, none when they link none.
+    /// The sections `snapshot` gives of `browsed`, the sources whose pictures
+    /// the screen lists
+    /// ([`bae_catalogs::providers::CatalogSession::browsed_picture_sources`]):
+    /// each when it needs the key or when it shows a picture. A source still
+    /// asked, one that can't be reached and one that answered with none have
+    /// no section, and a source outside `browsed` is named nowhere. `kept` is
+    /// the library's answer for the addresses [`Self::addresses`] gives of
+    /// `browsed` and `snapshot`, one row for each picture in the same order,
+    /// with whether a picture kept for the person copies it. `discogs_page` is
+    /// the page of the Discogs record the person links, none when they link
+    /// none.
     pub fn of(
+        browsed: &[FetchedSource],
         snapshot: &SourcesSnapshot,
         kept: &[(String, bool)],
         discogs_page: Option<&url::Url>,
@@ -245,7 +249,7 @@ impl SourcePictureSections {
         let mut asking = Vec::new();
         let mut unreachable = Vec::new();
         let mut rows = kept.iter();
-        for (source, state) in Self::picture_sources(snapshot) {
+        for (source, state) in Self::picture_sources(browsed, snapshot) {
             let state = match state {
                 SourceState::Asking => {
                     asking.push(*source);
@@ -281,13 +285,14 @@ impl SourcePictureSections {
         }
     }
 
-    /// The sources with pictures that `snapshot` holds, Wikimedia Commons
-    /// before Discogs, as the screen's board lists them.
-    fn picture_sources(
-        snapshot: &SourcesSnapshot,
-    ) -> impl Iterator<Item = &(FetchedSource, SourceState)> {
-        [FetchedSource::Commons, FetchedSource::Discogs].into_iter().filter_map(|picture_source| {
-            snapshot.sources.iter().find(|(source, _)| *source == picture_source)
+    /// The sources of `browsed` that `snapshot` holds, in the order of
+    /// `browsed`.
+    fn picture_sources<'a>(
+        browsed: &'a [FetchedSource],
+        snapshot: &'a SourcesSnapshot,
+    ) -> impl Iterator<Item = &'a (FetchedSource, SourceState)> {
+        browsed.iter().filter_map(|picture_source| {
+            snapshot.sources.iter().find(|(source, _)| source == picture_source)
         })
     }
 }

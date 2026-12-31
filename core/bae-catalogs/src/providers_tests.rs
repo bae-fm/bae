@@ -89,3 +89,26 @@ async fn a_gallery_that_loses_its_connection_is_no_bug() {
 
     assert_eq!(bugs.reports(), []);
 }
+
+/// *Pictures* lists Discogs' pictures with discogs.com the server picked, with
+/// a key or without one, and in a build with no mirrors whatever is switched
+/// on.
+#[test]
+fn pictures_lists_discogs_only_where_discogs_com_adds_it() {
+    let (diagnostics, _bugs) = crate::test_fixtures::recording_diagnostics();
+    let official = Providers::new(Http::for_test(), diagnostics);
+    let mirrored = official.clone().with_mirrors("https://mirror.test");
+    let lists_discogs = |providers: &Providers, discogs: Option<CatalogServer>| {
+        let asked = AskedServers::new(Some(CatalogServer::Official), discogs);
+        CatalogSession::with_servers(None, asked, providers.clone())
+            .browsed_picture_sources()
+            .contains(&FetchedSource::Discogs)
+    };
+
+    assert!(lists_discogs(&mirrored, Some(CatalogServer::Official)));
+    assert!(!lists_discogs(&mirrored, Some(CatalogServer::Mirror)));
+    // A phone of the build with mirrors asks for no server of Discogs.
+    assert!(!lists_discogs(&mirrored, None));
+    assert!(lists_discogs(&official, Some(CatalogServer::Official)));
+    assert!(lists_discogs(&official, None));
+}

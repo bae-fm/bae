@@ -9,7 +9,7 @@ use super::pick_cover_rows::StoredPickCover;
 use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::LookupRef;
-use bae_catalogs::remote_image::{CoverEntry, RemoteImage, RemoteImageSet};
+use bae_catalogs::remote_image::{ArchiveCover, RemoteImage, RemoteImageSet};
 use bae_identify::RunLookups;
 use bae_import_base::candidate_standing::{
     CandidateFiles, IdentificationChange, MetadataAuthor, SaveFailure,
@@ -42,7 +42,7 @@ pub struct PictureCheck {
 #[derive(Debug, Clone, PartialEq)]
 pub struct OwedPick {
     /// The covers of the picked release, in the order a fetch tries them.
-    pub covers: Vec<CoverEntry>,
+    pub covers: Vec<ArchiveCover>,
     /// Whether a fetch of them ended, with a picture or with none.
     pub cover_fetch_ended: bool,
 }

@@ -136,9 +136,7 @@ extension ShotScene {
     {
         let catalogAnswer = catalogPeople(example)
         return PersonSources(
-            catalogPeople: { _ in .fixed(try catalogAnswer.get()) },
-            // The board names the picture a Discogs thumbnail serves.
-            pictureBytes: { try BoardArtwork.data(named: $0) }
+            catalogPeople: { _ in .fixed(try catalogAnswer.get()) }
         )
     }
 
@@ -189,7 +187,7 @@ extension ShotScene {
                         found: BridgeCatalogArtistMatch(
                             recordId: "4242",
                             name: "Mara Quinn",
-                            says: .discogs(thumbnail: "Mara Quinn")
+                            says: .discogs
                         ),
                         credit: catalogCredit("Mara Quinn", discogs: "4242")
                     ),

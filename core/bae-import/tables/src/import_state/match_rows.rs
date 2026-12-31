@@ -226,8 +226,6 @@ coven::write!(
         media_kind: &'p str,
         cover_url: Option<&'p str>,
         cover_label: Option<String>,
-        cover_source: Option<&'p str>,
-        cover_discogs_page: Option<&'p str>,
         cover_standing: Option<&'p str>,
         source_group_id: Option<&'p str>,
         album_links: &'static str,
@@ -244,15 +242,14 @@ coven::write!(
         row_order, agrees_disc_id, agrees_barcode, agrees_catalog, agrees_label, agrees_year,
         agrees_country, agrees_title, agrees_person, source, release_id, title, credits, year,
         country, region, status, packaging, discogs_details, media_kind, cover_url, cover_label,
-        cover_source, cover_discogs_page, cover_standing, source_group_id, album_links,
+        cover_standing, source_group_id, album_links,
         source_tracks_kind, source_tracks_count, listing, document_failure,
         document_failure_status, named_note)
     VALUES (:verdict_id, :search_run, :search_state, :position, :pressing, :card, :record_order,
         :section, :row_order, :agrees_disc_id, :agrees_barcode, :agrees_catalog, :agrees_label,
         :agrees_year, :agrees_country, :agrees_title, :agrees_person, :source, :release_id,
         :title, :credits, :year, :country, :region, :status, :packaging, :discogs_details,
-        :media_kind, :cover_url, :cover_label, :cover_source, :cover_discogs_page, :cover_standing,
-        :source_group_id,
+        :media_kind, :cover_url, :cover_label, :cover_standing, :source_group_id,
         :album_links, :source_tracks_kind, :source_tracks_count, :listing, :document_failure,
         :document_failure_status, :named_note)
     ON CONFLICT DO UPDATE SET
@@ -266,8 +263,7 @@ coven::write!(
         excluded.credits, year = excluded.year, country = excluded.country, region =
         excluded.region, status = excluded.status, packaging = excluded.packaging,
         discogs_details = excluded.discogs_details, media_kind = excluded.media_kind, cover_url
-        = excluded.cover_url, cover_label = excluded.cover_label, cover_source =
-        excluded.cover_source, cover_discogs_page = excluded.cover_discogs_page,
+        = excluded.cover_url, cover_label = excluded.cover_label,
         cover_standing = excluded.cover_standing, source_group_id =
         excluded.source_group_id, album_links = excluded.album_links, source_tracks_kind =
         excluded.source_tracks_kind, source_tracks_count = excluded.source_tracks_count, listing
@@ -455,10 +451,6 @@ pub(super) fn store_match(
             media_kind,
             cover_url: cover.map(|cover| cover.image.url.as_str()),
             cover_label,
-            cover_source: cover.map(|cover| cover.source.catalog().as_str()),
-            cover_discogs_page: cover
-                .and_then(|cover| cover.source.discogs_page())
-                .map(url::Url::as_str),
             cover_standing: cover.map(|cover| cover.standing.as_str()),
             source_group_id: result.source_group_id.as_deref(),
             album_links: album_links_kind,

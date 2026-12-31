@@ -4,15 +4,15 @@
 //! (a verdict's, a run's, a search's) selects one.
 
 use super::match_rows::{
-    catalog_of, match_of, source_of, standing_of, MatchColumns, MatchEntries, MatchRow,
-    StoredMatches, StoredMedium,
+    match_of, source_of, standing_of, MatchColumns, MatchEntries, MatchRow, StoredMatches,
+    StoredMedium,
 };
 use super::*;
 use crate::album_link_rows::AlbumLinkRow;
 use crate::cover_labels;
 use crate::stored_credits;
 use bae_catalogs::album_links::AlbumLinks;
-use bae_catalogs::remote_image::{DownscaledCopy, RemoteCover, RemoteImageSet};
+use bae_catalogs::remote_image::{ArchiveCover, DownscaledCopy, RemoteImageSet};
 use bae_catalogs::search::{MetadataResult, SourceTracks};
 use bae_types::pressing::StatedMedia;
 
@@ -31,7 +31,6 @@ coven::fragment!(
                 'named_note', @parent.named_note, 'discogs_details',
                 json(@parent.discogs_details), 'cover', CASE WHEN @parent.cover_url IS NOT NULL
                 THEN json_object('url', @parent.cover_url, 'label', @parent.cover_label,
-                'source', @parent.cover_source, 'discogs_page', @parent.cover_discogs_page,
                 'standing', @parent.cover_standing) END,
                 'source_tracks', CASE WHEN @parent.source_tracks_kind = 'listed' THEN
                 json_object('kind', 'listed', 'count', @parent.source_tracks_count) WHEN
@@ -85,14 +84,12 @@ struct StoredMatchMedium {
 }
 
 /// A match's cover as [`match_record_sql`] holds it: the columns the table
-/// sets and clears together, and the page of a Discogs cover. Its copies are rows of their own, which
+/// sets and clears together. Its copies are rows of their own, which
 /// [`match_of`] adds.
 #[derive(serde::Deserialize)]
 struct StoredCover {
     url: String,
     label: String,
-    source: String,
-    discogs_page: Option<String>,
     standing: String,
 }
 
@@ -180,13 +177,9 @@ impl StoredRecord {
         } = self;
         let cover_art = cover
             .map(|cover| {
-                Ok::<_, DbError>(RemoteCover {
+                Ok::<_, DbError>(ArchiveCover {
                     image: RemoteImageSet::original(cover.url),
                     label: cover_labels::label_of(&cover.label)?,
-                    source: crate::source_releases::cover_service(
-                        catalog_of(&cover.source)?,
-                        cover.discogs_page.as_deref(),
-                    )?,
                     standing: standing_of(&cover.standing)?,
                 })
             })

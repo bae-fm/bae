@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fake_core::FakePeopleFixtures;
 
-use crate::{album::editor, stand_in_picture_bytes};
+use crate::album::editor;
 
 /// What the boards type into the dropdown's search.
 pub const TYPED: &str = "Mara";
@@ -149,18 +149,13 @@ pub fn answer_search(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
     fixtures.lists.set(key.clone(), vec![Ok(BridgePeopleListRows::ArtistSearch { rows })]);
     fixtures.counts.set(key, vec![Ok(BridgePeopleListCount { rows: total, items: total })]);
 
-    let thumbnail = "https://example.invalid/mara-quinn".to_owned();
-    fixtures
-        .editor
-        .picture_bytes
-        .set(thumbnail.clone(), vec![Ok(stand_in_picture_bytes("Mara Quinn"))]);
     let answer = match catalogs {
         Catalogs::Answering => Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: false }),
         Catalogs::Busy => Ok(BridgeCatalogPeopleState::Searching { musicbrainz_busy: true }),
         Catalogs::Answered => Ok(BridgeCatalogPeopleState::Answered {
             people: vec![
                 cataloged("Mara Quell", musicbrainz("singer-songwriter", "CA", "1990", None)),
-                cataloged("Mara Quinn", BridgeCatalogSays::Discogs { thumbnail: Some(thumbnail) }),
+                cataloged("Mara Quinn", BridgeCatalogSays::Discogs),
             ],
             unreachable: None,
             discogs_page: Some(

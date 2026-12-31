@@ -58,8 +58,6 @@ pub enum LibraryRowPicture {
     /// An artist's, album's or work's picture, or the tile of a missing one.
     Cover(Option<BridgeImageRef>),
     Playlist(BridgePlaylistCover),
-    /// The picture the caller drew in the row's square, as a catalog's at its address.
-    Drawn(AnyElement),
 }
 
 /// What the person can do with a row.
@@ -248,7 +246,6 @@ impl LibraryRowPicture {
                 theme,
             }
             .element(&cover, |index, image, style| draw(index, image, style, window, cx)),
-            Self::Drawn(picture) => picture,
         }
     }
 }

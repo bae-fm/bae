@@ -24,15 +24,21 @@ use tokio::sync::mpsc;
 
 pub(crate) const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
 pub(crate) const DISCOGS_ID: &str = "4242";
-const PICTURE: &str = "https://img.example.test/person.png";
+/// A picture Discogs lists, which no download asks for.
+const DISCOGS_PICTURE: &str = "https://img.example.test/person.png";
 const COMMONS_FILE: &str = "https://commons.wikimedia.org/wiki/Special:FilePath/Some_Picture.jpg";
 const OTHER_PERSON: &str = "2b000000-0000-4000-8000-000000000002";
 const OTHER_DISCOGS_ID: &str = "4343";
 const THIRD_DISCOGS_ID: &str = "4444";
-/// A picture the image host never finishes serving.
-const HUNG_PICTURE: &str = "https://img.example.test/hung.png";
-/// An address that serves no image.
-const NO_PICTURE: &str = "https://img.example.test/no-image";
+/// The Commons file of a picture the image host never finishes serving.
+const HUNG_FILE: &str = "Hung.jpg";
+/// The Commons file whose address serves no image.
+const NO_IMAGE_FILE: &str = "Empty.jpg";
+
+/// The address a download asks for the Commons file `file` at.
+fn commons_picture(file: &str) -> String {
+    format!("https://commons.wikimedia.org/wiki/Special:FilePath/{file}?width=960")
+}
 const MUSICBRAINZ_ID: &str = "7c000000-0000-4000-8000-000000000007";
 
 /// The fakes as a session asks them, with a Discogs key, in English.
@@ -75,24 +81,24 @@ impl DownloadSources for FakeSources {
 }
 
 /// An image host that serves a picture larger than bae stores, at
-/// [`PICTURE`] and at [`COMMONS_FILE`] asked at Commons' width.
+/// [`COMMONS_FILE`] asked at Commons' width.
 #[derive(Default)]
 struct FakeImages {
-    /// Told as a fetch of [`HUNG_PICTURE`] begins.
+    /// Told as a fetch of [`HUNG_FILE`] begins.
     hung: tokio::sync::Notify,
 }
 
 #[async_trait::async_trait]
 impl PictureImages for FakeImages {
     async fn fetch(&self, url: &str) -> Result<Option<RemoteImage>, CategorizedError> {
-        if url == HUNG_PICTURE {
+        if url == commons_picture(HUNG_FILE) {
             self.hung.notify_one();
             std::future::pending::<()>().await;
         }
-        if url == NO_PICTURE {
+        if url == commons_picture(NO_IMAGE_FILE) {
             return Ok(None);
         }
-        assert!(url == PICTURE || url == format!("{COMMONS_FILE}?width=960"), "{url}");
+        assert_eq!(url, format!("{COMMONS_FILE}?width=960"));
         let image = image::RgbImage::from_pixel(1200, 800, image::Rgb([90, 30, 160]));
         let mut bytes = std::io::Cursor::new(Vec::new());
         image::DynamicImage::ImageRgb8(image)
@@ -177,7 +183,8 @@ impl Queued {
         .expect("the downloads start")
     }
 
-    /// Discogs answers the person with a bio and a picture.
+    /// Discogs answers the person with a bio, a picture and a Wikidata item,
+    /// which has a picture on Commons.
     fn answer(&self) {
         self.fakes.seed_discogs_artist(
             DISCOGS_ID,
@@ -185,9 +192,46 @@ impl Queued {
                 "id": 4242,
                 "name": "Some Name",
                 "profile": "A person made up for tests.",
-                "images": [{ "type": "primary", "uri": PICTURE }],
+                "images": [{ "type": "primary", "uri": DISCOGS_PICTURE }],
+                "urls": ["https://www.wikidata.org/wiki/Q42"],
             })
             .to_string(),
+        );
+        self.seed_wikidata_picture("Q42", "Some Picture.jpg");
+    }
+
+    /// Discogs answers artist `id` with the Wikidata item `item` alone, whose
+    /// picture on Commons is the file `file`.
+    fn answer_with_commons_picture(&self, id: &str, item: &str, file: &str) {
+        self.fakes.seed_discogs_artist(
+            id,
+            serde_json::json!({
+                "id": id.parse::<u32>().expect("a Discogs id is a number"),
+                "name": "Some Name",
+                "urls": [format!("https://www.wikidata.org/wiki/{item}")],
+            })
+            .to_string(),
+        );
+        self.seed_wikidata_picture(item, file);
+    }
+
+    /// Wikidata answers `item` with the picture file `file`.
+    fn seed_wikidata_picture(&self, item: &str, file: &str) {
+        let claim = serde_json::json!({ "mainsnak": {
+            "snaktype": "value",
+            "property": "P18",
+            "datavalue": { "value": file, "type": "string" },
+            "datatype": "commonsMedia",
+        }, "type": "statement", "rank": "normal" });
+        let entity = serde_json::json!({
+            "type": "item",
+            "id": item,
+            "claims": { "P18": [claim] },
+            "sitelinks": {},
+        });
+        self.fakes.seed_wikidata_person(
+            item,
+            serde_json::json!({ "entities": { item: entity } }).to_string(),
         );
     }
 
@@ -296,46 +340,36 @@ async fn a_queued_persons_data_is_downloaded_and_stored() {
     let stored = library.store.read_file(&picture, &bae_util::test_files::lease()).await.unwrap();
     let stored = image::load_from_memory(&stored).expect("the stored picture decodes");
     assert_eq!((stored.width(), stored.height()), (600, 400));
+    assert_eq!(
+        crate::test_fixtures::person_fills::picture_origins_of(&library.store, PERSON).await,
+        [Some(COMMONS_FILE.to_string())]
+    );
     downloads.close().await;
 }
 
-/// A person Discogs has no picture of takes the one Wikimedia Commons has for
-/// their Wikidata item, named by the file's own address.
+/// A person who links a Discogs record alone gets no picture, though Discogs
+/// lists one.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_person_without_a_discogs_picture_takes_the_one_on_commons() {
+async fn a_person_with_a_discogs_record_alone_gets_no_picture() {
     let library = Queued::new().await;
     library.fakes.seed_discogs_artist(
         DISCOGS_ID,
         serde_json::json!({
             "id": 4242,
             "name": "Some Name",
-            "urls": ["https://www.wikidata.org/wiki/Q42"],
+            "profile": "A person made up for tests.",
+            "images": [{ "type": "primary", "uri": DISCOGS_PICTURE }],
         })
-        .to_string(),
-    );
-    library.fakes.seed_wikidata_person(
-        "Q42",
-        serde_json::json!({ "entities": { "Q42": {
-            "type": "item",
-            "id": "Q42",
-            "claims": { "P18": [{ "mainsnak": {
-                "snaktype": "value",
-                "property": "P18",
-                "datavalue": { "value": "Some Picture.jpg", "type": "string" },
-                "datatype": "commonsMedia",
-            }, "type": "statement", "rank": "normal" }] },
-            "sitelinks": {},
-        } } })
         .to_string(),
     );
 
     let downloads = library.start_downloads().await;
     library.records.people_downloaded_for_test().await;
 
-    assert_eq!(
-        crate::test_fixtures::person_fills::picture_origins_of(&library.store, PERSON).await,
-        [Some(COMMONS_FILE.to_string())]
-    );
+    assert_eq!(library.bios().await, ["A person made up for tests."]);
+    assert!(crate::test_fixtures::person_fills::picture_origins_of(&library.store, PERSON)
+        .await
+        .is_empty());
     downloads.close().await;
 }
 
@@ -409,15 +443,7 @@ async fn looking_at_another_release_downloads_its_people_first() {
         .link_person_catalog_record(OTHER_PERSON, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
         .await
         .unwrap();
-    library.fakes.seed_discogs_artist(
-        DISCOGS_ID,
-        serde_json::json!({
-            "id": 4242,
-            "name": "Some Name",
-            "images": [{ "type": "primary", "uri": HUNG_PICTURE }],
-        })
-        .to_string(),
-    );
+    library.answer_with_commons_picture(DISCOGS_ID, "Q7", HUNG_FILE);
     library.fakes.seed_discogs_artist(
         OTHER_DISCOGS_ID,
         serde_json::json!({ "id": 4343, "name": "Other Name" }).to_string(),
@@ -511,15 +537,7 @@ async fn opening_a_page_downloads_that_person_first() {
         .link_person_catalog_record(OTHER_PERSON, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
         .await
         .unwrap();
-    library.fakes.seed_discogs_artist(
-        DISCOGS_ID,
-        serde_json::json!({
-            "id": 4242,
-            "name": "Some Name",
-            "images": [{ "type": "primary", "uri": HUNG_PICTURE }],
-        })
-        .to_string(),
-    );
+    library.answer_with_commons_picture(DISCOGS_ID, "Q7", HUNG_FILE);
     library
         .fakes
         .seed_discogs_artist(OTHER_DISCOGS_ID, member_document(OTHER_DISCOGS_ID, "Other Name"));
@@ -578,17 +596,8 @@ async fn a_person_whose_picture_is_no_image_counts_as_done() {
         .link_person_catalog_record(OTHER_PERSON, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
         .await
         .unwrap();
-    for (id, picture) in [(DISCOGS_ID, NO_PICTURE), (OTHER_DISCOGS_ID, HUNG_PICTURE)] {
-        library.fakes.seed_discogs_artist(
-            id,
-            serde_json::json!({
-                "id": id.parse::<u32>().unwrap(),
-                "name": "Some Name",
-                "images": [{ "type": "primary", "uri": picture }],
-            })
-            .to_string(),
-        );
-    }
+    library.answer_with_commons_picture(DISCOGS_ID, "Q7", NO_IMAGE_FILE);
+    library.answer_with_commons_picture(OTHER_DISCOGS_ID, "Q8", HUNG_FILE);
 
     let downloads = library.start_downloads().await;
     let read = library.activity_until(|read| read.done > 0).await;
@@ -640,15 +649,7 @@ async fn the_downloads_say_musicbrainz_is_busy_until_it_answers() {
         .link_person_catalog_record(OTHER_PERSON, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
         .await
         .unwrap();
-    library.fakes.seed_discogs_artist(
-        OTHER_DISCOGS_ID,
-        serde_json::json!({
-            "id": 4343,
-            "name": "Other Name",
-            "images": [{ "type": "primary", "uri": HUNG_PICTURE }],
-        })
-        .to_string(),
-    );
+    library.answer_with_commons_picture(OTHER_DISCOGS_ID, "Q7", HUNG_FILE);
     library.answer();
     host.hold(&artist);
 

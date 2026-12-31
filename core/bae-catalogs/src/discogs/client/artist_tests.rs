@@ -80,7 +80,7 @@ async fn an_artist_discogs_lacks_is_not_found() {
 }
 
 /// A search lists each artist with the name Discogs gives it, without the
-/// number that tells two artists of one name apart, and its thumbnail.
+/// number that tells two artists of one name apart.
 #[tokio::test]
 async fn an_artist_search_lists_each_match() {
     let body = r#"{
@@ -99,12 +99,8 @@ async fn an_artist_search_lists_each_match() {
     assert_eq!(
         found,
         [
-            DiscogsArtistMatch {
-                id: "4242".into(),
-                name: "Test Artist".into(),
-                thumbnail: Some("https://img.example.test/t.jpg".into())
-            },
-            DiscogsArtistMatch { id: "7".into(), name: "Test Artist".into(), thumbnail: None },
+            DiscogsArtistMatch { id: "4242".into(), name: "Test Artist".into() },
+            DiscogsArtistMatch { id: "7".into(), name: "Test Artist".into() },
         ]
     );
 }

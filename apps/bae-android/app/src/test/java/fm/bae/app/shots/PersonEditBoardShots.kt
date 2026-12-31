@@ -129,7 +129,7 @@ class PersonEditBoardShots : BaeBoardShot() {
             Portraits {
                 ScreenScene {
                     AndroidPictureViewer(
-                        previewDiscogsPicture(1),
+                        previewCommonsPicture(1),
                         kept = { LiveValue.Current(false) },
                         onRetryKept = {},
                         onClose = {},
@@ -192,23 +192,18 @@ private const val ENGLISH_BIO =
 
 /**
  * A source's picture as the board draws it: the portrait in one of the design system's looks, which the address names.
- * The board's tiles run through the looks in a fixed order: Wikimedia Commons' three are 4, 5 and 6 and Discogs' four
- * are 7, 3, 8 and 2.
+ * The board's tiles run through the looks in a fixed order: Wikimedia Commons' three are 4, 5 and 6.
  */
 internal fun sourcePicture(look: Int) = "https://example.test/pictures/$look.jpg"
 
 private val COMMONS_PICTURES = listOf(4, 5, 6).map(::sourcePicture)
-private val DISCOGS_PICTURES = listOf(7, 3, 8, 2).map(::sourcePicture)
 
 /** The page the board's Discogs data notices open. */
 private val DISCOGS_PAGE get() = Uri.parse("https://example.test/discogs/284731")
 
-/** The picture at [position], counting from one in the board's Discogs section. */
-internal fun previewDiscogsPicture(position: Int) =
-    ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES[position - 1], DISCOGS_PAGE)
-
-/** The first picture of the board's Wikimedia Commons section. */
-internal fun previewCommonsPicture() = ViewedPicture.Source(BridgeFetchedSource.COMMONS, COMMONS_PICTURES.first(), discogsPage = null)
+/** The picture at [position], counting from one in the board's Wikimedia Commons section. */
+internal fun previewCommonsPicture(position: Int) =
+    ViewedPicture.Source(BridgeFetchedSource.COMMONS, COMMONS_PICTURES[position - 1], discogsPage = null)
 
 private val languages =
     listOf(BridgeEditLanguage("en", "English", selected = true), BridgeEditLanguage("sv", "Svenska", selected = false))
@@ -325,24 +320,21 @@ private fun section(
     ),
 )
 
-/** The sources that show pictures, answered: Wikimedia Commons with three, Discogs with four. */
+/** The source a phone lists, answered: Wikimedia Commons with three pictures, the third one that the library holds a copy of. */
 private fun pictureSources() =
     BridgePersonSourcePictures(
         sections =
-            listOf(
-                section(BridgeFetchedSource.COMMONS, COMMONS_PICTURES),
-                section(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES, keptIndex = 2),
-            ),
+            listOf(section(BridgeFetchedSource.COMMONS, COMMONS_PICTURES, keptIndex = 2)),
         asking = null,
         unreachable = null,
     )
 
-/** The pictures screen when Wikimedia Commons and Discogs cannot be reached. */
+/** The pictures screen when Wikimedia Commons cannot be reached. */
 private fun unreachablePictures() =
     BridgePersonSourcePictures(
         sections = emptyList(),
         asking = null,
-        unreachable = listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS),
+        unreachable = listOf(BridgeFetchedSource.COMMONS),
     )
 
 private fun head(otherNames: List<String>) =
@@ -439,13 +431,13 @@ private fun Pictures(sources: BridgePersonSourcePictures) {
 internal fun previewKeptPictures(count: Int) =
     BridgePersonPictures(pictures = (1..count).map { kept(it, isMain = it == 1) }, count = count.toUInt())
 
-/** Wikimedia Commons' and Discogs' pictures, the third of Discogs' four a picture the library holds a copy of. */
+/** Wikimedia Commons' pictures, the third one that the library holds a copy of. */
 internal fun previewPictureSources() = pictureSources()
 
 /** The pictures screen when no source can be reached. */
 internal fun previewUnreachablePictures() = unreachablePictures()
 
-/** Both sources still answering. */
+/** Wikimedia Commons still answering. */
 internal fun previewFetchingPictures(musicBrainzBusy: Boolean = false) =
     BridgePersonSourcePictures(
         sections = emptyList(),
@@ -453,7 +445,7 @@ internal fun previewFetchingPictures(musicBrainzBusy: Boolean = false) =
             if (musicBrainzBusy) {
                 BridgeAskingSources.MusicBrainzBusy
             } else {
-                BridgeAskingSources.Named(listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS))
+                BridgeAskingSources.Named(listOf(BridgeFetchedSource.COMMONS))
             },
         unreachable = null,
     )

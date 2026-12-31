@@ -29,7 +29,7 @@ async fn the_unheld_people_read_follows_the_artists_that_link_them() {
         found: CatalogArtistMatch {
             record_id: record.to_string(),
             name: "Artist Name".to_string(),
-            says: CatalogSays::Discogs { thumbnail: None },
+            says: CatalogSays::Discogs,
         },
     };
     let asked = vec![

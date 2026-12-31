@@ -14,11 +14,7 @@ import org.junit.Test
 class AndroidPictureViewerShots : BaeBoardShot() {
     @Test
     fun androidComponentPictureViewerSourcePicture() =
-        component("android.component.picture-viewer.source-picture") { Viewer(previewDiscogsPicture(1)) }
-
-    @Test
-    fun androidComponentPictureViewerCommonsPicture() =
-        component("android.component.picture-viewer.commons-picture") { Viewer(previewCommonsPicture()) }
+        component("android.component.picture-viewer.source-picture") { Viewer(previewCommonsPicture(1)) }
 
     @Test
     fun androidComponentPictureViewerKeptPicture() =
@@ -30,7 +26,7 @@ class AndroidPictureViewerShots : BaeBoardShot() {
 
     @Test
     fun androidComponentPictureViewerCopyAlreadyKept() =
-        component("android.component.picture-viewer.copy-already-kept") { Viewer(previewDiscogsPicture(3), copyKept = true) }
+        component("android.component.picture-viewer.copy-already-kept") { Viewer(previewCommonsPicture(3), copyKept = true) }
 }
 
 @Composable

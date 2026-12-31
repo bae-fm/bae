@@ -6,9 +6,7 @@ use super::*;
 use crate::tables::{AnswerPictures, NewImportCandidateVerdict, VerdictPick};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::LookupRef;
-use bae_catalogs::remote_image::{
-    CoverEntry, CoverLabel, CoverService, CoverStanding, RemoteCover, RemoteImageSet,
-};
+use bae_catalogs::remote_image::{ArchiveCover, CoverLabel, CoverStanding, RemoteImageSet};
 use bae_catalogs::test_releases::{mb_release_json_with_catalog, mb_search_json};
 use bae_identify::LookupChoiceEdit;
 use tokio_util::sync::CancellationToken;
@@ -17,13 +15,12 @@ use tokio_util::sync::CancellationToken;
 const NEWER: &str = "/newer-front.png";
 
 /// The entry of that picture.
-fn newer() -> CoverEntry {
-    CoverEntry::Picture(RemoteCover {
+fn newer() -> ArchiveCover {
+    ArchiveCover {
         image: RemoteImageSet::original(format!("https://images.example{NEWER}")),
         label: CoverLabel::Lead { release_group: false },
-        source: CoverService::MusicBrainz,
         standing: CoverStanding::Stated,
-    })
+    }
 }
 
 /// The answer of the check that `dir` is owed: it picks the release the draft
@@ -32,7 +29,7 @@ async fn check_answer(
     fixture: &Fixture,
     dir: &Path,
     other: Option<&str>,
-    covers: Vec<CoverEntry>,
+    covers: Vec<ArchiveCover>,
 ) -> NewImportCandidateVerdict {
     let content_hash = fixture.content_hash(dir);
     let prep = crate::tables::preparations::stored_preparation(&fixture.tables(), &content_hash)
@@ -103,7 +100,7 @@ fn is_newer(cover: &crate::CoverSelection) -> bool {
 }
 
 /// The covers that the answer a check is owed for offers.
-async fn offered(fixture: &Fixture, dir: &Path) -> Vec<CoverEntry> {
+async fn offered(fixture: &Fixture, dir: &Path) -> Vec<ArchiveCover> {
     let owed = fixture
         .tables()
         .load_picture_check(&fixture.content_hash(dir))
@@ -271,51 +268,6 @@ async fn a_cover_chosen_while_a_replaced_fetch_runs_stays() {
 
     assert!(is_the_folders_own(&draft_cover(&fixture, &dir).await));
     assert_eq!(pick_cover(&fixture, &dir).await, None);
-}
-
-/// The same for the picture of a Discogs release whose pictures a mirror
-/// didn't list, which the draft has or is getting: its entry of the list
-/// names the page, and its address does not.
-async fn another_list_keeps_an_unlisted_page_s_picture(running: bool) {
-    let mirror = bae_util::test_host::FakeHost::start().await;
-    let (fixture, dir) = mirrored_matchable(&mirror, 404).await;
-    if running {
-        // discogs.com is picked while the pick waits for the release's own cover.
-        fixture.provider.hold_each(&[OWN_FRONT, DISCOGS_FRONT]);
-        fixture.start_explicit_lookup(&dir);
-        fixture.provider.wait_for_request(OWN_FRONT, 1).await;
-        pick_discogs_server(&fixture, bae_catalogs::servers::CatalogServer::Official).await;
-        fixture.provider.let_one_through();
-        fixture.provider.wait_for_request(DISCOGS_FRONT, 1).await;
-    } else {
-        identify_and_pick_discogs_com(&fixture, &dir).await;
-    }
-    let unlisted = offered(&fixture, &dir)
-        .await
-        .into_iter()
-        .find(|entry| matches!(entry, CoverEntry::UnlistedDiscogs(_)))
-        .expect("the mirror lists no pictures of the Discogs release");
-    fixture.provider.route(NEWER, 500, b"server error".to_vec());
-
-    let answer = check_answer(&fixture, &dir, None, vec![newer(), unlisted]).await;
-    let fetch = store_check(&fixture, &dir, &answer).await;
-    fixture.provider.wait_for_request(NEWER, 1).await;
-    fixture.provider.release();
-    ended(fetch).await;
-    drained(&fixture).await;
-
-    let cover = draft_cover(&fixture, &dir).await;
-    assert!(is_at(&cover, DISCOGS_FRONT), "{cover:?}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn another_list_keeps_an_unlisted_page_s_arrived_picture() {
-    another_list_keeps_an_unlisted_page_s_picture(false).await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn another_list_takes_an_unlisted_page_s_picture_on_its_way() {
-    another_list_keeps_an_unlisted_page_s_picture(true).await;
 }
 
 /// A check that picks another release counts that release's covers alone,

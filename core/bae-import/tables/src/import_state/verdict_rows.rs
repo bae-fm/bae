@@ -839,7 +839,7 @@ pub struct VerdictPick {
     pub metadata: bae_import_base::CandidateMetadataDraft,
     /// The covers the pick's releases offer, in the order to try them, which
     /// are fetched after the verdict's write.
-    pub covers: Vec<bae_catalogs::remote_image::CoverEntry>,
+    pub covers: Vec<bae_catalogs::remote_image::ArchiveCover>,
 }
 
 /// What identification concluded about one candidate. Present as a whole or

@@ -16,7 +16,7 @@ use crate::medium_coverage::MediumCoverage;
 use crate::musicbrainz::DiscogsPage;
 use crate::records::{LookupRef, MetadataRef, ReleaseRecord};
 use crate::release_metadata::ReleaseMetadata;
-use crate::remote_image::{CoverEntry, RemoteCover};
+use crate::remote_image::{ArchiveCover, CoverEntry, RemoteCover};
 use crate::search::{ImportSearchReleaseDetail, SourceFailure};
 use crate::{CatalogError, LookupFailure};
 use bae_types::pressing::Pressing;
@@ -519,10 +519,17 @@ impl SourceRelease {
         self.covered_mediums(coverage).flat_map(|medium| medium.entries.iter().cloned()).collect()
     }
 
-    /// The one picture a card of this release shows
-    /// ([`crate::remote_image::card_cover`]).
-    pub(crate) fn card_cover(&self) -> Option<RemoteCover> {
-        crate::remote_image::card_cover(self.covers.release.iter().chain(&self.covers.album))
+    /// The one picture a card of this release shows, of the Cover Art
+    /// Archive's ([`crate::remote_image::card_cover`]).
+    pub(crate) fn card_cover(&self) -> Option<ArchiveCover> {
+        let covers: Vec<ArchiveCover> = self
+            .covers
+            .release
+            .iter()
+            .chain(&self.covers.album)
+            .filter_map(CoverEntry::archive)
+            .collect();
+        crate::remote_image::card_cover(covers.iter())
     }
 
     /// The Discogs releases and masters whose pictures the release's documents
@@ -649,7 +656,27 @@ pub fn catalog_rank(catalog: Catalog) -> usize {
     catalog.rank()
 }
 
-/// The covers a pick tries, in the order it tries them.
+/// The covers a pick downloads, in the order it tries them: the Cover Art
+/// Archive's of [`claimed_covers`], so no Discogs picture is among them, and
+/// none holds back the front of a release group.
+pub fn pick_covers(primary: &SourceRelease, partners: &[SourceRelease]) -> Vec<ArchiveCover> {
+    claimed_covers(primary, partners, |entry| entry.archive().is_some())
+        .iter()
+        .filter_map(CoverEntry::archive)
+        .collect()
+}
+
+/// The pictures a pick's releases state, which a cover picker offers, Discogs'
+/// among them, in the order of [`claimed_covers`].
+pub fn picker_covers(primary: &SourceRelease, partners: &[SourceRelease]) -> Vec<RemoteCover> {
+    claimed_covers(primary, partners, |_| true)
+        .iter()
+        .filter_map(CoverEntry::picture)
+        .cloned()
+        .collect()
+}
+
+/// The entries of a pick's covers that `takes` takes, in their order.
 ///
 /// A pick claims a primary release and, where it names one, that release on
 /// each other catalog, and it is picked whole — so its artwork is every
@@ -661,15 +688,19 @@ pub fn catalog_rank(catalog: Catalog) -> usize {
 /// which may hold nothing, is tried only when nothing before it is stated. An
 /// image reachable twice — the release an editor cross-linked to the primary
 /// also claimed as a partner, two partners under one master — is listed once.
-pub fn pick_covers(primary: &SourceRelease, partners: &[SourceRelease]) -> Vec<CoverEntry> {
+fn claimed_covers(
+    primary: &SourceRelease,
+    partners: &[SourceRelease],
+    takes: impl Fn(&CoverEntry) -> bool,
+) -> Vec<CoverEntry> {
     let claimed = || std::iter::once(primary).chain(partners);
     let mut covers = Vec::new();
     for release in claimed() {
-        for entry in &release.covers.release {
+        for entry in release.covers.release.iter().filter(|entry| takes(entry)) {
             crate::remote_image::push_unique_entry(&mut covers, entry.clone());
         }
     }
-    let album = || claimed().flat_map(|release| &release.covers.album);
+    let album = || claimed().flat_map(|release| &release.covers.album).filter(|entry| takes(entry));
     for entry in album().filter(|entry| !entry.is_release_group_front()) {
         crate::remote_image::push_unique_entry(&mut covers, entry.clone());
     }
@@ -698,7 +729,7 @@ pub fn unlisted_discogs_pages(
     pages
 }
 
-/// The complete galleries behind [`pick_covers`], for the picker: the same
+/// The complete galleries behind [`picker_covers`], for the picker: the same
 /// claimed releases, each asked what the Cover Art Archive holds for it.
 pub(crate) async fn pick_gallery_covers(
     http: &bae_util::http::Http,

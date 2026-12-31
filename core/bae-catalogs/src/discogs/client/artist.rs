@@ -37,7 +37,6 @@ pub struct DiscogsArtistDocument {
 pub struct DiscogsArtistMatch {
     pub id: String,
     pub name: String,
-    pub thumbnail: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -107,8 +106,6 @@ struct ArtistSearchResponse {
 struct ArtistSearchResult {
     id: u64,
     title: String,
-    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
-    thumb: Option<String>,
     #[serde(default, rename = "type")]
     result_type: Option<String>,
 }
@@ -208,9 +205,6 @@ impl DiscogsClient {
                 .map(|found| DiscogsArtistMatch {
                     id: found.id.to_string(),
                     name: without_suffix(&found.title),
-                    thumbnail: found
-                        .thumb
-                        .filter(|thumb| served_address(thumb, Catalog::Discogs).is_some()),
                 })
                 .collect())
         })

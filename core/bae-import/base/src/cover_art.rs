@@ -5,7 +5,7 @@
 
 use crate::folder_scanner::ScannedFile;
 use bae_catalogs::catalog::Catalog;
-use bae_catalogs::remote_image::{CoverEntry, RemoteImageSet};
+use bae_catalogs::remote_image::{ArchiveCover, RemoteImageSet};
 use bae_diagnostics::kind_only_error;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::content_type_hint::ContentTypeHint;
@@ -161,9 +161,8 @@ pub struct PickFetch {
     /// picture it brought is the one to replace.
     pub fetch_id: String,
     /// The entry of the pick's covers that gave the picture, which says
-    /// whether another list of covers has it too. The picture of an unlisted
-    /// Discogs page has an address that does not name the page.
-    pub entry: CoverEntry,
+    /// whether another list of covers has it too.
+    pub entry: ArchiveCover,
 }
 
 /// The cover a candidate's draft holds: a [`CoverSelection`] with whatever

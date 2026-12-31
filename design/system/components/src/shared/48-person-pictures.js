@@ -10,8 +10,12 @@
     return section === 0 && place === 1 ? null : (variant || '2');
   }
 
-  // The pictures of a phone's pictures screen: a section of three pictures to a row for the kept pictures and one for each linked source (`sources`, `Wikimedia Commons:3,Discogs:4`), which bae fetches as the screen opens and never stores; `kept`, `main`, `copied`, `added`, `remote` as `MacPictureSections`'s. A tap opens a picture (`PersonPictureViewer`). Where the platform's tiles are buttons with names (`named`, on iOS), each tile is a button named as the app names it: Kept in your library, Kept for a source's picture the library keeps, else From <source>, not kept.
-  function pictureSectionsPhone(p, props, Tile) {
+  // A phone's `props`. A phone has no choice of server, so its pictures screen lists Wikimedia Commons alone unless `sources` says otherwise.
+  function phonePictureProps(props) { return Object.assign({}, props, { sources: props.sources || 'Wikimedia Commons:3', selected: props.selected || 'Wikimedia Commons:1' }); }
+
+  // The pictures of a phone's pictures screen: a section of three pictures to a row for the kept pictures and one for each linked source (`sources`, `Wikimedia Commons:3`), which bae fetches as the screen opens and never stores; `kept`, `main`, `copied`, `added`, `remote` as `MacPictureSections`'s. A tap opens a picture (`PersonPictureViewer`). Where the platform's tiles are buttons with names (`named`, on iOS), each tile is a button named as the app names it: Kept in your library, Kept for a source's picture the library keeps, else From <source>, not kept.
+  function pictureSectionsPhone(p, given, Tile) {
+    var props = phonePictureProps(given);
     var title = props.title || 'Juno Vale';
     var kept = Number(props.kept || 2), main = Number(props.main || 1);
     var sources = pictureSourceList(props);
@@ -49,8 +53,9 @@
     };
   }
 
-  // A picture opened from the pictures screen, over black, filling the screen's width (with square corners on iOS), with where it is from under it (Kept in your library, or From Discogs, not kept) and its actions at the foot: a kept picture offers Remove and Use as main (off on the main picture), a source's picture offers Keep (Kept, off, once the library holds a copy). The parts' `StatusBar`, where a platform gives one, draws the phone's status bar, white, across the top of the black.
-  function pictureViewerPhone(p, props) {
+  // A picture opened from the pictures screen, over black, filling the screen's width (with square corners on iOS), with where it is from under it (Kept in your library, or From Wikimedia Commons, not kept) and its actions at the foot: a kept picture offers Remove and Use as main (off on the main picture), a source's picture offers Keep (Kept, off, once the library holds a copy). The parts' `StatusBar`, where a platform gives one, draws the phone's status bar, white, across the top of the black.
+  function pictureViewerPhone(p, given) {
+    var props = phonePictureProps(given);
     var picture = selectedPicture(props);
     var where = picture.caption ? h('div', { className: 'bae-pp-viewer-where' }, picture.caption) : null;
     var from = picture.notice ? h('div', { className: 'bae-pp-viewer-from' }, where, phoneDiscogsDataNotice(p.platform, true)) : where;

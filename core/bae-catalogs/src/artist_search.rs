@@ -27,8 +27,8 @@ pub enum CatalogSays {
     /// MusicBrainz says an artist's type, country, life span and
     /// disambiguation.
     MusicBrainz(MbArtistSays),
-    /// Discogs says an artist's thumbnail.
-    Discogs { thumbnail: Option<String> },
+    /// Discogs' search says nothing of an artist in words.
+    Discogs,
 }
 
 /// Where a search of a catalog's artists stands, as a screen shows it.
@@ -129,7 +129,7 @@ pub async fn search_catalog_artists(
                 .map(|found| CatalogArtistMatch {
                     record_id: found.id,
                     name: found.name,
-                    says: CatalogSays::Discogs { thumbnail: found.thumbnail },
+                    says: CatalogSays::Discogs,
                 })
                 .collect())
         }

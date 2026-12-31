@@ -358,7 +358,7 @@ impl AutomationReleaseGroup {
             titles: group.titles,
             artists: group.artists.iter().map(|line| line.plain_text()).collect(),
             labels: group.labels,
-            cover_art: group.cover_art.map(AutomationRemoteCover::from_core),
+            cover_art: group.cover_art.map(|cover| AutomationRemoteCover::from_core(cover.into())),
             sources: group
                 .sources
                 .into_iter()
@@ -405,7 +405,7 @@ impl AutomationMetadataResult {
             labels: result.labels,
             facts,
             barcodes: result.barcodes,
-            cover_art: result.cover_art.map(AutomationRemoteCover::from_core),
+            cover_art: result.cover_art.map(|cover| AutomationRemoteCover::from_core(cover.into())),
             source_group_id: result.source_group_id,
         }
     }

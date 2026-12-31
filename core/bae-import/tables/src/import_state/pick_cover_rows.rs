@@ -5,7 +5,7 @@
 
 use super::*;
 use bae_catalogs::catalog::Catalog;
-use bae_catalogs::remote_image::{CoverEntry, RemoteImage, RemoteImageSet};
+use bae_catalogs::remote_image::{ArchiveCover, RemoteImage};
 use bae_catalogs::search::SourceFailure;
 use bae_diagnostics::{category_column, UiError, UiErrorCategory};
 use bae_import_base::candidate_standing::IdentificationChange;
@@ -21,7 +21,7 @@ pub struct PickCover {
     pub candidate_key: bae_import_base::CandidateKey,
     /// The covers to try, in their order, until one gives a picture; never
     /// empty (`bae_catalogs::source_release::pick_covers`).
-    pub covers: Vec<CoverEntry>,
+    pub covers: Vec<ArchiveCover>,
     /// The fetches that this one replaced and that have not ended: the draft
     /// takes a picture one of them brings, so this fetch's end is stored after
     /// theirs.
@@ -41,7 +41,7 @@ pub struct ReplacedPickFetch {
     pub fetch_id: String,
     /// The covers of it that the list of the fetch that replaced it has too,
     /// in its order: what it can still bring the draft.
-    pub covers: Vec<CoverEntry>,
+    pub covers: Vec<ArchiveCover>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -82,9 +82,7 @@ impl PickCover {
 /// that gave it.
 #[derive(Debug, Clone)]
 pub struct PickPicture {
-    pub entry: CoverEntry,
-    pub image: RemoteImageSet,
-    pub source: Catalog,
+    pub entry: ArchiveCover,
     pub fetched: RemoteImage,
 }
 
@@ -109,7 +107,7 @@ pub struct PickCoverEnd {
     pub ended: Option<EndedPickCover>,
     /// The entry of a picture that a replaced fetch brought and the draft did
     /// not take, since the list that replaced it does not have it.
-    pub dropped: Option<CoverEntry>,
+    pub dropped: Option<ArchiveCover>,
 }
 
 /// What an ended fetch leaves to decide: whether the candidate is imported.
@@ -301,7 +299,7 @@ coven::write!(
 pub(super) struct StoredPickCover {
     fetch_id: String,
     candidate_key: String,
-    covers: Vec<CoverEntry>,
+    covers: Vec<ArchiveCover>,
     replaced: Vec<ReplacedPickFetch>,
     import_asked: Option<i64>,
     automatic_import: i64,
@@ -453,8 +451,8 @@ pub(super) fn replace_pick_cover(
 }
 
 /// Where `covers` has `entry`.
-fn place_of(covers: &[CoverEntry], entry: &CoverEntry) -> Option<usize> {
-    covers.iter().position(|cover| cover.is_same_entry(entry))
+fn place_of(covers: &[ArchiveCover], entry: &ArchiveCover) -> Option<usize> {
+    covers.iter().position(|cover| cover.is_same_picture(entry))
 }
 
 /// Put `picture`, which the fetch `fetch_id` of `pick`'s covers or of covers
@@ -476,8 +474,8 @@ fn take_pick_picture(
         return Ok(true);
     }
     let cover = PreparedCover::Remote {
-        image: picture.image.clone(),
-        source: picture.source,
+        image: picture.entry.image.clone(),
+        source: Catalog::MusicBrainz,
         fetched: picture.fetched.clone(),
         pick_fetch: Some(PickFetch {
             fetch_id: fetch_id.to_string(),

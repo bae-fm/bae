@@ -82,8 +82,6 @@ fn result_with_title(title: &str) -> DiscogsSearchResult {
         label: None,
         catno: None,
         barcode: Vec::new(),
-        cover_image: None,
-        thumb: None,
         master_id: None,
         result_type: "release".to_string(),
     }
@@ -147,31 +145,20 @@ fn discogs_title_with_empty_artist_drops_to_none() {
     assert_eq!(m.title, "Album Title");
 }
 
+/// A Discogs search result's card shows no picture, though the answer lists
+/// one.
 #[test]
-fn discogs_search_result_carries_remote_cover_pair() {
-    let mut result = result_with_title("Artist Name - Album Title");
-    result.cover_image = Some("https://discogs.example/full.jpg".to_string());
-    result.thumb = Some("https://discogs.example/thumb.jpg".to_string());
+fn a_discogs_search_result_carries_no_cover() {
+    let result: DiscogsSearchResult = serde_json::from_value(serde_json::json!({
+        "id": 1,
+        "title": "Artist Name - Album Title",
+        "cover_image": "https://discogs.example/full.jpg",
+        "thumb": "https://discogs.example/thumb.jpg",
+        "type": "release"
+    }))
+    .expect("a Discogs search result parses");
 
-    let metadata = discogs_search_result_to_metadata(result);
-
-    assert_eq!(
-        metadata.cover_art,
-        Some(RemoteCover {
-            image: crate::remote_image::RemoteImageSet::with_copies(
-                "https://discogs.example/full.jpg".to_string(),
-                vec![crate::remote_image::DownscaledCopy {
-                    url: "https://discogs.example/thumb.jpg".to_string(),
-                    max_edge: 150,
-                }],
-            ),
-            label: crate::remote_image::CoverLabel::Lead { release_group: false },
-            source: crate::remote_image::CoverService::Discogs {
-                page: url::Url::parse("https://www.discogs.com/release/1").unwrap(),
-            },
-            standing: crate::remote_image::CoverStanding::Stated,
-        })
-    );
+    assert_eq!(discogs_search_result_to_metadata(result).cover_art, None);
 }
 
 /// A release whose document says the archive holds its front image offers
@@ -188,10 +175,10 @@ fn mb_detail_offers_the_stated_archive_front_alone() {
 
     assert_eq!(
         detail.cover_art,
-        vec![crate::remote_image::CoverEntry::Picture(RemoteCover {
+        vec![crate::remote_image::ArchiveCover {
             standing: crate::remote_image::CoverStanding::Stated,
-            ..RemoteCover::musicbrainz_release("mb-release-1")
-        })]
+            ..crate::remote_image::ArchiveCover::musicbrainz_release("mb-release-1")
+        }]
     );
 }
 
@@ -671,8 +658,6 @@ fn a_search_result_carries_its_notes() {
         label: None,
         catno: None,
         barcode: Vec::new(),
-        cover_image: None,
-        thumb: None,
         master_id: None,
         result_type: "release".to_string(),
     };

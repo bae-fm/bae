@@ -120,7 +120,7 @@ pub(crate) fn picked_answer(
         PICKED,
     );
     let pick = verdict.pick.as_mut().expect("the verdict has a pick");
-    pick.covers = vec![crate::saves::cover("https://covers.test/picked").into()];
+    pick.covers = vec![crate::saves::cover("https://covers.test/picked")];
     verdict
 }
 

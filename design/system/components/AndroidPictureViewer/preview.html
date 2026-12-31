@@ -10,11 +10,10 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Source picture', h('div', { className: 'bae-a-screen', style: { width: 412, height: 874, position: 'relative' } }, h(B.AndroidPictureViewer, { selected: 'Discogs:1', discogsNotice: true }))),
-    W('Commons picture', h('div', { className: 'bae-a-screen', style: { width: 412, height: 874, position: 'relative' } }, h(B.AndroidPictureViewer, { selected: 'Wikimedia Commons:1' }))),
+    W('Source picture', h('div', { className: 'bae-a-screen', style: { width: 412, height: 874, position: 'relative' } }, h(B.AndroidPictureViewer, { selected: 'Wikimedia Commons:1' }))),
     W('Kept picture', h('div', { className: 'bae-a-screen', style: { width: 412, height: 874, position: 'relative' } }, h(B.AndroidPictureViewer, { selected: 'Kept:2', discogsCopy: 'Kept:2', discogsNotice: true }))),
     W('Main picture', h('div', { className: 'bae-a-screen', style: { width: 412, height: 874, position: 'relative' } }, h(B.AndroidPictureViewer, { selected: 'Kept:1' }))),
-    W('Copy already kept', h('div', { className: 'bae-a-screen', style: { width: 412, height: 874, position: 'relative' } }, h(B.AndroidPictureViewer, { selected: 'Discogs:3', copied: 'Discogs:3', discogsNotice: true })))));
+    W('Copy already kept', h('div', { className: 'bae-a-screen', style: { width: 412, height: 874, position: 'relative' } }, h(B.AndroidPictureViewer, { selected: 'Wikimedia Commons:3', copied: 'Wikimedia Commons:3' })))));
 </script>
 </body>
 </html>

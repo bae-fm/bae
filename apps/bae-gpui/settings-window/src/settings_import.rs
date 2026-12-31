@@ -387,7 +387,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
     }
 
     /// The box of `catalog`: the menu of its servers, and discogs.com's key under it while
-    /// discogs.com is picked.
+    /// discogs.com is picked. The Discogs box says under it what discogs.com adds to browsing.
     fn server_box(
         &self,
         catalog: BridgeLookupCatalog,
@@ -400,7 +400,18 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         if catalog == BridgeLookupCatalog::Discogs && picked == BridgeCatalogServer::Official {
             rows.extend(self.key.update(cx, |key, cx| key.rows(theme, window, cx)));
         }
-        Self::section(rows, theme, self.parts.strings.read(cx), window, cx)
+        let strings = self.parts.strings.read(cx);
+        let mut section = Self::section(rows, theme, strings, window, cx);
+        if catalog == BridgeLookupCatalog::Discogs {
+            let note = text!(
+                strings,
+                Localizable,
+                "With discogs.com, you can also browse Discogs’ pictures of albums and people."
+            );
+            let note = GpuiNote(note.into_owned().into()).element(theme, cx);
+            section.footer = Some(note.into_any_element());
+        }
+        section
     }
 
     /// The row of the menu of `catalog`'s two servers.

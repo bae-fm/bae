@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_claimed_record (
 ) STRICT;
 
 -- The covers a linked pressing offers the picker, in the order offered: the
--- pictures among `bae_catalogs::source_release::pick_covers` over its claimed
+-- pictures `bae_catalogs::source_release::picker_covers` gives over its claimed
 -- releases as they are stored, offered by
 -- `bae_catalogs::remote_image::offered_covers`: the cover as JSON (a
 -- `RemoteCover`), and the catalog that serves it, which the picker's filter

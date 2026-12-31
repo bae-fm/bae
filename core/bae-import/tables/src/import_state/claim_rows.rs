@@ -2,7 +2,7 @@
 //! claimed releases describe it by, and the covers they offer its picker.
 //!
 //! The rules that merge them are bae-catalogs' (`claimed_records`,
-//! `pick_covers`), run over the claimed releases as they are stored, so they
+//! `picker_covers`), run over the claimed releases as they are stored, so they
 //! hold the albums kept for those releases' albums too. The write that stores
 //! the link stores what it claims, and so does each write that changes what
 //! that comes from: one that stores a claimed release again
@@ -15,7 +15,7 @@ use super::release_link_rows::load_release_link_on;
 use super::*;
 use bae_catalogs::records::{MetadataRef, ReleaseRecord};
 use bae_catalogs::remote_image::offered_covers;
-use bae_catalogs::source_release::{claimed_records, pick_covers, SourceRelease};
+use bae_catalogs::source_release::{claimed_records, picker_covers, SourceRelease};
 use bae_import_base::ReleaseLink;
 use bae_store::statement_rows;
 use bae_store::WriteStatements as _;
@@ -86,11 +86,7 @@ pub(super) fn store_claims_on(sql: &WriteContext<'_>, content_hash: &str) -> Res
             let (primary, partners) =
                 releases.split_first().expect("a pick claims at least its primary");
             let records: Vec<_> = releases.iter().map(SourceRelease::records).collect();
-            // The picker offers the pictures among what the pick tries.
-            let pictures = pick_covers(primary, partners)
-                .into_iter()
-                .filter_map(|entry| entry.picture().cloned());
-            (claimed_records(&records), offered_covers(pictures))
+            (claimed_records(&records), offered_covers(picker_covers(primary, partners)))
         }
     };
     for (position, record) in records.iter().enumerate() {
