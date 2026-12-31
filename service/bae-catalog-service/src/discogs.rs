@@ -137,10 +137,12 @@ impl Question {
                 Ok(array(&pagination, &entries, "}"))
             }
             Self::Artist(id) => {
+                let reader = &reader.with_people().await?;
                 let artist = person(reader, id).await?;
                 reader.document(File::Artists, artist.number).await
             }
             Self::ArtistReleases { artist, page, per_page } => {
+                let reader = &reader.with_people().await?;
                 let list = person(reader, artist).await?.releases;
                 let skip = (page - 1).saturating_mul(per_page);
                 let entries = people::page(reader, list, skip, per_page).await?;
@@ -153,7 +155,7 @@ impl Question {
                 Ok(array(&pagination, &entries, "}"))
             }
             Self::Artists { name, per_page } => {
-                reader.open_people().await?;
+                let reader = &reader.with_people().await?;
                 let found = people::search_artists(reader, &name, per_page).await?;
                 Ok(array("{\"results\":", &found, "}"))
             }
@@ -171,7 +173,6 @@ async fn release_document<H: Host>(
 }
 
 async fn person<H: Host>(reader: &Reader<'_, H>, id: u32) -> Result<DiscogsPerson, Failure> {
-    reader.open_people().await?;
     let value = reader.value(Keyed::People, Kind::Person.key(&id.to_be_bytes())).await?;
     Ok(DiscogsPerson::decode(&value)?)
 }

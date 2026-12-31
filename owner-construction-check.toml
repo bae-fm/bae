@@ -997,19 +997,23 @@ task_types = [
     # A picture's original, opened for one cut of its tiles or one read to
     # its end, with the place of a budget it holds while it is open.
     "bae_pictures::origin::HeldOrigin",
-    # One request's reads of a version of the catalog service's data.
+    # One request's reads of a version of the catalog service's data, and its
+    # read of a long run of documents a part at a time.
     "bae_catalog_service::catalog::Reader",
+    "bae_catalog_service::catalog::DocumentRun",
     # One request that the catalog service's Worker module answers, its reads of
-    # storage and each read's wait.
+    # storage, each read's wait, and a part of the body on its way out.
     "bae_catalog_worker::Running",
     "bae_catalog_worker::WorkerHost",
     "bae_catalog_worker::Answer",
+    "bae_catalog_worker::Sent",
     # What one update of the catalog service's data builds: the text of one dump
     # file as it is decompressed, Cloudflare's storage as the update calls it,
-    # and the update itself.
+    # the update itself, and its look-ups in one copy of the version it built.
     "bae_catalog_job::decompress::Decompressed",
     "bae_catalog_job::storage::Buckets",
     "bae_catalog_job::update::Job",
+    "bae_catalog_job::update::Checked",
     # A client asking Discogs with the library's stored key, for one call.
     "bae_catalogs::discogs::client::DiscogsClient",
     # The guard that cancels one call the app may stop when the call's future

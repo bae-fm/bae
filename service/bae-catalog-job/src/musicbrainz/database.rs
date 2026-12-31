@@ -564,11 +564,11 @@ impl Database {
         let to_work = relations("l_recording_work", true, true)?;
         let mut between = relations("l_work_work", true, true)?;
         between.extend(relations("l_work_work", false, false)?);
-        self.recording_artists = Grouped::new(by_artist, |r| order(&artist_places, r));
-        self.release_artists = Grouped::new(on_release, |r| order(&artist_places, r));
-        self.work_artists = Grouped::new(on_work, |r| order(&artist_places, r));
-        self.recording_works = Grouped::new(to_work, |r| order(&work_places, r));
-        self.work_works = Grouped::new(between, |r| order(&work_places, r));
+        self.recording_artists = Grouped::new(by_artist, |r| order(artist_places, r));
+        self.release_artists = Grouped::new(on_release, |r| order(artist_places, r));
+        self.work_artists = Grouped::new(on_work, |r| order(artist_places, r));
+        self.recording_works = Grouped::new(to_work, |r| order(work_places, r));
+        self.work_works = Grouped::new(between, |r| order(work_places, r));
 
         self.load_urls(tables)?;
         self.load_attributes(tables)

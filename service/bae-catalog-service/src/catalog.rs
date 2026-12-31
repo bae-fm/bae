@@ -1,6 +1,6 @@
 //! One version of a catalog as requests read it: its indexes, and how its keys,
-//! documents and lists are read. The blocks read lately are kept by the service,
-//! for each version it has open.
+//! documents and lists are read. The blocks read lately and the indexes of the
+//! people files are kept by the service, for each version it has open.
 
 use crate::format::{
     self, Chunk, Damaged, DocumentBlock, DocumentIndex, File, KeyIndex, Manifest, WordList,
@@ -11,7 +11,7 @@ use futures_util::future::try_join_all;
 use std::collections::{HashMap, VecDeque};
 use std::io::Read as _;
 use std::ops::Range;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 /// Two blocks this close are read in one request, the bytes between them
 /// with them: a request to storage costs more time than the bytes.
@@ -34,12 +34,10 @@ pub(crate) struct Catalog {
     entries: DocumentIndex,
     recordings: Option<DocumentIndex>,
     keys: KeyIndex,
-    /// The indexes of the people files, read by the first request about people.
-    people: OnceLock<People>,
 }
 
 /// The indexes of the files a request about people reads.
-struct People {
+pub(crate) struct People {
     keys: KeyIndex,
     documents: HashMap<File, DocumentIndex>,
 }
@@ -162,7 +160,6 @@ impl Catalog {
             entries: DocumentIndex::decode(&entries)?,
             recordings: recordings.map(|bytes| DocumentIndex::decode(&bytes)).transpose()?,
             keys: KeyIndex::decode(&keys)?,
-            people: OnceLock::new(),
             bucket,
             version,
             prefix,
@@ -193,12 +190,14 @@ impl Catalog {
 pub(crate) struct Reader<'a, H> {
     service: &'a Service,
     catalog: &'a Catalog,
+    /// The indexes of the people files, which a request about people reads with.
+    people: Option<Arc<People>>,
     host: &'a H,
 }
 
 impl<'a, H: Host> Reader<'a, H> {
     pub(crate) fn new(service: &'a Service, catalog: &'a Catalog, host: &'a H) -> Self {
-        Self { service, catalog, host }
+        Self { service, catalog, people: None, host }
     }
 
     pub(crate) fn host(&self) -> &'a H {
@@ -213,15 +212,26 @@ impl<'a, H: Host> Reader<'a, H> {
         &self.catalog.manifest
     }
 
-    /// Read the indexes of the people files, unless the version has them read.
-    /// A version without those files can't answer about people, which is a
-    /// failure of the service and never an absence.
+    /// This request's reads with the indexes of the people files, which are
+    /// read unless the service has them. A version without those files can't
+    /// answer about people, which is a failure of the service and never an
+    /// absence.
     ///
-    /// Two requests may both read them, as two may both open a version.
-    pub(crate) async fn open_people(&self) -> Result<(), Failure> {
-        if self.catalog.people.get().is_some() {
-            return Ok(());
-        }
+    /// Two requests may both read them, as two may both open a version. One of
+    /// the two is kept.
+    pub(crate) async fn with_people(&self) -> Result<Self, Failure> {
+        let people = match self.service.kept_people(self.catalog) {
+            Some(people) => people,
+            None => {
+                let read = Arc::new(self.read_people().await?);
+                self.service.keep_people(self.catalog, read)
+            }
+        };
+        let Self { service, catalog, host, .. } = *self;
+        Ok(Self { service, catalog, people: Some(people), host })
+    }
+
+    async fn read_people(&self) -> Result<People, Failure> {
         let has = |file: File| self.catalog.manifest.files.contains_key(file.name());
         if !has(File::PeopleKeys) {
             return Err(Failure::Fault("the version has no files about people".to_string()));
@@ -245,20 +255,16 @@ impl<'a, H: Host> Reader<'a, H> {
             .zip(indexes)
             .map(|(file, bytes)| Ok((file, DocumentIndex::decode(&bytes)?)))
             .collect::<Result<_, Damaged>>()?;
-        let people = People { keys: KeyIndex::decode(&keys)?, documents };
-        // Another request may have read them meanwhile.
-        let _ = self.catalog.people.set(people);
-        Ok(())
+        Ok(People { keys: KeyIndex::decode(&keys)?, documents })
     }
 
-    fn people(&self) -> Result<&'a People, Failure> {
-        self.catalog
-            .people
-            .get()
+    fn people(&self) -> Result<&People, Failure> {
+        self.people
+            .as_deref()
             .ok_or_else(|| Failure::Fault("the people indexes aren't read".to_string()))
     }
 
-    fn document_index(&self, file: File) -> Result<&'a DocumentIndex, Failure> {
+    fn document_index(&self, file: File) -> Result<&DocumentIndex, Failure> {
         let missing = || Failure::Fault(format!("the version has no {}", file.name()));
         match file {
             File::Documents => Ok(&self.catalog.documents),

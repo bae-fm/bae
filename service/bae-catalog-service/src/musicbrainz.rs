@@ -177,7 +177,7 @@ impl Question {
             Self::Recordings { isrcs, limit, offset } => {
                 recording_search(reader, &isrcs, limit, offset).await
             }
-            Self::People(question) => question.answer(reader).await,
+            Self::People(question) => question.answer(&reader.with_people().await?).await,
         }
     }
 }

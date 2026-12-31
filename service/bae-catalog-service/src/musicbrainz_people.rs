@@ -180,7 +180,6 @@ impl Question {
     }
 
     pub(crate) async fn answer<H: Host>(self, reader: &Reader<'_, H>) -> Result<Vec<u8>, Failure> {
-        reader.open_people().await?;
         match self {
             Self::Artist(id) => {
                 let artist = person(reader, &id).await?;

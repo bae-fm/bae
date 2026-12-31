@@ -1,7 +1,7 @@
 //! Answering a request: which catalog it is for, the limit on requests, what it
 //! asks, and the version of the data that answers it.
 
-use crate::catalog::{Blocks, Catalog, Reader};
+use crate::catalog::{Blocks, Catalog, People, Reader};
 use crate::format::{self, Current, Damaged, File};
 use crate::{discogs, musicbrainz, CatalogName};
 use std::future::Future;
@@ -233,12 +233,14 @@ struct State {
     opened: Vec<Opened>,
 }
 
-/// A version the service has open, and the blocks of it read lately, which go
-/// with it. Blocks are kept only of the version a catalog's pointer names: one
-/// that was replaced answers the requests of the pointer's last minute, and
-/// keeping its blocks too would pass the Worker's memory limit.
+/// A version the service has open, with the indexes of its people files, which
+/// the first request about people reads, and the blocks of it read lately.
+/// Blocks are kept only of the version a catalog's pointer names: one that was
+/// replaced answers the requests of the pointer's last minute, and keeping its
+/// blocks too would pass the Worker's memory limit.
 struct Opened {
     catalog: Arc<Catalog>,
+    people: Option<Arc<People>>,
     blocks: Blocks,
 }
 
@@ -364,11 +366,33 @@ impl Service {
         if let Some(first) = state.opened.iter().find(|opened| opened.catalog.same_version(&open)) {
             return Ok(Arc::clone(&first.catalog));
         }
-        state.opened.push(Opened { catalog: Arc::clone(&open), blocks: Blocks::default() });
+        state.opened.push(Opened {
+            catalog: Arc::clone(&open),
+            people: None,
+            blocks: Blocks::default(),
+        });
         if state.opened.len() > KEPT_OPEN {
             state.opened.remove(0);
         }
         Ok(open)
+    }
+
+    /// The indexes of the people files of `catalog`, when the service has them.
+    pub(crate) fn kept_people(&self, catalog: &Catalog) -> Option<Arc<People>> {
+        let state = self.state();
+        let opened = state.opened.iter().find(|opened| opened.catalog.same_version(catalog))?;
+        opened.people.clone()
+    }
+
+    /// Keep the indexes of the people files of `catalog` while the service has
+    /// the version open, and give the ones to read with: those another request
+    /// kept first, or `read`.
+    pub(crate) fn keep_people(&self, catalog: &Catalog, read: Arc<People>) -> Arc<People> {
+        let mut state = self.state();
+        match state.opened.iter_mut().find(|opened| opened.catalog.same_version(catalog)) {
+            Some(opened) => Arc::clone(opened.people.get_or_insert(read)),
+            None => read,
+        }
     }
 
     /// The block at `at` of `catalog`, when the service has it.
