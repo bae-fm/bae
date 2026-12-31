@@ -5,8 +5,9 @@
 //! - Cloud storage (storage releases with cloud backend)
 
 use crate::storage_fetch::{FetchProgress, StorageFetchWatch, StorageFetches};
+use crate::storage_tries::{FetchError, ReadFailure, StorageTries};
 use crate::TrackReadError;
-use bae_audio::sparse_buffer::{SharedSparseBuffer, SourceReadError};
+use bae_audio::sparse_buffer::{BufferFill, SharedSparseBuffer, SourceReadError};
 use bae_diagnostics::{Diagnostics, ReportedTask};
 use coven::FileLease;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -70,6 +71,13 @@ impl FetchArbiter {
         self.idle.notify_waiters();
     }
 
+    /// Say whether the person listens: whether playback plays, or will once it
+    /// has audio. A playback reader asks again for a fetch it lost only while
+    /// they do, and at once when they begin to.
+    pub fn set_listened(&self, listened: bool) {
+        self.fetches.set_listened(listened);
+    }
+
     /// How much each playback reader's fill fetches at a time.
     fn window(&self) -> u64 {
         self.window
@@ -86,16 +94,23 @@ impl FetchArbiter {
         self.is_foreground(buffer_id)
     }
 
-    /// A watch of the playing track while one of its reads fetches from
-    /// storage.
+    /// Have the file of `buffer_id` wait on storage after a lost fetch until
+    /// the returned value drops, for the tests of what playback makes of it.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn lose_a_fetch(&self, buffer_id: u64) -> impl Sized + use<> {
+        self.fetches.lost(buffer_id)
+    }
+
+    /// A watch of the playing track while it waits on storage.
     pub fn subscribe_storage_fetches(&self) -> StorageFetchWatch {
         self.fetches.subscribe()
     }
 
     /// Where a read into `buffer_id` hears from coven whether it fetches
-    /// from storage, while it runs.
-    fn read_progress(&self, buffer_id: u64) -> FetchProgress {
-        self.fetches.read(buffer_id)
+    /// from storage, while it runs. `fetched` says whether coven has told of a
+    /// fetch by the file's stream.
+    fn read_progress(&self, buffer_id: u64, fetched: bool) -> FetchProgress {
+        self.fetches.read(buffer_id, fetched)
     }
 
     /// Count one foreground fetch until the returned value drops.
@@ -150,9 +165,10 @@ impl Drop for ForegroundFetch<'_> {
     }
 }
 
-/// Invoked at most once, when the fill fails, after the buffer has been failed
-/// with the same error — so blocked readers have already unblocked with it and
-/// a decoder reports it as its own outcome. Playback needs the handler anyway:
+/// Invoked at most once, when the fill fails for good, after the buffer has
+/// been failed with the same error — so blocked readers have already unblocked
+/// with it and a decoder reports it as its own outcome. Playback needs the
+/// handler anyway:
 /// only its command loop knows whether the buffer feeds the playing track or a
 /// preload, which decides whether playback halts. Loudness and save only log
 /// here; their decode error carries the cause.
@@ -199,18 +215,10 @@ impl FillTask {
     }
 }
 
-/// Why a fill stopped short of its source's end.
-enum FillFailure {
-    /// The source would not open, so the buffer is not failed yet.
-    Open(TrackReadError),
-    /// A read failed; the fill already failed the buffer with it.
-    Read(Arc<TrackReadError>),
-}
-
 /// Spawn the task running `fill` into `buffer`, on the runtime the caller
-/// runs on. A failure fails the buffer, if the fill hasn't already, and goes
-/// to `on_error`. A panic in `fill` is reported as a bug and fails the buffer
-/// the same way, so its readers stop and `on_error` runs instead of every
+/// runs on. The fill fails its buffer itself and returns the failure, which
+/// goes to `on_error`. A panic in `fill` is reported as a bug and fails the
+/// buffer the same way, so its readers stop and `on_error` runs instead of every
 /// reader waiting for bytes that never come. The task holds the buffer only
 /// weakly, as the fill does, so dropping its last reader still ends the fill.
 #[expect(
@@ -221,7 +229,7 @@ fn spawn_fill(
     diagnostics: Diagnostics,
     buffer: &SharedSparseBuffer,
     on_error: FillErrorHandler,
-    fill: impl std::future::Future<Output = Result<(), FillFailure>> + Send + 'static,
+    fill: impl std::future::Future<Output = Result<(), Arc<TrackReadError>>> + Send + 'static,
 ) -> FillTask {
     let buffer = Arc::downgrade(buffer);
     let task = diagnostics.spawn_ending(
@@ -231,39 +239,24 @@ fn spawn_fill(
         move |ended| {
             let error = match ended {
                 Ok(Ok(())) => return,
-                Ok(Err(FillFailure::Read(error))) => return report_fill_failure(on_error, error),
-                Ok(Err(FillFailure::Open(error))) => error,
-                Err(bug) => TrackReadError::task(bug),
+                Ok(Err(error)) => error,
+                Err(bug) => {
+                    let error = Arc::new(TrackReadError::task(bug));
+                    let failed = buffer
+                        .upgrade()
+                        .is_some_and(|buffer| buffer.fail(SourceReadError::new(error.clone())));
+                    if !failed {
+                        debug!("a fill panicked after its buffer had stopped: {error}");
+                        return;
+                    }
+                    error
+                }
             };
-            match buffer.upgrade() {
-                Some(buffer) => fail_audio_read(on_error, &buffer, error),
-                None => debug!("ignoring read failure on a dropped buffer: {error}"),
-            }
+            error!("audio read failed: {error}");
+            on_error(error);
         },
     );
     FillTask { task }
-}
-
-/// Fail the buffer with a read error raised outside its fill loop (the source
-/// would not open, or the fill panicked), then report it.
-fn fail_audio_read(on_error: FillErrorHandler, buffer: &SharedSparseBuffer, error: TrackReadError) {
-    let error = Arc::new(error);
-    // A buffer that already stopped means teardown ran before this read
-    // returned: the user switched away while the open was in flight. The error
-    // belongs to a track that has already left the pipeline, so there is
-    // nothing left to report.
-    if !buffer.fail(SourceReadError::new(error.clone())) {
-        debug!("ignoring read failure on a stopped buffer: {error}");
-        return;
-    }
-    report_fill_failure(on_error, error);
-}
-
-/// Report a failure the buffer already carries (the fill failed it before
-/// returning the error).
-fn report_fill_failure(on_error: FillErrorHandler, error: Arc<TrackReadError>) {
-    error!("audio read failed: {error}");
-    on_error(error);
 }
 
 /// Preserve the actionable storage failure when opening or reading the coven
@@ -304,13 +297,24 @@ pub struct CovenFileReader {
     release_files: Arc<dyn bae_store::ReleaseFileSource>,
     /// The coven file the release file's row references.
     file: coven::FileId,
-    /// How playback reads the file, for a reader playback started; `None`
-    /// for one that reads it start to finish with nobody waiting to hear it.
-    playback: Option<PlaybackRead>,
+    reads: ReadsFor,
     diagnostics: Diagnostics,
     /// The place the fill opens the file's stream in; the stream holds it
     /// until its last read ends.
     lease: FileLease,
+}
+
+/// Whom a reader reads a release file for, which decides what follows a fetch
+/// that storage's connection lost.
+enum ReadsFor {
+    /// Work that reads the file start to finish with nobody waiting to hear
+    /// it. The first failed fetch fails the read, for the work to report.
+    Work,
+    /// A client that plays the bytes as they come: the reader asks storage
+    /// again for as long as the client waits for bytes.
+    Client,
+    /// Playback: the reader asks storage again while the person listens.
+    Playback(PlaybackRead),
 }
 
 /// How playback reads a release file: its fetches gated by the arbiter that
@@ -342,7 +346,18 @@ impl CovenFileReader {
         diagnostics: Diagnostics,
         lease: FileLease,
     ) -> Self {
-        Self { release_files, file, playback: None, diagnostics, lease }
+        Self { release_files, file, reads: ReadsFor::Work, diagnostics, lease }
+    }
+
+    /// A reader of `file` for a client that plays its bytes as they come. The
+    /// fill opens the file's stream in one place of `lease`.
+    pub fn for_client(
+        release_files: Arc<dyn bae_store::ReleaseFileSource>,
+        file: coven::FileId,
+        diagnostics: Diagnostics,
+        lease: FileLease,
+    ) -> Self {
+        Self { release_files, file, reads: ReadsFor::Client, diagnostics, lease }
     }
 
     /// A reader of `file` for playback: its fetches gated by `arbiter`,
@@ -359,30 +374,175 @@ impl CovenFileReader {
         lease: FileLease,
     ) -> Self {
         let playback = PlaybackRead { arbiter, prefetch_byte, prefetch_file_end };
-        Self { release_files, file, playback: Some(playback), diagnostics, lease }
+        Self { release_files, file, reads: ReadsFor::Playback(playback), diagnostics, lease }
     }
 }
 
-/// One window's read off `stream`: for playback, gated so the playing track
-/// fetches immediately and a preload waits while the playing track has a
-/// fetch in flight, and the read reports to the arbiter whether it fetches
-/// from storage; otherwise read as it comes. Says which kind of read it was, for the log.
-async fn read_window(
-    stream: &bae_store::FileStream,
-    playback: Option<&PlaybackRead>,
-    buffer_id: u64,
-    offset: u64,
-    len: u64,
-) -> (Result<Vec<u8>, coven::FileReadError>, &'static str) {
-    match playback {
-        Some(playback) => {
-            let read = playback.arbiter.read_progress(buffer_id);
-            let foreground = playback.arbiter.is_foreground(buffer_id);
-            let fetch = stream.read_at_reporting(offset, len, read.progress());
-            let data = playback.arbiter.run_gated(foreground, fetch).await;
-            (data, if foreground { "playing" } else { "preload" })
+impl ReadsFor {
+    /// How much the fill fetches at a time: playback names its window, and
+    /// another reader fetches the production one.
+    fn window(&self) -> u64 {
+        match self {
+            Self::Playback(playback) => playback.arbiter.window(),
+            Self::Work | Self::Client => FILL_WINDOW_SIZE,
         }
-        None => (stream.read_at(offset, len).await, "read"),
+    }
+}
+
+/// One release file as a buffer's fill reads it.
+struct StoredFileFill {
+    release_files: Arc<dyn bae_store::ReleaseFileSource>,
+    file: coven::FileId,
+    lease: FileLease,
+    /// Orders the fill's fetches among playback's; `None` for another reader.
+    arbiter: Option<Arc<FetchArbiter>>,
+    buffer_id: u64,
+    /// The bytes read off the file's streams so far, and since when, so each
+    /// window's log shows the start-up bandwidth and a preload that competes
+    /// with the playing track.
+    fetched: AtomicU64,
+    started: Instant,
+}
+
+impl StoredFileFill {
+    /// Open the file's stream, which has the fill's place of the lease until
+    /// it drops.
+    async fn open(&self) -> Result<bae_store::FileStream, bae_store::DbError> {
+        let stream = self.release_files.open(self.file, &self.lease).await?;
+        info!("buffer={} source_size={}", self.buffer_id, stream.plaintext_size());
+        Ok(stream)
+    }
+
+    /// `read`, one window's read, with its time and size in the log.
+    async fn logged<E: std::fmt::Display>(
+        &self,
+        kind: &str,
+        offset: u64,
+        len: u64,
+        read: impl std::future::Future<Output = Result<Vec<u8>, E>>,
+    ) -> Result<Vec<u8>, E> {
+        let buffer_id = self.buffer_id;
+        debug!(
+            "fetch start buffer={buffer_id} {kind} off={offset} len={len} {}ms",
+            self.started.elapsed().as_millis(),
+        );
+        let fetch_started = Instant::now();
+        let data = read.await;
+        match &data {
+            Ok(data) => {
+                let total = self.fetched.fetch_add(data.len() as u64, Ordering::Relaxed)
+                    + data.len() as u64;
+                debug!(
+                    "fetch buffer={buffer_id} {kind} off={offset} len={len} total={total}B {}ms",
+                    self.started.elapsed().as_millis(),
+                );
+            }
+            Err(error) => debug!(
+                "fetch failed buffer={buffer_id} {kind} off={offset} len={len} waited={}ms error={error}",
+                fetch_started.elapsed().as_millis(),
+            ),
+        }
+        data
+    }
+
+    /// Fill the buffer from one stream of the file, whose first failed fetch
+    /// fails it.
+    async fn read_once(&self, fill: &mut BufferFill) -> Result<(), Arc<TrackReadError>> {
+        let read = async {
+            let stream = &self.open().await?;
+            let window = |offset, len| {
+                self.logged("read", offset, len, async move {
+                    let bytes = stream.read_at(offset, len).await;
+                    Ok(bytes.map_err(bae_store::DbError::from)?)
+                })
+            };
+            fill.from_source(window).await
+        };
+        match read.await {
+            Ok(()) => Ok(()),
+            Err(failure) => fill.fail(self.read_error(failure).await),
+        }
+    }
+
+    /// Fill the buffer to its end, asking storage again for what `tries` says
+    /// was lost. The fill opens the file's stream again once the last one has
+    /// closed: the stream has the fill's place of the lease, and coven's own
+    /// read-ahead on it can hang on a dead connection with the file's lock.
+    async fn read_asking_again(
+        &self,
+        fill: &mut BufferFill,
+        tries: &StorageTries,
+    ) -> Result<(), Arc<TrackReadError>> {
+        loop {
+            let lost = match self.read_one_stream(fill, tries).await {
+                Ok(()) => return Ok(()),
+                Err(FetchError::Failed(failure)) => {
+                    return fill.fail(self.read_error(failure).await)
+                }
+                Err(FetchError::Lost(lost)) => lost,
+            };
+            let mark = || self.arbiter.as_ref().map(|arbiter| arbiter.fetches.lost(self.buffer_id));
+            tokio::select! {
+                () = tries.next(&lost, mark) => {}
+                () = fill.stopped() => return Ok(()),
+            }
+        }
+    }
+
+    /// Open the file's stream and fetch from it what `fill`'s buffer asks for,
+    /// until the buffer stops or a fetch fails. The stream closes as this
+    /// returns, and the fetches in flight and coven's own read-ahead with it.
+    async fn read_one_stream(
+        &self,
+        fill: &mut BufferFill,
+        tries: &StorageTries,
+    ) -> Result<(), FetchError> {
+        let stream = self.open().await?;
+        tries.begin_stream(stream.is_stored());
+        fill.from_source(|offset, len| self.window(&stream, tries, offset, len)).await
+    }
+
+    /// One window's read off `stream`: for playback, gated so the playing
+    /// track fetches immediately and a preload waits while the playing track
+    /// has a fetch in flight, and told to the arbiter while it fetches from
+    /// storage; otherwise read as it comes.
+    async fn window(
+        &self,
+        stream: &bae_store::FileStream,
+        tries: &StorageTries,
+        offset: u64,
+        len: u64,
+    ) -> Result<Vec<u8>, FetchError> {
+        let read = |told: FetchProgress| async move {
+            let read = stream.read_at_reporting(offset, len, told.progress());
+            if stream.is_stored() {
+                tries.unless_lost(read, &told).await
+            } else {
+                Ok(read.await.map_err(bae_store::DbError::from)?)
+            }
+        };
+        let Some(arbiter) = &self.arbiter else {
+            let read = read(FetchProgress::unwatched());
+            return self.logged("client", offset, len, read).await;
+        };
+        let told = if stream.is_stored() {
+            arbiter.read_progress(self.buffer_id, tries.stream_fetched())
+        } else {
+            FetchProgress::unwatched()
+        };
+        let foreground = arbiter.is_foreground(self.buffer_id);
+        let kind = if foreground { "playing" } else { "preload" };
+        self.logged(kind, offset, len, arbiter.run_gated(foreground, read(told))).await
+    }
+
+    /// `failure` as the fill's owner hears of it.
+    async fn read_error(&self, failure: ReadFailure) -> TrackReadError {
+        match failure {
+            ReadFailure::Store(error) => {
+                read_error_for_file_read(&self.release_files, self.file, error).await
+            }
+            ReadFailure::Short(short) => short.into(),
+        }
     }
 }
 
@@ -392,98 +552,64 @@ impl AudioDataReader for CovenFileReader {
         buffer: SharedSparseBuffer,
         on_error: FillErrorHandler,
     ) -> FillTask {
-        let CovenFileReader { release_files, file, playback, diagnostics, lease } = *self;
-        let buffer_id = buffer.id();
-        let fill_buffer = buffer.clone();
-        // Playback fetches the window its arbiter names; a read nobody waits to
-        // hear fetches the production window. The buffer works to it before a
-        // decoder reads, so its first fetch is no larger.
-        let window =
-            playback.as_ref().map_or(FILL_WINDOW_SIZE, |playback| playback.arbiter.window());
+        let CovenFileReader { release_files, file, reads, diagnostics, lease } = *self;
+        // The buffer works to the reader's window before a decoder reads, so
+        // its first fetch is no larger.
+        let window = reads.window();
         buffer.set_window(window);
-
-        spawn_fill(diagnostics, &buffer, on_error, async move {
-            let buffer = fill_buffer;
-            let stream = match release_files.open(file, &lease).await {
-                Ok(stream) => Arc::new(stream),
-                Err(error) => {
-                    return Err(FillFailure::Open(
-                        read_error_for_file_read(&release_files, file, error).await,
-                    ))
-                }
-            };
-            // The length coven proved when it opened the stream, not a number the
-            // caller tracked: it bounds the prefetch windows below.
-            let source_size = stream.plaintext_size();
-            if let Some(playback) = &playback {
-                // Ask for the decode's first window in parallel with the
-                // demuxer's header probe. The decoder reads the header at byte 0,
-                // then jumps to where it starts, and the buffer only fetches
-                // what a registered reader demands -- so without this the jump
-                // blocks while the fill notices the new demand and comes round to
-                // it. The byte is exact (a track's stored landing, which a
-                // by-byte FLAC seek jumps straight to and APE sample-seeks its
-                // index to, or a stored scrub point), so the fill pulls that
-                // window now, concurrent with the probe, and the buffer keeps
-                // it until the jump lands on buffered bytes.
-                if let Some(start) = playback.prefetch_byte {
-                    if start < source_size {
-                        buffer.hint_window(start, window.min(source_size - start));
-                    }
-                }
-
-                // APE reads the file's end when its demuxer opens (its index lives in
-                // the tail), so fetch that window too -- otherwise the open stalls
-                // the same way, waiting for the fill to come round to a tail nobody
-                // had demanded yet. Skipped when the file is a single window (the
-                // fill covers it).
-                if playback.prefetch_file_end && source_size > window {
-                    buffer.pin_end(window);
-                }
+        if let ReadsFor::Playback(playback) = &reads {
+            // Ask for the decode's first window in parallel with the demuxer's
+            // header probe. The decoder reads the header at byte 0, then jumps
+            // to where it starts, and the buffer only fetches what a
+            // registered reader demands -- so without this the jump blocks
+            // while the fill notices the new demand and comes round to it. The
+            // byte is exact (a track's stored landing, which a by-byte FLAC
+            // seek jumps straight to and APE sample-seeks its index to, or a
+            // stored scrub point), so the fill pulls that window now,
+            // concurrent with the probe, and the buffer keeps it until the
+            // jump lands on buffered bytes.
+            if let Some(start) = playback.prefetch_byte {
+                buffer.hint_window(start, window);
             }
 
-            info!("CovenFileReader: buffer={buffer_id} source_size={source_size}");
-            // This reader's running fetch total and the wall-clock origin, so each
-            // window's log shows how many bytes have been read off the stream and how
-            // long into it -- the visibility into start-up bandwidth and into a preload
-            // competing with the playing track.
-            let fetched = AtomicU64::new(0);
-            let started = Instant::now();
-            buffer
-                .fill_on_demand(|src_off, len| {
-                    let stream = &stream;
-                    let playback = playback.as_ref();
-                    let fetched = &fetched;
-                    let release_files = &release_files;
-                    async move {
-                        debug!(
-                            "fetch start buffer={buffer_id} off={src_off} len={len} {}ms",
-                            started.elapsed().as_millis(),
-                        );
-                        let fetch_started = Instant::now();
-                        let (data, kind) =
-                            read_window(stream, playback, buffer_id, src_off, len).await;
-                        let data = match data {
-                            Ok(data) => data,
-                            Err(e) => {
-                                debug!(
-                                    "fetch failed buffer={buffer_id} {kind} off={src_off} len={len} waited={}ms error={e}",
-                                    fetch_started.elapsed().as_millis(),
-                                );
-                                return Err(read_error_for_file_read(release_files, file, e.into()).await);
-                            }
-                        };
-                        let total = fetched.fetch_add(data.len() as u64, Ordering::Relaxed)
-                            + data.len() as u64;
-                        debug!(
-                            "fetch buffer={buffer_id} {kind} off={src_off} len={len} total={total}B {}ms",
-                            started.elapsed().as_millis(),
-                        );
-                        Ok(data)
-                    }
-                })
-                .await
-                .map_err(FillFailure::Read)
+            // APE reads the file's end when its demuxer opens (its index lives
+            // in the tail), so fetch that window too -- otherwise the open
+            // stalls the same way, waiting for the fill to come round to a
+            // tail nobody had demanded yet. Skipped when the file is a single
+            // window (the fill covers it).
+            if playback.prefetch_file_end && buffer.get_total_size() > window {
+                buffer.pin_end(window);
+            }
+        }
+        // Work asks storage once; a client and playback ask it again.
+        let clock = release_files.clock();
+        let (tries, arbiter) = match reads {
+            ReadsFor::Work => (None, None),
+            ReadsFor::Client => (Some(StorageTries::new(clock, None)), None),
+            ReadsFor::Playback(PlaybackRead { arbiter, .. }) => {
+                let listened = arbiter.fetches.listened();
+                (Some(StorageTries::new(clock, Some(listened))), Some(arbiter))
+            }
+        };
+        let mut fill = BufferFill::new(&buffer);
+        let waits = buffer.subscribe_waits();
+        let stored = StoredFileFill {
+            release_files,
+            file,
+            lease,
+            arbiter,
+            buffer_id: buffer.id(),
+            fetched: AtomicU64::new(0),
+            started: Instant::now(),
+        };
+
+        spawn_fill(diagnostics, &buffer, on_error, async move {
+            let Some(tries) = tries else { return stored.read_once(&mut fill).await };
+            let reading = stored.read_asking_again(&mut fill, &tries);
+            match tries.during(&*stored.release_files, waits, reading).await {
+                Some(filled) => filled,
+                None => fill.fail(TrackReadError::StorageUnreachable),
+            }
         })
     }
 }

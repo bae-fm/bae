@@ -55,6 +55,12 @@ impl PlaybackService {
         self.drain_current_audio_events().await;
         self.catch_up_position();
 
+        if self.current_read_failed() {
+            self.load_afresh(position).await;
+            self.emit_position_display();
+            return;
+        }
+
         // Seek only operates on an active track: take it out to tear its decoder
         // down and rebuild. A Stopped or still-resolving (Loading) slot has no
         // stream to rebuild and goes back untouched. Nothing observes the Stopped
@@ -109,13 +115,8 @@ impl PlaybackService {
         let CurrentTrack { prepared, decoder: old_decoder, phase, position: _ } = cur;
 
         // Where the rebuilt load should land: seek preserves the current
-        // play/pause intent. A completed track resumes audibly at the seek
-        // target (rather than staying silently frozen with a Stopped atomic).
-        let target = match phase {
-            TrackPhase::Playing | TrackPhase::Completed => PlayTarget::Playing,
-            TrackPhase::Paused(pause) => PlayTarget::Paused(pause),
-            TrackPhase::Loading { target, .. } => target,
-        };
+        // play/pause intent.
+        let target = phase.target();
 
         let old_buffers: Vec<_> =
             prepared.segments.iter().map(|segment| segment.buffer().clone()).collect();

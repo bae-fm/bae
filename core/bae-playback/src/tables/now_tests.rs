@@ -147,6 +147,7 @@ async fn each_change_reads_back_as_written() {
             },
         },
         PlaybackErrorReason::internal("decode failed"),
+        PlaybackErrorReason::storage_unreachable("a minute with no byte"),
         PlaybackErrorReason::renderer("LOAD refused"),
     ] {
         row.apply(&PlaybackChange::Failed(reason.clone())).await.unwrap();

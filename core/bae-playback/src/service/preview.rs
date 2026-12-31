@@ -28,7 +28,7 @@ impl PlaybackService {
 
     /// Resume the main player the ended preview had paused, unless the system
     /// refuses the speaker or the output won't open, which leaves it paused.
-    fn resume_main_player(&mut self) {
+    async fn resume_main_player(&mut self) {
         if !matches!(self.slot, PlaybackSlot::Active(_)) || !self.audio_focus_granted() {
             return;
         }
@@ -36,9 +36,11 @@ impl PlaybackService {
         if !self.open_stream_to_resume() {
             return;
         }
-        if let PlaybackSlot::Active(cur) = &mut self.slot {
-            cur.phase = TrackPhase::Playing;
+        if self.current_read_failed() {
+            self.play_afresh().await;
+            return;
         }
+        self.play_on();
         self.sync_audio_state();
         self.emit_state();
     }
@@ -53,7 +55,7 @@ impl PlaybackService {
     /// main); a different target switches and pauses the main player.
     pub(super) async fn preview_play(&mut self, target: bae_track_audio::PreviewTarget) {
         if self.preview.current_target() == Some(&target) {
-            self.preview_stop();
+            self.preview_stop().await;
             return;
         }
         // A preview plays sound of its own: ask the system first.
@@ -70,11 +72,11 @@ impl PlaybackService {
             PreviewPlayOutcome::Started => self.pause_main_for_preview().await,
             PreviewPlayOutcome::SetupFailed(reason) => {
                 self.telemetry_playback_failed(PlaybackOperation::Preview);
-                self.preview_failed(reason);
+                self.preview_failed(reason).await;
             }
             PreviewPlayOutcome::StreamStartFailed(reason) => {
                 self.telemetry_playback_failed(PlaybackOperation::StreamStart);
-                self.preview_failed(reason);
+                self.preview_failed(reason).await;
             }
         }
     }
@@ -82,22 +84,22 @@ impl PlaybackService {
     /// A preview that could not start: tell the screens why. It is the
     /// preview's failure alone, so the main player plays on, or gets back the
     /// resume an earlier preview, which this one replaced, owed it.
-    fn preview_failed(&mut self, reason: crate::PlaybackErrorReason) {
+    async fn preview_failed(&mut self, reason: crate::PlaybackErrorReason) {
         emit_progress(&self.progress_tx, PlaybackProgress::PreviewFailed { reason });
-        self.preview_stop();
+        self.preview_stop().await;
     }
 
     /// Stop any active preview and resume the main player if it was paused for it.
-    pub(super) fn preview_stop(&mut self) {
+    pub(super) async fn preview_stop(&mut self) {
         if self.preview.stop() == AfterPreview::ResumeMain {
-            self.resume_main_player();
+            self.resume_main_player().await;
         }
     }
 
     /// Natural preview completion: stop the preview and resume the main player.
-    pub(super) fn preview_completed(&mut self) {
+    pub(super) async fn preview_completed(&mut self) {
         info!("Preview finished");
-        self.preview_stop();
+        self.preview_stop().await;
     }
 
     /// Start the preview again on the current default device when its stream's
@@ -114,7 +116,7 @@ impl PlaybackService {
         );
         self.preview.restart_on_current_device(self.audio_device.as_ref()).await;
         if !self.preview.is_active() {
-            self.preview_stop();
+            self.preview_stop().await;
         }
     }
 }

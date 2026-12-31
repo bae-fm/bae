@@ -26,6 +26,9 @@ pub enum TrackReadError {
     /// A read invariant failed.
     #[error("Internal playback error: {0}")]
     Internal(String),
+    /// Storage brought no bytes for as long as the reader waits for them.
+    #[error("bae couldn't reach the library's storage")]
+    StorageUnreachable,
     /// A remote track has no local copy and sync is disconnected, so the
     /// audio can't be fetched. The user needs to reconnect cloud sync.
     #[error("Sync is disconnected — reconnect to play this release")]
@@ -50,6 +53,7 @@ impl TypedError for TrackReadError {
                 Store,
                 TaskFailed,
                 Internal,
+                StorageUnreachable,
                 SyncDisconnected,
                 OnOtherDevice,
                 OriginalMissing,
@@ -60,6 +64,7 @@ impl TypedError for TrackReadError {
             Self::Store(error) => error.record(fields),
             Self::TaskFailed(_)
             | Self::Internal(_)
+            | Self::StorageUnreachable
             | Self::SyncDisconnected
             | Self::OnOtherDevice(_)
             | Self::OriginalMissing => {}

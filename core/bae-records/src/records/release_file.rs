@@ -1,6 +1,7 @@
 //! Readers for a release file: the coven file its row references, read
 //! through coven from wherever coven has it.
 use super::*;
+use bae_store::live_results::LiveResults;
 
 /// The release files' streams and the device that holds a file this device
 /// can't read, for the readers of a track's bytes, which hold this and never
@@ -21,6 +22,16 @@ impl bae_store::ReleaseFileSource for Records {
         device: coven::DeviceId,
     ) -> Result<bae_store::OtherDevice, bae_store::OtherDeviceError> {
         self.store.registered_other_device(device).await
+    }
+
+    fn way_to_storage(
+        &self,
+    ) -> LiveResults<coven::LiveQuery<bae_store::network::WayToStorage, DbError>> {
+        self.store.results(bae_store::network::subscribe_way_to_storage(&self.store))
+    }
+
+    fn clock(&self) -> coven::ClockRef {
+        self.store.clock()
     }
 }
 

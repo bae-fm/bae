@@ -51,7 +51,7 @@ impl Model {
             _ => {}
         }
         let lost = event == Event::Lost;
-        if lost {
+        if lost || event == Event::Interrupted {
             // The policy forgets the fetches it asked for; the model does too.
             self.outstanding.clear();
         }
@@ -217,6 +217,9 @@ fn random_run(seed: u64) {
                 48 => {
                     model.step(Event::Lost);
                 }
+                55 => {
+                    model.step(Event::Interrupted);
+                }
                 49..=52 if !model.outstanding.is_empty() => {
                     let index = rng.random_range(0..model.outstanding.len());
                     let run = model.outstanding[index].chunks.clone();
@@ -376,6 +379,28 @@ fn lost_chunks_are_fetched_again() {
     model.step(Event::Lost);
     assert_eq!(model.held(), Vec::<Range<u64>>::new());
     assert_eq!(model.outstanding.len(), 1, "the reader's window is fetched again");
+}
+
+#[test]
+fn an_interrupted_source_leaves_what_landed_and_the_next_fetches_what_is_missing() {
+    let mut model = Model::new();
+    model.step(Event::Moved { reader: 0, at: 0 });
+    model.settle();
+    let held = model.held();
+    model.step(Event::Hint { chunks: 90..94 });
+    model.step(Event::Moved { reader: 0, at: 100 });
+    // The reader moves on before another source comes.
+    model.step(Event::Moved { reader: 0, at: 150 });
+
+    let actions = model.step(Event::Interrupted);
+    assert_eq!(
+        actions,
+        vec![
+            Action::Fetch(FetchRun { chunks: 90..94, kind: FetchKind::Hint }),
+            Action::Fetch(FetchRun { chunks: 150..154, kind: FetchKind::Demand }),
+        ]
+    );
+    assert_eq!(model.held(), held, "the interruption drops no chunk");
 }
 
 /// A model whose reader 0 plays at `at` with its track end set and has

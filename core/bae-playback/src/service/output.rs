@@ -105,7 +105,7 @@ impl PlaybackService {
             &error,
         );
         self.emit_state();
-        emit_progress(&self.progress_tx, PlaybackProgress::ResumeFailed { reason });
+        emit_progress(&self.progress_tx, PlaybackProgress::StaysPaused { reason });
         false
     }
 

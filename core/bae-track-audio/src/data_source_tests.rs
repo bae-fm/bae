@@ -753,7 +753,7 @@ async fn a_fetch_failing_after_teardown_reports_nothing() {
     drop(reader);
 }
 
-async fn fill_that_panics() -> Result<(), FillFailure> {
+async fn fill_that_panics() -> Result<(), Arc<TrackReadError>> {
     bae_diagnostics::test_panic::panics("window index out of range")
 }
 

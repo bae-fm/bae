@@ -260,7 +260,7 @@ impl PlaybackService {
                 self.preview_play(target).await;
             }
             PlaybackCommand::PreviewStop => {
-                self.preview_stop();
+                self.preview_stop().await;
             }
             PlaybackCommand::PreviewSetPaused(paused) => {
                 self.preview.set_paused(paused);
@@ -269,7 +269,7 @@ impl PlaybackService {
                 self.preview.seek_by_ratio(ratio, self.audio_device.as_ref()).await;
             }
             PlaybackCommand::PreviewCompleted => {
-                self.preview_completed();
+                self.preview_completed().await;
             }
             #[cfg(any(test, feature = "test-utils"))]
             PlaybackCommand::GetQueue(reply) => {

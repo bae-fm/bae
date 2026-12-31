@@ -27,10 +27,7 @@ impl PlaybackService {
                     + time::Duration::try_from(delay.latency)
                         .expect("receiver latency fits a clock deadline"),
             });
-            if let PlaybackSlot::Active(cur) = &mut self.slot {
-                cur.phase = TrackPhase::Completed;
-            }
-            self.sync_audio_state();
+            self.complete();
             return;
         }
         self.publish_completion(fmt, error_count, samples_decoded);
@@ -76,14 +73,19 @@ impl PlaybackService {
                 samples_decoded,
             },
         );
-        // The track drained: mark the phase Completed. The persistent output stays
-        // live because AutoAdvance and the side-pause decision still read the
-        // source; the audio callback already flipped the atomic to Stopped (which
-        // `sync_audio_state` below confirms), so it emits nothing further until
-        // the source is replaced.
+        self.complete();
+    }
+
+    /// The track drained: mark the phase Completed, and end a silence it
+    /// drained in. The persistent output stays live because AutoAdvance and the
+    /// side-pause decision still read the source; the audio callback already
+    /// flipped the atomic to Stopped (which `sync_audio_state` confirms), so it
+    /// emits nothing further until the source is replaced.
+    fn complete(&mut self) {
         if let PlaybackSlot::Active(cur) = &mut self.slot {
             cur.phase = TrackPhase::Completed;
         }
+        self.end_silence();
         self.sync_audio_state();
     }
 }

@@ -1599,9 +1599,17 @@ task_types = [
     "bae_import::release_reads::undeleted_row::UndeletedRow",
     # One operation's view of the catalogs.
     "bae_catalogs::providers::CatalogSession",
-    # One file stream's shared buffer, and the fetch that fills one read.
+    # One file stream's shared buffer, its filling, and the fetch that fills one
+    # read.
     "bae_audio::sparse_buffer::SharedSparseBuffer",
+    "bae_audio::sparse_buffer::fill::BufferFill",
     "bae_track_audio::data_source::FillTask",
+    # One stored file as a buffer's filling reads it, what coven tells of one of
+    # its reads, and the filling's tries for bytes that storage didn't send.
+    "bae_track_audio::data_source::StoredFileFill",
+    "bae_track_audio::storage_fetch::FetchProgress",
+    "bae_track_audio::storage_tries::StorageTries",
+    "bae_track_audio::storage_tries::Standing",
     # One track's decode for a caller outside the library.
     "bae_track_audio::track_decode::TrackDecode",
     # One device reset the app confirms once, or again to finish one that
@@ -1710,8 +1718,10 @@ task_types = [
     "bae_import::loudness::LoudnessProgressSink",
     "bae_import::loudness::LoudnessProgress",
     "bae_track_audio::track_sources::SourceStream",
-    # A streamed track's encoded chunks on their way to the response.
+    # A streamed track's encoded chunks on their way to the response, and what
+    # one response reads its audio through.
     "bae_audio_http::ChannelSink",
+    "bae_audio_http::ReadsForClient",
     # One MCP client session's server, built when the session opens.
     "bae_mcp::BaeMcpServer",
     # One AirPlay connection to one receiver: its sink, session and the PCM feed
@@ -1781,9 +1791,11 @@ task_types = [
 "bae_app_base::manager::device_storage::BeforeResetDeletionWatch" = "bae_app_base::manager::LibraryManager"
 # A watch on every release's progress.
 "bae_transfers::release_transfers::ReleaseTransfersWatch" = "bae_transfers::release_transfers::ReleaseTransfers"
-# One read's fetch from storage, counted in the storage fetches while it
-# runs, and a watch on the playing track while one of its reads fetches.
-"bae_track_audio::storage_fetch::FetchProgress" = "bae_track_audio::storage_fetch::StorageFetches"
+# One reason a file waits on storage, counted among the waits while it lasts, a
+# watch on the playing track while it waits, and a watch on whether the person
+# listens.
+"bae_track_audio::storage_fetch::StorageMark" = "bae_track_audio::storage_fetch::StorageFetches"
+"bae_track_audio::storage_fetch::ListenedWatch" = "bae_track_audio::storage_fetch::StorageFetches"
 "bae_track_audio::storage_fetch::StorageFetchWatch" = "bae_track_audio::storage_fetch::StorageFetches"
 # One of the playing track's fetches, counted in the arbiter while it runs.
 "bae_track_audio::data_source::ForegroundFetch" = "bae_track_audio::data_source::FetchArbiter"
@@ -1793,6 +1805,10 @@ task_types = [
 # stretches, which the playback handle follows from the bytes the service
 # tells it.
 "bae_audio::sparse_buffer::HeldRangesWatch" = "bae_audio::sparse_buffer::SparseStreamingBuffer"
+# One read that waits for a sparse buffer's bytes, counted while it lasts, and a
+# watch on such waits.
+"bae_audio::sparse_buffer::reader_waits::ReadWait" = "bae_audio::sparse_buffer::SparseStreamingBuffer"
+"bae_audio::sparse_buffer::reader_waits::ReaderWaits" = "bae_audio::sparse_buffer::SparseStreamingBuffer"
 "bae_playback::track_buffered::TrackBufferedFollow" = "bae_playback::service::api::PlaybackHandle"
 # A watch on one discovery's device list.
 "bae_cast::renderer::published_devices::DeviceListWatch" = "bae_cast::renderer::published_devices::PublishedDevices"
@@ -2797,6 +2813,7 @@ task_types = [
     "Store::new",
 ]
 "core/bae-track-audio/src/data_source.rs" = [
+    "CovenFileReader::for_client",
     "CovenFileReader::for_playback",
     "CovenFileReader::new",
     "FetchArbiter::with_window",

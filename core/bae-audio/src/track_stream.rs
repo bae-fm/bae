@@ -10,8 +10,11 @@
 
 use crate::stream_wake::StreamWake;
 use rtrb::{Consumer, Producer, RingBuffer};
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::task::{Context, Poll};
 use tokio::sync::oneshot;
 
 /// How much audio the ring holds, whatever the sample rate. A track is ready to
@@ -43,6 +46,9 @@ pub struct StreamingState {
     /// sees the wake or happened before the stream was placed, where the
     /// drain's first look finds it.
     consumer_wake: Mutex<Option<StreamWake>>,
+    /// Who waits for the ring to be full ([`TrackStream::when_ready`]): the
+    /// start the stream was made for, or a wait after the ring ran dry.
+    ready: Mutex<Vec<oneshot::Sender<()>>>,
     /// What the producer has done so far, for a test to wait on.
     #[cfg(any(test, feature = "test-instrumentation"))]
     activity: std::sync::Mutex<ProducerActivity>,
@@ -77,6 +83,7 @@ impl StreamingState {
             samples_decoded: AtomicU64::new(0),
             decoder_thread: OnceLock::new(),
             consumer_wake: Mutex::new(None),
+            ready: Mutex::default(),
             #[cfg(any(test, feature = "test-instrumentation"))]
             activity: std::sync::Mutex::default(),
             #[cfg(any(test, feature = "test-instrumentation"))]
@@ -89,6 +96,21 @@ impl StreamingState {
     fn wake_consumer(&self) {
         if let Some(wake) = &*self.consumer_wake.lock().unwrap_or_else(PoisonError::into_inner) {
             wake.notify();
+        }
+    }
+
+    fn ready_waiters(&self) -> MutexGuard<'_, Vec<oneshot::Sender<()>>> {
+        self.ready.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Tell whoever waits for it that the ring is full or no more comes.
+    fn tell_ready(&self) {
+        for waiter in self.ready_waiters().drain(..) {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a reader that stopped waiting for readiness needs no signal"
+            )]
+            let _ = waiter.send(());
         }
     }
 
@@ -142,11 +164,6 @@ impl StreamingState {
 pub struct TrackSink {
     producer: Producer<f32>,
     state: Arc<StreamingState>,
-    /// Fires once the ring is full (or the producer finishes).
-    ready_tx: Option<oneshot::Sender<()>>,
-    /// Ring capacity, the number of samples that make the track ready.
-    capacity: usize,
-    samples_pushed: usize,
 }
 
 impl TrackSink {
@@ -209,18 +226,10 @@ impl TrackSink {
             #[cfg(any(test, feature = "test-instrumentation"))]
             self.state.note(|activity| activity.pushes += 1);
             offset += n;
-            self.samples_pushed += n;
             self.state.add_samples_decoded(n as u64);
             self.state.wake_consumer();
-
-            if self.ready_tx.is_some() && self.samples_pushed >= self.capacity {
-                if let Some(tx) = self.ready_tx.take() {
-                    #[expect(
-                        clippy::let_underscore_must_use,
-                        reason = "a reader that stopped waiting for readiness needs no signal"
-                    )]
-                    let _ = tx.send(());
-                }
+            if self.producer.is_full() {
+                self.state.tell_ready();
             }
         }
         offset
@@ -256,14 +265,8 @@ impl TrackSink {
     /// EOF: every sample has been pushed. Also signals ready if it hasn't fired —
     /// a track shorter than the ring never fills it.
     pub fn mark_finished(&mut self) {
-        if let Some(tx) = self.ready_tx.take() {
-            #[expect(
-                clippy::let_underscore_must_use,
-                reason = "a reader that stopped waiting for readiness needs no signal"
-            )]
-            let _ = tx.send(());
-        }
         self.state.finished.store(true, Ordering::Release);
+        self.state.tell_ready();
         self.state.wake_consumer();
     }
 
@@ -313,6 +316,25 @@ impl TrackStream {
     /// The producer finished, though the ring may still hold samples.
     pub fn producer_finished(&self) -> bool {
         self.state.is_finished()
+    }
+
+    /// Whether the ring has run dry with more still to come.
+    pub fn is_dry(&self) -> bool {
+        self.consumer.is_empty() && !self.state.is_finished()
+    }
+
+    /// Resolves once the ring is full again or the producer finishes, as the
+    /// stream's first readiness did.
+    pub fn when_ready(&self) -> ReadyReceiver {
+        let (waiter, told) = oneshot::channel();
+        self.state.ready_waiters().push(waiter);
+        // The producer looks for a waiter after it fills the ring or finishes.
+        // One that looked before this waiter was there has nothing left to
+        // tell, and what it did is seen here.
+        if self.consumer.slots() == self.consumer.buffer().capacity() || self.state.is_finished() {
+            self.state.tell_ready();
+        }
+        ReadyReceiver { told }
     }
 
     /// Have the producer notify `wake` after each push and when it finishes,
@@ -405,8 +427,18 @@ impl Drop for TrackStream {
 }
 
 /// Resolves when the ring is full or the producer finishes, whichever comes
-/// first.
-pub type ReadyReceiver = oneshot::Receiver<()>;
+/// first, and fails when both ends of the stream go before either.
+pub struct ReadyReceiver {
+    told: oneshot::Receiver<()>,
+}
+
+impl Future for ReadyReceiver {
+    type Output = Result<(), oneshot::error::RecvError>;
+
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        Pin::new(&mut self.told).poll(cx)
+    }
+}
 
 /// A sink/stream pair whose ring holds `DEFAULT_BUFFER_MS` of audio at this
 /// sample rate.
@@ -426,19 +458,13 @@ pub fn create_track_stream_pair_with_capacity(
 ) -> (TrackSink, TrackStream, ReadyReceiver) {
     let (producer, consumer) = RingBuffer::new(capacity_samples);
     let state = Arc::new(StreamingState::new(sample_rate, channels));
-    let (ready_tx, ready_rx) = oneshot::channel();
 
-    let sink = TrackSink {
-        producer,
-        state: state.clone(),
-        ready_tx: Some(ready_tx),
-        capacity: capacity_samples,
-        samples_pushed: 0,
-    };
+    let sink = TrackSink { producer, state: state.clone() };
 
     let source = TrackStream { consumer, state };
+    let ready = source.when_ready();
 
-    (sink, source, ready_rx)
+    (sink, source, ready)
 }
 
 #[cfg(test)]

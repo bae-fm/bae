@@ -20,8 +20,8 @@ pub enum PlaybackErrorReason {
     /// The audio output didn't start, for a reason of the device's or the
     /// speaker's. Actionable, keyed.
     AudioOutput { problem: AudioOutputProblem },
-    /// Any other failure: a full disk, bae's own (decode, audio output, IO,
-    /// DB, missing file) or a renderer refusing a command. The UI renders its
+    /// Any other failure: a full disk, storage out of reach, bae's own (decode,
+    /// audio output, IO, DB, missing file) or a renderer refusing a command. The UI renders its
     /// generic per-category line plus `detail`, the opaque, log-only error
     /// chain.
     Diagnostic { failure: PlaybackDiagnostic, detail: String },
@@ -32,6 +32,8 @@ pub enum PlaybackErrorReason {
 pub enum PlaybackDiagnostic {
     /// A write found no space left on the disk.
     DiskFull,
+    /// Storage couldn't be reached.
+    Network,
     /// bae's own.
     Internal,
     /// The device playback was sent to refused a command while the link to
@@ -76,6 +78,11 @@ impl PlaybackErrorReason {
         Self::Diagnostic { failure, detail: detail.to_string() }
     }
 
+    /// Storage stayed out of reach; `detail` says for how long, untranslated.
+    pub(crate) fn storage_unreachable(detail: impl std::fmt::Display) -> Self {
+        Self::Diagnostic { failure: PlaybackDiagnostic::Network, detail: detail.to_string() }
+    }
+
     /// A renderer refused a command; `detail` is why, untranslated.
     pub fn renderer(detail: impl std::fmt::Display) -> Self {
         Self::Diagnostic { failure: PlaybackDiagnostic::Renderer, detail: detail.to_string() }
@@ -87,6 +94,7 @@ impl PlaybackDiagnostic {
     pub fn category(self) -> UiErrorCategory {
         match self {
             Self::DiskFull => UiErrorCategory::DiskFull,
+            Self::Network => UiErrorCategory::Network,
             Self::Internal => UiErrorCategory::Internal,
             Self::Renderer => UiErrorCategory::Renderer,
         }

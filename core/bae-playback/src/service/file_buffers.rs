@@ -4,8 +4,9 @@
 //! that file. [`FileBuffers`] is those buffers' single owner: it creates them as
 //! tracks are prepared, hands the playing track's reader fetch priority over a
 //! preload's, and cancels a buffer — stopping its on-demand fill task for good —
-//! exactly when it leaves the cache. So a cached buffer is always live, and
-//! preparing a track over one reuses it as-is.
+//! exactly when it leaves the cache. So a cached buffer is live unless a read
+//! of its file failed for good, and preparing a track over a live one reuses it
+//! as-is.
 //!
 //! Release is deferred, which is why the retired tracks live here too: a track
 //! leaving the live slot is retired with its buffers still alive, and they are
@@ -33,9 +34,9 @@ pub(super) struct FileBuffers {
     /// into every reader started below; the current track is designated
     /// foreground via `mark_foreground` whenever it becomes current.
     arbiter: Arc<FetchArbiter>,
-    /// The current track while one of its reads fetches from storage, as
-    /// the arbiter reports it.
-    storage_fetches: bae_track_audio::StorageFetchWatch,
+    /// The current track while it waits on storage, as the arbiter reports
+    /// it.
+    storage_waits: bae_track_audio::StorageFetchWatch,
     /// The current track's bytes and the buffer holding them; `None` while
     /// no track is current, or the current one plays on another device.
     playing: tokio::sync::watch::Sender<Option<PlayingBytes>>,
@@ -64,7 +65,7 @@ impl FileBuffers {
         Self {
             cached: HashMap::new(),
             retired: Vec::new(),
-            storage_fetches: arbiter.subscribe_storage_fetches(),
+            storage_waits: arbiter.subscribe_storage_fetches(),
             arbiter,
             playing,
             files,
@@ -89,15 +90,26 @@ impl FileBuffers {
         self.playing.send_replace(None);
     }
 
-    /// Whether `track_id` is the current track and one of its reads fetches
-    /// from storage.
-    pub(super) fn fetches_from_storage(&self, track_id: &str) -> bool {
-        self.storage_fetches.fetching().as_deref() == Some(track_id)
+    /// `track_id`'s wait on storage, when it is the current track and waits.
+    pub(super) fn storage_wait(&self, track_id: &str) -> Option<bae_track_audio::StorageWait> {
+        self.storage_waits.waiting().filter(|wait| wait.track_id == track_id)
     }
 
-    /// Wait until the current track starts or stops fetching from storage.
-    pub(super) async fn storage_fetch_changed(&mut self) {
-        self.storage_fetches.changed().await;
+    /// Whether `track_id` is the current track and waits for bytes to come from
+    /// storage.
+    pub(super) fn waits_for_a_fetch(&self, track_id: &str) -> bool {
+        self.storage_wait(track_id).is_some_and(|wait| wait.is_for_a_fetch())
+    }
+
+    /// Wait until what the current track waits on storage for changes.
+    pub(super) async fn storage_wait_changed(&mut self) {
+        self.storage_waits.changed().await;
+    }
+
+    /// Say whether the person listens to what the buffers' readers read,
+    /// which ask storage again only while they do.
+    pub(super) fn set_listened(&self, listened: bool) {
+        self.arbiter.set_listened(listened);
     }
 
     /// Hold a track that has left the live slot. Its buffers stay cached and
@@ -176,6 +188,12 @@ impl FileBuffers {
         self.cached.contains_key(file_id)
     }
 
+    /// Have the playing track's file wait on storage until the returned value
+    /// drops.
+    pub(super) fn lose_a_fetch(&self, buffer_id: u64) -> impl Sized + use<> {
+        self.arbiter.lose_a_fetch(buffer_id)
+    }
+
     pub(super) fn retired_track_ids(&self) -> Vec<&str> {
         self.retired.iter().map(|prepared| prepared.track_id.as_str()).collect()
     }
@@ -216,11 +234,13 @@ pub(super) async fn prepare_track_for_playback(
     // The fresh buffers, each with the file its fill reads.
     let mut fresh = Vec::new();
     for segment in &resolved.segments {
-        // A cached buffer is live by construction: buffers are cancelled only
-        // when they leave the cache (`release` / `cancel_all`), and a fresh one
-        // has its fill started below before this returns, so its fill task is
-        // still serving demand.
-        let buffer = match file_buffers.cached.get(&segment.file_id) {
+        // A cached buffer's fill still serves demand, unless a read failed for
+        // good: buffers are cancelled only when they leave the cache (`release`
+        // / `cancel_all`), and a fresh one has its fill started below before
+        // this returns. One whose read failed gives its place to a fresh one,
+        // which reads the file again.
+        let cached = file_buffers.cached.get(&segment.file_id);
+        let buffer = match cached.filter(|cached| cached.failure().is_none()) {
             Some(cached) => {
                 info!("Reusing cached file buffer");
                 cached.clone()

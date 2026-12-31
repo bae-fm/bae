@@ -134,6 +134,32 @@ async fn read_failure_on_the_playing_track_reports_the_error() {
     );
 }
 
+/// A read that fails for good while its track is paused stops nothing the
+/// person hears, so the track stays paused and the person is told nothing.
+#[tokio::test]
+async fn read_failure_on_the_paused_track_shows_nothing() {
+    let (_home, mut service, mut progress_rx) = test_playback_service().await;
+    let current_buffer = create_sparse_buffer(1_024);
+    let generation = service.next_load_generation();
+    service.slot = active_slot(
+        test_prepared_track_with_file("current-track", "current-file", current_buffer.clone()),
+        TrackPhase::Loading { generation, target: PlayTarget::Paused(PausePhase::Manual) },
+    );
+
+    service
+        .handle_read_failed(
+            current_buffer.id(),
+            std::sync::Arc::new(bae_track_audio::TrackReadError::OriginalMissing),
+        )
+        .await;
+
+    assert!(!drained_a_playback_error(&mut progress_rx));
+    assert!(matches!(
+        &service.slot,
+        PlaybackSlot::Active(cur) if matches!(cur.phase, TrackPhase::Paused(PausePhase::Manual))
+    ));
+}
+
 /// Halting playback names no operation: it can't tell which one failed, so
 /// the failure's own site reports it.
 #[tokio::test]

@@ -121,8 +121,9 @@ async fn a_fresh_service_plays_nothing_until_a_press_asks_it_to() {
     .await;
 }
 
-/// A clock whose wait panics in the service loop, past the boundary that
-/// catches what a wake does: a bug that ends the service in mid-session.
+/// A clock whose wait for a side pause's countdown panics in the service loop,
+/// past the boundary that catches what a wake does: a bug that ends the service
+/// in mid-session. The loop's other waits, for a load's audio, are longer.
 struct ClockThatBreaks(bae_playback::PlaybackClockRef);
 
 impl PlaybackClock for ClockThatBreaks {
@@ -130,7 +131,10 @@ impl PlaybackClock for ClockThatBreaks {
         self.0.now()
     }
 
-    fn sleep_until(&self, _deadline: time::UtcDateTime) -> PlaybackSleep {
+    fn sleep_until(&self, deadline: time::UtcDateTime) -> PlaybackSleep {
+        if deadline - self.now() > Duration::from_secs(5) {
+            return self.0.sleep_until(deadline);
+        }
         Box::pin(async { panic!("the clock broke") })
     }
 }
@@ -392,7 +396,7 @@ async fn leave_a_track_saved_at_20_seconds(playback: &mut MultiWindowPlayback) -
     track
 }
 
-/// The failures among `events`: playback's, and a refused resume's.
+/// The failures among `events`: playback's, and one that leaves the track paused.
 fn failures_in(events: &[PlaybackProgress]) -> Vec<&PlaybackProgress> {
     events
         .iter()
@@ -400,7 +404,7 @@ fn failures_in(events: &[PlaybackProgress]) -> Vec<&PlaybackProgress> {
             matches!(
                 event,
                 PlaybackProgress::PlaybackError { .. }
-                    | PlaybackProgress::ResumeFailed { .. }
+                    | PlaybackProgress::StaysPaused { .. }
                     | PlaybackProgress::ServiceEnded
             )
         })
@@ -447,7 +451,7 @@ async fn a_library_opens_with_no_audio_device_and_says_so_when_the_person_plays(
         assert!(
             matches!(
                 failures_in(&resumed).as_slice(),
-                [PlaybackProgress::ResumeFailed {
+                [PlaybackProgress::StaysPaused {
                     reason: PlaybackErrorReason::AudioOutput {
                         problem: AudioOutputProblem::DeviceUnavailable
                     }
@@ -484,7 +488,7 @@ async fn the_press_after_the_audio_device_returns_plays_on_from_the_saved_positi
         handle.resume();
         let refused = settled_events_on(&handle, &mut progress_rx).await;
         assert!(
-            matches!(failures_in(&refused).as_slice(), [PlaybackProgress::ResumeFailed { .. }]),
+            matches!(failures_in(&refused).as_slice(), [PlaybackProgress::StaysPaused { .. }]),
             "{refused:?}"
         );
 

@@ -51,9 +51,19 @@ async fn storage_library_on(
     http: bae_util::http::Http,
     sources: super::TestSources,
 ) -> (super::TestLibrary, Arc<MemoryStorage>, coven::Coven) {
+    let storage = MemoryStorage::builder().clock(sources.clock().clone()).build().unwrap();
+    storage_library_over(directory, providers, http, sources, Arc::new(storage)).await
+}
+
+/// Creates a store like [`storage_library`] on `sources`, over `storage`.
+async fn storage_library_over(
+    directory: &std::path::Path,
+    providers: Providers,
+    http: bae_util::http::Http,
+    sources: super::TestSources,
+    storage: Arc<MemoryStorage>,
+) -> (super::TestLibrary, Arc<MemoryStorage>, coven::Coven) {
     let app_dir = bae_app_dir::AppDir::under_home(directory).unwrap();
-    let storage =
-        Arc::new(MemoryStorage::builder().clock(sources.clock().clone()).build().unwrap());
     let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
         crate::SCHEMA,
         &app_dir.coven_app_dir(),
@@ -65,6 +75,81 @@ async fn storage_library_on(
         super::test_library_from_handle(handle, directory, providers, http, &sources).await;
     library.manager().start().unwrap();
     (library, storage, installation)
+}
+
+/// A library and the storage it syncs with, as a test process made them once
+/// and closed them: each test that starts from them opens a copy of its own.
+pub struct StorageLibraryCopy {
+    installation: coven::InstallationCopy,
+    locations: coven::MemoryLocationsCopy,
+    /// Where the storage is, so a copy of it is found at the same place.
+    config: coven::StorageConfig,
+    store: coven::StoreId,
+}
+
+impl StorageLibraryCopy {
+    /// Make a library like [`storage_library`], connect its storage, run
+    /// `fill` on it, and close and copy them, with what `fill` returned.
+    pub async fn make<T>(
+        providers: Providers,
+        http: bae_util::http::Http,
+        fill: impl AsyncFnOnce(&super::TestLibrary) -> T,
+    ) -> (Self, T) {
+        let directory = bae_util::test_files::TestFolder::new();
+        let sources = super::TestSources::system();
+        let locations = coven::MemoryLocations::new(sources.clock().clone());
+        let config = MemoryStorage::builder().build().unwrap().config();
+        let storage = Arc::new(locations.storage(&config).unwrap());
+        let (library, storage, installation) =
+            storage_library_over(directory.path(), providers, http, sources, storage).await;
+        connect_storage(library.manager(), library.store(), &storage).await;
+        let filled = fill(&library).await;
+        library.manager().close().await.expect("close the library to copy");
+        let made = Self {
+            store: library.store().store_id(),
+            installation: installation.copy().await.unwrap(),
+            locations: locations.copy().await,
+            config,
+        };
+        (made, filled)
+    }
+
+    /// Open a copy in `directory`, with its storage and the installation that
+    /// runs it, once its first pass has ended synced.
+    pub async fn open(
+        &self,
+        directory: &std::path::Path,
+        providers: Providers,
+        http: bae_util::http::Http,
+    ) -> (super::TestLibrary, Arc<MemoryStorage>, coven::Coven) {
+        let app_dir = bae_app_dir::AppDir::under_home(directory).unwrap();
+        let sources = super::TestSources::system();
+        let installation = sources.installation(app_dir.coven_app_dir());
+        installation.add_copy(&self.installation).unwrap();
+        let locations = coven::MemoryLocations::new(sources.clock().clone());
+        locations.add_copy(&self.locations).unwrap();
+        let storage = Arc::new(locations.storage(&self.config).unwrap());
+        let handle = bae_store::test_devices::reopen_store(
+            crate::SCHEMA,
+            &installation,
+            &sources,
+            storage.clone(),
+            self.store,
+        )
+        .await;
+        let library =
+            super::test_library_from_handle(handle, directory, providers, http, &sources).await;
+        library.manager().start().unwrap();
+        library.store().start_sync().await.unwrap();
+        ends_synced(library.manager()).await;
+        (library, storage, installation)
+    }
+}
+
+/// Wait until the library's last pass ended synced.
+async fn ends_synced(manager: &LibraryManager) {
+    let mut status = manager.subscribe_sync_status();
+    value_matching(&mut status, |value| value.coven.state == coven::SyncState::Synced).await;
 }
 
 /// Set up storage and wait for its first pass to end synced, then pause
@@ -92,8 +177,7 @@ pub async fn connect_storage(
         )
         .await
         .unwrap();
-    let mut status = manager.subscribe_sync_status();
-    value_matching(&mut status, |value| value.coven.state == coven::SyncState::Synced).await;
+    ends_synced(manager).await;
     store.set_uploads_paused(true).await.unwrap();
 }
 

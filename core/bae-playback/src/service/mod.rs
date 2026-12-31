@@ -82,8 +82,8 @@ mod queue_commands;
 mod renderer;
 mod seek;
 mod sides;
+mod silence;
 mod slot;
-mod starvation;
 mod state;
 mod thread;
 mod volume;
@@ -104,8 +104,8 @@ use library_follow::LibraryFollow;
 use renderer::{ObservedStatus, RemoteConnect, RemoteEnd, Renderer};
 use sides::{side_boundary_between, SideBoundary, SidePauseDecision};
 pub use sides::{PlaybackSideCountdown, PlaybackSidePausePrompt, PlaybackTrackInfo};
+use silence::Silence;
 use slot::{LoadGeneration, PausePhase, PlayIntent, PlayTarget, PlaybackSlot, TrackPhase};
-use starvation::StarvationEpisode;
 pub(crate) use thread::{dispatch_command, OwnCommands, PlaybackMessage};
 use volume::OutputVolume;
 
@@ -211,6 +211,12 @@ impl PlaybackPreparedTrack {
             offset,
             include_pregap,
         )
+    }
+
+    /// Whether a read of this track's bytes failed for good, so that only a
+    /// fresh load can play what is left of it.
+    fn read_failed(&self) -> bool {
+        self.segments.iter().any(|segment| segment.buffer().failure().is_some())
     }
 
     /// Whether this track reads its bytes from the buffer with this id.
@@ -440,9 +446,9 @@ pub struct PlaybackService {
     position_update_interval_ms: u32,
     /// The byte buffers tracks stream from and the fetch priority between them.
     file_buffers: FileBuffers,
-    /// The starvation watchdog's episode while the current track is starved;
-    /// `None` while audio flows.
-    starvation_episode: Option<StarvationEpisode>,
+    /// The wait for audio of a current track that is meant to play and has
+    /// none; `None` while audio flows.
+    silence: Option<Silence>,
     /// The position `persist_playback_state` last saved, so the per-tick save
     /// in `handle_position_event` waits until the track has played a second
     /// past it; `None` when the row holds no position.

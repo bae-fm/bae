@@ -10,14 +10,13 @@ fn playing() -> Arc<StorageFetches> {
     fetches
 }
 
-/// Report to `read`'s progress that the read fetches from storage into
-/// `buffer_id`, as coven's reporting closure does.
-fn tell(read: &FetchProgress, buffer_id: u64) {
-    read.fetches.fetches(read.id, buffer_id);
+/// Tell that `read` fetches from storage, as coven's reporting closure does.
+fn tell(read: &FetchProgress) {
+    read.waits_for_storage();
 }
 
-fn fetching(track_id: &str) -> Option<String> {
-    Some(track_id.to_string())
+fn waits(track_id: &str, waits_for: StorageWaitFor) -> Option<StorageWait> {
+    Some(StorageWait { track_id: track_id.to_string(), waits_for })
 }
 
 /// The playing track counts as fetching from storage from the moment coven
@@ -27,21 +26,48 @@ fn the_playing_track_fetches_while_its_reads_from_storage_run() {
     let fetches = playing();
     let told = fetches.subscribe();
 
-    let first = fetches.read(PLAYING);
-    let second = fetches.read(PLAYING);
+    let first = fetches.read(PLAYING, false);
+    let second = fetches.read(PLAYING, false);
     assert_eq!(
-        told.fetching(),
-        None,
-        "a read that coven has not reported as fetching does not count as reading storage"
+        told.waiting(),
+        waits("track-1", StorageWaitFor::Read),
+        "a read that coven has not reported as fetching may be served from the cache"
     );
-    tell(&first, PLAYING);
-    tell(&second, PLAYING);
-    assert_eq!(told.fetching(), fetching("track-1"));
+    tell(&first);
+    tell(&second);
+    assert_eq!(told.waiting(), waits("track-1", StorageWaitFor::Fetch));
 
     drop(first);
-    assert_eq!(told.fetching(), fetching("track-1"));
+    assert_eq!(told.waiting(), waits("track-1", StorageWaitFor::Fetch));
     drop(second);
-    assert_eq!(told.fetching(), None);
+    assert_eq!(told.waiting(), None);
+}
+
+/// A read of a stream that has fetched waits for a fetch from its start: it
+/// waits behind an earlier one or behind coven's own read-ahead.
+#[test]
+fn a_read_of_a_stream_that_fetched_waits_for_a_fetch_from_its_start() {
+    let fetches = playing();
+    let told = fetches.subscribe();
+
+    let read = fetches.read(PLAYING, true);
+    assert_eq!(told.waiting(), waits("track-1", StorageWaitFor::Fetch));
+    drop(read);
+    assert_eq!(told.waiting(), None);
+}
+
+/// A lost fetch counts as lost while the next try runs, until its mark goes.
+#[test]
+fn a_lost_fetch_outlasts_the_reads_after_it() {
+    let fetches = playing();
+    let told = fetches.subscribe();
+
+    let lost = fetches.lost(PLAYING);
+    let read = fetches.read(PLAYING, false);
+    tell(&read);
+    assert_eq!(told.waiting(), waits("track-1", StorageWaitFor::LostFetch));
+    drop(lost);
+    assert_eq!(told.waiting(), waits("track-1", StorageWaitFor::Fetch));
 }
 
 /// A preload's reads are not the playing track's.
@@ -50,10 +76,10 @@ fn a_preloads_reads_are_not_the_playing_tracks() {
     let fetches = playing();
     let told = fetches.subscribe();
 
-    let preload = fetches.read(PRELOAD);
-    tell(&preload, PRELOAD);
+    let preload = fetches.read(PRELOAD, false);
+    tell(&preload);
 
-    assert_eq!(told.fetching(), None);
+    assert_eq!(told.waiting(), None);
 }
 
 /// A track's reads count as the playing track's from the moment it becomes
@@ -63,10 +89,10 @@ fn a_track_that_becomes_the_playing_one_brings_its_running_reads() {
     let fetches = playing();
     let told = fetches.subscribe();
 
-    let next = fetches.read(PRELOAD);
-    tell(&next, PRELOAD);
-    assert_eq!(told.fetching(), None);
+    let next = fetches.read(PRELOAD, false);
+    tell(&next);
+    assert_eq!(told.waiting(), None);
 
     fetches.set_foreground(vec![PRELOAD], "track-2");
-    assert_eq!(told.fetching(), fetching("track-2"));
+    assert_eq!(told.waiting(), waits("track-2", StorageWaitFor::Fetch));
 }

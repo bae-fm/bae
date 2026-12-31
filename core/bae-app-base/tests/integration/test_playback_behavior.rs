@@ -19,3 +19,4 @@ mod service_restart;
 mod settled;
 mod side_and_navigation;
 mod side_pause_countdown;
+mod storage_outage;

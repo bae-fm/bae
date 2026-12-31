@@ -141,6 +141,37 @@ impl PlaybackService {
             return Err(error);
         }
 
+        self.follow_readiness(track_id, generation, ready, seek_holds);
+
+        if let Some((decoder, buffers)) = outgoing_decoder {
+            cancel_and_join_decoder(
+                &self.diagnostics,
+                &decoder.cancel_token,
+                &buffers,
+                decoder.handle,
+            )
+            .await;
+        }
+
+        self.install_active_track(
+            prepared,
+            TrackDecoder { handle, cancel_token },
+            phase,
+            starts_at,
+        );
+        Ok(())
+    }
+
+    /// Tell the loop once `ready` says that the load `generation` of `track_id`
+    /// has enough audio to play. `seek_holds` keep what a seek's outgoing
+    /// decoder held until then.
+    pub(super) fn follow_readiness(
+        &self,
+        track_id: String,
+        generation: LoadGeneration,
+        ready: bae_audio::track_stream::ReadyReceiver,
+        seek_holds: Vec<bae_audio::sparse_buffer::SeekHold>,
+    ) {
         let command_tx = self.command_tx.clone();
         let progress_tx = self.progress_tx.clone();
         let watcher_diagnostics = self.diagnostics.clone();
@@ -172,24 +203,6 @@ impl PlaybackService {
                 )
             },
         );
-
-        if let Some((decoder, buffers)) = outgoing_decoder {
-            cancel_and_join_decoder(
-                &self.diagnostics,
-                &decoder.cancel_token,
-                &buffers,
-                decoder.handle,
-            )
-            .await;
-        }
-
-        self.install_active_track(
-            prepared,
-            TrackDecoder { handle, cancel_token },
-            phase,
-            starts_at,
-        );
-        Ok(())
     }
 
     /// Drive playback down to Stopped after a mid-flight failure surfaced a
@@ -211,11 +224,14 @@ impl PlaybackService {
         }
     }
 
-    /// A track buffer's byte fill failed. What that breaks depends on which track
-    /// the buffer feeds, which is why the fill reports here instead of straight to
-    /// the UI:
+    /// A track buffer's byte fill failed for good. What that breaks depends on
+    /// which track the buffer feeds, which is why the fill reports here instead
+    /// of straight to the UI:
     /// - the current track's bytes: nothing can play, so surface the error, which
-    ///   dispatches `HaltOnError` and tears playback down;
+    ///   dispatches `HaltOnError` and tears playback down. A paused track plays
+    ///   nothing, so it stays as it is and the person is told nothing: Play loads
+    ///   it afresh at its place (`play_afresh`), and reports the failure then if
+    ///   it persists;
     /// - a preloaded next track's bytes: the current track is unaffected and keeps
     ///   playing. Discard the preload rather than leave a staged decoder whose
     ///   bytes are gone — its buffer is cancelled by now, so the boundary would
@@ -229,8 +245,17 @@ impl PlaybackService {
         buffer_id: u64,
         error: Arc<bae_track_audio::TrackReadError>,
     ) {
-        if let PlaybackSlot::Active(cur) = &self.slot {
+        if let PlaybackSlot::Active(cur) = &mut self.slot {
             if cur.prepared.reads_buffer(buffer_id) {
+                if let PlayTarget::Paused(pause) = cur.phase.target() {
+                    info!(track_id = %cur.prepared.track_id, "read failed for the paused track: {error}");
+                    if matches!(cur.phase, TrackPhase::Loading { .. }) {
+                        cur.phase = TrackPhase::Paused(pause);
+                        self.emit_state();
+                    }
+                    self.drop_failed_preload(buffer_id);
+                    return;
+                }
                 error!(
                     track_id = %cur.prepared.track_id,
                     "read failed for the playing track; halting playback"
@@ -244,19 +269,26 @@ impl PlaybackService {
             }
         }
 
-        if let Some(preloaded) = &self.preloaded_next {
-            if preloaded.prepared.reads_buffer(buffer_id) {
-                warn!(
-                    track_id = %preloaded.track_id(),
-                    "read failed for the preloaded next track; discarding the preload and playing on"
-                );
-                self.telemetry_playback_failed(PlaybackOperation::Preload);
-                self.clear_next_track_state();
-                return;
-            }
+        if !self.drop_failed_preload(buffer_id) {
+            debug!("ignoring read failure on a buffer that left the pipeline: {error}");
         }
+    }
 
-        debug!("ignoring read failure on a buffer that left the pipeline: {error}");
+    /// Discard the preloaded next track when it reads the buffer whose read
+    /// failed; whether it did.
+    fn drop_failed_preload(&mut self, buffer_id: u64) -> bool {
+        let Some(preloaded) =
+            self.preloaded_next.as_ref().filter(|next| next.prepared.reads_buffer(buffer_id))
+        else {
+            return false;
+        };
+        warn!(
+            track_id = %preloaded.track_id(),
+            "read failed for the preloaded next track; discarding the preload"
+        );
+        self.telemetry_playback_failed(PlaybackOperation::Preload);
+        self.clear_next_track_state();
+        true
     }
 
     pub(super) fn record_telemetry(&self, event: TelemetryEvent) {
@@ -479,8 +511,7 @@ impl PlaybackService {
         fmt: Arc<TrackFmt>,
         mut position: StreamPosition,
     ) {
-        // Samples are flowing, so any starvation episode is over.
-        self.reset_starvation_episode();
+        self.audio_flowed();
         position = self.heard(position);
         self.observe_listening_position(fmt.clone(), position);
         self.checkpoint_listening().await;
@@ -538,24 +569,12 @@ impl PlaybackService {
                 self.handle_completion_event(fmt, error_count, samples_decoded).await;
             }
             AudioEvent::TrackCrossing(crossing) => self.handle_track_crossed(crossing).await,
-            AudioEvent::Starved {
-                fmt,
-                starved_ms,
-                position,
-                producer_finished,
-                samples_decoded,
-                ..
-            } => {
-                // `producer_finished` means a drained track awaiting AutoAdvance,
-                // not the stall this watchdog targets.
-                if !producer_finished {
-                    self.report_stalled_position(&fmt, position);
-                    self.handle_starvation(&fmt, position, samples_decoded, starved_ms).await;
-                }
-            }
-            AudioEvent::StarvationEnded { .. } => self.reset_starvation_episode(),
+            AudioEvent::RanDry((fmt, position)) => self.ran_dry(&fmt, position),
+            AudioEvent::StarvationEnded { .. } => self.audio_flowed(),
             AudioEvent::OutputFailed { fault } => self.output_stopped_sending(fault).await,
-            AudioEvent::SourceLockMissed { .. } | AudioEvent::SourceLockReacquired { .. } => {}
+            AudioEvent::Starved { .. }
+            | AudioEvent::SourceLockMissed { .. }
+            | AudioEvent::SourceLockReacquired { .. } => {}
         }
     }
 

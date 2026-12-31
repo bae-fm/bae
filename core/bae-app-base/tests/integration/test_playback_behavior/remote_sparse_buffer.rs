@@ -1,5 +1,20 @@
 use crate::test_playback_behavior::fixtures::*;
 use crate::test_playback_behavior::support::*;
+use bae_app_base::test_libraries::StorageLibraryCopy;
+use tokio::sync::OnceCell;
+
+/// The multi-window album in a library on memory storage, uploaded, with
+/// neither originals nor cached audio present, so playback reads storage.
+pub(super) struct RemoteAlbum {
+    pub(super) library: TestLibrary,
+    /// The installation that runs the library, which a test's network drives.
+    pub(super) installation: coven::Coven,
+    pub(super) cloud: Arc<coven::MemoryStorage>,
+    /// Where the album's FLACs are stored, in the order of their names.
+    pub(super) flac_objects: Vec<coven::ObjectPath>,
+    pub(super) track_ids: Vec<String>,
+    pub(super) temp_dir: TestFolder,
+}
 
 /// Playback over uploaded files with neither originals nor cached audio present.
 struct RemoteMultiWindowPlayback {
@@ -17,41 +32,110 @@ struct RemoteMultiWindowPlayback {
 }
 
 impl RemoteMultiWindowPlayback {
-    async fn new(name: &str) -> Self {
-        Self::of(name, AlbumShape::OneFile).await
+    async fn new() -> Self {
+        Self::of(AlbumShape::OneFile).await
     }
 
-    async fn of(name: &str, shape: AlbumShape) -> Self {
-        Self::import(name, shape).await.expect("set up the remote multi-window fixture")
+    async fn of(shape: AlbumShape) -> Self {
+        let RemoteAlbum { library, installation: _, cloud, flac_objects, track_ids, temp_dir } =
+            RemoteAlbum::of(shape).await;
+        let (playback_handle, capture_stream_rx, audio_clock) =
+            start_multi_window_service(&library, true).await;
+        let progress_rx = playback_handle.subscribe_progress();
+        Self {
+            playback_handle,
+            progress_rx,
+            track_ids,
+            cloud,
+            flac_objects,
+            library,
+            _capture_stream_rx: capture_stream_rx,
+            audio_clock,
+            _temp_dir: temp_dir,
+        }
     }
 
-    /// Import the multi-window album into a library on memory storage,
-    /// upload it, and drop every local copy, so playback reads storage.
-    async fn import(name: &str, shape: AlbumShape) -> Result<Self, Box<dyn std::error::Error>> {
-        bae_util::test_logs::install();
+    async fn play_and_wait(&mut self, track_id: &str) {
+        play_and_wait_on(&self.library, &self.playback_handle, &mut self.progress_rx, track_id)
+            .await;
+    }
+}
+
+impl RemoteAlbum {
+    /// A copy of the album that this process imported and uploaded once in
+    /// each shape.
+    pub(super) async fn of(shape: AlbumShape) -> Self {
+        static ONE_FILE: OnceCell<UploadedAlbum> = OnceCell::const_new();
+        static FILE_PER_TRACK: OnceCell<UploadedAlbum> = OnceCell::const_new();
+        let made = match shape {
+            AlbumShape::OneFile => &ONE_FILE,
+            AlbumShape::FilePerTrack => &FILE_PER_TRACK,
+        };
+        let album = made.get_or_init(|| UploadedAlbum::make(shape)).await;
         let temp_dir = bae_util::test_files::TestFolder::new();
-        let album_dir = temp_dir.path().join("album");
-        temp_dir.create_folder(&album_dir);
+        let (library, cloud, installation) = album
+            .library
+            .open(
+                temp_dir.path(),
+                bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+                bae_util::http::Http::for_test(),
+            )
+            .await;
+        Self {
+            library,
+            installation,
+            cloud,
+            flac_objects: album.flac_objects.clone(),
+            track_ids: album.track_ids.clone(),
+            temp_dir,
+        }
+    }
+}
+
+/// The library of a [`RemoteAlbum`], closed, and what its tests read of it.
+struct UploadedAlbum {
+    library: StorageLibraryCopy,
+    flac_objects: Vec<coven::ObjectPath>,
+    track_ids: Vec<String>,
+}
+
+impl UploadedAlbum {
+    async fn make(shape: AlbumShape) -> Self {
+        bae_util::test_logs::install();
         let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
-        let (library, cloud) = bae_app_base::test_libraries::storage_library(
-            temp_dir.path(),
+        let release_key = fakes.seed_discogs_test_release(create_multi_window_cue_album());
+        let (library, (flac_objects, track_ids)) = StorageLibraryCopy::make(
             fakes.providers(),
             bae_util::http::Http::for_test(),
+            async |library| {
+                Self::import(library, shape, release_key)
+                    .await
+                    .expect("import and upload the multi-window album")
+            },
         )
         .await;
-        bae_app_base::test_libraries::connect_storage(library.manager(), library.store(), &cloud)
-            .await;
-        generate_multi_window_cue_flac_files(&temp_dir, &album_dir, shape);
-        let release_key = fakes.seed_discogs_test_release(create_multi_window_cue_album());
+        Self { library, flac_objects, track_ids }
+    }
+
+    /// Import the multi-window album into `library`, upload it, and drop every
+    /// local copy, so playback reads storage. Returns where its FLACs are
+    /// stored and its tracks' ids.
+    async fn import(
+        library: &TestLibrary,
+        shape: AlbumShape,
+        release_key: String,
+    ) -> Result<(Vec<coven::ObjectPath>, Vec<String>), Box<dyn std::error::Error>> {
+        let album_dir = bae_util::test_files::TestFolder::new();
+        generate_multi_window_cue_flac_files(&album_dir, album_dir.path(), shape);
         let import_handle = library.start_discogs_import().await;
         let import_id = coven::IdSource::new_id(&coven::UuidIds).to_string();
         import_handle
             .send_command(ImportCommand {
-                candidate_key: bae_import::CandidateKey::from(name.as_bytes().to_vec()),
+                candidate_key: bae_import::CandidateKey::from(b"multi-window-album".to_vec()),
                 destination: ImportDestination::Cloud,
                 ..bae_import::test_imports::folder_import(
                     &import_id,
-                    album_dir.clone(),
+                    album_dir.path().to_path_buf(),
                     bae_import::test_imports::discogs_release(release_key),
                 )
             })
@@ -78,7 +162,6 @@ impl RemoteMultiWindowPlayback {
         for file in files {
             library.manager().evict_file_for_test(file.file).await?;
         }
-        temp_dir.remove(album_dir);
         let track_ids = library
             .records()
             .get_tracks_for_release(&release_id)
@@ -86,25 +169,7 @@ impl RemoteMultiWindowPlayback {
             .into_iter()
             .map(|track| track.id)
             .collect();
-        let (playback_handle, capture_stream_rx, audio_clock) =
-            start_multi_window_service(&library, true).await;
-        let progress_rx = playback_handle.subscribe_progress();
-        Ok(Self {
-            playback_handle,
-            progress_rx,
-            track_ids,
-            cloud,
-            flac_objects,
-            library,
-            _capture_stream_rx: capture_stream_rx,
-            audio_clock,
-            _temp_dir: temp_dir,
-        })
-    }
-
-    async fn play_and_wait(&mut self, track_id: &str) {
-        play_and_wait_on(&self.library, &self.playback_handle, &mut self.progress_rx, track_id)
-            .await;
+        Ok((flac_objects, track_ids))
     }
 }
 
@@ -121,7 +186,7 @@ impl PlaybackFixture for RemoteMultiWindowPlayback {
 /// playback goes on receiving its bytes until it holds all of them.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_load_from_storage_waits_on_storage() {
-    with_fixture(RemoteMultiWindowPlayback::new("remote-load-wait"), async |playback| {
+    with_fixture(RemoteMultiWindowPlayback::new(), async |playback| {
         let track = playback.track_ids[0].clone();
         // Hold the FLAC's body a byte past its header, so the load waits on it.
         let (reached, observed) = tokio::sync::oneshot::channel();
@@ -184,25 +249,22 @@ async fn now_playing_until(
 /// switching to the middle track needs bytes fetched by an actual ranged
 /// cloud read, not a local-disk read.
 async fn switching_tracks_within_a_multi_window_file_over_remote_cloud(shape: AlbumShape) {
-    with_fixture(
-        RemoteMultiWindowPlayback::of("multi-window-remote-switch", shape),
-        async |playback| {
-            let last_track = playback.track_ids[2].clone();
-            playback.play_and_wait(&last_track).await;
+    with_fixture(RemoteMultiWindowPlayback::of(shape), async |playback| {
+        let last_track = playback.track_ids[2].clone();
+        playback.play_and_wait(&last_track).await;
 
-            let middle_track = playback.track_ids[1].clone();
-            playback.library.play_track(&playback.playback_handle, &middle_track).await;
-            let playing = wait_for_state_on(
+        let middle_track = playback.track_ids[1].clone();
+        playback.library.play_track(&playback.playback_handle, &middle_track).await;
+        let playing = wait_for_state_on(
             &mut playback.progress_rx,
             |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == middle_track),
         )
         .await;
-            assert!(
-                playing.is_some(),
-                "the middle track reaches Playing after the switch over a real ranged cloud read"
-            );
-        },
-    )
+        assert!(
+            playing.is_some(),
+            "the middle track reaches Playing after the switch over a real ranged cloud read"
+        );
+    })
     .await;
 }
 
@@ -210,48 +272,43 @@ async fn switching_tracks_within_a_multi_window_file_over_remote_cloud(shape: Al
 /// the gapless crossing's preload decodes bytes fetched over a real ranged
 /// cloud read.
 async fn auto_advance_crosses_gaplessly_over_remote_cloud(shape: AlbumShape) {
-    with_fixture(
-        RemoteMultiWindowPlayback::of("multi-window-remote-gapless", shape),
-        async |playback| {
-            let first = playback.track_ids[0].clone();
-            let second = playback.track_ids[1].clone();
-            playback.play_and_wait(&first).await;
+    with_fixture(RemoteMultiWindowPlayback::of(shape), async |playback| {
+        let first = playback.track_ids[0].clone();
+        let second = playback.track_ids[1].clone();
+        playback.play_and_wait(&first).await;
 
-            playback.playback_handle.seek(TrackTime::from_duration(Duration::from_secs(54)));
-            let outcome = observe_boundary(
-                &playback.playback_handle,
-                &playback.audio_clock,
-                &mut playback.progress_rx,
-                &first,
-                &second,
-            )
-            .await;
-            assert!(
-                outcome.reached_incoming,
-                "playback crosses into the second track over a real ranged cloud read"
-            );
-            assert!(
-                outcome.decode_stats_for_finishing && !outcome.completed_for_finishing,
-                "the boundary is gapless: decode stats without TrackCompleted"
-            );
+        playback.playback_handle.seek(TrackTime::from_duration(Duration::from_secs(54)));
+        let outcome = observe_boundary(
+            &playback.playback_handle,
+            &playback.audio_clock,
+            &mut playback.progress_rx,
+            &first,
+            &second,
+        )
+        .await;
+        assert!(
+            outcome.reached_incoming,
+            "playback crosses into the second track over a real ranged cloud read"
+        );
+        assert!(
+            outcome.decode_stats_for_finishing && !outcome.completed_for_finishing,
+            "the boundary is gapless: decode stats without TrackCompleted"
+        );
 
-            wait_for_position_advance(
-                &playback.playback_handle,
-                &playback.audio_clock,
-                &mut playback.progress_rx,
-            )
-            .await
-            .expect(
-                "track 2's position must advance after the crossing over a real ranged cloud read",
-            );
-        },
-    )
+        wait_for_position_advance(
+            &playback.playback_handle,
+            &playback.audio_clock,
+            &mut playback.progress_rx,
+        )
+        .await
+        .expect("track 2's position must advance after the crossing over a real ranged cloud read");
+    })
     .await;
 }
 
 /// Remote-cloud port of `manual_next_into_a_pregap_track_rebuilds_and_keeps_streaming`.
 async fn manual_next_into_a_pregap_track_over_remote_cloud(shape: AlbumShape) {
-    with_fixture(RemoteMultiWindowPlayback::of("multi-window-remote-next-pregap", shape), async |playback| {
+    with_fixture(RemoteMultiWindowPlayback::of(shape), async |playback| {
         let [first, second] = [playback.track_ids[0].clone(), playback.track_ids[1].clone()];
         playback.play_and_wait(&first).await;
 
@@ -274,7 +331,7 @@ async fn manual_next_into_a_pregap_track_over_remote_cloud(shape: AlbumShape) {
 
 /// Remote-cloud port of `manual_next_into_a_clean_track_promotes_the_preload`.
 async fn manual_next_into_a_clean_track_over_remote_cloud(shape: AlbumShape) {
-    with_fixture(RemoteMultiWindowPlayback::of("multi-window-remote-next-preload", shape), async |playback| {
+    with_fixture(RemoteMultiWindowPlayback::of(shape), async |playback| {
         let [second, third] = [playback.track_ids[1].clone(), playback.track_ids[2].clone()];
         playback.play_and_wait(&second).await;
 
@@ -298,31 +355,28 @@ async fn manual_next_into_a_clean_track_over_remote_cloud(shape: AlbumShape) {
 /// Remote-cloud seek port: seeking within the last track over a real ranged
 /// cloud read must still land near the target and keep streaming.
 async fn seek_within_the_last_track_over_remote_cloud(shape: AlbumShape) {
-    with_fixture(
-        RemoteMultiWindowPlayback::of("multi-window-remote-seek", shape),
-        async |playback| {
-            let last_track = playback.track_ids[2].clone();
-            playback.play_and_wait(&last_track).await;
+    with_fixture(RemoteMultiWindowPlayback::of(shape), async |playback| {
+        let last_track = playback.track_ids[2].clone();
+        playback.play_and_wait(&last_track).await;
 
-            let target = Duration::from_secs(20);
-            playback.playback_handle.seek(TrackTime::from_duration(target));
-            let landed = wait_for_seeked_on(&mut playback.progress_rx)
-                .await
-                .expect("a seek within the last track emits Seeked over a real ranged cloud read");
-            assert!(
-                Duration::from_millis(landed).abs_diff(target) < Duration::from_secs(2),
-                "should land near {target:?}, got {landed}ms"
-            );
-
-            wait_for_position_advance(
-                &playback.playback_handle,
-                &playback.audio_clock,
-                &mut playback.progress_rx,
-            )
+        let target = Duration::from_secs(20);
+        playback.playback_handle.seek(TrackTime::from_duration(target));
+        let landed = wait_for_seeked_on(&mut playback.progress_rx)
             .await
-            .expect("audio must keep flowing after the seek over a real ranged cloud read");
-        },
-    )
+            .expect("a seek within the last track emits Seeked over a real ranged cloud read");
+        assert!(
+            Duration::from_millis(landed).abs_diff(target) < Duration::from_secs(2),
+            "should land near {target:?}, got {landed}ms"
+        );
+
+        wait_for_position_advance(
+            &playback.playback_handle,
+            &playback.audio_clock,
+            &mut playback.progress_rx,
+        )
+        .await
+        .expect("audio must keep flowing after the seek over a real ranged cloud read");
+    })
     .await;
 }
 
@@ -332,43 +386,40 @@ async fn seek_within_the_last_track_over_remote_cloud(shape: AlbumShape) {
 /// finds the bytes there.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_album_plays_on_after_a_track_was_left_mid_fetch() {
-    with_fixture(
-        RemoteMultiWindowPlayback::of("remote-left-mid-fetch", AlbumShape::FilePerTrack),
-        async |playback| {
-            let [first, second, third] = [0, 1, 2].map(|index| playback.track_ids[index].clone());
-            // Hold the third track's file a byte past its header, and leave
-            // that track while its fetch waits.
-            let (reached, observed) = tokio::sync::oneshot::channel();
-            let (resume, resumed) = tokio::sync::oneshot::channel();
-            let held = playback.flac_objects[2].clone();
-            playback.cloud.hold_body_at(held, 12, reached, resumed).await;
-            playback.library.play_track(&playback.playback_handle, &third).await;
-            observed.await.expect("the third track reads its file from storage");
+    with_fixture(RemoteMultiWindowPlayback::of(AlbumShape::FilePerTrack), async |playback| {
+        let [first, second, third] = [0, 1, 2].map(|index| playback.track_ids[index].clone());
+        // Hold the third track's file a byte past its header, and leave
+        // that track while its fetch waits.
+        let (reached, observed) = tokio::sync::oneshot::channel();
+        let (resume, resumed) = tokio::sync::oneshot::channel();
+        let held = playback.flac_objects[2].clone();
+        playback.cloud.hold_body_at(held, 12, reached, resumed).await;
+        playback.library.play_track(&playback.playback_handle, &third).await;
+        observed.await.expect("the third track reads its file from storage");
 
-            playback.play_and_wait(&first).await;
-            playback.playback_handle.seek(TrackTime::from_duration(Duration::from_secs(54)));
-            let outcome = observe_boundary(
-                &playback.playback_handle,
-                &playback.audio_clock,
-                &mut playback.progress_rx,
-                &first,
-                &second,
-            )
-            .await;
-            assert!(outcome.reached_incoming, "playback crosses into the second track");
-            wait_for_track_position_where(
-                &playback.playback_handle,
-                &playback.audio_clock,
-                &mut playback.progress_rx,
-                &second,
-                |ms| ms > 600,
-            )
-            .await
-            .expect("the second track plays from its pregap into its own file");
-            // Held until here, so the third track's read never finished.
-            drop(resume);
-        },
-    )
+        playback.play_and_wait(&first).await;
+        playback.playback_handle.seek(TrackTime::from_duration(Duration::from_secs(54)));
+        let outcome = observe_boundary(
+            &playback.playback_handle,
+            &playback.audio_clock,
+            &mut playback.progress_rx,
+            &first,
+            &second,
+        )
+        .await;
+        assert!(outcome.reached_incoming, "playback crosses into the second track");
+        wait_for_track_position_where(
+            &playback.playback_handle,
+            &playback.audio_clock,
+            &mut playback.progress_rx,
+            &second,
+            |ms| ms > 600,
+        )
+        .await
+        .expect("the second track plays from its pregap into its own file");
+        // Held until here, so the third track's read never finished.
+        drop(resume);
+    })
     .await;
 }
 
@@ -386,7 +437,7 @@ const SEEK_RANGE_BYTES_BOUND: u64 = 3 * MULTI_WINDOW_FETCH;
 /// uses its own bucket so another playback cannot add reads to the count.
 #[tokio::test(flavor = "multi_thread")]
 async fn seek_over_remote_cloud_costs_chunks_not_the_whole_file() {
-    with_fixture(RemoteMultiWindowPlayback::new("remote-seek-ranges"), async |playback| {
+    with_fixture(RemoteMultiWindowPlayback::new(), async |playback| {
         let last_track = playback.track_ids[2].clone();
         // Hold the header until the seek replaces the decoder. Otherwise
         // sequential playback can start coven's own read-ahead of the file
@@ -454,7 +505,7 @@ async fn seek_over_remote_cloud_costs_chunks_not_the_whole_file() {
 /// the track's start.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_resume_at_a_position_reads_from_there_not_the_track_start() {
-    with_fixture(RemoteMultiWindowPlayback::new("remote-resume-start"), async |playback| {
+    with_fixture(RemoteMultiWindowPlayback::new(), async |playback| {
         let last_track = playback.track_ids[2].clone();
         let resolved = playback
             .library

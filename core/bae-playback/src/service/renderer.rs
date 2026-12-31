@@ -760,7 +760,7 @@ impl PlaybackService {
         self.discard_output();
         self.audio_output.playback_ended();
         self.file_buffers.cancel_all();
-        self.reset_starvation_episode();
+        self.end_silence();
     }
 }
 

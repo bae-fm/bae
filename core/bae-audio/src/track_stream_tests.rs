@@ -89,11 +89,11 @@ fn test_ready_signal_fires_when_the_ring_is_full() {
     let samples: Vec<f32> = (0..100).map(|i| i as f32 * 0.01).collect();
     sink.push_samples_blocking(&samples[..99]);
     assert!(
-        matches!(ready_rx.try_recv(), Err(oneshot::error::TryRecvError::Empty)),
+        matches!(ready_rx.told.try_recv(), Err(oneshot::error::TryRecvError::Empty)),
         "Ready signal should not fire before the ring is full"
     );
     sink.push_samples_blocking(&samples[99..]);
-    assert!(ready_rx.try_recv().is_ok(), "Ready signal should fire once the ring is full");
+    assert!(ready_rx.told.try_recv().is_ok(), "Ready signal should fire once the ring is full");
 }
 
 /// A track starts with a lead of seconds of audio decoded: the ring a stream
@@ -106,15 +106,52 @@ fn a_stream_pair_holds_seconds_of_lead() {
     // A tenth of a second of audio is far from a lead.
     sink.push_samples_blocking(&vec![0.0; 44100 * 2 / 10]);
     assert!(
-        matches!(ready_rx.try_recv(), Err(oneshot::error::TryRecvError::Empty)),
+        matches!(ready_rx.told.try_recv(), Err(oneshot::error::TryRecvError::Empty)),
         "a tenth of a second is not ready"
     );
     // Two seconds still is not.
     sink.push_samples_blocking(&vec![0.0; 44100 * 2 * 19 / 10]);
     assert!(
-        matches!(ready_rx.try_recv(), Err(oneshot::error::TryRecvError::Empty)),
+        matches!(ready_rx.told.try_recv(), Err(oneshot::error::TryRecvError::Empty)),
         "two seconds is not ready"
     );
+}
+
+/// A ring that ran dry is ready again once it is full, and the wait for that
+/// starts from the dry ring.
+#[test]
+fn a_dry_ring_is_ready_again_once_it_is_full() {
+    let (mut sink, mut source, _ready) = create_track_stream_pair_with_capacity(44100, 1, 100);
+    assert_eq!(sink.push_samples_blocking(&[0.1; 100]), 100);
+    assert!(!source.is_dry());
+    assert_eq!(source.pull_samples(&mut [0.0; 100]), 100);
+    assert!(source.is_dry());
+
+    let mut ready = source.when_ready();
+    sink.push_samples_blocking(&[0.1; 60]);
+    assert!(
+        matches!(ready.told.try_recv(), Err(oneshot::error::TryRecvError::Empty)),
+        "a ring that is part full is not ready"
+    );
+    sink.push_samples_blocking(&[0.1; 40]);
+    assert!(ready.told.try_recv().is_ok(), "the full ring is ready");
+}
+
+/// A wait for a ring that is full already, or whose track has finished,
+/// resolves at once: the producer has nothing left to tell.
+#[test]
+fn a_wait_for_a_full_ring_resolves_at_once() {
+    let (mut sink, source, _ready) = create_track_stream_pair_with_capacity(44100, 1, 100);
+    sink.push_samples_blocking(&[0.1; 100]);
+    assert!(source.when_ready().told.try_recv().is_ok());
+}
+
+#[test]
+fn a_wait_for_a_finished_track_resolves_at_once() {
+    let (mut sink, source, _ready) = create_track_stream_pair_with_capacity(44100, 1, 100);
+    sink.push_samples_blocking(&[0.1; 10]);
+    sink.mark_finished();
+    assert!(source.when_ready().told.try_recv().is_ok());
 }
 
 /// A track shorter than the threshold is ready once it finishes.
@@ -126,11 +163,11 @@ fn test_ready_signal_on_finish() {
     let samples: Vec<f32> = (0..100).map(|i| i as f32 * 0.001).collect();
     sink.push_samples_blocking(&samples);
     assert!(
-        matches!(ready_rx.try_recv(), Err(oneshot::error::TryRecvError::Empty)),
+        matches!(ready_rx.told.try_recv(), Err(oneshot::error::TryRecvError::Empty)),
         "100 samples never fill the ring"
     );
     sink.mark_finished();
-    assert!(ready_rx.try_recv().is_ok(), "Ready signal should fire on finish");
+    assert!(ready_rx.told.try_recv().is_ok(), "Ready signal should fire on finish");
 }
 
 /// The production producer pushes more samples than the ring holds, so it

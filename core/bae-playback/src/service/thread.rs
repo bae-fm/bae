@@ -315,7 +315,7 @@ impl PlaybackThread {
                 self.playing_bytes.clone(),
                 self.files.clone(),
             ),
-            starvation_episode: None,
+            silence: None,
             persisted_position: None,
             level_unread: false,
             repeat_unread: false,
@@ -395,8 +395,8 @@ pub(super) fn follow_progress(commands: &OwnCommands, progress: PlaybackProgress
         // A preview's failure ends the preview, which reported it; it never
         // halts the main player.
         PlaybackProgress::PreviewFailed { .. } => {}
-        // A refused resume leaves the track paused, for the next press.
-        PlaybackProgress::ResumeFailed { .. } => {}
+        // The track stays paused, for the next press.
+        PlaybackProgress::StaysPaused { .. } => {}
         _ => {}
     }
 }
@@ -485,15 +485,19 @@ impl PlaybackService {
         let service = self.command_tx.service;
         let mut countdown = deadline_wait::DeadlineWait::new();
         let mut audible = deadline_wait::DeadlineWait::new();
+        let mut silence = deadline_wait::DeadlineWait::new();
         // The count of the command served last, until the next turn has
         // counted the load it left under way.
         let mut served = None;
         loop {
             let follows = caught_sync(
-                "follow the deadlines, the staged sides, the held tracks and a load",
+                "follow the storage wait, the deadlines, the staged sides, the held tracks and a load",
                 || {
+                    self.follow_storage_wait();
                     countdown.follow(self.side_pause_countdown_deadline(), self.clock.as_ref());
                     audible.follow(self.audible_deadline(), self.clock.as_ref());
+                    silence.follow(self.silence_deadline(), self.clock.as_ref());
+                    self.file_buffers.set_listened(self.is_listened_to());
                     self.follow_staged_sides();
                     self.follow_held_tracks();
                     self.follow_load();
@@ -513,12 +517,13 @@ impl PlaybackService {
                     () = audio_events_ready(&self.output) => Wake::AudioEvents,
                     deadline = countdown.elapsed(), if countdown.is_armed() => Wake::CountdownElapsed(deadline),
                     _ = audible.elapsed(), if audible.is_armed() => Wake::AudibleDeadline,
+                    deadline = silence.elapsed(), if silence.is_armed() => Wake::SilenceLasted(deadline),
                     Some((command, undelivered)) = next_command(commands, service) => {
                         served = Some(undelivered);
                         Wake::Command(command)
                     }
                     (held, infos) = self.held_tracks.next() => Wake::HeldTracks { held, infos },
-                    () = self.file_buffers.storage_fetch_changed() => Wake::StorageFetch,
+                    () = self.file_buffers.storage_wait_changed() => Wake::StorageWait,
                     else => break,
                 }
             };
@@ -549,7 +554,8 @@ impl PlaybackService {
             Wake::CountdownElapsed(deadline) => self.side_pause_countdown_elapsed(deadline).await,
             Wake::Command(command) => return self.handle_command(command).await,
             Wake::HeldTracks { held, infos } => self.handle_held_tracks(held, infos).await,
-            Wake::StorageFetch => self.storage_fetch_changed(),
+            Wake::StorageWait => self.show_storage_wait(),
+            Wake::SilenceLasted(deadline) => self.silence_lasted(deadline).await,
         }
         ControlFlow::Continue(())
     }
@@ -592,8 +598,11 @@ enum Wake {
         held: Vec<String>,
         infos: Vec<PlaybackTrackInfo>,
     },
-    /// The current track started or stopped fetching from storage.
-    StorageFetch,
+    /// What the current track waits on storage for changed.
+    StorageWait,
+    /// The current track has had no audio for as long as playback waits for
+    /// it (`silence_deadline`).
+    SilenceLasted(time::UtcDateTime),
 }
 
 #[cfg(test)]

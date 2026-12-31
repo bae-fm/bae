@@ -28,7 +28,7 @@ async fn preview_completed_tears_down_and_emits_idle() {
     service.preview.set_active_for_test("preview-file".into(), pipeline, buffer.clone());
     assert!(service.preview.is_active());
 
-    service.preview_completed();
+    service.preview_completed().await;
 
     assert!(!service.preview.is_active(), "completion tears the active preview down");
     assert!(buffer.is_cancelled(), "completion cancels the preview buffer");

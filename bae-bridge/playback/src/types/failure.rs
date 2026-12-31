@@ -31,6 +31,8 @@ pub enum BridgePlaybackErrorReason {
 pub enum BridgePlaybackDiagnostic {
     /// A write found no space left on the disk.
     DiskFull,
+    /// Storage couldn't be reached.
+    Network,
     /// bae's own.
     Internal,
     /// The device playback was sent to refused a command while the link to it
@@ -63,7 +65,7 @@ pub enum BridgeAudioOutputProblem {
 }
 
 /// The line of a playback failure. A release on another device names it, as the
-/// release itself does. A diagnostic's line is its category's, and neither of
+/// release itself does. A diagnostic's line is its category's, and none of
 /// those categories takes an argument. One source of these lines for every
 /// platform.
 #[uniffi::export]
@@ -127,5 +129,5 @@ mirror_enum! {
     BridgePlaybackDiagnostic = bae_playback::PlaybackDiagnostic,
     from_core: fn,
     into_core: fn,
-    variants: { DiskFull, Internal, Renderer },
+    variants: { DiskFull, Network, Internal, Renderer },
 }

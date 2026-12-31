@@ -10,11 +10,11 @@ CREATE TABLE playback_failure (
     -- (by its name, and whether it is still in the library, removed, or
     -- replaced), the AirPlay receiver that no longer accepts this device
     -- (named as `playback_now`'s cast_receiver_* columns name one, so Pair
-    -- again… casts to it), a full disk, or bae's own or the renderer's failure
-    -- with its untranslated detail.
+    -- again… casts to it), or a full disk's, storage's, bae's own or the
+    -- renderer's failure with its untranslated detail.
     failure         TEXT NOT NULL CHECK (failure IN (
         'sync_disconnected', 'on_other_device', 'original_missing',
-        'audio_output', 'disk_full', 'internal', 'renderer')),
+        'audio_output', 'disk_full', 'network', 'internal', 'renderer')),
     failure_problem TEXT CHECK (failure_problem IN (
         'device_unavailable', 'unsupported_format', 'airplay_refused',
         'airplay_pairing_lost')),
@@ -28,8 +28,8 @@ CREATE TABLE playback_failure (
     failure_receiver_address TEXT,
     failure_receiver_takes_volume INTEGER CHECK (failure_receiver_takes_volume IN (0, 1)),
     CHECK ((failure IS 'audio_output') = (failure_problem IS NOT NULL)),
-    CHECK ((failure IS 'disk_full' OR failure IS 'internal' OR failure IS 'renderer')
-        = (failure_detail IS NOT NULL)),
+    CHECK ((failure IS 'disk_full' OR failure IS 'network' OR failure IS 'internal'
+        OR failure IS 'renderer') = (failure_detail IS NOT NULL)),
     CHECK ((failure IS 'on_other_device') = (failure_device IS NOT NULL)
         AND (failure IS 'on_other_device') = (failure_device_state IS NOT NULL)),
     CHECK ((failure_problem IS 'airplay_pairing_lost') = (failure_receiver_id IS NOT NULL)

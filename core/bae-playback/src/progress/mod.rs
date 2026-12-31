@@ -164,7 +164,7 @@ impl PlaybackValues {
                 moved(&self.preview, state, PlaybackChange::Preview)
             }
             PlaybackProgress::PlaybackError { reason }
-            | PlaybackProgress::ResumeFailed { reason }
+            | PlaybackProgress::StaysPaused { reason }
             | PlaybackProgress::PreviewFailed { reason } => {
                 Some(PlaybackChange::Failed(reason.clone()))
             }
@@ -278,7 +278,7 @@ impl PlaybackPositions {
             | PlaybackProgress::MuteChanged { .. }
             | PlaybackProgress::RemoteStatusChanged { .. }
             | PlaybackProgress::PlaybackError { .. }
-            | PlaybackProgress::ResumeFailed { .. }
+            | PlaybackProgress::StaysPaused { .. }
             | PlaybackProgress::PreviewFailed { .. }
             | PlaybackProgress::TrackCompleted { .. }
             | PlaybackProgress::DecodeStats { .. }
@@ -342,10 +342,12 @@ pub enum PlaybackProgress {
     PlaybackError {
         reason: crate::PlaybackErrorReason,
     },
-    /// The output wouldn't open to resume a paused track. The track stays
-    /// paused where it is, so unlike a `PlaybackError` this halts nothing.
-    /// Screens show the reason as they show a playback error.
-    ResumeFailed {
+    /// Playback can't go on now: the output wouldn't open to resume a paused
+    /// track, or storage stayed out of reach for a minute of silence. The
+    /// track stays paused where it is, for the next press, so unlike a
+    /// `PlaybackError` this halts nothing. Screens show the reason as they
+    /// show a playback error.
+    StaysPaused {
         reason: crate::PlaybackErrorReason,
     },
     /// A preview failed, before it started or as it played. The preview ends;

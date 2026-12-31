@@ -84,6 +84,7 @@ impl PlaybackService {
         };
         let was_playing = matches!(cur.phase, TrackPhase::Playing);
         cur.phase = TrackPhase::Paused(PausePhase::Manual);
+        self.end_silence();
         // The output stops pulling before its position is read.
         self.sync_audio_state();
         if was_playing {
@@ -105,24 +106,88 @@ impl PlaybackService {
 
     /// The output ran dry at `position` of the playing track: what shows the
     /// track stands there until audio flows again.
-    pub(super) fn report_stalled_position(&mut self, fmt: &TrackFmt, position: StreamPosition) {
+    pub(super) fn report_stalled_position(&mut self, position: StreamPosition) {
         let position = self.heard(position);
         let PlaybackSlot::Active(cur) = &mut self.slot else {
             return;
         };
-        if cur.prepared.track_id != fmt.track_id || !matches!(cur.phase, TrackPhase::Playing) {
-            return;
-        }
         cur.position = position;
         emit_progress(
             &self.progress_tx,
             PlaybackProgress::position_update(
-                fmt.timeline,
-                fmt.track_id.clone(),
+                cur.prepared.timeline,
+                cur.prepared.track_id.clone(),
                 position,
                 PositionMotion::Held,
             ),
         );
+    }
+
+    /// The output played audio. A load goes on waiting for a full ring, with
+    /// what its output still played before it fell silent behind it.
+    pub(super) fn audio_flowed(&mut self) {
+        let loading = matches!(
+            &self.slot,
+            PlaybackSlot::Active(cur) if matches!(cur.phase, TrackPhase::Loading { .. })
+        );
+        if !loading {
+            self.end_silence();
+        }
+    }
+
+    /// Whether a read of the current track's bytes failed for good.
+    pub(super) fn current_read_failed(&self) -> bool {
+        matches!(&self.slot, PlaybackSlot::Active(cur) if cur.prepared.read_failed())
+    }
+
+    /// Load the current track again at `position`, landing as it stands now:
+    /// a read of its bytes failed for good, so its buffers bring no more.
+    pub(super) async fn load_afresh(&mut self, position: StreamPosition) {
+        let PlaybackSlot::Active(cur) = &self.slot else {
+            return;
+        };
+        let (track_id, target) = (cur.prepared.track_id.clone(), cur.phase.target());
+        self.play_track(&track_id, TrackStart::Position(position), target, TrackTransition::Manual)
+            .await;
+    }
+
+    /// Play the current track on from its place by loading it again.
+    pub(super) async fn play_afresh(&mut self) {
+        let PlaybackSlot::Active(cur) = &mut self.slot else {
+            return;
+        };
+        cur.phase = TrackPhase::Playing;
+        let position = cur.position;
+        self.load_afresh(position).await;
+    }
+
+    /// Turn the current track toward playing: at once when its output has
+    /// audio, and once it has enough otherwise.
+    pub(super) fn play_on(&mut self) {
+        let dry = !self.renderer.is_remote()
+            && self.output.as_ref().is_some_and(|out| out.source.lock().unwrap().is_dry());
+        let PlaybackSlot::Active(cur) = &mut self.slot else {
+            return;
+        };
+        if !dry {
+            cur.phase = TrackPhase::Playing;
+        } else if let TrackPhase::Loading { target, .. } = &mut cur.phase {
+            *target = PlayTarget::Playing;
+            self.begin_silence();
+        } else {
+            self.begin_silence();
+            self.await_audio();
+        }
+    }
+
+    /// Whether the person hears the current track on this device, or will
+    /// once it has audio.
+    pub(super) fn is_listened_to(&self) -> bool {
+        !self.renderer.is_remote()
+            && matches!(
+                &self.slot,
+                PlaybackSlot::Active(cur) if cur.phase.intent() != PlayIntent::Paused
+            )
     }
 
     /// Emit the current track's position as a `Seeked` progress event, once
@@ -157,7 +222,7 @@ impl PlaybackService {
         let under_way = !self.renderer.is_remote()
             && self
                 .loading_track()
-                .is_some_and(|track| !self.file_buffers.fetches_from_storage(track.track_id()));
+                .is_some_and(|track| !self.file_buffers.waits_for_a_fetch(track.track_id()));
         if !under_way {
             self.load_under_way = None;
         } else if self.load_under_way.is_none() {
@@ -166,13 +231,13 @@ impl PlaybackService {
     }
 
     /// Return the current slot as the public `PlaybackState`. A loading
-    /// state also says whether its track fetches from storage. The state
+    /// state also says whether its track waits on storage. The state
     /// leaves out the position: `PositionUpdate` and `Seeked` events carry
     /// it.
     pub(super) fn playback_state(&self) -> PlaybackState {
         if let Some(track) = self.loading_track() {
             return PlaybackState::Loading {
-                waits_on_storage: self.file_buffers.fetches_from_storage(track.track_id()),
+                waits_on_storage: self.file_buffers.waits_for_a_fetch(track.track_id()),
                 track,
             };
         }
@@ -214,10 +279,9 @@ impl PlaybackService {
         emit_progress(&self.progress_tx, PlaybackProgress::StateChanged { state });
     }
 
-    /// Call when the current track starts or stops fetching from storage.
-    /// While playback loads a track, this emits the state again, so the
-    /// state says whether the load waits on storage now.
-    pub(super) fn storage_fetch_changed(&self) {
+    /// While playback loads a track, emit the state again, so the state says
+    /// whether the load waits on storage now.
+    pub(super) fn show_storage_wait(&self) {
         if self.loading_track().is_some() {
             self.emit_state();
         }
@@ -256,13 +320,9 @@ impl PlaybackService {
     /// collapses to a plain manual pause; Completed carries Playing.
     pub(super) fn current_play_target(&self) -> PlayTarget {
         match &self.slot {
-            PlaybackSlot::Active(cur) => match &cur.phase {
-                TrackPhase::Playing | TrackPhase::Completed => PlayTarget::Playing,
-                TrackPhase::Paused(_) => PlayTarget::Paused(PausePhase::Manual),
-                TrackPhase::Loading { target, .. } => match target {
-                    PlayTarget::Playing => PlayTarget::Playing,
-                    PlayTarget::Paused(_) => PlayTarget::Paused(PausePhase::Manual),
-                },
+            PlaybackSlot::Active(cur) => match cur.phase.target() {
+                PlayTarget::Playing => PlayTarget::Playing,
+                PlayTarget::Paused(_) => PlayTarget::Paused(PausePhase::Manual),
             },
             _ => PlayTarget::Playing,
         }
@@ -301,6 +361,7 @@ impl PlaybackService {
             _ => false,
         };
         if resolved {
+            self.end_silence();
             self.renderer.reanchor_airplay();
             if !self.begin_listening().await {
                 self.stop().await;
@@ -573,12 +634,14 @@ impl PlaybackService {
         if !self.open_stream_to_resume() {
             return;
         }
+        if self.current_read_failed() {
+            self.play_afresh().await;
+            return;
+        }
         // A receiver's last status is from before this resume.
         self.renderer.forget_remote_status();
         // Capture the listener before allowing the renderer to consume more audio.
-        if let PlaybackSlot::Active(cur) = &mut self.slot {
-            cur.phase = TrackPhase::Playing;
-        }
+        self.play_on();
         if !self.begin_listening().await {
             self.stop().await;
             return;
@@ -589,8 +652,7 @@ impl PlaybackService {
         // pause. Asked before the state goes Playing: the sender wakes on that
         // change and must find the re-anchor already there.
         self.renderer.reanchor_airplay();
-        if let PlaybackSlot::Active(cur) = &mut self.slot {
-            cur.phase = TrackPhase::Playing;
+        if matches!(&self.slot, PlaybackSlot::Active(_)) {
             self.sync_audio_state();
             self.emit_state();
         }

@@ -10,20 +10,23 @@
 //! every track that plays from the same file, and each decoder gets its own
 //! `BufferReader` with an independent position. Readers never conflict.
 
-use crate::buffer_policy::{
-    Action, BufferPolicy, Event, FetchKind, FetchRun, ReaderId, CHUNK_SIZE,
-};
+use crate::buffer_policy::{Action, BufferPolicy, Event, FetchRun, ReaderId, CHUNK_SIZE};
 #[cfg(any(test, feature = "test-instrumentation"))]
 use bae_util::test_channels::HANG_GUARD;
 use bytes::Bytes;
-use futures_util::stream::{FuturesUnordered, StreamExt};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Instant;
 use tokio::sync::Notify;
-use tracing::{debug, error, warn};
+use tracing::{debug, error};
+
+mod fill;
+pub use fill::BufferFill;
+
+mod reader_waits;
+pub use reader_waits::ReaderWaits;
 
 /// How much a fill fetches at a time unless its owner says otherwise: 64 chunks,
 /// 4 MiB. The buffer keeps one window behind a reader, eight ahead of it, and the
@@ -200,6 +203,8 @@ pub struct SparseStreamingBuffer {
     /// from the state lock, so a reader of the ranges never waits on a
     /// decoder's read.
     held: tokio::sync::watch::Sender<Vec<Range<u64>>>,
+    /// The readers' waits for bytes that aren't here.
+    read_waits: tokio::sync::watch::Sender<reader_waits::Standing>,
     /// Wakes sent to the fill, and the count it had been told of when it last
     /// found nothing to fetch (`None` before it first does).
     #[cfg(any(test, feature = "test-instrumentation"))]
@@ -245,6 +250,7 @@ impl SparseStreamingBuffer {
             next_reader_id: AtomicU64::new(0),
             id: NEXT_BUFFER_ID.fetch_add(1, Ordering::Relaxed),
             held: tokio::sync::watch::Sender::new(Vec::new()),
+            read_waits: tokio::sync::watch::Sender::default(),
             #[cfg(any(test, feature = "test-instrumentation"))]
             fill_wakes: AtomicU64::new(0),
             #[cfg(any(test, feature = "test-instrumentation"))]
@@ -505,108 +511,6 @@ impl SparseStreamingBuffer {
         self.fill_wake.notify_one();
     }
 
-    /// Fetch what the policy asks for until the buffer stops or its last real
-    /// user is dropped, one window (see `set_window`) at a time at most. The policy keeps one
-    /// window behind each reader and eight ahead of it, and never drops the
-    /// file's first window or the AVIO buffer past it. The fill starts every
-    /// fetch the policy asks for, the readers' next window and the hinted ones
-    /// together, and reports each landing. The wake signal remains private: this
-    /// owner clones it for the loop, then releases its own strong reference
-    /// before every await.
-    ///
-    /// A failed fetch of a reader's bytes (or a short one, as
-    /// `E::from(ShortRead)`) fails the buffer with that error, which unblocks every
-    /// reader with it, and returns it for the owner to report. A failure on a
-    /// buffer already stopped or dropped belongs to a track that has left, so it
-    /// returns `Ok` and nothing reports it. A failed hinted fetch is forgotten:
-    /// the reader's own fetch asks for those bytes again.
-    pub async fn fill_on_demand<F, Fut, E>(self: Arc<Self>, fetch: F) -> Result<(), Arc<E>>
-    where
-        F: Fn(u64, u64) -> Fut,
-        Fut: std::future::Future<Output = Result<Vec<u8>, E>>,
-        E: std::error::Error + From<ShortRead> + Send + Sync + 'static,
-    {
-        let wake = self.fill_wake.clone();
-        let weak_buffer = Arc::downgrade(&self);
-        let total = self.get_total_size();
-        drop(self);
-
-        let mut running = FuturesUnordered::new();
-        loop {
-            let Some(buffer) = weak_buffer.upgrade() else {
-                debug!("fill_on_demand: buffer dropped, stopping");
-                return Ok(());
-            };
-            if buffer.is_stopped() {
-                debug!("fill_on_demand: buffer stopped, stopping");
-                return Ok(());
-            }
-
-            #[cfg(any(test, feature = "test-instrumentation"))]
-            let wakes_seen = buffer.fill_wakes.load(Ordering::SeqCst);
-            let started = buffer.take_fetches();
-            #[cfg(any(test, feature = "test-instrumentation"))]
-            if started.is_empty() && running.is_empty() {
-                buffer.fill_settled.send_replace(Some(wakes_seen));
-            }
-            drop(buffer);
-
-            for run in started {
-                let range = byte_range(run.chunks.clone(), total);
-                let offset = range.start;
-                let len = range.end - offset;
-                let fetching = fetch(offset, len);
-                running.push(async move { (run, offset, len, fetching.await) });
-            }
-
-            let landed = tokio::select! {
-                () = wake.notified() => continue,
-                Some(landed) = running.next(), if !running.is_empty() => landed,
-            };
-            let (run, offset, len, fetched) = landed;
-            let fetched = match fetched {
-                Ok(data) if data.len() == len as usize => Ok(data),
-                Ok(data) => {
-                    Err(E::from(ShortRead { offset, requested: len, received: data.len() as u64 }))
-                }
-                Err(error) => Err(error),
-            };
-            let data = match fetched {
-                Ok(data) => data,
-                Err(error) => {
-                    if run.kind == FetchKind::Hint {
-                        if let Some(buffer) = weak_buffer.upgrade() {
-                            let mut inner = buffer.state();
-                            if inner.stop.is_none() {
-                                warn!(buffer = buffer.id, offset, len, %error, "a hinted audio fetch failed");
-                                buffer.step(&mut inner, Event::FetchFailed { run: run.chunks });
-                            }
-                        }
-                        continue;
-                    }
-                    let error = Arc::new(error);
-                    return match weak_buffer.upgrade() {
-                        Some(buffer) if buffer.fail(SourceReadError::new(error.clone())) => {
-                            Err(error)
-                        }
-                        _ => {
-                            debug!("fill_on_demand: read failed on a stopped or dropped buffer: {error}");
-                            Ok(())
-                        }
-                    };
-                }
-            };
-
-            let Some(buffer) = weak_buffer.upgrade() else {
-                debug!(
-                    "fill_on_demand: buffer dropped during fetch, discarding {len} bytes at {offset}"
-                );
-                return Ok(());
-            };
-            buffer.land(run.chunks, Bytes::from(data));
-        }
-    }
-
     /// Full cancel, for stopping playback entirely: `read()` returns
     /// [`BufferStop::Cancelled`], `is_cancelled()` returns `true`, and the fill
     /// sees the stop at its next loop top (woken if parked) and exits, closing
@@ -656,7 +560,6 @@ impl SparseStreamingBuffer {
     }
 
     /// The source-read error this buffer failed with, if it did.
-    #[cfg(any(test, feature = "test-instrumentation"))]
     pub fn failure(&self) -> Option<SourceReadError> {
         match &self.state().stop {
             Some(BufferStop::Failed(error)) => Some(error.clone()),
@@ -806,6 +709,7 @@ impl BufferReader {
             panic!("a read of buffer {} panicked", self.buffer.id());
         }
         let mut inner = self.buffer.state();
+        let mut waiting = None;
 
         loop {
             let token_cancelled = self
@@ -853,6 +757,7 @@ impl BufferReader {
                 #[cfg(any(test, feature = "test-instrumentation"))]
                 self.buffer.read_log.lock().unwrap().push(read_pos);
                 self.read_pos += copied as u64;
+                self.buffer.read_served();
                 self.buffer.step(
                     &mut inner,
                     Event::Read {
@@ -874,6 +779,7 @@ impl BufferReader {
 
             // Nothing buffered here yet: the policy knows where this reader is
             // stuck and has asked for the chunk; wait for it.
+            waiting.get_or_insert_with(|| self.buffer.begin_read_wait());
             if let Some(waited) = self.wait.waiting(Instant::now()) {
                 debug!(
                     buffer = self.buffer.id(),

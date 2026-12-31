@@ -123,6 +123,10 @@ pub(crate) enum Event<Payload = ()> {
     FetchLanded { run: Range<u64>, data: Payload },
     /// The fetch of `run` failed.
     FetchFailed { run: Range<u64> },
+    /// The source that ran the fetches in flight ended, and with it each of
+    /// them. The buffer keeps what it held, and another source is about to
+    /// take the fetches the policy asks for now.
+    Interrupted,
     /// The buffer lost everything it held and every fetch it had asked for (a
     /// panic left its bytes unsound).
     Lost,
@@ -245,6 +249,14 @@ impl BufferPolicy {
                     if failed.kind == FetchKind::Hint {
                         self.hints.retain(|hint| *hint != failed.chunks);
                     }
+                }
+            }
+            Event::Interrupted => {
+                self.in_flight.clear();
+                let expected: Vec<Range<u64>> =
+                    self.hints.iter().chain(&self.end).cloned().collect();
+                for chunks in expected {
+                    self.fetch_missing(chunks, &mut actions);
                 }
             }
             Event::Lost => {

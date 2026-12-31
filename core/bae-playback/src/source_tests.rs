@@ -1,6 +1,6 @@
 use super::*;
 use crate::audio_output::audio_event_channel;
-use bae_audio::track_stream::create_track_stream_pair;
+use bae_audio::track_stream::{create_track_stream_pair, create_track_stream_pair_with_capacity};
 
 /// A track whose track loudness gives `gain` under the per-track setting:
 /// measured at the target loudness less the gain in dB, with a peak that
@@ -294,4 +294,63 @@ fn take_completion_event_fires_once_per_track_across_replace() {
         source.take_completion_event().is_none(),
         "track 2's completion is not reported twice either"
     );
+}
+
+/// The tracks `audio_events` say ran dry, in order.
+fn ran_dry(audio_events: &mut crate::audio_output::AudioEventReceiver) -> Vec<String> {
+    let mut tracks = Vec::new();
+    while let Some(event) = audio_events.pop() {
+        if let AudioEvent::RanDry((fmt, _)) = event {
+            tracks.push(fmt.track_id.clone());
+        }
+    }
+    tracks
+}
+
+/// A track with no samples to play and more to come reports it at the first
+/// pull that finds none, and once however many pulls find none after it: an
+/// output whose thread waits for samples makes no second pull.
+#[test]
+fn a_track_that_runs_dry_reports_it_once() {
+    let (mut sink, stream, _ready) = create_track_stream_pair_with_capacity(44_100, 2, 100);
+    sink.push_samples(&[0.5; 4]);
+    let mut source = PlaybackSource::new(stream, TrackFmt::for_test("t"));
+    let (mut audio_tx, mut audio_rx) =
+        audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
+
+    let mut out = [0.0; 4];
+    source.pull_samples(&mut out, &mut audio_tx);
+    assert_eq!(ran_dry(&mut audio_rx), Vec::<String>::new());
+    source.pull_samples(&mut out, &mut audio_tx);
+    source.pull_samples(&mut out, &mut audio_tx);
+    assert_eq!(ran_dry(&mut audio_rx), ["t"]);
+}
+
+#[test]
+fn a_drained_track_does_not_run_dry() {
+    let (mut sink, stream, _ready) = create_track_stream_pair_with_capacity(44_100, 2, 100);
+    sink.mark_finished();
+    let mut source = PlaybackSource::new(stream, TrackFmt::for_test("t"));
+    let (mut audio_tx, mut audio_rx) =
+        audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
+
+    source.pull_samples(&mut [0.0; 4], &mut audio_tx);
+    assert_eq!(ran_dry(&mut audio_rx), Vec::<String>::new());
+}
+
+/// A crossing into a track with nothing decoded reports that track, though the
+/// finished one had run dry before it ended.
+#[test]
+fn a_crossing_into_a_track_with_no_audio_reports_that_track() {
+    let (mut sink, stream, _ready) = create_track_stream_pair_with_capacity(44_100, 2, 100);
+    let (_next_sink, next, _next_ready) = create_track_stream_pair_with_capacity(44_100, 2, 100);
+    let mut source = PlaybackSource::new(stream, TrackFmt::for_test("t"));
+    source.stage_next(next, TrackFmt::for_test("next"));
+    let (mut audio_tx, mut audio_rx) =
+        audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
+
+    source.pull_samples(&mut [0.0; 4], &mut audio_tx);
+    sink.mark_finished();
+    source.pull_samples(&mut [0.0; 4], &mut audio_tx);
+    assert_eq!(ran_dry(&mut audio_rx), ["t", "next"]);
 }

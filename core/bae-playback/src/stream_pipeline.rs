@@ -390,6 +390,7 @@ pub(crate) fn log_stream_diagnostic(context: &'static str, event: &AudioEvent) {
         }
         AudioEvent::Position(_)
         | AudioEvent::Completion(_)
+        | AudioEvent::RanDry(_)
         | AudioEvent::TrackCrossing(_)
         | AudioEvent::OutputFailed { .. } => {}
     }

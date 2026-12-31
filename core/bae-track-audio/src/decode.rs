@@ -158,6 +158,13 @@ impl StreamDecodeParams {
         self.segments[index].decode_start(self.byte_seekable)
     }
 
+    /// Cancel the buffer of each segment.
+    pub(crate) fn cancel_reads(&self) {
+        for segment in &self.segments {
+            segment.buffer.cancel();
+        }
+    }
+
     /// Block until each segment's file has delivered its first bytes — the
     /// ones the decoder's probe reads first — or return why one can't be read.
     /// A caller that commits to its output before decoding (a transcode writes

@@ -39,12 +39,13 @@ impl AudioDataReader for LocalReader {
         spawn_fill(diagnostics, &buffer, on_error, async move {
             use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
-            let file = opened.map_err(|e| {
-                FillFailure::Open(TrackReadError::io(
-                    format!("Failed to open {}", path.display()),
-                    e,
-                ))
-            })?;
+            let file = match opened {
+                Ok(file) => file,
+                Err(error) => {
+                    let context = format!("Failed to open {}", path.display());
+                    return BufferFill::new(&fill_buffer).fail(TrackReadError::io(context, error));
+                }
+            };
             // One handle, seeked per fetch. The fill loop awaits each fetch in
             // turn, so the lock is never actually contended.
             let file = tokio::sync::Mutex::new(file);
@@ -74,8 +75,7 @@ impl AudioDataReader for LocalReader {
                         Ok(buf)
                     }
                 })
-                .await
-                .map_err(FillFailure::Read);
+                .await;
             // A stop drops the fetch in flight, but the blocking thread that
             // seeks or reads for it keeps the file open until it returns. A
             // flush waits for that thread, so the fill ends with the file

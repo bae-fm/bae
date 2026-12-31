@@ -2,6 +2,8 @@
 //! of one, and the other device that alone holds one that this device can't
 //! read.
 
+use crate::live_results::LiveResults;
+use crate::network::WayToStorage;
 use crate::{DbError, FileStream, FormerDeviceState, Store};
 
 /// The other device a file is on, as coven's registration of it reads.
@@ -92,9 +94,10 @@ impl Store {
 }
 
 /// What a reader of a library's release files asks of the library that owns
-/// them: a file's stream, and the name of the device that alone holds a file
-/// this device can't read. The library's records implement it, and a reader
-/// holds only this, never the store.
+/// them: a file's stream, the name of the device that alone holds a file
+/// this device can't read, and the way to storage with the library's clock,
+/// by which a reader that lost its connection asks again. The library's records
+/// implement it, and a reader holds only this, never the store.
 #[async_trait::async_trait]
 pub trait ReleaseFileSource: Send + Sync {
     /// The stream of the release file whose row references the coven file
@@ -108,6 +111,12 @@ pub trait ReleaseFileSource: Send + Sync {
     /// The device `device` that a read of a release file named as the only
     /// one that holds the file.
     async fn other_device(&self, device: coven::DeviceId) -> Result<OtherDevice, OtherDeviceError>;
+
+    /// Follow what coven says of the way to the library's storage.
+    fn way_to_storage(&self) -> LiveResults<coven::LiveQuery<WayToStorage, DbError>>;
+
+    /// The library's clock.
+    fn clock(&self) -> coven::ClockRef;
 }
 
 #[cfg(test)]

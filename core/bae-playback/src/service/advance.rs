@@ -625,6 +625,8 @@ impl PlaybackService {
         // stay cached and alive).
         self.file_buffers.release(&cur.prepared, &next_prepared.file_ids());
         cur.prepared = next_prepared;
+        // The finished track's silence is no part of this one's.
+        self.silence = None;
         // Swap in the crossed-into decoder. The finishing track's already exited
         // (that is what fired the crossing), so dropping its handle detaches
         // nothing live.

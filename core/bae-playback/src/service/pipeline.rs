@@ -18,9 +18,17 @@ impl PlaybackService {
         self.slot = PlaybackSlot::Active(CurrentTrack { prepared, decoder, phase, position });
         self.mark_current_foreground();
         self.sync_audio_state();
-        // A fresh install starts this track's starvation clock over, whatever
-        // the outgoing track's watchdog state was.
-        self.reset_starvation_episode();
+        // The outgoing track's silence is no part of this one's.
+        let awaits_audio = matches!(
+            &self.slot,
+            PlaybackSlot::Active(cur)
+                if matches!(cur.phase, TrackPhase::Loading { target: PlayTarget::Playing, .. })
+        );
+        if awaits_audio {
+            self.begin_silence();
+        } else {
+            self.end_silence();
+        }
     }
 
     /// Play `track_id` from scratch on the current renderer: tear down whatever

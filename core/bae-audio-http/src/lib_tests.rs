@@ -41,3 +41,37 @@ fn a_max_bitrate_past_u32_asks_for_the_most() {
         StreamEncodeFormat::Mp3 { bitrate_kbps: 320 }
     );
 }
+
+/// A chunk of a buffer, as its fill lands them.
+const CHUNK: usize = 64 * 1024;
+
+/// The length of a file whose second chunk never comes.
+const TWO_CHUNKS: u64 = 2 * CHUNK as u64;
+
+/// A client that hangs up partway ends the reads of a file whose next bytes
+/// never come.
+#[tokio::test]
+async fn a_client_that_hangs_up_ends_the_reads() {
+    let buffer = bae_audio::sparse_buffer::create_sparse_buffer(TWO_CHUNKS);
+    buffer.append_at(0, &[1; CHUNK]);
+    let body = reader_body(&Diagnostics::noop(), buffer.clone(), 0, TWO_CHUNKS).await;
+    let Ok(body) = body else { panic!("the first chunk is here") };
+    assert!(!buffer.is_cancelled());
+
+    drop(body);
+    assert!(buffer.is_cancelled());
+}
+
+/// A client that hangs up before its response begins ends the reads too.
+#[tokio::test]
+async fn a_client_that_hangs_up_before_the_first_byte_ends_the_reads() {
+    let buffer = bae_audio::sparse_buffer::create_sparse_buffer(TWO_CHUNKS);
+    let diagnostics = Diagnostics::noop();
+    let response = reader_body(&diagnostics, buffer.clone(), 0, TWO_CHUNKS);
+    tokio::select! {
+        biased;
+        _ = response => panic!("no byte came"),
+        () = tokio::task::yield_now() => {}
+    }
+    assert!(buffer.is_cancelled());
+}

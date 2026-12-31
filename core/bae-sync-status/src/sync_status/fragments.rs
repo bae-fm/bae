@@ -67,11 +67,11 @@ coven::fragment!(
         location: Option<coven::StorageConfig>,
     },
     r#"
-    SELECT shown.detail AS state,
-           shown.state IN ('offline', 'offline_with_unsent_changes') AS offline,
+    SELECT shown.detail AS state, storage.offline,
            shown.last_synced, retry.effect, retry.cooling_until,
            status.location, failure.*, setup.*
     FROM coven_sync_state AS shown
+    JOIN @bae_store::network::StorageOffline AS storage
     JOIN coven_sync_status AS status
     JOIN coven_retry_effect AS retry
     LEFT JOIN @crate::sync_status::fragments::StartFailure AS failure ON 1

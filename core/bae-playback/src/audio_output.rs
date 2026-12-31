@@ -697,6 +697,10 @@ pub(crate) enum AudioEvent {
     Position(PositionEvent),
     Completion(CompletionEvent),
     TrackCrossing(TrackCrossing),
+    /// The track has no decoded samples to play and has more to come, as an
+    /// output first finds. An output whose thread waits for samples makes no
+    /// pull until there are some, so none of its pulls reports `Starved`.
+    RanDry(PositionEvent),
     SourceLockMissed {
         missed_ms: u64,
     },

@@ -145,7 +145,7 @@ async fn a_paused_load_of_the_same_format_keeps_the_open_stream() {
 
 /// A preview that ends over a track loaded paused while it played resumes
 /// that track, whose stream opens then. Sabotage: resume without opening it,
-/// and the track is Playing with nothing to play it.
+/// and the track heads for Playing with nothing to play it.
 #[tokio::test]
 async fn a_preview_ending_over_a_paused_load_opens_its_stream() {
     use std::sync::atomic::Ordering;
@@ -153,12 +153,12 @@ async fn a_preview_ending_over_a_paused_load_opens_its_stream() {
     load(&mut service, TRACK_A, PAUSED).await;
     service.preview.main_player_paused();
 
-    service.preview_stop();
+    service.preview_stop().await;
 
     assert_eq!(builds.load(Ordering::Relaxed), 1);
     assert!(matches!(
         &service.slot,
-        PlaybackSlot::Active(cur) if matches!(cur.phase, TrackPhase::Playing)
+        PlaybackSlot::Active(cur) if cur.phase.intent() == PlayIntent::Playing
     ));
 }
 

@@ -14,6 +14,7 @@ mod read_error;
 #[cfg(desktop)]
 pub mod scrub_points;
 mod storage_fetch;
+mod storage_tries;
 mod stream_decode;
 mod track_decode;
 mod track_streams;
@@ -24,7 +25,7 @@ pub mod track_sources;
 pub use decode::{SegmentDecodeParams, SegmentStart, StreamDecodeParams};
 pub use preview_target::PreviewTarget;
 pub use read_error::TrackReadError;
-pub use storage_fetch::StorageFetchWatch;
+pub use storage_fetch::{StorageFetchWatch, StorageWait, StorageWaitFor};
 pub use stream_decode::{stream_decode, track_stream_decode, PreparedAudioSegment};
 pub use track_decode::TrackDecode;
 pub use track_streams::TrackStreams;

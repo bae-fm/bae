@@ -6,12 +6,26 @@
 /// report it again.
 pub struct FileStream {
     stream: coven::FileStream,
+    /// Whether the file is in the library's storage, rather than on this
+    /// device only.
+    stored: bool,
     bugs: coven::task::BugSinkRef,
 }
 
 impl FileStream {
-    pub(crate) fn new(stream: coven::FileStream, bugs: coven::task::BugSinkRef) -> Self {
-        Self { stream, bugs }
+    pub(crate) fn new(
+        stream: coven::FileStream,
+        stored: bool,
+        bugs: coven::task::BugSinkRef,
+    ) -> Self {
+        Self { stream, stored, bugs }
+    }
+
+    /// Whether the file is in the library's storage, so that a read fetches
+    /// what this device doesn't have of it. A read of another file reads this
+    /// device's disk alone.
+    pub fn is_stored(&self) -> bool {
+        self.stored
     }
 
     /// The file's whole size in bytes.

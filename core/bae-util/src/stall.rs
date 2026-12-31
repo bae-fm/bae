@@ -24,6 +24,11 @@ pub struct Stall {
 }
 
 impl Stall {
+    /// Whether a stall is in progress.
+    pub fn lasts(&self) -> bool {
+        self.stalled.is_some()
+    }
+
     /// The wait goes on at `now`, starting a stall when none is in
     /// progress. How long the stall has lasted when it is time to report
     /// it: it has lasted [`REPORT_AFTER`], and it was not reported in the

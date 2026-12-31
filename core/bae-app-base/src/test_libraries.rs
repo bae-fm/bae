@@ -34,7 +34,7 @@ pub use records::{
 pub(crate) use storage::download_queue_until;
 pub use storage::{
     connect_storage, move_to_this_device_and_wait, remove_uploaded_file, storage_library,
-    storage_library_with_installation, storage_library_within,
+    storage_library_with_installation, storage_library_within, StorageLibraryCopy,
 };
 
 use crate::{CancellationToken, LibraryManager};
@@ -475,6 +475,7 @@ impl TestLibrary {
         restore_playback: bool,
     ) -> bae_playback::PlaybackHandle {
         self.start_playback_reporting(
+            self.records.clone(),
             device,
             clock,
             100,
@@ -496,7 +497,24 @@ impl TestLibrary {
         restore_playback: bool,
         fetch_window: u64,
     ) -> bae_playback::PlaybackHandle {
-        self.start_playback_reporting(device, clock, 100, restore_playback, fetch_window).await
+        let records = self.records.clone();
+        self.start_playback_reporting(records, device, clock, 100, restore_playback, fetch_window)
+            .await
+    }
+
+    /// [`Self::start_playback_fetching`], restoring playback, whose readers
+    /// time by `tries` how they ask storage again for a fetch they lost, so a
+    /// test moves those waits apart from playback's own on `clock`.
+    pub async fn start_playback_trying_on(
+        &self,
+        tries: ClockRef,
+        device: Box<dyn bae_playback::AudioOutputDevice>,
+        clock: bae_playback::PlaybackClockRef,
+        fetch_window: u64,
+    ) -> bae_playback::PlaybackHandle {
+        let store = self.store.under_clock_for_test(tries);
+        let records = bae_records::Records::new(store, self.ids.clone());
+        self.start_playback_reporting(records, device, clock, 100, true, fetch_window).await
     }
 
     #[expect(
@@ -505,6 +523,7 @@ impl TestLibrary {
     )]
     async fn start_playback_reporting(
         &self,
+        records: bae_records::Records,
         device: Box<dyn bae_playback::AudioOutputDevice>,
         clock: bae_playback::PlaybackClockRef,
         position_update_interval_ms: u32,
@@ -517,7 +536,7 @@ impl TestLibrary {
             .expect("settle the playback queue");
         bae_playback::PlaybackService::start_with_audio_device_fetching(
             self.store.clone(),
-            self.records.clone(),
+            records,
             self.profiles.clone(),
             self.ids.clone(),
             self.files().clone(),

@@ -60,8 +60,10 @@ impl PlayTarget {
 /// `AudioState` atomic — is the service's authority; the atomic is written as a
 /// projection of it.
 pub(super) enum TrackPhase {
-    /// The decoder ring isn't confirmed full yet; a `TrackReady { generation }`
-    /// with a matching generation resolves the track to `target`.
+    /// The decoder ring isn't confirmed full yet, as the track starts or
+    /// after it ran dry while storage was out of reach; a `TrackReady {
+    /// generation }` with a matching generation resolves the track to
+    /// `target`.
     Loading {
         generation: LoadGeneration,
         target: PlayTarget,
@@ -85,6 +87,17 @@ pub(super) enum PlayIntent {
 }
 
 impl TrackPhase {
+    /// Where a load that takes this phase's place lands: what plays plays on,
+    /// and what is paused stays so. A completed track plays, rather than
+    /// staying silent with a stopped output.
+    pub(super) fn target(&self) -> PlayTarget {
+        match self {
+            TrackPhase::Playing | TrackPhase::Completed => PlayTarget::Playing,
+            TrackPhase::Paused(pause) => PlayTarget::Paused(pause.clone()),
+            TrackPhase::Loading { target, .. } => target.clone(),
+        }
+    }
+
     pub(super) fn intent(&self) -> PlayIntent {
         match self {
             TrackPhase::Playing | TrackPhase::Loading { target: PlayTarget::Playing, .. } => {

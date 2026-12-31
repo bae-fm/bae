@@ -659,7 +659,7 @@ async fn listen_to_preview(
                 }
                 // The clip stands where its output ran dry until audio flows
                 // again.
-                AudioEvent::Starved { position, producer_finished: false, .. } => {
+                AudioEvent::RanDry((_, position)) => {
                     emit_progress(
                         &progress_tx,
                         PlaybackProgress::preview_position(position, PositionMotion::Held),

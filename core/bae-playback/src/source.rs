@@ -80,8 +80,8 @@ pub struct PlaybackSource {
     current_fmt: Arc<TrackFmt>,
     next: Option<(TrackStream, Arc<TrackFmt>)>,
     /// The current track's ring running dry, as the audio callback reports
-    /// it. Distinct from the service-side `StarvationEpisode`, which is the
-    /// fail-watchdog's per-track decode-progress baseline.
+    /// it. The service times its own wait for audio (`Silence`), which also
+    /// covers a load that has none yet.
     starvation: Stall,
     /// Whether the current track's completion (drained, nothing staged after
     /// it) has already been reported via a `Completion` event. Reset when the
@@ -183,6 +183,21 @@ impl PlaybackSource {
         self.completion_reported = false;
         self.moved = true;
         self.starvation.clear();
+    }
+
+    /// Whether the current track has no audio to play now and more to come.
+    pub fn is_dry(&self) -> bool {
+        self.current.is_dry()
+    }
+
+    /// Resolves once the current track has as much audio as a start needs.
+    pub fn when_ready(&self) -> bae_audio::track_stream::ReadyReceiver {
+        self.current.when_ready()
+    }
+
+    /// How much of the current track has been decoded.
+    pub fn samples_decoded(&self) -> u64 {
+        self.current.samples_decoded()
     }
 
     /// Whether a next track is currently staged.
@@ -295,6 +310,7 @@ impl PlaybackSource {
                 // Completion event).
                 self.completion_reported = false;
                 self.moved = true;
+                self.starvation.clear();
                 audio_events.push_required(AudioEvent::TrackCrossing(crossing));
                 filled += self.current.pull_samples(&mut output[filled..]);
             }
@@ -324,6 +340,9 @@ impl PlaybackSource {
             return;
         }
 
+        if !self.starvation.lasts() {
+            audio_events.push_required(AudioEvent::RanDry(self.position_event()));
+        }
         if let Some(starved) = self.starvation.waiting(Instant::now()) {
             audio_events.push(AudioEvent::Starved {
                 fmt: self.current_fmt.clone(),

@@ -322,7 +322,7 @@ pub(super) fn playback_service_and_commands_over(
             tokio::sync::watch::channel(None).0,
             coven::FileBudget::for_test(),
         ),
-        starvation_episode: None,
+        silence: None,
         persisted_position: None,
         level_unread: false,
         repeat_unread: false,

@@ -320,6 +320,11 @@ impl Store {
         self.inner.handle.subscribe_reconfigurable(initial_request, reads)
     }
 
+    /// The clock the store's writes stamp their rows with.
+    pub fn clock(&self) -> ClockRef {
+        self.inner.clock.clone()
+    }
+
     /// Now, by the clock the store's writes stamp their rows with, as a UTC date-time.
     pub fn now_utc(&self) -> time::UtcDateTime {
         utc_now(self.inner.clock.as_ref())

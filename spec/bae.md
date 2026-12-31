@@ -10279,25 +10279,78 @@ reaches a different physical pixel. A transition to or from zero, a completed
 bar, a new step or a value that appears or disappears shows at once. When
 the system reduces motion, the component shows the latest value at once.
 
-While the person waits on a track to start, or on a seek to land, and one
-of the playing track's reads fetches from storage, an arc turns around the
-play/pause control; on iOS the mini player and the full player turn a spinner
-in the control's place instead. Reading ahead while the track plays, a preload of the
-next track, and a load this device serves from its own copy or the cache show
-no arc. A screen reader reads the arc as *Downloading the track…*. On Windows
-and Linux the arc stands still while the system reduces motion.
-The playing track's reads, in every file it plays from (a pregap at
-the end of the file before included), go ahead of a preload's, which waits
-while one of them is fetching. The control itself shows pause while a track loads to play, and a
-press lands the load paused. A track makes no sound while it loads: it starts
-once bae has decoded four seconds of it, which is longer than the next
-window of a file in storage takes to arrive, so playback does not run dry
-while that window comes. A track shorter than that starts once it is
-decoded whole.
+While the person waits on a track to start, on a seek to land, or on storage
+after a track's audio ran out, and one of the playing track's reads fetches from
+storage, is about to ask storage again, or has waited ten seconds for a
+connection to storage, an arc turns around the play/pause control; on iOS the
+mini player and the full player turn a spinner in the control's place instead.
+Reading ahead while the track plays, a preload of the next track, and a load
+this device serves from its own copy or the cache show no arc. A screen reader
+reads the arc as *Downloading the track…*. On Windows and Linux the arc stands
+still while the system reduces motion. The playing track's reads, in every file
+it plays from (a pregap at the end of the file before included), go ahead of a
+preload's, which waits while one of them is fetching. The control itself shows
+pause while a track loads to play, and a press lands the load paused. A track
+makes no sound while it loads: it starts once bae has decoded four seconds of
+it, which is longer than the next window of a file in storage takes to arrive,
+so playback does not run dry while that window comes. A track shorter than that
+starts once it is decoded whole.
 
-Offline, a track whose bytes aren't on the device stops playback with a typed
-reason the UI shows. A decoder that stops producing for good is caught and
-reported, rather than left behind a frozen position bar.
+A track goes on when the connection to storage breaks in the middle of it. bae
+plays the audio it has buffered and asks storage again for the bytes it lacks.
+Each kind of storage works the same way.
+
+- **When bae asks again.** bae asks again for a fetch that failed and for one
+  that ran while the device's network changed. bae also asks again when a file's
+  fetches bring no byte for 10 seconds, coven's own read-ahead of the file among
+  them. While bae is still connecting to storage, the first read of the file
+  waits for the connection, and bae leaves it waiting. bae drops the file's
+  stream first and opens the file again, so the new fetch never waits behind one
+  on the dead connection. bae asks at once after a silent fetch or a change of
+  network. After a fetch that failed, bae waits one second, then a second longer
+  after each further failure, up to five seconds. bae ends the wait early when
+  coven says that the device's network is usable again or that a sync reached
+  storage. A byte that arrives starts the waits over.
+- **Which failures bae asks again after.** bae asks again after a failed
+  connection, a server's own failure among them (coven's `Network`), and after a
+  damaged copy (coven's `Corrupted`). bae stops at once after each other failure,
+  because another try can't mend it: a provider that limits requests, a full
+  account, no storage connected, a refused sign-in or permission, a missing
+  object, bucket or folder, a device clock that S3 rejects, a file that only a
+  newer bae reads, a file that is on another device or missing, a failed integrity
+  check, a failure of this device's disk or database, a closed library, and a
+  bug.
+- **What the person sees.** Nothing, while bae has audio to play. When the audio
+  runs out, the track loads, with the arc, and plays on by itself from the same
+  place once bae has decoded as much audio as a start needs.
+- **After 60 seconds without audio.** When storage hasn't brought enough audio
+  to play on, bae pauses the track at its place and says that it couldn't reach
+  the cloud. The 60 seconds start when the audio runs out, whether a fetch
+  failed, brings its bytes too slowly or waits for a connection. When the person
+  presses Play, bae asks storage at once and counts a new 60 seconds.
+- **While the track is paused.** bae doesn't ask again for a fetch that failed,
+  and a failed fetch shows nothing and stops nothing, also for a track that a
+  launch loaded paused. When the person presses Play, bae asks at once. bae goes
+  on reading ahead in a paused track while storage answers.
+- **A seek, a skip or a stop** ends the tries for the bytes that playback no
+  longer needs.
+- **The next track.** bae fetches the next track's file by the same rules, and a
+  failure there never stops the playing track. The next track's 60 seconds
+  start once it is the playing track and has no audio. A failure that another
+  try can't mend drops what bae had loaded of it, and bae loads it again when its
+  turn comes.
+- **A stream that a receiver or a Subsonic client fetches** (§7.7, §8.1) follows
+  the same rules, except that bae ends the response with an error once the
+  client has waited 30 seconds for a byte from storage. The time in which bae
+  has bytes for the client doesn't count. bae ends the reads at once when the
+  client hangs up.
+- **Work that nobody listens to**, such as a save or a transcode to a file,
+  fails at its first failed fetch.
+
+When this device can't play a track's bytes for a reason that another try can't
+mend, playback stops with a typed reason the UI shows. bae catches a decoder
+that makes no audio for 30 seconds while no read waits on storage, and reports
+it, rather than leaving a frozen position bar.
 
 A panic in playback is a bug, reported to the crash reporter. One that
 leaves the track unable to go on stops playback with an error the person
@@ -10806,10 +10859,11 @@ the volume and mute, which a resumed session comes back at (§9.4).
 A restart takes the queue up as it stood: the same order, the same history
 before the playing track, and the saved entry loaded paused at its position.
 Nothing is shuffled again. A deleted track leaves the stored queue with the
-library; when it was the one playing, nothing is resumed. Each app restores
-on launch as a setting, on to start on a phone and off to start on a computer;
-off, the library opens with an empty queue and forgets what it played. Mobile
-apps save as they go to the background.
+library; when it was the one playing, nothing is resumed. A track that bae
+paused because it couldn't reach storage (§7.6) keeps its saved place too. Each
+app restores on launch as a setting, on to start on a phone and off to start on
+a computer; off, the library opens with an empty queue and forgets what it
+played. Mobile apps save as they go to the background.
 
 A restart that can't read the saved entry, the queue or the volume resumes
 nothing and says why as a playback error. It never makes up a volume: the
@@ -10842,15 +10896,16 @@ connects to his laptop, lists the artists, opens an album and plays it.
   its track counts them in playing order across the medium's sides, and its
   disc is its medium's position, stated only for a release of several
   mediums.
-- **Streaming.** A track that is one whole file is served as that file, with
+- **Streaming.** bae serves a track that is one whole file as that file, with
   byte ranges, under the type of its container (a WAV file is `audio/wav`,
-  whatever codec it holds); its song's `contentType` says the same. Any other
-  track is decoded from its segments and served as WAV.
-  A client that asks for a transcode gets one, MP3 at 128 kbps unless it says
-  otherwise. A stream that fails partway — a file that can't be read, a decode
-  or encode that fails, a bug — ends with an error, never as if the track
-  ended there. A bug among them, such as a read of the track that panics, is
-  reported as one.
+  whatever codec it contains), and its song's `contentType` says the same. bae
+  decodes any other track from its segments and serves it as WAV. A client that
+  asks for a transcode gets one, MP3 at 128 kbps unless it says otherwise. When
+  a stream's connection to storage breaks, bae asks storage again and goes on
+  with the stream, for as long as §7.6 says. When a stream fails partway,
+  because bae can't read a file, a decode or an encode fails, or bae has a bug,
+  bae ends the stream with an error, never as if the track ended there. bae
+  reports a bug, such as a panic in a read of the track, as one.
 - **Login.** Only token login is accepted: the client sends its username, a
   salt of at least six characters, and the MD5 of password plus salt. It doesn't run
   without both a username and a password. Failures come back as Subsonic
@@ -11521,8 +11576,9 @@ What playback is doing is one row that coven keeps in this process's memory,
 `playback_now`: the playing track, its phase and whether its load waits on
 storage, the volume, the mute, where playback is going (a receiver by its id,
 name, kind, model, address and whether it takes a volume) and the preview. Why
-playback last failed is a row of its own, `playback_failure`, until playback
-next plays or the person dismisses the failure notice. A failure because an
+playback last failed, or paused a track because it couldn't reach storage
+(§7.6), is a row of its own, `playback_failure`, until playback next plays or
+the person dismisses the failure notice. A failure because an
 AirPlay speaker no longer accepts this device names that speaker as a
 receiver is named above, and Pair again… plays on it. Starting playback with
 the library starts the row at stopped. The library's file keeps the volume and
@@ -15313,7 +15369,7 @@ detail:
 | `StorageLocationChangeUnsupported` | keeps the library's storage location; it can't move |
 | `StoreOwnerAccount` | signs in with the account that holds the library's storage: setting up its storage again or restoring it as the person whose account holds it, under another account, is refused, since their access can't move to another account ([coven §20.9](https://github.com/bae-fm/coven/blob/main/spec/coven.md#209-sharing-with-accounts)) |
 | `Credentials` | fixes the storage settings |
-| `Network` | retries |
+| `Network` | retries; when bae paused a track because it couldn't reach storage (§7.6), presses Play |
 | `Keyring`, `KeyringLocked` | fixes the keyring, or unlocks and is asked again |
 | `KeychainEntitlementMissing` | installs a build of bae signed with its keychain entitlement; retrying or unlocking doesn't help |
 | `SavedRestoreCodesFull`, `SavedRestoreCodeTooLarge` | on Android, learns the library's restore code couldn't be saved on the phone: Block Store already keeps as many entries as Android gives an app, or the code doesn't fit in one ([coven §13.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#131-a-persons-new-device-the-restore-code)) |

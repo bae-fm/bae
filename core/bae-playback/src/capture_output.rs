@@ -283,6 +283,8 @@ enum Allowed {
     /// Up to the end of the track playing: the pull that crosses into the
     /// next track, or the source running out.
     TrackEnd,
+    /// All the audio decoded of the track playing, which has more to come.
+    Decoded,
 }
 
 struct ClockState {
@@ -301,7 +303,8 @@ struct ClockShared {
 
 /// The audio time of a [`ManualCaptureDevice`]: the device plays nothing
 /// until the test lets it, and then only up to the point the test names —
-/// its next position report, or the end of the track playing. The device's
+/// its next position report, the end of the track playing, or the end of what
+/// is decoded of it. The device's
 /// outputs all play by the one clock.
 #[derive(Clone)]
 pub struct AudioClock {
@@ -336,6 +339,13 @@ impl AudioClock {
     /// the source run out. Panics when nothing plays it within `HANG_GUARD`.
     pub async fn play_to_track_end(&self) {
         self.let_play(Allowed::TrackEnd, "the end of the track playing").await;
+    }
+
+    /// Let the device play all the audio decoded of the track playing, and
+    /// wait until it has none left, with more to come. Panics when that
+    /// doesn't happen within `HANG_GUARD`.
+    pub async fn play_dry(&self) {
+        self.let_play(Allowed::Decoded, "all the audio decoded").await;
     }
 
     async fn let_play(&self, allowed: Allowed, what: &str) {
@@ -388,8 +398,8 @@ impl AudioClock {
         self.shared.played.notify_waiters();
     }
 
-    /// The device played to the end of the track it was let play out.
-    fn played_to_track_end(&self) {
+    /// The device played as far as it was let, short of a report.
+    fn played(&self) {
         self.lock().allowed = Allowed::Nothing;
         self.shared.played.notify_waiters();
     }
@@ -434,7 +444,7 @@ struct CaptureStream {
 impl CaptureStream {
     /// A stream draining `source` by `controls` only while `clock` lets it:
     /// to the report it was let play to, a report every `interval` samples,
-    /// or to the end of the track playing.
+    /// to the end of the track playing, or to the end of what is decoded.
     fn spawn_manual(
         controls: AudioOutputControls,
         source: Arc<Mutex<PlaybackSource>>,
@@ -475,8 +485,11 @@ impl CaptureStream {
                 }
                 let ran_out =
                     idle && source.lock().unwrap_or_else(PoisonError::into_inner).is_finished();
-                if allowed == Allowed::TrackEnd && (crossed || ran_out) {
-                    thread_clock.played_to_track_end();
+                let dry = idle && source.lock().unwrap_or_else(PoisonError::into_inner).is_dry();
+                if (allowed == Allowed::TrackEnd && (crossed || ran_out))
+                    || (allowed == Allowed::Decoded && dry)
+                {
+                    thread_clock.played();
                 } else if idle {
                     thread_controls.wait_for_drain_work(seen);
                 }

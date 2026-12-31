@@ -40,6 +40,12 @@ impl TrackDecode {
         })
     }
 
+    /// End the reads of the decode's files, which ends a decode or a wait that
+    /// runs, for a caller that no longer wants it.
+    pub fn cancel_reads(&self) {
+        self.decode.cancel_reads();
+    }
+
     /// Block until every file the decode reads has delivered its first bytes,
     /// or return why one can't be read, so a caller learns of an unreadable
     /// file before it commits to output. Blocking; run it off the async

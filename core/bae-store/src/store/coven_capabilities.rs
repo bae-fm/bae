@@ -311,7 +311,8 @@ impl Store {
         lease: &coven::FileLease,
     ) -> Result<crate::FileStream, coven::FileReadError> {
         let stream = self.reported(self.inner.handle.open_file_stream(file, lease).await)?;
-        Ok(crate::FileStream::new(stream, self.inner.bugs.clone()))
+        let stored = matches!(file.place(), coven::FilePlace::Cloud { .. });
+        Ok(crate::FileStream::new(stream, stored, self.inner.bugs.clone()))
     }
 
     /// Download these cloud files to their paths under `folder`, for a write

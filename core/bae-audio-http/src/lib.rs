@@ -13,7 +13,7 @@ use axum::response::{IntoResponse, Response};
 use bae_audio::sparse_buffer::{BufferStop, SharedSparseBuffer};
 use bae_audio::{StreamEncodeFormat, StreamingEncoder};
 use bae_diagnostics::Diagnostics;
-use bae_track_audio::TrackStreams;
+use bae_track_audio::{TrackDecode, TrackStreams};
 use bae_types::library_image::LibraryImage;
 use bae_types::resolved_track_audio::{ResolvedTrackAudio, ResolvedTrackAudioSegment};
 use bae_util::task_failure::caught_sync;
@@ -160,6 +160,38 @@ async fn serve_file(
     }
 }
 
+/// What a response reads its audio through. Dropping this cancels the reads,
+/// which ends one that waits for bytes: the response keeps it for as long as a
+/// client reads it, so the reads end as the client hangs up.
+enum ReadsForClient {
+    /// A file served as it is stored.
+    File(SharedSparseBuffer),
+    /// A track that bae converts.
+    Track(Arc<TrackDecode>),
+}
+
+impl Drop for ReadsForClient {
+    fn drop(&mut self) {
+        match self {
+            Self::File(buffer) => buffer.cancel(),
+            Self::Track(decode) => decode.cancel_reads(),
+        }
+    }
+}
+
+impl ReadsForClient {
+    /// A response body of `chunks`, which keeps these reads.
+    fn body(
+        self,
+        chunks: impl tokio_stream::Stream<Item = Result<Bytes, std::io::Error>> + Send + 'static,
+    ) -> Body {
+        Body::from_stream(chunks.map(move |chunk| {
+            let _reads = &self;
+            chunk
+        }))
+    }
+}
+
 /// The sending half of a streamed response body, as the blocking work that
 /// writes it holds it: each chunk, or the error that ends the body.
 type BodyChunks = mpsc::Sender<Result<Bytes, std::io::Error>>;
@@ -206,6 +238,7 @@ async fn reader_body(
     start: u64,
     len: u64,
 ) -> Result<Body, StreamRefused> {
+    let reads = ReadsForClient::File(buffer.clone());
     let mut rx = produce_body(diagnostics, "read a streamed file", move |tx| {
         let mut reader = buffer.new_reader();
         // A stopped buffer refuses the seek; the first read reports why.
@@ -240,7 +273,7 @@ async fn reader_body(
         None => Bytes::new(),
     };
     let rest = ReceiverStream::new(rx);
-    Ok(Body::from_stream(tokio_stream::once(Ok(first)).chain(rest)))
+    Ok(reads.body(tokio_stream::once(Ok(first)).chain(rest)))
 }
 
 /// Why a buffer stopped, as the error a failed body carries: core's reason
@@ -270,7 +303,9 @@ async fn serve_encoded(
     let decode = streams
         .open_track_decode(audio)
         .await
-        .map_err(|too_large| StreamRefused(too_large.to_string()))?;
+        .map_err(|too_large| StreamRefused(too_large.to_string()))
+        .map(Arc::new)?;
+    let reads = ReadsForClient::Track(decode.clone());
     let decode = diagnostics
         .blocking("wait for a streamed track's files", move || {
             decode.wait_readable().map(|()| decode)
@@ -301,7 +336,7 @@ async fn serve_encoded(
     if let Some(bytes) = content_length {
         builder = builder.header(CONTENT_LENGTH, bytes);
     }
-    Ok(builder.body(Body::from_stream(ReceiverStream::new(rx))).expect("encoded response builds"))
+    Ok(builder.body(reads.body(ReceiverStream::new(rx))).expect("encoded response builds"))
 }
 
 /// The estimated length of the track encoded as `format`, ≈ duration ×

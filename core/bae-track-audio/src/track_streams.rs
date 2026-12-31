@@ -31,8 +31,11 @@ impl TrackStreams {
     }
 
     /// The coven file `file`'s bytes, `size` long, read into a buffer from the
-    /// start. bae logs a failed read with `file`. The read holds one place of
-    /// the budget of open files until the caller drops the buffer.
+    /// start. A fetch that storage's connection lost is asked for again until
+    /// the caller drops or cancels the buffer, or no byte has come for 30
+    /// seconds, and bae logs a read that fails for good with `file`. The read
+    /// holds one place of the budget of open files until the caller drops the
+    /// buffer.
     pub async fn open_release_file_stream(
         &self,
         file: coven::FileId,
@@ -50,7 +53,7 @@ impl TrackStreams {
         lease: coven::FileLease,
     ) -> SharedSparseBuffer {
         let buffer = bae_audio::sparse_buffer::create_sparse_buffer(size);
-        let reader: Box<dyn AudioDataReader> = Box::new(CovenFileReader::new(
+        let reader: Box<dyn AudioDataReader> = Box::new(CovenFileReader::for_client(
             self.release_files.clone(),
             file,
             self.diagnostics.clone(),
