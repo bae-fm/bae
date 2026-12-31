@@ -286,3 +286,23 @@ pub fn retry_first_devices_read() -> WorkBudget {
     WorkBudget::discrete("retry_first_devices_read")
         .allow_draws(4, "GPUI draws the press, the release and the answers")
 }
+
+/// A press on the round picture of a person's page: the lightbox opens, core's read answers, then `images` pictures and thumbnails arrive, each on its own.
+pub fn person_lightbox_open(images: usize) -> WorkBudget {
+    WorkBudget::discrete("person-lightbox-open").allow_draws(
+        images + 4,
+        "GPUI draws the press, the release, the lightbox, the answer and each image",
+    )
+}
+
+/// An arrow key in a person's lightbox: the next picture shows and its image arrives.
+pub fn person_lightbox_step() -> WorkBudget {
+    WorkBudget::discrete("person-lightbox-step")
+        .allow_draws(3, "GPUI draws the key, its release and the picture")
+}
+
+/// Escape in a person's lightbox, which closes it.
+pub fn person_lightbox_close() -> WorkBudget {
+    WorkBudget::discrete("person-lightbox-close")
+        .allow_draws(2, "GPUI draws the key and its release")
+}

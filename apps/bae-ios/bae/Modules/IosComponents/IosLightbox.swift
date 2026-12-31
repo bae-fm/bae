@@ -1,15 +1,16 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
-/// A release's pictures, full screen on the image viewer's black: Close at
+/// A release's or a person's pictures, full screen on the image viewer's black: Close at
 /// the top end, the pictures (`content`, which pages between them) in the
 /// middle, and at the foot the shown picture's name (`label`), with the line
 /// for Discogs' data notice (`discogsLine`) when the gallery has one, over the
 /// strip of every picture (`strip`), which a lone picture goes without. Before
-/// core has read the pictures, or when it could not, no picture is shown
-/// and `label` is nil: the foot has no caption and the dialog no name. A tap
+/// core has read the pictures, when it could not, or when there are none, no
+/// picture is shown and `label` is nil: the foot has no caption and the dialog no name. A tap
 /// anywhere that is not a picture, a thumbnail, the notice or Close closes
 /// it.
 public struct IosLightbox<Content: View, Strip: View>: View {
@@ -146,6 +147,33 @@ public struct IosLightboxWait: View {
                 .themeText(.body)
                 .foregroundStyle(Theme.onFillSecondary)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .countsLayout(countsBody)
+    }
+}
+
+/// What a person's lightbox says with no picture to show, in the picture's
+/// place on its stage, with Done, which closes the lightbox.
+public struct IosLightboxMessage: View {
+    @CountsBody(IosLightboxMessage.self)
+    private var countsBody
+
+    private let message: PersonLightboxMessage
+    private let onDone: () -> Void
+
+    public init(_ message: PersonLightboxMessage, onDone: @escaping () -> Void) {
+        self.message = message
+        self.onDone = onDone
+    }
+
+    public var body: some View {
+        IosNotice(
+            Text(verbatim: message.title),
+            subtitle: message.detail.map { Text(verbatim: $0) },
+            look: .centeredOnStage,
+            primary: IosNoticeButton(label: Text("Done"), action: onDone)
+        )
+        .padding(.horizontal, ThemeSpace.edge)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .countsLayout(countsBody)
     }

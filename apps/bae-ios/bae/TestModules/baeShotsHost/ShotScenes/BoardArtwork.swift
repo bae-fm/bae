@@ -45,7 +45,10 @@ enum BoardArtwork {
                     named: BoardScan.personPicture(named: person, in: titles())
                 )
             },
-            fetchCatalogCover: { try data(named: $0) }
+            fetchCatalogCover: { try data(named: $0) },
+            fetchSourcePicture: {
+                try sourceData(of: BoardPerson.juno.head.name, at: $0)
+            }
         )
     }
 

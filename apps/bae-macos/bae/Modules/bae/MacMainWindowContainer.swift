@@ -249,6 +249,13 @@ private struct MacAlbumLightbox: View {
                         onDismiss: onDismiss
                     )
                 }
+            case .person(let lightbox):
+                MacLightbox(
+                    content: lightbox.lightboxContent,
+                    load: load,
+                    onSelect: { lightbox.show($0) },
+                    onDismiss: onDismiss
+                )
             }
         }
         .countsLayout(countsBody)

@@ -346,6 +346,7 @@ extension ReleaseGallerySubscription: PulledSubscription {}
 extension PersonEditTextSubscription: PulledSubscription {}
 extension PersonSourceMenusSubscription: PulledSubscription {}
 extension PersonSourcePicturesSubscription: PulledSubscription {}
+extension PersonGallerySubscription: PulledSubscription {}
 extension PersonPicturesSubscription: PulledSubscription {}
 extension PersonPictureSubscription: PulledSubscription {}
 extension SourcePictureKeptSubscription: PulledSubscription {}

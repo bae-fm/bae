@@ -97,6 +97,12 @@ extension WorkBudgets {
         // on screen, and the 8 empty places those replaced as the albums
         // arrived, which its lazy grid keeps.
         .personPage(.showWholeBio): 61,
+        // The lightbox lays out its stage, its caption and the strip's three
+        // thumbnails, in a window of its own over the page.
+        .personPage(.openPictures): 86,
+        // The stage lays out the next picture's ring, then the picture.
+        .personPage(.showNextPicture): 12,
+        .personPage(.closePictures): 0,
         // Details lays out as its alert opens.
         .personPage(.showSeeAllFailureDetails): 8,
         // The album's page lays out as it takes the person's place and as its

@@ -13,25 +13,26 @@ import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
 import uniffi.bae_bridge_shared.bridgeCoverImageTypeKey
 
-/** One picture the gallery draws: [key] identifies it among the gallery's pictures, [name] says what it shows, and
- *  [content] says where its bytes come from, none when it has none to draw. */
-class GalleryPicture(
-    val key: BridgeCoverKey,
+/** One picture the gallery draws: [key] identifies it among the gallery's pictures, [name] is its caption, which says
+ *  what it shows, and [content] says where its bytes come from, none when it has none to draw. */
+class GalleryPicture<Key : Any>(
+    val key: Key,
     val name: String,
     val content: ImageContent?,
 )
 
-/** One source's pictures under its [name]. */
-class GalleryGroup(
+/** One source's pictures under its [name]; none while it is [waiting] for the source's answer. */
+class GalleryGroup<Key : Any>(
     val name: String,
-    val pictures: List<GalleryPicture>,
+    val pictures: List<GalleryPicture<Key>>,
+    val waiting: Boolean = false,
 )
 
 /** The gallery's groups, worded for this app, and their pictures in the order the person swipes through them. */
-class GalleryPictures(
-    val groups: List<GalleryGroup>,
+class GalleryPictures<Key : Any>(
+    val groups: List<GalleryGroup<Key>>,
 ) {
-    val pictures: List<GalleryPicture> = groups.flatMap { it.pictures }
+    val pictures: List<GalleryPicture<Key>> = groups.flatMap { it.pictures }
 }
 
 /**
@@ -41,7 +42,7 @@ class GalleryPictures(
 fun Context.galleryPictures(
     gallery: BridgeReleaseGallery,
     bugs: BugReports,
-): GalleryPictures {
+): GalleryPictures<BridgeCoverKey> {
     val groups =
         gallery.groups.map { group ->
             GalleryGroup(
@@ -55,7 +56,7 @@ fun Context.galleryPictures(
 private fun Context.picture(
     picture: BridgeReleasePicture,
     bugs: BugReports,
-): GalleryPicture {
+): GalleryPicture<BridgeCoverKey> {
     // A phone downloads no catalog picture, so core gives it release images only: another is core's bug, which is
     // reported, and the picture stays in its place with no bytes, drawn as a picture that failed to load.
     val image = picture.image as? BridgeCoverImageSource.ReleaseImage

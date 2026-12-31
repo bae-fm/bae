@@ -101,6 +101,17 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// What the lightbox over a person's page shows: the kept pictures, then
+    /// those of the sources of the person's linked records, as each source
+    /// answers.
+    PersonGallerySubscription:
+        crate::PersonGalleryWatch
+            => crate::types::BridgePersonGallery,
+    converted by std::convert::identity,
+    built by person_gallery
+}
+
+pulled_read! {
     /// Whether the library keeps a copy of a source picture for a person, read
     /// live.
     SourcePictureKeptSubscription:

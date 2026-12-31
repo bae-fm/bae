@@ -35,6 +35,7 @@ bae_ios_swift_test_library(
         "ShotScene+LibraryPages.swift",
         "ShotScene+People.swift",
         "ShotScene+PersonEdit.swift",
+        "ShotScene+PersonLightbox.swift",
         "ShotScene+PersonPictures.swift",
         "ShotScene+Playback.swift",
         "ShotScene+Playlists.swift",

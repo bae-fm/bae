@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -62,8 +63,6 @@ import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_albums.BridgePictureName
-import uniffi.bae_bridge_albums.BridgeReleaseShown
-import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgePictureTurn
@@ -80,6 +79,13 @@ fun AndroidAlbumLightbox(
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
+) = LightboxDialog(onDismiss) { AndroidLightbox(releaseId, cover, gallery, onDismiss) }
+
+/** The dialog over a page that a lightbox fills, from edge to edge of the display. */
+@Composable
+fun LightboxDialog(
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -92,7 +98,7 @@ fun AndroidAlbumLightbox(
             ),
     ) {
         FullDisplayDialogWindow()
-        AndroidLightbox(releaseId, cover, gallery, onDismiss)
+        content()
     }
 }
 
@@ -106,6 +112,19 @@ fun AndroidLightbox(
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
+) = LightboxStage(onDismiss, modifier = Modifier.countsLayout("AndroidLightbox")) {
+    GalleryContent(releaseId, cover, gallery, onDismiss)
+}
+
+/**
+ * The dark backdrop of a lightbox with [content] on it. A swipe down closes the lightbox, and so does a tap that
+ * nothing on the backdrop takes.
+ */
+@Composable
+fun LightboxStage(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
 ) {
     val scope = rememberScreenScope()
     var offsetY by remember { mutableFloatStateOf(0f) }
@@ -115,12 +134,12 @@ fun AndroidLightbox(
         // The backdrop fades as the viewer is dragged down toward dismissal. The drag is read where the backdrop
         // draws, so each move of the finger redraws it and composes nothing.
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .drawBehind {
                     val dragProgress = (offsetY / (dismissThresholdPx * DRAG_FADE_DISTANCE_MULTIPLIER)).coerceIn(0f, 1f)
                     drawRect(backdrop.copy(alpha = backdrop.alpha * (1f - dragProgress * DRAG_BACKDROP_FADE)))
-                }.countsLayout("AndroidLightbox"),
+                }.countsLayout("LightboxStage"),
         color = Color.Transparent,
     ) {
         // The outer box handles tapping off the picture and swiping down, and only the inner box moves, so the
@@ -150,10 +169,27 @@ fun AndroidLightbox(
                         )
                     },
         ) {
-            Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = offsetY }) {
-                GalleryContent(releaseId, cover, gallery, onDismiss)
-            }
+            Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = offsetY }, content = content)
         }
+    }
+}
+
+/** What a lightbox shows on its stage, with Close over it at the top end. [label] names the lightbox for a screen reader,
+ *  which says the name before Close: the shown picture's caption, or null while it shows no picture. */
+@Composable
+fun LightboxFace(
+    label: String?,
+    onDismiss: () -> Unit,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val named = label?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
+    // A notice on the stage is as tall as its words, so the box centres it.
+    Box(
+        modifier = Modifier.fillMaxSize().then(named).countsLayout("LightboxFace"),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+        GalleryCloseButton(onDismiss = onDismiss)
     }
 }
 
@@ -173,12 +209,7 @@ private fun GalleryContent(
     val bugs = LocalBugReports.current
     val pictures = remember(value) { value?.let { context.galleryPictures(it, bugs) } }
     val shown = value?.shown
-    val named =
-        shown?.let {
-            val name = context.pictureNameText(it.picture.name)
-            Modifier.semantics { contentDescription = name }
-        } ?: Modifier
-    Box(modifier = Modifier.fillMaxSize().then(named)) {
+    LightboxFace(label = shown?.let { context.pictureNameText(it.picture.name) }, onDismiss = onDismiss) {
         when {
             result is LiveValue.Failed -> {
                 AndroidNotice(
@@ -191,7 +222,23 @@ private fun GalleryContent(
             }
 
             value != null && shown != null && pictures != null -> {
-                GalleryPager(value.showsStrip, value.keepsDiscogsLine, shown, pictures, onFocus = gallery.focus)
+                val discogs =
+                    if (value.keepsDiscogsLine) {
+                        LightboxDiscogsLine(
+                            bridgeDiscogsDataNotice(),
+                            shown.discogsPage,
+                        )
+                    } else {
+                        null
+                    }
+                GalleryPager(
+                    pager = rememberPagerState(shown.position.toInt()) { pictures.pictures.size },
+                    pictures = pictures,
+                    shown = pictures.pictures[shown.position.toInt()],
+                    discogs = discogs,
+                    showsStrip = value.showsStrip,
+                    onFocus = gallery.focus,
+                )
             }
 
             result is LiveValue.Current -> {
@@ -213,32 +260,30 @@ private fun GalleryContent(
                 )
             }
         }
-        GalleryCloseButton(onDismiss = onDismiss)
     }
 }
 
 /**
- * The pictures one page each, opening on the picture core shows (the release's cover), with that picture's caption
- * and the strip of every picture at the foot. The page the person turns to is the one core is told to show.
+ * The pictures one page each in [pager], with the caption of the [shown] one, the [discogs] line under it and the strip
+ * of every picture at the foot. [onFocus] takes the picture the person turned to. [pageKey] keeps the pager on its
+ * picture while [pictures] gains or loses others.
  */
 @Composable
-private fun BoxScope.GalleryPager(
+fun <Key : Any> BoxScope.GalleryPager(
+    pager: PagerState,
+    pictures: GalleryPictures<Key>,
+    shown: GalleryPicture<Key>,
+    discogs: LightboxDiscogsLine?,
     showsStrip: Boolean,
-    keepsDiscogsLine: Boolean,
-    shown: BridgeReleaseShown,
-    pictures: GalleryPictures,
-    onFocus: (BridgeCoverKey) -> Unit,
+    onFocus: (Key) -> Unit,
+    pageKey: ((page: Int) -> Any)? = null,
 ) {
     val scope = rememberScreenScope()
-    val pagerState =
-        rememberPagerState(initialPage = shown.position.toInt(), pageCount = { pictures.pictures.size })
     val current by rememberUpdatedState(pictures)
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.drop(1).collect { onFocus(current.pictures[it].key) }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.drop(1).collect { onFocus(current.pictures[it].key) }
     }
-    // The caption names the picture as the viewer is named.
-    val shownName = LocalContext.current.pictureNameText(shown.picture.name)
-    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+    HorizontalPager(state = pager, key = pageKey, modifier = Modifier.fillMaxSize()) { page ->
         val picture = pictures.pictures[page]
         val content = picture.content
         if (content == null) {
@@ -252,19 +297,16 @@ private fun BoxScope.GalleryPager(
             )
         } else {
             GalleryImage(content = content, label = picture.name) {
-                if (page == pagerState.currentPage) BridgePictureTurn.FOCUSED else BridgePictureTurn.VISIBLE
+                if (page == pager.currentPage) BridgePictureTurn.FOCUSED else BridgePictureTurn.VISIBLE
             }
         }
     }
-    val discogs =
-        if (keepsDiscogsLine) LightboxDiscogsLine(bridgeDiscogsDataNotice(), shown.discogsPage) else null
     GalleryFoot(
         pictures = pictures,
-        shown = shown.picture.key,
-        caption = shownName,
+        shown = shown,
         discogs = discogs,
         showsStrip = showsStrip,
-        onShow = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
+        onShow = { page -> scope.launch { pager.animateScrollToPage(page) } },
     )
 }
 
@@ -319,14 +361,13 @@ private fun BoxScope.GalleryCloseButton(onDismiss: () -> Unit) {
 }
 
 /**
- * The gallery's foot at the bottom centre: the shown picture's [caption], with the [discogs] line, over the strip of
+ * The gallery's foot at the bottom centre: the [shown] picture's caption, with the [discogs] line, over the strip of
  * every picture, when core says the gallery shows its strip.
  */
 @Composable
-private fun BoxScope.GalleryFoot(
-    pictures: GalleryPictures,
-    shown: BridgeCoverKey,
-    caption: String,
+private fun <Key : Any> BoxScope.GalleryFoot(
+    pictures: GalleryPictures<Key>,
+    shown: GalleryPicture<Key>,
     discogs: LightboxDiscogsLine?,
     showsStrip: Boolean,
     onShow: (Int) -> Unit,
@@ -341,11 +382,11 @@ private fun BoxScope.GalleryFoot(
                 .countsLayout("GalleryFoot"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AndroidLightboxCaption(label = caption, discogs = discogs)
+        AndroidLightboxCaption(label = shown.name, discogs = discogs)
         if (showsStrip) {
             AndroidThumbnailStrip(
                 groups = pictures.groups,
-                shown = shown,
+                shown = shown.key,
                 onShow = onShow,
                 modifier = Modifier.fillMaxWidth(),
             )

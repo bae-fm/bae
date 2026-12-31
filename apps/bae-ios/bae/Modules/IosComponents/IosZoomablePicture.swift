@@ -11,7 +11,8 @@ import UIKit
 /// size, a drag down moves the picture and, past a distance, runs
 /// `onDismiss`, and a sideways drag is left to the pager. A double-tap
 /// zooms to the picture's own pixels about the point tapped, or back to the
-/// fitted size while zoomed, and a tap off the picture runs `onDismiss`.
+/// fitted size while zoomed, and a tap off the picture runs `onDismiss`. A
+/// picture with no tiles zooms by neither gesture.
 public struct IosZoomablePicture: UIViewRepresentable {
     /// The picture as core names it for its tiles; nil for one that no
     /// viewer zooms.
@@ -53,7 +54,7 @@ public struct IosZoomablePicture: UIViewRepresentable {
     }
 
     public func makeUIView(context: Context) -> IosZoomScrollView {
-        let view = IosZoomScrollView(fit: fit)
+        let view = IosZoomScrollView(fit: fit, zooms: picture != nil)
         context.coordinator.attach(
             to: view,
             picture: picture,
@@ -96,10 +97,7 @@ public struct IosZoomablePicture: UIViewRepresentable {
         ) {
             self.view = view
             view.delegate = self
-            guard let picture else {
-                view.pinchGestureRecognizer?.isEnabled = false
-                return
-            }
+            guard let picture else { return }
             let source = PictureTileSource(
                 picture: picture,
                 images: images,
@@ -166,6 +164,8 @@ public final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate 
     /// reach.
     var requestLevels: () -> Void = {}
     private let aspect: CGSize
+    /// Whether a pinch and a double-tap zoom the picture.
+    private let zooms: Bool
     private lazy var dismissDrag = UIPanGestureRecognizer(
         target: self,
         action: #selector(dragged(_:))
@@ -187,8 +187,9 @@ public final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate 
     /// gallery, as the Android gallery's.
     private static let dismissDistance: CGFloat = 150
 
-    init(fit: DecodedImage) {
+    init(fit: DecodedImage, zooms: Bool) {
         picture = IosZoomedPictureView(fit: fit)
+        self.zooms = zooms
         aspect = fit.image.size
         super.init(frame: .zero)
         showsVerticalScrollIndicator = false
@@ -196,13 +197,15 @@ public final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate 
         contentInsetAdjustmentBehavior = .never
         bouncesZoom = true
         minimumZoomScale = 1
-        maximumZoomScale = IosZoomedPictureView.zoomBeforeLevels
+        maximumZoomScale = zoomLimit
         decelerationRate = .fast
         addSubview(picture)
         dismissDrag.delegate = self
         addGestureRecognizer(dismissDrag)
-        doubleTap.delegate = self
-        addGestureRecognizer(doubleTap)
+        if zooms {
+            doubleTap.delegate = self
+            addGestureRecognizer(doubleTap)
+        }
         tapOff.delegate = self
         addGestureRecognizer(tapOff)
     }
@@ -215,6 +218,10 @@ public final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate 
     /// Whether the picture is zoomed past the screen.
     var isZoomed: Bool { zoomScale > 1.01 }
 
+    /// How far the person can zoom: not at all for a picture that doesn't
+    /// zoom, so that UIKit takes no pinch on it.
+    private var zoomLimit: CGFloat { zooms ? picture.maxZoom : minimumZoomScale }
+
     /// Back to the fitted size.
     func zoomOut() {
         guard zoomScale != minimumZoomScale else { return }
@@ -224,7 +231,7 @@ public final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate 
     public override func didMoveToWindow() {
         super.didMoveToWindow()
         picture.backingScale = window?.screen.scale
-        maximumZoomScale = picture.maxZoom
+        maximumZoomScale = zoomLimit
     }
 
     public override func layoutSubviews() {
@@ -245,7 +252,7 @@ public final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate 
             zoomScale = 1
             picture.sized(to: size)
             contentSize = size
-            maximumZoomScale = picture.maxZoom
+            maximumZoomScale = zoomLimit
         }
         centrePicture()
     }
@@ -261,7 +268,7 @@ public final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate 
 
     func levelsArrived(_ tiles: BridgePictureTiles) {
         picture.levelsArrived(tiles)
-        maximumZoomScale = picture.maxZoom
+        maximumZoomScale = zoomLimit
         if let point = zoomedAt {
             zoomedAt = nil
             if isZoomed { zoom(about: point) }

@@ -14,11 +14,14 @@ private let lightboxCloseButtonDiameter: CGFloat = 36
 private let lightboxStageTopInset =
     lightboxCloseButtonDiameter + 2 * ThemeSpace.group
 
+/// The lightbox over the window: the shown picture on its stage, with the
+/// arrows, its caption and the strip. With no picture, its stage has the
+/// spinner or the words of `content`, with Close alone round it.
 public struct MacLightbox<Item: LightboxImage>: View {
     @CountsBody(MacLightbox.self)
     private var countsBody
 
-    let place: LightboxPlace<Item>
+    let content: LightboxContent<Item>
     /// The current item's image as it loads, owned by whoever shows the
     /// lightbox.
     let load: LightboxImageLoad
@@ -32,7 +35,21 @@ public struct MacLightbox<Item: LightboxImage>: View {
         onSelect: @escaping (Item.ID) -> Void,
         onDismiss: @escaping () -> Void
     ) {
-        self.place = place
+        self.init(
+            content: .place(place),
+            load: load,
+            onSelect: onSelect,
+            onDismiss: onDismiss
+        )
+    }
+
+    public init(
+        content: LightboxContent<Item>,
+        load: LightboxImageLoad,
+        onSelect: @escaping (Item.ID) -> Void,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.content = content
         self.load = load
         self.onSelect = onSelect
         self.onDismiss = onDismiss
@@ -67,16 +84,11 @@ public struct MacLightbox<Item: LightboxImage>: View {
                             // The stage under the row that holds the close
                             // button: the image, its messages and the arrows
                             // share its middle.
-                            MacLightboxStageImage(
-                                image: place.current.image,
-                                load: load,
-                                retry: { attempt += 1 },
-                                onDismiss: onDismiss
-                            )
-                            .padding(.top, lightboxStageTopInset)
-                            .accessibilityElement(children: .contain)
-                            .accessibilitySortPriority(2)
-                            if place.canCycle {
+                            stage
+                                .padding(.top, lightboxStageTopInset)
+                                .accessibilityElement(children: .contain)
+                                .accessibilitySortPriority(2)
+                            if place?.canCycle == true {
                                 navButton(
                                     "chevron.backward",
                                     alignment: .leading,
@@ -96,42 +108,19 @@ public struct MacLightbox<Item: LightboxImage>: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     .background {
-                        LightboxStageLoad(
-                            image: place.current.image,
-                            attempt: attempt,
-                            load: load,
-                            images: imageStore,
-                            displayScale: displayScale,
-                            bugReporter: bugReports
-                        )
+                        if let place {
+                            LightboxStageLoad(
+                                image: place.current.image,
+                                attempt: attempt,
+                                load: load,
+                                images: imageStore,
+                                displayScale: displayScale,
+                                bugReporter: bugReports
+                            )
+                        }
                     }
 
-                MacLightboxCaption(
-                    label: place.current.label,
-                    discogsLine: place.discogsLine
-                )
-                .contentShape(Rectangle())
-                .onTapGesture { onDismiss() }
-
-                if place.showsStrip {
-                    MacThumbnailStrip(
-                        groups: place.groups,
-                        current: place.current.id,
-                        onSelect: onSelect,
-                        onClickBeside: onDismiss
-                    ) { item in
-                        Artwork(
-                            content: item.image,
-                            contentMode: .fit,
-                            pointSize: 2
-                                * MacThumbnailStripLayout.thumbnailHeight,
-                            cornerRadius: nil,
-                            turn: item.id == place.current.id
-                                ? .focused : .visible,
-                            pulsesWhileLoading: true
-                        )
-                    }
-                }
+                if let place { foot(place) }
             }
             // The foot keeps its inset with or without the strip.
             .padding(.bottom, ThemeSpace.group)
@@ -169,12 +158,70 @@ public struct MacLightbox<Item: LightboxImage>: View {
 // MARK: - Overlay chrome
 
 extension MacLightbox {
+    fileprivate var place: LightboxPlace<Item>? { content.place }
+
+    /// What the stage shows at its middle.
+    @ViewBuilder
+    fileprivate var stage: some View {
+        switch content {
+        case .place(let place):
+            MacLightboxStageImage(
+                image: place.current.image,
+                load: load,
+                retry: { attempt += 1 },
+                onDismiss: onDismiss
+            )
+        case .waiting:
+            MacSpinner()
+                // The stage is dark in both appearances.
+                .environment(\.colorScheme, .dark)
+        case .message(let title, let detail):
+            MacNotice(
+                title: title,
+                advice: detail,
+                error: nil,
+                tone: .neutral,
+                look: .centeredOnStage,
+                action: ErrorAction("Done", perform: onDismiss)
+            )
+        }
+    }
+
+    /// The caption of the shown picture over the strip.
+    @ViewBuilder
+    fileprivate func foot(_ place: LightboxPlace<Item>) -> some View {
+        MacLightboxCaption(
+            label: place.current.label,
+            discogsLine: place.discogsLine
+        )
+        .contentShape(Rectangle())
+        .onTapGesture { onDismiss() }
+
+        if place.showsStrip {
+            MacThumbnailStrip(
+                groups: place.groups,
+                current: place.current.id,
+                onSelect: onSelect,
+                onClickBeside: onDismiss
+            ) { item in
+                Artwork(
+                    content: item.image,
+                    contentMode: .fit,
+                    pointSize: 2 * MacThumbnailStripLayout.thumbnailHeight,
+                    cornerRadius: nil,
+                    turn: item.id == place.current.id ? .focused : .visible,
+                    pulsesWhileLoading: true
+                )
+            }
+        }
+    }
+
     fileprivate func goPrevious() {
-        if let previous = place.neighbors?.previous { onSelect(previous) }
+        if let previous = place?.neighbors?.previous { onSelect(previous) }
     }
 
     fileprivate func goNext() {
-        if let next = place.neighbors?.next { onSelect(next) }
+        if let next = place?.neighbors?.next { onSelect(next) }
     }
 
     /// An arrow at one side of the stage.

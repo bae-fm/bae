@@ -167,6 +167,7 @@ async fn the_head_names_the_person_and_links_their_catalog_records() {
     assert_eq!(found.name, "Person Name");
     assert!(found.also_known_as.is_none());
     assert!(found.linked.is_empty());
+    assert!(!found.opens_pictures());
     assert_eq!(found.unlinked, [BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs]);
     test_records(&db)
         .link_person_catalog_record(PERSON, bae_catalogs::catalog::LookupCatalog::Discogs, "77")
@@ -175,6 +176,7 @@ async fn the_head_names_the_person_and_links_their_catalog_records() {
     let found = head(&db, PERSON).await.expect("a head");
     let linked: Vec<_> = found.linked.iter().map(|record| record.url.as_str()).collect();
     assert_eq!(linked, ["https://www.discogs.com/artist/77"]);
+    assert!(found.opens_pictures());
     assert_eq!(found.unlinked, [BridgeLookupCatalog::MusicBrainz]);
     assert_eq!(person_linked_records(&db, PERSON).await.unwrap(), Some(found.linked));
 }

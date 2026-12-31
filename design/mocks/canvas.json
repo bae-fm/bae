@@ -2,6 +2,134 @@
  "v": 3,
  "attachments": {},
  "boards": {
+  "android.library.person-lightbox.offline.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: the lightbox, offline",
+   "w": 412,
+   "x": 6396,
+   "y": 785000
+  },
+  "android.library.person-lightbox.no-pictures.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: the lightbox, no pictures",
+   "w": 412,
+   "x": 5904,
+   "y": 785000
+  },
+  "android.library.person-lightbox.fetching.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: the lightbox, sources answering",
+   "w": 412,
+   "x": 5412,
+   "y": 785000
+  },
+  "android.library.person-lightbox.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: the lightbox",
+   "w": 412,
+   "x": 4920,
+   "y": 785000
+  },
+  "ios.library.person-lightbox.offline.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: the lightbox, offline",
+   "w": 402,
+   "x": 1928,
+   "y": 366042
+  },
+  "ios.library.person-lightbox.no-pictures.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: the lightbox, no pictures",
+   "w": 402,
+   "x": 1446,
+   "y": 366042
+  },
+  "ios.library.person-lightbox.fetching.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: the lightbox, sources answering",
+   "w": 402,
+   "x": 964,
+   "y": 366042
+  },
+  "ios.library.person-lightbox.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: the lightbox",
+   "w": 402,
+   "x": 482,
+   "y": 366042
+  },
+  "gpui.library.person-lightbox.offline.dc.html": {
+   "h": 800,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Person, the lightbox, offline",
+   "w": 1200,
+   "x": 16640,
+   "y": 17100
+  },
+  "gpui.library.person-lightbox.no-pictures.dc.html": {
+   "h": 800,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Person, the lightbox, no pictures",
+   "w": 1200,
+   "x": 15360,
+   "y": 17100
+  },
+  "gpui.library.person-lightbox.fetching.dc.html": {
+   "h": 800,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Person, the lightbox, sources answering",
+   "w": 1200,
+   "x": 14080,
+   "y": 17100
+  },
+  "gpui.library.person-lightbox.dc.html": {
+   "h": 800,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Person, the lightbox",
+   "w": 1200,
+   "x": 12800,
+   "y": 17100
+  },
+  "mac.library.person-lightbox.offline.dc.html": {
+   "h": 800,
+   "page": "home",
+   "title": "Person: the lightbox, offline",
+   "w": 1200,
+   "x": 5120,
+   "y": 113850
+  },
+  "mac.library.person-lightbox.no-pictures.dc.html": {
+   "h": 800,
+   "page": "home",
+   "title": "Person: the lightbox, no pictures",
+   "w": 1200,
+   "x": 3840,
+   "y": 113850
+  },
+  "mac.library.person-lightbox.fetching.dc.html": {
+   "h": 800,
+   "page": "home",
+   "title": "Person: the lightbox, sources answering",
+   "w": 1200,
+   "x": 2560,
+   "y": 113850
+  },
+  "mac.library.person-lightbox.dc.html": {
+   "h": 800,
+   "page": "home",
+   "title": "Person: the lightbox",
+   "w": 1200,
+   "x": 1280,
+   "y": 113850
+  },
   "android.settings.about.dc.html": {
    "h": 916,
    "page": "settings",
@@ -16576,7 +16704,23 @@
   "ios.settings.people.invite-listed-kept-on.dc.html",
   "android.welcome.join.waiting-no-answer.dc.html",
   "android.settings.add-device.no-answer.dc.html",
-  "android.settings.people.invite-listed-kept-on.dc.html"
+  "android.settings.people.invite-listed-kept-on.dc.html",
+  "mac.library.person-lightbox.dc.html",
+  "mac.library.person-lightbox.fetching.dc.html",
+  "mac.library.person-lightbox.no-pictures.dc.html",
+  "mac.library.person-lightbox.offline.dc.html",
+  "gpui.library.person-lightbox.dc.html",
+  "gpui.library.person-lightbox.fetching.dc.html",
+  "gpui.library.person-lightbox.no-pictures.dc.html",
+  "gpui.library.person-lightbox.offline.dc.html",
+  "ios.library.person-lightbox.dc.html",
+  "ios.library.person-lightbox.fetching.dc.html",
+  "ios.library.person-lightbox.no-pictures.dc.html",
+  "ios.library.person-lightbox.offline.dc.html",
+  "android.library.person-lightbox.dc.html",
+  "android.library.person-lightbox.fetching.dc.html",
+  "android.library.person-lightbox.no-pictures.dc.html",
+  "android.library.person-lightbox.offline.dc.html"
  ],
  "pages": [
   {

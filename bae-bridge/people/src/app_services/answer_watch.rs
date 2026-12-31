@@ -268,6 +268,13 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
         std::future::pending().await
     }
 
+    /// Wait until the asks have ended.
+    #[cfg(test)]
+    pub(super) async fn asks_ended(&self) {
+        let mut pull = self.pulls.lock().await;
+        while pull.snapshots.changed().await.is_ok() {}
+    }
+
     /// The library read's share of its store's count.
     pub fn delivery(&self) -> Option<&ReadDelivery> {
         self.count.as_ref()

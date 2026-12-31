@@ -48,8 +48,8 @@ private const val TAG = "bae.GalleryImage"
 private val logger = BaeLogger(TAG)
 
 /**
- * A gallery image decoded to the page bounds, which zooms from core's tiles; the
- * progress ring naming the load while it runs, a failure message if it fails.
+ * A gallery image decoded to the page bounds, which zooms from core's tiles where core
+ * cuts them; the progress ring naming the load while it runs, a failure message if it fails.
  */
 @Composable
 internal fun GalleryImage(
@@ -101,12 +101,17 @@ internal fun GalleryImage(
             }
 
             shown != null -> {
-                ZoomableGalleryImage(
-                    bitmap = shown,
-                    content = content,
-                    contentDescription = label,
-                    onFailure = { failure = it },
-                )
+                val tiled = content.tiledSource
+                if (tiled == null) {
+                    FittedGalleryImage(bitmap = shown, contentDescription = label)
+                } else {
+                    ZoomableGalleryImage(
+                        bitmap = shown,
+                        source = tiled,
+                        contentDescription = label,
+                        onFailure = { failure = it },
+                    )
+                }
             }
 
             else -> {

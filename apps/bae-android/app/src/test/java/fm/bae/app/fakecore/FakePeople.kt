@@ -23,6 +23,7 @@ import uniffi.bae_bridge_people.NoHandle
 import uniffi.bae_bridge_people.PeopleListCountSubscription
 import uniffi.bae_bridge_people.PeopleListPageSubscription
 import uniffi.bae_bridge_people.PersonEditTextSubscription
+import uniffi.bae_bridge_people.PersonGallerySubscription
 import uniffi.bae_bridge_people.PersonHeadSubscription
 import uniffi.bae_bridge_people.PersonListingSubscription
 import uniffi.bae_bridge_people.PersonListingViewSubscription
@@ -156,6 +157,9 @@ internal class FakePeople(
 
     override suspend fun subscribePersonSourcePictures(personId: String): PersonSourcePicturesSubscription =
         pages("subscribePersonSourcePictures").sourcePictures(personId)
+
+    override suspend fun subscribePersonGallery(personId: String): PersonGallerySubscription =
+        pages("subscribePersonGallery").gallery(personId)
 
     override suspend fun sourcePictureBytes(url: String): ByteArray = pages("sourcePictureBytes").sourcePictureBytes(url)
 

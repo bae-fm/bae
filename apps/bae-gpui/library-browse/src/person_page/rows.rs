@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     shot_elements::{shown_text, unspoken},
     GpuiNotice, NoticeAction, NoticeCentered, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
     VisiblePositions,
@@ -27,7 +27,7 @@ use bae_gpui_library_kit::{
     LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace, LibraryRowShown,
 };
 use gpui::{
-    div, px, AnyElement, Context, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    div, px, AnyElement, App, Context, ElementId, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled,
     Window,
 };
@@ -373,6 +373,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     fn head(&self, theme: GpuiTheme, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let head = self.shown.head.read(cx).value();
         let head = head.expect("the page shows its rows once the head arrived");
+        let opens_pictures = head.opens_pictures();
+        let person_id = head.person_id.clone();
         let (name, picture) = (SharedString::from(head.name.clone()), head.picture.clone());
         let other_names: Option<Vec<String>> = head
             .also_known_as
@@ -395,11 +397,27 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 artwork.load("person-picture", source, turn, &images, strings, window, cx)
             }),
         };
+        let picture = if opens_pictures {
+            let control = Control::new("person-pictures", name.clone(), &self.picture_focus);
+            let face = div().flex_none().size(PICTURE).rounded_full().child(picture);
+            let (page, person) = (cx.weak_entity(), name.to_string());
+            let open = move |window: &mut Window, cx: &mut App| {
+                let (id, name) = (person_id.clone(), person.clone());
+                // A released page shows no picture to press.
+                page.update_unless_released(cx, |page, cx| {
+                    page.open_pictures(id, name, window, cx)
+                });
+            };
+            let view = control.element(face, Role::Button, theme);
+            control.pressed_button(view, OnReturn::PassOn, open, cx)
+        } else {
+            div().flex_none().child(picture).into_any_element()
+        };
         div()
             .flex()
             .items_center()
             .gap(ThemeSpace::SECTION)
-            .child(div().flex_none().child(picture))
+            .child(picture)
             .child(
                 div()
                     .flex_1()

@@ -30,6 +30,9 @@ extension ImageStore {
             fetchCatalogCover: {
                 try await handle.people().fetchCatalogCoverBytes(url: $0)
             },
+            fetchSourcePicture: {
+                try await handle.people().sourcePictureBytes(url: $0)
+            },
             fetchPictureTiles: {
                 try await handle.pictureTiles(source: $0)
             },

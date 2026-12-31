@@ -23,7 +23,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{
     FakeAlbumCommands, FakeAnswers, FakeAppHandle, FakeImages, FakeLibrary, FakeOutputs,
-    FakePeople, FakePeopleFixtures, WholeRows,
+    FakePeople, FakePeopleFixtures, FakePictureText, WholeRows,
 };
 use bae_gpui_library_browse::{
     GpuiLibraryPersonMerge, GpuiPersonPage, GpuiWorkPage, LibraryPagePlace, LibraryPageServices,
@@ -283,6 +283,7 @@ impl PersonStage {
                     dialogs.borrow_mut().push(answer);
                     Ok(())
                 }),
+                Arc::new(FakePictureText::default()),
             );
             let actions = PersonPageActions {
                 merge: Box::new(move |person_id, head, window, cx| {

@@ -15,6 +15,8 @@ private const val CHECK_MOVES = "the check moves from one name to the other: bot
 private const val SWIPE_FRAMES = "the swipe scrolls over several frames, and each of them lays out"
 private const val OPENS_THEN_LIST_READS =
     "the screen opens, its list lays out again as the count it lays out by opens its reads, and the field takes the focus"
+private const val EACH_PICTURE_A_FRAME =
+    "the lightbox opens and shows the pictures core lists, and the shown picture and each thumbnail lay out as they decode"
 private const val PRESS_THEN_DIALOG =
     "the pressed row is measured as Compose adds its press ripple, and the dialog lays out in the next frame"
 private const val LACKED_PAGE_ANSWERS =
@@ -127,6 +129,13 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("BioField", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
             WorkBudgets.Exception("LinksField", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
             WorkBudgets.Exception("NameField", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
+            WorkBudgets.Exception(
+                "GalleryThumbnail",
+                PersonLightboxInteraction.OPEN_PERSON_LIGHTBOX,
+                Work.COMPOSITIONS,
+                6,
+                THUMBNAIL_RUNS_AS_PICTURE_DECODES,
+            ),
             WorkBudgets.Exception("SectionCount", Interaction.OPEN_PERSON_PICTURES, Work.COMPOSITIONS, 2, SECTION_COUNT_ANSWERS),
             WorkBudgets.Exception("AndroidButton", Interaction.OPEN_SOURCE_PICTURE, Work.COMPOSITIONS, 2, VIEWER_KNOWS_WHETHER_KEPT),
             WorkBudgets.Exception("AndroidPersonPage", Interaction.PICK_MERGE_PERSON, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
@@ -189,6 +198,8 @@ internal object PersonPageBudgets {
             WorkBudgets.FrameException(LackedPageInteraction.OPEN_LACKED_WORK, 3, LACKED_PAGE_ANSWERS),
             WorkBudgets.FrameException(Interaction.OPEN_LINKED_RECORD_WITH_NO_APP, 2, NOTICE_UNDER_LINK),
             WorkBudgets.FrameException(Interaction.OPEN_MERGE, 5, OPENS_THEN_LIST_READS),
+            WorkBudgets.FrameException(PersonLightboxInteraction.OPEN_PERSON_LIGHTBOX, 8, EACH_PICTURE_A_FRAME),
+            WorkBudgets.FrameException(PersonLightboxInteraction.SWIPE_PERSON_LIGHTBOX, 16, SWIPE_FRAMES),
             WorkBudgets.FrameException(Interaction.OPEN_PERSON_MENU, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_SITE_LINK_WITH_NO_APP, 2, NOTICE_UNDER_LINK),
             WorkBudgets.FrameException(Interaction.OPEN_PERSON_OPTIONS, 2, MEASURED),

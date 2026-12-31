@@ -41,6 +41,7 @@ pub mod now_playing_navigation_action;
 pub mod oauth_linking;
 pub mod output_store;
 pub mod outputs;
+pub mod person_lightbox;
 pub mod picked_tracks;
 #[cfg(target_os = "linux")]
 mod portal_owner;

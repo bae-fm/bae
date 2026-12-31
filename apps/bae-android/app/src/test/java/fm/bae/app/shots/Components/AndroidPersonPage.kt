@@ -149,6 +149,7 @@ private fun Page(
                 opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}, onLackedAlbum = {}, onLackedWork = {}),
                 onSeeAll = {},
                 onOpenLink = {},
+                onOpenPictures = {},
                 discogsDataNotice = shotWording.discogsDataNotice,
             )
         }

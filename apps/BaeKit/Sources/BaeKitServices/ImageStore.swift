@@ -49,6 +49,9 @@ public enum ImageContent: Equatable, Hashable, Sendable {
     /// The cover of an album the library lacks, at the address its catalog
     /// serves it from: core fetches it once and keeps it in the library.
     case catalogCover(url: String)
+    /// A picture a source shows of a person, at its address. Core reads it
+    /// through its cache of remote images, and the library keeps no copy.
+    case sourcePicture(url: String)
 
     /// The render content for a cover the import flow draws: a candidate file
     /// on disk, artwork its tags carry, provider art at a URL, or the cover of
@@ -69,7 +72,7 @@ public enum ImageContent: Equatable, Hashable, Sendable {
     }
 
     /// The picture the viewer zooms, as core names it for its tiles; nil for
-    /// an artist's image or an avatar, which no viewer zooms.
+    /// a person's picture or an avatar, which no viewer zooms.
     public var tiledSource: BridgeCoverImageSource? {
         switch self {
         case .libraryImage(let image):
@@ -82,7 +85,7 @@ public enum ImageContent: Equatable, Hashable, Sendable {
             .local(file: file)
         case .embeddedCover(let candidateKey, let hash):
             .embedded(candidateKey: candidateKey, hash: hash)
-        case .avatar, .catalogCover:
+        case .avatar, .catalogCover, .sourcePicture:
             nil
         }
     }
@@ -104,6 +107,8 @@ public enum ImageContent: Equatable, Hashable, Sendable {
             return "avatar of: \(person)"
         case .catalogCover(let url):
             return "catalog cover: \(url)"
+        case .sourcePicture(let url):
+            return "source's picture of a person: \(url)"
         }
     }
 }
@@ -157,6 +162,9 @@ public final class ImageStore: Sendable, Observable {
     /// library lacks, or nil when the address serves no image. Core keeps it.
     private let fetchCatalogCover:
         @Sendable (_ url: String) async throws -> Data?
+    /// Bytes of the picture a source shows of a person at an address.
+    private let fetchSourcePicture:
+        @Sendable (_ url: String) async throws -> Data
     /// The levels of a picture's tiles. Core cuts the picture into tiles
     /// the first time, and stops the cut when the call is cancelled and no
     /// other call wants the picture.
@@ -233,6 +241,10 @@ public final class ImageStore: Sendable, Observable {
             @escaping @Sendable (String) async throws -> Data? = { _ in
                 throw ImageStoreUnavailable()
             },
+        fetchSourcePicture:
+            @escaping @Sendable (String) async throws -> Data = { _ in
+                throw ImageStoreUnavailable()
+            },
         fetchPictureTiles:
             @escaping @Sendable (BridgeCoverImageSource) async throws ->
             BridgePictureTiles = { _ in throw ImageStoreUnavailable() },
@@ -263,6 +275,7 @@ public final class ImageStore: Sendable, Observable {
         self.fetchPicture = fetchPicture
         self.fetchAvatarBytes = fetchAvatarBytes
         self.fetchCatalogCover = fetchCatalogCover
+        self.fetchSourcePicture = fetchSourcePicture
         self.fetchPictureTiles = fetchPictureTiles
         self.fetchPictureTile = fetchPictureTile
         self.feedPictureRead = feedPictureRead
@@ -563,6 +576,8 @@ extension ImageStore {
                 return nil
             }
             return bytes
+        case .sourcePicture(let url):
+            return try await fetchSourcePicture(url)
         }
     }
 }
@@ -615,6 +630,8 @@ extension ImageStore {
             // Core keeps one cover for an address, so the address names the
             // bytes.
             return "catalog-cover:\(url)"
+        case .sourcePicture(let url):
+            return "source-picture:\(url)"
         }
     }
 

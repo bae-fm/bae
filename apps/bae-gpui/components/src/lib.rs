@@ -114,7 +114,7 @@ pub use icon_button::{GpuiIconButton, IconButtonLook};
 pub use inline_menu::GpuiInlineMenu;
 #[cfg(feature = "test-utils")]
 pub use lightbox::FailingPicturePaint;
-pub use lightbox::GpuiLightbox;
+pub use lightbox::{GpuiEmptyLightbox, GpuiLightbox};
 pub use lightbox_caption::{CaptionDiscogsDataNotice, GpuiLightboxCaption};
 pub use line_cut::{cut_words, LineCut};
 pub use link_text::{GpuiActionText, GpuiLinkText, LinkControl};

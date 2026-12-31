@@ -67,6 +67,7 @@ bae_swift_library(
         "OpenSettingsWindowAction.swift",
         "OutputStore.swift",
         "Outputs.swift",
+        "PersonLightbox+Content.swift",
         "Picked.swift",
         "PickedTracks.swift",
         "PlaylistSheetWrite.swift",

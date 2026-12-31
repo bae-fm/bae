@@ -32,6 +32,8 @@
         public var editText: BridgePersonEditText
         public var pictures: BridgePersonPictures
         public var sourcePictures: BridgePersonSourcePictures
+        /// What the lightbox over the person's page shows.
+        public var gallery: BridgePersonGallery
 
         public var personId: String { head.personId }
 
@@ -68,7 +70,8 @@
                     sections: [],
                     asking: nil,
                     unreachable: nil
-                )
+                ),
+            gallery: BridgePersonGallery = .noPictures
         ) {
             self.head = head
             self.sections = sections
@@ -83,6 +86,7 @@
             self.editText = editText
             self.pictures = pictures
             self.sourcePictures = sourcePictures
+            self.gallery = gallery
         }
     }
 #endif

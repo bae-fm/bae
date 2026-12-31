@@ -186,7 +186,10 @@ extension ShotScene {
                     of: cover
                 )
             },
-            fetchCatalogCover: { try BoardArtwork.data(named: $0) }
+            fetchCatalogCover: { try BoardArtwork.data(named: $0) },
+            fetchSourcePicture: {
+                try PicturesShot.bytes(of: "Juno Vale", at: $0)
+            }
         )
     }
 

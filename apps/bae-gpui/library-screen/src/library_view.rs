@@ -1,7 +1,7 @@
 //! The Library: the heading over the albums, the artists or the composers, or over the person's
 //! or work's page opened in their place.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_album_page::{AlbumPageParts, GpuiLackedAlbum, LackedAlbumParts};
 use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeComposerSummary, BridgeConfig, BridgeError};
@@ -21,6 +21,7 @@ use bae_gpui_library_kit::{LibraryBrowseSession, ListedTrackActions, QueueAction
 use bae_gpui_page_heading::{GpuiLibraryBack, LibraryPageScrolls};
 use bae_gpui_picture_gallery::{PictureDialog, PictureServices};
 use bae_gpui_services::{
+    artwork::PictureTextReader,
     drag_payload::DragSession,
     header_collapse::HeaderCollapse,
     outputs::OutputCalls,
@@ -73,19 +74,22 @@ pub struct LibraryViewHost {
     open_key_settings: OpenKeySettings,
     open_page: OpenPage,
     picture_dialog: PictureDialog,
+    text_reader: Arc<dyn PictureTextReader>,
     report: Report,
     cancel_failed: CancelFailed,
 }
 
 impl LibraryViewHost {
     /// `open_key_settings` opens the settings where a person adds their Discogs key, `open_page`
-    /// opens a web page in the browser and `picture_dialog` asks the desktop for a picture file.
+    /// opens a web page in the browser, `picture_dialog` asks the desktop for a picture file and
+    /// `text_reader` reads the text of a picture the lightbox shows.
     /// `report` logs a failure of the named operation and shows it to the person, and
     /// `cancel_failed` logs a failure to end a read.
     pub fn new(
         open_key_settings: impl Fn(&mut Window, &mut App) + 'static,
         open_page: OpenPage,
         picture_dialog: PictureDialog,
+        text_reader: Arc<dyn PictureTextReader>,
         report: impl Fn(&'static str, &BridgeError, &mut App) + 'static,
         cancel_failed: impl Fn(&'static str, &BridgeError) + 'static,
     ) -> Self {
@@ -93,6 +97,7 @@ impl LibraryViewHost {
             open_key_settings: Rc::new(open_key_settings),
             open_page,
             picture_dialog,
+            text_reader,
             report: Rc::new(report),
             cancel_failed: Rc::new(cancel_failed),
         }
@@ -197,8 +202,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
         let LibraryViewStores { session, config, stack, drag, unanswered, side_pane } = stores;
         let LibraryViewParts { library, queue, album_page, projections, track_actions, pictures } =
             parts;
-        let LibraryViewHost { open_key_settings, open_page, picture_dialog, report, cancel_failed } =
-            host;
+        let LibraryViewHost {
+            open_key_settings,
+            open_page,
+            picture_dialog,
+            text_reader,
+            report,
+            cancel_failed,
+        } = host;
         let (ui, strings, theme) =
             (pictures.ui().clone(), pictures.strings().clone(), pictures.theme().clone());
 
@@ -300,6 +311,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
             stack.clone(),
             open_page,
             picture_dialog,
+            text_reader,
         );
         let people = PeopleBuilder {
             session: session.clone(),

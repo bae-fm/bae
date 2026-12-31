@@ -22,7 +22,8 @@ extension ShotScene {
         + importListScenes + importListMenuScenes
         + importPaneScenes + importLightboxScenes
         + adminChangeScenes + menuScenes + playlistScenes + historyScenes
-        + personMenuScenes + personPageScenes + personStateScenes
+        + personMenuScenes + personPageScenes + personLightboxScenes
+        + personStateScenes
         + lackedAlbumScenes
         + lackedWorkScenes
         + castingScenes

@@ -1,6 +1,8 @@
 //! A person's page: its header, the rows of its *Works* section, and the
 //! pages that Discogs' data notices under its members open.
 
+use super::BridgePersonHead;
+
 /// A record a person links in a catalog.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeLinkedRecord {
@@ -8,6 +10,15 @@ pub struct BridgeLinkedRecord {
     pub record_id: String,
     /// The address of the record's catalog page.
     pub url: String,
+}
+
+#[uniffi::export]
+impl BridgePersonHead {
+    /// Whether the round picture of the person's page opens their pictures:
+    /// the library keeps one, or a linked record gives a source to ask.
+    pub fn opens_pictures(&self) -> bool {
+        self.picture.is_some() || !self.linked.is_empty()
+    }
 }
 
 /// One row of a person's *Works* section: a work, or a part listed beneath

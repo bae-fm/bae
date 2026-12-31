@@ -12,4 +12,6 @@ Live Text reads the shown picture, and the person selects its words by dragging 
 
 While loading, the ring fills as far as `share` (0 to 1) of the picture's file has been read, from the library's cloud or from a catalog, and turns without one, as for a file this computer has and for a folder's picture.
 
+`person` names the person whose pictures the lightbox shows, which a click on the picture in their page's header opens: `groups` is then `Kept:1,2;Wikimedia Commons:1`, each picture's name its place in the group, and the caption says where the shown picture is from. `unknown` names the sources that haven't answered. `message` puts words over Done in the picture's place, with `detail` under them, and the state `waiting` a spinner while there is no picture yet. A person's picture doesn't zoom.
+
 **In the code:** macOS: `MacLightbox` (`apps/bae-macos/bae/Modules/MacComponents/MacLightbox.swift`).

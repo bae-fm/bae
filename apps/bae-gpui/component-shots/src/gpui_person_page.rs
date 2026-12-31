@@ -17,7 +17,8 @@ use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibra
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::{
-    FakeBridgeHost, FakeImages, FakeLibrary, FakePeople, FakePeopleFixtures, OwedAnswers,
+    FakeBridgeHost, FakeImages, FakeLibrary, FakePeople, FakePeopleFixtures, FakePictureText,
+    OwedAnswers,
 };
 use bae_gpui_library_browse::{
     GpuiArtistAlbumGrid, GpuiPersonPage, LibraryPagePlace, LibraryPageServices, PersonPageActions,
@@ -194,6 +195,7 @@ pub(super) fn page_services<T: 'static>(
         stack.clone(),
         Rc::new(|_, _, _| unreachable!("a shot opens no page")),
         Rc::new(|_, _, _| unreachable!("a shot opens no picture dialog")),
+        Arc::new(FakePictureText::default()),
     );
     (services, stack, focus_handle)
 }

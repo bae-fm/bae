@@ -90,6 +90,15 @@ forward! { BridgePeople: read this => {
         Ok(crate::screens::person_source_pictures(watch, this.runtime.clone()))
     }
 
+    /// What the lightbox over the page of the person `person_id` shows: the
+    /// kept pictures, then those each source shows as it answers.
+    fn subscribe_person_gallery(
+        person_id: String,
+    ) -> std::sync::Arc<crate::PersonGallerySubscription> {
+        let watch = this.services.subscribe_person_gallery(&person_id).await?;
+        Ok(crate::screens::person_gallery(watch, this.runtime.clone()))
+    }
+
     /// The bytes of the cover a catalog serves at `url` for an album the
     /// library lacks, fetched once and kept from then on; none when the address
     /// serves no image.

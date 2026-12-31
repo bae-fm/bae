@@ -34,6 +34,7 @@ import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonEditText
 import uniffi.bae_bridge_people.BridgePersonEditTextRequest
+import uniffi.bae_bridge_people.BridgePersonGallery
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonListing
 import uniffi.bae_bridge_people.BridgePersonPictures
@@ -365,6 +366,13 @@ class Library(
      */
     suspend fun personSourcePictures(personId: String): PulledSubscription<BridgePersonSourcePictures> =
         handle.peopleArea.subscribePersonSourcePictures(personId).let { pulled(it::next, it::cancel) }
+
+    /**
+     * What the lightbox over [personId]'s page shows: the kept pictures, then each source's as it answers. The sources
+     * are asked while the read is open.
+     */
+    suspend fun personGallery(personId: String): PulledSubscription<BridgePersonGallery> =
+        handle.peopleArea.subscribePersonGallery(personId).let { pulled(it::next, it::cancel) }
 
     /** Whether the library keeps a copy of the source picture at [address] for [personId]. */
     fun keptSourcePicture(

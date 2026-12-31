@@ -38,6 +38,7 @@ import uniffi.bae_bridge_people.BridgePersonBio
 import uniffi.bae_bridge_people.BridgePersonEdit
 import uniffi.bae_bridge_people.BridgePersonEditText
 import uniffi.bae_bridge_people.BridgePersonEditTextRequest
+import uniffi.bae_bridge_people.BridgePersonGallery
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonListing
 import uniffi.bae_bridge_people.BridgePersonListingView
@@ -525,6 +526,26 @@ internal class PersonPages(
             publishSourcePictures(page)
             FakePersonSourcePicturesSubscription(line).also { page.sourcePictureReads.add(it.pulls::deliver) }
         }
+
+    private val openedGalleries = mutableListOf<FakePersonGallerySubscription>()
+
+    /** Whether the app still reads what a person's lightbox shows. */
+    val readsAGallery: Boolean get() = synchronized(this) { openedGalleries.any { !it.pulls.cancelled } }
+
+    fun gallery(id: String) =
+        synchronized(this) {
+            recorded += PersonCall.Gallery(id)
+            FakePersonGallerySubscription(line).also {
+                openedGalleries += it
+                person(id).galleryReads.add(it.pulls::deliver)
+            }
+        }
+
+    /** The lightbox over [id]'s page shows [gallery]. */
+    fun answerGallery(
+        id: String,
+        gallery: BridgePersonGallery,
+    ) = synchronized(this) { person(id).galleryReads.publish(gallery) }
 
     private fun publishSourcePictures(
         page: PersonPageModel,

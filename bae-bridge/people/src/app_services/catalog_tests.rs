@@ -111,6 +111,55 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     assert_eq!(shown.unreachable, Some(vec![FetchedSource::Commons]));
 }
 
+/// The lightbox over a person's page shows the kept picture while the sources
+/// are asked. A source leaves once it can't be reached, and closing the
+/// lightbox during a fetch ends the fetch.
+#[tokio::test]
+async fn a_persons_gallery_shows_the_kept_pictures_while_its_sources_are_asked() {
+    use crate::types::{BridgePersonGallery, BridgePersonGalleryGroup};
+    let (catalogs, release) = held_catalogs().await;
+    let (services, artist, _temp_dir) = people_asking(catalogs).await;
+    let records = services.library.records();
+    records
+        .link_person_catalog_record(
+            &artist,
+            bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+            "mb-1",
+        )
+        .await
+        .unwrap();
+    let main = records.keep_person_picture(&artist, b"one".to_vec(), None).await.unwrap();
+
+    let closed = services.subscribe_person_gallery(&artist).await.unwrap();
+    let gallery = services.subscribe_person_gallery(&artist).await.unwrap();
+    for watch in [&closed, &gallery] {
+        let first = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
+        let BridgePersonGallery::Pictures { groups, opens_on, .. } = first else {
+            panic!("the kept picture shows");
+        };
+        assert_eq!(opens_on.id, main);
+        assert!(matches!(
+            groups[..],
+            [BridgePersonGalleryGroup::Library { .. }, BridgePersonGalleryGroup::Waiting { .. }]
+        ));
+    }
+
+    closed.cancel();
+    tokio::time::timeout(HANG_GUARD, closed.asks_ended()).await.unwrap();
+    assert!(closed.next().await.is_err());
+
+    release.send(true).expect("the held requests are waiting");
+    loop {
+        let next = tokio::time::timeout(HANG_GUARD, gallery.next()).await.unwrap().unwrap();
+        let BridgePersonGallery::Pictures { groups, .. } = next else {
+            panic!("the kept picture stays");
+        };
+        if groups.len() == 1 {
+            break;
+        }
+    }
+}
+
 /// A source picture's bytes come from core's cache on every platform, and a
 /// picture it can't fetch is an error, not an empty picture.
 #[tokio::test]

@@ -263,6 +263,12 @@
             try await pictures.subscribePersonSourcePictures(personId: personId)
         }
 
+        public override func subscribePersonGallery(personId: String)
+            async throws -> PersonGallerySubscription
+        {
+            try await pictures.subscribePersonGallery(personId: personId)
+        }
+
         public override func subscribeMergePreview(
             firstId: String,
             secondId: String
@@ -772,6 +778,20 @@
             for personId: String
         ) {
             pictures.publishSourcePictures(sourcePictures, for: personId)
+        }
+
+        /// Makes the open lightboxes of `personId` show `gallery`, which their
+        /// reads then owe.
+        public func publishGallery(
+            _ gallery: BridgePersonGallery,
+            for personId: String
+        ) {
+            pictures.publishGallery(gallery, for: personId)
+        }
+
+        /// How many lightboxes of `personId` ended their read.
+        public func endedGalleries(of personId: String) -> Int {
+            pictures.endedGalleries(of: personId)
         }
 
         /// Makes the page of `personId` have the sections `sections`, which

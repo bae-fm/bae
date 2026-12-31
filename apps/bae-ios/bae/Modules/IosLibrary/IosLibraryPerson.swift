@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -74,6 +75,9 @@ private struct PersonPage: View {
 
     @State
     private var task = PersonTask.none
+    /// The person's pictures over the page, while they show.
+    @State
+    private var lightbox: PersonLightbox?
 
     @Environment(\.openURL)
     private var openURL
@@ -81,6 +85,10 @@ private struct PersonPage: View {
     private var messages
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(PersonSources.self)
+    private var sources
+    @Environment(\.commandCount)
+    private var commandCount
 
     var body: some View {
         IosDetailScreen(
@@ -107,7 +115,12 @@ private struct PersonPage: View {
                     retry: retry
                 )
             case .read(let head):
-                PersonPageReads(head: head, scroll: scroll, openLink: open)
+                PersonPageReads(
+                    head: head,
+                    scroll: scroll,
+                    openPictures: { openPictures(of: head) },
+                    openLink: open
+                )
             }
         } nowPlaying: {
             IosNowPlayingBarContainer()
@@ -119,6 +132,10 @@ private struct PersonPage: View {
                 task = .none
             }
         }
+        // The pictures are the person's the page shows, so they close as the
+        // page changes to another person or loses its own.
+        .onChange(of: shownPersonId) { lightbox = nil }
+        .environmentCover(item: $lightbox) { IosPersonLightbox(lightbox: $0) }
         .environmentSheet(isPresented: isShown(.editing)) {
             if case .read(let head) = state {
                 IosLibraryPersonEdit(head: head)
@@ -142,6 +159,21 @@ private struct PersonPage: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// The person whose head the page shows; nil without one.
+    private var shownPersonId: String? {
+        guard case .read(let head) = state else { return nil }
+        return head.personId
+    }
+
+    private func openPictures(of head: BridgePersonHead) {
+        lightbox = PersonLightbox(
+            personId: head.personId,
+            name: head.name,
+            sources: sources,
+            counting: commandCount
+        )
     }
 
     private var isMissing: Bool {
@@ -238,6 +270,7 @@ private struct PersonPageReads: View {
 
     let head: BridgePersonHead
     let scroll: IosPageScroll
+    let openPictures: () -> Void
     let openLink: (BridgeWebLink) -> Void
 
     @Environment(Library.self)
@@ -272,6 +305,7 @@ private struct PersonPageReads: View {
                         shown: shown.value,
                         notice: listing.value?.notice,
                         scroll: scroll,
+                        openPictures: openPictures,
                         openLink: openLink
                     ) {
                         if let listing = listing.value {

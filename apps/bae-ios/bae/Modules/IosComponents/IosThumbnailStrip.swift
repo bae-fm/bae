@@ -3,44 +3,25 @@ import BaeKitServices
 import BaeKitViews
 import SwiftUI
 
-/// One group core gives, worded: the pictures it lists under its name.
-public struct IosGalleryGroup: Identifiable, Equatable {
-    public let id: String
-    let name: String
-    let pictures: [GalleryPicture]
-
-    public init(
-        id: String,
-        name: String,
-        pictures: [GalleryPicture]
-    ) {
-        self.id = id
-        self.name = name
-        self.pictures = pictures
-    }
-}
-
-/// The thumbnails of every picture of a release under the gallery's
-/// caption: each source's name in secondary text over its thumbnails. A
-/// thumbnail is a button, `height` tall in its picture's own shape, and the
+/// The thumbnails of a lightbox's pictures under its
+/// caption: each source's name in secondary text over its thumbnails, or over
+/// a spinner while core waits for the source's answer. A
 /// shown one has the accent ring. The strip keeps the shown thumbnail at its
 /// centre: it scrolls there with an animation when the shown picture changes,
 /// and puts it back at once when the sources, a thumbnail's width or the
 /// strip's width change.
-public struct IosThumbnailStrip: View {
+public struct IosThumbnailStrip<Key: Hashable & Sendable>: View {
     @CountsBody(IosThumbnailStrip.self)
     private var countsBody
 
-    static let height: CGFloat = 44
-
-    private let groups: [IosGalleryGroup]
-    private let shown: BridgeCoverKey
-    private let onSelect: (BridgeCoverKey) -> Void
+    private let groups: [IosGalleryGroup<Key>]
+    private let shown: Key
+    private let onSelect: (Key) -> Void
 
     public init(
-        groups: [IosGalleryGroup],
-        shown: BridgeCoverKey,
-        onSelect: @escaping (BridgeCoverKey) -> Void
+        groups: [IosGalleryGroup<Key>],
+        shown: Key,
+        onSelect: @escaping (Key) -> Void
     ) {
         self.groups = groups
         self.shown = shown
@@ -59,9 +40,17 @@ public struct IosThumbnailStrip: View {
                                 .lineLimit(1)
                                 .fixedSize()
                             HStack(spacing: ThemeSpace.compact) {
+                                if group.waiting {
+                                    IosSpinner().onStage()
+                                        .frame(
+                                            width: IosThumbnail.height,
+                                            height: IosThumbnail.height
+                                        )
+                                }
                                 ForEach(group.pictures) { picture in
                                     IosThumbnailButton(
-                                        picture: picture,
+                                        name: picture.name,
+                                        content: picture.content,
                                         isShown: picture.key == shown
                                     ) { onSelect(picture.key) }
                                     .id(picture.key)
@@ -70,7 +59,7 @@ public struct IosThumbnailStrip: View {
                                     .onWidthChange { putBack(reader) }
                                 }
                             }
-                            .frame(height: Self.height)
+                            .frame(height: IosThumbnail.height)
                         }
                         // One element for each group, so that VoiceOver reads
                         // a group's name before its thumbnails, then the next
@@ -98,13 +87,19 @@ public struct IosThumbnailStrip: View {
     }
 }
 
+/// The measure of the strip's thumbnails.
+private enum IosThumbnail {
+    static let height: CGFloat = 44
+}
+
 /// A thumbnail: the picture decoded to the strip's height, or the grey tile
 /// that pulses while it downloads.
 private struct IosThumbnailButton: View {
     @CountsBody(IosThumbnailButton.self)
     private var countsBody
 
-    let picture: GalleryPicture
+    let name: String
+    let content: ImageContent
     let isShown: Bool
     let action: () -> Void
 
@@ -141,7 +136,7 @@ private struct IosThumbnailButton: View {
                     }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: picture.name))
+            .accessibilityLabel(Text(verbatim: name))
             .accessibilityAddTraits(isShown ? .isSelected : [])
         }
         .overlay {
@@ -152,7 +147,7 @@ private struct IosThumbnailButton: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-        .task(id: picture.content) { await load() }
+        .task(id: content) { await load() }
         .countsLayout(countsBody)
     }
 
@@ -163,7 +158,7 @@ private struct IosThumbnailButton: View {
             Image(uiImage: image.image)
                 .resizable()
                 .aspectRatio(image.image.size, contentMode: .fit)
-                .frame(height: IosThumbnailStrip.height)
+                .frame(height: IosThumbnail.height)
         case .loading:
             placeholder
                 .opacity(dimmed ? 0.45 : 1)
@@ -182,14 +177,14 @@ private struct IosThumbnailButton: View {
 
     private var placeholder: some View {
         Theme.onFill.opacity(0.16)
-            .frame(width: IosThumbnailStrip.height, height: IosThumbnailStrip.height)
+            .frame(width: IosThumbnail.height, height: IosThumbnail.height)
     }
 
     private func load() async {
-        let size = IosThumbnailStrip.height * 2
+        let size = IosThumbnail.height * 2
         outcome = .loading
         switch await images.load(
-            picture.content,
+            content,
             slot: ImageSlot(
                 pointSize: size,
                 fit: .contain,

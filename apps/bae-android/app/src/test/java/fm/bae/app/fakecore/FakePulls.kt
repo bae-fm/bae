@@ -6,6 +6,7 @@ import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeMergePreview
+import uniffi.bae_bridge_people.BridgePersonGallery
 import uniffi.bae_bridge_people.BridgePersonListing
 import uniffi.bae_bridge_people.BridgePersonPicture
 import uniffi.bae_bridge_people.BridgePersonPictures
@@ -14,6 +15,7 @@ import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_people.BridgePersonSourcePictures
 import uniffi.bae_bridge_people.CatalogArtistSearchSubscription
 import uniffi.bae_bridge_people.MergePreviewSubscription
+import uniffi.bae_bridge_people.PersonGallerySubscription
 import uniffi.bae_bridge_people.PersonListingSubscription
 import uniffi.bae_bridge_people.PersonPictureSubscription
 import uniffi.bae_bridge_people.PersonPicturesSubscription
@@ -195,6 +197,19 @@ internal class FakePersonSourceMenusSubscription(
     val pulls = PullChannel<BridgePersonSourceMenus>(line)
 
     override suspend fun next(): BridgePersonSourceMenus = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** What the lightbox over a person's page shows, which a test hands the app. */
+internal class FakePersonGallerySubscription(
+    line: AnswerLine? = null,
+) : PersonGallerySubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgePersonGallery>(line)
+
+    override suspend fun next(): BridgePersonGallery = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

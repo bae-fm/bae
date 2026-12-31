@@ -8,10 +8,13 @@ import SwiftUI
 @testable import Fixtures
 @testable import LibraryBrowse
 @testable import LibraryKit
+@testable import MacComponents
 @testable import MacServices
 @testable import PictureGallery
 @testable import ShotStaging
 @testable import ShotsHarness
+@testable import bae
+@testable import baeTestSupport
 
 /// A person's page in the artists and composers views, as the boards draw
 /// it: an artist with albums, works and a role, the same with sections long
@@ -603,11 +606,38 @@ extension ShotScene {
         }
     }
 
-    fileprivate static func personPageStage(
+    /// `person`'s page in the library window, with `gallery` in the lightbox
+    /// over it.
+    static func personLightboxStage(
+        _ person: BoardPerson,
+        _ gallery: BridgePersonGallery
+    ) -> ShotStage {
+        personPageStage(person, height: 800, lightbox: gallery)
+    }
+
+    /// The lightbox of `person` in `uiStore`, which shows `gallery`.
+    private static func presentLightbox(
+        of person: BoardPerson,
+        _ gallery: BridgePersonGallery,
+        in uiStore: UiStore
+    ) -> PersonLightbox {
+        let lightbox = PersonLightbox(
+            personId: person.name,
+            name: person.name,
+            sources: PersonSources(gallery: { _ in .fixed(gallery) }),
+            counting: nil
+        )
+        uiStore.presentLightbox(.person(lightbox))
+        lightbox.open()
+        return lightbox
+    }
+
+    private static func personPageStage(
         _ person: BoardPerson,
         height: CGFloat,
         modal: PersonModal? = nil,
-        inPlace: Bool = false
+        inPlace: Bool = false,
+        lightbox gallery: BridgePersonGallery? = nil
     ) -> ShotStage {
         let uiStore = UiStore()
         let asked = AskedReads()
@@ -648,6 +678,10 @@ extension ShotScene {
                 in: uiStore
             )
         }
+        let lightbox = gallery.map {
+            presentLightbox(of: person, $0, in: uiStore)
+        }
+        let load = LightboxImageLoad.withoutLiveText()
         let images = coverGalleryImages()
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
@@ -655,7 +689,8 @@ extension ShotScene {
             // The in-place board plays the album the page opened from.
             playbackStore: inPlace ? boardPlayback() : playingGlassWeather(),
             images: images,
-            size: CGSize(width: 1200, height: height)
+            size: CGSize(width: 1200, height: height),
+            window: AnyView(MacMainWindowContainer(lightboxLoad: load))
         )
         let stage = ShotStage(window, images: images) {
             let artists = backing.session.artists.list?.positionCount ?? 0
@@ -665,7 +700,15 @@ extension ShotScene {
                 modal?.editorShot == nil
                 || (editorAsked.hasRows && picturesAsked.hasRows
                     && editorAnswers.value == 0)
-            return (inPlace || artists > 0 || composers > 0) && asked.hasRows
+            let lightboxShown =
+                switch lightbox?.content {
+                case .waiting: false
+                case .pictures:
+                    load.phase.image != nil && images.unansweredImages == 0
+                case .message, nil: true
+                }
+            return lightboxShown && (inPlace || artists > 0 || composers > 0)
+                && asked.hasRows
                 && editorShown
         }
         return modal?.awaited(stage) ?? stage

@@ -1493,6 +1493,7 @@ task_types = [
     "bae_bridge_people::screens::detail::PersonEditTextSubscription",
     "bae_bridge_people::screens::detail::PersonHeadSubscription",
     "bae_bridge_people::screens::MergePreviewSubscription",
+    "bae_bridge_people::screens::PersonGallerySubscription",
     "bae_bridge_people::screens::PersonPicturesSubscription",
     "bae_bridge_people::screens::PersonPictureSubscription",
     "bae_bridge_people::screens::PersonShownTextSubscription",

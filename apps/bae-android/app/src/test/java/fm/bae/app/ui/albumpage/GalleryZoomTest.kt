@@ -117,7 +117,6 @@ class GalleryZoomTest {
     @Test
     fun aDoubleTapOnAPictureWhoseOwnPixelsAreUnderTwiceTheFittedSizeZoomsToTwice() {
         assertEquals(2f, GalleryZoom.Fitted.doubleTapped(Offset(600f, 1000f), ownScale = 1.4f, page, fit).scale, 0.001f)
-        assertEquals(2f, GalleryZoom.Fitted.doubleTapped(Offset(600f, 1000f), ownScale = null, page, fit).scale, 0.001f)
     }
 
     @Test

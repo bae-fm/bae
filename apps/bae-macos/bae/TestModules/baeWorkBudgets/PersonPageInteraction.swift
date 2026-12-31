@@ -36,6 +36,12 @@ enum PersonPageInteraction: Hashable, Sendable {
     case viewGainedWork
     /// More under a cut bio.
     case showWholeBio
+    /// A click on the round picture opens the person's pictures.
+    case openPictures
+    /// The right arrow key shows the next of them.
+    case showNextPicture
+    /// Escape closes them.
+    case closePictures
     /// Details beside a whole list that failed to read.
     case showSeeAllFailureDetails
 }

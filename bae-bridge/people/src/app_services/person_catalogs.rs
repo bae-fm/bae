@@ -3,7 +3,7 @@
 //! kept for the person.
 
 use super::*;
-use crate::types::BridgePersonEditText;
+use crate::types::{BridgePersonEditText, BridgePersonGallery, BridgePersonPictures};
 use bae_catalogs::artist_search::CatalogSearchState;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
@@ -81,6 +81,10 @@ pub(crate) type PersonSourcePicturesWatch = SourcesWatch<KeptFlags, SourcePictur
 /// For each address asked, whether a picture kept for the person copies the
 /// source picture at it.
 pub(super) type KeptFlags = Vec<(String, bool)>;
+
+/// What the lightbox over a person's page shows, pulled as the sources answer
+/// and as the person's kept pictures change; cancelling it ends the asks.
+pub(crate) type PersonGalleryWatch = SourcesWatch<BridgePersonPictures, BridgePersonGallery>;
 
 /// Where a search of a catalog's artists stands, pulled as it changes.
 pub(crate) type CatalogSearchWatch = AnswerWatch<CatalogSearchState, (), CatalogSearchState>;
@@ -174,6 +178,23 @@ impl PeopleServices {
         );
         let shown = move |snapshot: &SourcesSnapshot, kept: &KeptFlags, page: Option<&url::Url>| {
             Some(SourcePictureSections::of(browsed, snapshot, kept, page))
+        };
+        self.watch_person_sources(session, person_id, kept, shown).await
+    }
+
+    /// The pictures the lightbox over the page of the person `person_id`
+    /// shows: the kept ones, then the sources' as they answer.
+    pub(crate) async fn subscribe_person_gallery(
+        &self,
+        person_id: &str,
+    ) -> Result<PersonGalleryWatch, PersonCatalogError> {
+        let session = self.person_catalog_session().await?;
+        let browsed = session.browsed_picture_sources();
+        let kept = self.subscribe_person_pictures(person_id);
+        let shown = move |snapshot: &SourcesSnapshot,
+                          kept: &BridgePersonPictures,
+                          page: Option<&url::Url>| {
+            Some(BridgePersonGallery::of(browsed, snapshot, kept, page))
         };
         self.watch_person_sources(session, person_id, kept, shown).await
     }

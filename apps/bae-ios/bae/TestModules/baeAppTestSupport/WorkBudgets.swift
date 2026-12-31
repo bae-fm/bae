@@ -380,6 +380,7 @@ enum Interaction: Hashable {
     /// Tapping a catalog's link in the details opens its page.
     case openCatalogPageFromAlbumDetails
     case personDiscogs(PersonDiscogsInteraction)
+    case personLightbox(PersonLightboxInteraction)
     /// Tapping the cover opens the release’s pictures.
     case openAlbumGallery
     /// Tapping the Discogs data notice of the release’s pictures opens its
@@ -579,6 +580,7 @@ enum WorkBudgets: WorkBudgetTable {
             openPersonCatalogSearchExceptions,
             openPersonDiscogsSearchExceptions,
             openPersonEditorExceptions,
+            openPersonLightboxExceptions,
             openPersonLinkSourcesExceptions,
             openPersonMergeExceptions,
             openPersonNameSourcesExceptions,
@@ -634,6 +636,7 @@ enum WorkBudgets: WorkBudgetTable {
             pickAlbumReleaseExceptions,
             pickPersonBioSourceExceptions,
             pickPersonCatalogRecordExceptions,
+            pickPersonLightboxThumbnailExceptions,
             pickPersonLinkSourceExceptions,
             pickPersonNameSourceExceptions,
             previewPersonMergeExceptions,

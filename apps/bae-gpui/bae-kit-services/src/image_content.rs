@@ -16,6 +16,10 @@ pub enum ImageContent {
     CatalogCover {
         url: String,
     },
+    /// The picture of a person that a source serves at `url`, which the library keeps no copy of.
+    SourcePicture {
+        url: String,
+    },
 }
 
 impl From<BridgeCoverImageSource> for ImageContent {
@@ -27,7 +31,7 @@ impl From<BridgeCoverImageSource> for ImageContent {
 impl ImageContent {
     pub fn tiled_source(&self) -> Option<&BridgeCoverImageSource> {
         match self {
-            Self::Avatar { .. } | Self::CatalogCover { .. } => None,
+            Self::Avatar { .. } | Self::CatalogCover { .. } | Self::SourcePicture { .. } => None,
             Self::Picture(BridgeCoverImageSource::Library { image })
                 if image.image_type != BridgeLibraryImageType::Cover =>
             {
@@ -63,6 +67,7 @@ impl ImageContent {
                 SourceToken::Avatar(member.clone(), version.clone())
             }
             Self::CatalogCover { url } => SourceToken::CatalogCover(url.clone()),
+            Self::SourcePicture { url } => SourceToken::SourcePicture(url.clone()),
         };
         ImageKey { source, slot }
     }
@@ -84,6 +89,7 @@ enum SourceToken {
     EmbeddedCover(String),
     Avatar(String, String),
     CatalogCover(String),
+    SourcePicture(String),
 }
 
 impl SourceToken {

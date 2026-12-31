@@ -18,6 +18,12 @@ public final class PersonSources: Sendable, Observable {
         @Sendable (_ personId: String) async throws -> PulledValues<
             BridgePersonSourcePictures
         >
+    /// The pictures the lightbox over an artist's page shows: the kept ones,
+    /// then each source's as it answers.
+    public let gallery:
+        @Sendable (_ personId: String) async throws -> PulledValues<
+            BridgePersonGallery
+        >
     /// Where a search of the artists `catalog` lists under `name` stands,
     /// from searching to the artists, best match first.
     public let searchCatalog:
@@ -41,6 +47,10 @@ public final class PersonSources: Sendable, Observable {
             @escaping @Sendable (String) async throws -> PulledValues<
                 BridgePersonSourcePictures
             > = { _ in fatalError("Person sources are not installed") },
+        gallery:
+            @escaping @Sendable (String) async throws -> PulledValues<
+                BridgePersonGallery
+            > = { _ in fatalError("Person sources are not installed") },
         searchCatalog:
             @escaping @Sendable (BridgeLookupCatalog, String) async throws
             -> PulledValues<BridgeCatalogSearchState> = { _, _ in
@@ -57,6 +67,7 @@ public final class PersonSources: Sendable, Observable {
     ) {
         self.menus = menus
         self.pictures = pictures
+        self.gallery = gallery
         self.searchCatalog = searchCatalog
         self.catalogPeople = catalogPeople
         self.pictureBytes = pictureBytes
@@ -84,6 +95,13 @@ public final class PersonSources: Sendable, Observable {
                         .subscribePersonSourcePictures(
                             personId: personId
                         ),
+                    unanswered: unanswered
+                )
+            },
+            gallery: { personId in
+                PulledValues(
+                    try await handle.people()
+                        .subscribePersonGallery(personId: personId),
                     unanswered: unanswered
                 )
             },

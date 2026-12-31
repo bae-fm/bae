@@ -1,5 +1,7 @@
 //! The artists and composers lists, the person and work pages, and the merge of two people.
 
+use std::{rc::Rc, sync::Arc};
+
 use bae_gpui_bae_kit::{
     diagnostics::{self, AppBug},
     BridgeError, BridgeErrorCategory,
@@ -11,8 +13,9 @@ use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_components::OpenWebPage;
 use bae_gpui_library_kit::LibraryBrowseSession;
 use bae_gpui_page_heading::LibraryPageScrolls;
-use bae_gpui_picture_gallery::{PictureDialog, PictureServices};
+use bae_gpui_picture_gallery::{CoverLightboxParts, PictureDialog, PictureServices};
 use bae_gpui_services::{
+    artwork::PictureTextReader,
     ui_store::{show_link_failure, web_page_opener},
     web_links::{OpenPage, WebLinkError},
 };
@@ -87,11 +90,14 @@ pub struct LibraryPageServices<S, H> {
     open_page: OpenPage,
     /// Opens the picture dialog, which the person editor adds a picture with.
     picture_dialog: PictureDialog,
+    /// Reads the text of the picture the lightbox over a person's page shows.
+    text_reader: Arc<dyn PictureTextReader>,
 }
 
 impl<S, H> LibraryPageServices<S, H> {
     /// `scrolls` follows the Library's page, `stack` presents the window's menus, sheets and
-    /// alerts, and `picture_dialog` asks the desktop for a picture file.
+    /// alerts, `picture_dialog` asks the desktop for a picture file, and `text_reader` reads the
+    /// text of a picture the lightbox shows.
     pub fn new(
         pictures: PictureServices<S, H>,
         browse: Entity<LibraryBrowseSession>,
@@ -99,8 +105,9 @@ impl<S, H> LibraryPageServices<S, H> {
         stack: Entity<Presentations>,
         open_page: OpenPage,
         picture_dialog: PictureDialog,
+        text_reader: Arc<dyn PictureTextReader>,
     ) -> Self {
-        Self { pictures, browse, scrolls, stack, open_page, picture_dialog }
+        Self { pictures, browse, scrolls, stack, open_page, picture_dialog, text_reader }
     }
 }
 
@@ -147,6 +154,19 @@ impl<S, H: ImageCore> LibraryPageServices<S, H> {
         web_page_opener(self.open_page.clone(), ui, strings)
     }
 
+    /// What the lightbox over a person's page draws with and reports to.
+    fn lightbox_parts(&self) -> CoverLightboxParts<H> {
+        let reporter = self.pictures.reporter().clone();
+        CoverLightboxParts::new(
+            self.pictures.images().clone(),
+            self.pictures.strings().clone(),
+            self.pictures.theme().clone(),
+            self.text_reader.clone(),
+            Rc::new(move |bug| reporter.report("show a person's pictures", bug)),
+            self.web_page_opener(),
+        )
+    }
+
     /// What says in a window's alert that a link did not open.
     fn link_failure_alert(&self) -> impl Fn(WindowId, WebLinkError, &mut App) + 'static {
         let (ui, strings) = (self.pictures.ui().clone(), self.pictures.strings().clone());
@@ -163,6 +183,7 @@ impl<S, H> Clone for LibraryPageServices<S, H> {
             stack: self.stack.clone(),
             open_page: self.open_page.clone(),
             picture_dialog: self.picture_dialog.clone(),
+            text_reader: self.text_reader.clone(),
         }
     }
 }

@@ -157,8 +157,8 @@ public class UiStore: @unchecked Sendable {
 
     // ── Overlays ────────────────────────────────────────────────────────
 
-    /// The lightbox over a candidate's folder images or a release's pictures,
-    /// while it is open.
+    /// The lightbox over a candidate's folder images, a release's pictures or
+    /// a person's, while it is open.
     public private(set) var lightbox: PresentedLightbox?
     /// The system sheets open on the window, the first presented at the
     /// bottom. macOS hangs the first from the window and each other from the
@@ -463,6 +463,13 @@ public class UiStore: @unchecked Sendable {
         }
         lightbox.close()
         self.lightbox = nil
+    }
+
+    /// Close the lightbox if it is over a person's page, for a page that shows
+    /// another person or none.
+    @MainActor
+    public func closePersonLightbox() {
+        if case .person = lightbox { closeLightbox() }
     }
 
     public func setImportFolderPickerPresented(_ presented: Bool) {

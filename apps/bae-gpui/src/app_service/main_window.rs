@@ -299,6 +299,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 },
                 open_page.clone(),
                 host.choose_picture.clone(),
+                host.text_reader.clone(),
                 move |operation, error, cx| report(operation, error, cx),
                 |operation, error| crate::diagnostics::log_failure(operation, error),
             );

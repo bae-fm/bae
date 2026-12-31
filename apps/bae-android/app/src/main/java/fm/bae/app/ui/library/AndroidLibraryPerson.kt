@@ -164,6 +164,7 @@ private fun PersonPageOf(
     val resources = LocalResources.current
     val pageLinks = rememberPageLinks(head.personId)
     var asking by remember(head.personId) { mutableStateOf<BridgeWebLink?>(null) }
+    var showsPictures by remember(head.personId) { mutableStateOf(false) }
     val id = head.personId
     val name = head.name
     val listing =
@@ -203,9 +204,11 @@ private fun PersonPageOf(
             onSeeAll(PersonSeeAll(PersonSectionRequest(id, section.kind), title))
         },
         onOpenLink = { link -> if (link.opensAtOnce) pageLinks.open(link.url) else asking = link },
+        onOpenPictures = { showsPictures = true },
         linkFailure = { url -> pageLinks.failure(url) },
         modifier = Modifier.countsLayout("PersonPageOf"),
     )
+    if (showsPictures) PersonPicturesOpen(session, id, name, onDismiss = { showsPictures = false })
     asking?.let { link ->
         val close = { asking = null }
         AndroidDialog(

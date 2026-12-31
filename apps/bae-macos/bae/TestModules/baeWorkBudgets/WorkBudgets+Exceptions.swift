@@ -207,6 +207,7 @@ extension WorkBudgets {
         goBackFromLackedWorkExceptions,
         openHeldWorkFromLackedPageExceptions,
         openLackedWorkFromLackedPageExceptions,
+        openPicturesExceptions,
         showSeeAllFailureDetailsExceptions,
         openPartFromComposerPageExceptions,
         openPartFromWorkPageExceptions,

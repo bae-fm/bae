@@ -375,11 +375,12 @@
 
         /// Each of these calls answers an ask of the image store (`ImageAsk`):
         /// the load of a picture, or a viewer's read of a picture's tile
-        /// levels or of one tile.
+        /// levels or of one tile. The pictures sheet reads `sourcePictureBytes`
+        /// too, with no ask.
         enum ImageFetch: String {
             case fetchLibraryImageBytes, fetchReleaseImageBytes
             case fetchRemoteImageBytes, fetchCatalogCoverBytes, picture, avatar
-            case pictureTiles, pictureTile
+            case sourcePictureBytes, pictureTiles, pictureTile
         }
 
         typealias Resume = CheckedContinuation<Void, any Error>

@@ -410,6 +410,20 @@ extension BoardPerson {
         notice: .noRecord
     )
 
+    /// Tomas with a linked record, whose sources show no picture of
+    /// them.
+    static var tomas: BoardPerson {
+        BoardPerson(
+            name: tomasUnrecorded.name,
+            bio: "",
+            links: ["MusicBrainz"],
+            composer: false,
+            list: artists,
+            sections: tomasUnrecorded.sections,
+            hasPicture: false
+        )
+    }
+
     /// Juno's page with no sections under the bio.
     static var junoWithoutSections: BoardPerson {
         BoardPerson(
@@ -613,14 +627,17 @@ extension ShotScene {
                 name: person.name,
                 picture: person.hasPicture ? cover(person.name) : nil,
                 alsoKnownAs: otherNames,
-                linked: [
-                    BridgeLinkedRecord(
-                        catalog: .discogs,
-                        recordId: "284731",
-                        url: "https://example.com/discogs/284731"
-                    )
-                ],
-                unlinked: [.musicBrainz]
+                linked: person.notice == .noRecord
+                    ? []
+                    : [
+                        BridgeLinkedRecord(
+                            catalog: .discogs,
+                            recordId: "284731",
+                            url: "https://example.com/discogs/284731"
+                        )
+                    ],
+                unlinked: person.notice == .noRecord
+                    ? [.musicBrainz, .discogs] : [.musicBrainz]
             ),
             sections: person.sections.map(pageSection),
             shownText: BridgePersonShownText(

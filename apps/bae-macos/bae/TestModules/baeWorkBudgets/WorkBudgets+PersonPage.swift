@@ -204,6 +204,30 @@ extension WorkBudgets {
             ["KeptListRows": [.body: 2]]
         )
 
+    static let openPicturesTurns = TurnException(
+        interaction: .personPage(.openPictures),
+        turns: 3,
+        reason:
+            "the window lays out as the lightbox opens, as core's read answers with the pictures and as they decode"
+    )
+
+    static let openPicturesExceptions = exceptions(
+        of: .personPage(.openPictures),
+        [
+            (
+                "the lightbox shows its spinner, then the pictures core's read answers with",
+                [
+                    "MacAlbumLightbox": [.body: 2],
+                    "MacLightbox": [.body: 2],
+                ]
+            ),
+            (
+                "each of the three thumbnails shows its placeholder, then its picture in the picture's shape",
+                ["Artwork": [.body: 6]]
+            ),
+        ]
+    )
+
     static let showSeeAllFailureDetailsExceptions = exceptions(
         of: .personPage(.showSeeAllFailureDetails),
         [

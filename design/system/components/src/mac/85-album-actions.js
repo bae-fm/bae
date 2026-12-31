@@ -25,16 +25,25 @@
     // Whether the group `g` of a gallery has pictures from Discogs.
     function fromDiscogs(g) { return g.name === 'Discogs' && g.pictures.length > 0; }
     // The lightbox: the picture on the backdrop in its own shape, as large as the stage holds, Close at the top, the Back and Forward buttons (Previous and Next on Windows and Linux), then at its foot the shown picture's name over the strip of every picture grouped by source. A lone picture goes without arrows and strip. Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox. On Windows and Linux a screen reader reads the picture by its name.
+    // Over a person's page it shows the person's pictures (`person`, with the groups that takes). With no picture of them it has Close and, in the stage's middle, the spinner while a source is asked (`state` waiting), else `message`, with `detail` under it, over Done.
     // `groups`, `selected`, `cover`, `album`, `unknown` and `loading` are the strip's (the folder's lightbox is one group, Images). `text`: the words recognized in the shown picture, lines split by `|`, which the person selects by dragging across them; `textBox` is where they are, `left,top,width,height` in percent of the picture. `state`: loading, a ring beside Loading the image… that fills as far as `share` (0 to 1) of the picture's file has come, or turns without one; or failed; `details`: the failure has causes behind it, such as core's error when the picture's tiles could not be read, so the failed notice has Details.
     function Lightbox(props) {
-      var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds, unknown: props.unknown, loading: props.loading });
-      var ratio = model.shown.ratio, alone = model.count < 2;
-      var discogs = model.groups.some(fromDiscogs) ? (fromDiscogs(model.shown.group) ? 'shown' : 'kept') : null;
       // macOS draws the Close glyph at 1.1 points, thinner than its xmark symbol.
       var close = P.glyphs === 'gpui'
         ? h(Glyph, { set: P.glyphs, name: 'close', size: 'small' })
         : h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': true },
           h('path', { d: 'M2 2l10 10M12 2L2 12', stroke: 'currentColor', strokeWidth: 1.1, strokeLinecap: 'round', fill: 'none' }));
+      var top = h('div', { className: 'bae-m-lb-top' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, close));
+      if (props.state === 'waiting' || props.message) {
+        return h('div', { className: 'bae-m-lightbox' }, top,
+          h('div', { className: 'bae-m-lb-stage' }, h('span'),
+            props.message ? h(P.Notice, { layout: 'centered', quiet: true, stage: true, title: props.message, subtitle: props.detail, action: 'Done' }) : h(P.Spinner, { stage: true }),
+            h('span')),
+          h('div', { className: 'bae-m-lb-foot' }));
+      }
+      var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds, unknown: props.unknown, loading: props.loading, person: props.person });
+      var ratio = model.shown.ratio, alone = model.count < 2;
+      var discogs = model.groups.some(fromDiscogs) ? (fromDiscogs(model.shown.group) ? 'shown' : 'kept') : null;
       var arrow = function (label, point) {
         return alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': label },
           h(Glyph, { set: P.glyphs, name: 'down', point: point, size: 'stageArrow' }));
@@ -46,11 +55,11 @@
             h(P.ProgressRing, { value: props.share, turns: props.share == null, stage: true, label: 'Loading the image…' }),
             h('span', null, 'Loading the image…'))
           : h('div', { className: 'bae-m-lb-picture' },
-            h('div', { className: 'bae-m-lb-fit', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } },
-              h(Artwork, { title: model.shown.image, label: P.glyphs === 'gpui' ? model.shown.name : null, className: 'bae-gs-fill', radius: 0 }),
+            h('div', { className: cx('bae-m-lb-fit', variantClasses(model.shown).on), style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } },
+              h(Artwork, { title: model.shown.image, label: P.glyphs === 'gpui' ? model.shown.name : null, className: variantClasses(model.shown).art, radius: 0 }),
               props.text ? lightboxText(props.text, props.textBox) : null));
       return h('div', { className: 'bae-m-lightbox' },
-        h('div', { className: 'bae-m-lb-top' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, close)),
+        top,
         h('div', { className: 'bae-m-lb-stage' }, arrow(P.glyphs === 'gpui' ? 'Previous' : 'Back', 'backward'), picture, arrow(P.glyphs === 'gpui' ? 'Next' : 'Forward', 'forward')),
         h('div', { className: 'bae-m-lb-foot' },
           h(LightboxCaption, { label: model.shown.name, discogs: discogs }),

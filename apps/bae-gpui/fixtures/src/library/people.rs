@@ -81,8 +81,9 @@ pub struct Person {
     /// Whether Discogs listed the albums the library lacks, whose notice then ends the Albums
     /// section.
     albums_from_discogs: bool,
-    /// Whether the person has a picture and a linked record.
-    described: bool,
+    has_picture: bool,
+    /// Whether the person has a linked record.
+    has_record: bool,
 }
 
 struct Section {
@@ -279,7 +280,8 @@ fn juno_with(sections: Vec<Section>) -> Person {
         sections,
         notice: None,
         albums_from_discogs: false,
-        described: true,
+        has_picture: true,
+        has_record: true,
     }
 }
 
@@ -333,7 +335,8 @@ and several of their students now play in orchestras and chamber groups of their
         ],
         notice: None,
         albums_from_discogs: false,
-        described: true,
+        has_picture: true,
+        has_record: true,
     }
 }
 
@@ -397,7 +400,8 @@ album a year, always on vinyl first.",
         sections,
         notice: None,
         albums_from_discogs: false,
-        described: true,
+        has_picture: true,
+        has_record: true,
     }
 }
 
@@ -452,7 +456,8 @@ fn leo() -> Person {
         ],
         notice: None,
         albums_from_discogs: false,
-        described: false,
+        has_picture: false,
+        has_record: true,
     }
 }
 
@@ -485,7 +490,8 @@ for strings, and spends part of each year as a guest teacher at a small conserva
         ],
         notice: None,
         albums_from_discogs: false,
-        described: true,
+        has_picture: true,
+        has_record: true,
     }
 }
 
@@ -504,7 +510,8 @@ fn odile_with(sections: Vec<Section>, notice: Option<BridgeListsNotice>) -> Pers
         sections,
         notice,
         albums_from_discogs: false,
-        described: true,
+        has_picture: true,
+        has_record: true,
     }
 }
 
@@ -586,6 +593,11 @@ pub fn odile_from_discogs() -> Person {
     Person { albums_from_discogs: true, ..odile() }
 }
 
+/// Tomas's page, of whom nobody has a picture, though he has a linked record.
+pub fn tomas_unpictured() -> Person {
+    Person { links: &["MusicBrainz"], notice: None, has_record: true, ..tomas_unrecorded() }
+}
+
 /// Tomas's page, of whom neither catalog has a record.
 pub fn tomas_unrecorded() -> Person {
     Person {
@@ -601,7 +613,8 @@ pub fn tomas_unrecorded() -> Person {
         )],
         notice: Some(BridgeListsNotice::NoRecord),
         albums_from_discogs: false,
-        described: false,
+        has_picture: false,
+        has_record: false,
     }
 }
 
@@ -654,7 +667,7 @@ pub(super) fn head(person: &Person) -> BridgePersonHead {
         record_id: "284731".into(),
         url: DISCOGS_PAGE.into(),
     };
-    let (linked, unlinked) = if person.described {
+    let (linked, unlinked) = if person.has_record {
         (vec![discogs], vec![BridgeLookupCatalog::MusicBrainz])
     } else {
         (Vec::new(), vec![BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs])
@@ -662,7 +675,7 @@ pub(super) fn head(person: &Person) -> BridgePersonHead {
     BridgePersonHead {
         person_id: id.clone(),
         name: id,
-        picture: person.described.then(|| cover(person.name)),
+        picture: person.has_picture.then(|| cover(person.name)),
         also_known_as: (!other_names.is_empty()).then_some(other_names),
         linked,
         unlinked,

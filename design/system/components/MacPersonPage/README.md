@@ -4,7 +4,7 @@ A person's page, for an artist, a composer or any credited person, in the browse
 
 Albums, Works and the role sections list what the library holds first, then what it lacks, by year, dimmed (`notInLibrary` of `MacArtistAlbumTile` and `MacLibraryRow`).
 
-A long section shows two rows of tiles or five rows, and See all in its heading (`seeAll` of `MacListHeading`) opens the whole list. A person bae has no picture of draws an empty round picture (`noImage`). `menuOpen` draws the ⋯ menu open. `scrolled` draws the page scrolled that many points, and `pinned` (`Works:2`) the section heading held at the top of the card while its rows scroll under it.
+A long section shows two rows of tiles or five rows, and See all in its heading (`seeAll` of `MacListHeading`) opens the whole list. The round picture is a button that opens the person's pictures (`MacLightbox`). A person bae has no picture of draws an empty round picture (`noImage`), a button only when they link a record (`opensPictures`). `menuOpen` draws the ⋯ menu open. `scrolled` draws the page scrolled that many points, and `pinned` (`Works:2`) the section heading held at the top of the card while its rows scroll under it.
 
 A click on a link opens the site at once for Wikipedia, Wikidata, Discogs and MusicBrainz; for any other site an alert asks first (Open link?).
 

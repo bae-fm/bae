@@ -291,7 +291,7 @@ impl SourcePictureSections {
 
     /// The sources of `browsed` that `snapshot` holds, in the order of
     /// `browsed`.
-    fn picture_sources<'a>(
+    pub(super) fn picture_sources<'a>(
         browsed: &'a [FetchedSource],
         snapshot: &'a SourcesSnapshot,
     ) -> impl Iterator<Item = &'a (FetchedSource, SourceState)> {

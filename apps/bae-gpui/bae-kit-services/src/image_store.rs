@@ -344,6 +344,7 @@ async fn fetch<H: ImageCore>(
     match content {
         ImageContent::Avatar { member, .. } => core.fetch_avatar_bytes(member).await,
         ImageContent::CatalogCover { url } => core.fetch_catalog_cover_bytes(url).await,
+        ImageContent::SourcePicture { url } => core.fetch_source_picture_bytes(url).await.map(Some),
         ImageContent::Picture(Library { image }) => {
             core.fetch_library_image_bytes(image, slot).await
         }

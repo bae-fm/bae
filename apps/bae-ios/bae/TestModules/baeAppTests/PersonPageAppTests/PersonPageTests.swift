@@ -557,12 +557,13 @@ extension PersonPageTests {
         showing row: HostedQuery,
         artist: FakePerson = Fixture.artistPage,
         composer: FakePerson = Fixture.composerPage,
+        pictureBytes: Data? = nil,
         openURL: (@MainActor (URL) -> Void)? = nil,
         debounceClock: ManualClock? = nil
     ) async throws
         -> (FakeLibrary, HostedScreen)
     {
-        let library = fakeLibrary(artist: artist, composer: composer)
+        let library = fakeLibrary(artist: artist, composer: composer, pictureBytes: pictureBytes)
         let screen = try await HostedScreen.fakeLibrary(
             library,
             on: view,
@@ -575,9 +576,10 @@ extension PersonPageTests {
     }
 
     /// `page`'s artist page, which a tap on its row in the Artists list
-    /// opens.
+    /// opens. The library's pictures of people read as `pictureBytes`.
     func artistPage(
         page: FakePerson = Fixture.artistPage,
+        pictureBytes: Data? = nil,
         openURL: (@MainActor (URL) -> Void)? = nil,
         debounceClock: ManualClock? = nil
     ) async throws
@@ -587,6 +589,7 @@ extension PersonPageTests {
             .artists,
             showing: Self.artist,
             artist: page,
+            pictureBytes: pictureBytes,
             openURL: openURL,
             debounceClock: debounceClock
         )
@@ -609,7 +612,8 @@ extension PersonPageTests {
         composer: FakePerson = Fixture.composerPage,
         pictures: BridgePersonPictures = Fixture.pictures,
         sourcePictures: BridgePersonSourcePictures = Fixture.sources,
-        personEditor: FakePersonEditor = Fixture.editor()
+        personEditor: FakePersonEditor = Fixture.editor(),
+        pictureBytes: Data? = nil
     ) -> FakeLibrary {
         var editedArtist = artist
         editedArtist.pictures = pictures
@@ -625,7 +629,8 @@ extension PersonPageTests {
                     mergePreviews: [Fixture.mergePreview]
                 ),
                 mergeCandidates: ["": [], "Rellun": [Fixture.candidate]],
-                personEditor: personEditor
+                personEditor: personEditor,
+                pictureBytes: pictureBytes
             )
         )
     }

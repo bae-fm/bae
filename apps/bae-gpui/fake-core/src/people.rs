@@ -28,6 +28,7 @@ pub struct FakePersonEditor {
     pub preview: FakeAnswers<(String, String), Option<BridgeMergePreview>>,
     pub menus: FakeAnswers<(String, Option<String>), BridgePersonSourceMenus>,
     pub source_pictures: FakeAnswers<String, BridgePersonSourcePictures>,
+    pub gallery: FakeAnswers<String, BridgePersonGallery>,
     pub picture_bytes: FakeAnswers<String, Vec<u8>>,
     pub catalog_search: FakeAnswers<(BridgeLookupCatalog, String), BridgeCatalogSearchState>,
     pub catalog_people: FakeAnswers<String, BridgeCatalogPeopleState>,
@@ -105,6 +106,7 @@ pub struct FakePeople {
     /// The live reads of the source menus, by person and language.
     menus: Mutex<KeyedReaders<(String, Option<String>), BridgePersonSourceMenus>>,
     source_pictures: Mutex<KeyedReaders<String, BridgePersonSourcePictures>>,
+    galleries: Mutex<KeyedReaders<String, BridgePersonGallery>>,
     catalog_searches: Mutex<KeyedReaders<(BridgeLookupCatalog, String), BridgeCatalogSearchState>>,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
@@ -142,6 +144,7 @@ impl FakePeople {
             catalog_people: Mutex::default(),
             menus: Mutex::default(),
             source_pictures: Mutex::default(),
+            galleries: Mutex::default(),
             catalog_searches: Mutex::default(),
             shown_texts: Mutex::default(),
             fixtures,
@@ -237,6 +240,11 @@ impl FakePeople {
     /// Answer the live reads of the pictures the sources give `person_id` again.
     pub fn answer_source_pictures(&self, person_id: &str, pictures: BridgePersonSourcePictures) {
         self.source_pictures.lock().unwrap().owe(&person_id.to_owned(), pictures);
+    }
+
+    /// Answer the live reads of the pictures in `person_id`'s lightbox again.
+    pub fn answer_gallery(&self, person_id: &str, gallery: BridgePersonGallery) {
+        self.galleries.lock().unwrap().owe(&person_id.to_owned(), gallery);
     }
 
     /// Answer the live reads of `catalog`'s search for `name` again, as a new answer of the
@@ -471,6 +479,21 @@ impl PersonSources for FakePeople {
             .open_read(call, &format!("{key:?}"), || {
                 let read = self.queue(call, &key, &self.fixtures.editor.source_pictures)?;
                 self.source_pictures.lock().unwrap().point(key, &read);
+                Ok(PulledValues::map(read, std::convert::identity))
+            })
+            .await
+    }
+
+    async fn person_gallery(
+        self: Arc<Self>,
+        person_id: String,
+    ) -> Result<Arc<PulledValues<BridgePersonGallery>>, BridgeError> {
+        let key = person_id;
+        let call = "subscribe_person_gallery";
+        self.line
+            .open_read(call, &format!("{key:?}"), || {
+                let read = self.queue(call, &key, &self.fixtures.editor.gallery)?;
+                self.galleries.lock().unwrap().point(key, &read);
                 Ok(PulledValues::map(read, std::convert::identity))
             })
             .await

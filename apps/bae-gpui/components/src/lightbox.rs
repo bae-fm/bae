@@ -27,10 +27,12 @@ use crate::{
     OpenWebPage, WindowFrame,
 };
 
+mod empty;
 mod shown_picture;
 mod stage;
 mod zoom;
 
+pub use empty::GpuiEmptyLightbox;
 #[cfg(feature = "test-utils")]
 pub use shown_picture::FailingPicturePaint;
 

@@ -35,3 +35,11 @@ public struct IosSpinner: View, Equatable {
         .countsLayout(countsBody)
     }
 }
+
+extension IosSpinner {
+    /// The spinner in the colours of a lightbox's dark stage, in both
+    /// appearances.
+    public func onStage() -> some View {
+        environment(\.colorScheme, .dark)
+    }
+}

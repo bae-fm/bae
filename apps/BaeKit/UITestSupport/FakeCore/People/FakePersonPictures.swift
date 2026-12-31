@@ -16,6 +16,7 @@
         private let pictureReads = CallLog<PictureRead>()
         private let sourcePicturesReads =
             CallLog<FakePersonSourcePicturesRead>()
+        private let galleryReads = CallLog<FakePersonGalleryRead>()
         private let keptReads = CallLog<KeptRead>()
 
         private struct PictureRead {
@@ -191,6 +192,36 @@
                 sourcePicturesReads.record(read)
                 return read
             }
+        }
+
+        func subscribePersonGallery(personId: String)
+            async throws -> PersonGallerySubscription
+        {
+            try await line.readOnMainActor("subscribePersonGallery", personId) {
+                let read = FakePersonGalleryRead(
+                    line: line,
+                    personId: personId,
+                    value: try person(personId, read: "personGallery").gallery
+                )
+                galleryReads.record(read)
+                return read
+            }
+        }
+
+        /// Makes the open lightboxes of `personId` show `gallery`, which their
+        /// reads then owe.
+        func publishGallery(
+            _ gallery: BridgePersonGallery,
+            for personId: String
+        ) {
+            for read in galleryReads.all where read.personId == personId {
+                read.owe(gallery)
+            }
+        }
+
+        /// How many lightboxes of `personId` ended their read.
+        func endedGalleries(of personId: String) -> Int {
+            galleryReads.all.count { $0.personId == personId && $0.isEnded }
         }
 
         /// Makes the open pictures sheet of `personId` show `sourcePictures`,

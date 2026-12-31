@@ -11,6 +11,7 @@ internal object AlbumDetailBudgets {
     private const val QUESTION_THEN_ANSWER = "the question closes at once and the line shows as the unpin answers"
     private const val ARC_SLIDES =
         "Compose places the arc's AndroidView on the gallery's loading page again in each frame of that page's slide"
+    private const val COVER_THEN_PICTURES = "the lightbox opens on the cover and runs again as core answers with the release's pictures"
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
@@ -18,6 +19,7 @@ internal object AlbumDetailBudgets {
             WorkBudgets.Exception("ArtistYearAndRating", Interaction.UNHEART_ALBUM, Work.COMPOSITIONS, 2, CHOICE_THEN_SAVED_RATING),
             WorkBudgets.Exception("GalleryThumbnail", Interaction.OPEN_GALLERY, Work.COMPOSITIONS, 4, THUMBNAIL_RUNS_AS_PICTURE_DECODES),
             WorkBudgets.Exception("GalleryThumbnail", Interaction.PICK_GALLERY_THUMBNAIL, Work.COMPOSITIONS, 2, RING_MOVES),
+            WorkBudgets.Exception("LightboxFace", Interaction.OPEN_GALLERY, Work.COMPOSITIONS, 2, COVER_THEN_PICTURES),
             WorkBudgets.Exception("AndroidSheetBody", Interaction.OPEN_TRACK_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.PLAY_TRACK_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidAlbumPage", Interaction.PICK_RELEASE, Work.COMPOSITIONS, 2, PICK_THEN_PAGE_ANSWERS),

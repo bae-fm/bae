@@ -99,6 +99,11 @@ impl FakeImages {
         self.answers.lock().unwrap().bytes.insert(catalog_cover_call(url), Ok(Some(bytes)));
     }
 
+    /// Serves `bytes` at `url` as the picture a source has of a person.
+    pub fn answer_source_picture(&self, url: &str, bytes: Vec<u8>) {
+        self.answers.lock().unwrap().bytes.insert(source_picture_call(url), Ok(Some(bytes)));
+    }
+
     pub fn answer_levels(&self, source: &BridgeCoverImageSource, answer: Levels) {
         self.answers.lock().unwrap().levels.insert(levels_call(source), answer);
     }
@@ -158,6 +163,7 @@ fn image_call(content: &ImageContent, slot: BridgePictureSlot) -> RecordedCall {
     match content {
         ImageContent::Avatar { member, .. } => RecordedCall::new("avatar", member),
         ImageContent::CatalogCover { url } => catalog_cover_call(url),
+        ImageContent::SourcePicture { url } => source_picture_call(url),
         ImageContent::Picture(Library { image }) => {
             RecordedCall::new("fetch_library_image_bytes", &format!("{image:?}, {slot:?}"))
         }
@@ -177,6 +183,11 @@ fn image_call(content: &ImageContent, slot: BridgePictureSlot) -> RecordedCall {
 /// The read of a catalog's cover, which the catalog serves at one size.
 fn catalog_cover_call(url: &str) -> RecordedCall {
     RecordedCall::new("fetch_catalog_cover_bytes", url)
+}
+
+/// The read of a source's picture of a person, which the source serves at one size.
+fn source_picture_call(url: &str) -> RecordedCall {
+    RecordedCall::new("fetch_source_picture_bytes", url)
 }
 
 fn levels_call(source: &BridgeCoverImageSource) -> RecordedCall {
@@ -251,6 +262,13 @@ impl ImageCore for FakeImages {
 
     async fn fetch_catalog_cover_bytes(self: &Arc<Self>, url: String) -> Bytes {
         self.bytes(catalog_cover_call(&url)).await
+    }
+
+    async fn fetch_source_picture_bytes(
+        self: &Arc<Self>,
+        url: String,
+    ) -> Result<Vec<u8>, BridgeError> {
+        returned(self.bytes(source_picture_call(&url)).await)
     }
 
     async fn picture_tiles(self: &Arc<Self>, source: BridgeCoverImageSource) -> Levels {

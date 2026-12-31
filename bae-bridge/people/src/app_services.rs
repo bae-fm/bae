@@ -8,12 +8,14 @@ mod detail_reads;
 mod list_reads;
 mod listing;
 mod person_catalogs;
+mod person_gallery;
 mod person_source_menus;
 
 pub(crate) use answer_watch::{AnswerWatch, AnswerWatchError};
 pub(crate) use catalog_people::CatalogPeopleWatch;
 pub(crate) use person_catalogs::{
-    CatalogSearchWatch, PersonCatalogError, PersonSourceMenusWatch, PersonSourcePicturesWatch,
+    CatalogSearchWatch, PersonCatalogError, PersonGalleryWatch, PersonSourceMenusWatch,
+    PersonSourcePicturesWatch,
 };
 pub(crate) use person_source_menus::{
     AskingSources, FieldMenu, MenuState, PicturesState, SourceMenus, SourcePictureSections,

@@ -23,7 +23,7 @@ use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presenta
 use bae_gpui_components::SidePaneMotion;
 use bae_gpui_fake_core::{
     fake_config, FakeAnswers, FakeAppHandle, FakeImages, FakeLibrary, FakePeople,
-    FakePeopleFixtures, FakeStorage,
+    FakePeopleFixtures, FakePictureText, FakeStorage,
 };
 use bae_gpui_library_kit::QueueActions;
 use bae_gpui_library_screen::{LibraryView, LibraryViewHost, LibraryViewParts, LibraryViewStores};
@@ -756,6 +756,7 @@ impl Parts {
                     |_, _| {},
                     Rc::new(|_, _, _| Task::ready(Ok(()))),
                     Rc::new(|_, _, _| Ok(())),
+                    Arc::new(FakePictureText::default()),
                     |operation, error, _| panic!("{operation}: {error}"),
                     |operation, error| panic!("{operation}: {error}"),
                 ),

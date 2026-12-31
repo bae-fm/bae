@@ -1,5 +1,6 @@
 package fm.bae.app.ui.library
 
+import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,10 +71,11 @@ private fun BridgeFetchedSource.personSource(): BridgePersonSource? =
 
 /** A source's name; Commons is the one that is no person source. */
 @Composable
-internal fun BridgeFetchedSource.siteName(): String {
-    val person = personSource()
-    return if (person != null) person.siteName() else stringResource(R.string.person_source_commons)
-}
+internal fun BridgeFetchedSource.siteName(): String = LocalContext.current.siteName(this)
+
+/** [source]'s name, outside composition. */
+internal fun Context.siteName(source: BridgeFetchedSource): String =
+    source.personSource()?.siteName() ?: getString(R.string.person_source_commons)
 
 /** The names of sources on one line, the last after "or" ("Wikipedia or Discogs"). */
 @Composable

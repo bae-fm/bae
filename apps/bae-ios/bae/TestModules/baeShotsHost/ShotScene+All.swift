@@ -101,4 +101,5 @@ extension ShotScene {
         + welcomeScenes
         + albumScenes + galleryScenes + playlistsScenes + searchScenes + syncScenes + playbackScenes
         + historyScenes + peopleScenes + personEditScenes + personPicturesScenes
+        + personLightboxScenes
 }

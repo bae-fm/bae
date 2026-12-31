@@ -1,8 +1,8 @@
 use std::{future::Future, sync::Arc};
 
 use bae_bridge_people::{
-    BridgeCatalogPeopleState, BridgeCatalogSearchState, BridgePeople, BridgePersonSourceMenus,
-    BridgePersonSourcePictures,
+    BridgeCatalogPeopleState, BridgeCatalogSearchState, BridgePeople, BridgePersonGallery,
+    BridgePersonSourceMenus, BridgePersonSourcePictures,
 };
 use bae_bridge_shared::{BridgeError, BridgeLookupCatalog};
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
@@ -17,6 +17,12 @@ pub trait PersonSources: Send + Sync + 'static {
         self: Arc<Self>,
         person_id: String,
     ) -> impl Future<Output = Result<Arc<PulledValues<BridgePersonSourcePictures>>, BridgeError>> + Send;
+    /// The pictures the lightbox over a person's page shows: the kept ones, then each source's
+    /// as it answers.
+    fn person_gallery(
+        self: Arc<Self>,
+        person_id: String,
+    ) -> impl Future<Output = Result<Arc<PulledValues<BridgePersonGallery>>, BridgeError>> + Send;
     fn catalog_artist_search(
         self: Arc<Self>,
         catalog: BridgeLookupCatalog,
@@ -46,6 +52,13 @@ impl PersonSources for BridgePeople {
         person_id: String,
     ) -> Result<Arc<PulledValues<BridgePersonSourcePictures>>, BridgeError> {
         Ok(pulled!(self.subscribe_person_source_pictures(person_id).await?))
+    }
+
+    async fn person_gallery(
+        self: Arc<Self>,
+        person_id: String,
+    ) -> Result<Arc<PulledValues<BridgePersonGallery>>, BridgeError> {
+        Ok(pulled!(self.subscribe_person_gallery(person_id).await?))
     }
 
     async fn catalog_artist_search(

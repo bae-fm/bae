@@ -18,6 +18,7 @@ kt_jvm_library(
         "AndroidLibraryPersonPictures.kt",
         "AndroidLibraryScreen.kt",
         "AndroidLinkedRecords.kt",
+        "AndroidPersonLightbox.kt",
         "AndroidPersonPage.kt",
         "AndroidPictureViewer.kt",
         "AndroidPlaylistsEdit.kt",

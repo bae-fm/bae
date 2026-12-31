@@ -9,15 +9,18 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ListAnchor};
 use bae_gpui_bae_kit_store::RingShare;
 use bae_gpui_bae_kit_views::{
-    keep_anchor, top_anchor, view_work_counter::ViewWorkCounter, VirtualRows, VisiblePositions,
+    keep_anchor, top_anchor, view_work_counter::ViewWorkCounter, PresentationId, VirtualRows,
+    VisiblePositions, WindowAction,
 };
 use bae_gpui_components::GpuiProgressRing;
 use bae_gpui_library_kit::PersonSeeAll;
 use bae_gpui_page_heading::PageScroll;
+use bae_gpui_picture_gallery::GpuiPersonLightbox;
+use bae_gpui_services::person_lightbox::{PersonLightbox, ReadFailed};
 use gpui::{
     canvas, div, list, point, px, size, AnyElement, AnyView, App, AppContext as _, AvailableSpace,
-    Context, Entity, InteractiveElement, IntoElement, ListState, ParentElement, Pixels, Render,
-    StyleRefinement, Styled, Subscription, Window, WindowId,
+    Context, Entity, FocusHandle, InteractiveElement, IntoElement, ListState, ParentElement,
+    Pixels, Render, StyleRefinement, Styled, Subscription, Window, WindowId,
 };
 
 use crate::{
@@ -69,6 +72,14 @@ impl Columns {
 pub(crate) struct SeeAll {
     pub(crate) kind: BridgePersonSectionKind,
     pub(crate) rows: VirtualRows<Row>,
+}
+
+/// The person's pictures at full size, open over the page.
+struct OpenPictures {
+    /// The person they are of.
+    person_id: String,
+    sheet: PresentationId,
+    _failures: Subscription,
 }
 
 /// What the page keeps for the person it shows, all of which another person's page replaces.
@@ -144,6 +155,9 @@ pub struct GpuiPersonPage<S: PersonPageCore, H: ImageCore> {
     scroll: PageScroll,
     /// The ring beside the line that says bae is fetching the lists.
     lists_ring: Entity<GpuiProgressRing>,
+    /// The focus of the header's round picture.
+    picture_focus: FocusHandle,
+    pictures: Option<OpenPictures>,
     shown: ShownPerson<S, H>,
 }
 
@@ -156,6 +170,11 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        cx.observe_in(&cx.entity(), window, |page, _, window, cx| {
+            page.close_pictures_of_another(window, cx)
+        })
+        .detach();
+        cx.on_release_in(window, |page, window, cx| page.close_pictures(window, cx)).detach();
         let window = window.window_handle().window_id();
         cx.observe(&services.browse, |page, _, cx| page.follow_see_all(cx)).detach();
         cx.observe(services.pictures.strings(), |page, _, cx| page.words_changed(cx)).detach();
@@ -164,8 +183,18 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let shown = ShownPerson::open(&services, person_id, window, cx);
         let theme = services.pictures.theme().clone();
         let lists_ring = cx.new(|cx| GpuiProgressRing::new(theme, cx));
-        let mut page =
-            Self { services, place, actions, window, columns: None, scroll, lists_ring, shown };
+        let mut page = Self {
+            services,
+            place,
+            actions,
+            window,
+            columns: None,
+            scroll,
+            lists_ring,
+            picture_focus: cx.focus_handle(),
+            pictures: None,
+            shown,
+        };
         page.follow_see_all(cx);
         page
     }
@@ -449,6 +478,55 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             return;
         };
         (self.actions.merge)(person_id, self.shown.head.clone(), window, cx);
+    }
+
+    /// Open the pictures of the person `person_id`, named `name`, at full size over the window.
+    fn open_pictures(
+        &mut self,
+        person_id: String,
+        name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_pictures(window, cx);
+        let pictures = &self.services.pictures;
+        let lightbox = cx.new(|cx| {
+            PersonLightbox::new(
+                person_id.clone(),
+                name,
+                pictures.people(),
+                pictures.unanswered(),
+                pictures.cancel_failed(),
+                cx,
+            )
+        });
+        let _failures = cx.subscribe_in(&lightbox, window, |page, _, failed, window, cx| {
+            let ReadFailed(error) = failed;
+            page.close_pictures(window, cx);
+            page.services.pictures.show_error(page.window, error, cx);
+        });
+        let page = cx.weak_entity();
+        let dismiss: WindowAction = Rc::new(move |window, cx| {
+            // A released page has closed its pictures.
+            page.update_unless_released(cx, |page, cx| page.close_pictures(window, cx));
+        });
+        let (stack, parts) = (self.services.stack.clone(), self.services.lightbox_parts());
+        let sheet = GpuiPersonLightbox::open(&stack, parts, lightbox, dismiss, window, cx);
+        self.pictures = Some(OpenPictures { person_id, sheet, _failures });
+    }
+
+    fn close_pictures(&mut self, window: &mut Window, cx: &mut App) {
+        let Some(pictures) = self.pictures.take() else { return };
+        self.services.stack.update(cx, |stack, cx| stack.withdraw(pictures.sheet, window, cx));
+    }
+
+    /// Close the pictures once the page shows another person, or none.
+    fn close_pictures_of_another(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(pictures) = &self.pictures else { return };
+        let head = self.shown.head.read(cx).value();
+        if head.is_none_or(|head| head.person_id != pictures.person_id) {
+            self.close_pictures(window, cx);
+        }
     }
 
     /// Read the width the card takes, after layout.

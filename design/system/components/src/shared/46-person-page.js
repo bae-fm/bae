@@ -47,6 +47,12 @@
     ];
   }
 
+  // The round picture in a person page's header, `size` points across, which opens the person's pictures: a button with the person's name. A person with no picture (`noImage`) has one only when they link a record, whose sources may show some (`opensPictures`).
+  function personHeadPicture(props, size) {
+    var picture = h(Artwork, { title: props.name, size: size, round: true, missing: props.noImage });
+    return props.noImage && !props.opensPictures ? picture : h('div', { className: 'bae-pp-head-picture', role: 'button', 'aria-label': props.name }, picture);
+  }
+
   // A phone's person page: the centred header (round picture, name, the other names under it when there are some), the bio in secondary text with its source, Discogs' data notice (`discogsNotice`), the page's sections as children, then Links last as rows, each with its site's mark and no web address.
   function personPagePhone(p, props) {
     var links = list(props.links);
@@ -55,7 +61,7 @@
     var sections = props.children;
     var page = h('div', { className: cx('bae-pp', 'bae-pp-' + p.platform) },
       h('div', { className: 'bae-pp-head' },
-        h(Artwork, { title: props.name, size: 96, round: true, missing: props.noImage }),
+        personHeadPicture(props, 96),
         h('div', { className: 'bae-pp-text' }, h('h1', { className: 'bae-pp-name' }, props.name),
           props.aka ? h('div', { className: 'bae-pp-aka' }, 'Also known as ' + props.aka) : null)),
       props.bio ? h(PersonBio, { className: 'bae-pp-bio', text: props.bio }) : null,

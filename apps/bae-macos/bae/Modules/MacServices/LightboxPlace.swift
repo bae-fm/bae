@@ -78,3 +78,23 @@ public struct LightboxPlace<Item: LightboxImage>: Equatable {
     /// The notice's line; nil when no image is from Discogs.
     public let discogsLine: LightboxDiscogsLine?
 }
+
+/// What a lightbox shows: a picture with its place among the others, or, for a
+/// person with no picture to show, the wait for one or the words in its place.
+public enum LightboxContent<Item: LightboxImage>: Equatable {
+    case place(LightboxPlace<Item>)
+    /// No picture yet, while a source is asked.
+    case waiting
+    /// No picture to show, and why.
+    case message(title: String, detail: String?)
+
+    /// Where the lightbox stands among its pictures, while it shows one.
+    public var place: LightboxPlace<Item>? {
+        if case .place(let place) = self {
+            place
+        }
+        else {
+            nil
+        }
+    }
+}

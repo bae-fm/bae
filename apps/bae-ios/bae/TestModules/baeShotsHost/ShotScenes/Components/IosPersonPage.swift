@@ -68,7 +68,10 @@ extension ShotScene {
             let images = BoardArtwork.store()
             let page = BoardPerson.juno
             var head = page.head
-            if !picture { head.picture = nil }
+            if !picture {
+                head.picture = nil
+                head.linked = []
+            }
             head.alsoKnownAs = aka.map { [BridgeOtherName(key: $0, name: $0)] }
             var shown = page.shownText
             shown.discogsPage = discogsPage
@@ -83,6 +86,7 @@ extension ShotScene {
                         head: head,
                         shown: shown,
                         scroll: IosPageScroll(),
+                        openPictures: {},
                         openLink: { _ in },
                         sections: { sections }
                     )

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -51,9 +53,11 @@ import fm.bae.app.R
 import fm.bae.app.data.DecodeSize
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.BaeTheme
+import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.LoopingVectorView
 import fm.bae.app.ui.components.SlotState
 import fm.bae.app.ui.components.firstFrameState
@@ -62,7 +66,6 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.ui.work.countsOnGloballyPositioned
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgePictureFit
 import kotlin.math.roundToInt
 
@@ -73,15 +76,15 @@ private val OUTLINE_WIDTH = 1.dp
 private const val TILE_SHARE = 0.16f
 
 /**
- * The thumbnails of every picture of the release, under the lightbox's caption: each source's name over its
+ * The thumbnails of a lightbox's pictures, under its caption: each source's name over its
  * thumbnails, the sources apart and the thumbnails close, each thumbnail a button named by its picture and as tall as
  * [THUMBNAIL_HEIGHT] in the picture's own shape. The one [shown] has the accent ring, and the strip scrolls to put it
- * at the centre. A source whose list this device has not stored is its name with the spinner in place of thumbnails.
+ * at the centre. A source that has not answered is its name with the spinner in place of thumbnails.
  */
 @Composable
-fun AndroidThumbnailStrip(
-    groups: List<GalleryGroup>,
-    shown: BridgeCoverKey?,
+fun <Key : Any> AndroidThumbnailStrip(
+    groups: List<GalleryGroup<Key>>,
+    shown: Key?,
     onShow: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -89,7 +92,7 @@ fun AndroidThumbnailStrip(
     val scope = rememberScreenScope()
     // Where the strip's left edge is in the window, and what the strip last put at its centre (with its place along
     // the strip then), so a scroll by hand is left where the person put it.
-    val strip = remember { StripPlace() }
+    val strip = remember { StripPlace<Key>() }
     BoxWithConstraints(
         modifier =
             modifier
@@ -122,6 +125,11 @@ fun AndroidThumbnailStrip(
                         modifier = Modifier.height(THUMBNAIL_HEIGHT),
                         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
                     ) {
+                        if (group.waiting) {
+                            Box(modifier = Modifier.size(THUMBNAIL_HEIGHT), contentAlignment = Alignment.Center) {
+                                AndroidSpinner(size = ThemeIcon.medium, color = BaeTheme.colors.onFill)
+                            }
+                        }
                         group.pictures.forEach { picture ->
                             val on = picture.key == shown
                             val page = index++
@@ -148,16 +156,16 @@ fun AndroidThumbnailStrip(
     }
 }
 
-private class StripPlace {
+private class StripPlace<Key : Any> {
     var left = 0f
-    private var centred: Pair<BridgeCoverKey, Int>? = null
+    private var centred: Pair<Key, Int>? = null
 
     /**
      * Where the strip, now [scrolled] that far, scrolls to put the thumbnail of [key] at the centre of its [viewport],
      * and whether another picture was there before, or null when it last put this one there.
      */
     fun newTarget(
-        key: BridgeCoverKey,
+        key: Key,
         placed: LayoutCoordinates,
         scrolled: Int,
         viewport: Float,
@@ -175,7 +183,7 @@ private class StripPlace {
 /** One thumbnail: [picture] decoded to the strip's height in its own shape, a pulsing grey tile while it loads. */
 @Composable
 private fun GalleryThumbnail(
-    picture: GalleryPicture,
+    picture: GalleryPicture<*>,
     on: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

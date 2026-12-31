@@ -36,9 +36,12 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
     /// counts its own first value, except while the call waits in a fake
     /// core, so a test that waits for the app to settle also waits while the
     /// call is on its way to core.
+    ///
+    /// `onValue` runs after each value the read delivers is in `value`.
     public func open(
         counting unanswered: UnansweredCount?,
         _ subscribe: @escaping @Sendable () async throws -> PulledValues<Value>,
+        onValue: @escaping @MainActor (Value) -> Void = { _ in },
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         endRead()
@@ -56,6 +59,7 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
                     onValue: { value in
                         if self?.failure != nil { self?.failure = nil }
                         if self?.value != value { self?.value = value }
+                        onValue(value)
                     },
                     onError: failed
                 )

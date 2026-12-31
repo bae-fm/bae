@@ -10,6 +10,7 @@ bae_swift_test_library(
         "ChangingList.swift",
         "HarnessWindow+BrowseList.swift",
         "NSWindow+ElementFrame.swift",
+        "PersonLightboxTests.swift",
         "PersonListInteractionTests.swift",
         "PersonPageInteractionTests.swift",
         "PersonPageInteractionTests+TopRow.swift",

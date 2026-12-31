@@ -102,6 +102,7 @@ enum PeopleWindow {
     static func handle(
         artistPictures: [BridgePersonPicture]? = nil,
         artistSources: BridgePersonSourcePictures? = nil,
+        keptImage: Data? = nil,
         sourceImage: Data? = nil,
         editor: FakePersonEditor? = nil,
         change: (inout FakePeopleState) -> Void = { _ in },
@@ -130,7 +131,8 @@ enum PeopleWindow {
             browseFailure: browseFailure,
             people: people,
             personEditor: editor ?? sourceImage.map(sourcesEditor),
-            coverBytes: FakeAlbumPage.runCover
+            coverBytes: FakeAlbumPage.runCover,
+            pictureBytes: keptImage
         )
     }
 

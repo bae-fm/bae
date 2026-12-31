@@ -8,6 +8,7 @@ import uniffi.bae_bridge_people.BridgeMembershipDiscogsPages
 import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePeopleListView
+import uniffi.bae_bridge_people.BridgePersonGallery
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonListing
 import uniffi.bae_bridge_people.BridgePersonListingView
@@ -33,6 +34,9 @@ internal class PersonPageModel(
     val texts = mutableMapOf<String, PersonText>()
     val shownTextReads = mutableMapOf<String, Delivery<BridgePersonShownText>>()
     val sourcePictureReads = Delivery<BridgePersonSourcePictures>()
+
+    /** The reads of what the lightbox over the page shows, which a test answers. */
+    val galleryReads = Delivery<BridgePersonGallery>()
 
     /** The page of the Discogs section's notice; none while the person has no such section. */
     var discogsSectionPage: Uri? = null

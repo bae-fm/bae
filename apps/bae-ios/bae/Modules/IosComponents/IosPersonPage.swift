@@ -5,8 +5,9 @@ import BaeKitViews
 import SwiftUI
 
 /// A person's page for an artist, a composer or any credited person: the
-/// header, a round picture beside the name with the "Also known as" line
-/// under it when core hands one over, then the bio in secondary text with More
+/// header, a round picture, which opens the person's pictures
+/// (`openPictures`) when there can be any, beside the name with the "Also known
+/// as" line under it when core hands one over, then the bio in secondary text with More
 /// and its source, then the `notice` about the catalogs' lists when core gives
 /// one, the page's `sections`, each a `Section` whose header
 /// is a pinned `IosListHeading`, and last the person's links as rows. `shown`
@@ -21,6 +22,7 @@ public struct IosPersonPage<Sections: View>: View {
     private let shown: BridgePersonShownText?
     private let notice: BridgeListsNotice?
     private let scroll: IosPageScroll
+    private let openPictures: () -> Void
     private let openLink: (BridgeWebLink) -> Void
     private let sections: Sections
 
@@ -32,6 +34,7 @@ public struct IosPersonPage<Sections: View>: View {
         shown: BridgePersonShownText?,
         notice: BridgeListsNotice? = nil,
         scroll: IosPageScroll,
+        openPictures: @escaping () -> Void,
         openLink: @escaping (BridgeWebLink) -> Void,
         @ViewBuilder sections: () -> Sections
     ) {
@@ -39,6 +42,7 @@ public struct IosPersonPage<Sections: View>: View {
         self.shown = shown
         self.notice = notice
         self.scroll = scroll
+        self.openPictures = openPictures
         self.openLink = openLink
         self.sections = sections()
     }
@@ -85,9 +89,7 @@ public struct IosPersonPage<Sections: View>: View {
 
     private var header: some View {
         HStack(spacing: ThemeSpace.edge) {
-            Artwork(head.picture.map(ImageContent.libraryImage), round: true)
-                .frame(width: Self.pictureSide, height: Self.pictureSide)
-                .accessibilityHidden(true)
+            picture
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
                 Text(verbatim: head.name)
                     .themeText(.title)
@@ -104,6 +106,24 @@ public struct IosPersonPage<Sections: View>: View {
         }
         .padding(.top, ThemeSpace.related)
         .padding(.horizontal, ThemeSpace.edge)
+    }
+
+    /// The round picture, which opens the person's pictures when there can be
+    /// any.
+    @ViewBuilder
+    private var picture: some View {
+        let artwork = Artwork(head.picture.map(ImageContent.libraryImage), round: true)
+            .frame(width: Self.pictureSide, height: Self.pictureSide)
+        if head.opensPictures() {
+            Button(action: openPictures) {
+                artwork.contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: head.name))
+        }
+        else {
+            artwork.accessibilityHidden(true)
+        }
     }
 
     private func linkRow(_ link: BridgeWebLink) -> some View {

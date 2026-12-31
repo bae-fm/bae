@@ -31,6 +31,10 @@ internal sealed interface PersonCall {
         val id: String,
     ) : PersonCall
 
+    data class Gallery(
+        val id: String,
+    ) : PersonCall
+
     data class SourcePictureKept(
         val id: String,
         val url: String,

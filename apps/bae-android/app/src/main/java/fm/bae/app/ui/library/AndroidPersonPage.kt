@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,9 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -95,7 +98,8 @@ class PersonSectionShown(
  * catalogs list is not saved whole, each section under its pinned heading, then the links as rows. [state] is the
  * list's scroll, which the bar reads to show the person's small picture and name. The page takes its bio, the Discogs
  * page its data notice opens, its links and its notice as states that only their own composables and this page read,
- * so that their answers run those and not the screen above. [discogsDataNotice] gives the words of Discogs' notice.
+ * so that their answers run those and not the screen above. [onOpenPictures] opens the person's pictures from the
+ * header's picture. [discogsDataNotice] gives the words of Discogs' notice.
  */
 @Composable
 fun AndroidPersonPage(
@@ -109,6 +113,7 @@ fun AndroidPersonPage(
     opens: PersonOpens,
     onSeeAll: (PersonSectionShown) -> Unit,
     onOpenLink: (BridgeWebLink) -> Unit,
+    onOpenPictures: () -> Unit,
     modifier: Modifier = Modifier,
     linkFailure: (url: String) -> DisplayError? = { null },
     discogsDataNotice: () -> String = ::bridgeDiscogsDataNotice,
@@ -120,7 +125,7 @@ fun AndroidPersonPage(
         // from Discogs and the line about the catalogs' lists.
         item(key = "head") {
             Column(modifier = Modifier.countsLayout("PersonPageHeader")) {
-                PersonHeader(head)
+                PersonHeader(head, onOpenPictures)
                 ShownBio(bio)
                 ShownDiscogsNotice(discogsPage, discogsDataNotice)
                 ShownListsNotice(notice)
@@ -196,9 +201,15 @@ private fun ShownDiscogsNotice(
     }
 }
 
-/** The header: the round picture, and beside it the name and, under the name, the other names the credits print. */
+/**
+ * The header: the round picture, a button that opens the person's pictures when there may be any, and beside it the
+ * name and, under the name, the other names the credits print.
+ */
 @Composable
-private fun PersonHeader(head: BridgePersonHead) {
+private fun PersonHeader(
+    head: BridgePersonHead,
+    onOpenPictures: () -> Unit,
+) {
     Row(
         modifier =
             Modifier
@@ -208,7 +219,19 @@ private fun PersonHeader(head: BridgePersonHead) {
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PersonPicture(picture = head.picture, size = PERSON_HEAD_PICTURE)
+        PersonPicture(
+            picture = head.picture,
+            size = PERSON_HEAD_PICTURE,
+            modifier =
+                if (head.opensPictures()) {
+                    Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onOpenPictures)
+                        .semantics { contentDescription = head.name }
+                } else {
+                    Modifier
+                },
+        )
         Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.line)) {
             Text(
                 text = head.name,

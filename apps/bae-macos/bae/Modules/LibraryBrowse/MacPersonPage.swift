@@ -31,6 +31,10 @@ public struct MacPersonPage: View {
     private var uiStore
     @Environment(PersonEditorReads.self)
     private var editorReads
+    @Environment(PersonSources.self)
+    private var sources
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(BugReports.self)
     private var bugReports
     @Environment(\.locale)
@@ -198,18 +202,28 @@ public struct MacPersonPage: View {
                 reading: { nil },
                 revision: { reader.listing }
             )
+            // The lightbox shows the pictures of the person whose page this
+            // is. A merge or a removal that syncs from another device gives
+            // the page another person's head, or none, under the same id.
+            .onChange(of: head.personId) { uiStore.closePersonLightbox() }
+            .onDisappear { uiStore.closePersonLightbox() }
         }
     }
 
     private func header(_ head: BridgePersonHead) -> some View {
         HStack(spacing: ThemeSpace.section) {
-            Artwork(
-                imageRef: head.picture,
-                pointSize: Self.pictureSize,
-                cornerRadius: nil
-            )
-            .frame(width: Self.pictureSize, height: Self.pictureSize)
-            .clipShape(Circle())
+            if head.opensPictures() {
+                Button {
+                    presentPictures(of: head)
+                } label: {
+                    picture(head)
+                }
+                .buttonStyle(.accentRound)
+                .accessibilityLabel(Text(verbatim: head.name))
+            }
+            else {
+                picture(head)
+            }
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
                 Text(head.name)
                     .themeText(.title)
@@ -224,6 +238,33 @@ public struct MacPersonPage: View {
                 }
             }
         }
+    }
+
+    private func picture(_ head: BridgePersonHead) -> some View {
+        Artwork(
+            imageRef: head.picture,
+            pointSize: Self.pictureSize,
+            cornerRadius: nil
+        )
+        .frame(width: Self.pictureSize, height: Self.pictureSize)
+        .clipShape(Circle())
+    }
+
+    /// The person's pictures in the lightbox, on their main one.
+    private func presentPictures(of head: BridgePersonHead) {
+        let uiStore = uiStore
+        let lightbox = PersonLightbox(
+            personId: head.personId,
+            name: head.name,
+            sources: sources,
+            counting: commandCount,
+            onFailure: { error in
+                uiStore.closePersonLightbox()
+                uiStore.showError(error)
+            }
+        )
+        uiStore.presentLightbox(.person(lightbox))
+        lightbox.open()
     }
 
     /// Whether the head shows anything under its header: the bio, or the
