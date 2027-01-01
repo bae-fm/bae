@@ -41,8 +41,10 @@ def field(type_name: str, name: str, variant: str | None = None, position: int =
     }
 
 
-def lists(unread=(), android=(), ios=()) -> dict[str, set[str]]:
-    return {"unread": set(unread), "android": set(android), "ios": set(ios)}
+def lists(unread=(), android=(), ios=(), gpui=()) -> dict[str, set[str]]:
+    return {
+        "unread": set(unread), "android": set(android), "ios": set(ios), "gpui": set(gpui)
+    }
 
 
 class VerdictTests(unittest.TestCase):
@@ -57,7 +59,7 @@ class VerdictTests(unittest.TestCase):
         self.assertTrue(found[0].startswith("Row.count (answered by RowSubscription): "))
 
     def test_the_mac_passes_a_field_a_list_names(self) -> None:
-        for name in ("unread", "android", "ios"):
+        for name in ("unread", "android", "ios", "gpui"):
             self.assertEqual(
                 self.found("mac", {"Row.title"}, lists(**{name: ["Row.count"]})), []
             )
@@ -94,6 +96,13 @@ class VerdictTests(unittest.TestCase):
     def test_the_iphone_judges_no_field_that_the_android_list_names(self) -> None:
         self.assertEqual(self.found("ios", set(), lists(android=["Row.count"])), [])
 
+    def test_the_windows_and_linux_app_answers_for_its_own_list_alone(self) -> None:
+        listed = lists(unread=["Row.title"], gpui=["Row.count"])
+        found = self.found("gpui-sources", {"Row.title"}, listed)
+        self.assertEqual(len(found), 1)
+        self.assertIn("`gpui` in screen-fields.toml names it", found[0])
+        self.assertEqual(self.found("gpui-sources", {"Row.title", "Row.count"}, listed), [])
+
     def test_the_source_check_fails_an_unread_field_and_an_unanswered_name_as_the_mac_does(
         self,
     ) -> None:
@@ -111,7 +120,7 @@ class VerdictTests(unittest.TestCase):
 
 class KeptTests(unittest.TestCase):
     def written(self, *unread: str) -> str:
-        return f"unread = {list(unread)}\nandroid = []\nios = []\n"
+        return f"unread = {list(unread)}\nandroid = []\nios = []\ngpui = []\n"
 
     def test_the_unread_list_takes_no_new_name(self) -> None:
         self.assertEqual(
@@ -124,6 +133,11 @@ class KeptTests(unittest.TestCase):
 
     def test_the_first_version_of_the_lists_passes(self) -> None:
         self.assertEqual(CHECK.grown(None, self.written("Row.count")), [])
+
+    def test_a_commit_that_adds_a_list_still_compares_the_unread_one(self) -> None:
+        before = 'unread = ["Row.count"]\nandroid = []\nios = []\n'
+        self.assertEqual(CHECK.grown(before, self.written("Row.count")), [])
+        self.assertEqual(CHECK.grown(before, self.written("Row.title")), ["Row.title"])
 
 
 BINDINGS = """
@@ -252,6 +266,63 @@ class SwiftReadTests(unittest.TestCase):
         self.assertEqual(
             self.source_reads(fields, source), {"Row.count", "Row.size", "Row.id"}
         )
+
+
+class RustReadTests(unittest.TestCase):
+    def reads(self, fields: list[dict], source: str, **tests: str) -> set[str]:
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "app.rs").write_text(source)
+            for name, text in tests.items():
+                path = Path(directory, *name.split("__")).with_suffix(".rs")
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(text)
+            return CHECK.rust_reads(fields, [Path(directory)])
+
+    def test_a_case_s_value_is_read_where_its_braces_name_it(self) -> None:
+        source = """
+        fn show(serving: &Serving) {
+            match serving {
+                Serving::Running { addresses, firewall: _ } => list(addresses),
+                Serving::Stopped { reason: Reason::Failed { detail } } => say(detail),
+                Serving::Waiting { .. } => {}
+            }
+        }
+        """
+        fields = [
+            field("Serving", "addresses", "Running"),
+            field("Serving", "firewall", "Running", 1),
+            field("Serving", "reason", "Stopped"),
+            field("Serving", "since", "Waiting"),
+            field("Reason", "detail", "Failed"),
+        ]
+        self.assertEqual(
+            self.reads(fields, source),
+            {"Serving::Running.addresses", "Serving::Stopped.reason", "Reason::Failed.detail"},
+        )
+
+    def test_a_record_s_field_is_read_after_a_dot_or_in_its_braces(self) -> None:
+        source = """
+        fn show(row: &Row) {
+            let Row { title, unread: _, .. } = row;
+            draw(title, row.count);
+            draw(rows.first()?.subtitle, pair.0.year);
+            for disc in 0..row.discs {}
+        }
+        """
+        read = ["title", "count", "subtitle", "year", "discs"]
+        fields = [field("Row", name) for name in [*read, "unread"]]
+        self.assertEqual(self.reads(fields, source), {f"Row.{name}" for name in read})
+
+    def test_a_field_that_a_test_file_alone_names_is_unread(self) -> None:
+        reads = "fn a(row: Row) { draw(row.count); }"
+        for name in ("row_tests", "tests", "tests__row"):
+            self.assertEqual(
+                self.reads([field("Row", "count")], "fn b() {}", **{name: reads}), set()
+            )
+
+    def test_a_value_of_a_case_that_a_dot_names_is_unread(self) -> None:
+        fields = [field("Serving", "firewall", "Running")]
+        self.assertEqual(self.reads(fields, "fn a(b: B) { b.firewall(); }"), set())
 
 
 def class_file(members: list[tuple[str, str]]) -> bytes:

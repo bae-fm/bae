@@ -14,6 +14,8 @@ load(
     ":checks.bzl",
     "APP_SWIFT",
     "APP_SWIFT_FOLDERS",
+    "GPUI_APP_RUST",
+    "GPUI_APP_RUST_FOLDERS",
     "app_packages",
     "check_sh_test",
     "checker_program",
@@ -959,6 +961,26 @@ mac_sh_test(
             name = "mac_screen_fields_in_sources",
             main = "check-screen-fields.py",
         ),
+    ],
+    tags = ["check"],
+)
+
+# The fields that screen-fields.toml says the Windows and Linux app reads, in the
+# sources of the crates it ships.
+mac_sh_test(
+    name = "gpui_screen_fields_in_sources",
+    srcs = ["run-check.sh"],
+    args = [
+        "$(rootpath :mac_screen_fields_in_sources_checker)",
+        "gpui-sources",
+        "--fields",
+        "$(rootpath //bazel/bridge:screen_fields)",
+        "--sources",
+    ] + GPUI_APP_RUST_FOLDERS,
+    data = GPUI_APP_RUST + [
+        ":mac_screen_fields_in_sources_checker",
+        "//:screen-fields.toml",
+        "//bazel/bridge:screen_fields",
     ],
     tags = ["check"],
 )

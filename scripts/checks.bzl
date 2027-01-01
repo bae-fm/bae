@@ -83,6 +83,44 @@ IOS_APP_SWIFT_FOLDERS = ["apps/bae-ios/bae/Modules"] + _BAEKIT_SWIFT_FOLDERS
 
 IOS_APP_SWIFT = _swift_files(IOS_APP_SWIFT_FOLDERS)
 
+# The crates that the Windows and Linux app ships, without those of its tests,
+# fixtures and shots.
+_GPUI_APP_CRATES = ["apps/bae-gpui"] + ["apps/bae-gpui/" + crate for crate in [
+    "album-grid",
+    "album-page",
+    "album-tracks",
+    "bae-kit",
+    "bae-kit-services",
+    "bae-kit-store",
+    "bae-kit-views",
+    "components",
+    "document-viewer",
+    "form-fields",
+    "import-confirmation",
+    "import-preview",
+    "import-window",
+    "library-browse",
+    "library-kit",
+    "library-screen",
+    "now-playing",
+    "page-heading",
+    "picture-gallery",
+    "playback-panes",
+    "playlists",
+    "release-editing",
+    "search-signals",
+    "services",
+    "settings-window",
+    "sort-pills",
+    "storage-cells",
+    "storage-manager",
+    "welcome-screen",
+]]
+
+GPUI_APP_RUST_FOLDERS = [crate + "/src" for crate in _GPUI_APP_CRATES]
+
+GPUI_APP_RUST = ["//%s:check_srcs_rs" % crate for crate in _GPUI_APP_CRATES]
+
 def check_sh_test(name, script, args = [], data = [], env = {}, mac = False):
     """The shell checker `script`, with `data` the files it reads. `mac` is for
     one whose tool is a Mac binary (a downloaded actionlint or node)."""

@@ -10,10 +10,12 @@ fields of their own bridge (bae-uniffi-bindgen's `screen-fields`):
         --bindings-module BaeBridge --sources <folder>...
     check-screen-fields.py android --fields <json> --classes <folder or jar>...
 
-a branch's checks run it over the Mac app's sources, with no app compile
-(//scripts:mac_screen_fields_in_sources):
+a branch's checks run it over the sources of the Mac app and of the Windows and
+Linux app, with no app compile (//scripts:mac_screen_fields_in_sources and
+//scripts:gpui_screen_fields_in_sources):
 
     check-screen-fields.py mac-sources --fields <json> --sources <folder>...
+    check-screen-fields.py gpui-sources --fields <json> --sources <folder>...
 
 and the commit hook runs
 
@@ -21,8 +23,9 @@ and the commit hook runs
 
 screen-fields.toml lists the fields the Mac does not read. The Mac's bridge has
 every field a phone's has, so the Mac's build fails on a field that the Mac does
-not read and no list names. The `android` and `ios` lists name fields only that
-app reads, and that app's build fails on a field of its list that it does not
+not read and no list names. The `android`, `ios` and `gpui` lists name fields
+that the Android app, the iPhone app, and the Windows and Linux app read and the
+Mac does not. That app's check fails on a field of its list that it does not
 read. The `unread` list names fields that no app reads yet, and the Mac, iPhone
 and Android builds each fail on one their app reads. So a field that no app
 reads fails a build unless `unread` names it, and `kept` refuses an `unread`
@@ -43,6 +46,15 @@ read, and a listed name that no screen read answers. A name in a source can
 belong to another type, so sources don't show that the Mac reads a listed field,
 and a field whose name a file uses for another type passes: the Mac's build
 judges both.
+
+`gpui-sources` fails a field of the `gpui` list that the Rust sources of the
+Windows and Linux app cannot read. A file may read an enum case's value where it
+has the case with the value's name in braces, other than as `name: _`, and a
+record's field there or where it has the name after a `.`. A file that builds
+the value passes too, so the check reads the crates that the app ships, and not
+those of its tests, fixtures and shots, and leaves out the test files of the
+crates it reads: `*_tests.rs`, `tests.rs` and the files of a `tests` folder. It
+judges no field of another list.
 """
 
 from __future__ import annotations
@@ -67,9 +79,11 @@ APPS = {
     "mac-sources": "the Mac app",
     "ios": "the iPhone app",
     "android": "the Android app",
+    "gpui-sources": "the Windows and Linux app",
 }
-# The apps that have a list of the fields only they read, in screen-fields.toml.
-PHONES = ("android", "ios")
+# The list in screen-fields.toml of the fields that each of these apps reads and
+# the Mac does not.
+OWN_LISTS = {"android": "android", "ios": "ios", "gpui-sources": "gpui"}
 
 
 def read_lists(path: Path) -> dict[str, set[str]]:
@@ -78,12 +92,12 @@ def read_lists(path: Path) -> dict[str, set[str]]:
 
 def parse_lists(text: str, path: Path) -> dict[str, set[str]]:
     written = tomllib.loads(text)
-    if set(written) != {"unread", "android", "ios"}:
-        raise SystemExit(f"{path.name}: it holds the lists `unread`, `android` and `ios`.")
+    if set(written) != {"unread", *OWN_LISTS.values()}:
+        raise SystemExit(f"{path.name}: it holds the lists `unread`, `android`, `ios` and `gpui`.")
     lists = {name: set(entries) for name, entries in written.items()}
-    for app in PHONES:
-        for both in sorted(lists["unread"] & lists[app]):
-            raise SystemExit(f"{path.name}: `unread` and `{app}` both name {both}.")
+    for own in OWN_LISTS.values():
+        for both in sorted(lists["unread"] & lists[own]):
+            raise SystemExit(f"{path.name}: `unread` and `{own}` both name {both}.")
     return lists
 
 
@@ -91,11 +105,11 @@ def problems(
     app: str, fields: list[dict], read: set[str], lists: dict[str, set[str]]
 ) -> list[str]:
     """What fails the check of `app`, which reads `read` of `fields`, or, for
-    `mac-sources`, may read them."""
+    `mac-sources` and `gpui-sources`, may read them."""
     answered = {field["id"]: field for field in fields}
-    listed = lists["unread"] | lists["android"] | lists["ios"]
-    # The lists this app's check holds to account.
-    own = lists[app] if app in PHONES else listed
+    listed = set().union(*lists.values())
+    # The names this app's check answers for.
+    own = lists[OWN_LISTS[app]] if app in OWN_LISTS else listed
     found = []
 
     def say(name: str, what: str) -> None:
@@ -103,22 +117,24 @@ def problems(
         where = f" (answered by {', '.join(reads)})" if reads else ""
         found.append(f"{name}{where}: {what}")
 
-    if app in PHONES:
-        for name in sorted(lists[app] & set(answered)):
+    if app in OWN_LISTS:
+        for name in sorted(own & set(answered)):
             if name not in read:
                 say(
                     name,
-                    f"`{app}` in {LISTS.name} names it, and {APPS[app]} does not read it. "
-                    "Cut the field and what only it reads.",
+                    f"`{OWN_LISTS[app]}` in {LISTS.name} names it, and {APPS[app]} does not "
+                    "read it. Cut the field and what only it reads.",
                 )
-        for name in sorted(lists["unread"] & read):
-            say(name, f"{APPS[app]} reads it. Remove it from `unread` in {LISTS.name}.")
+        if app != "gpui-sources":
+            for name in sorted(lists["unread"] & read):
+                say(name, f"{APPS[app]} reads it. Remove it from `unread` in {LISTS.name}.")
     else:
         for name in sorted(set(answered) - read - listed):
             say(
                 name,
                 "the Mac app does not read it. Cut the field and what only it reads, "
-                f"or, if a phone app reads it, name it in `android` or `ios` in {LISTS.name}.",
+                "or, if another app reads it, name it in that app's list, `android`, `ios` "
+                f"or `gpui`, in {LISTS.name}.",
             )
         if app == "mac":
             for name in sorted(listed & read):
@@ -133,8 +149,8 @@ def grown(before: str | None, after: str) -> list[str]:
     lacks. The file's first version has no `before` and names what it names."""
     if before is None:
         return []
-    added = parse_lists(after, LISTS)["unread"] - parse_lists(before, LISTS)["unread"]
-    return sorted(added)
+    # The commit that changes which lists the file has compares them too.
+    return sorted(parse_lists(after, LISTS)["unread"] - set(tomllib.loads(before)["unread"]))
 
 
 def committed(revision: str) -> str | None:
@@ -402,6 +418,65 @@ def in_pattern(tokens, dot: int) -> bool:
     return False
 
 
+# Rust
+
+
+def rust_reads(fields: list[dict], sources: list[Path]) -> set[str]:
+    """The fields that the Rust files under `sources`, other than their test
+    files, may read: an enum case's value where a file names it in the case's
+    braces, and a record's field there or after a `.`."""
+    files = [
+        source
+        for folder in sources
+        for source in folder.rglob("*.rs")
+        if not is_rust_test(source.relative_to(folder))
+    ]
+    if not files:
+        folders = ", ".join(str(folder) for folder in sources)
+        raise SystemExit(f"no Rust file of the app is under {folders}.")
+    read = set()
+    for source in files:
+        tokens = tokenize(source.read_text(), "rust")
+        pairs = bracket_pairs(tokens)
+        dotted = {
+            after.text
+            for dot, after in zip(tokens, tokens[1:])
+            if dot.text == "." and after.kind == "id"
+        }
+        named = rust_named(tokens, pairs)
+        for field in fields:
+            name = field["id"].rpartition(".")[2]
+            if (field["variant"] or field["type"], name) in named or (
+                field["variant"] is None and name in dotted
+            ):
+                read.add(field["id"])
+    return read
+
+
+def is_rust_test(source: Path) -> bool:
+    """Whether the file at `source`, a path below a crate's source folder, contains tests."""
+    return source.stem == "tests" or source.stem.endswith("_tests") or "tests" in source.parts[:-1]
+
+
+def rust_named(tokens, pairs) -> set[tuple[str, str]]:
+    """The fields that the file's `Name { field, .. }` name with more than a `_`,
+    each as the last word of the name before the braces and the field."""
+    found = set()
+    for opening, token in enumerate(tokens):
+        if token.text != "{" or opening == 0 or tokens[opening - 1].kind != "id":
+            continue
+        at = opening + 1
+        starts = True
+        while at < pairs[opening]:
+            if starts and tokens[at].kind == "id":
+                ignored = [part.text for part in tokens[at + 1 : at + 3]] == [":", "_"]
+                if not ignored:
+                    found.add((tokens[opening - 1].text, tokens[at].text))
+            starts = tokens[at].text == ","
+            at = pairs[at] + 1 if tokens[at].text in OPENING else at + 1
+    return found
+
+
 # Kotlin
 
 # The package of each component of the bridge's library, one of which declares
@@ -518,6 +593,10 @@ def main() -> None:
         if not arguments.sources:
             parser.error("mac-sources takes --sources")
         read = swift_reads(fields, source_members(fields, arguments.sources))
+    elif arguments.app == "gpui-sources":
+        if not arguments.sources:
+            parser.error("gpui-sources takes --sources")
+        read = rust_reads(fields, arguments.sources)
     else:
         if not (arguments.bindings_module and arguments.sources):
             parser.error(f"{arguments.app} takes --bindings-module and --sources")
@@ -531,7 +610,7 @@ def main() -> None:
         print(f"screen field: {problem}", file=sys.stderr)
     if found:
         raise SystemExit(f"{len(found)} screen field problems in {APPS[arguments.app]}.")
-    reads = "may read" if arguments.app == "mac-sources" else "reads"
+    reads = "may read" if arguments.app in ("mac-sources", "gpui-sources") else "reads"
     print(f"{APPS[arguments.app]} {reads} {len(read)} of {len(fields)} screen fields.")
 
 
