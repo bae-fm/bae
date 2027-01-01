@@ -30,7 +30,7 @@ async fn a_published_join_is_over() {
         source: Box::new(not_reached()),
     };
     let ended = until_answered(
-        Err(published),
+        Err(Box::new(published)),
         &Told::to(|status| panic!("a join that is over says nothing: {status:?}")),
         || async { panic!("a join that is over calls coven again") },
         coven::CloudProvider::OwnComputer,
@@ -39,7 +39,8 @@ async fn a_published_join_is_over() {
         &JoinControl::new(),
     )
     .await;
-    assert!(matches!(ended, Err(coven::BootstrapError::Published { .. })));
-    drop(ended);
+    let Err(error) = ended else { panic!("the published join's failure stands") };
+    assert!(matches!(*error, coven::BootstrapError::Published { .. }));
+    drop(error);
     handle.close().await.unwrap();
 }

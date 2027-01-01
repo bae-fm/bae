@@ -317,7 +317,7 @@ pub async fn join_with_invite(
     let storage = invite.metadata.cloud_provider;
     let resume = || resume_once(builder(), store, &told, control);
     let joined = waiting::first_until_answered(
-        joined,
+        joined.map_err(Box::new),
         &told,
         resume,
         storage,
@@ -452,7 +452,12 @@ pub async fn resume_join(
     let told = waiting::Told::to(on_status);
     let store = join.metadata.store_id;
     let joined = match resume_once(builder(), store, &told, control).await {
-        Err(coven::BootstrapError::OAuth(coven::OAuthError::Reauthorize(_))) => {
+        Err(error)
+            if matches!(
+                *error,
+                coven::BootstrapError::OAuth(coven::OAuthError::Reauthorize(_))
+            ) =>
+        {
             let mut signed_in = builder();
             auth::authenticate(
                 &mut signed_in,
@@ -480,9 +485,10 @@ async fn resume_once<S: Fn(BootstrapStatus)>(
     store: coven::StoreId,
     told: &waiting::Told<S>,
     control: &JoinControl,
-) -> Result<Option<coven::CovenHandle>, coven::BootstrapError> {
+) -> waiting::Joined {
     Box::pin(loading_builder(builder).resume_join(store, |status| told.step(status), &control.join))
         .await
+        .map_err(Box::new)
 }
 
 /// The restores of a library onto this device that stopped after they
@@ -552,10 +558,10 @@ pub async fn resume_restore(
 /// library coven published is the join's however its first load went: coven
 /// lists it as no join, and its sync goes on with the load (§5.6).
 fn admitted(
-    joined: Result<Option<coven::CovenHandle>, coven::BootstrapError>,
+    joined: waiting::Joined,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<JoinedLibrary>, RestoreFromCodeError> {
-    match joined.map_err(|error| coven::task::reported(diagnostics, error)) {
+    match joined.map_err(|error| coven::task::reported(diagnostics, *error)) {
         Ok(None) => Ok(None),
         Ok(Some(handle)) => Ok(Some(JoinedLibrary::Loaded(handle))),
         Err(coven::BootstrapError::Published { handle, source }) => {

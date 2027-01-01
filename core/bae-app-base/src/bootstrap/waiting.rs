@@ -10,7 +10,9 @@ use bae_util::retry::RetryPolicy;
 
 use super::*;
 
-type Joined = Result<Option<coven::CovenHandle>, coven::BootstrapError>;
+/// How one of coven's join calls ended: with the library, with none when the
+/// invite ended first, or with why it failed.
+pub(super) type Joined = Result<Option<coven::CovenHandle>, Box<coven::BootstrapError>>;
 
 /// How long a join leaves a computer that does not answer alone before it
 /// tries it again. On the computer's own network coven listens for it during
