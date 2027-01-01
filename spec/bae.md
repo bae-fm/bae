@@ -13841,8 +13841,12 @@ of the library window: `GridAppTests`, of its motion,
 `GridPicturesAppTests`, of its pictures through a change,
 `GridSidePaneAppTests`, of its side pane, `GridInputAppTests`, of the clicks,
 switches, scrolls and resizes it takes, `SearchAppTests`, of searching from
-the title bar's field, and `EventsAppTests`, of the menus, keys and clicks that
-reach several screens. Four folders of `baeAppTests`
+the title bar's field, `TitleBarAppTests`, of the title bar and its Activity
+panel, and `EventsAppTests`, of the menus, keys and clicks that reach several
+screens. Three folders contain the tests of `Modules/WelcomeScreen`:
+`WelcomeCodeAppTests`, of adding a library by a code,
+`WelcomeNameStepAppTests`, of the name step of a new library, and
+`WelcomeScreenAppTests`, of the rest. Four folders of `baeAppTests`
 contain the tests of `Modules/MacComponents`: `MacControlsAppTests`, of its
 buttons, choices, lists and steps, `MacFieldsAppTests`, of its text fields,
 `MacOverlaysAppTests`, of its alerts, sheets and layers, and

@@ -6,7 +6,6 @@ bae_swift_test_library(
         "ArtworkScanTests.swift",
         "CameToFrontTests.swift",
         "CloseLibraryTests.swift",
-        "CompanionWindow.swift",
         "CompanionWindowTests.swift",
         "CopyResetTests.swift",
         "DevResetTests.swift",
@@ -22,8 +21,6 @@ bae_swift_test_library(
         "QuitTests.swift",
         "SheetCancelInteractionTests.swift",
         "SheetCancelInteractionTests+RenameLibrary.swift",
-        "TitleBarInteractionTests.swift",
-        "TitleBarInteractionTests+Activity.swift",
     ],
     module_name = "EventsAppTests",
     deps = [

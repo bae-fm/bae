@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "AppDelegate+OverFake.swift",
         "AppHost.swift",
+        "CompanionWindow.swift",
         "FakeApp.swift",
         "FakeApp+AppDelegate.swift",
         "FakeApp+MainWindow.swift",

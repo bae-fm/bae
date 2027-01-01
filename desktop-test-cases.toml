@@ -2182,12 +2182,6 @@ reason = "The Mac's preview wears its ring only while macOS's Keyboard navigatio
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests+Activity.swift::thePanelLeavesWithTheButtonAfterMetadataWaited",
-]
-reason = "SwiftUI draws a view again for a value it read in an earlier draw, so the Mac counts its button's draws after the mark once read the panel's state. The GPUI button compares what it shows as its panel opens or closes."
-
-[[one_app]]
-tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ForcedAppearanceTests.swift::spinnerInACellTakesTheChosenMode",
     "apps/bae-macos/bae/TestModules/baeAppTests/ForcedAppearanceTests.swift::spinnerTakesTheChosenMode",
 ]
@@ -2400,7 +2394,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/RefusedRewriteTests.swift::aCommittedFieldShowsARefusedRewrite",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/RefusedRewriteTests.swift::aPinFieldShowsARefusedRewrite",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditingAppTests/AutocompleteTextFieldTests.swift::aRefusedCompletionIsShown",
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/RefusedCodeGroupingTests.swift::theFormShowsARefusedGrouping",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/RefusedCodeGroupingTests.swift::theFormShowsARefusedGrouping",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeInteractionTests.swift::codeEditWithNoFieldSaysSomethingWentWrong",
 ]
 reason = "AppKit's text editor can refuse a rewritten string, and a GPUI field's text is the app's own buffer, which takes each rewrite."
@@ -2565,10 +2559,16 @@ reason = "The Mac's test app has to replace the system's pasteboard with one of 
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::confirmingDeleteRemovesTheSavedCode",
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::deleteOnASavedCodeAsksFirst",
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::restoreOnASavedCodeShowsItsStep",
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::restoringASavedCodeCallsCore",
+    "apps/bae-macos/bae/TestModules/baeAppTests/TitleBarAppTests/TitleBarInteractionTests+Activity.swift::thePanelLeavesWithTheButtonAfterMetadataWaited",
+]
+reason = "SwiftUI draws a view again for a value it read in an earlier draw, so the Mac counts its button's draws after the mark once read the panel's state. The GPUI button compares what it shows as its panel opens or closes."
+
+[[one_app]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/WelcomeCodeInteractionTests.swift::confirmingDeleteRemovesTheSavedCode",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/WelcomeCodeInteractionTests.swift::deleteOnASavedCodeAsksFirst",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/WelcomeCodeInteractionTests.swift::restoreOnASavedCodeShowsItsStep",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/WelcomeCodeInteractionTests.swift::restoringASavedCodeCallsCore",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SavedRestoreCodesTests.swift::confirmedDeleteRemovesRow",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SavedRestoreCodesTests.swift::confirmedDeleteRemovesUnreadableRow",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SavedRestoreCodesTests.swift::dismissDeletesNothing",
@@ -3317,36 +3317,6 @@ reason = "The Mac's test opens the sheet from the File menu, and the GPUI app ch
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::doneOnAddDeviceEndsThePairing",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::add_device_asks_the_window_to_pair_one",
-    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::done_on_add_device_ends_the_pairing",
-]
-reason = "The Mac opens Add a device from the person's menu and closes it in one test, and GPUI also checks the menu's line on the title bar alone."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::playlistsInThePersonsMenuOpensTheList",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::playlists_opens_the_side_pane",
-    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::playlists_in_the_persons_menu_opens_the_list",
-]
-reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::settingsAsksTheWindowForItsSettings",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::settings_asks_the_window_for_its_settings",
-    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::settings_in_the_persons_menu_opens_the_settings_window",
-]
-reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/GridAppTests/LibraryDetailMotionTests.swift::fromTheEndInTheLastRow",
 ]
 gpui = [
@@ -3874,7 +3844,7 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldFocusTests.swift::aFieldSelectsInTheChosenAccent",
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::theNameFieldSelectsInTheChosenAccent",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/DiscogsKeyFocusTests.swift::theKeyFieldSelectsInTheChosenAccent",
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/CodeFieldSelectionTests.swift::theCodeFieldSelectsInTheChosenAccent",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/CodeFieldSelectionTests.swift::theCodeFieldSelectsInTheChosenAccent",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::field_editor_takes_the_accent",
@@ -3914,7 +3884,7 @@ reason = "A Windows and Linux password field keeps no Undo, so the GPUI test che
 [[pair]]
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/PinFieldOffTests.swift::theRingFollowsTheKeyboard",
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/CodeFieldOffTests.swift::theRingFollowsTheKeyboard",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/CodeFieldOffTests.swift::theRingFollowsTheKeyboard",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_field_turned_off_draws_no_ring_and_gives_up_the_keyboard",
@@ -4699,17 +4669,37 @@ reason = "Command-A selects all on the Mac, and Ctrl+A on Windows and Linux."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/OpenedFolderTests.swift::folderOnTheWelcomeIsReported",
+    "apps/bae-macos/bae/TestModules/baeAppTests/TitleBarAppTests/TitleBarInteractionTests.swift::doneOnAddDeviceEndsThePairing",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/app/opened_folder_tests.rs::folder_on_the_welcome_is_reported",
-    "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs::incoming_folders_need_an_open_library",
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::add_device_asks_the_window_to_pair_one",
+    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::done_on_add_device_ends_the_pairing",
 ]
-reason = "Two GPUI tests check what one Mac test checks."
+reason = "The Mac opens Add a device from the person's menu and closes it in one test, and GPUI also checks the menu's line on the title bar alone."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::cancelClosesScanner",
+    "apps/bae-macos/bae/TestModules/baeAppTests/TitleBarAppTests/TitleBarInteractionTests.swift::playlistsInThePersonsMenuOpensTheList",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::playlists_opens_the_side_pane",
+    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::playlists_in_the_persons_menu_opens_the_list",
+]
+reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/TitleBarAppTests/TitleBarInteractionTests.swift::settingsAsksTheWindowForItsSettings",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::settings_asks_the_window_for_its_settings",
+    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::settings_in_the_persons_menu_opens_the_settings_window",
+]
+reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/WelcomeCodeInteractionTests.swift::cancelClosesScanner",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs::a_cancelled_scan_ignores_its_camera",
@@ -4719,13 +4709,23 @@ reason = "The Mac checks this in the welcome window, and GPUI also checks it on 
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::scannedCodeStartsRestore",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/WelcomeCodeInteractionTests.swift::scannedCodeStartsRestore",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs::camera_stops_after_accepted_code",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::scanned_code_starts_restore",
 ]
 reason = "The Mac checks this in the welcome window, and GPUI also checks it on the scanner alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/OpenedFolderTests.swift::folderOnTheWelcomeIsReported",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/app/opened_folder_tests.rs::folder_on_the_welcome_is_reported",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs::incoming_folders_need_an_open_library",
+]
+reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
