@@ -19,6 +19,15 @@ internal open class FakeBridgeHost(
 
     private var lastOpenedId: String? = libraries.singleOrNull { it.isActive }?.id
 
+    /** How often the app told core that it came to the front. */
+    @Volatile
+    var timesInFront = 0
+        private set
+
+    override fun cameToFront() {
+        timesInFront += 1
+    }
+
     open fun newJoinControl(): BridgeJoinControl = unfaked("newJoinControl")
 
     open fun opening(

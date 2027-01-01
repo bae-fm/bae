@@ -76,6 +76,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ForegroundActivity.resumed(this)
+        val app = application as BaeApp
+        // Core looks for the computer that keeps the library again, for an open library and for a join, a restore or
+        // a pairing that runs with none. A launch that failed has no host.
+        if (app.startupError == null) app.host.cameToFront()
     }
 
     override fun onPause() {
