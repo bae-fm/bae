@@ -235,11 +235,20 @@ async fn a_firewall_that_blocks_bae_opens_windows_security(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
-async fn a_firewall_on_one_network_names_it_and_keeps_the_others(_cx: &mut TestAppContext) {
+async fn a_firewall_on_one_network_names_it_and_keeps_the_addresses(_cx: &mut TestAppContext) {
     let mut settings = open_kept(fixture::blocked(fixture::wifi_blocked())).await;
     assert!(says(&mut settings, "Windows Firewall blocks bae on Wi-Fi"));
     assert!(says(&mut settings, "100.64.0.3:4610"));
-    assert!(!says(&mut settings, "192.168.1.20:4610"));
+    assert!(says(&mut settings, "192.168.1.20:4610"));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_firewall_on_two_networks_names_both(_cx: &mut TestAppContext) {
+    let interfaces = vec!["wlan0".into(), "tailscale0".into()];
+    let block = BridgeFirewallBlock::SomeNetworks { interfaces };
+    let mut settings = open_kept(fixture::blocked(block)).await;
+    assert!(says(&mut settings, "Windows Firewall blocks bae on Wi-Fi and Tailscale"));
     settings.finish();
 }
 
@@ -269,14 +278,22 @@ async fn an_unreadable_place_says_that_bae_does_not_listen(_cx: &mut TestAppCont
     settings.finish();
 }
 
+/// `library`, which this computer does not keep, shows no notice of listening.
+async fn has_no_notice_of_listening(library: FakeLibrary) {
+    library.kept.publish(BridgeKeptLibrary::Unknown { detail: "the read broke".into() });
+    let mut settings = open(library).await;
+    assert!(!says(&mut settings, "bae could not start listening for devices"));
+    settings.finish();
+}
+
 #[gpui::test]
-async fn a_library_kept_elsewhere_has_no_notice_of_listening(_cx: &mut TestAppContext) {
-    for library in [FakeLibrary::new("library-1"), fixture::library(Some(fixture::COMPUTER))] {
-        library.kept.publish(BridgeKeptLibrary::Unknown { detail: "the read broke".into() });
-        let mut settings = open(library).await;
-        assert!(!says(&mut settings, "bae could not start listening for devices"));
-        settings.finish();
-    }
+async fn a_cloud_library_has_no_notice_of_listening(_cx: &mut TestAppContext) {
+    has_no_notice_of_listening(FakeLibrary::new("library-1")).await;
+}
+
+#[gpui::test]
+async fn a_library_kept_on_another_computer_has_no_notice_of_listening(_cx: &mut TestAppContext) {
+    has_no_notice_of_listening(fixture::library(Some(fixture::COMPUTER))).await;
 }
 
 #[gpui::test]
@@ -325,8 +342,11 @@ async fn a_refused_change_shows_its_error(_cx: &mut TestAppContext) {
     *settings.app.host.libraries[0].kept.save.lock().unwrap() =
         Err(BridgeError::diagnostic(BridgeErrorCategory::Config, "Test write refusal"));
     fill(&mut settings, PORT, "4700");
-    settings.window.shortcut("enter");
-    settings.app.settle().expect("the refused write returns");
+    let budget = WorkBudget::discrete("a_refused_change_shows_its_error")
+        .allow_draws(6, "the key, the refusal, and the alert as it opens and takes the keys");
+    let calls = settings.calls_of(budget, |window| window.shortcut("enter"));
+    assert_eq!(calls, [RecordedCall::new("set_serving_port", "4700")]);
     assert!(settings.window.alert_message().is_some());
+    assert!(says(&mut settings, "192.168.1.20:4610"), "core still serves the port it had");
     settings.finish();
 }

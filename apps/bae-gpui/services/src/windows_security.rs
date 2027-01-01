@@ -2,7 +2,7 @@
 
 use std::{borrow::Cow, rc::Rc};
 
-use bae_gpui_bae_kit::{strings::Strings, text};
+use bae_gpui_bae_kit::{diagnostics::BugReports, strings::Strings, text};
 use gpui::{App, Task, Window};
 
 /// Windows did not open the Windows Security app.
@@ -15,13 +15,20 @@ impl WindowsSecurityNotOpened {
     }
 }
 
-/// What opens the firewall's page of Windows Security: [`open_windows_security`], outside tests.
+/// What opens the firewall's page of Windows Security: [`windows_security_opener`], outside tests.
 pub type OpenWindowsSecurity =
     Rc<dyn Fn(&mut Window, &mut App) -> Task<Result<(), WindowsSecurityNotOpened>>>;
 
 /// Opens the firewall's page of Windows Security. The caller shows a failure in its own window.
+/// `bugs` hears of a press on a system that has no such page.
+pub fn windows_security_opener(bugs: &BugReports) -> OpenWindowsSecurity {
+    let bugs = bugs.clone();
+    Rc::new(move |window, cx| open_windows_security(&bugs, window, cx))
+}
+
 #[cfg(target_os = "windows")]
-pub fn open_windows_security(
+fn open_windows_security(
+    _bugs: &BugReports,
     window: &mut Window,
     cx: &mut App,
 ) -> Task<Result<(), WindowsSecurityNotOpened>> {
@@ -36,10 +43,11 @@ pub fn open_windows_security(
 
 /// Core says that a firewall blocks bae on Windows alone, so no other build offers the page.
 #[cfg(not(target_os = "windows"))]
-pub fn open_windows_security(
+fn open_windows_security(
+    bugs: &BugReports,
     _window: &mut Window,
     _cx: &mut App,
 ) -> Task<Result<(), WindowsSecurityNotOpened>> {
-    tracing::error!("The app asked for Windows Security on a system that has none");
+    bugs.report("Open Windows Security", "the system has no Windows Security");
     Task::ready(Err(WindowsSecurityNotOpened))
 }

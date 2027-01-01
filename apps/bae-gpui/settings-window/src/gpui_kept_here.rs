@@ -284,8 +284,9 @@ impl<K: LibraryKeeping> GpuiKeptHere<K> {
         let mut row = GpuiRow::new(title.clone());
         match &self.kept.serving {
             BridgeServing::Running { addresses, firewall } => {
-                let addresses = self.reachable(addresses, firewall.as_ref(), cx);
-                if !addresses.is_empty() {
+                // While the firewall blocks each network, no device connects at an address.
+                if firewall != &Some(BridgeFirewallBlock::EveryNetwork) && !addresses.is_empty() {
+                    let addresses = self.served_addresses(addresses, cx);
                     let addresses = GpuiServedAddresses { user: AddressUser::Devices, addresses };
                     row.note_view = Some(addresses.element(theme, &self.parts.strings, window, cx));
                 }
@@ -307,26 +308,13 @@ impl<K: LibraryKeeping> GpuiKeptHere<K> {
         row
     }
 
-    /// The addresses that the firewall lets devices connect at.
-    fn reachable(
-        &self,
-        addresses: &[BridgeConnectAddress],
-        firewall: Option<&BridgeFirewallBlock>,
-        cx: &App,
-    ) -> Vec<ServedAddress> {
-        let blocked = |interface: &String| match firewall {
-            None => false,
-            Some(BridgeFirewallBlock::EveryNetwork) => true,
-            Some(BridgeFirewallBlock::SomeNetworks { interfaces }) => {
-                interfaces.contains(interface)
-            }
-        };
-        let open = addresses.iter().filter(|address| !blocked(&address.interface));
-        open.map(|address| ServedAddress {
+    fn served_addresses(&self, addresses: &[BridgeConnectAddress], cx: &App) -> Vec<ServedAddress> {
+        let names = self.names.read(cx);
+        let served = addresses.iter().map(|address| ServedAddress {
             url: address.address.clone().into(),
-            network: Some(self.names.read(cx).name(&address.interface).to_owned().into()),
-        })
-        .collect()
+            network: Some(names.name(&address.interface).to_owned().into()),
+        });
+        served.collect()
     }
 
     fn network_pop_up(
@@ -469,8 +457,7 @@ impl<K: LibraryKeeping> GpuiKeptHere<K> {
             ),
             BridgeFirewallBlock::SomeNetworks { interfaces } => {
                 let names = self.names.read(cx);
-                let names = interfaces.iter().map(|interface| Some(names.name(interface)));
-                let networks = FactList::joined(names, strings);
+                let networks = strings.and_list(interfaces.iter().map(|name| names.name(name)));
                 (
                     text!(
                         strings,
