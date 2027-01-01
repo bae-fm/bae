@@ -33,11 +33,20 @@ async fn rows(
     services: &TransfersServices,
     wanted: impl Fn(&[BridgeStorageRow]) -> bool,
 ) -> Vec<BridgeStorageRow> {
+    rows_under(BridgeStorageFilter::All, services, wanted).await
+}
+
+/// `rows` under `filter`.
+async fn rows_under(
+    filter: BridgeStorageFilter,
+    services: &TransfersServices,
+    wanted: impl Fn(&[BridgeStorageRow]) -> bool,
+) -> Vec<BridgeStorageRow> {
     let sort = BridgeStorageSort {
         field: BridgeStorageSortField::Storage,
         direction: BridgeSortDirection::Ascending,
     };
-    let list = crate::storage_list::storage_top(services, &sort, BridgeStorageFilter::All, 50);
+    let list = crate::storage_list::storage_top(services, &sort, filter, 50);
     let reached = async {
         loop {
             let value = list.next().await.expect("the rows read");
@@ -168,6 +177,35 @@ fn the_keeping_computer_refuses_each_storage_action() {
             assert_eq!(transfers.count_pending_uploads_for_release(release).await.unwrap(), 0);
         }
         assert_eq!(downloads(&app).await, []);
+        laptop.close().await;
+        computer.close().await;
+    });
+}
+
+/// The Local filter keeps a release that another device alone has, which no
+/// storage has, and the other filter keeps the rest.
+#[test]
+fn the_local_filter_keeps_a_release_that_another_device_alone_has() {
+    on_app_runtime(async {
+        let computer = KeepingComputer::new().await;
+        let music = TestFolder::new();
+        let own = add(&computer.device, &music, "own.flac").await;
+        let laptop = NewDevice::new().restored(&computer.restore_code().await).await;
+        let unsent = add(&laptop, &music, "unsent.flac").await;
+        laptop.until_synced().await;
+        computer.device.library.store().sync_now();
+
+        let app = services(&computer.device).await;
+        let local = rows_under(BridgeStorageFilter::Local, &app, |rows| !rows.is_empty()).await;
+        let name = laptop.library.membership().this_device_name().await.unwrap();
+        let elsewhere =
+            BridgeStorageRowStatus::OnOtherDevice { device: BridgeOtherDevice::Active { name } };
+        let shown = |rows: &[BridgeStorageRow]| {
+            rows.iter().map(|row| (row.release.id.clone(), row.status.clone())).collect::<Vec<_>>()
+        };
+        assert_eq!(shown(&local), [(unsent, elsewhere)]);
+        let rest = rows_under(BridgeStorageFilter::Remote, &app, |rows| !rows.is_empty()).await;
+        assert_eq!(shown(&rest), [(own, HERE)]);
         laptop.close().await;
         computer.close().await;
     });

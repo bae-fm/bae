@@ -6325,7 +6325,9 @@ Other devices go on showing the release without playing it.
 credits, its media, its files' count and total size, whether it is uploaded,
 whether this device keeps all its files pinned (§4.3), and when it was
 added. On desktop, the person chooses between the full library, local releases
-and uploaded releases. Text typed in the filter field narrows the list to the
+and uploaded releases. The local ones are those that are not in the cloud, also
+a release that another device alone has, whose row names that device: each
+release is under one of the two, so their counts add up to the whole. Text typed in the filter field narrows the list to the
 releases whose album library search finds
 (§2.3), as each character is typed, and blank text narrows nothing. It shows
 the shown list's count and total size, leaving out a total of zero, and says there are no matches when the
@@ -9797,7 +9799,10 @@ relay on the vouch of another phone.
 **What the keeping computer leaves out.** Its albums have one state, so bae
 shows no import destination on the import screens or in Settings, no *Local* and
 *Cloud* filter, no *Move to cloud*, *Move to This Mac* or *Pin*, no uploads or
-downloads of its own albums and no *Transfers* in Settings. Settings → Storage
+downloads of its own albums and no *Transfers* in Settings. When the
+library moves to this computer while Settings shows *Transfers*, Settings goes to
+*Library*, and when it moves while the Storage Manager shows one filter, the
+manager goes back to each release. Settings → Storage
 has no *Pinned*, and counts the shared copy in *Library* (§4.7). The Storage
 column says which computer has each album: *This Mac*, or *Only on Ben's
 MacBook* for an import that Ben's MacBook has not finished sending. The Storage
@@ -9952,7 +9957,9 @@ with when the person made it and when it ends, as in "Made Dec 31 at 2:14 PM ·
 Ends Jan 7" on macOS and iOS and "Made Dec 31, 2:14 PM · Ends Jan 7" on the
 others. Each system writes the day and the time in its own form for the person's
 language. *Cancel this invite?* says "The member invite that ends Jan 7 will stop
-working." Removing a person or a device has nothing left to do at a
+working." An invite that gives a member new keys (§5.6) has no role: its row
+says *Open invite*, and the question says "Nobody will be able to use this
+invite." Removing a person or a device has nothing left to do at a
 provider. *Your devices* says *Keeps this library* under the keeping computer.
 That computer has no *Remove…*, there or on its person's page, since the other
 devices would lose the place they sync with. For the same reason that person's
