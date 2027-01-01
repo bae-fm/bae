@@ -62,8 +62,10 @@ pub struct BridgeKeptHere {
 /// Whether the library's other devices can connect to this computer.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeServing {
-    /// bae listens for them, at these addresses on this computer's networks.
+    /// bae listens for them on this computer's networks.
     Running {
+        /// The addresses that they can connect at: none at which the system's
+        /// firewall blocks bae.
         addresses: Vec<BridgeConnectAddress>,
         /// What the system's firewall keeps from bae; none on macOS and Linux,
         /// whose firewalls bae doesn't read.
@@ -121,12 +123,6 @@ pub enum BridgeDiscovery {
     },
 }
 
-mirror_struct! {
-    BridgeConnectAddress = bae_own_computer::ServedAddress,
-    from_core: pub(crate) fn,
-    fields: { address, interface },
-}
-
 mirror_enum! {
     BridgeFirewallBlock = bae_own_computer::FirewallBlock,
     from_core: pub(crate) fn,
@@ -145,16 +141,21 @@ mirror_enum! {
     variants: { Announced, Nowhere, NotAllowed, Failed { detail } },
 }
 
+impl BridgeConnectAddress {
+    fn from_core(served: &bae_own_computer::ServedAddress) -> Self {
+        let bae_own_computer::ServedAddress { address, interface, blocked: _ } = served;
+        Self { address: address.clone(), interface: interface.clone() }
+    }
+}
+
 impl BridgeServing {
     fn from_core(status: bae_own_computer::ServingStatus) -> Self {
         match status {
             // The external address is the person's own, which its row shows.
-            bae_own_computer::ServingStatus::Running { addresses, external: _, firewall } => {
-                Self::Running {
-                    addresses: addresses.into_iter().map(BridgeConnectAddress::from_core).collect(),
-                    firewall: firewall.map(BridgeFirewallBlock::from_core),
-                }
-            }
+            bae_own_computer::ServingStatus::Running { .. } => Self::Running {
+                addresses: status.open_addresses().map(BridgeConnectAddress::from_core).collect(),
+                firewall: status.firewall_block().map(BridgeFirewallBlock::from_core),
+            },
             bae_own_computer::ServingStatus::NotRunning(reason) => {
                 Self::NotRunning { reason: BridgeNotServing::from_core(reason) }
             }

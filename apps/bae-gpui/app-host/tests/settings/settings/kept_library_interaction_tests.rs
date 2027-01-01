@@ -235,16 +235,17 @@ async fn a_firewall_that_blocks_bae_opens_windows_security(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
-async fn a_firewall_on_one_network_names_it_and_keeps_the_addresses(_cx: &mut TestAppContext) {
+async fn a_firewall_on_one_network_names_it_and_keeps_the_others(_cx: &mut TestAppContext) {
     let mut settings = open_kept(fixture::blocked(fixture::wifi_blocked())).await;
     assert!(says(&mut settings, "Windows Firewall blocks bae on Wi-Fi"));
     assert!(says(&mut settings, "100.64.0.3:4610"));
-    assert!(says(&mut settings, "192.168.1.20:4610"));
+    assert!(!says(&mut settings, "192.168.1.20:4610"));
     settings.finish();
 }
 
 #[gpui::test]
 async fn a_firewall_on_two_networks_names_both(_cx: &mut TestAppContext) {
+    // bae listens on a third network too, where devices connect.
     let interfaces = vec!["wlan0".into(), "tailscale0".into()];
     let block = BridgeFirewallBlock::SomeNetworks { interfaces };
     let mut settings = open_kept(fixture::blocked(block)).await;

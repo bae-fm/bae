@@ -6,8 +6,8 @@ use std::sync::Arc;
 use bae_app_base::test_libraries::kept_computer::KeepingComputer;
 use bae_bridge_shared::{BridgeStorageLocation, OperationRuntime};
 use bae_own_computer::{
-    Discovery, FirewallBlock, Keeping, KeptHere, KeptLibrary, NotRunning, ServedAddress,
-    ServedNetwork, ServingPreferences, ServingStatus,
+    Discovery, Keeping, KeptHere, KeptLibrary, NotRunning, ServedAddress, ServedNetwork,
+    ServingPreferences, ServingStatus,
 };
 use bae_store::live_query::LiveSource as _;
 use bae_util::test_channels::HANG_GUARD;
@@ -175,21 +175,27 @@ fn networks_that_could_not_be_read_are_not_an_empty_list() {
     assert_eq!(kept.discovery, BridgeDiscovery::NotAllowed);
 }
 
-/// The computer serves behind a firewall that blocks it on one of its networks,
-/// which the page names.
+/// The computer serves behind a firewall that blocks it on one of its networks.
+/// The page names that network, and lists the address on the other.
 #[test]
-fn a_firewall_that_blocks_a_network_is_shown_beside_the_addresses() {
-    let interfaces = vec!["Tailscale".to_string()];
+fn a_firewall_that_blocks_a_network_leaves_the_address_on_the_other() {
     let here = KeptLibrary::Here(KeptHere {
         preferences: ServingPreferences::default(),
         networks: None,
         status: ServingStatus::Running {
-            addresses: vec![ServedAddress {
-                address: "192.168.1.20:4610".into(),
-                interface: "Wi-Fi".into(),
-            }],
+            addresses: vec![
+                ServedAddress {
+                    address: "192.168.1.20:4610".into(),
+                    interface: "Wi-Fi".into(),
+                    blocked: false,
+                },
+                ServedAddress {
+                    address: "100.64.0.3:4610".into(),
+                    interface: "Tailscale".into(),
+                    blocked: true,
+                },
+            ],
             external: None,
-            firewall: Some(FirewallBlock::SomeNetworks { interfaces: interfaces.clone() }),
         },
         discovery: Discovery::Announced,
     });
@@ -203,7 +209,9 @@ fn a_firewall_that_blocks_a_network_is_shown_beside_the_addresses() {
                 address: "192.168.1.20:4610".into(),
                 interface: "Wi-Fi".into(),
             }],
-            firewall: Some(BridgeFirewallBlock::SomeNetworks { interfaces }),
+            firewall: Some(BridgeFirewallBlock::SomeNetworks {
+                interfaces: vec!["Tailscale".into()],
+            }),
         }
     );
 }

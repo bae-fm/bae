@@ -25,6 +25,7 @@ pub(crate) struct TestNetwork {
     mdns: std::net::UdpSocket,
     listed: Arc<Mutex<Vec<NetworkAddress>>>,
     firewall: Arc<Mutex<Option<Firewall>>>,
+    paused: Arc<Notify>,
     pause_over: Arc<Notify>,
 }
 
@@ -43,6 +44,7 @@ impl TestNetwork {
             mdns,
             listed: Arc::new(Mutex::new(vec![loopback()])),
             firewall: Arc::new(Mutex::new(Some(firewall()))),
+            paused: Arc::default(),
             pause_over: Arc::default(),
         }
     }
@@ -68,15 +70,24 @@ impl TestNetwork {
 
     /// The computer on this network.
     fn machine(&self) -> Machine {
-        let pause_over = self.pause_over.clone();
+        let (paused, pause_over) = (self.paused.clone(), self.pause_over.clone());
         Machine {
             networks: lister(self.listed.clone()),
             firewall: Some(self.firewall_reader()),
             pause: Arc::new(move || {
-                let pause_over = pause_over.clone();
-                Box::pin(async move { pause_over.notified().await })
+                let (paused, pause_over) = (paused.clone(), pause_over.clone());
+                Box::pin(async move {
+                    paused.notify_one();
+                    pause_over.notified().await;
+                })
             }),
         }
+    }
+
+    /// Bae has looked and waits for its next look.
+    async fn pauses(&self) {
+        let paused = tokio::time::timeout(HANG_GUARD, self.paused.notified()).await;
+        paused.expect("bae goes on looking at the firewall");
     }
 
     fn set_firewall(&self, firewall: Option<Firewall>) {
@@ -250,10 +261,10 @@ async fn setup_ends_with_the_library_served() {
         ServingStatus::Running {
             addresses: vec![ServedAddress {
                 address: format!("127.0.0.1:{port}"),
-                interface: "lo0".into()
+                interface: "lo0".into(),
+                blocked: false,
             }],
             external: None,
-            firewall: None,
         }
     );
     assert_eq!(kept.discovery, Discovery::Announced);
@@ -338,9 +349,14 @@ async fn an_external_address_without_a_port_has_the_servers() {
 
 fn firewall_of(kept: &KeptHere) -> Option<FirewallBlock> {
     match &kept.status {
-        ServingStatus::Running { firewall, .. } => firewall.clone(),
+        ServingStatus::Running { .. } => kept.status.firewall_block(),
         ServingStatus::NotRunning(reason) => panic!("the library is served: {reason:?}"),
     }
+}
+
+/// The interfaces of the addresses that devices can connect at.
+fn open_on(kept: &KeptHere) -> Vec<&str> {
+    kept.status.open_addresses().map(|address| address.interface.as_str()).collect()
 }
 
 /// A firewall that lets no device in is a fact beside a server that goes on
@@ -353,6 +369,7 @@ async fn a_firewall_that_blocks_bae_is_read_until_it_lets_devices_in() {
     let mut kept = Kept::serving(&network).await;
     let shown = kept.shows(running).await;
     assert_eq!(firewall_of(&shown), Some(FirewallBlock::EveryNetwork));
+    assert!(open_on(&shown).is_empty());
     assert_eq!(shown.discovery, Discovery::Announced);
     assert!(kept.unreachable().await);
     let serving = kept.store.serving().expect("bae listens behind the firewall");
@@ -380,6 +397,7 @@ async fn the_firewall_is_read_for_the_networks_that_the_computer_is_on() {
     let shown = kept.shows(|now| firewall_of(now).is_some()).await;
     let interfaces = vec!["utun3".to_string()];
     assert_eq!(firewall_of(&shown), Some(FirewallBlock::SomeNetworks { interfaces }));
+    assert_eq!(open_on(&shown), ["lo0"]);
     assert!(!kept.unreachable().await);
 
     *network.listed.lock().unwrap() = vec![vpn];
@@ -399,16 +417,55 @@ async fn the_firewall_is_read_for_the_networks_that_the_computer_is_on() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_firewall_is_read_as_the_person_looks_and_says_nothing_when_it_fails() {
     let network = TestNetwork::new();
+    network.set_firewall(None);
     let mut kept = Kept::serving(&network).await;
     assert_eq!(firewall_of(&kept.shows(running).await), None);
+    assert!(!kept.unreachable().await);
 
     network.set_firewall(Some(closed_firewall()));
     kept.keeping.check_firewall();
     kept.shows(|now| firewall_of(now).is_some()).await;
+    kept.close().await;
+}
+
+/// A read that fails changes nothing of a block that bae found, and bae goes on
+/// looking for its end.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_read_that_fails_leaves_the_block_that_was_found() {
+    let network = TestNetwork::new();
+    network.set_firewall(Some(closed_firewall()));
+    let mut kept = Kept::serving(&network).await;
+    let blocked = kept.shows(running).await;
+    assert_eq!(firewall_of(&blocked), Some(FirewallBlock::EveryNetwork));
+
+    network.pauses().await;
+    network.set_firewall(None);
+    network.pause_over.notify_one();
+    network.pauses().await;
+    let now = kept.keeping.watch().next().await.unwrap().unwrap();
+    assert_eq!(now, KeptLibrary::Here(blocked));
+    assert!(kept.unreachable().await);
+
+    network.set_firewall(Some(firewall()));
+    network.pause_over.notify_one();
+    kept.shows(|now| firewall_of(now).is_none()).await;
+    assert!(!kept.unreachable().await);
+    kept.close().await;
+}
+
+/// What the firewall answered for other networks says nothing of the ones now.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_read_that_fails_on_a_new_network_says_nothing() {
+    let network = TestNetwork::new();
+    network.set_firewall(Some(closed_firewall()));
+    let mut kept = Kept::serving(&network).await;
+    kept.shows(|now| firewall_of(now).is_some()).await;
 
     network.set_firewall(None);
-    kept.keeping.check_firewall();
-    kept.shows(|now| firewall_of(now).is_none()).await;
+    let vpn = NetworkAddress { interface: "utun3".into(), ..loopback() };
+    *network.listed.lock().unwrap() = vec![vpn];
+    kept.keeping.networks_changed();
+    kept.shows(|now| open_on(now) == ["utun3"]).await;
     assert!(!kept.unreachable().await);
     kept.close().await;
 }

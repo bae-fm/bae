@@ -523,7 +523,7 @@ async fn serve(
         let (port_taken, firewall_blocks) = match &*shared.shown.borrow() {
             Some(KeptLibrary::Here(KeptHere { status, .. })) => (
                 *status == ServingStatus::NotRunning(NotRunning::PortTaken),
-                matches!(status, ServingStatus::Running { firewall: Some(_), .. }),
+                status.firewall_block().is_some(),
             ),
             _ => (false, false),
         };

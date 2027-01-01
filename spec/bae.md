@@ -9700,9 +9700,10 @@ is off* / *Devices cannot find this Mac if its address changes. Turn on Local
 Network for bae in System Settings.*, with *Open System Settings…*; and on
 Windows, where the firewall blocks bae on some of the networks and not on the
 others, *Windows Firewall blocks bae on Wi-Fi* / *No device can connect there
-until you allow bae through the firewall.*, with *Open Windows Security…*. When
-Windows does not open Windows Security, the Settings window says *Windows
-Security did not open.*
+until you allow bae through the firewall.*, with *Open Windows Security…*. The
+addresses under *Available on* leave out the ones on a network where the firewall
+blocks bae. When Windows does not open Windows Security, the Settings window says
+*Windows Security did not open.*
 
 **How the computer serves.** Serving starts as the library opens, before the
 library shows, and stops as it closes. bae announces the computer on the local
@@ -9729,9 +9730,10 @@ or opens. A library elsewhere, or with no storage recorded, shows no notice.
   blocked program gets no error from Windows. On Windows bae reads the firewall's
   settings and its rules for bae's port each time it looks at the server, when the
   person opens the Sync page, and every 2 seconds while they block bae, so the
-  notice goes away by itself once the person allows bae. When bae cannot read them, it writes that to its log and
-  shows no notice. bae does not read a firewall on macOS or Linux, or one of
-  another maker on Windows.
+  notice goes away by itself once the person allows bae. When bae cannot read them,
+  it writes that to its log and goes on showing what it last found for the
+  networks it serves on; before it found anything for them it shows no notice. bae
+  does not read a firewall on macOS or Linux, or one of another maker on Windows.
 - **Sleep.** bae does not keep the computer awake for the other devices. A
   transfer that the computer's sleep cuts off goes on once it wakes, from the
   bytes it has.

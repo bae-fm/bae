@@ -67,9 +67,16 @@ pub fn served() -> BridgeKeptHere {
     }
 }
 
-/// [`served`], with the firewall blocking bae on `block`.
+/// [`served`], with the firewall blocking bae on `block`. Core gives the addresses on the other
+/// networks.
 pub fn blocked(block: BridgeFirewallBlock) -> BridgeKeptHere {
-    let addresses = vec![wifi(), tailscale()];
+    let mut addresses = vec![wifi(), tailscale()];
+    addresses.retain(|address| match &block {
+        BridgeFirewallBlock::EveryNetwork => false,
+        BridgeFirewallBlock::SomeNetworks { interfaces } => {
+            !interfaces.contains(&address.interface)
+        }
+    });
     let serving = BridgeServing::Running { addresses, firewall: Some(block) };
     BridgeKeptHere { serving, ..served() }
 }

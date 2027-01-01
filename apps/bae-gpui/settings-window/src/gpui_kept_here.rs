@@ -283,9 +283,8 @@ impl<K: LibraryKeeping> GpuiKeptHere<K> {
         let title = text!(strings, Localizable, "Available on").into_owned();
         let mut row = GpuiRow::new(title.clone());
         match &self.kept.serving {
-            BridgeServing::Running { addresses, firewall } => {
-                // While the firewall blocks each network, no device connects at an address.
-                if firewall != &Some(BridgeFirewallBlock::EveryNetwork) && !addresses.is_empty() {
+            BridgeServing::Running { addresses, firewall: _ } => {
+                if !addresses.is_empty() {
                     let addresses = self.served_addresses(addresses, cx);
                     let addresses = GpuiServedAddresses { user: AddressUser::Devices, addresses };
                     row.note_view = Some(addresses.element(theme, &self.parts.strings, window, cx));
