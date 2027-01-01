@@ -13,6 +13,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::GpuiWindowTheme,
+    unless_released::UpdateUnlessClosed,
     BridgeConfig, BridgeError, BridgeRefusedUpload, BridgeReleaseStorageAction, BridgeSavePreset,
     BridgeUploadReleasesOutcome, LibraryHome,
 };
@@ -288,8 +289,7 @@ where
         let take = move |place: Option<Vec<u8>>, failures: &Failures, cx: &mut App| {
             let Some(place) = place else { return failures.show_release_gone(cx) };
             let failures = failures.clone();
-            // A closed window shows no file manager.
-            let _ = shown_in.update(cx, |_, window, cx| {
+            shown_in.update_unless_closed(cx, |window, cx| {
                 let showing = show(place, window, cx);
                 cx.spawn(async move |cx| {
                     if let Err(error) = showing.await {
