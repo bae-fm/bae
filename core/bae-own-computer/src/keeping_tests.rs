@@ -35,9 +35,12 @@ impl TestNetwork {
     }
 
     pub(crate) fn local_network(&self) -> LocalNetwork {
+        LocalNetwork::over(Some(self.transport()), Diagnostics::noop(), None)
+    }
+
+    pub(crate) fn transport(&self) -> Transport {
         let port = MdnsPort(self.mdns.local_addr().unwrap().port());
-        let interfaces = Interfaces::At(vec![Ipv4Addr::LOCALHOST]);
-        LocalNetwork::over(Some(Transport { port, interfaces }), Diagnostics::noop(), None)
+        Transport { port, interfaces: Interfaces::At(vec![Ipv4Addr::LOCALHOST]) }
     }
 }
 

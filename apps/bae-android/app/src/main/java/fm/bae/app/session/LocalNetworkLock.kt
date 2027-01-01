@@ -10,7 +10,7 @@ import uniffi.bae_bridge.BridgeMulticastLock
  * search starts and gives it back as the search ends. The lock counts, since two searches may run at once, and it is
  * apart from the lock that the picker of receivers holds ([fm.bae.app.data.Cast]).
  */
-internal class LocalNetworkLock(
+class LocalNetworkLock(
     context: Context,
 ) : BridgeMulticastLock {
     private val lock =
