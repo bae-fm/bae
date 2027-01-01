@@ -111,39 +111,65 @@ async fn a_computer_keeps_the_library_and_serves_it_as_the_person_sets() {
 }
 
 /// The page says that bae could not find out where the library is, with what
-/// was said of it, and each reason that no device can connect.
+/// was said of it.
 #[test]
-fn the_page_says_why_no_device_can_connect() {
+fn a_library_whose_place_is_unknown_says_why() {
     let unknown = KeptLibrary::Unknown { detail: "the read broke".into() };
     assert_eq!(
         BridgeKeptLibrary::from_core(unknown),
         BridgeKeptLibrary::Unknown { detail: "the read broke".into() }
     );
+}
 
-    let reasons = [
-        (NotRunning::PortTaken, BridgeNotServing::PortTaken),
-        (
-            NotRunning::NetworkGone { interface: "en7".into() },
-            BridgeNotServing::NetworkGone { interface: "en7".into() },
-        ),
-        (NotRunning::NoNetwork, BridgeNotServing::NoNetwork),
-        (
-            NotRunning::Failed { detail: "no sockets".into() },
-            BridgeNotServing::Failed { detail: "no sockets".into() },
-        ),
-    ];
-    for (reason, shown) in reasons {
-        let here = KeptLibrary::Here(KeptHere {
-            preferences: ServingPreferences::default(),
-            networks: None,
-            status: ServingStatus::NotRunning(reason),
-            discovery: Discovery::NotAllowed,
-        });
-        let BridgeKeptLibrary::Here { kept } = BridgeKeptLibrary::from_core(here) else {
-            panic!("this computer keeps the library");
-        };
-        assert_eq!(kept.serving, BridgeServing::NotRunning { reason: shown });
-        assert_eq!(kept.discovery, BridgeDiscovery::NotAllowed);
-        assert!(kept.networks.is_empty());
-    }
+/// The page while no device can connect for `reason`, and bae could not read
+/// this computer's networks.
+fn not_serving(reason: NotRunning) -> crate::BridgeKeptHere {
+    let here = KeptLibrary::Here(KeptHere {
+        preferences: ServingPreferences::default(),
+        networks: None,
+        status: ServingStatus::NotRunning(reason),
+        discovery: Discovery::NotAllowed,
+    });
+    let BridgeKeptLibrary::Here { kept } = BridgeKeptLibrary::from_core(here) else {
+        panic!("this computer keeps the library");
+    };
+    kept
+}
+
+#[track_caller]
+fn assert_shown(reason: NotRunning, shown: BridgeNotServing) {
+    assert_eq!(not_serving(reason).serving, BridgeServing::NotRunning { reason: shown });
+}
+
+#[test]
+fn another_app_has_the_port() {
+    assert_shown(NotRunning::PortTaken, BridgeNotServing::PortTaken);
+}
+
+#[test]
+fn the_chosen_network_is_gone() {
+    assert_shown(
+        NotRunning::NetworkGone { interface: "en7".into() },
+        BridgeNotServing::NetworkGone { interface: "en7".into() },
+    );
+}
+
+#[test]
+fn the_computer_is_on_no_network() {
+    assert_shown(NotRunning::NoNetwork, BridgeNotServing::NoNetwork);
+}
+
+#[test]
+fn bae_could_not_listen() {
+    assert_shown(
+        NotRunning::Failed { detail: "no sockets".into() },
+        BridgeNotServing::Failed { detail: "no sockets".into() },
+    );
+}
+
+#[test]
+fn networks_that_could_not_be_read_are_not_an_empty_list() {
+    let kept = not_serving(NotRunning::NoNetwork);
+    assert_eq!(kept.networks, None);
+    assert_eq!(kept.discovery, BridgeDiscovery::NotAllowed);
 }

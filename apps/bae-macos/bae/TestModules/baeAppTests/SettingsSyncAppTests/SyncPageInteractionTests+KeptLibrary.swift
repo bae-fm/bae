@@ -162,6 +162,62 @@ extension SyncPageInteractionTests {
         }
     }
 
+    @Test("A Mac that could not announce itself says so, and Retry tries again")
+    func retryAnnouncesAgain() async throws {
+        let title = "Devices may not find this Mac"
+        try await Self.openKept(
+            .fake(discovery: .failed(detail: "the name is taken"))
+        ) { settings in
+            try settings.expectText(title)
+            let retry = try settings.control("Retry", role: kAXButtonRole)
+            try await settings.interact(
+                .syncPage(.retryServing),
+                calls: [RecordedCall("retryServing")]
+            ) {
+                try settings.click(retry)
+            } check: {
+                try settings.expectText(title)
+            }
+        }
+    }
+
+    @Test("A Mac refused the local network opens its page in System Settings")
+    func aRefusedLocalNetworkOpensItsPage() async throws {
+        var opened: [URL] = []
+        try await Self.openKept(
+            .fake(discovery: .notAllowed),
+            openURL: {
+                opened.append($0)
+                return .handled
+            }
+        ) { settings in
+            try settings.expectText("Local network access is off")
+            let button = try settings.control(
+                "Open System Settings…",
+                role: kAXButtonRole
+            )
+            try await settings.interact(.syncPage(.openSystemSettings)) {
+                try settings.click(button)
+            } check: {
+                #expect(
+                    opened.map(\.absoluteString) == [
+                        "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
+                    ]
+                )
+            }
+        }
+    }
+
+    @Test("The chosen network stays when the networks could not be read")
+    func theChosenNetworkStaysWithoutTheList() async throws {
+        let failed = BridgeServing.notRunning(
+            reason: .failed(detail: "no interfaces")
+        )
+        try await Self.openKept(.fake(failed, networks: nil)) { settings in
+            try settings.expectChoice("enp3s0", in: "Available on")
+        }
+    }
+
     /// Core reads again by itself, so the notice offers no Retry.
     @Test("A library whose place could not be read says no device can connect")
     func anUnreadablePlaceSaysThatBaeDoesNotListen() async throws {
@@ -231,9 +287,17 @@ extension SyncPageInteractionTests {
     /// The Sync page on the Mac that keeps the library, as `kept` says.
     private static func openKept(
         _ kept: BridgeKeptLibrary = .fake(),
+        openURL: @escaping @MainActor (URL) -> OpenURLAction.Result = { _ in
+            .handled
+        },
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
-        try await open(storage: .keptHere, kept: kept, body)
+        try await open(
+            storage: .keptHere,
+            kept: kept,
+            openURL: openURL,
+            body
+        )
     }
 }
 
@@ -247,21 +311,20 @@ extension BridgeKeptLibrary {
                     interface: "enp3s0"
                 )
             ]
-        )
+        ),
+        networks: [BridgeNetworkChoice]? = [
+            BridgeNetworkChoice(interface: "enp3s0", address: "192.0.2.25")
+        ],
+        discovery: BridgeDiscovery = .announced
     ) -> BridgeKeptLibrary {
         .here(
             kept: BridgeKeptHere(
                 network: .interface(interface: "enp3s0"),
                 port: 4610,
                 external: nil,
-                networks: [
-                    BridgeNetworkChoice(
-                        interface: "enp3s0",
-                        address: "192.0.2.25"
-                    )
-                ],
+                networks: networks,
                 serving: serving,
-                discovery: .announced
+                discovery: discovery
             )
         )
     }

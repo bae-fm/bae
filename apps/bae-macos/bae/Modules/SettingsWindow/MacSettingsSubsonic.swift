@@ -86,7 +86,7 @@ struct SubsonicSettingsContent: View {
                     note: serverNote,
                     isOn: config.enabled,
                     set: { enabled in
-                        perform { try await subsonic.setEnabled(enabled) }
+                        saves.start { try await subsonic.setEnabled(enabled) }
                     }
                 )
                 if let detail = failureDetail {
@@ -135,7 +135,9 @@ struct SubsonicSettingsContent: View {
                 setting: .port(String(config.port)),
                 invalid: portProblem != nil,
                 onCommit: { text in
-                    await save { try await subsonic.setPort(UInt32(text) ?? 0) }
+                    await saves.save {
+                        try await subsonic.setPort(UInt32(text) ?? 0)
+                    }
                 }
             )
         }
@@ -151,7 +153,7 @@ struct SubsonicSettingsContent: View {
                 setting: .username(config.username),
                 invalid: causes.contains(.missingUsername),
                 onCommit: { text in
-                    await save { try await subsonic.setUsername(text) }
+                    await saves.save { try await subsonic.setUsername(text) }
                 }
             )
             .frame(width: Self.credentialFieldWidth)
@@ -169,7 +171,7 @@ struct SubsonicSettingsContent: View {
                 setting: .password(saved: view.passwordSaved),
                 invalid: causes.contains(.missingPassword),
                 onCommit: { text in
-                    await save {
+                    await saves.save {
                         try await subsonic.setPassword(text)
                         passwordSaves += 1
                     }
@@ -245,23 +247,8 @@ struct SubsonicSettingsContent: View {
 
     // MARK: Saving
 
-    private func perform(_ save: @escaping @Sendable () async throws -> Void) {
-        UnansweredCommand.task(counting: commandCount) {
-            await self.save(save)
-        }
-    }
-
-    private func save(_ save: () async throws -> Void) async -> CommitAnswer {
-        await UnansweredCommand.run(counting: commandCount) {
-            do {
-                try await save()
-                return .stored
-            }
-            catch {
-                showError(error)
-                return .notStored
-            }
-        }
+    private var saves: SettingsSaves {
+        SettingsSaves(commandCount: commandCount, showError: showError)
     }
 }
 
@@ -275,7 +262,7 @@ extension SubsonicSettingsContent {
                 "Available on",
                 selection: config.network,
                 select: { network in
-                    perform { try await subsonic.setNetwork(network) }
+                    saves.start { try await subsonic.setNetwork(network) }
                 }
             ) {
                 networkOptions

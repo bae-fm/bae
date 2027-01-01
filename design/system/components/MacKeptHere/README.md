@@ -13,4 +13,4 @@ What the Sync settings of a library kept on this Mac show in place of the cloud 
 | `relay` | `off` or `on` adds the switch for bae's relay, with what the relay sees and keeps. With no `relay` there is no switch, as in the baeium edition. |
 | `open`, `items`, `chosen` | The network pop-up's menu, as `MacPopUpButton` takes them. |
 
-**In the code:** macOS: `MacKeptHere` (`apps/bae-macos/bae/Modules/SettingsWindow/MacKeptHere.swift`), which `MacSettingsLibrary` shows on the Sync page through `MacKeptHereContainer`. It has no `relay` switch yet.
+**In the code:** macOS: `MacKeptHere` (`apps/bae-macos/bae/Modules/SettingsWindow/MacKeptHere.swift`), which `MacSettingsLibrary` shows on the Sync page through `MacKeptHereContainer`. It has no `relay` switch.

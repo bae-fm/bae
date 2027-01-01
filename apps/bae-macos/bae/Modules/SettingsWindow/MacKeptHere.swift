@@ -123,7 +123,7 @@ struct MacKeptHere: View {
                 "Available on",
                 selection: kept.network,
                 select: { network in
-                    perform { try await keeping.setNetwork(network) }
+                    saves.start { try await keeping.setNetwork(network) }
                 }
             ) {
                 networkOptions(names: names)
@@ -138,9 +138,11 @@ struct MacKeptHere: View {
         names: NetworkNames
     ) -> [MacPopUpEntry<BridgeServedNetwork>] {
         MacPopUpOption("Every network", value: BridgeServedNetwork.every)
-        if !kept.networks.isEmpty {
-            MacMenuItem.divider
-            for network in kept.networks {
+        if let networks = kept.networks {
+            if !networks.isEmpty {
+                MacMenuItem.divider
+            }
+            for network in networks {
                 let name = names.name(of: network.interface)
                 MacPopUpOption(
                     verbatim: network.title(named: name),
@@ -150,6 +152,15 @@ struct MacKeptHere: View {
                     closedTitle: name
                 )
             }
+        }
+        else if case .interface(let interface) = kept.network {
+            // The networks could not be read, and the one the person chose
+            // stays chosen.
+            MacMenuItem.divider
+            MacPopUpOption(
+                verbatim: names.name(of: interface),
+                value: kept.network
+            )
         }
     }
 
@@ -174,7 +185,9 @@ struct MacKeptHere: View {
                         return .notStored
                     }
                     portRefused = false
-                    return await save { try await keeping.setPort(port) }
+                    return await saves.save {
+                        try await keeping.setPort(port)
+                    }
                 }
             )
         }
@@ -229,19 +242,13 @@ struct MacKeptHere: View {
     private static let sampleAddress = "music.example.com"
 
     private func saveAddress(_ text: String) async -> CommitAnswer {
-        await UnansweredCommand.run(counting: commandCount) {
-            do {
-                switch try await keeping.setExternalAddress(text) {
-                case .saved:
-                    addressRefused = false
-                    return .stored
-                case .notAnAddress:
-                    addressRefused = true
-                    return .notStored
-                }
-            }
-            catch {
-                uiStore.showError(error)
+        await saves.answer {
+            switch try await keeping.setExternalAddress(text) {
+            case .saved:
+                addressRefused = false
+                return .stored
+            case .notAnAddress:
+                addressRefused = true
                 return .notStored
             }
         }
@@ -308,27 +315,14 @@ struct MacKeptHere: View {
     // MARK: Calls
 
     private func retry() {
-        perform { try await keeping.retryServing() }
+        saves.start { try await keeping.retryServing() }
     }
 
-    private func perform(_ save: @escaping @Sendable () async throws -> Void) {
-        UnansweredCommand.task(counting: commandCount) {
-            await self.save(save)
-        }
-    }
-
-    @discardableResult
-    private func save(_ save: () async throws -> Void) async -> CommitAnswer {
-        await UnansweredCommand.run(counting: commandCount) {
-            do {
-                try await save()
-                return .stored
-            }
-            catch {
-                uiStore.showError(error)
-                return .notStored
-            }
-        }
+    private var saves: SettingsSaves {
+        SettingsSaves(
+            commandCount: commandCount,
+            showError: { uiStore.showError($0) }
+        )
     }
 }
 
@@ -352,40 +346,6 @@ private struct CannotListenNotice: View {
             action: retry.map { retry in ErrorAction { retry() } }
         )
         .countsLayout(countsBody)
-    }
-}
-
-/// What the Sync page shows in place of the cloud home while another computer
-/// keeps the library: how this Mac is connected to it. While it isn't, the
-/// page's status says so, and there is no section.
-struct MacKeptOn: View {
-    @CountsBody(MacKeptOn.self)
-    private var countsBody
-
-    @Environment(SyncStatusStore.self)
-    private var syncStatus
-
-    var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
-        if case .keptOn(let computer, let route?) = syncStatus.snapshot?
-            .cloudHome
-        {
-            MacSection {
-                MacRow("Connection", value: route.words)
-            } header: {
-                Text("Kept on \(computer)")
-            }
-        }
-    }
-}
-
-extension BridgeComputerRoute {
-    fileprivate var words: String {
-        switch self {
-        case .localNetwork: String(localized: "On your local network")
-        case .internet: String(localized: "Over the internet")
-        }
     }
 }
 

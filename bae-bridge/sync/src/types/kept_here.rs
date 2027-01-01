@@ -52,9 +52,9 @@ pub struct BridgeKeptHere {
     pub port: u16,
     /// The address for devices away from home, as the person's field shows it.
     pub external: Option<String>,
-    /// The networks to choose from. None of them when bae could not read this
+    /// The networks to choose from; none when bae could not read this
     /// computer's networks, which `serving` then says.
-    pub networks: Vec<BridgeNetworkChoice>,
+    pub networks: Option<Vec<BridgeNetworkChoice>>,
     pub serving: BridgeServing,
     pub discovery: BridgeDiscovery,
 }
@@ -151,7 +151,8 @@ impl BridgeKeptHere {
             network: BridgeServedNetwork::from_core(network),
             port,
             external: external.map(|address| address.to_string()),
-            networks: networks.into_iter().flatten().map(BridgeNetworkChoice::from_core).collect(),
+            networks: networks
+                .map(|networks| networks.into_iter().map(BridgeNetworkChoice::from_core).collect()),
             serving: BridgeServing::from_core(status),
             discovery: BridgeDiscovery::from_core(discovery),
         }
