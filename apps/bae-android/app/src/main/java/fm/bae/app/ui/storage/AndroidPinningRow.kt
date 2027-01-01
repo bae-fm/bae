@@ -150,7 +150,10 @@ private fun DownloadRowState(
     }
 }
 
-/** "Waiting to pin", what is wrong with the [original] the pin waits for and Retry, shown on a pin's row and the album-detail control. */
+/**
+ * "Waiting to pin", what is wrong with the [original] the pin waits for and Retry, shown on a pin's row and the
+ * album-detail control.
+ */
 @Composable
 fun PinWaitNotice(
     original: BridgeAwaitedOriginal,
