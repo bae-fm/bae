@@ -9,8 +9,8 @@ extension WorkBudgets {
         .cloudHomeSetup(.continueToProvider): 262,
         // The list's rows come back, and MacRadioRows counts each of them
         // beside the row's own views.
-        .cloudHomeSetup(.leaveProviderScreen): 296,
-        .cloudHomeSetup(.cancelSignIn): 296,
+        .cloudHomeSetup(.leaveProviderScreen): 346,
+        .cloudHomeSetup(.cancelSignIn): 346,
         .cloudHomeSetup(.closeProviderList): 0,
         // Three repeats of the case give this count each time.
         .cloudHomeSetup(.setUpS3): 311,
@@ -25,7 +25,8 @@ extension WorkBudgets {
         .cloudHomeSetup(.lookAgain): 305,
         .cloudHomeSetup(.setUpFolder): 365,
         .cloudHomeSetup(.setUpFolderThatFails): 312,
-        .cloudHomeSetup(.closeOneProvider): 0,
+        .cloudHomeSetup(.setUpThisMac): 332,
+        .cloudHomeSetup(.setUpThisMacThatFails): 250,
         .cloudHomeSetup(.continueToFailedList): 313,
         .cloudHomeSetup(.chooseFolder): 6,
         .cloudHomeSetup(.openFolder): 339,

@@ -37,8 +37,10 @@ enum CloudHomeSetupInteraction: Hashable, Sendable {
     case setUpFolder
     /// Set up on a chosen folder, which core refuses, shows why.
     case setUpFolderThatFails
-    /// Cancel on the one provider's screen closes the sheet.
-    case closeOneProvider
+    /// Set up on This Mac makes the shared copy and shows the restore code.
+    case setUpThisMac
+    /// Set up on This Mac, which core refuses, shows why.
+    case setUpThisMacThatFails
     /// Continue to a provider whose folders can't be listed shows why.
     case continueToFailedList
     /// A click on a folder's row chooses it.
@@ -94,6 +96,18 @@ extension WorkBudgets {
             turns: 4,
             reason:
                 "the folders give way to the setup's running line and come back under the failure; after each, the sheet takes its new height and the window lays out again on the next turn"
+        ),
+        TurnException(
+            interaction: .cloudHomeSetup(.setUpThisMac),
+            turns: 6,
+            reason:
+                "the step gives way to the setup's running line, the setup's answer shows the restore code's screen, and the code arrives; after each, the sheet takes its new height and the window lays out again on the next turn"
+        ),
+        TurnException(
+            interaction: .cloudHomeSetup(.setUpThisMacThatFails),
+            turns: 4,
+            reason:
+                "the step gives way to the setup's running line and comes back with the failure; after each, the sheet takes its new height and the window lays out again on the next turn"
         ),
         TurnException(
             interaction: .cloudHomeSetup(.signInAgain),
@@ -213,6 +227,34 @@ extension WorkBudgets {
                         "StorageSetupRunLine": [.body: 2],
                         "MacSheetFooter": [.body: 2],
                         "MacButton": [.body: 6],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .cloudHomeSetup(.setUpThisMac),
+            [
+                (
+                    "the restore code's section draws again as the code arrives in place of its spinner",
+                    [
+                        "MacBoxRows": [.body: 5],
+                        "MacSection": [.body: 5],
+                        "SettingsFormSection": [.body: 5],
+                        "MacRestoreCode": [.body: 5],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .cloudHomeSetup(.setUpThisMacThatFails),
+            [
+                (
+                    "the step draws its running line and then the failure, and its footer's buttons change with each",
+                    [
+                        "SetupStep": [.body: 2],
+                        "StorageSetupRunLine": [.body: 2],
+                        "MacSheetFooter": [.body: 2],
+                        "MacButton": [.body: 4],
                     ]
                 )
             ]

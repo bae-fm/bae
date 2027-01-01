@@ -1,13 +1,20 @@
 use super::*;
 
-/// Each build uses a library that a computer keeps, and no build offers a
-/// computer as the place to keep one.
+/// Each build uses a library that a computer keeps, and accepts its codes. A
+/// Mac offers itself as the place to keep one, last in the list; the builds for
+/// other systems don't.
 #[test]
-fn a_build_uses_a_library_on_a_computer_and_offers_none() {
+fn a_build_uses_a_library_on_a_computer_and_a_mac_offers_itself() {
     let offered = available_cloud_providers();
-    assert!(!offered.contains(&BridgeCloudProvider::OwnComputer), "{offered:?}");
+    let computers = |providers: &[BridgeCloudProvider]| {
+        providers.iter().filter(|provider| **provider == BridgeCloudProvider::OwnComputer).count()
+    };
+    assert_eq!(computers(&offered), usize::from(cfg!(target_os = "macos")), "{offered:?}");
+    if cfg!(target_os = "macos") {
+        assert_eq!(offered.last(), Some(&BridgeCloudProvider::OwnComputer), "{offered:?}");
+    }
     let usable = usable_cloud_providers();
-    assert!(usable.contains(&BridgeCloudProvider::OwnComputer), "{usable:?}");
+    assert_eq!(computers(&usable), 1, "{usable:?}");
     assert!(offered.iter().all(|provider| usable.contains(provider)), "{usable:?}");
 }
 

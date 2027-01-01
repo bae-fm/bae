@@ -1,9 +1,17 @@
 import Foundation
 
 extension BridgeCloudProvider {
-    /// What a storage setup list says under the provider's name; none for a
-    /// library that this computer would keep, which the list does not offer.
-    public var setupSummary: String? {
+    /// The provider's name in a storage setup list, where this Mac is one of
+    /// the places.
+    public var setupName: String {
+        switch self {
+        case .ownComputer: String(localized: "This Mac")
+        case .cloudKit, .dropbox, .oneDrive, .s3: displayName
+        }
+    }
+
+    /// What a storage setup list says under the provider's name.
+    public var setupSummary: String {
         switch self {
         case .cloudKit:
             String(
@@ -12,7 +20,11 @@ extension BridgeCloudProvider {
         case .dropbox: String(localized: "A shared folder in your Dropbox.")
         case .oneDrive: String(localized: "A folder in your OneDrive.")
         case .s3: String(localized: "S3 storage you manage.")
-        case .ownComputer: nil
+        case .ownComputer:
+            String(
+                localized:
+                    "Your devices connect to this Mac, with no cloud account."
+            )
         }
     }
 }

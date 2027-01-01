@@ -14,7 +14,7 @@ struct MacS3Form: View {
     private var countsBody
 
     let leave: () -> Void
-    let onConnected: (BridgeStorageSetup) -> Void
+    let onConnected: (BridgeStorageLocation) -> Void
 
     @Environment(Sync.self)
     private var sync
@@ -28,7 +28,7 @@ struct MacS3Form: View {
 
     init(
         leave: @escaping () -> Void,
-        onConnected: @escaping (BridgeStorageSetup) -> Void
+        onConnected: @escaping (BridgeStorageLocation) -> Void
     ) {
         _fields = State(initialValue: S3SetupFields())
         self.leave = leave
@@ -55,6 +55,7 @@ struct MacS3Form: View {
             operation: { [sync, fields] setup in
                 fields.clearFailure()
                 return try await sync.saveSyncConfig(fields.config, setup)
+                    .location
             },
             leave: leave,
             onConnected: onConnected,

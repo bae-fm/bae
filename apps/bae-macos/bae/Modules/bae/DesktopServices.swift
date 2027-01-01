@@ -8,8 +8,8 @@ import SwiftUI
 
 /// The desktop-only domain services of one open library, which the views read
 /// from the environment: import and export, the preview player, release
-/// editing, the save format editors, Discogs, automation and the Subsonic
-/// server.
+/// editing, the save format editors, Discogs, automation, the Subsonic server
+/// and keeping the library on this Mac.
 @MainActor
 final class DesktopServices {
     let previewAudio: PreviewAudio
@@ -31,6 +31,7 @@ final class DesktopServices {
     /// What the Subsonic server is doing, read by its settings, the Settings
     /// sidebar and the Activity panel.
     let subsonicStore: SubsonicStore
+    private let libraryKeeping: LibraryKeeping
     private let export: TrackSave
     #if BAE_OAUTH_PROVIDERS
         private let cloudSyncSetup: CloudSyncSetup
@@ -75,6 +76,7 @@ final class DesktopServices {
         automation = Automation(handle: appHandle, unanswered: unanswered)
         subsonic = SubsonicServer(handle: appHandle)
         subsonicStore = SubsonicStore()
+        libraryKeeping = LibraryKeeping(handle: appHandle)
         export = TrackSave(handle: appHandle)
         #if BAE_OAUTH_PROVIDERS
             cloudSyncSetup = CloudSyncSetup(handle: appHandle)
@@ -98,6 +100,7 @@ final class DesktopServices {
             .environment(automation)
             .environment(subsonic)
             .environment(subsonicStore)
+            .environment(libraryKeeping)
             .environment(export)
             #if BAE_OAUTH_PROVIDERS
                 .environment(cloudSyncSetup)

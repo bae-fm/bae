@@ -55,6 +55,7 @@ bae_swift_library(
         "KeyStep.swift",
         "KeyedDetailQuery+CoverGallery.swift",
         "LaunchUpdater.swift",
+        "LibraryKeeping.swift",
         "LibraryNameStore.swift",
         "LibraryRemovalConfirmation.swift",
         "LightboxPlace.swift",

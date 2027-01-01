@@ -22,6 +22,8 @@ import Testing
 struct CloudHomeSetupInteractionTests {
     static let s3Summary = "S3 storage you manage."
     static let dropboxSummary = "A shared folder in your Dropbox."
+    private static let thisMacSummary =
+        "Your devices connect to this Mac, with no cloud account."
     private static let iCloudSummary =
         "Uses the Apple Account this Mac is signed in to."
 
@@ -232,37 +234,72 @@ struct CloudHomeSetupInteractionTests {
         }
     }
 
-    @Test("With one provider the sheet opens on its screen, and Cancel closes")
-    func oneProviderOpensOnItsScreenAndCancelCloses() async throws {
-        let handle = FakeAppHandle()
-        var cancelled = 0
-        try await HostedComponent.hosting(
-            MacSettingsSyncSetup(
-                providers: [.s3],
-                onCancel: { cancelled += 1 },
-                onDone: {}
+    @Test("Set up on This Mac makes the shared copy and shows the restore code")
+    func setUpOnThisMacShowsTheRestoreCode() async throws {
+        try await Self.open { settings, sheet in
+            try await Self.continueToThisMac(settings, sheet)
+            try settings.expectText(
+                "Your other devices can connect while this library is open in bae and this Mac is awake. The library’s shared copy will be on this Mac alone. If you lose this Mac, your other devices keep only what they already have.",
+                in: sheet
             )
-            .environment(
-                Sync(
-                    handle: handle,
-                    bugReporter: .recording()
+            let setUp = try settings.control(
+                "Set up",
+                role: kAXButtonRole,
+                in: sheet
+            )
+            try await settings.interact(
+                .cloudHomeSetup(.setUpThisMac),
+                calls: [
+                    RecordedCall("keepLibraryHere"),
+                    RecordedCall("generateRestoreCode"),
+                ]
+            ) {
+                try settings.click(setUp, in: sheet)
+            } check: {
+                try settings.expectText(
+                    "Print this code or save it in a password manager. It adds a new device while this Mac keeps this library. It cannot bring the library back if you lose this Mac.",
+                    in: sheet
                 )
-            )
-            .environment(CloudSyncSetup()),
-            size: NSSize(width: 460, height: 600),
-            answers: handle.line
-        ) { sheet in
-            try await sheet.settle()
-            let words = try sheet.words()
-            #expect(
-                words.contains("Set up sync: S3-compatible"),
-                "\(words)"
-            )
-            #expect(!words.contains(Self.dropboxSummary), "\(words)")
-            try await sheet.interact(.cloudHomeSetup(.closeOneProvider)) {
-                try sheet.click("Cancel")
+                _ = try settings.control("Done", role: kAXButtonRole, in: sheet)
             }
-            #expect(cancelled == 1)
+        }
+    }
+
+    @Test("A full disk stops the setup on This Mac, and Set up tries again")
+    func aFullDiskStopsTheSetupOnThisMac() async throws {
+        try await Self.open(
+            prepare: {
+                $0.handle.fakeSync.setupError.change {
+                    $0 = .Diagnostic(category: .diskFull, detail: "ENOSPC")
+                }
+            }
+        ) { settings, sheet in
+            try await Self.continueToThisMac(settings, sheet)
+            let setUp = try settings.control(
+                "Set up",
+                role: kAXButtonRole,
+                in: sheet
+            )
+            try await settings.interact(
+                .cloudHomeSetup(.setUpThisMacThatFails),
+                calls: [RecordedCall("keepLibraryHere")]
+            ) {
+                try settings.click(setUp, in: sheet)
+            } check: {
+                try settings.expectText(
+                    "Could not create the shared copy",
+                    in: sheet
+                )
+                try settings.expectText(
+                    "There is no space left on this Mac.",
+                    in: sheet
+                )
+                _ = try settings.control(
+                    "Set up",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+            }
         }
     }
 }
@@ -356,6 +393,21 @@ extension CloudHomeSetupInteractionTests {
         )
         try await settings.settled("the S3 form to show") {
             try find("Bucket", kAXTextFieldRole, settings, sheet) != nil
+        }
+    }
+
+    /// Continues to the step that makes this Mac keep the library.
+    private static func continueToThisMac(
+        _ settings: SettingsInteractionWindow,
+        _ sheet: NSWindow
+    ) async throws {
+        try await choose(thisMacSummary, settings, sheet)
+        try settings.click(
+            settings.control("Continue", role: kAXButtonRole, in: sheet),
+            in: sheet
+        )
+        try await settings.settled("the step of This Mac to show") {
+            try find("Set up", kAXButtonRole, settings, sheet) != nil
         }
     }
 

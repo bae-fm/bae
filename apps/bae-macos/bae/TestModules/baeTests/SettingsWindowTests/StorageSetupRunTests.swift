@@ -11,9 +11,9 @@ import Testing
 @MainActor
 @Observable
 private final class HeldCall {
-    private var caller: CheckedContinuation<BridgeStorageSetup, any Error>?
+    private var caller: CheckedContinuation<BridgeStorageLocation, any Error>?
 
-    func call() async throws -> BridgeStorageSetup {
+    func call() async throws -> BridgeStorageLocation {
         try await withCheckedThrowingContinuation { caller = $0 }
     }
 

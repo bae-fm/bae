@@ -15,7 +15,7 @@ import MacServices
         private var countsBody
 
         let leave: () -> Void
-        let onConnected: (BridgeStorageSetup) -> Void
+        let onConnected: (BridgeStorageLocation) -> Void
 
         @Environment(CloudSyncSetup.self)
         private var cloudSyncSetup
@@ -26,7 +26,7 @@ import MacServices
         init(
             browser: StorageFolderBrowser,
             leave: @escaping () -> Void,
-            onConnected: @escaping (BridgeStorageSetup) -> Void
+            onConnected: @escaping (BridgeStorageLocation) -> Void
         ) {
             _browser = State(initialValue: browser)
             self.leave = leave
@@ -91,6 +91,22 @@ import MacServices
             }
         }
 
+        /// The step's words; the check of the folder the person chose names
+        /// the folder.
+        private static func title(
+            of progress: BridgeStorageSetupProgress,
+            checking folder: String?
+        ) -> String {
+            guard let folder, case .checkingLocation = progress.step else {
+                return progress.title
+            }
+            return String(
+                localized: "Checking the folder \(folder)…",
+                comment:
+                    "Dropbox or OneDrive setup, while bae checks the folder the person chose holds nothing else; the argument is the name of that folder."
+            )
+        }
+
         private func folderChoice(
             _ listing: StorageFolderBrowser.Listing
         ) -> some View {
@@ -101,15 +117,19 @@ import MacServices
                         preconditionFailure("Set up needs a chosen folder")
                     }
                     browser.clearProblem()
-                    return try await cloudSyncSetup.connect(
-                        target.location,
-                        setup
-                    )
+                    return
+                        try await cloudSyncSetup.connect(
+                            target.location,
+                            setup
+                        )
+                        .location
                 },
                 leave: leave,
                 onConnected: onConnected,
                 claim: { browser.place($0) },
-                checkedFolder: browser.target?.name,
+                titled: { [folder = browser.target?.name] progress in
+                    Self.title(of: progress, checking: folder)
+                },
                 leading: {
                     HStack(spacing: ThemeSpace.related) {
                         MacButton("New folder…") { browser.startNaming() }

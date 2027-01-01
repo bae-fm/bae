@@ -5,8 +5,9 @@ use bae_bridge_shared::{
 };
 use std::sync::Arc;
 
-/// The cloud providers this build offers a person who sets up sync. iCloud
-/// takes an Apple device.
+/// The places this build offers a person who sets up sync, in the order that
+/// its list shows them. iCloud takes an Apple device. A Mac can keep the
+/// library itself.
 #[uniffi::export]
 pub fn available_cloud_providers() -> Vec<BridgeCloudProvider> {
     vec![
@@ -17,15 +18,20 @@ pub fn available_cloud_providers() -> Vec<BridgeCloudProvider> {
         #[cfg(feature = "oauth-providers")]
         BridgeCloudProvider::OneDrive,
         BridgeCloudProvider::S3,
+        #[cfg(target_os = "macos")]
+        BridgeCloudProvider::OwnComputer,
     ]
 }
 
 /// Where a library can be stored for this build to use it: each provider it
-/// sets up, and a computer that keeps the library, which each device reaches.
-/// A code for a library stored elsewhere is refused.
+/// sets up, and a computer that keeps the library, which each device reaches,
+/// also one that can't keep a library itself. A code for a library stored
+/// elsewhere is refused.
 pub fn usable_cloud_providers() -> Vec<BridgeCloudProvider> {
     let mut providers = available_cloud_providers();
-    providers.push(BridgeCloudProvider::OwnComputer);
+    if !providers.contains(&BridgeCloudProvider::OwnComputer) {
+        providers.push(BridgeCloudProvider::OwnComputer);
+    }
     providers
 }
 

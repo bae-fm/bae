@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import MacServices
 import SwiftUI
 
 @testable import ComponentShots
@@ -110,10 +111,50 @@ extension ShotScene {
         ) {
             syncPage(s3Storage)
         },
+        ShotScene(
+            id: "mac.settings.sync-setup.choose-cloud-baeium",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            providers(.s3, offered: [.s3, .ownComputer])
+        },
+        ShotScene(
+            id: "mac.settings.sync-setup.this-computer",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            thisMac()
+        },
+        ShotScene(
+            id: "mac.settings.sync-setup.this-computer-step",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            running(.ownComputer, .creatingStore)
+        },
+        ShotScene(
+            id: "mac.settings.sync-setup.this-computer-failed",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            thisMac(
+                failure: DisplayError(
+                    line: "There is no space left on this Mac.",
+                    detail: "No space left on device (os error 28)"
+                )
+            )
+        },
     ]
 
     #if BAE_OAUTH_PROVIDERS
         private static let syncSetupOAuthScenes: [ShotScene] = [
+            ShotScene(
+                id: "mac.settings.sync-setup.choose-cloud",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                providers(.cloudKit)
+            },
             ShotScene(
                 id: "mac.settings.sync-setup.dropbox-signing-in",
                 size: CGSize(width: 690, height: 600),
@@ -502,6 +543,7 @@ extension ShotScene {
         )
         let wizard = MacSettingsSyncSetup(staging: staging)
             .environment(PreviewData.previewSync())
+            .environment(LibraryKeeping())
             .environment(fixture.configStore)
         #if BAE_OAUTH_PROVIDERS
             let dialog = wizard.environment(CloudSyncSetup())
@@ -566,10 +608,18 @@ extension ShotScene {
         ShotStage(syncPageWindow(storage))
     }
 
-    /// The list of providers, with `chosen` selected.
+    /// The list of providers, with `chosen` selected, over the places that
+    /// the edition of the board offers.
     @MainActor
-    private static func providers(_ chosen: BridgeCloudProvider) -> ShotStage {
-        sheet(MacSettingsSyncSetupStaging(screen: .providers(chosen: chosen)))
+    private static func providers(
+        _ chosen: BridgeCloudProvider,
+        offered: [BridgeCloudProvider] = availableCloudProviders()
+    ) -> ShotStage {
+        var staging = MacSettingsSyncSetupStaging(
+            screen: .providers(chosen: chosen)
+        )
+        staging.providers = offered
+        return sheet(staging)
     }
 
     /// A provider's own screen: the folder choice or sign-in of `browser`,
@@ -583,8 +633,19 @@ extension ShotScene {
             MacSettingsSyncSetupStaging(
                 screen: .provider(
                     provider,
-                    browser.map { .folders($0) } ?? .iCloud
+                    browser.map { .folders($0) } ?? .fieldless(failure: nil)
                 )
+            )
+        )
+    }
+
+    /// The step that makes this Mac keep the library, open on `failure` when a
+    /// board draws one.
+    @MainActor
+    private static func thisMac(failure: DisplayError? = nil) -> ShotStage {
+        sheet(
+            MacSettingsSyncSetupStaging(
+                screen: .provider(.ownComputer, .fieldless(failure: failure))
             )
         )
     }
@@ -634,7 +695,7 @@ extension ShotScene {
                 .s3(MacS3Form(staged: s3Fields(failing: nil)))
             }
             else {
-                .iCloud
+                .fieldless(failure: nil)
             }
         var staging = MacSettingsSyncSetupStaging(
             screen: .provider(provider, fields)

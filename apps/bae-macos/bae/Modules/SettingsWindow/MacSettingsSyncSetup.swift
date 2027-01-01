@@ -28,12 +28,12 @@ public struct MacSettingsSyncSetup: View {
     @CountsBody(MacSettingsSyncSetup.self)
     private var countsBody
 
-    /// Cancel on the list, or on the one provider's screen of a build with
-    /// no list, closes the sheet.
+    /// Cancel on the list closes the sheet.
     let onCancel: () -> Void
     /// Done on the restore code ends setup.
     let onDone: () -> Void
-    /// The providers the sheet offers, in the bridge's display order.
+    /// The places this build offers, in the bridge's display order. The list
+    /// is never empty: every build offers S3.
     private let providers: [BridgeCloudProvider]
 
     #if BAE_OAUTH_PROVIDERS
@@ -62,20 +62,15 @@ public struct MacSettingsSyncSetup: View {
     @State
     private var stepChanges = PassthroughSubject<Void, Never>()
 
-    /// The sheet over `providers`, which is this build's unless a test
-    /// gives its own. The list is never empty: every build offers S3.
     public init(
-        providers: [BridgeCloudProvider] = availableCloudProviders(),
         onCancel: @escaping () -> Void,
         onDone: @escaping () -> Void
     ) {
+        let providers = availableCloudProviders()
         self.providers = providers
         self.onCancel = onCancel
         self.onDone = onDone
         _choice = State(initialValue: providers[0])
-        if providers.count == 1 {
-            _step = State(initialValue: .configure(providers[0]))
-        }
     }
 
     #if DEBUG
@@ -84,7 +79,7 @@ public struct MacSettingsSyncSetup: View {
         // periphery:ignore - called by baeShots
         /// The wizard on the screen `staging` names.
         public init(staging: MacSettingsSyncSetupStaging) {
-            providers = availableCloudProviders()
+            providers = staging.providers
             onCancel = {}
             onDone = {}
             self.staging = staging
@@ -144,18 +139,15 @@ public struct MacSettingsSyncSetup: View {
             "Choose where to keep this library. bae encrypts everything before it leaves this Mac."
         case .configure(.cloudKit):
             "This library’s cloud home will be bae’s space in iCloud, using the Apple Account this Mac is signed in to."
+        case .configure(.ownComputer):
+            "Your other devices can connect while this library is open in bae and this Mac is awake. The library’s shared copy will be on this Mac alone. If you lose this Mac, your other devices keep only what they already have."
         case .configure, .restoreCode:
             nil
         }
     }
 
-    /// One screen back: from a provider's screen to the list of providers, or
-    /// out of the sheet when the build offers one provider and has no list.
+    /// One screen back: from a provider's screen to the list of providers.
     private func leave() {
-        guard providers.count > 1 else {
-            onCancel()
-            return
-        }
         show(.selectProvider)
     }
 
@@ -171,7 +163,7 @@ public struct MacSettingsSyncSetup: View {
             String(localized: "Set up sync")
         case .configure(let provider), .restoreCode(let provider, _):
             String(
-                localized: "Set up sync: \(provider.displayName)",
+                localized: "Set up sync: \(provider.setupName)",
                 comment:
                     "Title of the sheet that sets up sync, once a provider is chosen; the argument is the provider's name"
             )
@@ -189,15 +181,12 @@ public struct MacSettingsSyncSetup: View {
                             .init(
                                 provider,
                                 .init(
-                                    title: Text(provider.displayName),
-                                    note: provider.setupSummary.map {
-                                        Text($0)
-                                    },
+                                    title: Text(provider.setupName),
+                                    note: Text(provider.setupSummary),
                                     accessibilityLabel: [
-                                        provider.displayName,
+                                        provider.setupName,
                                         provider.setupSummary,
                                     ]
-                                    .compactMap { $0 }
                                     .joined(separator: " ")
                                 )
                             )
@@ -254,9 +243,12 @@ public struct MacSettingsSyncSetup: View {
             #else
                 EmptyView()
             #endif
-        // The list of providers offers none of this kind.
         case .ownComputer:
-            EmptyView()
+            OwnComputerSetup(
+                staged: stagedFailure,
+                leave: leave,
+                onConnected: connected
+            )
         }
     }
 
@@ -276,6 +268,16 @@ public struct MacSettingsSyncSetup: View {
         }
     #endif
 
+    /// The failure that a shot has this Mac's setup open on.
+    private var stagedFailure: DisplayError? {
+        #if DEBUG
+            if case .fieldless(let failure)? = staging?.fields {
+                return failure
+            }
+        #endif
+        return nil
+    }
+
     private var s3Form: MacS3Form {
         #if DEBUG
             if case .s3(let form)? = staging?.fields {
@@ -289,9 +291,9 @@ public struct MacSettingsSyncSetup: View {
     /// closes, whether or not the Mac's keychain carries it anywhere else.
     /// The code is made as its screen opens, so the screen first draws it
     /// being made.
-    private func connected(_ setup: BridgeStorageSetup) {
+    private func connected(_ stored: BridgeStorageLocation) {
         restoreCode.open(sync: sync, counting: commandCount)
-        show(.restoreCode(choice, stored: setup.location))
+        show(.restoreCode(choice, stored: stored))
     }
 }
 
@@ -302,7 +304,7 @@ public struct MacSettingsSyncSetup: View {
         private var countsBody
 
         let leave: () -> Void
-        let onConnected: (BridgeStorageSetup) -> Void
+        let onConnected: (BridgeStorageLocation) -> Void
 
         @Environment(CloudSyncSetup.self)
         private var cloudSyncSetup
@@ -310,7 +312,9 @@ public struct MacSettingsSyncSetup: View {
         var body: some View {
             SetupStep(
                 ready: true,
-                operation: { try await cloudSyncSetup.useCloudKit($0) },
+                operation: {
+                    try await cloudSyncSetup.useCloudKit($0).location
+                },
                 leave: leave,
                 onConnected: onConnected,
                 fields: { EmptyView() }
@@ -319,6 +323,64 @@ public struct MacSettingsSyncSetup: View {
         }
     }
 #endif
+
+/// Makes this Mac the computer that keeps the library. The sheet's message
+/// says what to know first, and the step asks for nothing.
+private struct OwnComputerSetup: View {
+    @CountsBody(OwnComputerSetup.self)
+    private var countsBody
+
+    /// The failure the step opens on, which a shot stages.
+    let staged: DisplayError?
+    let leave: () -> Void
+    let onConnected: (BridgeStorageLocation) -> Void
+
+    @Environment(LibraryKeeping.self)
+    private var keeping
+
+    var body: some View {
+        step.countsLayout(countsBody)
+    }
+
+    private var step: some View {
+        let step = SetupStep(
+            ready: true,
+            operation: { try await keeping.keepLibraryHere($0) },
+            leave: leave,
+            onConnected: onConnected,
+            failureTitle: String(
+                localized: "Could not create the shared copy",
+                comment:
+                    "Setting up sync on this Mac: the title of the notice over why the library's shared copy could not be made"
+            ),
+            describe: Self.reason,
+            titled: { _ in
+                String(
+                    localized: "Creating the shared copy on this Mac…",
+                    comment:
+                        "Setting up sync on this Mac: the line over the progress bar while bae makes the library's shared copy"
+                )
+            },
+            fields: { EmptyView() }
+        )
+        #if DEBUG
+            return step.opening(on: staged)
+        #else
+            return step
+        #endif
+    }
+
+    /// A full disk is this Mac's, which core's line doesn't say.
+    private static func reason(_ error: any Error) -> DisplayError? {
+        guard
+            case BridgeError.Diagnostic(category: .diskFull, _, _) = error
+        else { return nil }
+        return DisplayError(error)?
+            .rewording { _ in
+                String(localized: "There is no space left on this Mac.")
+            }
+    }
+}
 
 /// Setup's last screen, for every provider: the library's restore code, which
 /// gets the person back in if they lose every device. bae can't tell whether
@@ -365,12 +427,16 @@ extension SetupStep where Leading == EmptyView {
     init(
         ready: Bool,
         operation:
-            @escaping (BridgeStorageSetupRun) async throws -> BridgeStorageSetup,
+            @escaping (BridgeStorageSetupRun) async throws ->
+            BridgeStorageLocation,
         leave: @escaping () -> Void,
-        onConnected: @escaping (BridgeStorageSetup) -> Void,
+        onConnected: @escaping (BridgeStorageLocation) -> Void,
         claim: @escaping (any Error) -> Bool = { _ in false },
+        failureTitle: String? = nil,
         describe: @escaping (any Error) -> DisplayError? = { _ in nil },
-        checkedFolder: String? = nil,
+        titled: @escaping (BridgeStorageSetupProgress) -> String = {
+            $0.title
+        },
         @ViewBuilder fields: () -> Fields
     ) {
         self.init(
@@ -379,8 +445,9 @@ extension SetupStep where Leading == EmptyView {
             leave: leave,
             onConnected: onConnected,
             claim: claim,
+            failureTitle: failureTitle,
             describe: describe,
-            checkedFolder: checkedFolder,
+            titled: titled,
             leading: { EmptyView() },
             fields: fields
         )
@@ -399,19 +466,20 @@ struct SetupStep<Fields: View, Leading: View>: View {
 
     let ready: Bool
     /// Set the storage up, writing each step into the setup's stream.
-    let operation: (BridgeStorageSetupRun) async throws -> BridgeStorageSetup
+    let operation: (BridgeStorageSetupRun) async throws -> BridgeStorageLocation
     /// Go back one screen, when no setup runs.
     let leave: () -> Void
-    let onConnected: (BridgeStorageSetup) -> Void
+    let onConnected: (BridgeStorageLocation) -> Void
     /// Offered a failed setup before the step shows it at the top: true when
     /// the fields show it instead.
     let claim: (any Error) -> Bool
+    /// The title over a failed setup's words; nil shows the words alone.
+    let failureTitle: String?
     /// The words a failed setup shows at the top, for the failures the step
     /// words itself; nil leaves core's.
     let describe: (any Error) -> DisplayError?
-    /// The name of the folder the person chose, which the setup's check of it
-    /// speaks of; nil when none was chosen.
-    let checkedFolder: String?
+    /// The words for a step of the running setup.
+    let titled: (BridgeStorageSetupProgress) -> String
     /// What sits at the left of the footer, opposite the actions.
     let leading: Leading
     let fields: Fields
@@ -419,12 +487,16 @@ struct SetupStep<Fields: View, Leading: View>: View {
     init(
         ready: Bool,
         operation:
-            @escaping (BridgeStorageSetupRun) async throws -> BridgeStorageSetup,
+            @escaping (BridgeStorageSetupRun) async throws ->
+            BridgeStorageLocation,
         leave: @escaping () -> Void,
-        onConnected: @escaping (BridgeStorageSetup) -> Void,
+        onConnected: @escaping (BridgeStorageLocation) -> Void,
         claim: @escaping (any Error) -> Bool = { _ in false },
+        failureTitle: String? = nil,
         describe: @escaping (any Error) -> DisplayError? = { _ in nil },
-        checkedFolder: String? = nil,
+        titled: @escaping (BridgeStorageSetupProgress) -> String = {
+            $0.title
+        },
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder fields: () -> Fields
     ) {
@@ -433,8 +505,9 @@ struct SetupStep<Fields: View, Leading: View>: View {
         self.leave = leave
         self.onConnected = onConnected
         self.claim = claim
+        self.failureTitle = failureTitle
         self.describe = describe
-        self.checkedFolder = checkedFolder
+        self.titled = titled
         self.leading = leading()
         self.fields = fields()
     }
@@ -449,7 +522,6 @@ struct SetupStep<Fields: View, Leading: View>: View {
     private var error: DisplayError?
 
     #if DEBUG
-        // periphery:ignore - called by MacS3Form's staged form
         /// This step opening on `failure`, which a shot stages.
         func opening(on failure: DisplayError?) -> Self {
             var step = self
@@ -462,7 +534,7 @@ struct SetupStep<Fields: View, Leading: View>: View {
         let cancel = cancel
         return VStack(spacing: 0) {
             if run.isRunning {
-                StorageSetupRunLine(run: run, checkedFolder: checkedFolder)
+                StorageSetupRunLine(run: run, titled: titled)
                     .padding(
                         .bottom,
                         cancel == nil ? 0 : ThemeSpace.related + ThemeSpace.line
@@ -473,7 +545,7 @@ struct SetupStep<Fields: View, Leading: View>: View {
                 if let error {
                     // A sheet's notice is a quiet row, as the design system
                     // draws one inside a dialog.
-                    MacNotice(error: error, look: .quiet)
+                    notice(error)
                         .padding(.bottom, ThemeSpace.related + ThemeSpace.line)
                 }
                 fields
@@ -499,6 +571,20 @@ struct SetupStep<Fields: View, Leading: View>: View {
         }
         .onDisappear { run.leave() }
         .countsLayout(countsBody)
+    }
+
+    private func notice(_ error: DisplayError) -> MacNotice {
+        if let failureTitle {
+            MacNotice(
+                title: failureTitle,
+                advice: error.line,
+                error: error,
+                look: .quiet
+            )
+        }
+        else {
+            MacNotice(error: error, look: .quiet)
+        }
     }
 
     /// What Cancel does: stop the setup that runs, or go back. Nothing while
@@ -535,9 +621,9 @@ struct SetupStep<Fields: View, Leading: View>: View {
             case folders(StorageFolderBrowser)
             /// S3's form, as it stands.
             case s3(MacS3Form)
-            // periphery:ignore - staged by baeShots
-            /// iCloud's, which has no fields.
-            case iCloud
+            /// iCloud's or this Mac's, which has no fields; this Mac's opens
+            /// on `failure`.
+            case fieldless(failure: DisplayError?)
         }
 
         /// The screen the wizard opens on, with what it holds.
@@ -555,6 +641,8 @@ struct SetupStep<Fields: View, Leading: View>: View {
         }
 
         let screen: Screen
+        /// The places the list offers.
+        var providers = availableCloudProviders()
 
         /// The wizard's step for `screen`.
         var step: WizardStep {

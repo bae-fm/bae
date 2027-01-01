@@ -76,8 +76,9 @@ final class StorageSetupRun {
         _ following: StorageSetupFollowing,
         counting commandCount: UnansweredCount?,
         operation:
-            @escaping (BridgeStorageSetupRun) async throws -> BridgeStorageSetup,
-        onConnected: @escaping (BridgeStorageSetup) -> Void,
+            @escaping (BridgeStorageSetupRun) async throws ->
+            BridgeStorageLocation,
+        onConnected: @escaping (BridgeStorageLocation) -> Void,
         onFailed: @escaping (any Error) -> Void
     ) {
         state = .running(following)
@@ -138,14 +139,14 @@ final class StorageSetupRun {
 }
 
 /// What the running setup shows above its sheet's buttons: the step it runs
-/// over its bar, or the person's cancel under way. Where the setup checks a
-/// folder the person chose, the check says so.
+/// over its bar, or the person's cancel under way.
 struct StorageSetupRunLine: View {
     @CountsBody(StorageSetupRunLine.self)
     private var countsBody
 
     let run: StorageSetupRun
-    var checkedFolder: String?
+    /// The words for a step.
+    let titled: (BridgeStorageSetupProgress) -> String
 
     var body: some View {
         Group {
@@ -155,21 +156,7 @@ struct StorageSetupRunLine: View {
             case .running(let following):
                 MacProgressContainer(
                     steps: following.steps,
-                    titled: { progress in
-                        if let checkedFolder,
-                            case .checkingLocation = progress.step
-                        {
-                            String(
-                                localized:
-                                    "Checking the folder \(checkedFolder)…",
-                                comment:
-                                    "Dropbox or OneDrive setup, while bae checks the folder the person chose holds nothing else; the argument is the name of that folder."
-                            )
-                        }
-                        else {
-                            progress.title
-                        }
-                    },
+                    titled: titled,
                     idle: { EmptyView() }
                 )
             case .cancelling:

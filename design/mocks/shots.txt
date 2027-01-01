@@ -818,6 +818,8 @@ mac.settings.subsonic.off
 mac.settings.subsonic.port-taken
 mac.settings.subsonic.running
 mac.settings.subsonic.start-failed
+mac.settings.sync-setup.choose-cloud
+mac.settings.sync-setup.choose-cloud-baeium
 mac.settings.sync-setup.dropbox-checking-folder
 mac.settings.sync-setup.dropbox-choose-folder
 mac.settings.sync-setup.dropbox-choose-home
@@ -868,6 +870,9 @@ mac.settings.sync-setup.s3-step-1
 mac.settings.sync-setup.s3-step-2
 mac.settings.sync-setup.s3-step-3
 mac.settings.sync-setup.s3-step-4
+mac.settings.sync-setup.this-computer
+mac.settings.sync-setup.this-computer-failed
+mac.settings.sync-setup.this-computer-step
 mac.settings.sync.code-shown
 mac.settings.sync.dropbox
 mac.settings.sync.icloud

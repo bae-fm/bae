@@ -82,6 +82,19 @@
             }
         }
 
+        #if os(macOS)
+            /// The setup that makes this Mac the computer that keeps the library.
+            public override func keepLibraryHere(setup: BridgeStorageSetupRun?)
+                async throws -> BridgeStorageLocation
+            {
+                try await line.cancellableWrite("keepLibraryHere") {
+                    if setupCancelled.value { throw BridgeError.Cancelled }
+                    if let error = setupError.value { throw error }
+                    return .ownComputer(computer: nil)
+                }
+            }
+        #endif
+
         /// A sign-in that reconnects the recorded storage, which the app may
         /// cancel as it cancels core's.
         public override func signInAgain(setup: BridgeStorageSetupRun?)

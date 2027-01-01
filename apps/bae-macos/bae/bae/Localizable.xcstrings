@@ -193690,6 +193690,876 @@
           }
         }
       }
+    },
+    "Your devices connect to this Mac, with no cloud account." : {
+      "comment" : "Set up sync: what keeping the library on this Mac is, under This Mac in the list of places.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتصل أجهزتك بهذا الـ Mac، بلا حساب سحابي."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устройствата ви се свързват с този Mac, без облачен акаунт."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše zařízení se připojují k tomuto Macu, bez cloudového účtu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dine enheder opretter forbindelse til denne Mac, uden en skykonto."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Geräte verbinden sich mit diesem Mac, ohne Cloud-Account."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι συσκευές σας συνδέονται σε αυτό το Mac, χωρίς λογαριασμό cloud."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your devices connect to this Mac, with no cloud account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus dispositivos se conectan a este Mac, sin una cuenta en la nube."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laitteesi yhdistävät tähän Maciin ilman pilvitiliä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos appareils se connectent à ce Mac, sans compte cloud."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המכשירים שלך מתחברים ל-Mac הזה, בלי חשבון ענן."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaši se uređaji povezuju s ovim Macom, bez računa u oblaku."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az eszközeid ehhez a Machez csatlakoznak, felhőfiók nélkül."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi dispositivi si connettono a questo Mac, senza un account cloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスはこの Mac に接続します。クラウドのアカウントは不要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기가 이 Mac에 연결하며, 클라우드 계정은 필요 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enhetene dine kobler seg til denne Macen, uten en skykonto."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je apparaten maken verbinding met deze Mac, zonder cloudaccount."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje urządzenia łączą się z tym Makiem, bez konta w chmurze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus dispositivos se conectam a este Mac, sem uma conta na nuvem."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os seus dispositivos ligam-se a este Mac, sem uma conta na nuvem."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispozitivele tale se conectează la acest Mac, fără un cont cloud."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše zariadenia sa pripájajú k tomuto Macu, bez cloudového účtu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina enheter ansluter till den här Macen, utan ett molnkonto."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aygıtlarınız bulut hesabı olmadan bu Mac’e bağlanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваші пристрої підключаються до цього Mac, без облікового запису в хмарі."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的设备连接到这台 Mac，无需云端账户。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的裝置連接到這台 Mac，無需雲端帳號。"
+          }
+        }
+      }
+    },
+    "Your other devices can connect while this library is open in bae and this Mac is awake. The library’s shared copy will be on this Mac alone. If you lose this Mac, your other devices keep only what they already have." : {
+      "comment" : "Set up sync on this Mac: what to know before setting it up.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن لأجهزتك الأخرى الاتصال ما دامت هذه المكتبة مفتوحة في bae وهذا الـ Mac مستيقظًا. ستكون النسخة المشتركة من المكتبة على هذا الـ Mac وحده. إذا فقدت هذا الـ Mac، فلن يبقى لدى أجهزتك الأخرى إلا ما لديها بالفعل."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другите ви устройства могат да се свързват, докато тази библиотека е отворена в bae и този Mac е буден. Споделеното копие на библиотеката ще е само на този Mac. Ако загубите този Mac, другите ви устройства запазват само това, което вече имат."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše další zařízení se mohou připojit, dokud je tato knihovna otevřená v bae a tento Mac je vzhůru. Sdílená kopie knihovny bude jen v tomto Macu. Když o tento Mac přijdete, ostatním zařízením zůstane jen to, co už mají."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dine andre enheder kan oprette forbindelse, mens dette bibliotek er åbent i bae, og denne Mac er vågen. Bibliotekets delte kopi vil kun være på denne Mac. Hvis du mister denne Mac, beholder dine andre enheder kun det, de allerede har."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine anderen Geräte können sich verbinden, solange diese Bibliothek in bae geöffnet und dieser Mac wach ist. Die gemeinsame Kopie der Bibliothek liegt nur auf diesem Mac. Wenn du diesen Mac verlierst, behalten deine anderen Geräte nur, was sie schon haben."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι άλλες συσκευές σας μπορούν να συνδεθούν όσο αυτή η βιβλιοθήκη είναι ανοιχτή στο bae και αυτό το Mac είναι ξύπνιο. Το κοινόχρηστο αντίγραφο της βιβλιοθήκης θα βρίσκεται μόνο σε αυτό το Mac. Αν χάσετε αυτό το Mac, οι άλλες συσκευές σας κρατούν μόνο ό,τι έχουν ήδη."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your other devices can connect while this library is open in bae and this Mac is awake. The library’s shared copy will be on this Mac alone. If you lose this Mac, your other devices keep only what they already have."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus otros dispositivos pueden conectarse mientras esta biblioteca esté abierta en bae y este Mac esté activo. La copia compartida de la biblioteca estará solo en este Mac. Si pierdes este Mac, tus otros dispositivos conservan solo lo que ya tienen."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muut laitteesi voivat yhdistää, kun tämä kirjasto on auki baessa ja tämä Mac on hereillä. Kirjaston jaettu kopio on vain tällä Macilla. Jos menetät tämän Macin, muille laitteillesi jää vain se, mikä niillä jo on."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autres appareils peuvent se connecter tant que cette bibliothèque est ouverte dans bae et que ce Mac est actif. La copie partagée de la bibliothèque sera uniquement sur ce Mac. Si vous perdez ce Mac, vos autres appareils ne gardent que ce qu’ils ont déjà."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המכשירים האחרים שלך יכולים להתחבר כל עוד הספרייה הזו פתוחה ב-bae וה-Mac הזה ער. העותק המשותף של הספרייה יהיה רק ב-Mac הזה. אם תאבד את ה-Mac הזה, למכשירים האחרים שלך יישאר רק מה שכבר יש להם."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaši drugi uređaji mogu se povezati dok je ova fonoteka otvorena u baeu i dok je ovaj Mac budan. Dijeljena kopija fonoteke bit će samo na ovom Macu. Ako izgubite ovaj Mac, vaši drugi uređaji zadržavaju samo ono što već imaju."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A többi eszközöd addig tud csatlakozni, amíg ez a könyvtár meg van nyitva a bae-ben, és ez a Mac ébren van. A könyvtár megosztott példánya csak ezen a Macen lesz. Ha elveszíted ezt a Macet, a többi eszközödön csak az marad meg, ami már rajtuk van."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli altri tuoi dispositivi possono connettersi mentre questa libreria è aperta in bae e questo Mac è attivo. La copia condivisa della libreria sarà solo su questo Mac. Se perdi questo Mac, gli altri dispositivi conservano solo ciò che hanno già."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのデバイスは、このライブラリが bae で開いていて、この Mac がスリープしていない間に接続できます。ライブラリの共有コピーはこの Mac だけに置かれます。この Mac を失うと、ほかのデバイスに残るのはすでにあるものだけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 라이브러리가 bae에서 열려 있고 이 Mac이 깨어 있는 동안 다른 기기가 연결할 수 있습니다. 라이브러리의 공유 사본은 이 Mac에만 있게 됩니다. 이 Mac을 잃어버리면 다른 기기에는 이미 가지고 있는 것만 남습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De andre enhetene dine kan koble seg til mens dette biblioteket er åpent i bae og denne Macen er våken. Bibliotekets delte kopi vil bare være på denne Macen. Hvis du mister denne Macen, beholder de andre enhetene dine bare det de allerede har."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je andere apparaten kunnen verbinding maken zolang deze bibliotheek open is in bae en deze Mac wakker is. De gedeelde kopie van de bibliotheek staat alleen op deze Mac. Als je deze Mac kwijtraakt, houden je andere apparaten alleen wat ze al hebben."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje inne urządzenia mogą się łączyć, gdy ta biblioteka jest otwarta w bae, a ten Mac jest wybudzony. Wspólna kopia biblioteki będzie tylko na tym Macu. Jeśli stracisz tego Maca, inne urządzenia zachowają tylko to, co już mają."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus outros dispositivos podem se conectar enquanto esta biblioteca estiver aberta no bae e este Mac estiver ativo. A cópia compartilhada da biblioteca ficará somente neste Mac. Se você perder este Mac, seus outros dispositivos ficam apenas com o que já têm."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os seus outros dispositivos podem ligar-se enquanto esta biblioteca estiver aberta no bae e este Mac estiver ativo. A cópia partilhada da biblioteca ficará apenas neste Mac. Se perder este Mac, os seus outros dispositivos ficam apenas com o que já têm."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celelalte dispozitive ale tale se pot conecta cât timp această bibliotecă este deschisă în bae și acest Mac este activ. Copia partajată a bibliotecii va fi doar pe acest Mac. Dacă pierzi acest Mac, celelalte dispozitive păstrează doar ce au deja."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše ostatné zariadenia sa môžu pripojiť, kým je táto knižnica otvorená v bae a tento Mac je zobudený. Zdieľaná kópia knižnice bude len v tomto Macu. Ak o tento Mac prídete, ostatným zariadeniam zostane len to, čo už majú."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina andra enheter kan ansluta medan det här biblioteket är öppet i bae och den här Macen är vaken. Bibliotekets delade kopia finns bara på den här Macen. Om du förlorar den här Macen behåller dina andra enheter bara det de redan har."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kitaplık bae’de açıkken ve bu Mac uyanıkken diğer aygıtlarınız bağlanabilir. Kitaplığın paylaşılan kopyası yalnızca bu Mac’te olur. Bu Mac’i kaybederseniz diğer aygıtlarınızda yalnızca zaten bulunanlar kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інші ваші пристрої можуть підключатися, доки ця бібліотека відкрита в bae, а цей Mac не спить. Спільна копія бібліотеки буде лише на цьому Mac. Якщо ви втратите цей Mac, на інших пристроях залишиться лише те, що вони вже мають."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要此库在 bae 中打开且这台 Mac 处于唤醒状态，你的其他设备就可以连接。库的共享副本只会在这台 Mac 上。如果你丢失了这台 Mac，你的其他设备只会保留它们已有的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要此資料庫在 bae 中打開且這台 Mac 處於喚醒狀態，你的其他裝置就可以連接。資料庫的共享副本只會在這台 Mac 上。如果你遺失了這台 Mac，你的其他裝置只會保留它們已有的內容。"
+          }
+        }
+      }
+    },
+    "Could not create the shared copy" : {
+      "comment" : "Setting up sync on this Mac: the title of the notice over why the library's shared copy could not be made.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذر إنشاء النسخة المشتركة"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Споделеното копие не можа да бъде създадено"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sdílenou kopii se nepodařilo vytvořit"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den delte kopi kunne ikke oprettes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die gemeinsame Kopie konnte nicht erstellt werden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν ήταν δυνατή η δημιουργία του κοινόχρηστου αντιγράφου"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not create the shared copy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear la copia compartida"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jaettua kopiota ei voitu luoda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer la copie partagée"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן ליצור את העותק המשותף"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijeljena kopija nije izrađena"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült létrehozni a megosztott példányt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile creare la copia condivisa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有コピーを作成できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유 사본을 만들 수 없음"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke opprette den delte kopien"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan de gedeelde kopie niet maken"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się utworzyć wspólnej kopii"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível criar a cópia compartilhada"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível criar a cópia partilhada"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia partajată nu a putut fi creată"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdieľanú kópiu sa nepodarilo vytvoriť"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det gick inte att skapa den delade kopian"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paylaşılan kopya oluşturulamadı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося створити спільну копію"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法创建共享副本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法建立共享副本"
+          }
+        }
+      }
+    },
+    "Creating the shared copy on this Mac…" : {
+      "comment" : "Setting up sync on this Mac: the line over the progress bar while bae makes the library's shared copy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ إنشاء النسخة المشتركة على هذا الـ Mac…"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Създаване на споделеното копие на този Mac…"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytváření sdílené kopie v tomto Macu…"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opretter den delte kopi på denne Mac…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die gemeinsame Kopie wird auf diesem Mac erstellt…"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δημιουργία του κοινόχρηστου αντιγράφου σε αυτό το Mac…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating the shared copy on this Mac…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creando la copia compartida en este Mac…"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luodaan jaettua kopiota tälle Macille…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Création de la copie partagée sur ce Mac…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יוצר את העותק המשותף ב-Mac הזה…"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izrada dijeljene kopije na ovom Macu…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A megosztott példány létrehozása ezen a Macen…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creazione della copia condivisa su questo Mac…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac に共有コピーを作成中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에 공유 사본을 만드는 중…"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppretter den delte kopien på denne Macen…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gedeelde kopie wordt op deze Mac gemaakt…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tworzenie wspólnej kopii na tym Macu…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criando a cópia compartilhada neste Mac…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A criar a cópia partilhada neste Mac…"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se creează copia partajată pe acest Mac…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvára sa zdieľaná kópia v tomto Macu…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skapar den delade kopian på den här Macen…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paylaşılan kopya bu Mac’te oluşturuluyor…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створення спільної копії на цьому Mac…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在这台 Mac 上创建共享副本…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在這台 Mac 上建立共享副本…"
+          }
+        }
+      }
+    },
+    "There is no space left on this Mac." : {
+      "comment" : "Setting up sync on this Mac: why the library's shared copy could not be made. The title over it says what failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد مساحة متبقية على هذا الـ Mac."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Няма останало място на този Mac."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V tomto Macu není žádné volné místo."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der er ikke mere plads på denne Mac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac ist kein Speicherplatz mehr frei."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν υπάρχει άλλος χώρος σε αυτό το Mac."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no space left on this Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No queda espacio en este Mac."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tällä Macilla ei ole enää tilaa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a plus d’espace sur ce Mac."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא נשאר מקום ב-Mac הזה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na ovom Macu nema više prostora."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs több hely ezen a Macen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c’è più spazio su questo Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac に空き容量がありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에 남은 공간이 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det er ikke mer plass på denne Macen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is geen ruimte meer op deze Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na tym Macu nie ma już miejsca."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há mais espaço neste Mac."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há mais espaço neste Mac."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu mai este spațiu pe acest Mac."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V tomto Macu nie je žiadne voľné miesto."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det finns inget utrymme kvar på den här Macen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mac’te yer kalmadı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На цьому Mac не залишилося місця."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 上没有剩余空间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 Mac 上沒有剩餘空間。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
