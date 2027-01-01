@@ -1,5 +1,5 @@
 {
-  "checksum": "edd0cced18d6073bda357613857481689a8480a916d55fa9ae2cb03b76d5e1d9",
+  "checksum": "2d43374f34fc306f1bf8173013389ac8537cecce506bbabf750905d0fdc1da36",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -833,7 +833,7 @@
             "target": "serde"
           },
           {
-            "id": "zbus 5.19.2",
+            "id": "zbus 5.19.3",
             "target": "zbus"
           }
         ],
@@ -2165,7 +2165,7 @@
             "target": "wayland_protocols"
           },
           {
-            "id": "zbus 5.19.2",
+            "id": "zbus 5.19.3",
             "target": "zbus"
           }
         ],
@@ -3278,7 +3278,7 @@
             "target": "static_assertions"
           },
           {
-            "id": "zbus 5.19.2",
+            "id": "zbus 5.19.3",
             "target": "zbus"
           },
           {
@@ -3343,7 +3343,7 @@
             "target": "serde"
           },
           {
-            "id": "zbus 5.19.2",
+            "id": "zbus 5.19.3",
             "target": "zbus"
           }
         ],
@@ -23853,8 +23853,8 @@
                 "target": "yoke"
               },
               {
-                "alias": "zbus_5_19_2",
-                "id": "zbus 5.19.2",
+                "alias": "zbus_5_19_3",
+                "id": "zbus 5.19.3",
                 "target": "zbus"
               },
               {
@@ -23943,8 +23943,8 @@
                 "target": "zerovec"
               },
               {
-                "alias": "zgvariant_2_0_0",
-                "id": "zgvariant 2.0.0",
+                "alias": "zgvariant_2_1_0",
+                "id": "zgvariant 2.1.0",
                 "target": "zgvariant"
               },
               {
@@ -33451,8 +33451,8 @@
                 "target": "yoke"
               },
               {
-                "alias": "zbus_5_19_2",
-                "id": "zbus 5.19.2",
+                "alias": "zbus_5_19_3",
+                "id": "zbus 5.19.3",
                 "target": "zbus"
               },
               {
@@ -33541,8 +33541,8 @@
                 "target": "zerovec"
               },
               {
-                "alias": "zgvariant_2_0_0",
-                "id": "zgvariant 2.0.0",
+                "alias": "zgvariant_2_1_0",
+                "id": "zgvariant 2.1.0",
                 "target": "zgvariant"
               },
               {
@@ -33894,8 +33894,8 @@
                 "target": "zbus_lockstep_macros"
               },
               {
-                "alias": "zbus_macros_5_19_2",
-                "id": "zbus_macros 5.19.2",
+                "alias": "zbus_macros_5_19_3",
+                "id": "zbus_macros 5.19.3",
                 "target": "zbus_macros"
               },
               {
@@ -33924,8 +33924,8 @@
                 "target": "zerovec_derive"
               },
               {
-                "alias": "zgvariant_derive_2_0_0",
-                "id": "zgvariant_derive 2.0.0",
+                "alias": "zgvariant_derive_2_1_0",
+                "id": "zgvariant_derive 2.1.0",
                 "target": "zgvariant_derive"
               },
               {
@@ -54592,7 +54592,7 @@
             "target": "zeroize"
           },
           {
-            "id": "zgvariant 2.0.0",
+            "id": "zgvariant 2.1.0",
             "target": "zgvariant"
           }
         ],
@@ -76577,7 +76577,7 @@
       ],
       "version": "0.8.4"
     },
-    "zbus 5.19.2": {
+    "zbus 5.19.3": {
       "common_attrs": {
         "crate_features": [
           "async-executor",
@@ -76702,7 +76702,7 @@
               "target": "serde_repr"
             },
             {
-              "id": "zbus_macros 5.19.2",
+              "id": "zbus_macros 5.19.3",
               "target": "zbus_macros"
             }
           ],
@@ -76732,8 +76732,8 @@
       "package_url": "https://github.com/z-galaxy/zbus/",
       "repository": {
         "Http": {
-          "sha256": "ab2f4ff70bd33dde7eeb4f4cc8d227d919fdbb45227c26ea72e4e343fb9ffd7b",
-          "url": "https://static.crates.io/crates/zbus/5.19.2/download"
+          "sha256": "02fe17943936ef422f1e867126531aff27e0380c0d7e4485deb083601536085b",
+          "url": "https://static.crates.io/crates/zbus/5.19.3/download"
         }
       },
       "targets": [
@@ -76744,7 +76744,7 @@
           }
         }
       ],
-      "version": "5.19.2"
+      "version": "5.19.3"
     },
     "zbus 6.12.0": {
       "common_attrs": {
@@ -76999,7 +76999,7 @@
       ],
       "version": "2.0.0"
     },
-    "zbus_macros 5.19.2": {
+    "zbus_macros 5.19.3": {
       "common_attrs": {
         "crate_features": [
           "default"
@@ -77044,13 +77044,13 @@
       ],
       "name": "zbus_macros",
       "override_targets": {
-        "proc-macro": "@@rules_rust++crate+crates//:zbus_macros-5.19.2"
+        "proc-macro": "@@rules_rust++crate+crates//:zbus_macros-5.19.3"
       },
       "package_url": "https://github.com/z-galaxy/zbus/",
       "repository": {
         "Http": {
-          "sha256": "c7c03dd632319a517712c52b4839b3ea69b4fe702dc4d695886db808dc5307bd",
-          "url": "https://static.crates.io/crates/zbus_macros/5.19.2/download"
+          "sha256": "3d49a8f2c32a21402df58d0ac294716baf057c957baddef07664074211a2c7cf",
+          "url": "https://static.crates.io/crates/zbus_macros/5.19.3/download"
         }
       },
       "targets": [
@@ -77061,7 +77061,7 @@
           }
         }
       ],
-      "version": "5.19.2"
+      "version": "5.19.3"
     },
     "zbus_macros 6.12.0": {
       "common_attrs": {
@@ -78183,7 +78183,7 @@
       ],
       "version": "0.11.7"
     },
-    "zgvariant 2.0.0": {
+    "zgvariant 2.1.0": {
       "common_attrs": {
         "crate_features": [
           "default",
@@ -78218,7 +78218,7 @@
         "edition": "2024",
         "proc_macro_deps": [
           {
-            "id": "zgvariant_derive 2.0.0",
+            "id": "zgvariant_derive 2.1.0",
             "target": "zgvariant_derive"
           }
         ]
@@ -78233,8 +78233,8 @@
       "package_url": "https://github.com/z-galaxy/zgvariant/",
       "repository": {
         "Http": {
-          "sha256": "5576e785f58266b3c26ef3b35d5914991981226733376d8ce34d185c0fccb240",
-          "url": "https://static.crates.io/crates/zgvariant/2.0.0/download"
+          "sha256": "1dd2b698bea4c6217c505a57ec23de2e70d962a5a86e4cb1350c0a4d415a8150",
+          "url": "https://static.crates.io/crates/zgvariant/2.1.0/download"
         }
       },
       "targets": [
@@ -78245,9 +78245,9 @@
           }
         }
       ],
-      "version": "2.0.0"
+      "version": "2.1.0"
     },
-    "zgvariant_derive 2.0.0": {
+    "zgvariant_derive 2.1.0": {
       "common_attrs": {
         "deps": [
           {
@@ -78277,13 +78277,13 @@
       ],
       "name": "zgvariant_derive",
       "override_targets": {
-        "proc-macro": "@@rules_rust++crate+crates//:zgvariant_derive-2.0.0"
+        "proc-macro": "@@rules_rust++crate+crates//:zgvariant_derive-2.1.0"
       },
       "package_url": "https://github.com/z-galaxy/zgvariant/",
       "repository": {
         "Http": {
-          "sha256": "bd6ca94bb7097734710aa30f08cc9979045b220e743ca3a5d6cda1bed58396e9",
-          "url": "https://static.crates.io/crates/zgvariant_derive/2.0.0/download"
+          "sha256": "df55932184f645d5ae17102286d2a5bd5716388d5e91d836eae92faacbd1214c",
+          "url": "https://static.crates.io/crates/zgvariant_derive/2.1.0/download"
         }
       },
       "targets": [
@@ -78294,7 +78294,7 @@
           }
         }
       ],
-      "version": "2.0.0"
+      "version": "2.1.0"
     },
     "zip 8.6.0": {
       "common_attrs": {
@@ -79981,12 +79981,12 @@
     "yeslogic-fontconfig-sys 6.0.2",
     "yoke 0.8.4",
     "yoke-derive 0.8.4",
-    "zbus 5.19.2",
+    "zbus 5.19.3",
     "zbus 6.12.0",
     "zbus-lockstep 0.5.2",
     "zbus-lockstep-macros 0.5.2",
     "zbus-secret-service-keyring-store 2.0.0",
-    "zbus_macros 5.19.2",
+    "zbus_macros 5.19.3",
     "zbus_macros 6.12.0",
     "zbus_names 4.3.4",
     "zbus_utils 6.3.0",
@@ -80006,8 +80006,8 @@
     "zerotrie 0.2.5",
     "zerovec 0.11.9",
     "zerovec-derive 0.11.7",
-    "zgvariant 2.0.0",
-    "zgvariant_derive 2.0.0",
+    "zgvariant 2.1.0",
+    "zgvariant_derive 2.1.0",
     "zip 8.6.0",
     "zlib-rs 0.6.8",
     "zmij 1.0.21",

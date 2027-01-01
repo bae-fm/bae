@@ -1744,9 +1744,9 @@ crate.annotation(
 
 crate.annotation(
     crate = "zbus_macros",
-    override_target_proc_macro = "@crates//:zbus_macros-5.19.2",
+    override_target_proc_macro = "@crates//:zbus_macros-5.19.3",
     repositories = ["crates_bridge"],
-    version = "5.19.2",
+    version = "5.19.3",
 )
 
 crate.annotation(
@@ -1807,9 +1807,9 @@ crate.annotation(
 
 crate.annotation(
     crate = "zgvariant_derive",
-    override_target_proc_macro = "@crates//:zgvariant_derive-2.0.0",
+    override_target_proc_macro = "@crates//:zgvariant_derive-2.1.0",
     repositories = ["crates_bridge"],
-    version = "2.0.0",
+    version = "2.1.0",
 )
 
 crate.annotation(
@@ -2764,9 +2764,9 @@ crate.annotation(
 
 crate.annotation(
     crate = "zbus_macros",
-    override_target_proc_macro = "@crates//:zbus_macros-5.19.2",
+    override_target_proc_macro = "@crates//:zbus_macros-5.19.3",
     repositories = ["crates_motion"],
-    version = "5.19.2",
+    version = "5.19.3",
 )
 
 crate.annotation(
@@ -2827,9 +2827,9 @@ crate.annotation(
 
 crate.annotation(
     crate = "zgvariant_derive",
-    override_target_proc_macro = "@crates//:zgvariant_derive-2.0.0",
+    override_target_proc_macro = "@crates//:zgvariant_derive-2.1.0",
     repositories = ["crates_motion"],
-    version = "2.0.0",
+    version = "2.1.0",
 )
 
 crate.annotation(

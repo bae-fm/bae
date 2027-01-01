@@ -788,7 +788,7 @@ yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, fe
 yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-features = false }
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
-zbus_macros-5_19_2 = { package = "zbus_macros", version = "=5.19.2", default-features = true }
+zbus_macros-5_19_3 = { package = "zbus_macros", version = "=5.19.3", default-features = true }
 zbus_macros-6_12_0 = { package = "zbus_macros", version = "=6.12.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
 zbus_utils-6_3_0 = { package = "zbus_utils", version = "=6.3.0", default-features = true, features = ["codegen", "gvariant"] }
@@ -806,7 +806,7 @@ zeroize_derive-1_5_0 = { package = "zeroize_derive", version = "=1.5.0", default
 zerotrie-0_2_5 = { package = "zerotrie", version = "=0.2.5", default-features = false, features = ["alloc", "yoke", "zerofrom"] }
 zerovec-0_11_9 = { package = "zerovec", version = "=0.11.9", default-features = false, features = ["alloc", "derive", "yoke"] }
 zerovec-derive-0_11_7 = { package = "zerovec-derive", version = "=0.11.7", default-features = false }
-zgvariant_derive-2_0_0 = { package = "zgvariant_derive", version = "=2.0.0", default-features = false }
+zgvariant_derive-2_1_0 = { package = "zgvariant_derive", version = "=2.1.0", default-features = false }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
 zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = true, features = ["arrays", "legacy", "zdict_builder"] }
 zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "arrays", "legacy", "std", "zdict_builder"] }
@@ -1562,7 +1562,7 @@ yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, fe
 yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-features = false }
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
-zbus_macros-5_19_2 = { package = "zbus_macros", version = "=5.19.2", default-features = true }
+zbus_macros-5_19_3 = { package = "zbus_macros", version = "=5.19.3", default-features = true }
 zbus_macros-6_12_0 = { package = "zbus_macros", version = "=6.12.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
 zbus_utils-6_3_0 = { package = "zbus_utils", version = "=6.3.0", default-features = true, features = ["codegen", "gvariant"] }
@@ -1580,7 +1580,7 @@ zeroize_derive-1_5_0 = { package = "zeroize_derive", version = "=1.5.0", default
 zerotrie-0_2_5 = { package = "zerotrie", version = "=0.2.5", default-features = false, features = ["alloc", "yoke", "zerofrom"] }
 zerovec-0_11_9 = { package = "zerovec", version = "=0.11.9", default-features = false, features = ["alloc", "derive", "yoke"] }
 zerovec-derive-0_11_7 = { package = "zerovec-derive", version = "=0.11.7", default-features = false }
-zgvariant_derive-2_0_0 = { package = "zgvariant_derive", version = "=2.0.0", default-features = false }
+zgvariant_derive-2_1_0 = { package = "zgvariant_derive", version = "=2.1.0", default-features = false }
 zip-8_6_0 = { package = "zip", version = "=8.6.0", default-features = false, features = ["_deflate-any", "deflate", "deflate-flate2", "deflate-flate2-zlib-rs", "deflate-zopfli"] }
 zlib-rs-0_6_8 = { package = "zlib-rs", version = "=0.6.8", default-features = false, features = ["rust-allocator", "std"] }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
@@ -2943,7 +2943,7 @@ yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, fe
 yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-features = false }
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
-zbus_macros-5_19_2 = { package = "zbus_macros", version = "=5.19.2", default-features = true }
+zbus_macros-5_19_3 = { package = "zbus_macros", version = "=5.19.3", default-features = true }
 zbus_macros-6_12_0 = { package = "zbus_macros", version = "=6.12.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
 zbus_utils-6_3_0 = { package = "zbus_utils", version = "=6.3.0", default-features = true, features = ["codegen", "gvariant"] }
@@ -2961,7 +2961,7 @@ zeroize_derive-1_5_0 = { package = "zeroize_derive", version = "=1.5.0", default
 zerotrie-0_2_5 = { package = "zerotrie", version = "=0.2.5", default-features = false, features = ["alloc", "yoke", "zerofrom"] }
 zerovec-0_11_9 = { package = "zerovec", version = "=0.11.9", default-features = false, features = ["alloc", "derive", "yoke"] }
 zerovec-derive-0_11_7 = { package = "zerovec-derive", version = "=0.11.7", default-features = false }
-zgvariant_derive-2_0_0 = { package = "zgvariant_derive", version = "=2.0.0", default-features = false }
+zgvariant_derive-2_1_0 = { package = "zgvariant_derive", version = "=2.1.0", default-features = false }
 zip-8_6_0 = { package = "zip", version = "=8.6.0", default-features = false, features = ["_deflate-any", "deflate", "deflate-flate2", "deflate-flate2-zlib-rs", "deflate-zopfli"] }
 zlib-rs-0_6_8 = { package = "zlib-rs", version = "=0.6.8", default-features = false, features = ["rust-allocator", "std"] }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
@@ -3783,12 +3783,12 @@ yazi-0_2_2 = { package = "yazi", version = "=0.2.2", default-features = false, f
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, features = ["alloc", "derive", "zerofrom"] }
 yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-features = false }
-zbus-5_19_2 = { package = "zbus", version = "=5.19.2", default-features = false, features = ["async-executor", "async-fs", "async-io", "async-lock", "async-process", "async-task", "blocking"] }
+zbus-5_19_3 = { package = "zbus", version = "=5.19.3", default-features = false, features = ["async-executor", "async-fs", "async-io", "async-lock", "async-process", "async-task", "blocking"] }
 zbus-6_12_0 = { package = "zbus", version = "=6.12.0", default-features = true, features = ["comms", "core", "default-rt", "object-manager", "proxy", "service", "tracing"] }
 zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
 zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
 zbus-secret-service-keyring-store-2_0_0 = { package = "zbus-secret-service-keyring-store", version = "=2.0.0", default-features = true, features = ["crypto-rust", "rt-default"] }
-zbus_macros-5_19_2 = { package = "zbus_macros", version = "=5.19.2", default-features = true }
+zbus_macros-5_19_3 = { package = "zbus_macros", version = "=5.19.3", default-features = true }
 zbus_macros-6_12_0 = { package = "zbus_macros", version = "=6.12.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
 zbus_utils-6_3_0 = { package = "zbus_utils", version = "=6.3.0", default-features = true, features = ["codegen", "gvariant"] }
@@ -3808,8 +3808,8 @@ zeroize_derive-1_5_0 = { package = "zeroize_derive", version = "=1.5.0", default
 zerotrie-0_2_5 = { package = "zerotrie", version = "=0.2.5", default-features = false, features = ["alloc", "yoke", "zerofrom"] }
 zerovec-0_11_9 = { package = "zerovec", version = "=0.11.9", default-features = false, features = ["alloc", "derive", "yoke"] }
 zerovec-derive-0_11_7 = { package = "zerovec-derive", version = "=0.11.7", default-features = false }
-zgvariant-2_0_0 = { package = "zgvariant", version = "=2.0.0", default-features = true, features = ["serde_bytes"] }
-zgvariant_derive-2_0_0 = { package = "zgvariant_derive", version = "=2.0.0", default-features = false }
+zgvariant-2_1_0 = { package = "zgvariant", version = "=2.1.0", default-features = true, features = ["serde_bytes"] }
+zgvariant_derive-2_1_0 = { package = "zgvariant_derive", version = "=2.1.0", default-features = false }
 zip-8_6_0 = { package = "zip", version = "=8.6.0", default-features = false, features = ["_deflate-any", "deflate", "deflate-flate2", "deflate-flate2-zlib-rs", "deflate-zopfli"] }
 zlib-rs-0_6_8 = { package = "zlib-rs", version = "=0.6.8", default-features = false, features = ["rust-allocator", "std"] }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
