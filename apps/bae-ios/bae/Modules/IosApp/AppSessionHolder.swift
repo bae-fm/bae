@@ -49,6 +49,10 @@ public final class AppSessionHolder {
     private let backgroundTasks: BackgroundTasks
     @ObservationIgnored
     private let backgroundTelemetry: BackgroundTelemetry
+    /// Tells core when the app becomes active; nil after a launch that
+    /// stopped, which has no core to tell.
+    @ObservationIgnored
+    private let cameToFront: CameToFront?
     @ObservationIgnored
     private let mediaControlService = MediaControlService()
     /// The library whose open the keychain refused while this iPhone was
@@ -116,6 +120,8 @@ public final class AppSessionHolder {
     @ObservationIgnored
     private let environment: [String: String]
 
+    /// `setup` is the welcome's library setup, which a test over a fake host
+    /// gives with `wiring`.
     public init(
         launch: AppLaunch,
         environment: [String: String],
@@ -123,7 +129,8 @@ public final class AppSessionHolder {
         bugReports: BugReports,
         notifications: NotificationCenter,
         backgroundTasks: BackgroundTasks,
-        wiring: HostWiring? = nil
+        wiring: HostWiring? = nil,
+        setup: LibrarySetup? = nil
     ) {
         self.environment = environment
         self.diagnostics = diagnostics
@@ -142,18 +149,21 @@ public final class AppSessionHolder {
             ready = ReadyLaunch(
                 host: host,
                 wiring: wiring,
-                setup: LibrarySetup.live(
-                    host: host,
-                    deviceName: Self.deviceName,
-                    bugReporter: bugReports,
-                    wiring: wiring
-                ),
+                setup: setup
+                    ?? LibrarySetup.live(
+                        host: host,
+                        deviceName: Self.deviceName,
+                        bugReporter: bugReports,
+                        wiring: wiring
+                    ),
                 removals: LibraryRemovals.live(host: host, wiring: wiring)
             )
+            cameToFront = CameToFront(host: host, notifications: notifications)
             launchProblems = problems
             screen = .loading(.findingLibraries)
         case .failed(let failure):
             ready = nil
+            cameToFront = nil
             launchProblems = .none
             screen = .failed(failure)
         }

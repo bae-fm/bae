@@ -34,14 +34,21 @@ struct FakeSession {
     ) {
         host = FakeBridgeHost(libraries: libraries)
         reporter = RecordingBugReporter()
+        let wiring = host.wiring(albums: albums)
+        let bugReports = BugReports(reporter)
         holder = AppSessionHolder(
             launch: .ready(host, .none),
             environment: [:],
             diagnostics: FakeBridgeDiagnostics(line: host.line),
-            bugReports: BugReports(reporter),
+            bugReports: bugReports,
             notifications: notifications,
             backgroundTasks: backgroundTasks.tasks,
-            wiring: host.wiring(albums: albums)
+            wiring: wiring,
+            setup: host.librarySetup(
+                deviceName: "iPhone",
+                wiring: wiring,
+                bugReporter: bugReports
+            )
         )
     }
 
