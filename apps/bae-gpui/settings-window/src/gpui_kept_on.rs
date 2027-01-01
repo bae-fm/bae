@@ -22,14 +22,14 @@ impl GpuiKeptOn {
     ) -> GpuiSection {
         let connection = match self.route {
             BridgeComputerRoute::LocalNetwork => {
-                text!(strings, Localizable, "On your local network")
+                text!(strings, KeptLibrary, "On your local network")
             }
-            BridgeComputerRoute::Internet => text!(strings, Localizable, "Over the internet"),
+            BridgeComputerRoute::Internet => text!(strings, KeptLibrary, "Over the internet"),
         };
-        let mut row = GpuiRow::new(text!(strings, Localizable, "Connection").into_owned());
+        let mut row = GpuiRow::new(text!(strings, KeptLibrary, "Connection").into_owned());
         row.value = Some(connection.into_owned().into());
         let rows = vec![BoxRow::Row(Box::new(row))];
-        let title = text!(strings, Localizable, "Kept on %@", self.computer).into_owned();
+        let title = text!(strings, KeptLibrary, "Kept on %@", self.computer).into_owned();
         GpuiSection {
             eyebrow: None,
             title: Some(title.into()),

@@ -131,7 +131,7 @@ impl GpuiRestoreCode {
             }
             Some(BridgeStorageLocation::OwnComputer { computer: Some(computer) }) => text!(
                 strings,
-                Localizable,
+                KeptLibrary,
                 "Print this code or save it in a password manager. It adds a new device while %@ keeps this library. It cannot bring the library back if you lose %@.",
                 computer,
                 computer

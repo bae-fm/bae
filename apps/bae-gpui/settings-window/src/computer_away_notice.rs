@@ -10,8 +10,8 @@ pub(crate) fn computer_away_notice(
     strings: &Strings,
     cx: &App,
 ) -> AnyElement {
-    let title = text!(strings, Localizable, "%@ does not answer", computer);
-    let advice = text!(strings, Localizable, "The new device cannot connect until it does.");
+    let title = text!(strings, KeptLibrary, "%@ does not answer", computer);
+    let advice = text!(strings, KeptLibrary, "The new device cannot connect until it does.");
     let heading = NoticeHeading::Titled {
         title: title.into_owned().into(),
         advice: Some(advice.into_owned().into()),

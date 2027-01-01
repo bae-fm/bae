@@ -90,7 +90,7 @@ impl LibraryRemovalConfirmation {
                     storage: Some(BridgeStorageLocation::OwnComputer { computer: Some(computer) }),
                 } => text!(
                     strings,
-                    Localizable,
+                    KeptLibrary,
                     "The library will remain on %@ and on your other devices.",
                     computer.as_str()
                 ),

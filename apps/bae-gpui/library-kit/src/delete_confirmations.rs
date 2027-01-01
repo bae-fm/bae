@@ -25,7 +25,7 @@ pub fn delete_album_confirmation(
             ),
             LibraryHome::ThisComputer | LibraryHome::Computer(_) => text!(
                 strings,
-                Localizable,
+                KeptLibrary,
                 "bae will permanently delete every release of this album from your devices, and keep the original files in the folders they were imported from."
             ),
         }

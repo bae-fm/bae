@@ -216,7 +216,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         let name: SharedString = device.name.clone().into();
         let mut row = GpuiRow::new(name.clone());
         let here = device.is_self.then(|| text!(strings, Core, "ui.gpui.storage.destination"));
-        let keeps = device.keeps_library.then(|| text!(strings, Localizable, "Keeps this library"));
+        let keeps = device.keeps_library.then(|| text!(strings, KeptLibrary, "Keeps this library"));
         let note = FactList::joined([here, keeps], strings);
         row.note = (!note.is_empty()).then(|| RowText { text: note.into(), tone: None });
         if let Some((id, focus)) = removal {

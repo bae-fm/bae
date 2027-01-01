@@ -22,8 +22,8 @@ pub trait InviteWords {
 impl InviteWords for BridgeInvite {
     fn role_line(&self, strings: &Strings) -> Cow<'static, str> {
         match self.role {
-            Some(BridgeMemberRole::Member) => text!(strings, Localizable, "Member invite"),
-            Some(BridgeMemberRole::Admin) => text!(strings, Localizable, "Admin invite"),
+            Some(BridgeMemberRole::Member) => text!(strings, KeptLibrary, "Member invite"),
+            Some(BridgeMemberRole::Admin) => text!(strings, KeptLibrary, "Admin invite"),
             // An invite for a member's new keys gives no role.
             None => text!(strings, Core, "core.invite.open"),
         }
@@ -33,8 +33,8 @@ impl InviteWords for BridgeInvite {
         let made = strings.time_of_year(self.made_at, zone?)?;
         let ends = strings.day_of_year(self.ends_at, zone?)?;
         let facts = [
-            Some(text!(strings, Localizable, "Made %@", made)),
-            Some(text!(strings, Localizable, "Ends %@", ends)),
+            Some(text!(strings, KeptLibrary, "Made %@", made)),
+            Some(text!(strings, KeptLibrary, "Ends %@", ends)),
         ];
         Some(FactList::joined(facts, strings))
     }
@@ -44,13 +44,13 @@ impl InviteWords for BridgeInvite {
         match (self.role, ends) {
             (Some(BridgeMemberRole::Member), Some(ends)) => text!(
                 strings,
-                Localizable,
+                KeptLibrary,
                 "The member invite that ends %@ will stop working.",
                 ends
             ),
             (Some(BridgeMemberRole::Admin), Some(ends)) => text!(
                 strings,
-                Localizable,
+                KeptLibrary,
                 "The admin invite that ends %@ will stop working.",
                 ends
             ),

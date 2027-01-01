@@ -10,14 +10,14 @@ pub(crate) fn unreached_notice(
     strings: &Strings,
     cx: &App,
 ) -> AnyElement {
-    let title = text!(strings, Localizable, "The computer that keeps this library does not answer");
+    let title = text!(strings, KeptLibrary, "The computer that keeps this library does not answer");
     let check = text!(
         strings,
-        Localizable,
+        KeptLibrary,
         "Check that it is awake and that the library is open there in bae."
     );
     let advice = if keeps_trying {
-        format!("{check} {}", text!(strings, Localizable, "bae keeps trying."))
+        format!("{check} {}", text!(strings, KeptLibrary, "bae keeps trying."))
     } else {
         check.into_owned()
     };

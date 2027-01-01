@@ -49,7 +49,7 @@ impl LibraryHome {
         match self {
             Self::Cloud => text!(strings, Localizable, "In cloud"),
             Self::ThisComputer => text!(strings, Core, "ui.gpui.storage.on_this_computer"),
-            Self::Computer(name) => text!(strings, Localizable, "On %@", name),
+            Self::Computer(name) => text!(strings, KeptLibrary, "On %@", name),
         }
     }
 

@@ -157,7 +157,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPerson<H> {
             let person = display_name(&person, strings);
             text!(
                 strings,
-                Localizable,
+                KeptLibrary,
                 "%@ keeps this library, so you cannot remove %@.",
                 computer,
                 &*person
