@@ -9,6 +9,16 @@ use bae_own_computer::{KeepError, ServingPreferencesError};
 use crate::screens::StorageSetupFeed;
 use crate::{BridgeExternalAddressOutcome, BridgeServedNetwork, BridgeStorageSetupRun, BridgeSync};
 
+#[uniffi::export]
+impl BridgeSync {
+    /// Whether this computer keeps the library, and how it serves it, now and
+    /// as it changes.
+    pub fn subscribe_kept_library(&self) -> Arc<crate::KeptLibrarySubscription> {
+        let kept = self.library.manager().values_until_closed(self.keeping.watch());
+        crate::screens::kept_library(kept, self.runtime.clone())
+    }
+}
+
 forward! { BridgeSync: save this => {
     /// Make this computer the one that keeps the library, each step coven runs
     /// written into `setup`'s stream when the app shows the setup. The setup

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -12,13 +13,16 @@ struct SettingsWindowLayout<Pane: View>: View {
     private var countsBody
 
     let navigation: SettingsNavigation
+    let pages: [SettingsPage]
     let pane: Pane
 
     init(
         navigation: SettingsNavigation,
+        pages: [SettingsPage],
         @ViewBuilder pane: () -> Pane
     ) {
         self.navigation = navigation
+        self.pages = pages
         self.pane = pane()
     }
 
@@ -26,7 +30,7 @@ struct SettingsWindowLayout<Pane: View>: View {
         // No title bar and no sidebar toggle: the window's buttons sit in the
         // sidebar's top, and each pane puts its own title at its top left.
         HStack(spacing: 0) {
-            MacSettingsSidebar(navigation: navigation)
+            MacSettingsSidebar(navigation: navigation, pages: pages)
                 // VoiceOver orders the window's elements from the top, and
                 // the pane's title sits above the sidebar's first pane; the
                 // panes are read first, as the window lays them out.
@@ -84,12 +88,24 @@ public struct MacSettingsWindow: View {
     private var navigation
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(ConfigStore.self)
+    private var configStore
 
     public var body: some View {
-        SettingsWindowLayout(navigation: navigation) {
+        let pages = SettingsPage.pages(
+            keptHere: configStore.storage == .ownComputer(computer: nil)
+        )
+        SettingsWindowLayout(navigation: navigation, pages: pages) {
             pane(for: navigation.selectedPage)
         }
         .frame(width: 690, height: 600)
+        // A page that the library stops having, as Transfers does once this
+        // Mac keeps it, leaves the window on the page that says why.
+        .onChange(of: pages, initial: true) {
+            if !pages.contains(navigation.selectedPage) {
+                navigation.selectedPage = .library
+            }
+        }
         .errorAlert(uiStore, in: .settings)
         .countsLayout(countsBody)
     }

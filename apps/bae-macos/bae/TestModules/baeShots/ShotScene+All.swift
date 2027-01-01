@@ -6,6 +6,7 @@ extension ShotScene {
     /// deliberate omission, never a swallowed failure.
     static let all: [ShotScene] =
         welcomeScenes + componentScenes + syncSettingsScenes
+        + keptLibrarySettingsScenes
         + librarySettingsScenes
         + syncSetupScenes
         + storageSettingsScenes + storageManagerScenes

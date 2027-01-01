@@ -53,6 +53,18 @@ enum SyncPageInteraction: Hashable, Sendable {
     /// Reset on the question of Reset from cloud closes the library, resets
     /// it and opens it again.
     case resetFromCloud
+    /// A choice under Available on is the network devices connect on.
+    case changeServedNetwork
+    /// Return in the port field saves the port.
+    case changeServingPort
+    /// Return on a number that is no port says which ones are.
+    case refuseServingPort
+    /// Return in the external address field saves the address.
+    case changeExternalAddress
+    /// Return on text that is no address says what one looks like.
+    case refuseExternalAddress
+    /// Retry under a failure to listen for devices asks core to try again.
+    case retryServing
 }
 
 /// Actions the person can take on the Library pane's People and devices page.

@@ -328,11 +328,8 @@ private struct MacSettingsSync: View {
                     )
                 )
             }
+            place
             if let location = configStore.storage {
-                MacCloudHomeContainer(
-                    location: location,
-                    keyReplacement: keyReplacement
-                )
                 LibraryRestoreCodeSection(
                     reveal: restoreCode,
                     location: location
@@ -340,6 +337,24 @@ private struct MacSettingsSync: View {
             }
         }
         .formStyle(.settings)
+    }
+
+    /// The section that says where the library is kept. Where no storage is
+    /// recorded yet, or this Mac keeps the library, core says how this Mac
+    /// serves it.
+    @ViewBuilder
+    private var place: some View {
+        switch configStore.storage {
+        case nil, .ownComputer(computer: nil):
+            MacKeptHereContainer()
+        case .ownComputer(computer: .some):
+            MacKeptOn()
+        case .some(let location):
+            MacCloudHomeContainer(
+                location: location,
+                keyReplacement: keyReplacement
+            )
+        }
     }
 }
 

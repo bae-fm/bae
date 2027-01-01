@@ -166,15 +166,6 @@ pub enum BridgeSubsonicNotRunning {
     },
 }
 
-/// A network to choose to listen on.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeNetworkChoice {
-    /// The interface's BSD name.
-    pub interface: String,
-    /// Its IPv4 address; none when it is the network chosen and has none now.
-    pub address: Option<String>,
-}
-
 /// The Subsonic server besides what the person set: what it is doing, the
 /// networks to choose from, and whether a password is saved.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -214,14 +205,6 @@ mirror_enum! {
         Running { addresses: (each BridgeServedAddress) },
         NotRunning { causes: (each BridgeSubsonicNotRunning), tone: (BridgeNotRunningTone) },
     },
-}
-
-#[cfg(desktop)]
-impl BridgeNetworkChoice {
-    pub(crate) fn from_core(choice: bae_networks::NetworkChoice) -> Self {
-        let bae_networks::NetworkChoice { interface, address } = choice;
-        Self { interface, address: address.map(|address| address.to_string()) }
-    }
 }
 
 #[cfg(desktop)]

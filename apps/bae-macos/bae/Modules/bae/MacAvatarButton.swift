@@ -149,6 +149,7 @@ struct MacAvatarButton: View {
         case .absent: .cloudHomeFirst(.invite)
         case .settingUp: nil
         case .recorded(let location): .invite(InviteStorage(location))
+        case .keptHere, .keptOn: .invite(.ownComputer)
         }
     }
 }

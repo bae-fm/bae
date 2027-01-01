@@ -43,6 +43,8 @@ url = { workspace = true }
 [target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 bae-identify = { workspace = true }
 bae-import = { workspace = true }
+# The networks that a server on this computer can listen on.
+bae-networks = { workspace = true }
 
 [dev-dependencies]
 # The test library whose playlist the pick order is read from.

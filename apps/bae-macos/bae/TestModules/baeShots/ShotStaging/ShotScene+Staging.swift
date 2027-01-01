@@ -350,12 +350,14 @@ private struct PlacedPopover<Content: View>: View {
 
 /// The Settings window as the app draws it, `SettingsWindowLayout`, on the
 /// page `chosen`, with `page` as that page's view, and the sync, Subsonic and paused
-/// upload states the sidebar's badges read.
+/// upload states the sidebar's badges read. With `keptHere`, the sidebar is that
+/// of a library this Mac keeps.
 struct SettingsWindowShot<Page: View>: View {
     let shown: BridgeSyncShown
     let undoneSetup: BridgeUndoneStorageSetup?
     let subsonic: SubsonicStore
     let uploadsPaused: Bool
+    let keptHere: Bool
     let page: Page
 
     /// The pane the window is on, as the person left it.
@@ -368,12 +370,14 @@ struct SettingsWindowShot<Page: View>: View {
         undoneSetup: BridgeUndoneStorageSetup? = nil,
         subsonic: SubsonicStore = SubsonicStore(),
         uploadsPaused: Bool = false,
+        keptHere: Bool = false,
         page: Page
     ) {
         self.shown = shown
         self.undoneSetup = undoneSetup
         self.subsonic = subsonic
         self.uploadsPaused = uploadsPaused
+        self.keptHere = keptHere
         self.page = page
         let navigation = SettingsNavigation()
         navigation.selectedPage = chosen
@@ -381,25 +385,28 @@ struct SettingsWindowShot<Page: View>: View {
     }
 
     var body: some View {
-        SettingsWindowLayout(navigation: navigation) { page }
-            .environment(navigation)
-            .environment(BugReports.recording())
-            .environment(UiStore())
-            .environment(DownloadStore())
-            .environment(OutboxStore(uploadsPaused: uploadsPaused))
-            .environment(subsonic)
-            .environment(
-                SyncStatusStore(
-                    snapshot: BridgeSyncStatusSnapshot(
-                        shown: shown,
-                        setupRunning: false,
-                        cloudHome: .recorded(
-                            location: PreviewData.previewDropboxStorage
-                        ),
-                        undoneSetup: undoneSetup
-                    )
+        SettingsWindowLayout(
+            navigation: navigation,
+            pages: SettingsPage.pages(keptHere: keptHere)
+        ) { page }
+        .environment(navigation)
+        .environment(BugReports.recording())
+        .environment(UiStore())
+        .environment(DownloadStore())
+        .environment(OutboxStore(uploadsPaused: uploadsPaused))
+        .environment(subsonic)
+        .environment(
+            SyncStatusStore(
+                snapshot: BridgeSyncStatusSnapshot(
+                    shown: shown,
+                    setupRunning: false,
+                    cloudHome: .recorded(
+                        location: PreviewData.previewDropboxStorage
+                    ),
+                    undoneSetup: undoneSetup
                 )
             )
+        )
     }
 }
 

@@ -176,6 +176,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             outboxStore: outboxStore,
             downloadStore: downloadStore,
             subsonicStore: desktop.subsonicStore,
+            keptLibraryStore: desktop.keptLibraryStore,
             importListDefaults: defaults,
             uiStore: uiStore,
             bugReporter: bugReports

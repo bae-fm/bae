@@ -78,6 +78,15 @@ pulled_read! {
 }
 
 pulled_read! {
+    #[cfg(desktop)]
+    /// Whether this computer keeps the library, and how it serves it.
+    KeptLibrarySubscription:
+        LiveValues<bae_own_computer::KeptLibrary> => crate::types::BridgeKeptLibrary,
+    converted by crate::types::BridgeKeptLibrary::from_core,
+    built by kept_library
+}
+
+pulled_read! {
     /// Whether the person paused uploads.
     UploadsPausedSubscription: LiveValues<bool> => bool,
     converted by |paused: bool| paused,

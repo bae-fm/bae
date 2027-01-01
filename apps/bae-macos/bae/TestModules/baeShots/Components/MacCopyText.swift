@@ -38,7 +38,7 @@ extension ShotScene {
             ShotBox {
                 // The settings row the app shows the addresses in, with the
                 // note the Subsonic tab writes under its title.
-                SubsonicFieldRow(title: "Available on") {
+                SettingsFieldRow(title: "Available on") {
                     if addresses.count == 1 {
                         HStack(spacing: ThemeSpace.inline) {
                             Text("Apps connect at")

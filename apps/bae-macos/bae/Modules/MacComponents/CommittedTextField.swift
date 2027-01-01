@@ -344,6 +344,9 @@ public struct CommittedTextField: View {
     var removal: AnyPublisher<Void, Never>?
     /// Starts the task of each write of the typed value.
     var changeTasks: ChangeTasks = .uncounted
+    /// Called when the person ends an edit with the stored text in the field,
+    /// which sends nothing: what was wrong with an earlier text is gone.
+    var onPutBack: (@MainActor () -> Void)?
     /// Send the typed value to wherever it lives, and answer whether it was
     /// stored there.
     let onCommit: @MainActor (String) async -> CommitAnswer
@@ -364,6 +367,7 @@ public struct CommittedTextField: View {
         editingCommands: EditingCommitCommands? = nil,
         removal: AnyPublisher<Void, Never>? = nil,
         changeTasks: ChangeTasks = .uncounted,
+        onPutBack: (@MainActor () -> Void)? = nil,
         onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) {
         self.placeholder = placeholder
@@ -381,6 +385,7 @@ public struct CommittedTextField: View {
         self.editingCommands = editingCommands
         self.removal = removal
         self.changeTasks = changeTasks
+        self.onPutBack = onPutBack
         self.onCommit = onCommit
     }
 
@@ -542,7 +547,10 @@ public struct CommittedTextField: View {
     ) {
         pause.cancel()
         let replaced = text.waiting
-        guard let write = text.change(event) else { return }
+        guard let write = text.change(event) else {
+            if text.waiting == nil, shownText == value { onPutBack?() }
+            return
+        }
         let replacement = Replacement()
         let textWaits = AnswerWaits()
         let latestWaits = AnswerWaits()

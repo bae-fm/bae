@@ -32,6 +32,8 @@ final class DesktopServices {
     /// sidebar and the Activity panel.
     let subsonicStore: SubsonicStore
     private let libraryKeeping: LibraryKeeping
+    /// How this Mac serves a library that it keeps, read by the Sync page.
+    let keptLibraryStore: KeptLibraryStore
     private let export: TrackSave
     #if BAE_OAUTH_PROVIDERS
         private let cloudSyncSetup: CloudSyncSetup
@@ -77,6 +79,7 @@ final class DesktopServices {
         subsonic = SubsonicServer(handle: appHandle)
         subsonicStore = SubsonicStore()
         libraryKeeping = LibraryKeeping(handle: appHandle)
+        keptLibraryStore = KeptLibraryStore()
         export = TrackSave(handle: appHandle)
         #if BAE_OAUTH_PROVIDERS
             cloudSyncSetup = CloudSyncSetup(handle: appHandle)
@@ -101,6 +104,7 @@ final class DesktopServices {
             .environment(subsonic)
             .environment(subsonicStore)
             .environment(libraryKeeping)
+            .environment(keptLibraryStore)
             .environment(export)
             #if BAE_OAUTH_PROVIDERS
                 .environment(cloudSyncSetup)

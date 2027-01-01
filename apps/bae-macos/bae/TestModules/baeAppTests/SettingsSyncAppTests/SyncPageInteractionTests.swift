@@ -767,6 +767,7 @@ extension SyncPageInteractionTests {
     static func openLibrary(
         shown: BridgeSyncShown = .fixtureSynced,
         storage: BridgeRecordedStorage = .fakeS3(keyId: keyId),
+        kept: BridgeKeptLibrary = .elsewhere,
         accessKeyOutcome: BridgeAccessKeyOutcome = .saved(replaced: nil),
         openURL: @escaping @MainActor (URL) -> OpenURLAction.Result = { _ in
             .handled
@@ -785,6 +786,7 @@ extension SyncPageInteractionTests {
             prepare: { app in
                 app.handle.deliverSyncStatus(status(shown))
                 app.handle.fakeSync.accessKeyOutcome = accessKeyOutcome
+                app.handle.fakeSync.oweKeptLibrary(kept)
             },
             body: { settings in
                 try await settings.settled("the Sync row to show") {
@@ -800,6 +802,7 @@ extension SyncPageInteractionTests {
     static func open(
         shown: BridgeSyncShown = .fixtureSynced,
         storage: BridgeRecordedStorage = .fakeS3(keyId: keyId),
+        kept: BridgeKeptLibrary = .elsewhere,
         accessKeyOutcome: BridgeAccessKeyOutcome = .saved(replaced: nil),
         openURL: @escaping @MainActor (URL) -> OpenURLAction.Result = { _ in
             .handled
@@ -811,6 +814,7 @@ extension SyncPageInteractionTests {
         try await openLibrary(
             shown: shown,
             storage: storage,
+            kept: kept,
             accessKeyOutcome: accessKeyOutcome,
             openURL: openURL,
             withMainWindow: withMainWindow,

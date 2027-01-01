@@ -68,9 +68,6 @@ struct SubsonicSettingsContent: View {
     @State
     private var passwordSaves = 0
 
-    /// How far a list of addresses is indented.
-    private static let bulletIndent: CGFloat = 16
-
     /// The username and password fields' width.
     private static let credentialFieldWidth: CGFloat = 180
 
@@ -129,9 +126,9 @@ struct SubsonicSettingsContent: View {
     // MARK: Rows
 
     private var portRow: some View {
-        SubsonicFieldRow(title: "Port") {
+        SettingsFieldRow(title: "Port") {
             if let problem = portProblem {
-                DangerNote(problem)
+                ProblemNote(problem)
             }
         } control: {
             SubsonicField(
@@ -145,9 +142,9 @@ struct SubsonicSettingsContent: View {
     }
 
     private var usernameRow: some View {
-        SubsonicFieldRow(title: "Username") {
+        SettingsFieldRow(title: "Username") {
             if causes.contains(.missingUsername) {
-                DangerNote("Required to start the server")
+                ProblemNote("Required to start the server")
             }
         } control: {
             SubsonicField(
@@ -163,9 +160,9 @@ struct SubsonicSettingsContent: View {
     }
 
     private var passwordRow: some View {
-        SubsonicFieldRow(title: "Password") {
+        SettingsFieldRow(title: "Password") {
             if causes.contains(.missingPassword) {
-                DangerNote("Required to start the server")
+                ProblemNote("Required to start the server")
             }
         } control: {
             SubsonicField(
@@ -184,52 +181,21 @@ struct SubsonicSettingsContent: View {
         }
     }
 
-    /// Where apps connect while the server runs: one address after the words,
-    /// or a bullet for each of several, each with its network's name.
+    /// Where apps connect while the server runs.
     @ViewBuilder
     private var connectNote: some View {
         if case .running(let addresses) = view.status {
-            if addresses.count == 1, let address = addresses.first {
-                HStack(spacing: ThemeSpace.inline) {
-                    Text("Apps connect at")
-                    HoverCopyText(text: address.url, copy: copy)
-                }
-                .themeText(.detail)
-                .foregroundStyle(Theme.textSecondary)
-            }
-            else if !addresses.isEmpty {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Apps connect at:")
-                    // A list under the words: the bullets hang in the 16
-                    // points the addresses are indented by.
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(addresses, id: \.url) { address in
-                            HStack(
-                                alignment: .firstTextBaseline,
-                                spacing: ThemeSpace.inline
-                            ) {
-                                Text(verbatim: "•")
-                                    .frame(
-                                        width: Self.bulletIndent
-                                            - ThemeSpace.inline,
-                                        alignment: .trailing
-                                    )
-                                    .accessibilityHidden(true)
-                                HoverCopyText(
-                                    text: address.url,
-                                    after: address.interface.map {
-                                        "(\(names.name(of: $0)))"
-                                    },
-                                    copy: copy
-                                )
-                            }
-                        }
-                    }
-                    .padding(.top, 2)
-                }
-                .themeText(.detail)
-                .foregroundStyle(Theme.textSecondary)
-            }
+            ConnectAddresses(
+                one: "Apps connect at",
+                several: "Apps connect at:",
+                addresses: addresses.map { address in
+                    .init(
+                        text: address.url,
+                        network: address.interface.map(names.name)
+                    )
+                },
+                copy: copy
+            )
         }
     }
 
@@ -302,7 +268,7 @@ struct SubsonicSettingsContent: View {
 /// The Available on row and the choice it makes.
 extension SubsonicSettingsContent {
     private var networkRow: some View {
-        SubsonicFieldRow(title: "Available on") {
+        SettingsFieldRow(title: "Available on") {
             connectNote
         } control: {
             MacPopUpButton(
@@ -332,7 +298,7 @@ extension SubsonicSettingsContent {
             for network in view.networks {
                 let name = names.name(of: network.interface)
                 MacPopUpOption(
-                    verbatim: networkTitle(network, name: name),
+                    verbatim: network.title(named: name),
                     value: BridgeSubsonicNetwork.interface(
                         interface: network.interface
                     ),
@@ -342,15 +308,6 @@ extension SubsonicSettingsContent {
         }
         MacMenuItem.divider
         MacPopUpOption("Every network", value: BridgeSubsonicNetwork.every)
-    }
-
-    private func networkTitle(_ network: BridgeNetworkChoice, name: String)
-        -> String
-    {
-        guard let address = network.address else {
-            return String(localized: "\(name) · not connected")
-        }
-        return FactList.joined([name, address])
     }
 }
 
@@ -409,57 +366,5 @@ private struct SubsonicField: View, @MainActor Equatable {
                 onCommit: onCommit
             )
         }
-    }
-}
-
-/// A settings row with a second line under its title, and a control at the
-/// trailing edge.
-struct SubsonicFieldRow<Second: View, Control: View>: View {
-    @CountsBody(SubsonicFieldRow.self)
-    private var countsBody
-
-    let title: LocalizedStringKey
-    @ViewBuilder
-    let second: Second
-    @ViewBuilder
-    let control: Control
-
-    var body: some View {
-        HStack(alignment: .center, spacing: ThemeSpace.group) {
-            VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                Text(title)
-                second
-            }
-            // The words keep their line while the control beside them takes
-            // what is left.
-            .layoutPriority(1)
-            // VoiceOver reads the title and its note before the control,
-            // though a tall control starts higher than the note. The priority
-            // orders them only as one container.
-            .accessibilityElement(children: .contain)
-            .accessibilitySortPriority(1)
-            Spacer(minLength: 0)
-            control
-        }
-        .countsLayout(countsBody)
-    }
-}
-
-/// A row's second line when something is wrong at that row.
-struct DangerNote: View {
-    @CountsBody(DangerNote.self)
-    private var countsBody
-
-    let text: LocalizedStringKey
-
-    init(_ text: LocalizedStringKey) {
-        self.text = text
-    }
-
-    var body: some View {
-        Text(text)
-            .themeText(.detail)
-            .foregroundStyle(Theme.danger)
-            .countsLayout(countsBody)
     }
 }

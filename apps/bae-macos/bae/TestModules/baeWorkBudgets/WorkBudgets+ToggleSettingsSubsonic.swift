@@ -14,7 +14,7 @@ extension WorkBudgets {
                     "SettingToggleRow": [.body: 2],
                     "SettingsFormSection": [.body: 4],
                     "SettingsPane": [.body: 2],
-                    "SubsonicFieldRow": [.body: 8],
+                    "SettingsFieldRow": [.body: 8],
                     "SubsonicSettingsContent": [.body: 2],
                     "MacSettingsSubsonic": [.body: 2],
                 ]

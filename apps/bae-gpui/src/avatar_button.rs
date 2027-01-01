@@ -132,10 +132,15 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
             ),
             BridgeCloudHome::SettingUp => (handlers.add_device.clone(), None),
             BridgeCloudHome::Recorded { location } => {
-                let invite = handlers.invite.clone();
-                let open: WindowAction =
-                    Rc::new(move |window, cx| invite(location.clone(), window, cx));
-                (handlers.add_device.clone(), Some(open))
+                (handlers.add_device.clone(), Some(self.invite_to(location)))
+            }
+            BridgeCloudHome::KeptHere => (
+                handlers.add_device.clone(),
+                Some(self.invite_to(BridgeStorageLocation::OwnComputer { computer: None })),
+            ),
+            BridgeCloudHome::KeptOn { computer, route: _ } => {
+                let kept_on = BridgeStorageLocation::OwnComputer { computer: Some(computer) };
+                (handlers.add_device.clone(), Some(self.invite_to(kept_on)))
             }
         };
         let pane = |tab| -> WindowAction {
@@ -152,6 +157,12 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
             on_history: pane(SidePaneTab::History),
             on_settings: handlers.settings.clone(),
         }
+    }
+
+    /// Opens the invite sheet for a library stored at `location`.
+    fn invite_to(&self, location: BridgeStorageLocation) -> WindowAction {
+        let invite = self.person.handlers.invite.clone();
+        Rc::new(move |window, cx| invite(location.clone(), window, cx))
     }
 
     /// Opens the sheet that says `reason` needs sync first.

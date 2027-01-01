@@ -29,16 +29,25 @@ struct SettingsPaneOrderTests {
         )
     }
 
+    @Test("a library that this Mac keeps has no Transfers pane")
+    func aKeptLibraryHasNoTransfers() {
+        #expect(SettingsPage.pages(keptHere: false) == SettingsPage.allCases)
+        #expect(
+            SettingsPage.pages(keptHere: true)
+                == SettingsPage.allCases.filter { $0 != .transfers }
+        )
+    }
+
     @Test("a step past either end of the sidebar stays on that end")
     func stepsStopAtTheEnds() {
         let navigation = SettingsNavigation()
-        navigation.step(by: .max)
+        navigation.step(by: .max, in: SettingsPage.allCases)
         #expect(navigation.selectedPage == .about)
-        navigation.step(by: 1)
+        navigation.step(by: 1, in: SettingsPage.allCases)
         #expect(navigation.selectedPage == .about)
-        navigation.step(by: .min)
+        navigation.step(by: .min, in: SettingsPage.allCases)
         #expect(navigation.selectedPage == .appearance)
-        navigation.step(by: -1)
+        navigation.step(by: -1, in: SettingsPage.allCases)
         #expect(navigation.selectedPage == .appearance)
     }
 

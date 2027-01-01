@@ -10,6 +10,7 @@ bae_swift_test_library(
         "MacFolderPickerAccessibilityTests.swift",
         "SyncPageInteractionTests.swift",
         "SyncPageInteractionTests+ClosingLibrary.swift",
+        "SyncPageInteractionTests+KeptLibrary.swift",
     ],
     module_name = "SettingsSyncAppTests",
     deps = [

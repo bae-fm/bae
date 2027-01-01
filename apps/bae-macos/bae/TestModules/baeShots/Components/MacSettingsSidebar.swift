@@ -68,22 +68,25 @@ private struct SettingsSidebarShot: View {
     }
 
     var body: some View {
-        MacSettingsSidebar(navigation: navigation)
-            .environment(DownloadStore())
-            .environment(OutboxStore(uploadsPaused: false))
-            .environment(SubsonicStore())
-            .environment(
-                SyncStatusStore(
-                    snapshot: BridgeSyncStatusSnapshot(
-                        shown: shown,
-                        setupRunning: false,
-                        cloudHome: .recorded(
-                            location: PreviewData.previewDropboxStorage
-                        ),
-                        undoneSetup: nil
-                    )
+        MacSettingsSidebar(
+            navigation: navigation,
+            pages: SettingsPage.allCases
+        )
+        .environment(DownloadStore())
+        .environment(OutboxStore(uploadsPaused: false))
+        .environment(SubsonicStore())
+        .environment(
+            SyncStatusStore(
+                snapshot: BridgeSyncStatusSnapshot(
+                    shown: shown,
+                    setupRunning: false,
+                    cloudHome: .recorded(
+                        location: PreviewData.previewDropboxStorage
+                    ),
+                    undoneSetup: nil
                 )
             )
-            .windowBackground()
+        )
+        .windowBackground()
     }
 }

@@ -1282,6 +1282,7 @@ dependencies = [
  "bae-import",
  "bae-members",
  "bae-mirror",
+ "bae-networks",
  "bae-playback",
  "bae-preferences",
  "bae-records",

@@ -87,10 +87,23 @@ func macSettingsLibraryPreview(
     .environment(fixture.ratingSystems)
 }
 
+/// How a computer keeps the library of a shot's Sync page: none does, unless
+/// `cloudHome` and `library` say otherwise.
+struct KeptLibraryStaging {
+    var cloudHome = BridgeCloudHome.recorded(
+        location: PreviewData.previewDropboxStorage
+    )
+    /// Whether this Mac keeps it, as core says.
+    var library = BridgeKeptLibrary.elsewhere
+    var keeping = LibraryKeeping()
+    var names = NetworkNames()
+}
+
 /// The Sync page over `fixture`'s library, its sync as `shown` says, with
 /// a storage setup that ended undone, when given, its restore code masked
 /// unless `restoreCode` says otherwise, and the S3 key sheet and saved line as
-/// `keyReplacement` holds them.
+/// `keyReplacement` holds them. `kept` says how a computer keeps the library,
+/// where one does.
 @MainActor
 func macSettingsSyncPreview(
     _ fixture: MacSettingsLibraryPreviewFixture,
@@ -99,16 +112,15 @@ func macSettingsSyncPreview(
     restoreCode: RestoreCodeReveal.State = .masked(
         PreviewData.restoreCodeShare
     ),
-    keyReplacement: S3KeyReplacement = S3KeyReplacement()
+    keyReplacement: S3KeyReplacement = S3KeyReplacement(),
+    kept: KeptLibraryStaging = KeptLibraryStaging()
 ) -> some View {
     let sync = PreviewData.previewSync()
     let status = SyncStatusStore(
         snapshot: BridgeSyncStatusSnapshot(
             shown: shown,
             setupRunning: false,
-            cloudHome: .recorded(
-                location: PreviewData.previewDropboxStorage
-            ),
+            cloudHome: kept.cloudHome,
             undoneSetup: undoneSetup
         )
     )
@@ -134,6 +146,12 @@ func macSettingsSyncPreview(
                 .environment(fixture.configStore)
                 .environment(status)
                 .environment(uiStore)
+                .environment(KeptLibraryStore(kept: kept.library))
+                .environment(kept.keeping)
+                .environment(
+                    \.readNetworkNames,
+                    ReadNetworkNames { kept.names }
+                )
             }
     }
 }

@@ -25,6 +25,7 @@ extension WorkBudgets {
         .history(.playFromHistoryMenu),
         .queueAndPlaylists(.removePlaylistEntry),
         .queueAndPlaylists(.showPlaylistReadFailure),
+        .syncPage(.changeServedNetwork),
     ]
     .map {
         TurnException(

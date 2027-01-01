@@ -51,6 +51,7 @@ bae_swift_library(
         "Importer.swift",
         "Importer+Preview.swift",
         "InvalidFolder.swift",
+        "KeptLibraryStore.swift",
         "KeptScroll.swift",
         "KeyStep.swift",
         "KeyedDetailQuery+CoverGallery.swift",

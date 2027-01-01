@@ -126,6 +126,13 @@ extension ShotScene {
             thisMac()
         },
         ShotScene(
+            id: "mac.settings.sync-setup.this-computer-restore-code",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            restoreCode(.ownComputer, connected: .ownComputer(computer: nil))
+        },
+        ShotScene(
             id: "mac.settings.sync-setup.this-computer-step",
             size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
@@ -587,7 +594,18 @@ extension ShotScene {
     private static func syncPageWindow(
         _ storage: BridgeStorageLocation
     ) -> AnyView {
-        AnyView(
+        if storage == .ownComputer(computer: nil) {
+            return AnyView(
+                keptLibraryWindow(
+                    at: storage,
+                    shown: .fixtureSynced,
+                    kept: .keptHere(
+                        .board(.running(addresses: [.wifi]), external: nil)
+                    )
+                )
+            )
+        }
+        return AnyView(
             SettingsWindowShot(
                 shown: syncing,
                 page: macSettingsSyncPreview(

@@ -230,9 +230,9 @@ struct SyncFixButton: View {
         case .enterAccessKey:
             actions.onEnterAccessKey()
         case .openSystemSettings:
-            openSystemSettings(.appleAccount)
+            SystemSettingsPage.appleAccount.open(openURL) { error = $0 }
         case .turnOnLocalNetwork:
-            openSystemSettings(.localNetwork)
+            SystemSettingsPage.localNetwork.open(openURL) { error = $0 }
         case .resetDevice(let cause, _):
             actions.onResetDevice(cause)
         case .enterRestoreCode:
@@ -260,46 +260,6 @@ struct SyncFixButton: View {
                     error
                 )
             }
-        }
-    }
-
-    /// A page of System Settings that a fix opens.
-    private enum SystemSettingsPage {
-        /// Where the person signs in to iCloud and manages its space. coven
-        /// connects again by itself after a sign-in and retries full storage,
-        /// so bae runs nothing when the person returns.
-        case appleAccount
-        /// Where the person lets bae use the local network.
-        case localNetwork
-
-        var url: URL {
-            switch self {
-            case .appleAccount:
-                URL(
-                    string:
-                        "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings"
-                )!
-            case .localNetwork:
-                URL(
-                    string:
-                        "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
-                )!
-            }
-        }
-    }
-
-    private func openSystemSettings(_ page: SystemSettingsPage) {
-        let settings = page.url
-        openURL(settings) { opened in
-            guard !opened else { return }
-            logger.warning("nothing opened System Settings at \(settings)")
-            error = DisplayError(
-                line: String(
-                    localized: "System Settings did not open.",
-                    comment:
-                        "Sync settings: shown when Open System Settings… did not open System Settings."
-                )
-            )
         }
     }
 }

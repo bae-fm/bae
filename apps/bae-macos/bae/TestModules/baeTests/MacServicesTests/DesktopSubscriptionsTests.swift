@@ -306,6 +306,7 @@ extension DesktopSubscriptionsTests {
                 outboxStore: outboxStore,
                 downloadStore: downloadStore,
                 subsonicStore: SubsonicStore(),
+                keptLibraryStore: KeptLibraryStore(),
                 importListDefaults: ScratchDefaults(),
                 uiStore: UiStore(),
                 bugReporter: .recording()
@@ -353,6 +354,7 @@ extension DesktopSubscriptionsTests {
                 "ImportListViewSubscription",
                 "ImportSelectionSubscription",
                 "ImportSummarySubscription",
+                "KeptLibrarySubscription",
                 "ScanningFoldersSubscription",
                 // The shares of the running saves, which fill the rings of
                 // the tracks that Save as is writing.

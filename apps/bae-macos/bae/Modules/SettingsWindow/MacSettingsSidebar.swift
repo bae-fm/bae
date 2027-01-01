@@ -64,6 +64,8 @@ struct MacSettingsSidebar: View {
     private var countsBody
 
     let navigation: SettingsNavigation
+    /// The pages it lists.
+    let pages: [SettingsPage]
 
     @Environment(DownloadStore.self)
     private var downloadStore
@@ -79,7 +81,7 @@ struct MacSettingsSidebar: View {
     var body: some View {
         ScrollView {
             VStack(spacing: ThemeSpace.line) {
-                ForEach(SettingsPage.allCases, id: \.self) { page in
+                ForEach(pages, id: \.self) { page in
                     row(page)
                 }
             }
@@ -116,9 +118,9 @@ struct MacSettingsSidebar: View {
         return Button {
             navigation.selectedPage = page
         } label: {
-            HStack(spacing: ThemeSpace.related) {
+            HStack(spacing: 0) {
                 Text(page.title)
-                Spacer(minLength: 0)
+                Spacer(minLength: ThemeSpace.related)
                 if page == .transfers,
                     let paused = PausedTransfers(
                         uploads: outboxStore.uploadsPaused,
@@ -150,7 +152,7 @@ struct MacSettingsSidebar: View {
     }
 
     private func step(by step: Int) -> KeyPress.Result {
-        navigation.step(by: step)
+        navigation.step(by: step, in: pages)
         return .handled
     }
 

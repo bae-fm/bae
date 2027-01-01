@@ -1,3 +1,4 @@
+import SwiftUI
 import SystemConfiguration
 
 /// The names System Settings gives the machine's network interfaces: the name
@@ -6,7 +7,7 @@ import SystemConfiguration
 public struct NetworkNames: Sendable {
     private let byInterface: [String: String]
 
-    init(byInterface: [String: String] = [:]) {
+    public init(byInterface: [String: String] = [:]) {
         self.byInterface = byInterface
     }
 
@@ -44,4 +45,21 @@ public struct NetworkNames: Sendable {
     public func name(of bsdName: String) -> String {
         byInterface[bsdName] ?? bsdName
     }
+}
+
+/// Reads the names of this Mac's networks.
+public struct ReadNetworkNames: Sendable {
+    private let read: @MainActor @Sendable () -> NetworkNames
+
+    public init(_ read: @escaping @MainActor @Sendable () -> NetworkNames) {
+        self.read = read
+    }
+
+    @MainActor
+    public func callAsFunction() -> NetworkNames { read() }
+}
+
+extension EnvironmentValues {
+    @Entry
+    public var readNetworkNames = ReadNetworkNames { .current() }
 }

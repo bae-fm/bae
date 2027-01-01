@@ -22,9 +22,30 @@ pub enum BridgeCloudHome {
     Absent,
     /// A setup runs and has recorded no location yet.
     SettingUp,
-    /// Where this device has recorded the library is stored: in the cloud, or
-    /// on the computer that keeps it.
+    /// Where this device has recorded the library is stored in the cloud.
     Recorded { location: BridgeStorageLocation },
+    /// This computer keeps the library.
+    KeptHere,
+    /// Another computer keeps the library, called `computer`, and how this
+    /// device is connected to it; no `route` while it isn't.
+    KeptOn { computer: String, route: Option<BridgeComputerRoute> },
+}
+
+/// How a device is connected to the computer that keeps its library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeComputerRoute {
+    LocalNetwork,
+    Internet,
+}
+
+impl BridgeComputerRoute {
+    fn from_core(route: coven::ComputerRoute) -> Option<Self> {
+        match route {
+            coven::ComputerRoute::Local => Some(Self::LocalNetwork),
+            coven::ComputerRoute::External | coven::ComputerRoute::Relay => Some(Self::Internet),
+            coven::ComputerRoute::None => None,
+        }
+    }
 }
 
 impl BridgeCloudHome {
@@ -35,12 +56,11 @@ impl BridgeCloudHome {
             bae_sync_status::CloudHome::Recorded(location) => {
                 Self::Recorded { location: BridgeStorageLocation::from_core(location) }
             }
-            bae_sync_status::CloudHome::KeptHere => {
-                Self::Recorded { location: BridgeStorageLocation::OwnComputer { computer: None } }
+            bae_sync_status::CloudHome::KeptHere => Self::KeptHere,
+            bae_sync_status::CloudHome::KeptOn(computer) => {
+                let bae_sync_status::KeepingComputer { name, route } = computer;
+                Self::KeptOn { computer: name, route: BridgeComputerRoute::from_core(route) }
             }
-            bae_sync_status::CloudHome::KeptOn(computer) => Self::Recorded {
-                location: BridgeStorageLocation::OwnComputer { computer: Some(computer.name) },
-            },
         }
     }
 }

@@ -9,6 +9,12 @@ public enum SettingsPage: Hashable, CaseIterable {
     case appearance, library, playback, transfers, storage, `import`, saveAs,
         subsonic, automation, about
 
+    /// The pages of a library, in the sidebar's order. A library that this Mac
+    /// keeps moves no album to or from storage, so it has no Transfers.
+    public static func pages(keptHere: Bool) -> [SettingsPage] {
+        allCases.filter { !(keptHere && $0 == .transfers) }
+    }
+
     public var title: LocalizedStringKey {
         switch self {
         case .appearance: "Appearance"
@@ -37,12 +43,11 @@ public final class SettingsNavigation {
         present()
     }
 
-    /// Moves the chosen page `step` pages down the sidebar's list, stopping at
-    /// its ends.
-    public func step(by step: Int) {
-        let pages = SettingsPage.allCases
+    /// Moves the chosen page `step` pages down `pages`, the sidebar's list,
+    /// stopping at its ends.
+    public func step(by step: Int, in pages: [SettingsPage]) {
         guard let index = pages.firstIndex(of: selectedPage) else {
-            preconditionFailure("SettingsPage.allCases holds every page")
+            preconditionFailure("the sidebar lists the chosen page")
         }
         selectedPage = pages[min(max(index + step, 0), pages.count - 1)]
     }

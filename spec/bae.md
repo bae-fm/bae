@@ -9697,7 +9697,9 @@ announcement names neither the computer nor the library: it has the port and a
 hash of the computer's key (§11.1). bae follows the computer's addresses as they
 change and tells the other devices the new ones. When bae cannot read whether
 this computer keeps the library, the library opens and no device can connect
-until a read succeeds.
+until a read succeeds. Unless bae has recorded that the library is somewhere
+else, the Sync page then shows the notice *bae could not start listening for
+devices* with *Details* and without *Retry*, since bae reads again by itself.
 
 - **One library at a time.** A computer may keep several libraries and serves the
   one that is open. At a switch the next library opens before the open one closes

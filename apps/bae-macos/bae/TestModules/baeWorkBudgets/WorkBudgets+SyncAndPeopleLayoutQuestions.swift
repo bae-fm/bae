@@ -27,6 +27,16 @@ extension WorkBudgets {
         // Back and Reset lay out the library that opens, and its Settings.
         .syncPage(.leaveRestoreScreen): 970,
         .syncPage(.resetFromCloud): 1046,
+        // The menu closes and the address under the row changes.
+        .syncPage(.changeServedNetwork): 59,
+        .syncPage(.changeServingPort): 0,
+        // The line that says which numbers are ports comes under the row, which
+        // gets taller, and goes again.
+        .syncPage(.refuseServingPort): 41,
+        // The words about forwarding a port leave once there is an address.
+        .syncPage(.changeExternalAddress): 22,
+        .syncPage(.refuseExternalAddress): 8,
+        .syncPage(.retryServing): 0,
         .peoplePage(.openPeopleAndDevices): 193,
         // The case runs in a launch of its own (PersonRenameSheetTests).
         .peoplePage(.openRenameProfile): 323,

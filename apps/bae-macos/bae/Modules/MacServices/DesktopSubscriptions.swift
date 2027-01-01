@@ -523,6 +523,7 @@ public final class DesktopSubscriptions {
     private let outboxStore: OutboxStore
     private let downloadStore: DownloadStore
     private let subsonicStore: SubsonicStore
+    private let keptLibraryStore: KeptLibraryStore
     private let uiStore: UiStore
     private let bugReporter: BugReports
     /// The import list's selection, installed in the view environment.
@@ -533,6 +534,7 @@ public final class DesktopSubscriptions {
     private var scanningFolders:
         ScreenSubscription<ScanningFoldersSubscription>?
     private var subsonic: ScreenSubscription<SubsonicSubscription>?
+    private var keptLibrary: ScreenSubscription<KeptLibrarySubscription>?
     private var libraryName: ScreenSubscription<LibraryNameSubscription>?
     /// What `followLibraryName` last called its caller for, nil before its
     /// first call.
@@ -555,6 +557,7 @@ public final class DesktopSubscriptions {
         outboxStore: OutboxStore,
         downloadStore: DownloadStore,
         subsonicStore: SubsonicStore,
+        keptLibraryStore: KeptLibraryStore,
         importListDefaults: UserDefaults,
         uiStore: UiStore,
         bugReporter: BugReports
@@ -566,6 +569,7 @@ public final class DesktopSubscriptions {
         self.outboxStore = outboxStore
         self.downloadStore = downloadStore
         self.subsonicStore = subsonicStore
+        self.keptLibraryStore = keptLibraryStore
         self.uiStore = uiStore
         self.bugReporter = bugReporter
         // The list's selection sink is the observations' one owner: it lives
@@ -686,6 +690,14 @@ public final class DesktopSubscriptions {
             unanswered: unanswered,
             onValue: { [subsonicStore] view in
                 subsonicStore.apply(view)
+            },
+            onError: { [uiStore] error in uiStore.showError(error) }
+        )
+        keptLibrary = ScreenSubscription(
+            appHandle.sync().subscribeKeptLibrary(),
+            unanswered: unanswered,
+            onValue: { [keptLibraryStore] kept in
+                keptLibraryStore.apply(kept)
             },
             onError: { [uiStore] error in uiStore.showError(error) }
         )

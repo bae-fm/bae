@@ -18,8 +18,8 @@ extension ShotScene {
         },
         component("mac.component.port-field.error", height: 100) {
             ShotBox {
-                SubsonicFieldRow(title: "Port") {
-                    DangerNote("Another app is using this port")
+                SettingsFieldRow(title: "Port") {
+                    ProblemNote("Another app is using this port")
                 } control: {
                     MacPortField(
                         value: "4533",

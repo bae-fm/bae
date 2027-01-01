@@ -124,9 +124,9 @@ pub use bae_bridge_settings::{
     bridge_save_format_name, BridgeAlbumHeadDetail, BridgeCatalogServer, BridgeConfig,
     BridgeDiscogsTokenStatus, BridgeHistorySharing, BridgeLibraryMember,
     BridgeLookupCatalogSetting, BridgeLoudness, BridgeMcpConfig, BridgeMember, BridgeMemberAccess,
-    BridgeMemberRole, BridgeMembersView, BridgeNamePatternError, BridgeNetworkChoice,
-    BridgeProfile, BridgeRatingTarget, BridgeRecordedStorage, BridgeSaveBitDepth, BridgeSaveCodec,
-    BridgeSaveExtras, BridgeSaveFilenamePattern, BridgeSaveFilenameValue, BridgeSaveFolderPattern,
+    BridgeMemberRole, BridgeMembersView, BridgeNamePatternError, BridgeProfile, BridgeRatingTarget,
+    BridgeRecordedStorage, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras,
+    BridgeSaveFilenamePattern, BridgeSaveFilenameValue, BridgeSaveFolderPattern,
     BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSaveNamePreviewPart, BridgeSavePreset,
     BridgeSaveQuality, BridgeSaving, BridgeSettings, BridgeSubsonicConfig, BridgeSubsonicNetwork,
 };
@@ -141,8 +141,8 @@ pub use bae_bridge_shared::{
     bridge_catalog_name, bridge_edition_terms, bridge_medium_label, BridgeBootstrapState,
     BridgeBootstrapStatus, BridgeBootstrapStep, BridgeDurationUnits, BridgeEditionLabel,
     BridgeFactTerm, BridgeLibraryStanding, BridgeLoadProgress, BridgeLoadStep, BridgeMedium,
-    BridgePendingRecord, BridgeReleaseArea, BridgeReleaseRecord, BridgeReplacedBy,
-    BridgeSetupProgress, BridgeSetupStep, BridgeStandingState,
+    BridgeNetworkChoice, BridgePendingRecord, BridgeReleaseArea, BridgeReleaseRecord,
+    BridgeReplacedBy, BridgeSetupProgress, BridgeSetupStep, BridgeStandingState,
 };
 pub use bae_bridge_shared::{
     bridge_discogs_detail_label, bridge_media_terms, bridge_packagings, bridge_pressing_details,

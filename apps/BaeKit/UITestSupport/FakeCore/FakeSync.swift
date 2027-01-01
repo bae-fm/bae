@@ -5,7 +5,7 @@
 
     /// The sync calls of a `FakeAppHandle`, answering the reads the apps'
     /// `AppService` opens.
-    public final class FakeSync: FakeSyncStorageSetup, @unchecked Sendable {
+    public final class FakeSync: FakeLibraryKeeping, @unchecked Sendable {
         public let syncStatus: FakeSyncStatus
         public let syncIndicator: FakeSyncIndicator
         public let uploadingLine: FakeUploadingLine

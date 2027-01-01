@@ -17,7 +17,11 @@ public struct MacPortField: View {
     /// Where the typed port goes.
     private enum Commit {
         /// The field edits a copy of the stored port and sends it on commit.
-        case stored(String, onCommit: @MainActor (String) async -> CommitAnswer)
+        case stored(
+            String,
+            onPutBack: (@MainActor () -> Void)?,
+            onCommit: @MainActor (String) async -> CommitAnswer
+        )
         /// The field edits the caller's text.
         case draft(Binding<String>)
     }
@@ -27,13 +31,15 @@ public struct MacPortField: View {
     private let invalid: Bool
 
     /// A field over the port as stored, `value`, that sends the typed port to
-    /// `onCommit`.
+    /// `onCommit`, and calls `onPutBack` when the person ends an edit with the
+    /// stored port in the field.
     public init(
         value: String,
         invalid: Bool = false,
+        onPutBack: (@MainActor () -> Void)? = nil,
         onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) {
-        commit = .stored(value, onCommit: onCommit)
+        commit = .stored(value, onPutBack: onPutBack, onCommit: onCommit)
         self.invalid = invalid
     }
 
@@ -70,13 +76,14 @@ public struct MacPortField: View {
     @ViewBuilder
     private var field: some View {
         switch commit {
-        case .stored(let value, let onCommit):
+        case .stored(let value, let onPutBack, let onCommit):
             CommittedTextField(
                 placeholder: "",
                 value: value,
                 fillsWidth: true,
                 invalid: invalid,
                 kind: .digits(upTo: Self.digits),
+                onPutBack: onPutBack,
                 onCommit: onCommit
             )
         case .draft(let text):
