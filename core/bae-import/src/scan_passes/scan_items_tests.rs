@@ -281,7 +281,7 @@ impl crate::file_tag_reader::FileTagReader for UnparseableTagReader {
     fn read(
         &self,
         path: &Path,
-        file: &mut std::fs::File,
+        file: &mut dyn crate::file_tag_reader::TagSource,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         let read = self.counted.read(path, file)?;
         if path == self.unparseable {
@@ -386,7 +386,7 @@ impl crate::file_tag_reader::FileTagReader for FaultingTagReader {
     fn read(
         &self,
         path: &Path,
-        file: &mut std::fs::File,
+        file: &mut dyn crate::file_tag_reader::TagSource,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         let read = self.counted.read(path, file)?;
         if path == self.faulting && self.fault.load(Ordering::SeqCst) {
@@ -543,7 +543,7 @@ impl crate::file_tag_reader::FileTagReader for EmbeddingTagReader {
     fn read(
         &self,
         path: &Path,
-        file: &mut std::fs::File,
+        file: &mut dyn crate::file_tag_reader::TagSource,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         let mut read = self.counted.read(path, file)?;
         read.pictures = vec![crate::file_tag_snapshot::TagPictureRead::test_jpeg(
@@ -672,7 +672,7 @@ impl crate::file_tag_reader::FileTagReader for CountingTagReader {
     fn read(
         &self,
         path: &Path,
-        file: &mut std::fs::File,
+        file: &mut dyn crate::file_tag_reader::TagSource,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         *self.reads.lock().unwrap().entry(path.to_path_buf()).or_default() += 1;
         crate::file_tag_reader::LoftyFileTagReader.read(path, file)

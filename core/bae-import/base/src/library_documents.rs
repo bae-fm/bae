@@ -26,7 +26,7 @@ pub enum LibraryDocumentError {
 impl From<LibraryDocumentError> for crate::ImportError {
     fn from(error: LibraryDocumentError) -> Self {
         match error {
-            LibraryDocumentError::Coven { error, .. } => error.into(),
+            LibraryDocumentError::Coven { name, error } => Self::of_release_file(name, error),
             LibraryDocumentError::Refused { name, error } => {
                 Self::DocumentRead { file: name, error }
             }

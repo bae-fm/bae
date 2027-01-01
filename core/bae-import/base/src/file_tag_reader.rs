@@ -13,7 +13,6 @@ use lofty::prelude::*;
 use lofty::probe::Probe;
 use lofty::tag::TagType;
 use lofty::TextEncoding;
-use std::fs::File;
 use std::io::{BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
@@ -24,10 +23,16 @@ pub struct FileTagRead {
     pub pictures: Vec<TagPictureRead>,
 }
 
+/// One file's bytes as a reader parses them.
+pub trait TagSource: Read + Seek {}
+
+impl<T: Read + Seek> TagSource for T {}
+
 pub trait FileTagReader: Send + Sync {
-    /// The tags of the file at `path`, open as `file`, at whatever position
-    /// an earlier read left it.
-    fn read(&self, path: &Path, file: &mut File) -> Result<FileTagRead, TagReadFailure>;
+    /// The tags of the file at `path`, whose bytes are `source`, at whatever
+    /// position an earlier read left it. `path` says the file's format and
+    /// names it in a failure.
+    fn read(&self, path: &Path, source: &mut dyn TagSource) -> Result<FileTagRead, TagReadFailure>;
 }
 
 /// The tags of the file at `path` as `reader` reads them, which opens the file
@@ -48,7 +53,56 @@ pub fn read_tags_at(
         kind: error.kind(),
         system_error: error.raw_os_error(),
     })?;
-    reader.read(path, &mut file)
+    reader.read(path, &mut *file)
+}
+
+/// The tags of the stored file named `name`, read from coven's bytes of it.
+pub fn read_stored_tags(
+    reader: &dyn FileTagReader,
+    name: &Path,
+    source: &mut dyn TagSource,
+) -> Result<FileTagRead, StoredTagFailure> {
+    let mut source = KeepingFailure { source, failure: None };
+    let read = reader.read(name, &mut source);
+    match source.failure {
+        Some(error) => Err(StoredTagFailure::Read(error)),
+        None => read.map_err(StoredTagFailure::Tags),
+    }
+}
+
+/// Why a stored file's tags were not read.
+#[derive(Debug)]
+pub enum StoredTagFailure {
+    /// coven could not read its bytes, for this reason.
+    Read(coven::FileReadError),
+    /// Its bytes were read, or asked for wrongly, and gave no tags.
+    Tags(TagReadFailure),
+}
+
+/// A source that keeps the [`coven::FileReadError`] of its first failed read,
+/// which a parser would give back as text.
+struct KeepingFailure<'a> {
+    source: &'a mut dyn TagSource,
+    failure: Option<coven::FileReadError>,
+}
+
+impl Read for KeepingFailure<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        self.source.read(buffer).map_err(|error| match error.downcast::<coven::FileReadError>() {
+            Ok(failure) => {
+                let kind = std::io::Error::other(failure.to_string());
+                self.failure.get_or_insert(failure);
+                kind
+            }
+            Err(error) => error,
+        })
+    }
+}
+
+impl Seek for KeepingFailure<'_> {
+    fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
+        self.source.seek(to)
+    }
 }
 
 /// Why one file's tags were not read.
@@ -67,17 +121,17 @@ pub enum TagReadFailure {
 pub struct LoftyFileTagReader;
 
 impl FileTagReader for LoftyFileTagReader {
-    /// Parses `file` once: the concrete format's own reading, for the ID3v2
+    /// Parses `source` once: the concrete format's own reading, for the ID3v2
     /// frames and MP4 atoms only it keeps, is the one the generic tag is taken
     /// from.
-    fn read(&self, path: &Path, file: &mut File) -> Result<FileTagRead, TagReadFailure> {
+    fn read(&self, path: &Path, source: &mut dyn TagSource) -> Result<FileTagRead, TagReadFailure> {
         let file_type = FileType::from_path(path);
-        file.rewind().map_err(|error| TagReadFailure::Fault {
+        source.rewind().map_err(|error| TagReadFailure::Fault {
             detail: format!("failed to seek to the start of {}: {error}", path.display()),
             kind: error.kind(),
             system_error: error.raw_os_error(),
         })?;
-        let mut reader = BufReader::new(file);
+        let mut reader = BufReader::new(source);
         let parsed = parse(&mut reader, path, file_type)?;
         let tag = bae_audio::tag_art::primary_tag(&parsed.tagged);
         let store = store_marker(parsed.itunes_purchase, tag);
@@ -162,7 +216,7 @@ enum Id3v2Frames {
 
 /// Parse the file `reader` reads, of `file_type` as its extension says, once.
 fn parse(
-    reader: &mut BufReader<&mut File>,
+    reader: &mut BufReader<&mut dyn TagSource>,
     path: &Path,
     file_type: Option<FileType>,
 ) -> Result<ParsedFile, TagReadFailure> {
@@ -223,7 +277,7 @@ fn parse_failure(path: &Path, error: &lofty::error::FileParseError) -> TagReadFa
 /// The file parsed as the format `F`, which keeps its ID3v2 frames, with the
 /// legacy text of its ID3v2 tag.
 fn parse_keeping_id3v2<F>(
-    reader: &mut BufReader<&mut File>,
+    reader: &mut BufReader<&mut dyn TagSource>,
     options: ParseOptions,
 ) -> Result<ParsedFile, lofty::error::FileParseError>
 where
@@ -317,7 +371,7 @@ fn legacy_id3v2_text(tag: &Id3v2Tag) -> LegacyTagText {
 
 /// The legacy text of the ID3v1 tag at the end of the file `reader` reads.
 fn legacy_id3v1_text(
-    reader: &mut BufReader<&mut File>,
+    reader: &mut BufReader<&mut dyn TagSource>,
     path: &Path,
 ) -> Result<LegacyTagText, TagReadFailure> {
     let fault = |action: &str, error: std::io::Error| TagReadFailure::Fault {

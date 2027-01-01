@@ -7,18 +7,22 @@ use bae_util::test_files::read_fixture;
 use bae_util::test_files::TestFolder;
 use std::path::{Path, PathBuf};
 
-/// The tags of `categorized`'s audio files, as a scan of the folder stores
-/// them.
+/// The tags of `categorized`'s audio files, without their pictures, which the
+/// fast pass does not read.
 fn songs(categorized: &CategorizedFiles) -> Vec<FileTagFact> {
-    let audio: Vec<_> = categorized.audio().cloned().collect();
-    crate::file_tag_snapshot::extract_file_tag_snapshot(
-        &audio,
-        &crate::file_tag_reader::LoftyFileTagReader,
-        &bae_util::test_files::lease(),
-        &tokio_util::sync::CancellationToken::new(),
-    )
-    .expect("the fixture tags read")
-    .files
+    categorized
+        .audio()
+        .map(|file| {
+            let (observation, read) = crate::file_tag_snapshot::read_observed(
+                file,
+                &crate::file_tag_reader::LoftyFileTagReader,
+                bae_util::test_files::place(),
+            )
+            .expect("the fixture tags read");
+            let tags = crate::file_tag_snapshot::TagReading::of(read.map(|read| read.tags));
+            FileTagFact { observation, tags, pictures: Vec::new() }
+        })
+        .collect()
 }
 
 /// The fast pass over `categorized`, which reports to nobody.

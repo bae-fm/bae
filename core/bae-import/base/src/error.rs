@@ -49,10 +49,16 @@ pub enum ImportError {
     #[error("file tags cannot be read: {detail}")]
     FileTags { detail: String },
 
-    /// A release editor reads the files' tags from the release's audio on
-    /// this device, and this device holds no original of the file `name`.
+    /// A release editor reads the files' tags from the release's audio, and
+    /// this device has neither the original of the file `name` nor, as the
+    /// computer that keeps the library, the file in the shared copy.
     #[error("{name} is not on this device, so bae can't read its tags")]
     FileNotOnThisDevice { name: String },
+
+    /// coven could not read the release file `name` from where it keeps it:
+    /// an open of it, or a read after the open, failed.
+    #[error("bae can't read {name}: {error}")]
+    FileRead { name: String, error: Box<coven::FileReadError> },
 
     /// A file the import must read cannot be used: audio that will not decode,
     /// a codec bae can't play, bytes that could not be hashed, or audio a track
@@ -291,6 +297,18 @@ pub enum ImportError {
     Internal { detail: String },
 }
 
+impl ImportError {
+    /// The store's failure to read the release file `name`: coven's failure
+    /// to read its bytes keeps the file's name and reason, and any other is
+    /// the library's store failure.
+    pub fn of_release_file(name: String, error: bae_store::DbError) -> Self {
+        match error {
+            bae_store::DbError::FileRead(error) => Self::FileRead { name, error },
+            error => Self::Database(error),
+        }
+    }
+}
+
 impl TypedError for ImportError {
     fn record(&self, fields: &mut ErrorFields) {
         fields.kind(error_kind!(
@@ -304,6 +322,7 @@ impl TypedError for ImportError {
                 TiedMediums,
                 FileTags,
                 FileNotOnThisDevice,
+                FileRead,
                 UnusableFile,
                 DocumentRead,
                 CoverArt,
@@ -356,6 +375,7 @@ impl TypedError for ImportError {
             Self::UnreadableAudio(error) => error.record(fields),
             Self::Catalog(error) => error.record(fields),
             Self::DocumentRead { error, .. } => error.record(fields),
+            Self::FileRead { error, .. } => error.record(fields),
             Self::SourceRead { error, .. } => fields.cause(error.shared()),
             Self::Preparation(refusal) => refusal.record(fields),
             Self::WatchedFolders(refusal) => refusal.record(fields),
@@ -575,6 +595,7 @@ impl bae_util::task_failure::ReportedBug for ImportError {
                 error.reported_bug()
             }
             Self::Sync(error) => error.reported_bug(),
+            Self::FileRead { error, .. } => error.reported_bug(),
             Self::WorkerFailed(bug) => Some(bug),
             Self::Rollback { operation, .. } => operation.reported_bug(),
             Self::FileCleanup { write, failures } => write.reported_bug().or_else(|| {
@@ -620,6 +641,7 @@ impl coven::task::CarriesBug for ImportError {
             Self::Database(error)
             | Self::CatalogSession(crate::CatalogSessionError::Preferences(error)) => error.bug(),
             Self::Sync(error) => error.bug(),
+            Self::FileRead { error, .. } => error.bug(),
             Self::Rollback { operation, .. } => operation.bug(),
             Self::FileCleanup { write, failures } => {
                 write.bug().or_else(|| failures.iter().find_map(CarriesBug::bug))
@@ -710,6 +732,7 @@ impl ImportError {
                 bae_diagnostics::key_category(error)
             }
             Self::Sync(error) => bae_diagnostics::sync_category(error),
+            Self::FileRead { error, .. } => bae_diagnostics::file_read_category(error),
             // What failed first is what the person can act on; the failed
             // rollback or byte removal rides in the detail.
             Self::Rollback { operation: failed, .. } | Self::FileCleanup { write: failed, .. } => {

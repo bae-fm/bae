@@ -752,7 +752,7 @@ impl crate::file_tag_reader::FileTagReader for CountingFileTagReader {
     fn read(
         &self,
         _path: &std::path::Path,
-        _file: &mut std::fs::File,
+        _file: &mut dyn crate::file_tag_reader::TagSource,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         let index = self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if index == 0 {

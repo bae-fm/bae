@@ -18,6 +18,8 @@ use coven::Clock;
 use std::sync::Arc;
 
 const TRACKS: [&str; 2] = ["01 Test Track 1.flac", "02 Test Track 2.flac"];
+/// The title that each file's own tags give it, in the order of [`TRACKS`].
+const TAGGED_TITLES: [&str; 2] = ["Tagged One", "Tagged Two"];
 
 /// The library on the computer that keeps it, with an album that was imported
 /// before the computer came to keep the library.
@@ -40,8 +42,8 @@ impl Household {
             ));
         let computer = KeepingComputer::before_setup(fakes.providers()).await;
         let music = TestFolder::new();
-        for name in TRACKS {
-            music.copy_fixture(bae_import::test_fixtures::flac_dir().join(name), name);
+        for (name, title) in TRACKS.into_iter().zip(TAGGED_TITLES) {
+            music.write(name, bae_import::test_fixtures::tagged_flac_bytes(title));
         }
         let library = &computer.device.library;
         let release = library.import_folder(music.path(), listed).await;
@@ -78,6 +80,38 @@ async fn pinned(device: &KeptDevice, release: &str) {
     let mut queue = device.library.transfers().subscribe_download_snapshot();
     query_matching(&mut queue, |queue| queue.rows.is_empty()).await;
     assert!(bae_app_base::test_libraries::all_files_kept(device.library.manager(), release).await);
+}
+
+/// What the files of `release` say about its tracks, as the release editor on
+/// `device` reads them.
+async fn file_tags(
+    device: &KeptDevice,
+    import: &bae_import::ImportServiceHandle,
+    release: &str,
+) -> Result<bae_import::LibraryDraft, bae_import::ImportError> {
+    let form = device.library.release_editor().open_release_edit(release).await.unwrap();
+    import.release_file_tag_values(&form).await
+}
+
+/// `error` says that the original of the release file `name` is not there.
+fn assert_original_missing(error: &bae_import::ImportError, name: &str) {
+    let problem = coven::OriginalProblem::Missing;
+    assert!(
+        matches!(
+            error,
+            bae_import::ImportError::FileRead { name: failed, error }
+                if failed == name && matches!(
+                    **error,
+                    coven::FileReadError::OriginalUnavailable { problem: found, .. }
+                        if found == problem
+                )
+        ),
+        "{error:?}"
+    );
+    assert_eq!(
+        error.category(),
+        bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::Original(problem))
+    );
 }
 
 async fn computer_name(computer: &KeepingComputer) -> String {
@@ -294,6 +328,99 @@ fn a_reset_on_the_keeping_computer_keeps_how_it_serves() {
         plays(&laptop, &household.first_track).await;
         laptop.close().await;
         computer.close().await;
+    });
+}
+
+/// After a reset the computer has no recorded path for the files from before,
+/// and the release editor reads their tags from them all the same. A file that
+/// left the person's folder fails with why.
+#[test]
+fn the_files_tags_read_after_a_reset_on_the_keeping_computer() {
+    on_app_runtime(async {
+        let Household { computer, release, music, .. } = Household::new().await;
+        let import = computer.device.library.start_discogs_import().await;
+        let before = file_tags(&computer.device, &import, &release).await.unwrap();
+        let titles: Vec<_> = before.tracks.iter().map(|track| track.edit.title.as_str()).collect();
+        assert_eq!(titles, TAGGED_TITLES);
+        drop(import);
+
+        let computer = computer.closed().await.reset().await.opened().await;
+        let library = &computer.device.library;
+        let originals = library.records().release_audio_and_sheet_originals(&release).await;
+        let originals: Vec<_> = originals.unwrap().into_iter().map(|(_, at)| at).collect();
+        assert_eq!(
+            originals,
+            [bae_records::ReleaseOriginal::Kept, bae_records::ReleaseOriginal::Kept]
+        );
+        let import = library.start_discogs_import().await;
+        assert_eq!(file_tags(&computer.device, &import, &release).await.unwrap(), before);
+
+        music.remove(TRACKS[0]);
+        let error =
+            file_tags(&computer.device, &import, &release).await.expect_err("the original is gone");
+        assert_original_missing(&error, TRACKS[0]);
+
+        drop(import);
+        computer.close().await;
+    });
+}
+
+/// A CUE sheet is read from the person's folder after a reset as the audio is,
+/// and one that left the folder fails with why.
+#[test]
+fn a_cue_sheet_that_left_the_folder_after_a_reset_fails_with_why() {
+    on_app_runtime(async {
+        let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
+        let listed =
+            fakes.seed_discogs_test_release(bae_catalogs::test_releases::discogs_test_release(
+                "kept-cue-image",
+                "Harbor Nights",
+                &[("Track One", "0:10"), ("Track Two", "0:10"), ("Track Three", "0:10")],
+            ));
+        let computer = KeepingComputer::before_setup(fakes.providers()).await;
+        let music = TestFolder::new();
+        for name in ["Test Album.flac", "Test Album.cue"] {
+            music.copy_fixture(bae_audio::test_fixtures::cue_flac_dir().join(name), name);
+        }
+        let release = computer.device.library.import_folder(music.path(), listed).await;
+        computer.keep().await;
+
+        let computer = computer.closed().await.reset().await.opened().await;
+        let import = computer.device.library.start_discogs_import().await;
+        file_tags(&computer.device, &import, &release).await.expect("the sheet and image read");
+
+        music.remove("Test Album.cue");
+        let error =
+            file_tags(&computer.device, &import, &release).await.expect_err("the sheet is gone");
+        assert_original_missing(&error, "Test Album.cue");
+
+        drop(import);
+        computer.close().await;
+    });
+}
+
+/// A device that does not keep the library has the files in neither way.
+#[test]
+fn another_device_reads_no_tags_of_a_file_it_lacks() {
+    on_app_runtime(async {
+        let household = Household::new().await;
+        let laptop = household.other_device().await;
+        let import = laptop.library.start_discogs_import().await;
+
+        let error = file_tags(&laptop, &import, &household.release)
+            .await
+            .expect_err("the laptop has no file");
+
+        assert!(
+            matches!(
+                &error,
+                bae_import::ImportError::FileNotOnThisDevice { name } if name == TRACKS[0]
+            ),
+            "{error:?}"
+        );
+        drop(import);
+        laptop.close().await;
+        household.computer.close().await;
     });
 }
 

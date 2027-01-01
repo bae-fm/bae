@@ -1,16 +1,33 @@
 //! A library release's files' own tags, as its editor applies them: read from
-//! its audio files on this device and its CUE sheets through coven.
+//! each audio file at the path coven records for its original, or through coven
+//! on the computer that keeps the library where it records none, and from its
+//! CUE sheets through coven.
 
 use super::ImportServiceHandle;
+use crate::file_tag_reader::{read_stored_tags, FileTagReader, StoredTagFailure, TagReadFailure};
+use crate::file_tag_snapshot::TagReading;
 use crate::ImportError;
+use bae_records::ReleaseOriginal;
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+/// Where one audio file of a release is read from on this device.
+enum AudioOriginal {
+    /// At the path coven records for its original here.
+    Recorded(PathBuf),
+    /// Through coven, which has the stored file on the computer that keeps the
+    /// library.
+    Kept(coven::FileId),
+}
 
 impl ImportServiceHandle {
     /// What `form`'s release's audio files and CUE sheets say about each of
     /// its tracks, read as the import reads a folder's (§3.6). Refused with
-    /// [`crate::ImportError::FileNotOnThisDevice`] when this device holds no
-    /// original of an audio file, and [`crate::ImportError::MetadataTrackCount`]
-    /// when the files describe another number of tracks than a file holds.
+    /// [`crate::ImportError::FileNotOnThisDevice`] when this device has neither
+    /// the original of an audio file nor, as the computer that keeps the
+    /// library, the file in the shared copy, and
+    /// [`crate::ImportError::MetadataTrackCount`] when the files describe another
+    /// number of tracks than a file holds.
     pub async fn release_file_tag_values(
         &self,
         form: &crate::ReleaseEditForm,
@@ -31,9 +48,16 @@ impl ImportServiceHandle {
         let originals = files
             .iter()
             .filter(|(file, _)| !sheet(file))
-            .map(|(f, original)| match original {
-                Some(path) => Ok((f.original_filename.clone(), path.clone())),
-                None => Err(ImportError::FileNotOnThisDevice { name: f.original_filename.clone() }),
+            .map(|(file, original)| {
+                let name = file.original_filename.clone();
+                let original = match original {
+                    ReleaseOriginal::Recorded(path) => AudioOriginal::Recorded(path.clone()),
+                    ReleaseOriginal::Kept => AudioOriginal::Kept(file.file),
+                    ReleaseOriginal::Elsewhere => {
+                        return Err(ImportError::FileNotOnThisDevice { name })
+                    }
+                };
+                Ok((name, original))
             })
             .collect::<Result<HashMap<_, _>, _>>()?;
         let library_files: Vec<_> = files
@@ -42,6 +66,8 @@ impl ImportServiceHandle {
             .collect();
         let reader = self.services.file_tags.clone();
         let stop = self.tasks.stop_token();
+        let records = records.clone();
+        let runtime = tokio::runtime::Handle::current();
         let (values, units) = self
             .services
             .diagnostics
@@ -51,19 +77,39 @@ impl ImportServiceHandle {
                     &documents,
                     decisions,
                 );
-                let mut audio_files = categorized.audio().cloned().collect::<Vec<_>>();
-                for file in &mut audio_files {
-                    file.version.path = originals[&file.relative_path].clone();
+                // One file at a time: each read gives the lease's one place
+                // back before the next opens.
+                let mut readings = Vec::new();
+                for file in categorized.audio() {
+                    crate::file_tag_snapshot::unless_cancelled(&stop)?;
+                    let tags = match &originals[&file.relative_path] {
+                        AudioOriginal::Recorded(path) => {
+                            let mut file = file.clone();
+                            file.version.path = path.clone();
+                            let (_, read) = crate::file_tag_snapshot::read_observed(
+                                &file,
+                                reader.as_ref(),
+                                lease.place_blocking(),
+                            )?;
+                            TagReading::of(read.map(|read| read.tags))
+                        }
+                        AudioOriginal::Kept(id) => {
+                            let open = bae_store::ReleaseFileSource::open(&records, *id, &lease);
+                            let stream = runtime.block_on(open).map_err(|error| {
+                                ImportError::of_release_file(file.relative_path.clone(), error)
+                            })?;
+                            let source = stream.into_blocking_reader(runtime.clone());
+                            read_kept(reader.as_ref(), &file.relative_path, source)?
+                        }
+                    };
+                    readings.push((file.relative_path.clone(), tags));
                 }
-                let reading = crate::file_tag_snapshot::extract_file_tag_snapshot(
-                    &audio_files,
-                    reader.as_ref(),
-                    &lease,
-                    &stop,
-                )?;
                 let values = crate::file_tag_mapper::file_metadata_values(
                     &categorized,
-                    &reading.files,
+                    readings.iter().map(|(relative_path, tags)| crate::file_tag_mapper::PathTags {
+                        relative_path,
+                        tags,
+                    }),
                     None,
                 )?;
                 Ok::<_, crate::ImportError>((
@@ -77,6 +123,26 @@ impl ImportServiceHandle {
             in_release_order(values, &order),
             form.edit.tracks.iter().map(|track| track.id.clone()).collect(),
         ))
+    }
+}
+
+/// What the tags of the release file `name`, read from `source`, were read as.
+fn read_kept(
+    reader: &dyn FileTagReader,
+    name: &str,
+    mut source: bae_store::BlockingFileReader,
+) -> Result<TagReading, ImportError> {
+    match read_stored_tags(reader, Path::new(name), &mut source) {
+        Ok(read) => Ok(TagReading::of(Ok(read.tags))),
+        Err(StoredTagFailure::Tags(TagReadFailure::Unparseable(reason))) => {
+            Ok(TagReading::of(Err(reason)))
+        }
+        Err(StoredTagFailure::Tags(TagReadFailure::Fault { detail, .. })) => {
+            Err(ImportError::FileTags { detail })
+        }
+        Err(StoredTagFailure::Read(error)) => {
+            Err(ImportError::FileRead { name: name.to_string(), error: Box::new(error) })
+        }
     }
 }
 

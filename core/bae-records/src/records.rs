@@ -45,7 +45,7 @@ pub use person_resolution::{IdentityRefusal, IdentityWriteError};
 #[cfg(desktop)]
 use person_resolution::relink;
 pub mod files;
-pub use files::{EmbeddedPictureFileRefs, ImageWriteError, ImageWriteRefusal};
+pub use files::{EmbeddedPictureFileRefs, ImageWriteError, ImageWriteRefusal, ReleaseOriginal};
 pub mod fragments;
 pub(crate) mod identity_merges;
 pub mod lacked_album_fragments;

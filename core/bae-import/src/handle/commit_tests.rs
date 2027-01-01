@@ -93,7 +93,7 @@ impl crate::file_tag_reader::FileTagReader for HeldTagReader {
     fn read(
         &self,
         path: &Path,
-        file: &mut std::fs::File,
+        file: &mut dyn crate::file_tag_reader::TagSource,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         let held = self.held.lock().unwrap().as_ref().is_some_and(|held| path.starts_with(held));
         if held {

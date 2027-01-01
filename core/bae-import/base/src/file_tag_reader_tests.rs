@@ -621,3 +621,55 @@ fn a_read_tells_tags_that_do_not_parse_from_a_file_that_cannot_be_read() {
         "{missing_read:?}"
     );
 }
+
+/// coven's bytes of a file, whose read fails once `readable` of them are read.
+struct CutOff {
+    bytes: std::io::Cursor<Vec<u8>>,
+    readable: u64,
+}
+
+impl std::io::Read for CutOff {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let left = self.readable.saturating_sub(self.bytes.position());
+        if left == 0 {
+            return Err(std::io::Error::other(coven::FileReadError::NoStorage));
+        }
+        let length = buffer.len().min(left.try_into().unwrap_or(usize::MAX));
+        std::io::Read::read(&mut self.bytes, &mut buffer[..length])
+    }
+}
+
+impl std::io::Seek for CutOff {
+    fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+        std::io::Seek::seek(&mut self.bytes, to)
+    }
+}
+
+#[test]
+fn tags_are_read_from_a_source_of_bytes() {
+    let mut source = std::io::Cursor::new(crate::test_fixtures::tagged_flac_bytes("Track Alpha"));
+
+    let read = read_stored_tags(&LoftyFileTagReader, std::path::Path::new("01.flac"), &mut source)
+        .unwrap()
+        .tags;
+
+    assert_eq!(read.title.as_deref(), Some("Track Alpha"));
+}
+
+#[test]
+fn a_source_that_fails_in_the_middle_keeps_its_file_read_error() {
+    let mut source = CutOff {
+        bytes: std::io::Cursor::new(crate::test_fixtures::tagged_flac_bytes("Track Alpha")),
+        readable: 16,
+    };
+
+    let failure =
+        read_stored_tags(&LoftyFileTagReader, std::path::Path::new("01.flac"), &mut source)
+            .map(|_| ())
+            .expect_err("the source fails");
+
+    assert!(
+        matches!(failure, StoredTagFailure::Read(coven::FileReadError::NoStorage)),
+        "{failure:?}"
+    );
+}

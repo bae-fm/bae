@@ -12,6 +12,21 @@ pub enum ImageWriteRefusal {
 
 kind_only_error!(ImageWriteRefusal { Superseded });
 
+/// Where this device has the bytes of one release file's original.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ReleaseOriginal {
+    /// At the path coven records for it here: the person's imported file, or
+    /// the copy that making the release local wrote.
+    Recorded(std::path::PathBuf),
+    /// coven records no path for it here, and this computer keeps the
+    /// library, so coven reads it from the person's original or from the
+    /// library's storage folder (a file from before a reset or a restore in
+    /// place).
+    Kept,
+    /// Neither, as for a file that another computer keeps.
+    Elsewhere,
+}
+
 /// One stored picture of the library, a cover's copy or an artist's image, as
 /// a reader of its bytes takes it.
 #[derive(Debug, Clone, PartialEq)]
@@ -393,26 +408,27 @@ impl Records {
     }
 
     /// The audio files and track sheets of the release `release_id`, in its
-    /// file order, each with the path of its coven file's original on this
-    /// device (the person's imported file, or the copy making the release
-    /// local wrote), `None` where this device has none.
+    /// file order, each with where this device has its original.
     pub async fn release_audio_and_sheet_originals(
         &self,
         release_id: &str,
-    ) -> Result<Vec<(DbFile, Option<std::path::PathBuf>)>, DbError> {
+    ) -> Result<Vec<(DbFile, ReleaseOriginal)>, DbError> {
         let statement = AudioAndSheetOriginalsParams { release: release_id.to_string() };
         self.store
             .read(move |sql| {
                 bae_store::statement_rows(&sql, &statement)?
                     .into_iter()
                     .map(|row| {
-                        let path =
-                            row.original_path.map(coven::path_from_bytes).transpose().map_err(
-                                |error| {
+                        let original = match row.original_path {
+                            Some(path) => ReleaseOriginal::Recorded(
+                                coven::path_from_bytes(path).map_err(|error| {
                                     DbError::unreadable("an original's path", error.to_string())
-                                },
-                            )?;
-                        Ok((row.record.into_file()?, path))
+                                })?,
+                            ),
+                            None if row.kept => ReleaseOriginal::Kept,
+                            None => ReleaseOriginal::Elsewhere,
+                        };
+                        Ok((row.record.into_file()?, original))
                     })
                     .collect()
             })
@@ -458,13 +474,17 @@ coven::read!(
 
 // The audio and track sheet rows of the release `release`, in its file order,
 // with the path of each one's original on this device (`coven_user_files`
-// lists only those), NULL where it has none.
+// lists only those), NULL where it has none, and `kept`, whether this computer
+// keeps the library and so reads the stored file without that path
+// (`coven_file_reads`).
 coven::read!(
-    AudioAndSheetOriginals(release: String) { original_path: Option<Vec<u8>> },
+    AudioAndSheetOriginals(release: String) { original_path: Option<Vec<u8>>, kept: bool },
     r#"
-    SELECT record.*, original.path AS original_path
+    SELECT record.*, original.path AS original_path,
+           readable.source IS 'stored_here' AS kept
     FROM @crate::records::file_fragments::ReleaseFileRecord AS record
     LEFT JOIN coven_user_files AS original ON original.file = record.file
+    LEFT JOIN coven_file_reads AS readable ON readable.file = record.file
     WHERE record.release_id = :release AND record.role IN ('audio', 'track_sheet')
     ORDER BY record.original_filename COLLATE natural_order, record.id
 "#

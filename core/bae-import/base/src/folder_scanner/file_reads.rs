@@ -928,7 +928,7 @@ fn probe(
     };
     let read = reader
         .zip(playing)
-        .map(|(reader, mut opened)| reader.read(&file.version.path, &mut opened));
+        .map(|(reader, mut opened)| reader.read(&file.version.path, &mut *opened));
     unchanged(file, "changed while its audio facts were being read")?;
     Ok((stream, read))
 }

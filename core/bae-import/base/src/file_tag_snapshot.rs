@@ -8,7 +8,7 @@ use bae_catalogs::remote_image::CoverImageType;
 use bae_catalogs::StoreMarker;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_util::content_type::ContentType;
-use coven::{FileLease, LeasePlace};
+use coven::LeasePlace;
 use tokio_util::sync::CancellationToken;
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -79,6 +79,14 @@ pub enum TagReading {
 }
 
 impl TagReading {
+    /// A read's tags, or why they do not parse, as a reading.
+    pub fn of(read: Result<FileTags, String>) -> Self {
+        match read {
+            Ok(tags) => Self::Stated(tags),
+            Err(reason) => Self::Unparseable(reason),
+        }
+    }
+
     /// What the tags state: nothing, where they do not parse.
     pub fn stated(&self) -> &FileTags {
         static NOTHING: FileTags = FileTags::untagged();
@@ -281,7 +289,7 @@ impl FileTagSnapshot {
 
 /// [`ImportError::Stopped`] once `stop` is cancelled, which a loop over files
 /// asks before each file, so that a stop waits for one file at most.
-fn unless_cancelled(stop: &CancellationToken) -> Result<(), ImportError> {
+pub fn unless_cancelled(stop: &CancellationToken) -> Result<(), ImportError> {
     match stop.is_cancelled() {
         true => Err(ImportError::Stopped),
         false => Ok(()),
@@ -365,36 +373,6 @@ pub fn read_observed(
             Err(TagFileError::Fault { detail, kind, system_error })
         }
     }
-}
-
-/// The tags of each of `audio_files` as `reader` reads them now, opening each
-/// file in a place of `lease`, given up once `stop` is cancelled.
-pub fn extract_file_tag_snapshot(
-    audio_files: &[ScannedFile],
-    reader: &dyn FileTagReader,
-    lease: &FileLease,
-    stop: &CancellationToken,
-) -> Result<FileTagSnapshot, ImportError> {
-    let mut facts = Vec::with_capacity(audio_files.len());
-    let mut distinct = DistinctPictures::default();
-    for file in audio_files {
-        unless_cancelled(stop)?;
-        let (before, read) = read_observed(file, reader, lease.place_blocking())?;
-        let (tags, pictures) = match read {
-            Ok(read) => {
-                for picture in &read.pictures {
-                    distinct.add(&picture.picture);
-                }
-                (
-                    TagReading::Stated(read.tags),
-                    read.pictures.iter().map(TagPictureRead::in_file).collect(),
-                )
-            }
-            Err(reason) => (TagReading::Unparseable(reason), Vec::new()),
-        };
-        facts.push(FileTagFact { observation: before, tags, pictures });
-    }
-    Ok(FileTagSnapshot { files: facts, pictures: distinct.into_pictures() })
 }
 
 /// `file` as it stands now, refused when its size is no longer the scanned

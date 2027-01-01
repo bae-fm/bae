@@ -21,8 +21,8 @@ use super::file_tag_reader::non_empty;
 #[cfg(test)]
 use super::file_tag_reader::LoftyFileTagReader;
 #[cfg(test)]
-use super::file_tag_snapshot::extract_file_tag_snapshot;
-use super::file_tag_snapshot::FileTagFact;
+use super::file_tag_snapshot::read_observed;
+use super::file_tag_snapshot::{FileTagFact, TagReading};
 use crate::folder_scanner::CategorizedFiles;
 #[cfg(test)]
 use crate::folder_scanner::ScannedFile;
@@ -37,6 +37,19 @@ use std::path::PathBuf;
 pub mod album;
 
 use album::{same_names, TaggedAlbum, UnitAlbum};
+
+/// One audio file's tags, by its path among the release's files.
+#[derive(Clone, Copy)]
+pub struct PathTags<'a> {
+    pub relative_path: &'a str,
+    pub tags: &'a TagReading,
+}
+
+impl<'a> From<&'a FileTagFact> for PathTags<'a> {
+    fn from(fact: &'a FileTagFact) -> Self {
+        Self { relative_path: &fact.observation.relative_path, tags: &fact.tags }
+    }
+}
 
 /// Read the embedded tags of a rip's audio files.
 ///
@@ -90,17 +103,23 @@ pub fn read_file_tags(
             ))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let reading = extract_file_tag_snapshot(
-        &scanned,
-        &LoftyFileTagReader,
-        &bae_util::test_files::lease(),
-        &Default::default(),
-    )?;
-    file_tag_facts_values(&reading.files, folder_name)
+    let readings = scanned
+        .iter()
+        .map(|file| -> Result<_, ImportError> {
+            let (_, read) =
+                read_observed(file, &LoftyFileTagReader, bae_util::test_files::place())?;
+            Ok((&file.relative_path, TagReading::of(read.map(|read| read.tags))))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let tags = readings
+        .iter()
+        .map(|(relative_path, tags)| PathTags { relative_path, tags })
+        .collect::<Vec<_>>();
+    file_tag_facts_values(&tags, folder_name)
 }
 
 pub fn file_tag_facts_values(
-    extracted: &[FileTagFact],
+    extracted: &[PathTags<'_>],
     folder_name: Option<&str>,
 ) -> Result<ReleaseValues, ImportError> {
     if extracted.is_empty() {
@@ -128,7 +147,7 @@ pub struct TagTrack {
 }
 
 /// The tracks loose files' tags state, one per file.
-pub fn tag_tracks(extracted: &[FileTagFact]) -> Vec<TagTrack> {
+pub fn tag_tracks(extracted: &[PathTags<'_>]) -> Vec<TagTrack> {
     extracted
         .iter()
         .map(|t| {
@@ -137,7 +156,7 @@ pub fn tag_tracks(extracted: &[FileTagFact]) -> Vec<TagTrack> {
             // every path here has a stem. A `None` would mean that invariant broke
             // upstream — panic rather than fabricate a "Track N" placeholder.
             let title = tags.title.clone().unwrap_or_else(|| {
-                Path::new(&t.observation.relative_path)
+                Path::new(t.relative_path)
                     .file_stem()
                     .map(|s| s.to_string_lossy().into_owned())
                     .expect("scanned audio file relative path has a stem")
@@ -146,7 +165,7 @@ pub fn tag_tracks(extracted: &[FileTagFact]) -> Vec<TagTrack> {
             // The tags' numbers, else the ones the file's name starts with. A
             // file stating no disc claims no grouping; one stating no track is
             // numbered by its place on its disc.
-            let numbers = tags.numbers.or_file_name(&t.observation.relative_path);
+            let numbers = tags.numbers.or_file_name(t.relative_path);
             TagTrack {
                 title,
                 disc: numbers.disc,
@@ -238,15 +257,15 @@ const VARIOUS_ARTISTS_NAME: &str = "Various Artists";
 /// What the file tags and CUE sheets say its audio units are, one track per
 /// unit in the folder's order: a loose file's tags for it, and a bound CUE
 /// sheet's tracks for the slices it carves.
-pub fn file_metadata_values(
+pub fn file_metadata_values<'a>(
     categorized: &CategorizedFiles,
-    tags: &[FileTagFact],
+    tags: impl IntoIterator<Item = impl Into<PathTags<'a>>>,
     folder_name: Option<&str>,
 ) -> Result<ReleaseValues, ImportError> {
+    let tags = tags.into_iter().map(Into::into).collect::<Vec<PathTags<'a>>>();
     let audio_file_ids =
         categorized.audio().map(|file| file.relative_path.as_str()).collect::<Vec<_>>();
-    let tagged_file_ids =
-        tags.iter().map(|fact| fact.observation.relative_path.as_str()).collect::<Vec<_>>();
+    let tagged_file_ids = tags.iter().map(|fact| fact.relative_path).collect::<Vec<_>>();
     if audio_file_ids != tagged_file_ids {
         return Err(ImportError::FileTags {
             detail: "file-tag snapshot does not describe the candidate's current audio files"
@@ -260,10 +279,10 @@ pub fn file_metadata_values(
         .iter()
         .filter(|(_, contribution)| matches!(contribution, UnitContribution::Whole))
         .map(|(file, _)| {
-            tags.iter()
-                .find(|fact| fact.observation.relative_path == file.relative_path)
+            *tags
+                .iter()
+                .find(|fact| fact.relative_path == file.relative_path)
                 .expect("snapshot file IDs were checked against candidate audio")
-                .clone()
         })
         .collect::<Vec<_>>();
     let sheets = layout

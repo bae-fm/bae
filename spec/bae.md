@@ -5662,14 +5662,19 @@ album pick. Applying the files' tags writes
 what the release's audio files and CUE sheets say about it, read as §3.6
 reads a folder's: a Found folder's pane reads
 the folder's files, and a library release's editor reads the release's audio
-files on this device and its CUE sheets and lays what they say onto the
-release's tracks, and bae refuses it, naming the file, when this device holds
-no original of an audio file. Clearing the metadata empties the album's artists
-and year, the pressing, and each track's title, artists, listed length, roles
-and works. A Found folder's pane puts back the blank draft the scan wrote
-(§3.6). A library release's editor also empties the album's title and keeps
-the mediums and the tracks' places as the library holds them, and a save then
-stays refused until the album has a title and an artist.
+files and its CUE sheets and lays what they say onto the release's tracks. bae
+refuses to apply the tags, naming the file, when this device has neither the
+original of an audio file nor, as the computer that keeps the library, the
+file in the shared copy. After a reset or a restore in place, the computer
+that keeps the library no longer has a record of where the originals from
+before are, and bae reads them through coven. When such an original is missing
+or has changed, bae refuses to apply the tags and says which of the two
+happened. Clearing the metadata empties the album's artists and year, the
+pressing, and each track's title, artists, listed length, roles and works. A
+Found folder's pane puts back the blank draft the scan wrote (§3.6). A library
+release's editor also empties the album's title and keeps the mediums and the
+tracks' places as the library holds them, and a save then stays refused until
+the album has a title and an artist.
 
 **The track table.** The table pairs each track with the audio it plays. Where
 the release has several discs or record sides, the table heads each once with

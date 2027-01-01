@@ -75,7 +75,7 @@ impl crate::file_tag_reader::FileTagReader for PictureTagReader {
     fn read(
         &self,
         path: &Path,
-        file: &mut std::fs::File,
+        file: &mut dyn crate::file_tag_reader::TagSource,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         let mut read = crate::file_tag_reader::LoftyFileTagReader.read(path, file)?;
         read.pictures = vec![crate::file_tag_snapshot::TagPictureRead::test_jpeg(
@@ -393,7 +393,7 @@ impl crate::file_tag_reader::FileTagReader for VanishedShareTagReader {
     fn read(
         &self,
         path: &Path,
-        _file: &mut std::fs::File,
+        _file: &mut dyn crate::file_tag_reader::TagSource,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         Err(crate::file_tag_reader::TagReadFailure::Fault {
             detail: format!("failed to read tags from {}: the share went away", path.display()),

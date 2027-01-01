@@ -105,7 +105,7 @@ impl crate::file_tag_reader::FileTagReader for PictureReader {
     fn read(
         &self,
         path: &Path,
-        file: &mut std::fs::File,
+        file: &mut dyn crate::file_tag_reader::TagSource,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         *self.reads.lock().unwrap().entry(path.to_path_buf()).or_default() += 1;
         let mut read = crate::file_tag_reader::LoftyFileTagReader.read(path, file)?;

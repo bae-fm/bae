@@ -67,10 +67,11 @@ forward! {
             ))
         }
 
-        /// `form` with what the release's audio files and CUE sheets on
-        /// this device say about it in place of its values, held until a
-        /// save. Core refuses when this device holds no original of one of
-        /// the release's audio files or sheets.
+        /// `form` with what the release's audio files and CUE sheets say
+        /// about it in place of its values, held until a save. Core refuses
+        /// when this device has neither the original of one of the audio
+        /// files nor, as the computer that keeps the library, the file in the
+        /// shared copy.
         fn apply_release_edit_file_tags(
             form: std::sync::Arc<BridgeReleaseEditForm>,
         ) -> std::sync::Arc<BridgeReleaseEditForm> {
