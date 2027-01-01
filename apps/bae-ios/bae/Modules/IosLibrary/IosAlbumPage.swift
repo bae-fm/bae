@@ -230,7 +230,14 @@ private struct AlbumScreen: View {
         }
         .overlay {
             if let releaseId = unpinAsked {
-                unpinAlert(releaseId)
+                UnpinAlert(
+                    isPresented: Binding(
+                        get: { unpinAsked != nil },
+                        set: { if !$0 { unpinAsked = nil } }
+                    )
+                ) { answer in
+                    run(UnpinAsk.steps(after: answer), unpinning: releaseId)
+                }
             }
         }
         .countsLayout(countsBody)
@@ -244,41 +251,6 @@ private struct AlbumScreen: View {
                     "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
             )
             : KeptLibraryWords.albumDeletion
-    }
-
-    /// What unpinning a release removes and keeps.
-    private var unpinLine: String {
-        if case .computer(let name) = home {
-            return String(
-                localized:
-                    "bae will remove its files from this iPhone now. The release stays on \(name) and plays from there while it answers."
-            )
-        }
-        return String(
-            localized:
-                "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
-        )
-    }
-
-    /// Asks before the release's files leave this iPhone.
-    private func unpinAlert(_ releaseId: String) -> some View {
-        IosAlert(
-            String(localized: "Unpin this release?"),
-            message: unpinLine,
-            isPresented: Binding(
-                get: { unpinAsked != nil },
-                set: { if !$0 { unpinAsked = nil } }
-            ),
-            buttons: [
-                IosAlertButton(String(localized: "Unpin"), preferred: true) {
-                    unpin(releaseId, after: .unpin(dontShowAgain: false))
-                },
-                IosAlertButton(String(localized: "Unpin, do not ask again")) {
-                    unpin(releaseId, after: .unpin(dontShowAgain: true))
-                },
-                IosAlertButton(String(localized: "Cancel")),
-            ]
-        )
     }
 
     /// The notice under the bar when the last delete failed.
@@ -355,10 +327,6 @@ private struct AlbumScreen: View {
             },
             delete: { asksToDelete = true }
         )
-    }
-
-    private func unpin(_ releaseId: String, after answer: UnpinAsk.Answer) {
-        run(UnpinAsk.steps(after: answer), unpinning: releaseId)
     }
 
     /// Send an Unpin's `steps` for `releaseId`. A failed setting write

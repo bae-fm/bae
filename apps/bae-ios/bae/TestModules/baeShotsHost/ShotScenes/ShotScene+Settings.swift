@@ -116,22 +116,22 @@ extension ShotScene {
         },
         ShotScene(id: "ios.storage.pinning") {
             pinningScreen(
-                BoardSettings.pinCounts,
-                queue: BoardSettings.pinQueue,
-                progress: BoardSettings.pinProgress
+                BoardPinQueue.pinningCounts,
+                queue: BoardPinQueue.pinning,
+                progress: BoardPinQueue.progress
             )
         },
         ShotScene(id: "ios.storage.pinning.failed") {
-            pinningScreen(BoardSettings.failedPinCounts, queue: BoardSettings.failedPinQueue)
+            pinningScreen(BoardPinQueue.failedCounts, queue: BoardPinQueue.failed)
         },
         ShotScene(id: "ios.storage.pinning.kept-on-no-answer") {
             pinningScreen(
-                BoardSettings.waitingPinCounts,
-                queue: BoardSettings.waitingPinQueue
+                BoardPinQueue.waitingCounts,
+                queue: BoardPinQueue.waiting
             )
         },
         ShotScene(id: "ios.storage.pinning.none") {
-            pinningScreen(BoardSettings.noPinCounts, queue: [])
+            pinningScreen(BoardPinQueue.noCounts, queue: [])
         },
     ]
 

@@ -65,7 +65,8 @@ extension WorkBudgets {
         .filterStorageNotPinned: 29,
         .leaveStorageReleases: 0,
         .albumPin(.pin): 0,
-        .albumPin(.askToUnpin): 8,
+        // `UnpinAlert`, a counted view around the `IosAlert`, asks 4 of these.
+        .albumPin(.askToUnpin): 12,
         .albumPin(.unpin): 4,
         // The page asks the unpin's 4, and the alert that says nothing changed
         // asks 12 as it shows.

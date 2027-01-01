@@ -52,6 +52,7 @@ bae_ios_swift_library(
         "ReleaseTransferLines.swift",
         "TrackMenuHost.swift",
         "TrackRow.swift",
+        "UnpinAlert.swift",
     ],
     module_name = "IosLibrary",
     visibility = ["//visibility:public"],

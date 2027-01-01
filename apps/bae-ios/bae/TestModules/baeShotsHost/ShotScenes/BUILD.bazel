@@ -16,6 +16,7 @@ bae_ios_swift_test_library(
         "BoardPerson+Lists.swift",
         "BoardPerson+Merge.swift",
         "BoardPerson+Page.swift",
+        "BoardPinQueue.swift",
         "BoardPlayback.swift",
         "BoardPlaylists.swift",
         "BoardSearch.swift",

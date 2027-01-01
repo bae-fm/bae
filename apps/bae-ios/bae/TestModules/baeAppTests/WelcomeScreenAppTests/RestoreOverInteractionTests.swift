@@ -11,16 +11,16 @@ import XCTest
 /// person's current restore code, or finishes such a restore that stopped
 /// partway, over a fake host that reads the codes the person enters.
 ///
-/// Spec, §5.6, *Adding and removing* and *The S3 key*; §6.4; §11.6: each
-/// view's work in an interaction stays within its budget.
+/// Spec, §5.6, *Adding and removing*; §6.4; §11.6: each view's work in an
+/// interaction stays within its budget.
 final class RestoreOverInteractionTests: HostedTestCase {
     private typealias Fixture = WelcomeFlowFixture
 
-    private static let libraryId = "library-1"
+    static let libraryId = "library-1"
     private static let codeField = HostedQuery.field("Restore code")
 
     /// How often the screen called each of its two ways out.
-    private final class Exits {
+    final class Exits {
         var backs = 0
         var opened = 0
     }
@@ -52,7 +52,7 @@ final class RestoreOverInteractionTests: HostedTestCase {
 
     /// The screen with `code` typed into its field.
     @MainActor
-    private func typed(
+    func typed(
         _ code: String,
         over host: FakeBridgeHost
     ) async throws -> (HostedScreen, Exits) {
@@ -64,7 +64,7 @@ final class RestoreOverInteractionTests: HostedTestCase {
 
     /// A host whose restore stays connecting, open to Cancel, until the test
     /// hands its call on.
-    private static func restoringHost() -> FakeBridgeHost {
+    static func restoringHost() -> FakeBridgeHost {
         let host = Fixture.host()
         host.bootstrapStates.change {
             $0 = [BridgeBootstrapState(status: .connecting, cancellable: true)]
@@ -167,71 +167,6 @@ final class RestoreOverInteractionTests: HostedTestCase {
             host.line.calls.all.map(\.name),
             ["restoreReplacingDevice", "restoreReplacingDevice"]
         )
-    }
-
-    @MainActor
-    func testRestoreOnACodeWithoutAKeyAsksForTheS3Key() async throws {
-        let host = Fixture.host()
-        let (screen, _) = try await typed(Fixture.restoreCodeWithoutKey, over: host)
-        try await screen.checkWork(.restoreOver(.askForKey), activating: .button("Restore"))
-        _ = try await screen.element(.text("S3 key"))
-        let add = try await screen.element(.button("Add"))
-        XCTAssertFalse(add.isEnabled)
-        XCTAssertEqual(host.line.calls.all.map(\.name), [])
-    }
-
-    /// The screen with the S3 key sheet up over its field.
-    @MainActor
-    private func askedForKey(over host: FakeBridgeHost) async throws -> HostedScreen {
-        let (screen, _) = try await typed(Fixture.restoreCodeWithoutKey, over: host)
-        try await screen.settledTap(.button("Restore"))
-        _ = try await screen.element(.field("Access key ID"))
-        return screen
-    }
-
-    @MainActor
-    func testAddOnTheS3KeyRestoresWithTheTypedKey() async throws {
-        let host = Self.restoringHost()
-        let screen = try await askedForKey(over: host)
-        try await screen.type("AKIAEXAMPLE", into: .field("Access key ID"))
-        try await screen.type("secret", into: .field("Secret access key"))
-        try await screen.untilSettled()
-        try await screen.checkWork(.restoreOver(.addKey), activating: .button("Add"))
-        _ = try await screen.element(.button("Cancel"))
-        try await screen.gone(.field("Access key ID"))
-        XCTAssertEqual(
-            host.line.calls.all,
-            [
-                RecordedCall(
-                    "restoreReplacingDevice",
-                    "\(Self.libraryId), \(Fixture.restoreCodeWithoutKey), AKIAEXAMPLE"
-                )
-            ]
-        )
-    }
-
-    @MainActor
-    func testCancelOnTheS3KeyReturnsToTheCode() async throws {
-        let host = Fixture.host()
-        let screen = try await askedForKey(over: host)
-        try await screen.checkWork(.restoreOver(.cancelKey), activating: .button("Cancel"))
-        try await screen.gone(.field("Access key ID"))
-        let restore = try await screen.element(.button("Restore"))
-        XCTAssertTrue(restore.isEnabled)
-        XCTAssertEqual(host.line.calls.all.map(\.name), [])
-    }
-
-    @MainActor
-    func testASwipeThatClosesTheS3KeyReturnsToTheCode() async throws {
-        let host = Fixture.host()
-        let screen = try await askedForKey(over: host)
-        try await screen.checkWork(.restoreOver(.swipeKeyAway)) {
-            try await screen.swipeSheetAway()
-        }
-        try await screen.gone(.field("Access key ID"))
-        let restore = try await screen.element(.button("Restore"))
-        XCTAssertTrue(restore.isEnabled)
-        XCTAssertEqual(host.line.calls.all.map(\.name), [])
     }
 
     @MainActor
