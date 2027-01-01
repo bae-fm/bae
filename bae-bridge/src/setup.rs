@@ -112,8 +112,10 @@ pub struct BridgeCodeMetadata {
     pub library_id: String,
     pub member_id: String,
     pub provider: BridgeCloudProvider,
-    /// Where the code's library is stored, with the account it was made for.
-    pub location: BridgeStorageLocation,
+    /// Where the code's library is stored, with the account it was made for;
+    /// none when a computer keeps it that had served no device yet as it made
+    /// the code, which then lacks its name.
+    pub location: Option<BridgeStorageLocation>,
     pub oauth_access: Option<BridgeOAuthAccess>,
     /// Where the library's S3 key comes from: the app asks for it when the
     /// person types it.
@@ -137,16 +139,16 @@ bae_mirror::mirror_enum! {
     variants: { Unused, Held, Typed },
 }
 impl BridgeCodeMetadata {
-    pub(crate) fn from_core(value: coven::CodeMetadata) -> Result<Self, BridgeError> {
+    pub(crate) fn from_core(value: coven::CodeMetadata) -> Self {
         let s3_key = BridgeCodeS3Key::from_core(bae_app_base::sync::CodeS3Key::of(&value));
-        Ok(Self {
+        Self {
             library_id: value.store_id.to_string(),
             member_id: value.member.to_string(),
             provider: BridgeCloudProvider::from_core(value.cloud_provider),
-            location: BridgeStorageLocation::from_core(value.location)?,
+            location: BridgeStorageLocation::of_code(value.location),
             s3_key,
             oauth_access: value.oauth_access.map(BridgeOAuthAccess::from_core),
-        })
+        }
     }
 }
 
@@ -174,12 +176,12 @@ pub struct BridgeInviteInfo {
     pub inviter: String,
 }
 impl BridgeInviteInfo {
-    pub(crate) fn from_core(value: coven::InviteInfo) -> Result<Self, BridgeError> {
-        Ok(Self {
-            metadata: BridgeCodeMetadata::from_core(value.metadata)?,
+    pub(crate) fn from_core(value: coven::InviteInfo) -> Self {
+        Self {
+            metadata: BridgeCodeMetadata::from_core(value.metadata),
             library_name: value.store_name,
             inviter: value.inviter,
-        })
+        }
     }
 }
 #[uniffi::export]
@@ -199,13 +201,13 @@ pub fn decode_code_info_for(
     })?;
     Ok(match info {
         coven::CodeInfo::Pairing(pairing) => {
-            BridgeCodeInfo::Pairing { metadata: BridgeCodeMetadata::from_core(pairing.metadata)? }
+            BridgeCodeInfo::Pairing { metadata: BridgeCodeMetadata::from_core(pairing.metadata) }
         }
         coven::CodeInfo::Restore(metadata) => {
-            BridgeCodeInfo::Restore { metadata: BridgeCodeMetadata::from_core(metadata)? }
+            BridgeCodeInfo::Restore { metadata: BridgeCodeMetadata::from_core(metadata) }
         }
         coven::CodeInfo::Invite(invite) => {
-            BridgeCodeInfo::Invite { invite: BridgeInviteInfo::from_core(invite)? }
+            BridgeCodeInfo::Invite { invite: BridgeInviteInfo::from_core(invite) }
         }
     })
 }

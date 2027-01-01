@@ -22,12 +22,12 @@ fn metadata(key_in_code: bool) -> BridgeCodeMetadata {
         library_id: "library-1".into(),
         member_id: "member-1".into(),
         provider: BridgeCloudProvider::S3,
-        location: BridgeStorageLocation::S3 {
+        location: Some(BridgeStorageLocation::S3 {
             bucket: "music-library".into(),
             region: "us-east-1".into(),
             endpoint: None,
             profile: None,
-        },
+        }),
         oauth_access: None,
         s3_key: if key_in_code { BridgeCodeS3Key::Held } else { BridgeCodeS3Key::Typed },
     }

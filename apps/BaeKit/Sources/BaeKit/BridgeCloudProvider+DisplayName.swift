@@ -101,3 +101,11 @@ extension BridgeStorageLocation {
         }
     }
 }
+
+extension BridgeSavedRestoreCodeInfo {
+    /// Where the library is stored: its `accountLine`, or that a computer keeps
+    /// it when the code does not name that computer.
+    public var placeLine: String {
+        location?.accountLine ?? BridgeCloudProvider.ownComputer.displayName
+    }
+}

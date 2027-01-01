@@ -366,9 +366,8 @@ impl BridgeHost {
             .run("BridgeHost.unfinished_setup", move || async move {
                 bae_app_base::unfinished_setup(&self.library_builder(), library, &self.diagnostics)
                     .await
-                    .map_err(|error| BridgeError::categorized(error.category(), &error))?
-                    .map(crate::BridgeUnfinishedSetup::from_core)
-                    .transpose()
+                    .map(|setup| setup.map(crate::BridgeUnfinishedSetup::from_core))
+                    .map_err(|error| BridgeError::categorized(error.category(), &error))
             })
             .await
     }
@@ -389,9 +388,8 @@ impl BridgeHost {
                     &self.diagnostics,
                 )
                 .await
-                .map_err(|error| BridgeError::categorized(error.category(), &error))?
-                .map(|join| BridgeUnfinishedJoin::from_core(join).map(Arc::new))
-                .transpose()
+                .map(|join| join.map(|join| Arc::new(BridgeUnfinishedJoin { join })))
+                .map_err(|error| BridgeError::categorized(error.category(), &error))
             })
             .await
     }

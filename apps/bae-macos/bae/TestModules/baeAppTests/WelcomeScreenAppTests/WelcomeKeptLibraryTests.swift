@@ -24,7 +24,7 @@ struct WelcomeKeptLibraryTests {
         category: .storage(failure: .computerNotReached),
         detail: "no address answered"
     )
-    private static let computer = "Ana’s Mac"
+    private nonisolated static let computer = "Ana’s Mac"
     private static let library = BridgeLibrary.fake(
         name: "Home library",
         state: .openable(storage: .ownComputer(computer: computer))
@@ -276,13 +276,21 @@ struct WelcomeKeptLibraryTests {
     }
 
     @Test(
-        "Deleting a saved code says that nothing goes from the computer that keeps the library"
+        "Deleting a saved code says that nothing goes from the computer that keeps the library",
+        arguments: [
+            (.ownComputer(computer: computer), computer),
+            // A code from before the computer first served the library.
+            (nil, "Kept on a computer"),
+        ] as [(BridgeStorageLocation?, String)]
     )
-    func deletingASavedCodeNamesTheComputer() async throws {
+    func deletingASavedCodeNamesTheComputer(
+        location: BridgeStorageLocation?,
+        place: String
+    ) async throws {
         let code = BridgeSavedRestoreCodeInfo(
             name: "Studio",
             libraryId: "library-9",
-            location: .ownComputer(computer: Self.computer),
+            location: location,
             oauthAccess: nil,
             s3Key: .unused
         )
@@ -293,6 +301,7 @@ struct WelcomeKeptLibraryTests {
                 }
             }
         ) { welcome in
+            #expect(try welcome.shows(place))
             try await welcome.withKeyFocus {
                 try await welcome.askToRemove("Delete…")
                 let words = try welcome.words()

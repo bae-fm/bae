@@ -9944,10 +9944,12 @@ copy and the person's originals, and the computer goes on keeping the library
 for the other devices. No provider can refuse a sign-in here, so *Sign in
 again…* does not occur.
 
-**Saved restore codes.** The list of saved codes on the first screen says *Kept
-on a computer* where it gives the provider and account of a library in the
-cloud. *Delete…* there says that it does not delete the library, or anything on
-this device "or on the computer that keeps the library".
+**Saved restore codes.** The list of saved codes on the first screen names the
+keeping computer where it gives the provider and account of a library in the
+cloud. A code that coven saved before the computer first served the library names
+no computer, and its row says *Kept on a computer*. The code restores the
+library as the others do. *Delete…* there says that it does not delete the
+library, or anything on this device "or on the computer that keeps the library".
 
 **People and devices.** Inviting a person has no step for an account's email, an
 S3 key or a provider. No access has to be shared, so the code shows at once, and

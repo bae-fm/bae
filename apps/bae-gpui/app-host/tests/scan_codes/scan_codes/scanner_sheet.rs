@@ -244,12 +244,12 @@ fn restore_code() -> BridgeCodeInfo {
             library_id: "library-1".into(),
             member_id: "member-1".into(),
             provider: BridgeCloudProvider::S3,
-            location: BridgeStorageLocation::S3 {
+            location: Some(BridgeStorageLocation::S3 {
                 bucket: "music-library".into(),
                 region: "us-east-1".into(),
                 endpoint: None,
                 profile: None,
-            },
+            }),
             oauth_access: None,
             s3_key: BridgeCodeS3Key::Held,
         },

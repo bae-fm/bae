@@ -350,9 +350,7 @@ private struct SavedCodeRow: View {
     private var detail: String {
         switch entry {
         case .readable(let saved):
-            saved.info.location.accountLabel.map {
-                "\(saved.info.location.displayName) · \($0)"
-            } ?? saved.info.location.accountLine
+            saved.info.placeLine
         case .unreadable(let libraryId, let reason):
             "\(reason.label) · \(libraryId)"
         }

@@ -49,7 +49,16 @@ impl BridgeStorageLocation {
     /// another computer without its name is damaged, and never reads as this
     /// one.
     pub fn from_core(value: coven::StorageConfig) -> Result<Self, bae_store::DbError> {
-        Ok(match value {
+        Self::of_code(value).ok_or_else(|| {
+            bae_store::DbError::unreadable("the computer that keeps the library", "no name")
+        })
+    }
+
+    /// Where the library of a code is stored. None for a code that a computer
+    /// made before it first served the library: it has the computer's key, by
+    /// which a device finds it, and no name.
+    pub fn of_code(value: coven::StorageConfig) -> Option<Self> {
+        Some(match value {
             coven::StorageConfig::S3 { bucket, region, endpoint, profile } => Self::S3 {
                 bucket,
                 region,
@@ -74,9 +83,8 @@ impl BridgeStorageLocation {
             coven::StorageConfig::CloudKit { container, owner, zone } => {
                 Self::CloudKit { container, owner, zone }
             }
-            computer @ coven::StorageConfig::OwnComputer { .. } => {
-                let name = bae_store::network::keeping_computer_name(&computer)?;
-                Self::OwnComputer { computer: Some(name.to_owned()) }
+            coven::StorageConfig::OwnComputer { key: _, addresses } => {
+                Self::OwnComputer { computer: Some(addresses?.name().to_owned()) }
             }
         })
     }

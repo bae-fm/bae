@@ -260,18 +260,7 @@ impl BridgeSavedRestoreEntry {
     pub(crate) fn from_core(value: coven::SavedRestoreEntry) -> Self {
         match value {
             coven::SavedRestoreEntry::Readable(saved) => {
-                match BridgeStorageLocation::from_core(saved.location.clone()) {
-                    Ok(location) => Self::Readable {
-                        code: Arc::new(BridgeSavedRestoreCode { saved, location }),
-                    },
-                    Err(error) => {
-                        tracing::warn!(store = %saved.store_id, %error, "a saved restore code can't be read");
-                        Self::Unreadable {
-                            library_id: saved.store_id.to_string(),
-                            reason: BridgeUnreadableSavedCode::Format,
-                        }
-                    }
-                }
+                Self::Readable { code: Arc::new(BridgeSavedRestoreCode { saved }) }
             }
             coven::SavedRestoreEntry::Unreadable { store_id, reason } => Self::Unreadable {
                 library_id: store_id.to_string(),
@@ -305,14 +294,15 @@ impl BridgeUnreadableSavedCode {
 #[derive(uniffi::Object)]
 pub struct BridgeSavedRestoreCode {
     pub(crate) saved: coven::SavedRestoreCode,
-    location: BridgeStorageLocation,
 }
 #[derive(Clone, uniffi::Record)]
 pub struct BridgeSavedRestoreCodeInfo {
     /// The library's name as one of the person's devices last saw it.
     pub name: String,
     pub library_id: String,
-    pub location: BridgeStorageLocation,
+    /// Where the library is stored; none when a computer keeps it that had
+    /// served no device yet as it made the code, which then lacks its name.
+    pub location: Option<BridgeStorageLocation>,
     /// The provider sign-in restoring needs first; none on S3 and iCloud.
     pub oauth_access: Option<bae_bridge_shared::BridgeOAuthAccess>,
     /// Where the library's S3 key comes from: the app asks for it when the
@@ -325,7 +315,7 @@ impl BridgeSavedRestoreCode {
         BridgeSavedRestoreCodeInfo {
             name: self.saved.name.clone(),
             library_id: self.saved.store_id.to_string(),
-            location: self.location.clone(),
+            location: BridgeStorageLocation::of_code(self.saved.location.clone()),
             oauth_access: self
                 .saved
                 .location
@@ -343,17 +333,11 @@ impl BridgeSavedRestoreCode {
 #[derive(uniffi::Object)]
 pub struct BridgeUnfinishedJoin {
     pub(crate) join: coven::InviteInfo,
-    info: crate::BridgeInviteInfo,
-}
-impl BridgeUnfinishedJoin {
-    pub(crate) fn from_core(join: coven::InviteInfo) -> Result<Self, BridgeError> {
-        Ok(Self { info: crate::BridgeInviteInfo::from_core(join.clone())?, join })
-    }
 }
 #[uniffi::export]
 impl BridgeUnfinishedJoin {
     pub fn info(&self) -> crate::BridgeInviteInfo {
-        self.info.clone()
+        crate::BridgeInviteInfo::from_core(self.join.clone())
     }
 }
 
@@ -366,15 +350,15 @@ pub enum BridgeUnfinishedSetup {
 }
 
 impl BridgeUnfinishedSetup {
-    pub(crate) fn from_core(setup: bae_app_base::UnfinishedSetup) -> Result<Self, BridgeError> {
-        Ok(match setup {
+    pub(crate) fn from_core(setup: bae_app_base::UnfinishedSetup) -> Self {
+        match setup {
             bae_app_base::UnfinishedSetup::Join(join) => {
-                Self::Join { join: Arc::new(BridgeUnfinishedJoin::from_core(join)?) }
+                Self::Join { join: std::sync::Arc::new(BridgeUnfinishedJoin { join }) }
             }
             bae_app_base::UnfinishedSetup::Restore(restore) => {
-                Self::Restore { restore: Arc::new(BridgeUnfinishedRestore::from_core(restore)?) }
+                Self::Restore { restore: std::sync::Arc::new(BridgeUnfinishedRestore { restore }) }
             }
-        })
+        }
     }
 }
 
@@ -383,17 +367,11 @@ impl BridgeUnfinishedSetup {
 #[derive(uniffi::Object)]
 pub struct BridgeUnfinishedRestore {
     pub(crate) restore: coven::CodeMetadata,
-    info: crate::BridgeCodeMetadata,
-}
-impl BridgeUnfinishedRestore {
-    fn from_core(restore: coven::CodeMetadata) -> Result<Self, BridgeError> {
-        Ok(Self { info: crate::BridgeCodeMetadata::from_core(restore.clone())?, restore })
-    }
 }
 #[uniffi::export]
 impl BridgeUnfinishedRestore {
     pub fn info(&self) -> crate::BridgeCodeMetadata {
-        self.info.clone()
+        crate::BridgeCodeMetadata::from_core(self.restore.clone())
     }
 }
 

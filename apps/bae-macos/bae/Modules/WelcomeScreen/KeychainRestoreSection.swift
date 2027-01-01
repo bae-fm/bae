@@ -126,13 +126,13 @@ enum SavedCodeDeletion {
     static func message(for entry: SavedRestoreEntry) -> String {
         switch entry {
         case .readable(let saved):
-            if case .ownComputer = saved.info.location {
+            switch saved.info.location {
+            case .ownComputer, nil:
                 String(
                     localized:
                         "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or on the computer that keeps the library."
                 )
-            }
-            else {
+            case .s3, .dropbox, .oneDrive, .cloudKit:
                 String(
                     localized:
                         "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or in the cloud."
@@ -201,11 +201,7 @@ private struct SavedCodeRow: View {
     private var detail: String {
         switch entry {
         case .readable(let saved):
-            // The provider and the account side by side, as the unreadable
-            // line puts its reason and library.
-            saved.info.location.accountLabel.map {
-                "\(saved.info.location.displayName) · \($0)"
-            } ?? saved.info.location.accountLine
+            saved.info.placeLine
         case .unreadable(let libraryId, let reason):
             "\(reason.label) · \(libraryId)"
         }

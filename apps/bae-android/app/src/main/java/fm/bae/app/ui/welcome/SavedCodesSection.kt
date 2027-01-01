@@ -28,6 +28,7 @@ import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
+import fm.bae.app.ui.settings.cloudProviderLabel
 import fm.bae.app.ui.settings.storageLocationLabel
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCodeS3Key
@@ -35,6 +36,7 @@ import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
 import uniffi.bae_bridge.BridgeUnreadableSavedCode
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeDropboxAccess
 import uniffi.bae_bridge_shared.BridgeDropboxLocation
 import uniffi.bae_bridge_shared.BridgeOAuthAccess
@@ -174,7 +176,11 @@ private fun SavedCodeRow(
     when (entry) {
         is SavedRestoreEntry.Readable -> {
             title = entry.saved.info.name
-            subtitle = storageLocationLabel(entry.saved.info.location)
+            // A code that doesn't name the computer that keeps its library says
+            // that a computer keeps it.
+            subtitle = entry.saved.info.location
+                ?.let { storageLocationLabel(it) }
+                ?: cloudProviderLabel(BridgeCloudProvider.OWN_COMPUTER)
             if (enabled) onClick = { callbacks.onOpen(entry.saved) }
         }
 
