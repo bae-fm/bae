@@ -118,6 +118,10 @@ pub enum LibraryError {
     /// failed. The record stands until a later deletion completes.
     #[error(transparent)]
     RemovedLibraryFiles(bae_app_dir::AppDirError),
+    /// Deleting the saved restore code of a library that this computer kept
+    /// failed. The removal's record stands until a later deletion completes.
+    #[error("the saved restore code could not be deleted: {0}")]
+    SavedRestoreCode(#[source] crate::saved_restore_codes::SavedRestoreCodesError),
     /// Reading or writing this device's preferences failed, or a change to
     /// them was refused.
     #[error("Config error: {0}")]
@@ -184,6 +188,7 @@ impl TypedError for LibraryError {
                 Keyring,
                 AppDir,
                 RemovedLibraryFiles,
+                SavedRestoreCode,
                 Preferences,
                 StorageAccess,
                 StorageSetup,
@@ -214,6 +219,7 @@ impl TypedError for LibraryError {
             Self::PersonEdit(error) => error.record(fields),
             Self::Keyring(error) => fields.cause(error),
             Self::AppDir(error) | Self::RemovedLibraryFiles(error) => error.record(fields),
+            Self::SavedRestoreCode(error) => error.record(fields),
             Self::Preferences(error) => error.record(fields),
             Self::StorageAccess(error) => error.record(fields),
             Self::StorageSetup(error) => fields.cause(error),
@@ -367,6 +373,7 @@ impl bae_util::task_failure::ReportedBug for LibraryError {
             LibraryError::Sync(error) | LibraryError::InviteJoining(error) => error.reported_bug(),
             LibraryError::Keyring(error) => error.bug(),
             LibraryError::AppDir(error) | LibraryError::RemovedLibraryFiles(error) => error.bug(),
+            LibraryError::SavedRestoreCode(error) => error.bug(),
             LibraryError::StorageAccess(error) => error.bug(),
             LibraryError::StorageSetup(error) => error.bug(),
             LibraryError::CloudUnlock(error) => error.bug(),
@@ -394,6 +401,7 @@ impl LibraryError {
                 C::Storage(coven::StorageFailure::File)
             }
             LibraryError::RemovedLibraryFiles(error) => error.category(),
+            LibraryError::SavedRestoreCode(error) => error.category(),
             LibraryError::Preferences(error) => error.category(),
             LibraryError::Validation(_) => C::Config,
             LibraryError::Keyring(error) => key_category(error),

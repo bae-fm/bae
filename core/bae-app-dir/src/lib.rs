@@ -13,7 +13,7 @@ mod test_support;
 
 #[cfg(any(test, feature = "test-utils", bae_phone))]
 pub use files_copy::AppDirFiles;
-pub use removals::RemovalLock;
+pub use removals::{RemovalLock, SavedCode};
 
 use std::num::{NonZeroU32, NonZeroUsize};
 use std::path::{Path, PathBuf};
@@ -228,6 +228,27 @@ impl AppDir {
         storage: Option<&coven::StorageConfig>,
     ) -> Result<bool, AppDirError> {
         self.keeps_library(library_id, SettingsRead::Storage(storage))
+    }
+
+    /// Whether this computer keeps `store`, which is about to be removed, as
+    /// [`Self::discover_libraries`] says for each library. Settings that name no
+    /// storage are read as ones that an earlier removal deleted: a library that
+    /// never had storage has no saved code to lose by it. A bug that coven
+    /// returns is reported to `bugs`.
+    pub async fn keeps_before_removal(
+        &self,
+        coven: &coven::Coven,
+        store: coven::StoreId,
+        bugs: &dyn coven::task::BugSink,
+    ) -> Result<bool, AppDirError> {
+        let storage = coven::Coven::storage_config(&coven.store_dir(&store))
+            .await
+            .map_err(|error| coven::task::reported(bugs, error));
+        let read = match &storage {
+            Ok(None) => SettingsRead::Gone,
+            storage => SettingsRead::of(storage),
+        };
+        self.keeps_library(&store.to_string(), read)
     }
 
     /// Whether this computer keeps the library `library_id`, read without opening

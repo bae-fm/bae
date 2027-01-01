@@ -245,13 +245,16 @@ fn removal_records_are_listed_until_cleared_and_clearing_twice_succeeds() {
     let first = coven::StoreId(uuid::Uuid::from_u128(1));
     let second = coven::StoreId(uuid::Uuid::from_u128(2));
     assert!(app_dir.recorded_removals().unwrap().is_empty());
-    app_dir.record_removal(first).unwrap();
-    app_dir.record_removal(second).unwrap();
-    app_dir.record_removal(second).unwrap();
-    assert_eq!(app_dir.recorded_removals().unwrap(), [first, second].into());
+    app_dir.record_removal(first, SavedCode::Goes).unwrap();
+    app_dir.record_removal(second, SavedCode::Goes).unwrap();
+    app_dir.record_removal(second, SavedCode::Stays).unwrap();
+    assert_eq!(
+        app_dir.recorded_removals().unwrap(),
+        [(first, SavedCode::Goes), (second, SavedCode::Stays)].into()
+    );
     app_dir.clear_removal_record(first).unwrap();
     app_dir.clear_removal_record(first).unwrap();
-    assert_eq!(app_dir.recorded_removals().unwrap(), [second].into());
+    assert_eq!(app_dir.recorded_removals().unwrap(), [(second, SavedCode::Stays)].into());
 }
 
 #[test]
@@ -259,12 +262,26 @@ fn recorded_removals_pass_over_files_that_are_not_records() {
     let tmp = TestFolder::new();
     let app_dir = AppDir::at(tmp.path()).unwrap();
     let id = coven::StoreId(uuid::Uuid::from_u128(1));
-    app_dir.record_removal(id).unwrap();
+    app_dir.record_removal(id, SavedCode::Stays).unwrap();
     let records = app_dir.test_removal_records();
     tmp.write(records.join("not-an-id"), "x");
-    tmp.write(records.join(id.to_string().to_uppercase()), "x");
+    let lettered = coven::StoreId(uuid::Uuid::from_u128(0xabc));
+    tmp.write(records.join(lettered.to_string().to_uppercase()), "x");
     tmp.create_folder(records.join(coven::StoreId(uuid::Uuid::from_u128(3)).to_string()));
-    assert_eq!(app_dir.recorded_removals().unwrap(), [id].into());
+    assert_eq!(app_dir.recorded_removals().unwrap(), [(id, SavedCode::Stays)].into());
+}
+
+/// A record that doesn't say what becomes of the saved restore code is damaged,
+/// and never reads as one that keeps it.
+#[test]
+fn a_damaged_removal_record_cannot_be_read() {
+    let tmp = TestFolder::new();
+    let app_dir = AppDir::at(tmp.path()).unwrap();
+    let id = coven::StoreId(uuid::Uuid::from_u128(1));
+    app_dir.record_removal(id, SavedCode::Goes).unwrap();
+    tmp.write(app_dir.test_removal_records().join(id.to_string()), "x");
+    let error = app_dir.recorded_removals().unwrap_err();
+    assert!(error.to_string().contains(&id.to_string()), "{error}");
 }
 
 #[test]

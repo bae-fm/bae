@@ -644,6 +644,62 @@ fn a_removal_tells_a_computer_that_is_back() {
     });
 }
 
+/// The libraries whose saved restore codes `installation`'s keychain has.
+async fn saved_codes(installation: &coven::Coven) -> Vec<coven::StoreId> {
+    let saved = installation.saved_restore_codes().await.unwrap();
+    saved.iter().map(coven::SavedRestoreEntry::store_id).collect()
+}
+
+/// The code restores nothing once the shared copy is gone, so deleting the
+/// library on the computer that keeps it deletes the saved code. A keychain
+/// that refuses leaves the removal to finish later, when the code goes.
+/// Removing the library from another device keeps that device's saved code.
+#[test]
+fn deleting_on_the_keeping_computer_deletes_the_saved_code() {
+    on_app_runtime(async {
+        let household = Household::new().await;
+        let laptop = household.other_device().await;
+        let computer = household.computer;
+        let id = computer.device.library.store().store_id();
+        assert_eq!(saved_codes(computer.device.installation()).await, [id]);
+
+        let removed = laptop.library.manager().remove_library(laptop.installation(), &|_| ()).await;
+        removed.unwrap();
+        assert_eq!(saved_codes(laptop.installation()).await, [id]);
+
+        computer.keeping.shutdown().await;
+        let installation = computer.device.installation();
+        installation.refuse_person_entry_operations(true);
+        let error = computer
+            .device
+            .library
+            .manager()
+            .remove_library(installation, &|_| ())
+            .await
+            .expect_err("the keychain refuses to delete the code");
+        installation.refuse_person_entry_operations(false);
+        assert!(
+            matches!(
+                error,
+                bae_app_base::LibraryRemovalError::Unfinished(
+                    bae_app_base::LibraryError::SavedRestoreCode(_)
+                )
+            ),
+            "{error:?}"
+        );
+        let app_dir = computer.device.app_dir();
+        assert!(app_dir.has_removal_record(id));
+        assert!(installation.stores().await.unwrap().is_empty());
+        assert_eq!(saved_codes(installation).await, [id]);
+
+        bae_app_base::finish_removals(&app_dir, installation, &Diagnostics::noop(), &|_, _| ())
+            .await
+            .unwrap();
+        assert!(!app_dir.has_removal_record(id));
+        assert!(saved_codes(installation).await.is_empty());
+    });
+}
+
 /// Deleting the library on the computer that keeps it stops as the shared copy
 /// goes. The library is listed as one whose deletion did not finish, and
 /// finishing it takes the rest of the shared copy and leaves the person's own

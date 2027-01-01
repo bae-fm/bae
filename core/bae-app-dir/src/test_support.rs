@@ -31,7 +31,7 @@ impl AppDir {
 
     /// Whether a removal of `store` is recorded and not finished.
     pub fn has_removal_record(&self, store: coven::StoreId) -> bool {
-        self.recorded_removals().unwrap().contains(&store)
+        self.recorded_removals().unwrap().contains_key(&store)
     }
 
     /// Give `store` the directory bae keeps for a library this device has

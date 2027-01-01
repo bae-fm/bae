@@ -5,7 +5,7 @@
 //! work, so an async caller runs it on a blocking thread.
 
 use crate::{parse_library_id, read_optional_file, sync_directory, AppDir, AppDirError};
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use tracing::debug;
 
@@ -15,6 +15,31 @@ use tracing::debug;
 #[derive(Debug)]
 pub struct RemovalLock {
     _file: coven::FileLock,
+}
+
+/// What a removal does with the restore code saved for the person, as its
+/// record says: once the store is gone, nothing else tells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SavedCode {
+    /// The library's storage stays, and the code restores it.
+    Stays,
+    /// This computer keeps the library, so its storage goes with it, and the
+    /// code would restore nothing.
+    Goes,
+}
+
+impl SavedCode {
+    /// What the record of a removal contains.
+    fn recorded(self) -> &'static str {
+        match self {
+            Self::Stays => "the saved restore code stays",
+            Self::Goes => "the saved restore code goes",
+        }
+    }
+
+    fn read(record: &str) -> Option<Self> {
+        [Self::Stays, Self::Goes].into_iter().find(|code| code.recorded() == record)
+    }
 }
 
 impl AppDir {
@@ -46,19 +71,23 @@ impl AppDir {
         Ok(RemovalLock { _file: file })
     }
 
-    /// Record that the removal of `store` has started, synced along with the
-    /// directories naming the record.
+    /// Record that the removal of `store` has started, and what it does with
+    /// the saved restore code, synced along with the directories naming the
+    /// record.
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: bae's own directory, which coven does not own"
     )]
-    pub fn record_removal(&self, store: coven::StoreId) -> Result<(), AppDirError> {
+    pub fn record_removal(
+        &self,
+        store: coven::StoreId,
+        code: SavedCode,
+    ) -> Result<(), AppDirError> {
         let records = self.removal_records();
         std::fs::create_dir_all(&records).map_err(|error| io_at(&records, error))?;
         let parent = records.parent().expect("the records directory has a parent");
         sync_directory(parent).map_err(|error| io_at(parent, error))?;
-        let id = store.to_string();
-        coven::write_atomic(&records.join(&id), id.as_bytes())?;
+        coven::write_atomic(&records.join(store.to_string()), code.recorded().as_bytes())?;
         Ok(())
     }
 
@@ -76,29 +105,35 @@ impl AppDir {
         }
     }
 
-    /// The ids of the recorded removals. Anything else in the records
-    /// directory (a temporary file an interrupted write left) is passed over.
+    /// The recorded removals, by library, each with what it does with the
+    /// saved restore code. Anything else in the records directory (a temporary
+    /// file an interrupted write left) is passed over.
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: bae's own directory, which coven does not own"
     )]
-    pub fn recorded_removals(&self) -> Result<BTreeSet<coven::StoreId>, AppDirError> {
+    pub fn recorded_removals(&self) -> Result<BTreeMap<coven::StoreId, SavedCode>, AppDirError> {
         let root = self.removal_records();
         let entries = match std::fs::read_dir(&root) {
             Ok(entries) => entries,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(BTreeSet::new())
+                return Ok(BTreeMap::new())
             }
             Err(error) => return Err(io_at(&root, error)),
         };
-        let mut records = BTreeSet::new();
+        let mut records = BTreeMap::new();
         for entry in entries {
             let entry = entry.map_err(|error| io_at(&root, error))?;
             let path = entry.path();
             let is_file = entry.file_type().map_err(|error| io_at(&path, error))?.is_file();
             match entry.file_name().to_str().and_then(canonical_library_id) {
                 Some(id) if is_file => {
-                    records.insert(id);
+                    let record =
+                        std::fs::read_to_string(&path).map_err(|error| io_at(&path, error))?;
+                    let code = SavedCode::read(&record).ok_or_else(|| {
+                        AppDirError::Invalid(format!("{}: no removal record", path.display()))
+                    })?;
+                    records.insert(id, code);
                 }
                 _ => debug!(path = %path.display(), "not a removal record"),
             }

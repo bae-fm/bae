@@ -2,7 +2,7 @@ use super::{
     finish_deletion, finish_removals, remove_unopenable_library, LibraryRemovalError,
     UnfinishedRemoval,
 };
-use bae_app_dir::AppDir;
+use bae_app_dir::{AppDir, SavedCode};
 use bae_diagnostics::Diagnostics;
 use bae_util::test_files::TestFolder;
 use coven::Storage;
@@ -95,6 +95,19 @@ impl Home {
                 }
             })
             .collect()
+    }
+
+    /// The libraries that have a saved restore code, on this device or not.
+    async fn saved_codes(&self) -> Vec<coven::StoreId> {
+        let saved = self.installation.saved_restore_codes().await.unwrap();
+        saved.iter().map(coven::SavedRestoreEntry::store_id).collect()
+    }
+
+    /// Have `id`'s library look like one that this computer keeps and whose
+    /// settings can't be read.
+    fn keep_unreadable(&self, id: coven::StoreId) {
+        self.temp.write(self.app_dir.serving_preferences(&id.to_string()), "{}");
+        self.installation.store_dir(&id).damage_storage_settings();
     }
 
     /// The storage `id`'s library was created with.
@@ -717,6 +730,42 @@ async fn a_library_whose_settings_cant_be_read_is_removed_without_opening() {
     assert_eq!(home.unfinished().await, None);
     assert_eq!(kept.store_name().await.unwrap(), "Kept");
     assert!(home.app_dir.has_registered_library(kept.store_id()));
+}
+
+/// A library that this computer keeps takes its storage with it, so its saved
+/// restore code goes too, also when the library can't open. Another library's
+/// code stays.
+#[tokio::test]
+async fn deleting_an_unopenable_kept_library_deletes_its_saved_code() {
+    let home = Home::new();
+    let other = home.library("Other").await;
+    home.connect(&other).await;
+    let handle = home.library("Kept here").await;
+    home.connect(&handle).await;
+    let id = handle.store_id();
+    handle.close().await.unwrap();
+    drop(handle);
+    home.keep_unreadable(id);
+    remove_unopenable_library(&home.app_dir, &home.installation, &Diagnostics::noop(), id, &|_| ())
+        .await
+        .unwrap();
+    assert_eq!(home.saved_codes().await, [other.store_id()]);
+}
+
+/// A removal that stopped before coven deleted the store leaves the library on
+/// this device, with its storage, so its saved restore code stays.
+#[tokio::test]
+async fn a_delete_stopped_before_the_store_went_keeps_the_saved_code() {
+    let home = Home::new();
+    let handle = home.library("Library").await;
+    home.connect(&handle).await;
+    let id = handle.store_id();
+    home.app_dir.record_removal(id, SavedCode::Goes).unwrap();
+    finish_removals(&home.app_dir, &home.installation, &Diagnostics::noop(), &|_, _| ())
+        .await
+        .unwrap();
+    assert!(!home.app_dir.has_removal_record(id));
+    assert_eq!(home.saved_codes().await, [id]);
 }
 
 /// coven refusing the delete, here because the library is open, removes

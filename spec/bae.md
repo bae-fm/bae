@@ -9988,7 +9988,10 @@ Household?", says "Sync will end for your other devices, which keep what they
 have. Your audio files stay in their folders. bae will delete the files other
 computers sent to this Mac, and this library's restore code from iCloud
 Keychain." *Delete* takes the code too, because it can restore nothing once the
-shared copy is gone. On Windows and Linux, where bae saves no code, the alert
+shared copy is gone. bae writes in the removal's record (§6.4) that the code goes,
+and deletes it after the store and before its own files for the library. When
+the keychain refuses, the removal did not finish, and finishing it deletes the
+code. On Windows and Linux, where bae saves no code, the alert
 does not name it.
 
 The device that removed the library while Ana's Mac was away stays among the

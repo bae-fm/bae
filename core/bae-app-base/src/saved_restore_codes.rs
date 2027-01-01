@@ -28,6 +28,24 @@ pub async fn saved_restore_codes(
     restorable_codes(codes, coven, diagnostics).await
 }
 
+/// Delete the restore code saved for `store`, and the S3 key beside it. A
+/// device with nowhere to keep codes has none to delete. A bug coven's call
+/// carries back is reported to `diagnostics`.
+pub(crate) async fn forget_saved_restore_code(
+    coven: &coven::Coven,
+    diagnostics: &bae_diagnostics::Diagnostics,
+    store: coven::StoreId,
+) -> Result<(), SavedRestoreCodesError> {
+    match coven
+        .forget_saved_restore_code(store)
+        .await
+        .map_err(|error| coven::task::reported(diagnostics, error))
+    {
+        Err(error) if keeps_no_saved_codes(&error) => Ok(()),
+        forgotten => Ok(forgotten.map_err(Box::new)?),
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum SavedRestoreCodesError {
     #[error(transparent)]
@@ -55,9 +73,18 @@ impl SavedRestoreCodesError {
     }
 }
 
-/// Whether listing the saved codes failed only because this device has
+impl coven::task::CarriesBug for SavedRestoreCodesError {
+    fn bug(&self) -> Option<&coven::task::Bug> {
+        match self {
+            Self::Keychain(error) => error.bug(),
+            Self::Stores(error) => error.bug(),
+        }
+    }
+}
+
+/// Whether a call on the saved codes failed only because this device has
 /// nowhere to keep them: coven answers `Unsupported` there, which says the
-/// device keeps no saved codes, not that reading them failed.
+/// device keeps no saved codes, not that the call failed.
 fn keeps_no_saved_codes(error: &coven::BootstrapError) -> bool {
     matches!(error, coven::BootstrapError::SecureStorage(coven::KeyError::Unsupported))
 }

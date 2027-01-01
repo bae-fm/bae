@@ -1,8 +1,9 @@
 //! Removing a library from this device. bae first counts the files it keeps
 //! for the library and records the removal in its own app directory; coven
-//! then deletes the store; bae clears the active-library pointer if it names
-//! the library, deletes the library's directory of preferences and caches,
-//! and deletes the record last. bae and
+//! then deletes the store; bae deletes the saved restore code of a library
+//! that this computer keeps, whose storage went with the store; bae clears the
+//! active-library pointer if it names the library, deletes the library's
+//! directory of preferences and caches, and deletes the record last. bae and
 //! coven can't commit together, so the record is what says a removal started:
 //! a removal that stops partway is found from its record, never from bae
 //! files that coven's store list lacks, and finished with
@@ -11,10 +12,10 @@
 //! a lookup never sees a removal that is still waiting on coven.
 
 use crate::LibraryError;
-use bae_app_dir::{AppDir, AppDirError, RemovalLock};
+use bae_app_dir::{AppDir, AppDirError, RemovalLock, SavedCode};
 use bae_diagnostics::Diagnostics;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -54,10 +55,10 @@ pub enum LibraryRemovalError {
     /// [`finish_removals`] completes it.
     #[error("the library was removed, but deleting its files failed: {0}")]
     Deleting(#[source] Box<coven::StoreDeletionError>),
-    /// coven deleted the store, but deleting bae's files for it or its record
-    /// failed. The record keeps it an [`UnfinishedRemoval`] until
+    /// coven deleted the store, but deleting its saved restore code, bae's
+    /// files for it or its record failed. The record keeps it an [`UnfinishedRemoval`] until
     /// [`finish_removals`] completes it.
-    #[error("the store was removed, but deleting this device's files for it failed: {0}")]
+    #[error("the store was removed, but deleting the rest of the library failed: {0}")]
     Unfinished(#[source] LibraryError),
 }
 
@@ -142,7 +143,7 @@ impl UnfinishedRemoval {
         }
         let listed = listed_stores(coven, diagnostics).await?;
         let (not_removed, files_remain): (Vec<_>, Vec<_>) =
-            records.into_iter().partition(|id| listed.contains(id));
+            records.into_keys().partition(|id| listed.contains(id));
         for &id in &not_removed {
             delete_record(app_dir, diagnostics, id).await?;
         }
@@ -167,7 +168,8 @@ impl UnfinishedRemoval {
 }
 
 /// Complete every recorded removal: for a store coven no longer lists, whose
-/// own deletion the listing finishes, delete bae's files for it, then its record; for one coven still lists, only the
+/// own deletion the listing finishes, delete its saved restore code where the
+/// record says so, bae's files for it, then its record; for one coven still lists, only the
 /// record, since the delete never happened. `finished` hears how many of the
 /// recorded removals are done of how many there are, when there are any: none
 /// of them once they are read, then each as it finishes.
@@ -185,8 +187,9 @@ pub async fn finish_removals(
     let total = records.len() as u64;
     finished(0, total);
     let listed = listed_stores(coven, diagnostics).await?;
-    for (done, id) in (1..).zip(records) {
+    for (done, (id, code)) in (1..).zip(records) {
         if !listed.contains(&id) {
+            delete_saved_code(coven, diagnostics, id, code).await?;
             delete_library_directory(app_dir, diagnostics, id).await?;
         }
         delete_record(app_dir, diagnostics, id).await?;
@@ -325,8 +328,9 @@ impl RemovalCount<'_> {
     }
 }
 
-/// Count bae's files for `store_id`, record its removal, run `delete_store`,
-/// then delete bae's files and the record, telling `steps` as leaving starts
+/// Count bae's files for `store_id`, record its removal and whether its saved
+/// restore code goes with it, run `delete_store`, then delete that code, bae's
+/// files and the record, telling `steps` as leaving starts
 /// and as files are deleted. A delete that fails closing the store after this
 /// device left it is finished by `coven` discarding the closed store. A
 /// refused delete clears the record again. A bug coven's calls carry back is
@@ -345,7 +349,14 @@ where
     let _lock = lock_removals(app_dir, diagnostics).await.map_err(LibraryRemovalError::Record)?;
     let files =
         library_files(app_dir, diagnostics, store_id).await.map_err(LibraryRemovalError::Count)?;
-    write_record(app_dir, diagnostics, store_id).await.map_err(LibraryRemovalError::Record)?;
+    let code = match app_dir.keeps_before_removal(coven, store_id, diagnostics).await {
+        Ok(true) => SavedCode::Goes,
+        Ok(false) => SavedCode::Stays,
+        Err(error) => return Err(LibraryRemovalError::Record(error.into())),
+    };
+    write_record(app_dir, diagnostics, store_id, code)
+        .await
+        .map_err(LibraryRemovalError::Record)?;
     steps(super::ClosingStep::LeavingLibrary);
     let count = RemovalCount { steps, own: files.len() as u64, covens: Arc::default() };
     let deleted = match delete_store(count.clone())
@@ -368,6 +379,9 @@ where
     if let Err(error) = deleted {
         refused_or_finished(app_dir, coven, diagnostics, store_id, error).await?;
     }
+    delete_saved_code(coven, diagnostics, store_id, code)
+        .await
+        .map_err(LibraryRemovalError::Unfinished)?;
     // bae's own files go on from where coven's ended.
     let covens = count.covens.load(Ordering::Relaxed);
     count.tell(covens);
@@ -438,14 +452,34 @@ async fn lock_removals(
     file_work(diagnostics, "take the removal lock", move || Ok(app_dir.lock_removals()?)).await
 }
 
+/// Delete the restore code saved for `store_id` where its removal takes it.
+async fn delete_saved_code(
+    coven: &coven::Coven,
+    diagnostics: &Diagnostics,
+    store_id: coven::StoreId,
+    code: SavedCode,
+) -> Result<(), LibraryError> {
+    match code {
+        SavedCode::Stays => Ok(()),
+        SavedCode::Goes => {
+            crate::saved_restore_codes::forget_saved_restore_code(coven, diagnostics, store_id)
+                .await
+                .map_err(LibraryError::SavedRestoreCode)
+        }
+    }
+}
+
 async fn write_record(
     app_dir: &AppDir,
     diagnostics: &Diagnostics,
     store_id: coven::StoreId,
+    code: SavedCode,
 ) -> Result<(), LibraryError> {
     let app_dir = app_dir.clone();
-    file_work(diagnostics, "write a removal record", move || Ok(app_dir.record_removal(store_id)?))
-        .await
+    file_work(diagnostics, "write a removal record", move || {
+        Ok(app_dir.record_removal(store_id, code)?)
+    })
+    .await
 }
 
 async fn delete_record(
@@ -463,7 +497,7 @@ async fn delete_record(
 async fn removal_records(
     app_dir: &AppDir,
     diagnostics: &Diagnostics,
-) -> Result<BTreeSet<coven::StoreId>, LibraryError> {
+) -> Result<BTreeMap<coven::StoreId, SavedCode>, LibraryError> {
     let app_dir = app_dir.clone();
     file_work(diagnostics, "list the removal records", move || Ok(app_dir.recorded_removals()?))
         .await
