@@ -10,6 +10,7 @@ use bae_gpui_fixtures::{
         libraries_with_one_kept_on_another_computer, new_computer, INVITE_CODE, RESTORE_CODE,
     },
 };
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::welcome_interaction_tests::choose_line;
@@ -18,6 +19,8 @@ use crate::FakeApp;
 const NOT_REACHED: &str = "The computer that keeps this library does not answer";
 const KEEPS_TRYING: &str = "bae keeps trying.";
 const CONFIRMATION: &str = "412 778";
+/// Why a window draws as a setup runs and does not reach the computer.
+const TRIED: &str = "the press, the release, the setup that runs, its answer and the field's keys";
 
 async fn welcome(host: FakeBridgeHost) -> FakeApp {
     let app = FakeApp::open(host).await;
@@ -36,6 +39,18 @@ fn has(app: &mut FakeApp, id: &'static str) -> bool {
 fn press(app: &mut FakeApp, id: &'static str) {
     app.window.click(id);
     app.settle().unwrap();
+}
+
+/// Clicks `id` and holds the window to `draws` draws, which `reason` explains.
+fn press_within(
+    app: &mut FakeApp,
+    id: &'static str,
+    interaction: &'static str,
+    draws: usize,
+    reason: &'static str,
+) {
+    let budget = WorkBudget::discrete(interaction).allow_draws(draws, reason);
+    app.interaction(budget, |window| window.click(id));
 }
 
 /// Types `code` on Enter code and continues.
@@ -59,6 +74,7 @@ fn waits(app: &mut FakeApp, unanswered: bool) {
 async fn the_number_stays_while_the_computer_does_not_answer(_cx: &mut TestAppContext) {
     let host = new_computer();
     host.line.hold("join_with_invite");
+    host.bootstrap.answer(Err(computer_not_reached()));
     let mut app = enter(host, INVITE_CODE).await;
     app.window.type_text("Ines");
     app.settle().unwrap();
@@ -76,6 +92,11 @@ async fn the_number_stays_while_the_computer_does_not_answer(_cx: &mut TestAppCo
     assert!(shows(&mut app, CONFIRMATION));
     assert!(!shows(&mut app, NOT_REACHED));
     app.host.line.release("join_with_invite");
+    app.settle().unwrap();
+    assert!(!shows(&mut app, CONFIRMATION));
+    assert!(shows(&mut app, NOT_REACHED));
+    assert!(has(&mut app, "welcome-code-try-again"));
+    app.finish();
 }
 
 #[gpui::test]
@@ -89,7 +110,7 @@ async fn try_again_runs_the_restore_again(_cx: &mut TestAppContext) {
     assert!(!has(&mut app, "welcome-code-continue"));
     assert_eq!(app.host.line.call_count("restore_from_code"), 1);
 
-    press(&mut app, "welcome-code-try-again");
+    press_within(&mut app, "welcome-code-try-again", "try_the_restore_again", 5, TRIED);
     assert_eq!(app.host.line.call_count("restore_from_code"), 2);
     assert!(shows(&mut app, NOT_REACHED));
 
@@ -109,10 +130,10 @@ async fn try_again_joins_under_the_name_already_typed(_cx: &mut TestAppContext) 
     let mut app = enter(host, INVITE_CODE).await;
     app.window.type_text("Ines");
     app.settle().unwrap();
-    press(&mut app, "welcome-join-confirm");
+    press_within(&mut app, "welcome-join-confirm", "join_with_the_name", 5, TRIED);
     assert!(shows(&mut app, NOT_REACHED));
 
-    press(&mut app, "welcome-code-try-again");
+    press_within(&mut app, "welcome-code-try-again", "try_the_join_again", 5, TRIED);
     let joins = app.host.line.arguments("join_with_invite");
     assert_eq!(joins.len(), 2);
     assert_eq!(joins[0], joins[1]);
@@ -137,7 +158,8 @@ async fn deleting_the_kept_library_says_that_sync_ends(_cx: &mut TestAppContext)
     assert!(message.starts_with("Sync will end for your other devices"), "{message}");
     assert!(app.host.line.arguments("remove_library").is_empty());
 
-    press(&mut app, "alert-answer-0");
+    let closes = "the press, the release, the alert as it closes, and the list without the library";
+    press_within(&mut app, "alert-answer-0", "delete_the_kept_library", 5, closes);
     assert_eq!(app.host.line.arguments("remove_library"), ["home-music"]);
     assert!(!has(&mut app, "library-more-home-music"));
     app.finish();

@@ -57,8 +57,8 @@ enum Attempt {
     Invite { invite: BridgeInviteInfo, name: String },
     /// A join that this computer has under way, of this library.
     Join(String),
-    /// A restore that this computer has under way.
-    Restore,
+    /// A restore that this computer has under way, of this library.
+    Restore(String),
     /// A restore over this computer's copy that stopped partway.
     Replacement,
 }
@@ -263,12 +263,24 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.go_on_with_join(library_id, gone, cx);
     }
 
+    /// Go on with the setup of `library_id`, the restore that ran here.
+    fn resume_restore(&mut self, library_id: String, cx: &mut Context<Self>) {
+        if self.is_under_way() {
+            return;
+        }
+        let gone = |form: &mut Self, _: &mut Context<Self>| {
+            tracing::warn!("The resumed restore is no longer on this computer");
+            form.step = CodeStep::Entering;
+        };
+        self.go_on_with_setup(Some(library_id), gone, cx);
+    }
+
     /// Start the last setup again, from what it went on from.
     fn try_again(&mut self, cx: &mut Context<Self>) {
         match self.attempt.clone() {
             Some(Attempt::Invite { invite, name }) => self.start_invite(invite, name, cx),
             Some(Attempt::Join(library_id)) => self.resume_join(library_id, cx),
-            Some(Attempt::Restore) => self.resume_unfinished(cx),
+            Some(Attempt::Restore(library_id)) => self.resume_restore(library_id, cx),
             Some(Attempt::Replacement) => self.resume_replacement(cx),
             Some(Attempt::Code) | None => {
                 self.submit(cx);
@@ -409,12 +421,9 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             move |form, unfinished, cx| match unfinished {
                 Some(UnfinishedSetup::Join(join)) => form.start_join(join, cx),
                 Some(UnfinishedSetup::Restore(restore)) => {
-                    form.start(
-                        BootstrapRun::Restore(RestoreLibrary::Resume(restore)),
-                        RunningCode::Restore,
-                        Attempt::Restore,
-                        cx,
-                    );
+                    let attempt = Attempt::Restore(H::restore_info(&restore).library_id);
+                    let run = BootstrapRun::Restore(RestoreLibrary::Resume(restore));
+                    form.start(run, RunningCode::Restore, attempt, cx);
                 }
                 None => none(form, cx),
             },

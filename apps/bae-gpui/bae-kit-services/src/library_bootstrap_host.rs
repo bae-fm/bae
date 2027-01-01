@@ -1,10 +1,10 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeBootstrapResult, BridgeBootstrapState, BridgeCancellation, BridgeCodeInfo, BridgeError,
-    BridgeHost, BridgeInviteInfo, BridgeJoinControl, BridgeLibrarySetup, BridgeReplacedBy,
-    BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore, BridgeUnfinishedSetup,
-    OpenedLibrary,
+    BridgeBootstrapResult, BridgeBootstrapState, BridgeCancellation, BridgeCodeInfo,
+    BridgeCodeMetadata, BridgeError, BridgeHost, BridgeInviteInfo, BridgeJoinControl,
+    BridgeLibrarySetup, BridgeReplacedBy, BridgeS3Credentials, BridgeUnfinishedJoin,
+    BridgeUnfinishedRestore, BridgeUnfinishedSetup, OpenedLibrary,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
@@ -131,6 +131,7 @@ pub trait LibraryBootstrapHost: LibrarySetup<Setup: BootstrapFollowing> {
 
     fn decode(&self, code: String) -> Result<BridgeCodeInfo, BridgeError>;
     fn join_info(join: &Self::Join) -> BridgeInviteInfo;
+    fn restore_info(restore: &Self::Restore) -> BridgeCodeMetadata;
     fn join_control(&self) -> Arc<Self::JoinControl>;
 
     /// The setup to go on with, of the library `library_id` when one is named.
@@ -196,6 +197,10 @@ impl LibraryBootstrapHost for BridgeHost {
 
     fn join_info(join: &Self::Join) -> BridgeInviteInfo {
         join.info()
+    }
+
+    fn restore_info(restore: &Self::Restore) -> BridgeCodeMetadata {
+        restore.info()
     }
 
     fn join_control(&self) -> Arc<Self::JoinControl> {

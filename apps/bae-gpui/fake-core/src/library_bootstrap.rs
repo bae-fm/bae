@@ -5,8 +5,8 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeCancellation,
-    BridgeCloudProvider, BridgeCodeInfo, BridgeError, BridgeErrorCategory, BridgeFastValue,
-    BridgeInviteInfo, BridgeS3Credentials,
+    BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeCodeS3Key, BridgeError,
+    BridgeErrorCategory, BridgeFastValue, BridgeInviteInfo, BridgeS3Credentials,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapOutcome, JoinControl, JoinLibrary, LibraryBootstrapHost, ResetLibrary, RestoreLibrary,
@@ -149,6 +149,17 @@ impl LibraryBootstrapHost for FakeBridgeHost {
 
     fn join_info(join: &Self::Join) -> BridgeInviteInfo {
         join.clone()
+    }
+
+    fn restore_info(restore: &Self::Restore) -> BridgeCodeMetadata {
+        BridgeCodeMetadata {
+            library_id: restore.clone(),
+            member_id: "member-1".into(),
+            provider: BridgeCloudProvider::S3,
+            location: None,
+            oauth_access: None,
+            s3_key: BridgeCodeS3Key::Held,
+        }
     }
 
     fn join_control(&self) -> Arc<Self::JoinControl> {

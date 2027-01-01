@@ -3,7 +3,7 @@ use std::sync::Arc;
 use bae_gpui_bae_kit::{
     code_as_entered, diagnostics::BugReports, BridgeCloudProvider, BridgeCodeInfo,
     BridgeCodeMetadata, BridgeCodeS3Key, BridgeError, BridgeErrorCategory, BridgeInviteInfo,
-    BridgeS3Credentials, BridgeStorageLocation, RecordingBugReporter,
+    BridgeS3Credentials, BridgeStorageFailure, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, LibraryBootstrap, RunningCode,
@@ -298,6 +298,26 @@ fn resuming_a_restore_begins_at_once(cx: &mut TestAppContext) {
     test.host.line.release("resume_restore");
     test.settle(cx);
     assert_eq!(test.arguments("resume_restore"), ["library-1"]);
+}
+
+/// The form goes on with the restore that did not reach the library's computer, and not with
+/// another setup that is unfinished.
+#[gpui::test]
+fn trying_a_resumed_restore_again_goes_on_with_its_library(cx: &mut TestAppContext) {
+    let test = CodeTest::restore(cx, true);
+    let failure = BridgeStorageFailure::ComputerNotReached;
+    let unreached = BridgeErrorCategory::Storage { failure };
+    test.host.bootstrap.answer(Err(BridgeError::diagnostic(unreached, "no answer")));
+    test.cancelled_answer();
+    test.host.bootstrap.unfinished_restore("library-1".into());
+    test.edit(cx, Form::resume_unfinished);
+    test.settle(cx);
+    test.form.read_with(cx, |form, _| assert!(form.unreached()));
+
+    test.edit(cx, Form::confirm);
+    test.settle(cx);
+    assert_eq!(test.arguments("unfinished_setup"), ["", "library-1"]);
+    assert_eq!(test.arguments("resume_restore"), ["library-1", "library-1"]);
 }
 
 #[gpui::test]
