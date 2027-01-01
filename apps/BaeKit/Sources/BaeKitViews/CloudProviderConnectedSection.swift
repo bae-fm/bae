@@ -18,7 +18,12 @@ public struct CloudProviderConnectedSection: View {
     public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        MacRow("Provider", value: location.displayName)
+        if case .ownComputer(let computer?) = location {
+            MacRow("Kept on", value: computer)
+        }
+        else {
+            MacRow("Provider", value: location.displayName)
+        }
         switch location {
         case .s3(let bucket, let region, let endpoint, _):
             if let endpoint {
@@ -33,7 +38,7 @@ public struct CloudProviderConnectedSection: View {
             if let folder = location.folderLabel {
                 MacRow("Folder", value: folder.name)
             }
-        case .cloudKit:
+        case .cloudKit, .ownComputer:
             EmptyView()
         }
     }

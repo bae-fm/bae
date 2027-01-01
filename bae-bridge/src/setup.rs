@@ -5,7 +5,8 @@ use bae_bridge_shared::{
 };
 use std::sync::Arc;
 
-/// The cloud providers this build can use. iCloud takes an Apple device.
+/// The cloud providers this build offers a person who sets up sync. iCloud
+/// takes an Apple device.
 #[uniffi::export]
 pub fn available_cloud_providers() -> Vec<BridgeCloudProvider> {
     vec![
@@ -17,6 +18,15 @@ pub fn available_cloud_providers() -> Vec<BridgeCloudProvider> {
         BridgeCloudProvider::OneDrive,
         BridgeCloudProvider::S3,
     ]
+}
+
+/// Where a library can be stored for this build to use it: each provider it
+/// sets up, and a computer that keeps the library, which each device reaches.
+/// A code for a library stored elsewhere is refused.
+pub fn usable_cloud_providers() -> Vec<BridgeCloudProvider> {
+    let mut providers = available_cloud_providers();
+    providers.push(BridgeCloudProvider::OwnComputer);
+    providers
 }
 
 impl crate::BridgeLibraryListing {
@@ -37,7 +47,7 @@ impl crate::BridgeLibraryListing {
 
 impl BridgeLibrary {
     pub(crate) fn from_core_info(info: bae_app_dir::LibraryInfo) -> Result<Self, BridgeError> {
-        let bae_app_dir::LibraryInfo { id, name, path, is_active, state } = info;
+        let bae_app_dir::LibraryInfo { id, name, path, is_active, state, kept_here } = info;
         let path = path
             .to_str()
             .ok_or_else(|| {
@@ -50,6 +60,7 @@ impl BridgeLibrary {
             path,
             is_active,
             offers_open: state.offers_open(),
+            kept_here,
             state: match state {
                 bae_app_dir::LibraryState::Openable(storage) => {
                     crate::types::BridgeLibraryState::Openable {
@@ -162,7 +173,7 @@ impl BridgeInviteInfo {
 }
 #[uniffi::export]
 pub fn decode_code_info(code: String) -> Result<BridgeCodeInfo, BridgeError> {
-    decode_code_info_for(code, &available_cloud_providers())
+    decode_code_info_for(code, &usable_cloud_providers())
 }
 
 /// [`decode_code_info`] for a Rust app that can use `providers`, fewer than

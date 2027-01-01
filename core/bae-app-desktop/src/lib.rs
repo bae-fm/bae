@@ -1,6 +1,7 @@
 //! The desktop apps' composition root. It opens a library through
-//! [`bae_app_base`], starts the MCP and Subsonic servers over it, and closes
-//! the servers before the library. The apps reach it through the bridge
+//! [`bae_app_base`], starts the MCP and Subsonic servers and the one of
+//! a library that this computer keeps over it, and closes the servers before
+//! the library. The apps reach it through the bridge
 //! (`bae-bridge`).
 
 // Laying out rmcp's HTTP service future over `BaeMcpServer` nests the tool
@@ -34,6 +35,7 @@ pub fn bootstrap<T, F>(
     restore_playback: bool,
     playback_output: PlaybackOutput,
     discovery: ReceiverDiscovery,
+    local_network: bae_own_computer::LocalNetwork,
     installation: &coven::Coven,
     diagnostics: Diagnostics,
     clock: coven::ClockRef,
@@ -48,6 +50,8 @@ where
         + 'static,
 {
     let reporter = diagnostics.clone();
+    let served_from = app_dir.clone();
+    let announced_on = local_network.clone();
     bae_app_base::bootstrap(
         source,
         app_dir,
@@ -55,13 +59,15 @@ where
         restore_playback,
         playback_output,
         discovery,
+        local_network,
         installation,
         diagnostics,
         clock,
         files,
         ids,
         move |library, runtime| {
-            let desktop = DesktopLibrary::start(library, &runtime, reporter)?;
+            let desktop =
+                DesktopLibrary::start(library, &served_from, announced_on, &runtime, reporter)?;
             compose(desktop, runtime)
         },
     )
@@ -77,17 +83,27 @@ pub struct DesktopLibrary {
 }
 
 impl DesktopLibrary {
-    /// Start the servers over `library`, which is open on `runtime`. A server
+    /// Start the servers over `library`, which is open on `runtime` and
+    /// registered under `app_dir`. A library that this computer keeps is
+    /// announced on `local_network`. A server
     /// that can't run says so in its status. A bug that stops the start closes
     /// the library, which no one else holds to close.
     pub fn start(
         library: OpenLibrary,
+        app_dir: &bae_app_dir::AppDir,
+        local_network: bae_own_computer::LocalNetwork,
         runtime: &tokio::runtime::Runtime,
         diagnostics: Diagnostics,
     ) -> Result<Self, BootstrapError> {
         let started = runtime.block_on(caught(
             "start the desktop services",
-            DesktopServices::start(&library, runtime.handle().clone(), diagnostics.clone()),
+            DesktopServices::start(
+                &library,
+                app_dir.serving_preferences(&library.store().store_id().to_string()),
+                local_network,
+                runtime.handle().clone(),
+                diagnostics.clone(),
+            ),
         ));
         match started {
             Ok(servers) => Ok(Self { library, servers: Arc::new(servers) }),

@@ -130,15 +130,21 @@ fn report_address(bugs: &BugReports, address: &str, why: impl Display) {
 }
 
 impl GpuiCloudHome {
-    /// The provider's rows alone, for a box that holds other rows too.
+    /// The provider's rows, or the computer that keeps the library, alone, for a box that holds other rows too.
     pub fn provider_rows(location: &BridgeStorageLocation, strings: &Strings) -> Vec<BoxRow> {
         let row = |label: std::borrow::Cow<'static, str>, value: SharedString| {
             let mut row = GpuiRow::new(label.into_owned());
             row.value = Some(value.into());
             BoxRow::Row(Box::new(row))
         };
-        let provider = location.display_name(strings).into_owned().into();
-        let mut rows = vec![row(text!(strings, Localizable, "Provider"), provider)];
+        let name = location.display_name(strings).into_owned().into();
+        let label = match location {
+            BridgeStorageLocation::OwnComputer { computer: Some(_) } => {
+                text!(strings, Localizable, "Kept on")
+            }
+            _ => text!(strings, Localizable, "Provider"),
+        };
+        let mut rows = vec![row(label, name)];
         match location {
             BridgeStorageLocation::S3 { bucket, region, endpoint, .. } => {
                 if let Some(endpoint) = endpoint {
@@ -158,7 +164,7 @@ impl GpuiCloudHome {
                     rows.push(row(label, folder.name.clone().into()));
                 }
             }
-            BridgeStorageLocation::CloudKit { .. } => {}
+            BridgeStorageLocation::CloudKit { .. } | BridgeStorageLocation::OwnComputer { .. } => {}
         }
         rows
     }

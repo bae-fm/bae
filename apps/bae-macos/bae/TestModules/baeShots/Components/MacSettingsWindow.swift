@@ -60,8 +60,14 @@ extension ShotScene {
                 ShotStage(
                     SettingsWindowShot(
                         shown: BridgeSyncShown(
-                            statusKey: "core.sync.offline",
-                            shortStatusKey: "core.sync.offline",
+                            status: BridgeMessage(
+                                key: "core.sync.offline",
+                                args: []
+                            ),
+                            shortStatus: BridgeMessage(
+                                key: "core.sync.offline",
+                                args: []
+                            ),
                             tone: .danger,
                             cause: nil,
                             fix: nil,

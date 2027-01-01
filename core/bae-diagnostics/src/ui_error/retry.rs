@@ -129,7 +129,8 @@ impl UiErrorCategory {
 /// (coven's own split of what clears by itself, by a person, or never): the
 /// network, throttling, a conflict or a session another request ended, an
 /// object not there yet, a transfer that changed a read, the provider's quota,
-/// a local file, or catching up first. A refusal of the credentials, the
+/// a local file, catching up first, or the computer that keeps the library
+/// asleep or without an original. A refusal of the credentials, the
 /// location or the request itself never passes as asked.
 #[deny(clippy::wildcard_enum_match_arm)]
 fn storage_retry_can_help(failure: coven::StorageFailure) -> bool {
@@ -143,7 +144,10 @@ fn storage_retry_can_help(failure: coven::StorageFailure) -> bool {
         | F::SessionExpired
         | F::CatchUpRequired
         | F::QuotaExceeded
-        | F::File => true,
+        | F::File
+        | F::ComputerNotReached
+        | F::ComputerUnavailable
+        | F::Original(_) => true,
         F::Authentication
         | F::PermissionDenied
         | F::AccessNotRegistered { .. }
@@ -157,6 +161,10 @@ fn storage_retry_can_help(failure: coven::StorageFailure) -> bool {
         | F::ProviderUnavailable
         | F::MemberKeysMissing
         | F::DropboxAppFolderNotShareable
+        | F::AnotherStore
+        | F::Stopped(_)
+        | F::NotAdmitted { .. }
+        | F::InviteEnded
         | F::AlreadyExists
         | F::StoreExists
         | F::OwnLocationRequired

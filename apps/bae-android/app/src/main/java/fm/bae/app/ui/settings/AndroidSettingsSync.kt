@@ -152,6 +152,11 @@ private class SyncFixRunner(
             BridgeSyncFix.OpenSystemSettings -> {
                 error("$fix is offered for iCloud, which Android doesn't reach")
             }
+
+            // Android lets bae use the local network without asking the person.
+            BridgeSyncFix.TurnOnLocalNetwork -> {
+                error("$fix is offered where the system asks for the local network, which Android doesn't")
+            }
         }
     }
 
@@ -384,6 +389,7 @@ fun AndroidSyncStatus(
     onFix: (BridgeSyncFix) -> Unit,
 ) {
     val context = LocalContext.current
+    val nowMs = LocalNowMs.current
     when (line) {
         SyncLine.Checking -> {
             Unit
@@ -414,7 +420,10 @@ fun AndroidSyncStatus(
                         modifier = Modifier.joinsTileAbove().padding(CAUSE_PADDING),
                         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
                     ) {
-                        Text(text = syncCauseText(context, cause), style = ThemeText.body.style)
+                        Text(
+                            text = syncCauseText(context, cause, Instant.ofEpochMilli(nowMs())),
+                            style = ThemeText.body.style,
+                        )
                         (cause as? BridgeSyncCause.Message)?.countdown?.let { countdown ->
                             CountdownLine(
                                 countdown = countdown,
@@ -467,7 +476,7 @@ private fun syncFixLabel(fix: BridgeSyncFix): String? {
 
         BridgeSyncFix.EnterAccessKey -> stringResource(R.string.sync_fix_sign_in_s3)
 
-        is BridgeSyncFix.ResetDevice -> context.coreString("core.sync.reset_from_cloud")
+        is BridgeSyncFix.ResetDevice -> context.coreString(fix.words)
 
         BridgeSyncFix.EnterRestoreCode -> context.coreString("core.sync.enter_restore_code")
 
@@ -475,8 +484,9 @@ private fun syncFixLabel(fix: BridgeSyncFix): String? {
 
         is BridgeSyncFix.OpenInBrowser -> stringResource(R.string.settings_open_in_browser)
 
-        // iCloud signs in from the system's settings, which no Android library is on.
-        BridgeSyncFix.OpenSystemSettings -> null
+        // iCloud signs in from the system's settings, which no Android library is on, and Android asks nobody for the
+        // local network.
+        BridgeSyncFix.OpenSystemSettings, BridgeSyncFix.TurnOnLocalNetwork -> null
     }
 }
 

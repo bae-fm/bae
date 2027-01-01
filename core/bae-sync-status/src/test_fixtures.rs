@@ -18,6 +18,16 @@ pub fn test_sync_status(store: &bae_store::Store) -> crate::SyncStatus {
     crate::SyncStatus::new(store.clone())
 }
 
+/// The location of a library that a computer called Ana's Mac keeps.
+pub fn kept_location() -> coven::StorageConfig {
+    // A public key that RFC 8032 publishes for tests.
+    let key = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+    coven::StorageConfig::OwnComputer {
+        key: key.to_owned().try_into().expect("a published public key"),
+        addresses: Some(coven::AddressList::for_test(1, None, &["192.168.1.20:4610"])),
+    }
+}
+
 /// Plant damage for a test: the `coven_operations` view, which lists the
 /// storage setups, is gone from the library stored under `directory`, as a damaged
 /// file would lack it, so every read and write of the list fails.

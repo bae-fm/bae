@@ -770,6 +770,7 @@ rust_test(
         "//core/bae-members:files",
         "//core/bae-mirror:files",
         "//core/bae-networks:files",
+        "//core/bae-own-computer:files",
         "//core/bae-pictures:files",
         "//core/bae-playback:files",
         "//core/bae-preferences:files",

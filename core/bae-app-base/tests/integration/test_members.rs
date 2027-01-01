@@ -296,7 +296,7 @@ fn a_stopped_join_resumes_and_writes_the_profile() {
         let control = bae_app_base::JoinControl::checking_often();
         let (waiting, mut waits) = tokio::sync::watch::channel(false);
         let joining = bae_app_base::join_with_invite(
-            household.device(&guest),
+            || household.device(&guest),
             &invite.code,
             bae_store::EnteredName::parse("Rowan").unwrap(),
             "Guest Device",
@@ -312,6 +312,7 @@ fn a_stopped_join_resumes_and_writes_the_profile() {
                 }
             },
             &control,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &NO_DIAGNOSTICS,
         );
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
@@ -331,8 +332,10 @@ fn a_stopped_join_resumes_and_writes_the_profile() {
         let resuming = bae_app_base::resume_join(
             || household.device(&guest),
             &join,
+            household.sources.clock().clone(),
             |_| {},
             &control,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &NO_DIAGNOSTICS,
         );
         let joined = household.join_while_approving(resuming, household.approve()).await;
@@ -359,7 +362,7 @@ fn a_restore_onto_a_device_whose_join_waits_leaves_the_join() {
         let control = bae_app_base::JoinControl::checking_often();
         let (waiting, mut waits) = tokio::sync::watch::channel(false);
         let joining = bae_app_base::join_with_invite(
-            household.device(&guest),
+            || household.device(&guest),
             &invite.code,
             bae_store::EnteredName::parse("Rowan").unwrap(),
             "Guest Device",
@@ -375,6 +378,7 @@ fn a_restore_onto_a_device_whose_join_waits_leaves_the_join() {
                 }
             },
             &control,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &NO_DIAGNOSTICS,
         );
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
@@ -444,7 +448,7 @@ async fn stopped_dropbox_join(
     let invite = household.invite("").await;
     let (waiting, mut waits) = tokio::sync::watch::channel(false);
     let joining = bae_app_base::join_with_invite(
-        sign_in.configure(household.device(guest)),
+        || sign_in.configure(household.device(guest)),
         &invite.code,
         bae_store::EnteredName::parse("Rowan").unwrap(),
         "Guest Device",
@@ -460,6 +464,7 @@ async fn stopped_dropbox_join(
             }
         },
         control,
+        bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
         &NO_DIAGNOSTICS,
     );
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
@@ -489,8 +494,10 @@ fn a_stopped_dropbox_join_resumes_with_the_sign_in_it_kept() {
         let resuming = bae_app_base::resume_join(
             || sign_in.configure(household.device(&guest)),
             &join,
+            household.sources.clock().clone(),
             |_| {},
             &control,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &NO_DIAGNOSTICS,
         );
         let joined = household.join_while_approving(resuming, household.approve()).await;
@@ -522,8 +529,10 @@ fn a_stopped_join_whose_sign_in_dropbox_refuses_signs_in_again_and_resumes() {
         let resuming = bae_app_base::resume_join(
             || sign_in.configure(household.device(&guest)),
             &join,
+            household.sources.clock().clone(),
             |_| {},
             &control,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &NO_DIAGNOSTICS,
         );
         let joined = household.join_while_approving(resuming, household.approve()).await;
@@ -581,13 +590,14 @@ fn an_ended_dropbox_invite_ends_before_any_sign_in() {
         let guest = installation_in(&guest_dir);
         let presented = sign_in.presented();
         let joined = bae_app_base::join_with_invite(
-            sign_in.configure(household.device(&guest)).clock(ended.clone()),
+            || sign_in.configure(household.device(&guest)).clock(ended.clone()),
             &invite.code,
             bae_store::EnteredName::parse("Rowan").unwrap(),
             "Guest Device",
-            ended,
+            ended.clone(),
             |_| {},
             &bae_app_base::JoinControl::checking_often(),
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &NO_DIAGNOSTICS,
         )
         .await;
@@ -615,13 +625,14 @@ fn a_join_whose_request_was_sent_goes_on_after_its_invite_ends() {
         let (code, _) = stopped_dropbox_join(&household, &sign_in, &guest, &control).await;
         let ended = ended_clock(&code);
         let joining = bae_app_base::join_with_invite(
-            sign_in.configure(household.device(&guest)).clock(ended.clone()),
+            || sign_in.configure(household.device(&guest)).clock(ended.clone()),
             &code,
             bae_store::EnteredName::parse("Rowan").unwrap(),
             "Guest Device",
-            ended,
+            ended.clone(),
             |_| {},
             &control,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &NO_DIAGNOSTICS,
         );
         let joined = household.join_while_approving(joining, household.approve()).await;

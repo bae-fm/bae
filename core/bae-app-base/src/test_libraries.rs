@@ -7,6 +7,8 @@
 
 mod devices;
 mod household;
+#[cfg(desktop)]
+pub mod kept_computer;
 mod open;
 mod playback;
 mod profiles;

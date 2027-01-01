@@ -163,6 +163,7 @@
     <string name="library_unsent_changes">Niet-verzonden wijzigingen</string>
     <string name="removal_uncounted_body">Deze bibliotheek kan niet worden geopend, dus wijzigingen op dit apparaat die niet zijn verzonden, gaan verloren. De kopie op dit apparaat wordt verwijderd; staat de bibliotheek in de cloud, dan blijft die daar.</string>
     <string name="settings_provider">Provider</string>
+    <string name="settings_kept_on">Bewaard op</string>
     <string name="settings_account">Account</string>
     <string name="settings_bucket">Bucket</string>
     <string name="settings_region">Regio</string>
@@ -445,6 +446,7 @@
     <string name="operation_rejection_device_gone">Dat apparaat zit niet meer in de bibliotheek.</string>
     <string name="operation_rejection_circle_gone">Die kring bestaat niet meer.</string>
     <string name="operation_rejection_no_admin_left">De bibliotheek zou geen beheerder meer hebben.</string>
+    <string name="operation_rejection_keeps_library">De computer die de bibliotheek bewaart, kan er niet uit worden verwijderd.</string>
     <string name="operation_rejection_keys_already_used">Die sleutels zijn al in gebruik.</string>
     <string name="operation_rejection_member_keys_changed">De sleutels van die persoon zijn intussen vervangen.</string>
     <string name="operation_rejection_not_allowed">Dit apparaat mag die wijziging niet aanbrengen.</string>
@@ -477,6 +479,7 @@
     <string name="sync_cause_fresh_copy">Dit apparaat heeft een nieuwe kopie van de bibliotheek van je andere apparaten nodig, dus er komt niets binnen en er gaat niets uit. Open bae op een ervan, zodat het er een kan opslaan.</string>
     <string name="sync_cause_offline">Het synchroniseren gaat verder zodra dit apparaat weer verbinding heeft.</string>
     <string name="sync_cause_offline_unsent">Het synchroniseren gaat verder zodra dit apparaat weer verbinding heeft. Tot die tijd blijven je wijzigingen hier.</string>
+    <string name="sync_cause_plays_meanwhile">Tot hij antwoordt, speelt dit apparaat wat het heeft.</string>
     <string name="sync_cause_no_access">Dit apparaat kan de bibliotheek in %1$s niet meer bereiken. Vraag degene die haar heeft gedeeld om je opnieuw toegang te geven.</string>
     <string name="sync_cause_no_access_s3">Dit apparaat kan de bibliotheek in de S3-opslag niet meer bereiken. Vraag degene die haar heeft gedeeld om je opnieuw toegang te geven.</string>
     <string name="sync_cause_clock_wrong">De opslagdienst weigert de verzoeken van dit apparaat omdat de klok verkeerd staat. Laat datum en tijd automatisch instellen in Instellingen.</string>

@@ -1751,9 +1751,9 @@ crate.annotation(
 
 crate.annotation(
     crate = "zbus_macros",
-    override_target_proc_macro = "@crates//:zbus_macros-6.11.0",
+    override_target_proc_macro = "@crates//:zbus_macros-6.12.0",
     repositories = ["crates_bridge"],
-    version = "6.11.0",
+    version = "6.12.0",
 )
 
 crate.annotation(
@@ -2771,9 +2771,9 @@ crate.annotation(
 
 crate.annotation(
     crate = "zbus_macros",
-    override_target_proc_macro = "@crates//:zbus_macros-6.11.0",
+    override_target_proc_macro = "@crates//:zbus_macros-6.12.0",
     repositories = ["crates_motion"],
-    version = "6.11.0",
+    version = "6.12.0",
 )
 
 crate.annotation(

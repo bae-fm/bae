@@ -166,6 +166,7 @@
     <string name="library_unsent_changes">Modifiche non inviate</string>
     <string name="removal_uncounted_body">Questa libreria non può essere aperta, quindi le modifiche su questo dispositivo non inviate vanno perse. La sua copia su questo dispositivo viene eliminata; se la libreria è nel cloud, resta lì.</string>
     <string name="settings_provider">Provider</string>
+    <string name="settings_kept_on">Conservata su</string>
     <string name="settings_account">Account</string>
     <string name="settings_bucket">Bucket</string>
     <string name="settings_region">Regione</string>
@@ -451,6 +452,7 @@
     <string name="operation_rejection_device_gone">Quel dispositivo non fa più parte della libreria.</string>
     <string name="operation_rejection_circle_gone">Quella cerchia non esiste più.</string>
     <string name="operation_rejection_no_admin_left">La libreria resterebbe senza amministratori.</string>
+    <string name="operation_rejection_keeps_library">Il computer che conserva la libreria non può esserne rimosso.</string>
     <string name="operation_rejection_keys_already_used">Quelle chiavi sono già in uso.</string>
     <string name="operation_rejection_member_keys_changed">Nel frattempo le chiavi di quella persona sono state sostituite.</string>
     <string name="operation_rejection_not_allowed">Questo dispositivo non è autorizzato a fare quella modifica.</string>
@@ -483,6 +485,7 @@
     <string name="sync_cause_fresh_copy">Questo dispositivo ha bisogno di una nuova copia della libreria dagli altri tuoi dispositivi, quindi non entra né esce nulla. Apri bae su uno di essi perché possa salvarne una.</string>
     <string name="sync_cause_offline">La sincronizzazione riprende quando questo dispositivo si riconnette.</string>
     <string name="sync_cause_offline_unsent">La sincronizzazione riprende quando questo dispositivo si riconnette. Fino ad allora le tue modifiche restano qui.</string>
+    <string name="sync_cause_plays_meanwhile">Finché non risponde, questo dispositivo riproduce quello che ha.</string>
     <string name="sync_cause_no_access">Questo dispositivo non può più accedere alla libreria in %1$s. Chiedi a chi l’ha condivisa di darti di nuovo l’accesso.</string>
     <string name="sync_cause_no_access_s3">Questo dispositivo non può più accedere alla libreria nello spazio di archiviazione S3. Chiedi a chi l’ha condivisa di darti di nuovo l’accesso.</string>
     <string name="sync_cause_clock_wrong">Il servizio di archiviazione rifiuta le richieste di questo dispositivo perché il suo orologio non è regolato. Attiva data e ora automatiche in Impostazioni.</string>

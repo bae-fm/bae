@@ -45,7 +45,7 @@ struct IosSyncStatusContainer: View {
     @Environment(\.clockNow)
     private var clockNow
 
-    /// The reset whose question shows, once Reset from cloud prepared it.
+    /// The reset whose question shows, once the reset's row prepared it.
     @State
     private var offered: BridgeDeviceReset?
 
@@ -58,13 +58,13 @@ struct IosSyncStatusContainer: View {
                 IosSyncStatus(Text("Could not read sync status"), tone: .danger)
             }
             else if let shown = status.shown {
+                let now = CurrentMoment.resolve(clockNow)
                 IosSyncStatus(
                     Text(verbatim: shown.statusLine),
                     tone: shown.statusTone,
-                    cause: shown.iosCauseLine.map { Text(verbatim: $0) },
+                    cause: shown.iosCauseLine(now: now).map { Text(verbatim: $0) },
                     fix: shown.fix.flatMap(fix),
-                    lastSynced: shown.lastSyncedLine(now: CurrentMoment.resolve(clockNow))
-                        .map { Text(verbatim: $0) },
+                    lastSynced: shown.lastSyncedLine(now: now).map { Text(verbatim: $0) },
                     countdown: shown.causeCountdown
                 )
             }
@@ -103,9 +103,13 @@ struct IosSyncStatusContainer: View {
             row(Text("Sign in to S3"), keyReplacement.open)
         case .openSystemSettings:
             nil
-        case .resetDevice:
+        case .turnOnLocalNetwork:
+            row(Text("Open Settings")) {
+                openURL(URL(string: UIApplication.openSettingsURLString)!)
+            }
+        case .resetDevice(_, let words):
             row(
-                Text(verbatim: localizedCoreString("core.sync.reset_from_cloud")),
+                Text(verbatim: words.localizedLine),
                 confirmation: .reset($offered, onReset: actions.resetDevice),
                 prepareReset
             )

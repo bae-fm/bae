@@ -31,6 +31,10 @@ coven = { workspace = true }
 uniffi = { workspace = true, features = ["tokio"] }
 tokio = { workspace = true, features = ["full"] }
 
+# A library that this computer keeps: its setup, and how it is served.
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
+bae-own-computer = { workspace = true }
+
 [dev-dependencies]
 bae-app-base = { workspace = true, features = ["test-utils"] }
 bae-app-dir = { workspace = true, features = ["test-utils"] }
@@ -40,6 +44,10 @@ bae-store = { workspace = true, features = ["test-utils"] }
 bae-util = { workspace = true, features = ["test-utils"] }
 bae-views = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
+
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dev-dependencies]
+# Serving a library on this machine alone.
+bae-own-computer = { workspace = true, features = ["test-utils"] }
 
 [features]
 default = []

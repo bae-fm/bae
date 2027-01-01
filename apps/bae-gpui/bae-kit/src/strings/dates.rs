@@ -3,7 +3,7 @@ use std::time::SystemTime;
 use bae_bridge::{BridgeDay, BridgeHistoryShown};
 use icu_calendar::Iso;
 use icu_datetime::{
-    fieldsets::{T, YMD, YMDE, YMDT},
+    fieldsets::{MD, T, YMD, YMDE, YMDT},
     input::{Date, DateTime, Time},
     DateTimeFormatter, NoCalendarFormatter,
 };
@@ -20,6 +20,7 @@ pub(super) struct DateFormats {
     clock: NoCalendarFormatter<T>,
     heading: DateTimeFormatter<YMDE>,
     day: DateTimeFormatter<YMD>,
+    day_of_this_year: DateTimeFormatter<MD>,
     long: DateTimeFormatter<YMD>,
     retry: DateTimeFormatter<YMDT>,
     relative: RelativeFormats,
@@ -43,6 +44,8 @@ impl DateFormats {
                 .expect("ICU compiled data covers weekday headings"),
             day: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium())
                 .expect("ICU compiled data covers dates"),
+            day_of_this_year: DateTimeFormatter::try_new(locale.clone().into(), MD::medium())
+                .expect("ICU compiled data covers days of a year"),
             long: DateTimeFormatter::try_new(locale.clone().into(), YMD::long())
                 .expect("ICU compiled data covers long dates"),
             retry: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium().with_time_hm())
@@ -136,6 +139,29 @@ impl Strings {
         self.show_date("The calendar date", || {
             let local = Timestamp::try_from(instant).ok()?.to_zoned(zone.clone());
             Some(self.dates.day.format(&local_date(local.date())?).to_string())
+        })
+    }
+
+    /// The clock time of `instant` when it is on the day of `now` in `zone`, such as "2:14 PM",
+    /// and its date when it is not: "Dec 30", with the year when that is another one.
+    pub fn time_or_date(
+        &self,
+        instant: SystemTime,
+        now: SystemTime,
+        zone: &DesktopTimeZone,
+    ) -> Option<String> {
+        self.show_date("The time or date", || {
+            let local = |at| Some(Timestamp::try_from(at).ok()?.to_zoned(zone.clone()));
+            let (then, today) = (local(instant)?, local(now)?);
+            if then.date() == today.date() {
+                return Some(self.dates.clock.format(&civil_time(then.time())?).to_string());
+            }
+            let date = local_date(then.date())?;
+            Some(if then.year() == today.year() {
+                self.dates.day_of_this_year.format(&date).to_string()
+            } else {
+                self.dates.day.format(&date).to_string()
+            })
         })
     }
 

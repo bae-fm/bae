@@ -413,6 +413,8 @@ impl ImportTables {
         tracks_to_files: &[bae_import_base::TrackFile],
         rows: ImportRows<'_>,
         files: Vec<crate::PreparedImportFile>,
+        // What a second read of `files` opens them within.
+        budget: &coven::FileBudget,
         cover: Option<&bae_records::NewCover>,
         previews: &[bae_records::NewReleasePreview],
         embedded_pictures: &[bae_records::NewEmbeddedPicture],
@@ -457,7 +459,12 @@ impl ImportTables {
         let now = now_dt.to_rfc3339();
         let pressing = bae_records::PressingParts::new(ids, now_dt, &release.pressing);
         self.store
-            .write_staged(
+            .write_originals(
+                bae_store::Originals {
+                    namespace: bae_records::synced::RELEASE_FILES_NAMESPACE,
+                    files: originals,
+                    budget: budget.clone(),
+                },
                 move |w| {
                     let staged_cover = cover_to_stage.as_ref().map(|cover| stage_cover(w, cover));
                     let preview_files = previews_to_stage
@@ -470,17 +477,7 @@ impl ImportTables {
                         .collect::<Vec<_>>();
                     Ok((staged_cover, preview_files, embedded_files))
                 },
-                move |sql, (staged_cover, preview_file_ids, embedded_files)| {
-                    let original_file_ids = originals
-                        .into_iter()
-                        .map(|(original, place)| {
-                            sql.put_user_file(
-                                bae_records::synced::RELEASE_FILES_NAMESPACE,
-                                original,
-                                place,
-                            )
-                        })
-                        .collect::<Result<Vec<coven::FileId>, _>>()?;
+                move |sql, (staged_cover, preview_file_ids, embedded_files), original_file_ids| {
                     let tx = &sql;
                     require_import_commit_guard(tx, &guard)?;
                     // A new album is written below, under the id decided

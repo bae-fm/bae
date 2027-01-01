@@ -310,6 +310,10 @@ impl PlaybackFailureWords for BridgePlaybackErrorReason {
             Self::Diagnostic { failure, detail } => {
                 bridge_playback_diagnostic_category(*failure).diagnostic_error(detail, strings)
             }
+            Self::ComputerNotReached { computer } => {
+                let line = text!(strings, Core, "ui.gpui.playback.computer_not_reached", computer);
+                DisplayError::new(line.into_owned())
+            }
             _ => {
                 let line = strings.message(&bridge_playback_error_reason_line(self));
                 DisplayError::new(line.into_owned())

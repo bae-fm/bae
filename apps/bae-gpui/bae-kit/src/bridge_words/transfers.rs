@@ -97,7 +97,14 @@ impl BridgeText for BridgeActivityLine {
 
 impl BridgeText for BridgeQueueWait {
     fn text(&self, strings: &Strings) -> String {
-        strings.core(&bridge_queue_wait_key(*self), &[]).into_owned()
+        let key = bridge_queue_wait_key(self.clone());
+        match self {
+            Self::Computer { computer } => {
+                strings.core(&key, &[("computer", Argument::Text(computer))])
+            }
+            Self::Paused | Self::Offline => strings.core(&key, &[]),
+        }
+        .into_owned()
     }
 }
 

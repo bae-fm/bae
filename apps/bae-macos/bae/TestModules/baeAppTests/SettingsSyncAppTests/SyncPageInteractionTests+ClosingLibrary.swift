@@ -110,7 +110,13 @@ extension SyncPageInteractionTests {
                 )
             }
             let reset = try await Self.offerFix(
-                .resetDevice(cause: .replaced),
+                .resetDevice(
+                    cause: .replaced,
+                    words: BridgeMessage(
+                        key: "core.sync.reset_from_cloud",
+                        args: []
+                    )
+                ),
                 named: "Reset from cloud…",
                 settings
             )

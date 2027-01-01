@@ -108,23 +108,26 @@ impl Records {
         file: NewReleaseFile,
         original: std::path::PathBuf,
     ) -> Result<(), IdentityWriteError> {
-        let lease = bae_store::lease_one(self.store.test_sources().files()).await;
+        let budget = self.store.test_sources().files().clone();
+        let lease = bae_store::lease_one(&budget).await;
         let prepared =
             coven::prepare_user_file(&original, &lease, |_| ()).await.map_err(DbError::from)?;
+        drop(lease);
         self.store
-            .write_staged(
+            .write_originals(
+                bae_store::Originals {
+                    namespace: crate::synced::RELEASE_FILES_NAMESPACE,
+                    files: vec![(prepared, coven::Place::Cloud)],
+                    budget,
+                },
                 {
                     let cover = cover.clone();
                     move |w| Ok(stage_cover(w, &cover))
                 },
-                move |sql, staged| {
-                    let id = sql
-                        .put_user_file(
-                            crate::synced::RELEASE_FILES_NAMESPACE,
-                            prepared,
-                            coven::Place::Cloud,
-                        )
-                        .map_err(DbError::from)?;
+                move |sql, staged, originals| {
+                    let [id] = originals[..] else {
+                        unreachable!("one original was staged");
+                    };
                     insert_release_file_row(&sql, &file, id)?;
                     upsert_cover_row(&sql, &cover, &staged)?;
                     Ok(())

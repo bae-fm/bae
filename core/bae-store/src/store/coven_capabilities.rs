@@ -192,6 +192,46 @@ impl Store {
         )
     }
 
+    /// Make this computer the one that keeps the library: its storage
+    /// becomes a folder beside the library on this computer.
+    pub async fn setup_own_computer_storage(
+        &self,
+        steps: StorageSetupSteps<'_>,
+    ) -> Result<coven::StorageSetup, coven::StorageSetupError> {
+        self.reported(self.inner.handle.setup_own_computer_storage(steps).await)
+    }
+
+    /// Serve the library's storage from this computer, which keeps it, as
+    /// `options` says. A call while it serves on the same address changes the
+    /// name and the addresses it gives, and keeps its connections.
+    #[cfg(desktop)]
+    pub async fn start_serving(
+        &self,
+        options: coven::ServingOptions,
+    ) -> Result<coven::Serving, coven::ServingError> {
+        self.reported(self.inner.handle.start_serving(options).await)
+    }
+
+    /// How this computer serves the library's storage now; none while it
+    /// doesn't.
+    #[cfg(desktop)]
+    pub fn serving(&self) -> Option<coven::Serving> {
+        self.inner.handle.serving()
+    }
+
+    /// Stop serving the library's storage, closing its connections.
+    #[cfg(desktop)]
+    pub async fn stop_serving(&self) -> Result<(), coven::ServingError> {
+        self.reported(self.inner.handle.stop_serving().await)
+    }
+
+    /// The person needs the computer that keeps the library now: coven tries
+    /// it at once, whatever wait it was in. It does nothing for a library
+    /// whose storage is elsewhere.
+    pub fn computer_needed(&self) {
+        self.inner.handle.computer_needed();
+    }
+
     #[cfg(feature = "oauth-providers")]
     pub async fn authenticate(
         &self,

@@ -31,8 +31,11 @@ extension ShotScene {
         ) {
             appearancePane(
                 shown: BridgeSyncShown(
-                    statusKey: "core.sync.offline",
-                    shortStatusKey: "core.sync.offline",
+                    status: BridgeMessage(key: "core.sync.offline", args: []),
+                    shortStatus: BridgeMessage(
+                        key: "core.sync.offline",
+                        args: []
+                    ),
                     tone: .warning,
                     cause: nil,
                     fix: nil,

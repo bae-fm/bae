@@ -36,7 +36,7 @@ class BaeTestApp : CoreSmokeTestApp() {
                 val home = Files.createTempDirectory(cacheDir.toPath(), "smoke-library").toFile()
                 val fixture = writeSmokeFixture(home)
                 BridgeAppDir(home.absolutePath).use { appDir ->
-                    BridgeHost(diagnostics, appDir, audioFocus).use { host ->
+                    BridgeHost(diagnostics, appDir, audioFocus, multicast = null).use { host ->
                         val libraryId = createSmokeLibrary(host)
                         BridgeLibraryOpening(host).use { opening ->
                             initAppOnFixture(libraryId, false, fixture, host, opening).use { library ->

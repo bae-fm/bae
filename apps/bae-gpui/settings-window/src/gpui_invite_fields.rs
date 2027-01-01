@@ -28,6 +28,8 @@ pub enum InviteAccessFields {
     OneDrive(Entity<TextEditor>),
     /// The invited person's S3 key, or this computer's own.
     S3 { keys: GpuiS3KeyFields, uses_own_key: bool },
+    /// Nothing: the computer that keeps the library lets the person in.
+    OwnComputer,
 }
 
 /// A choice the person makes on the invite form.
@@ -40,7 +42,8 @@ pub enum InviteChoice {
 pub(crate) type Choose = Rc<dyn Fn(InviteChoice, &mut Window, &mut App)>;
 
 /// The invite form's fields: the account email, or on S3 the two key fields,
-/// then the role and how long the invite lasts.
+/// or nothing for a library that a computer keeps, then the role and how long
+/// the invite lasts.
 pub struct GpuiInviteFields {
     pub access: InviteAccessFields,
     pub role: BridgeMemberRole,
@@ -96,6 +99,7 @@ impl GpuiInviteFields {
                 ),
                 uses_own_key: false,
             },
+            InviteStorage::OwnComputer => InviteAccessFields::OwnComputer,
         };
         Self { access, role: BridgeMemberRole::Member, lifetime: BridgeInviteLifetime::SevenDays }
     }
@@ -115,14 +119,16 @@ impl GpuiInviteFields {
                 keys.secret_key.read(cx).text(),
                 *uses_own_key,
             ),
+            InviteAccessFields::OwnComputer => InviteStorage::OwnComputer.access("", "", "", false),
         }
     }
 
-    /// The first field the person types in, whether or not it shows.
-    pub fn first_editor(&self) -> &Entity<TextEditor> {
+    /// The first field the person types in, whether or not it shows; none when they type nothing.
+    pub fn first_editor(&self) -> Option<&Entity<TextEditor>> {
         match &self.access {
-            InviteAccessFields::Dropbox(email) | InviteAccessFields::OneDrive(email) => email,
-            InviteAccessFields::S3 { keys, .. } => &keys.access_key,
+            InviteAccessFields::Dropbox(email) | InviteAccessFields::OneDrive(email) => Some(email),
+            InviteAccessFields::S3 { keys, .. } => Some(&keys.access_key),
+            InviteAccessFields::OwnComputer => None,
         }
     }
 
@@ -139,7 +145,7 @@ impl GpuiInviteFields {
         let direction = TextDirection::translated(strings);
         // The labels' column: the S3 labels are the shorter.
         let label_width = match self.access {
-            InviteAccessFields::S3 { .. } => px(120.),
+            InviteAccessFields::S3 { .. } | InviteAccessFields::OwnComputer => px(120.),
             InviteAccessFields::Dropbox(_) | InviteAccessFields::OneDrive(_) => px(150.),
         };
         let access = self.access_element(label_width, direction, strings, theme, window, cx);
@@ -197,6 +203,7 @@ impl GpuiInviteFields {
                 )),
                 cx,
             )],
+            InviteAccessFields::OwnComputer => return None,
             InviteAccessFields::S3 { uses_own_key: true, .. } => {
                 let note = text!(strings, Core, "ui.gpui.invite.own_key_removal");
                 return Some(

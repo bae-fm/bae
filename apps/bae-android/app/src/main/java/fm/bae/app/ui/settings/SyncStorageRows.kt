@@ -89,15 +89,19 @@ private fun S3KeyLineNotice(
     }
 }
 
-/** The provider's storage rows. [folderActions] adds controls below the folder when it has a label. */
+/**
+ * The provider's storage rows, or the computer that keeps the library. [folderActions] adds controls below the folder
+ * when it has a label.
+ */
 @Composable
 fun AndroidCloudHome(
     location: BridgeStorageLocation,
     folderActions: @Composable (BridgeFolderLabel) -> Unit = {},
 ) {
+    val keeper = (location as? BridgeStorageLocation.OwnComputer)?.computer
     AndroidRow(
-        title = stringResource(R.string.settings_provider),
-        subtitle = cloudProviderLabel(storageProvider(location)),
+        title = stringResource(if (keeper == null) R.string.settings_provider else R.string.settings_kept_on),
+        subtitle = keeper ?: cloudProviderLabel(storageProvider(location)),
     )
     when (location) {
         is BridgeStorageLocation.S3 -> {
@@ -114,7 +118,7 @@ fun AndroidCloudHome(
             CloudFolderRows(location.accountLabel, location.folderLabel, folderActions)
         }
 
-        is BridgeStorageLocation.CloudKit -> {
+        is BridgeStorageLocation.CloudKit, is BridgeStorageLocation.OwnComputer -> {
             Unit
         }
     }

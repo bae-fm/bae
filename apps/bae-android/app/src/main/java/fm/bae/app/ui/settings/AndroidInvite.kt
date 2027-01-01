@@ -44,8 +44,10 @@ internal fun AndroidInvite(
                 InviteGranting(invite)
             }
 
-            // The dialog's message says what the invite waits on.
-            is BridgeInviteShown.WaitingForStorage -> {}
+            // The dialog's message says what the grant to an address waits on.
+            is BridgeInviteShown.WaitingForStorage -> {
+                if (invite.label == null) InviteGranting(invite)
+            }
 
             is BridgeInviteShown.Code -> {
                 AndroidScanCode(
@@ -66,8 +68,9 @@ internal fun AndroidInvite(
 }
 
 /**
- * Sync hasn't shared the library with the invited address yet: what holds it when something does, as a
- * refused check or a failed grant; else a bar saying it is being shared.
+ * Sync hasn't granted the invite's access yet: what holds it when something does, as a refused check or a failed
+ * grant; else a bar saying that the library is being shared with the invited address, or that the invite is being made
+ * where it has no address.
  */
 @Composable
 private fun InviteGranting(invite: BridgeInvite) {
@@ -80,7 +83,9 @@ private fun InviteGranting(invite: BridgeInvite) {
         )
     } else {
         AndroidProgress(
-            title = stringResource(R.string.invite_granting, invite.label),
+            title =
+                invite.label?.let { stringResource(R.string.invite_granting, it) }
+                    ?: context.coreString("core.invite.making"),
             modifier = Modifier.fillMaxWidth(),
         )
     }

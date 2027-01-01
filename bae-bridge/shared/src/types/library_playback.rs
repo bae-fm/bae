@@ -163,6 +163,8 @@ pub enum BridgeCloudProvider {
     Dropbox,
     OneDrive,
     CloudKit,
+    /// One of the person's own computers, which keeps the library.
+    OwnComputer,
 }
 
 /// The call that began replacing this device's copy of a library, and the
@@ -426,6 +428,7 @@ pub fn bridge_cloud_provider_label_key(provider: Option<BridgeCloudProvider>) ->
     match provider {
         None => Some("core.cloud.local_only".to_string()),
         Some(BridgeCloudProvider::S3) => Some("core.cloud.s3_compatible".to_string()),
+        Some(BridgeCloudProvider::OwnComputer) => Some("core.cloud.own_computer".to_string()),
         Some(
             BridgeCloudProvider::CloudKit
             | BridgeCloudProvider::Dropbox

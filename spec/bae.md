@@ -114,6 +114,8 @@ releases. A phone browses, downloads and plays them.
 | Play on AirPlay and Chromecast receivers | yes | yes |
 | Play on UPnP receivers | yes | Android; iOS once Apple grants bae the multicast entitlement (§ Play on other devices) |
 | Subsonic and MCP servers | yes | no |
+| Keep a library for the person's other devices | yes | no |
+| Use a library that a computer keeps | yes | yes |
 | Export and save files | yes | no |
 
 The macOS app is the full desktop app. The Windows and Linux app,
@@ -618,7 +620,8 @@ bae builds in two editions from one source:
   devices, sends typed telemetry (§11.2), and asks MusicBrainz and Discogs
   at bae's mirrors of them (§10) unless the person picks a catalog's own
   service (§3.4).
-- **baeium** uses S3-compatible storage only, sends no telemetry, has no
+- **baeium** uses S3-compatible storage or one of the person's own computers
+  (§6.5), sends no telemetry, has no
   mirrors (its code holds no address of the service) and no relay (nor an
   address of one, §12), and needs nothing proprietary to build or run. On iOS it works with a free personal
   signing identity; on Android it reads barcodes with ZXing.
@@ -6601,14 +6604,18 @@ Cancelling a pin removes what it downloaded, in the write that takes its entry
 out of the queue: the release's files leave this device, partial downloads
 included. The queue takes no entry while the device has no
 usable network, and goes on when it returns; a
-platform that cannot tell holds nothing back. What holds the queue back,
-Paused or Waiting for network, shows once where the queue shows: in place of
-its rate in Storage Manager, on the Activity panel's Pinning
+platform that cannot tell holds nothing back. Nor does it take one while the
+computer that keeps the library does not answer (§6.5). What holds the queue
+back, Paused, Waiting for network or *Waiting for Ana's Mac*, shows once where
+the queue shows: in place of its rate in Storage Manager, on the Activity panel's Pinning
 and Moving to This Mac lines and on the phones' Pinning screen, never on a release. A pin that fails stays in the queue with its category
 and causes (§9.6), nothing of it pinned, and its row sorts first, reading Error, with Could not pin in the inspector; one that breaks on a bug fails the
 same way, reported as one, and the queue goes on to the next. The queue's
 Retry queues every failed pin again, each in its place; a release's own Retry
-queues only that release's failed pin. The phones' Pinning screen offers Pause
+queues only that release's failed pin. A pin that fails because the computer
+that keeps the library stopped answering goes back to its place and waits with
+the rest. While sync is stopped bae has no way to learn that the computer is
+back, so the pin stays failed. The phones' Pinning screen offers Pause
 while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, each count from 1 up to the
 limit with the chosen one raised, then a quiet heading that sums
 up the queue and what holds it back ("1 pinning · 2 queued to pin · Paused"),
@@ -8368,13 +8375,15 @@ declares it (§6.3), and what a person sees when sync stops (§6.4).
 | Import and scan state (§3.1–§3.6) | People (§5.4) |
 | Fetched catalog data (§3.4) | Ratings, history and playlists (§5.3) |
 | Settings (Appendix C) | |
+| How a computer serves a library that it keeps (§6.5) | |
 | The paths of a local release's originals, in coven's records (§4.2) | |
 | A removed device's own writes, plays and ratings among them (§5.3) | |
 
 Each reason is the same: the data is one device's, and another device would be
 wrong to follow it. Ana's queue is what she is listening to, not Ben. A scan is
 of one machine's disk. A fetched catalog release can be fetched by any device
-that wants it. A transfer limit fits one machine's link.
+that wants it. A transfer limit fits one machine's link. A port and a network to
+serve on are one computer's.
 
 A local release's rows sync like any release's, and so do coven's records of
 its files, each naming the device it is on; only its audio, and the paths coven
@@ -8637,6 +8646,7 @@ app. When bae cannot read the list or the name, the menu keeps the last list.
 The phones' Libraries screen lists every library on the device, in any state.
 Switching keeps the open library until the next one has opened; a switch whose
 open fails leaves the open library on screen with the failure shown over it.
+A computer serves one library at a time to other devices, the open one (§6.5).
 
 ### 6.3 How bae declares its tables
 
@@ -8711,8 +8721,9 @@ line has no share or its bar's read failed, a quarter arc turns in the ring in
 place of a share. The ring is drawing only: a screen reader reads the button by its name.
 When the button shows no ring, it shows a pause symbol while the upload or download
 queue is held with at least one waiting release. A queue is held while the
-Activity panel shows *Paused*, *Waiting for network*, *Waiting for Wi-Fi* or
-its retry time in place of its count. Metadata that waits is no held queue and
+Activity panel shows *Paused*, *Waiting for network*, *Waiting for Wi-Fi*,
+*Waiting for Ana's Mac* (§6.5) or its retry time in place of its count. Metadata
+that waits is no held queue and
 does not make the button appear: the button shows the pause symbol for it only
 while Activity is open. The button shows the warning mark while a problem needs
 the person, beside the ring or the pause when both hold, on every platform.
@@ -8823,7 +8834,8 @@ queued to upload; a cover or picture on its way adds nothing to that count, and
 shows under Syncing changes. A release
 that leaves its batch without finishing, cancelled, failed or removed from the
 library, stays in the count and never counts as done. A queue's hold (Paused,
-Waiting for network, and for uploads Waiting for Wi-Fi or Retrying at its time)
+Waiting for network, for downloads Waiting for Ana's Mac, and for uploads
+Waiting for Wi-Fi or Retrying at its time)
 stands in place of its count, as on the Storage manager's list (§4.2): the
 upload line shows Paused while sync isn't running too. On the desktop each
 queue's line ends in Pause, or Resume while the person paused that queue;
@@ -9554,7 +9566,9 @@ on the restore code. A setup that fails stays on the screen and says *Could not
 create the shared copy* with the reason, such as *There is no space left on this
 Mac.*, and *Details*. *Set up* tries again. The Sync page's notice of a setup
 that ended undone is the one that §6.2 gives. A port that another app uses does
-not stop the setup: it ends, and Sync shows the port's problem.
+not stop the setup: it ends, and Sync shows the port's problem. The computer
+serves the library before the setup makes the code, so the code has the
+computer's addresses.
 
 **The restore code** connects a new device to the keeping computer. It cannot
 bring the library back once that computer is lost. On each screen that shows
@@ -9599,6 +9613,38 @@ could not announce it on your local network. A device that knows its address
 still connects.*, with *Details* and *Retry*; and on a Mac *Local network access
 is off* / *Devices cannot find this Mac if its address changes. Turn on Local
 Network for bae in System Settings.*, with *Open System Settings…*.
+
+**How the computer serves.** Serving starts as the library opens, before the
+library shows, and stops as it closes. bae announces the computer on the local
+network once it listens, and takes the announcement back before it stops. The
+announcement names neither the computer nor the library: it has the port and a
+hash of the computer's key (§11.1). bae follows the computer's addresses as they
+change and tells the other devices the new ones.
+
+- **One library at a time.** A computer may keep several libraries and serves the
+  one that is open. At a switch the next library opens before the open one closes
+  (§6.2). Both want the same port for that moment, and the next library takes it
+  once the other lets it go.
+- **What bae tries again.** bae tries a port that another app uses every second.
+  A chosen network that is not connected and an announcement that failed or ended
+  wait for a change of the computer's addresses, for *Retry*, or for the person to
+  come back to bae. The library is served without the announcement.
+- **Sleep.** bae does not keep the computer awake for the other devices. A
+  transfer that the computer's sleep cuts off goes on once it wakes, from the
+  bytes it has.
+- **The choices stay on this computer.** The network, the port and the external
+  address never sync. They are in a file beside the library and not in its
+  database, so a reset and a restore over this device's copy keep them: otherwise
+  the codes and the devices that know the external address would lose the
+  computer. bae writes the file before the setup, and deletes it when the setup
+  fails. When bae cannot read the file, no device can connect, and the notice *bae
+  could not start listening for devices* says why. The page then shows the
+  choices that a new library starts with, and a change to one of them saves the
+  three.
+- **The external address** can have a port. Without one it takes the port that
+  bae listens on, also after the person changes that port. An IPv6 address with a
+  port is in brackets, as in `[2001:db8::5]:4610`. An empty field takes the address
+  back.
 
 **What the keeping computer leaves out.** Its albums have one state, so bae
 shows no import destination on the import screens or in Settings, no *Local* and
@@ -9650,7 +9696,13 @@ of §4.2.
 **Sync on the other devices.** A section *Kept on Ana's Mac* takes the place of
 *Cloud home*. Its row *Connection* says *On your local network* or *Over the
 internet*. A device tries the library's addresses, uses the first that answers,
-and moves to a local one when it can. A library's *Details* say *Kept on* and
+and moves to a local one when it can. Beside the addresses that it knows, it uses
+the ones that the computer announces on the local network, also before a library
+is open: a restore, a join, a pairing and a reset reach the computer when each
+address in the code is out of date. A search runs while coven looks for the
+computer. One that failed or ended starts again when the device's network changes
+or when the person comes back to bae. On Android bae asks the system for
+multicast while a search runs. A library's *Details* say *Kept on* and
 the computer's name where they give the provider for a library in the cloud.
 
 **The keeping computer does not answer.** A computer that sleeps is ordinary, so
@@ -9660,15 +9712,21 @@ answered since 2:14 PM. Check that it is awake and that this library is open
 there in bae. Until it answers, this Mac plays what it has.", with the date in
 place of the time for an earlier day, then "Your changes stay here until then."
 while changes or files wait to go out, and *Retry now*. The words are the same
-however long the computer is away. Pins wait, and their queue says *Waiting for
-Ana's Mac*. A person who plays a release that this device does not have reads
-"Ana's Mac does not answer, and this release is not pinned to this Mac."
+however long the computer is away. Pins wait, their queue says *Waiting for
+Ana's Mac*, and they go on by themselves once it answers (§4.3). bae tries the
+computer at once when the person comes back to bae, presses Play on a release
+that has to come from there, or pins one. A person who plays
+a release that this device does not have reads "Ana's Mac does not answer, and
+this release is not pinned to this Mac." once no audio has come for 60 seconds
+(§7.6), with *this computer* on Windows and Linux and *this device* on a phone.
 
 A device that a person adds with a code while the computer does not answer keeps
 the code as typed and says *The computer that keeps this library does not answer*
 / *Check that it is awake and that the library is open there in bae.*, with *Try
 again*. A device that waits for an approval keeps its code and *Waiting for Ana to
-let you in…* and adds the same notice, with *bae keeps trying.* A person who opens
+let you in…* and adds the same notice, with *bae keeps trying.* bae waits longer
+after each try, up to a minute, and tries at once when the person comes back to
+bae. A person who opens
 Add a device or an invite on another device gets the code, with the notice *Ana's
 Mac does not answer* / *The new device cannot connect until it does.*
 
@@ -9680,7 +9738,10 @@ look for Ana's Mac on your local network. Turn on Local Network for bae in
 System Settings." and *Open System Settings…* (on iOS, *Settings* and *Open
 Settings*). The code's screen says *bae cannot use your local network* / *The
 computer that keeps this library may be on it. Turn on Local Network for bae in
-System Settings.*, with the same button.
+System Settings.*, with the same button. macOS and iOS do not tell an app whether
+the person refused. bae takes a search that macOS lets send nothing, or that iOS
+ends for its policy, as a refusal, until a later search runs. Android, Windows
+and Linux ask the person nothing.
 
 **The other sync states** have the words of §6.4 with the computer's name in
 place of the provider's, and these differ:
@@ -9760,6 +9821,17 @@ computers sent to this Mac, and this library's restore code from iCloud
 Keychain." *Delete* takes the code too, because it can restore nothing once the
 shared copy is gone. On Windows and Linux, where bae saves no code, the alert
 does not name it.
+
+The device that removed the library while Ana's Mac was away stays among the
+library's devices until a person removes it there (§5.6). When Ana's Mac stops
+answering while a removal is under way, bae tries it once more and then deletes
+the library without leaving. The first screen knows which libraries this computer
+keeps without opening them, so it offers *Delete…* for one that does not open
+too. Deleting tells no other device and removes the shared copy, this device's
+copy and bae's files for the library. When a delete stops partway, the library
+stays gone from the list, and bae goes on with the shared copy and this device's
+copy at the next start. What is left after that shows with *Retry*, as for any
+removal that stops partway (§6.4).
 
 ---
 ## 7. Playback
@@ -10327,7 +10399,8 @@ Each kind of storage works the same way.
   place once bae has decoded as much audio as a start needs.
 - **After 60 seconds without audio.** When storage hasn't brought enough audio
   to play on, bae pauses the track at its place and says that it couldn't reach
-  the cloud. The 60 seconds start when the audio runs out, whether a fetch
+  the cloud, or that the computer that keeps the library does not answer (§6.5).
+  The 60 seconds start when the audio runs out, whether a fetch
   failed, brings its bytes too slowly or waits for a connection. When the person
   presses Play, bae asks storage at once and counts a new 60 seconds.
 - **While the track is paused.** bae doesn't ask again for a fetch that failed,
@@ -10879,6 +10952,8 @@ failed restart doesn't write over the place the person was in.
 
 Some listening happens outside bae: a Subsonic app on a phone bae has no app
 for, or an agent tidying the import list. bae can serve both from a desktop.
+The server that the other devices of a library connect to on the computer that
+keeps it is a part of sync, which §6.5 describes.
 Each server is off by default, and its secret lives in the keyring. A server
 that stops on its own — a failure, or a bug, which is reported — shows as
 failed with why, not as running.
@@ -11190,7 +11265,8 @@ iOS when the system warns of low memory and when the app goes to the
 background, and on Android each time the system asks apps to trim their memory.
 Later reads load what they need again.
 
-**Closing a library** stops the desktop's servers, then playback, saving where
+**Closing a library** stops the desktop's servers, the one for the library's
+other devices among them (§6.5), then playback, saving where
 it was, then identification and import, then the library's background work, and
 last closes the library's store, which stops sync. A close waits for no storage
 provider: closing the store drops each upload, download and read under way, the
@@ -11730,7 +11806,9 @@ as a plain pause. A play under way keeps what was last saved of it.
 
 This device's settings for the library are the `preferences` row. Each change
 edits the stored row in one write, and every screen follows it with no
-restart. Appendix C lists the settings.
+restart. Appendix C lists the settings. How a computer serves a library that it
+keeps is in a file beside the library instead (§6.5), and the Sync page follows
+it the same way.
 
 The desktop sidebar lists **Appearance**, **Library**, **Playback**,
 **Transfers**, **Storage**, **Import**, **Save as**, **Subsonic**,
@@ -12267,8 +12345,8 @@ composition root work.
 | bae-store | shared | the library's store over coven, with no table: the `Store` every read, write and live query runs through, the coven calls bae makes on a library (storage setup, sync, keys, files, pins, uploads, invites, restore codes), the contexts every read, write, bulk write and schema hook runs in, which run only the statements bae's build generated (`read!`, `write!`, `fragment!`) and coven's write steps by name and take no SQL text, so that no other crate runs SQL text on the library (owner-construction-check.toml's SQL text capability refuses a SQL text call, a coven SQL context or a hand-written statement type in every crate but bae-store, tests included; the playback queue benchmark runs SQL text on its own SQLite file, which is no library), the schema's shape (each crate's parts, run in crate order as one migration, each part with the fingerprint bae's build made of it, which coven checks at open; bae-store's own part is the view of its fragment, and it creates no table) and the SQL functions and collation the parts declare, the generated `read!` statements it runs by their type in a one-shot read, a write or a live query, each with the footprint bae's build compiled for it so that no read builds one as it runs, checking that a read returns the number of rows its caller expects, live queries of two such statements, which a request becomes and which read one snapshot, the generated `write!` statements it runs by their type in a write, a bulk write or a before-commit function coven runs at the end of a write, each returning how many rows it changed, or the rows its RETURNING gives, checking that there is exactly one, or at most one, where its caller expects that, the types of list windows (each the rows from one key of a list's order on, at most a limit of them, which each list reads with a generated statement that starts at that key, in its sort's index where the list keeps an index for the sort, or, for a window from the list's top, which has no key, with a generated statement of its own that reads from the order's first row, each with the position of its first row, which a second generated statement counts on the same snapshot as the rows, beside generated statements that read the key at a position) and of list pages (each at most a limit of rows from a position in the order on), what a reader of a release file asks of the library that owns it, the file's stream and the other device that alone holds one that this device can't read (`ReleaseFileSource`, which bae-records implements), the cancellable live queries a surface pulls values from and the live reads over them, whose request the caller changes on the same query, each request saying whether a read that finished after it was replaced still answers the request now set (a read of another window or of another id does not), what each live read has yet to deliver to a screen, which a save waits for (below), what a failed database call met (busy, damaged or refused), and the names a person enters |
 | bae-records | domain | the library's records and where each release's files are: artists, albums, releases, tracks, works and labels with their files, an artist's kept pictures resized to the stored picture, the queue of the people whose data is to download and the worker that downloads it, the requested deletion of an album or release, the rules that resolve credits and labels and merge identities, the row writers an import and an edit call inside their own writes, the album a change of a release's records files it under, release storage, the reads of a library image's bytes, and the language this device orders names in, with the `Records` owner over them |
 | bae-members | domain | the library's members and each person's own data: who is in the library and on which devices, pairing a new device with its restore code, removing a device and confirming it cut off, cancelling an invite and where an open invite stands, the admin changes this device asked for, profiles with their avatars resized to the stored picture, plays, ratings and playlists with the position ids of their entries, with the `Membership` and `Profiles` owners |
-| bae-sync-status | domain | the sync status as the Sync page and the Activity panel show it: coven's sync state, the release file its failure is about, what a retry would do, why this device's last start failed and where its storage setup stands, the calls that set storage up on S3, an account provider or iCloud, and the check of a new S3 key, with the `SyncStatus` owner; and the full disk that stopped a write nobody waited for, which the Activity panel lists, with its `FullDiskWriter` |
-| bae-app-dir | domain | bae's own directory and what it holds before any library opens: the libraries registered on this device and the one last opened, the installation id, the keyring namespace, and the transfer limits a library runs under before its preferences can be read |
+| bae-sync-status | domain | the sync status as the Sync page and the Activity panel show it: coven's sync state, the release file its failure is about, what a retry would do, why this device's last start failed and where its storage setup stands, the calls that set storage up on S3, an account provider, iCloud or this computer, and the check of a new S3 key, with the `SyncStatus` owner; and the full disk that stopped a write nobody waited for, which the Activity panel lists, with its `FullDiskWriter` |
+| bae-app-dir | domain | bae's own directory and what it holds before any library opens: the libraries registered on this device, whether this computer keeps each one, and the one last opened, the installation id, the keyring namespace, and the transfer limits a library runs under before its preferences can be read |
 | bae-diagnostics | shared | how a failure is told: the closed catalog of telemetry events and their upload, the bugs core hands the platform's crash reporter, the panic hook that reports each panic once, the tasks and threads that end what a panicking one served, the set of tasks an owner runs until it closes, which closing ends and waits for, and the error categories a person is shown |
 | bae-catalogs | shared | the MusicBrainz, Discogs and Wikidata clients and the rate their requests are admitted at, the catalogs bae knows and the pages they publish, the covers they offer and the download of their images, and the source a person's picture is fetched through (which bae-local-cache gives); what the catalogs say about a release in bae's terms: searches and lookups, the documents a release is read from and what they state, each catalog's release mapped onto bae's values, and why a lookup failed |
 | bae-audio | shared | the audio codec over FFmpeg (decode, encode, probe, resample), the sparse buffer a decode reads a file's bytes from, the stream a decoded track plays from, and the art an audio file's tags carry |
@@ -12288,15 +12366,16 @@ composition root work.
 | bae-bridge-playlists | interface: the apps | the playlist lists and whether each is empty, the Add to playlist menu's targets, the check that this person can make a playlist, a playlist page's head and entries, and the calls that make, change and play a playlist, with their records. The open library's handle gives the apps the playlists object through `playlists()` |
 | bae-bridge-search | interface: the apps | library search (§2.3): the live results, the track a spoken request plays, and the albums a media browser pages through, with their reads over the domains' fragments, the records those reads generate and the live results' subscription. The open library's handle gives the apps the search object through `search()` |
 | bae-bridge-settings | interface: the apps | what the Settings screens and the people pages beside them show and change: the preferences and save formats, this device's storage and store key, the library's name and languages, the people and devices with their invites, join requests, admin changes and restore code, the person's profile, ratings and history sharing, and, in the desktop apps, the MCP and Subsonic servers' settings and status and the Discogs token, with their live reads, records and calls. The open library's handle gives the apps the settings object through `settings()` |
-| bae-bridge-sync | interface: the apps | the sync status, the activity indicator, the Activity panel's Uploading, Pinning and Moving to This Mac lines apart from their progress bars, its Downloading metadata line, pausing uploads and limiting transfers to unmetered networks, retrying and reconnecting sync, cancelling a release's transfer, the copy reset, and setting up and signing in to the library's storage, each storage setup with the stream of its steps, with their records. The open library's handle gives the apps the sync object through `sync()` |
+| bae-bridge-sync | interface: the apps | the sync status, the activity indicator, the Activity panel's Uploading, Pinning and Moving to This Mac lines apart from their progress bars, its Downloading metadata line, pausing uploads and limiting transfers to unmetered networks, retrying and reconnecting sync, cancelling a release's transfer, the copy reset, setting up and signing in to the library's storage, each storage setup with the stream of its steps, and how this computer serves a library that it keeps, with their records. The open library's handle gives the apps the sync object through `sync()` |
 | bae-bridge-transfers | interface: the apps | the Storage Manager, the phones' Releases page, the download queue, the transfer queues, saves and exports, and the progress of each transfer, with their live reads, records and actions. The open library's handle gives the apps the transfers object through `transfers()` |
 | bae-app-desktop | composition root of the desktop apps | the root that opens a library through bae-app-base, starts the MCP and Subsonic servers over it and stops them before it closes or removes the library, and the servers' settings, secrets and status: their settings read through the library manager and written through the preferences row, and their secrets through bae-preferences |
 | bae-subsonic | interface: Subsonic clients | the Subsonic server, with its own reads over the domains' fragments; its `stream` and `getCoverArt` serve through bae-audio-http |
 | bae-mcp | interface: agents | the MCP server and its tools, with their JSON shapes |
 | bae-cast | interface over bae-playback: connects speakers to playback, and serves fetching receivers | the AirPlay, Google Cast and UPnP protocols and receiver discovery, which implement the renderer channel and the AirPlay sink that bae-playback defines, and the session server, which serves each track and cover through bae-audio-http under URLs of its own that carry its random key |
 | bae-mirror | shared | the macros that write field-for-field conversions |
-| bae-networks | shared | the networks this machine is on: its addresses, the notice that one changed, and the person's choice of the networks a server is reached on (this machine alone, one network or every network) with the addresses the choice gives. The preferences keep the choice for the Subsonic server, and the apps read the networks' names from the system |
-| bae-local-discovery | shared | browsing the local network for the service types a caller names, which bae-cast finds Cast and AirPlay receivers through; announcing a computer of the person's there, on the desktop alone; and finding that computer's addresses. An announcement contains a port, addresses and a hash of the computer's public key, and its names come from the hash, so a stranger on the network learns no name of the computer, the person or the library. No app announces a computer or looks for one |
+| bae-networks | shared | the networks this machine is on: its addresses, the notice that one changed, and the person's choice of the networks a server is reached on (this machine alone, one network or every network) with the addresses the choice gives. The preferences keep the choice for the Subsonic server, bae-own-computer keeps it for the library's other devices, and the apps read the networks' names from the system |
+| bae-local-discovery | shared | browsing the local network for the service types a caller names, which bae-cast finds Cast and AirPlay receivers through; announcing a computer of the person's there, on the desktop alone; and finding that computer's addresses. An announcement contains a port, addresses and a hash of the computer's public key, and its names come from the hash, so a stranger on the network learns no name of the computer, the person or the library. bae-own-computer makes the announcements and the searches for a computer |
+| bae-own-computer | domain | a library that a computer keeps (§6.5). On the computer: the file of its serving preferences, the setup that makes it the keeping one, and the task that serves the open library and announces the computer. On each device: the source of found addresses that coven asks, whether the system refused bae the local network, and the events that start a search again |
 | bae-text | shared | the function that drops case and diacritics from text before bae compares it, and the list of stop words, such as "the" and "and", which don't tell one album or artist from another. bae-text depends on no other bae crate, so the catalog service's WebAssembly module can use it, as bae-types does |
 | bae-catalog-service | catalog service | the code that answers the service's requests (§10) and the format of its files, with the reads of storage and the count of requests behind one trait |
 | bae-catalog-worker | catalog service | that code as a WebAssembly module, and the Worker's JavaScript that reads storage and counts requests for it |
@@ -14663,7 +14742,7 @@ makes them, and no trigger follows them.
 | `playback_context` | entry of what's playing from: its track, its place in the list's own order and its place in the shuffled order |
 | `playback_state` | the one row of what this device was playing (§7.8) |
 | `playback_now` | the one row of what this device's playback is doing: track and phase, whether a load waits on storage, pause prompt, volume, mute, receiver and its kind, and preview (§9.4) |
-| `playback_failure` | why this device's playback last failed, while it stands, at most one row: the reason, with the AirPlay receiver that no longer accepts this device (§9.4) |
+| `playback_failure` | why this device's playback last failed, while it stands, at most one row: the reason, with the other device that has the audio, the computer that keeps the library and does not answer, or the AirPlay receiver that no longer accepts this device (§9.4) |
 | `playback_level` | the one row of the volume and mute this device's playback resumes at (§9.4) |
 | `playback_timeline` | the one row of where this device's playback is, for every surface that shows it: the playing track's line and the preview's, each a position, the moment it was true, whether it moves on from there and how many of the seek bar's seeks playback has taken (§9.4) |
 | `cast_receiver` | receiver the Play on picker lists, as discovery last found it: its id, name, kind (Cast, UPnP or AirPlay) and whether it takes a volume |
@@ -14816,9 +14895,13 @@ queue opens empty and running.
 | `save_filename_token` | piece of the one file name pattern every save names its files by, a value or typed text, in order |
 | `save_folder_token` | piece of the folder name pattern, a value or typed text, in order |
 
+No table has the choices of a computer that keeps the library. They are in
+`serving.json`, a file in the folder that bae has for the library
+(§6.5).
+
 ### A.11 Sync status (bae-sync-status)
 
-Never synced (§6.4). `sync_start_failure` and `full_disk` are host tables:
+Never synced (§6.4). Each of these is a host table:
 coven keeps their rows in this process's memory, no migration makes them, and
 no trigger follows them.
 
@@ -14826,6 +14909,8 @@ no trigger follows them.
 |---|---|
 | `sync_start_failure` | why this device's last attempt to start sync failed, while it stands, at most one row: the failure's class and, for a storage failure, coven's reason with what it names; deleted as each attempt to start sync begins (§6.4) |
 | `full_disk` | the causes of the first write that a full disk stopped with nobody waiting for it, at most one row, until the library closes (§6.4) |
+| `sync_unreachable` | that no device can connect to this computer, which keeps the library, at most one row, while that holds (§6.5) |
+| `sync_local_network_refused` | that the system refused bae the local network, at most one row, from a search that the system refused until one that it let run (§6.5) |
 
 ### A.12 Local cache (bae-local-cache)
 
@@ -15011,6 +15096,16 @@ which reads only the concern it uses.
 | `cast_transcode_format` | MP3 | what a receiver gets when a track needs converting |
 | `mcp_enabled`, `mcp_port` | off, 47777 | the MCP server; its token is in the keyring |
 | `subsonic_enabled`, `_port`, `_username`, `_network` | off, 4533, none, this machine only | the Subsonic server; `_network` is this machine only, one network by its interface, or every network; its password is in the keyring |
+
+A computer that keeps the library has three more settings, in a file and not in
+the row, so that they survive a reset and a restore over this device's copy
+(§6.5):
+
+| Setting | Default | What it decides |
+|---|---|---|
+| `network` | every network | the networks that devices connect on: one network by its interface, or every network |
+| `port` | 4610 | the port that devices connect to, 1 to 65535 |
+| `external` | none | the address that devices use away from home: a host name or an IP address, with a port where it differs from `port` |
 
 A save format holds a name and a codec: FLAC, WAV or AIFF at the source's
 depth or at 16 bits; MP3 at one of the 14 bitrates its encoder writes at a
@@ -15411,7 +15506,8 @@ it (§9.6): `DatabaseBusy`, `DiskFull`, `CandidateBeingIdentified`,
 `Credentials`, `Membership`, `AirPlayBusy`, `AirPlayBackOff`,
 `AirPlayUnreachable`, a `GroupingBlocked`
 waiting on a download, and a `Storage`, `StorageCheck` or `S3VersioningUnknown` whose
-provider reason coven retries by itself: the network, throttling, a conflict,
+provider reason coven retries by itself: the network, the computer that
+keeps the library not answering or not having the object (§6.5), throttling, a conflict,
 an expired session, an object not there yet, a read a transfer changed, the
 provider's quota, a local file, or catching up first. A cancellation, a
 library that isn't there, and every other category offer none.

@@ -23,7 +23,9 @@ impl Transfers {
     /// and `enqueue_pins` reports the failure to diagnostics as a bug: the
     /// library's own rows failed to read. The entry names the release by id
     /// only; the Downloads pane reads its title, file count, and size from
-    /// the library as it shows the row. Wakes the parked worker.
+    /// the library as it shows the row. Wakes the parked worker, and has coven
+    /// try the computer that keeps the library at once where it doesn't
+    /// answer, since the person wants what it has.
     pub async fn enqueue_pins(&self, release_ids: Vec<String>) -> Result<(), TransferError> {
         let enqueued_at = bae_store::utc_now(self.clock.as_ref()).unix_timestamp_millis();
         let queued = match self.downloads.enqueue_pins(release_ids, enqueued_at).await {
@@ -34,6 +36,7 @@ impl Transfers {
             }
         };
         if queued.added {
+            self.store.computer_needed();
             self.downloads.queued();
         }
         missing_releases_error("pin", queued.missing).map_or(Ok(()), Err)

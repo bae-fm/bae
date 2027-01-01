@@ -32,7 +32,7 @@ struct CommonSubscriptionsTests {
             undoneSetup: nil
         )
         handle.deliverSyncStatus(synced)
-        try await Wait.until { store.shown?.statusKey == "core.sync.synced" }
+        try await Wait.until { store.shown?.status.key == "core.sync.synced" }
 
         handle.failSyncStatusRead(
             .Diagnostic(category: .database, detail: "the read failed")
@@ -40,7 +40,7 @@ struct CommonSubscriptionsTests {
         try await Wait.until { store.unreadable }
 
         handle.deliverSyncStatus(synced)
-        try await Wait.until { store.shown?.statusKey == "core.sync.synced" }
+        try await Wait.until { store.shown?.status.key == "core.sync.synced" }
     }
 
     @Test("each pulled indicator reaches its store")

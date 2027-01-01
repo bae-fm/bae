@@ -278,5 +278,6 @@ fn provider_of(location: &BridgeStorageLocation) -> BridgeCloudProvider {
         BridgeStorageLocation::OneDrive { .. } => BridgeCloudProvider::OneDrive,
         BridgeStorageLocation::CloudKit { .. } => BridgeCloudProvider::CloudKit,
         BridgeStorageLocation::S3 { .. } => BridgeCloudProvider::S3,
+        BridgeStorageLocation::OwnComputer { .. } => BridgeCloudProvider::OwnComputer,
     }
 }

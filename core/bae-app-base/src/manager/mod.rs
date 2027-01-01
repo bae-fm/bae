@@ -54,6 +54,7 @@ pub use fixture::{
 };
 mod image;
 mod lifecycle;
+mod local_network;
 mod picture_tiles;
 mod playback_state;
 #[cfg(desktop)]

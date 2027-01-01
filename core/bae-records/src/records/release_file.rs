@@ -30,6 +30,10 @@ impl bae_store::ReleaseFileSource for Records {
         self.store.results(bae_store::network::subscribe_way_to_storage(&self.store))
     }
 
+    fn storage_needed(&self) {
+        self.store.computer_needed();
+    }
+
     fn clock(&self) -> coven::ClockRef {
         self.store.clock()
     }

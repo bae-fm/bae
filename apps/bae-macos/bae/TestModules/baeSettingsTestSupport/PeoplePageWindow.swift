@@ -163,9 +163,10 @@ enum PeoplePageWindow {
         let members = settings.app.handle.fakeSettings
         members.openInvite = invite
         members.deliverInvites([invite])
+        let label = try #require(invite.label)
         func row() throws -> AccessibilityTree.Node? {
             try settings.screen.element(
-                startingWith: invite.label,
+                startingWith: label,
                 as: .button
             )
         }

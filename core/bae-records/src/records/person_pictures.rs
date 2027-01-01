@@ -89,7 +89,7 @@ impl Records {
                 move |batch| {
                     Ok(batch.put_file(
                         crate::synced::PERSON_IMAGES_NAMESPACE,
-                        jpeg,
+                        jpeg.clone(),
                         coven::Place::Cloud,
                     ))
                 },

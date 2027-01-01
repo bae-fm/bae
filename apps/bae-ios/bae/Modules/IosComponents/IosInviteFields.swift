@@ -80,6 +80,9 @@ public struct IosInviteFields: View {
             )
         case .s3:
             s3Access
+        // A computer that keeps the library asks for no account and no key.
+        case .ownComputer:
+            EmptyView()
         }
     }
 

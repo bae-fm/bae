@@ -111,7 +111,9 @@ fun cancelInviteParts(
         (invite.access as? BridgeMemberAccess.S3AccessKey)?.let { key ->
             context.coreString("core.access_key.forget", mapOf("key" to key.accessKeyId))
         }
-    val wontUse = stringResource(R.string.invite_cancel_message, invite.label)
+    val wontUse =
+        invite.label?.let { stringResource(R.string.invite_cancel_message, it) }
+            ?: context.coreString("core.invite.cancel_confirm.nobody")
     return DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = context.coreString("core.invite.cancel_confirm.title"),
@@ -202,20 +204,15 @@ fun inviteCodeParts(
     onDismiss: () -> Unit,
 ): DialogParts {
     val title = stringResource(R.string.invite_title)
-    // The dialog's message says the code waits, in place of a bar.
-    val waitingForStorage = invite.shown is BridgeInviteShown.WaitingForStorage
+    // The dialog's message says the code waits for the grant to its address, in place of a bar.
+    val waitingAddress = invite.label.takeIf { invite.shown is BridgeInviteShown.WaitingForStorage }
     return DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = title,
-        message =
-            if (waitingForStorage) {
-                stringResource(R.string.invite_offline, providerName, invite.label)
-            } else {
-                null
-            },
+        message = waitingAddress?.let { stringResource(R.string.invite_offline, providerName, it) },
         // A dialog with no content draws no content slot, whose padding the board's message-only dialog lacks.
         content =
-            if (waitingForStorage && invite.access !is BridgeMemberAccess.S3AccessKey && error() == null) {
+            if (waitingAddress != null && invite.access !is BridgeMemberAccess.S3AccessKey && error() == null) {
                 null
             } else {
                 { AndroidInvite(invite, error) }

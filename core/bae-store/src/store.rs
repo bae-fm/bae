@@ -10,6 +10,8 @@ use std::sync::Arc;
 
 mod coven_capabilities;
 pub use coven_capabilities::{unsent_to_storage, StorageSetupSteps};
+mod staged_writes;
+pub use staged_writes::Originals;
 #[cfg(any(test, feature = "test-utils"))]
 mod test_capabilities;
 
@@ -346,29 +348,6 @@ impl Store {
         Box::pin(async move {
             self.reported(self.inner.handle.write(move |sql| write(WriteContext::new(sql))).await)
         })
-    }
-
-    /// Stage app bytes, then run a write that puts them in its rows: `stage`
-    /// returns what the write needs, such as the ids staging gave the files,
-    /// and `sql` gets it once the write has taken the staged files. The
-    /// staging future is boxed, as the write's is, to keep coven's buffers off
-    /// the caller's async stack.
-    pub async fn write_staged<T, R, E>(
-        &self,
-        stage: impl FnOnce(&mut coven::WriteBatch<'_>) -> Result<T, E> + Send + 'static,
-        sql: impl for<'ctx> FnOnce(WriteContext<'ctx>, T) -> Result<R, E> + Send + 'static,
-    ) -> Result<R, E>
-    where
-        T: Send + 'static,
-        R: Send + 'static,
-        E: coven::WriteFailure + Send + 'static,
-    {
-        let staged = self.reported(Box::pin(self.inner.handle.stage_files(stage)).await)?;
-        self.write(move |write| {
-            let value = write.sql.put_staged(staged)?;
-            sql(write, value)
-        })
-        .await
     }
 
     /// Create an isolated installation on `schema` in `directory`, with

@@ -58,15 +58,15 @@ pub struct SeededWorks {
 /// The rows of the seeded releases' files and layouts, in release order, and the
 /// user's own files they reference, in the same order.
 struct SeededFiles {
-    originals: Vec<coven::PreparedUserFile>,
     layouts: Vec<(Vec<NewReleaseFile>, Vec<DbAudioFormat>, Vec<DbAudioSegment>)>,
     /// The previews of the image files, which the write stages first.
     previews: Vec<NewReleasePreview>,
 }
 
 impl SeededFiles {
-    /// Take each release's audio and pictures out of `albums`, in order.
-    fn take(albums: &mut [SeededAlbum]) -> Self {
+    /// Take each release's audio and pictures out of `albums`, in order: the
+    /// original of each file, and the rest.
+    fn take(albums: &mut [SeededAlbum]) -> (Vec<coven::PreparedUserFile>, Self) {
         let mut originals = Vec::new();
         let mut layouts = Vec::new();
         let mut previews = Vec::new();
@@ -86,30 +86,19 @@ impl SeededFiles {
             }
             layouts.push((rows, audio_formats, audio_segments));
         }
-        Self { originals, layouts, previews }
+        (originals, Self { layouts, previews })
     }
 
-    /// Stage each original as a coven file and insert the files' rows, each
-    /// referencing its original as an import stages it, then the layouts
-    /// reading them, then each preview's row, pointing at its staged file in
-    /// `preview_files`.
+    /// Insert the files' rows, each referencing its staged original in
+    /// `originals`, then the layouts reading them, then each preview's row,
+    /// pointing at its staged file in `preview_files`.
     fn insert(
-        self,
+        &self,
         sql: &WriteContext<'_>,
         preview_files: &[coven::FileId],
+        originals: Vec<coven::FileId>,
     ) -> Result<(), IdentityWriteError> {
-        let files = self
-            .originals
-            .into_iter()
-            .map(|prepared| {
-                sql.put_user_file(
-                    crate::synced::RELEASE_FILES_NAMESPACE,
-                    prepared,
-                    coven::Place::Cloud,
-                )
-            })
-            .collect::<Result<Vec<coven::FileId>, _>>()?;
-        let mut files = files.into_iter();
+        let mut files = originals.into_iter();
         for (rows, audio_formats, audio_segments) in &self.layouts {
             for file in rows {
                 // The batch staged one coven file per seeded file, in
@@ -135,9 +124,11 @@ impl SeededFiles {
 impl Records {
     /// Insert `people`, then every album with its credits and each release's
     /// mediums, tracks and cover, then `works` over those tracks, in one transaction: the
-    /// library holds all of them or none.
+    /// library holds all of them or none. A second read of the albums' files
+    /// opens them within `budget`.
     pub async fn insert_seeded_albums(
         &self,
+        budget: &coven::FileBudget,
         artists: Vec<DbPerson>,
         albums: Vec<SeededAlbum>,
         works: SeededWorks,
@@ -150,11 +141,8 @@ impl Records {
             .flat_map(|album| &album.releases)
             .filter_map(|seeded| seeded.cover.clone())
             .collect();
-        let (albums, seeded_files) = {
-            let mut albums = albums;
-            let files = SeededFiles::take(&mut albums);
-            (albums, files)
-        };
+        let mut albums = albums;
+        let (originals, seeded_files) = SeededFiles::take(&mut albums);
         let pressing: Vec<super::label_resolution::PressingParts> = albums
             .iter()
             .flat_map(|album| &album.releases)
@@ -164,7 +152,15 @@ impl Records {
             .collect();
         let previews_to_stage = seeded_files.previews.clone();
         self.store
-            .write_staged(
+            .write_originals(
+                bae_store::Originals {
+                    namespace: crate::synced::RELEASE_FILES_NAMESPACE,
+                    files: originals
+                        .into_iter()
+                        .map(|original| (original, coven::Place::Cloud))
+                        .collect(),
+                    budget: budget.clone(),
+                },
                 move |batch| {
                     let covers = covers_to_stage
                         .iter()
@@ -176,7 +172,7 @@ impl Records {
                         .collect::<Vec<coven::FileId>>();
                     Ok((covers, previews))
                 },
-                move |sql, (covers, preview_files)| {
+                move |sql, (covers, preview_files), originals| {
                     let tx = &sql;
                     let mut covers = covers.into_iter();
                     for artist in &artists {
@@ -219,7 +215,7 @@ impl Records {
                         insert_track_work_row(tx, link)?;
                     }
                     // The files go in after every release.
-                    seeded_files.insert(tx, &preview_files)?;
+                    seeded_files.insert(tx, &preview_files, originals)?;
                     Ok(())
                 },
             )

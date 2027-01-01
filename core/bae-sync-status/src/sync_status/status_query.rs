@@ -3,6 +3,7 @@
 
 use super::fragments::{CurrentSyncStatus, StartFailure};
 use super::*;
+use crate::kept_by::Barriers;
 
 coven::read!(
     LibrarySyncStatus,
@@ -28,6 +29,7 @@ pub fn subscribe_sync_status(
 impl CurrentSyncStatus {
     /// The sync status the fragment's row gives.
     pub fn into_snapshot(self) -> Result<SyncStatusSnapshot, DbError> {
+        let kept_by = self.kept_by()?;
         let Self {
             state,
             offline: _,
@@ -35,9 +37,19 @@ impl CurrentSyncStatus {
             effect,
             cooling_until,
             location,
+            route: _,
+            barriers,
+            own,
             failure,
             setup,
         } = self;
+        let barriers = Barriers::from(barriers);
+        // A network that the person can turn on shows before the failure.
+        let own = own.filter(|_| !barriers.local_network_refused);
+        let state = own.map_or(state, |own| {
+            let record = coven::PendingRecord { cause: own.cause, ..own.record };
+            coven::SyncState::Failed(coven::SyncCause::Pending(record))
+        });
         Ok(SyncStatusSnapshot {
             coven: coven::SyncStatus {
                 state,
@@ -47,6 +59,8 @@ impl CurrentSyncStatus {
             retry_effect: coven::RetryEffect::from_columns(&effect, cooling_until)?,
             storage_setup: setup.state()?,
             location,
+            kept_by,
+            barriers,
         })
     }
 }

@@ -11,6 +11,7 @@ kt_jvm_library(
         "BaeCrashReporting.kt",
         "DiscoveredLibraries.kt",
         "LibraryOpener.kt",
+        "LocalNetworkLock.kt",
         "MemoryRelease.kt",
         "NowPlayingWidget.kt",
         "NowPlayingWidgetActions.kt",

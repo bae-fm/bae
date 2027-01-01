@@ -167,6 +167,7 @@
     <string name="library_unsent_changes">Elküldetlen módosítások</string>
     <string name="removal_uncounted_body">Ez a könyvtár nem nyitható meg, ezért az ezen az eszközön lévő, el nem küldött módosítások elvesznek. A könyvtár másolata törlődik erről az eszközről; ha a könyvtár a felhőben van, ott is marad.</string>
     <string name="settings_provider">Szolgáltató</string>
+    <string name="settings_kept_on">Tárolás helye</string>
     <string name="settings_account">Fiók</string>
     <string name="settings_bucket">Tároló</string>
     <string name="settings_region">Régió</string>
@@ -443,6 +444,7 @@
     <string name="operation_rejection_device_gone">Ez az eszköz már nincs a könyvtárban.</string>
     <string name="operation_rejection_circle_gone">Ez a kör már nem létezik.</string>
     <string name="operation_rejection_no_admin_left">A könyvtárnak nem maradna adminisztrátora.</string>
+    <string name="operation_rejection_keeps_library">A könyvtárat tároló számítógép nem távolítható el a könyvtárból.</string>
     <string name="operation_rejection_keys_already_used">Ezek a kulcsok már használatban vannak.</string>
     <string name="operation_rejection_member_keys_changed">Ennek a személynek a kulcsait időközben lecserélték.</string>
     <string name="operation_rejection_not_allowed">Ez az eszköz nem végezheti el ezt a módosítást.</string>
@@ -475,6 +477,7 @@
     <string name="sync_cause_fresh_copy">Ennek az eszköznek a könyvtár friss példányára van szüksége a többi eszközödről, ezért semmi sem érkezik és semmi sem megy ki. Nyisd meg a bae-t az egyiken, hogy el tudja menteni.</string>
     <string name="sync_cause_offline">A szinkronizálás folytatódik, amint ez az eszköz újra kapcsolódik.</string>
     <string name="sync_cause_offline_unsent">A szinkronizálás folytatódik, amint ez az eszköz újra kapcsolódik. Addig a módosításaid itt maradnak.</string>
+    <string name="sync_cause_plays_meanwhile">Amíg nem válaszol, ez az eszköz azt játssza le, ami rajta van.</string>
     <string name="sync_cause_no_access">Ennek az eszköznek már nincs hozzáférése a(z) %1$s könyvtárához. Kérd meg azt, aki megosztotta, hogy adjon újra hozzáférést.</string>
     <string name="sync_cause_no_access_s3">Ennek az eszköznek már nincs hozzáférése az S3-tárhelyen lévő könyvtárhoz. Kérd meg azt, aki megosztotta, hogy adjon újra hozzáférést.</string>
     <string name="sync_cause_clock_wrong">A tárhelyszolgáltatás elutasítja ennek az eszköznek a kéréseit, mert rosszul jár az órája. Állítsd automatikusra a dátumot és az időt a Beállításokban.</string>

@@ -130,7 +130,7 @@ fn a_stopped_join_whose_settings_cannot_be_read_is_discarded_by_library() {
         let control = bae_app_base::JoinControl::checking_often();
         let (waiting, mut waits) = tokio::sync::watch::channel(false);
         let joining = bae_app_base::join_with_invite(
-            household.device(&guest),
+            || household.device(&guest),
             &invite.code,
             bae_store::EnteredName::parse("Rowan").unwrap(),
             "Guest Device",
@@ -146,6 +146,7 @@ fn a_stopped_join_whose_settings_cannot_be_read_is_discarded_by_library() {
                 }
             },
             &control,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &NO_DIAGNOSTICS,
         );
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {

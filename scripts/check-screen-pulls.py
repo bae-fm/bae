@@ -132,6 +132,9 @@ ALLOWED_CALLBACKS = {
         "a cast asks the person for the PIN or password an AirPlay receiver "
         "wants, and sends the answer to the receiver"
     ),
+    "BridgeMulticastLock": (
+        "core takes Android's multicast lock while it looks for a computer"
+    ),
     "ArtworkAnalyzerCallback": (
         "identification asks the platform's image analyzer for the barcodes "
         "and text on a cover, and uses the answer itself"

@@ -278,11 +278,16 @@ impl GpuiTransferLine {
             }
             TransferQueueLine::Pins => {
                 let pins = self.activity.pins().read(cx).as_ref()?;
-                pins.wait.map_or_else(|| pins.batch.text(strings), |wait| wait.text(strings))
+                pins.wait
+                    .as_ref()
+                    .map_or_else(|| pins.batch.text(strings), |wait| wait.text(strings))
             }
             TransferQueueLine::MovingToThisDevice => {
                 let moving = self.activity.moving_to_this_device().read(cx).as_ref()?;
-                moving.wait.map_or_else(|| moving.batch.text(strings), |wait| wait.text(strings))
+                moving
+                    .wait
+                    .as_ref()
+                    .map_or_else(|| moving.batch.text(strings), |wait| wait.text(strings))
             }
         };
         Some(count.into())

@@ -58,6 +58,7 @@ import uniffi.bae_bridge_shared.BridgeImportDestination
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeMemberRef
+import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
@@ -362,8 +363,8 @@ object BridgeFixtures {
     ) = BridgeSyncStatusSnapshot(
         shown =
             BridgeSyncShown(
-                statusKey = statusKey,
-                shortStatusKey = statusKey,
+                status = BridgeMessage(statusKey, emptyList()),
+                shortStatus = BridgeMessage(statusKey, emptyList()),
                 tone = tone,
                 cause = null,
                 fix = null,
@@ -390,7 +391,7 @@ object BridgeFixtures {
             hasEntries = queued + active + failed > 0u,
             hasFailures = failed > 0u,
             wait = wait,
-            paused = wait == BridgeQueueWait.PAUSED,
+            paused = wait == BridgeQueueWait.Paused,
         )
 
     fun castReceiver(

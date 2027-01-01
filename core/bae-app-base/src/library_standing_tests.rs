@@ -41,16 +41,17 @@ async fn synced_closed_library(
 #[tokio::test]
 async fn a_closed_library_reports_its_last_sync_and_its_unsent_changes() {
     let temp = TestFolder::new();
-    let installation =
-        coven::Coven::in_memory(AppDir::under_home(temp.path()).unwrap().coven_app_dir());
+    let app_dir = AppDir::under_home(temp.path()).unwrap();
+    let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
     let sources = crate::test_libraries::TestSources::system();
 
     let synced = synced_closed_library(&installation, &sources, "Synced").await;
     let synced_id = synced.store_id();
     synced.close().await.unwrap();
     drop(synced);
-    let status =
-        closed_library_standing(&installation, synced_id, &Diagnostics::noop()).await.unwrap();
+    let status = closed_library_standing(&app_dir, &installation, synced_id, &Diagnostics::noop())
+        .await
+        .unwrap();
     assert!(status.last_synced.is_some(), "{status:?}");
     assert!(
         matches!(&status.state, StandingState::Sync(shown) if shown.status == SyncStatusWord::Synced),
@@ -73,8 +74,9 @@ async fn a_closed_library_reports_its_last_sync_and_its_unsent_changes() {
     .await;
     unsent.close().await.unwrap();
     drop(unsent);
-    let status =
-        closed_library_standing(&installation, unsent_id, &Diagnostics::noop()).await.unwrap();
+    let status = closed_library_standing(&app_dir, &installation, unsent_id, &Diagnostics::noop())
+        .await
+        .unwrap();
     assert!(status.last_synced.is_some(), "{status:?}");
     assert_eq!(status.state, StandingState::UnsentChanges);
 }
@@ -85,8 +87,8 @@ async fn a_closed_library_reports_its_last_sync_and_its_unsent_changes() {
 #[tokio::test]
 async fn a_closed_library_without_storage_holds_no_unsent_changes() {
     let temp = TestFolder::new();
-    let installation =
-        coven::Coven::in_memory(AppDir::under_home(temp.path()).unwrap().coven_app_dir());
+    let app_dir = AppDir::under_home(temp.path()).unwrap();
+    let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
     let sources = crate::test_libraries::TestSources::system();
     let handle = bae_store::test_devices::create_test_store(
         sources.builder(&installation),
@@ -101,7 +103,8 @@ async fn a_closed_library_without_storage_holds_no_unsent_changes() {
     handle.close().await.unwrap();
     drop(handle);
 
-    let status = closed_library_standing(&installation, id, &Diagnostics::noop()).await.unwrap();
+    let status =
+        closed_library_standing(&app_dir, &installation, id, &Diagnostics::noop()).await.unwrap();
 
     assert!(
         matches!(&status.state, StandingState::Sync(shown) if shown.status == SyncStatusWord::NotSynced),
@@ -117,7 +120,9 @@ fn a_library_with_nothing_unsent_stands_as_sync_words_it() {
     let sync = bae_sync_status::SyncStatusSnapshot::closed(
         coven::SyncStatus { state: coven::SyncState::Synced, last_synced: Some(synced_at) },
         None,
-    );
+        false,
+    )
+    .unwrap();
 
     let standing = super::LibraryStanding::of(&sync, coven::UnsentWork { writes: 0, files: 0 });
 

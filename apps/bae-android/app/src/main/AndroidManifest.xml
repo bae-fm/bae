@@ -7,8 +7,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Wi-Fi power-save drops multicast and broadcast packets not addressed to
          the device, which is every packet mDNS and SSDP answer with. Holding a
-         multicast lock while the device picker browses is what lets bae see the
-         answers; the permission is what lets it hold the lock. -->
+         multicast lock while the device picker browses, or while bae looks for the
+         computer that keeps the library, is what lets bae see the answers; the
+         permission is what lets it hold the lock. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />

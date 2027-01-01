@@ -7,6 +7,7 @@
 //! the store reports its own calls'.
 
 mod auth;
+mod waiting;
 
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_store::configure_store;
@@ -50,6 +51,9 @@ pub enum BootstrapStatus {
         provider: coven::CloudProvider,
     },
     Coven(coven::BootstrapStatus),
+    /// The join's request is sent and the computer that keeps the library does
+    /// not answer. bae goes on trying it; this is the step to go on showing.
+    Unanswered(coven::BootstrapStatus),
 }
 
 impl From<coven::BootstrapStatus> for BootstrapStatus {
@@ -247,6 +251,7 @@ pub fn join_cancellable(status: &BootstrapStatus) -> bool {
             | BootstrapStatus::Coven(
                 coven::BootstrapStatus::Opening(_) | coven::BootstrapStatus::Connecting
             )
+            | BootstrapStatus::Unanswered(coven::BootstrapStatus::Connecting)
     )
 }
 
@@ -260,47 +265,66 @@ pub fn join_cancellable(status: &BootstrapStatus) -> bool {
 /// join for its library under way here, ends the call with `None` before
 /// any sign-in: coven sends no first request after the invite ends and would
 /// end the join as soon as it was signed in. A join under way may have sent
-/// its request, which coven goes on waiting for (§5.6).
+/// its request, which coven goes on waiting for (§5.6). Once the request is
+/// sent, a computer that keeps the library and does not answer ends nothing:
+/// the join goes on with further calls, each on a builder of its own, and
+/// `local_network` says when the app comes to the front.
 pub async fn join_with_invite(
-    mut builder: coven::CovenBuilder,
+    builder: impl Fn() -> coven::CovenBuilder,
     code: &str,
     joiner: bae_store::EnteredName,
     device_name: &str,
     clock: coven::ClockRef,
     on_status: impl Fn(BootstrapStatus),
     control: &JoinControl,
+    local_network: bae_own_computer::LocalNetwork,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<JoinedLibrary>, RestoreFromCodeError> {
+    let mut first = builder();
     let code = &bae_members::membership::entered(code);
     // Coven refuses a restore or pairing code before the provider sign-in,
     // so the person is asked for no sign-in the join would refuse.
     let invite = coven::decode_invite_info(code)
         .map_err(|error| restore_error(coven::BootstrapError::Code(error)))?;
     if clock.now() >= invite.expires_at
-        && !unfinished_joins(&builder, diagnostics)
+        && !unfinished_joins(&first, diagnostics)
             .await?
             .iter()
             .any(|join| join.metadata.store_id == invite.metadata.store_id)
     {
         return Ok(None);
     }
+    let told = waiting::Told::to(on_status);
     auth::authenticate(
-        &mut builder,
+        &mut first,
         invite.metadata.oauth_access,
-        &on_status,
+        &|status| told.sign_in(status),
         &control.sign_in.subscribe(),
         diagnostics,
     )
     .await?;
     let joined = Box::pin(coven::join_with_invite(
-        loading_builder(builder),
+        loading_builder(first),
         code,
         Some(joiner.into_string()),
         &bae_members::profiles::private_circle_name(&invite.metadata.member),
         device_name,
-        move |status| on_status(status.into()),
+        |status| told.step(status),
         &control.join,
     ))
+    .await;
+    let store = invite.metadata.store_id;
+    let storage = invite.metadata.cloud_provider;
+    let resume = || resume_once(builder(), store, &told, control);
+    let joined = waiting::first_until_answered(
+        joined,
+        &told,
+        resume,
+        storage,
+        &clock,
+        &local_network,
+        control,
+    )
     .await;
     admitted(joined, diagnostics)
 }
@@ -413,37 +437,52 @@ pub async fn unfinished_join_for(
 /// the join's provider sign-in on the device beside it, so this signs in only
 /// when coven asks for one: when the kept sign-in is gone, or the provider
 /// refuses it. It then signs in with the access the listed join names and
-/// resumes once more. Each call consumes its builder, so `builder` makes one
-/// for each (§5.6).
+/// resumes once more. While the computer that keeps the library does not
+/// answer, the join goes on as `join_with_invite`'s does. Each call consumes
+/// its builder, so `builder` makes one for each (§5.6).
 pub async fn resume_join(
     builder: impl Fn() -> coven::CovenBuilder,
     join: &coven::InviteInfo,
+    clock: coven::ClockRef,
     on_status: impl Fn(BootstrapStatus),
     control: &JoinControl,
+    local_network: bae_own_computer::LocalNetwork,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<JoinedLibrary>, RestoreFromCodeError> {
-    let coven_status = |status: coven::BootstrapStatus| on_status(status.into());
-    let (store, coven_status, coven_control) =
-        (join.metadata.store_id, &coven_status, &control.join);
-    let resume = move |builder: coven::CovenBuilder| {
-        Box::pin(loading_builder(builder).resume_join(store, coven_status, coven_control))
-    };
-    let joined = match resume(builder()).await {
+    let told = waiting::Told::to(on_status);
+    let store = join.metadata.store_id;
+    let joined = match resume_once(builder(), store, &told, control).await {
         Err(coven::BootstrapError::OAuth(coven::OAuthError::Reauthorize(_))) => {
             let mut signed_in = builder();
             auth::authenticate(
                 &mut signed_in,
                 join.metadata.oauth_access,
-                &on_status,
+                &|status| told.sign_in(status),
                 &control.sign_in.subscribe(),
                 diagnostics,
             )
             .await?;
-            resume(signed_in).await
+            resume_once(signed_in, store, &told, control).await
         }
         resumed => resumed,
     };
+    let resume = || resume_once(builder(), store, &told, control);
+    let storage = join.metadata.cloud_provider;
+    let joined =
+        waiting::until_answered(joined, &told, resume, storage, &clock, &local_network, control)
+            .await;
     admitted(joined, diagnostics)
+}
+
+/// One call of coven's that goes on with the join of `store`.
+async fn resume_once<S: Fn(BootstrapStatus)>(
+    builder: coven::CovenBuilder,
+    store: coven::StoreId,
+    told: &waiting::Told<S>,
+    control: &JoinControl,
+) -> Result<Option<coven::CovenHandle>, coven::BootstrapError> {
+    Box::pin(loading_builder(builder).resume_join(store, |status| told.step(status), &control.join))
+        .await
 }
 
 /// The restores of a library onto this device that stopped after they

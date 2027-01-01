@@ -275,7 +275,7 @@ impl LibraryManager {
         // writes none.
         if !albums.is_empty() {
             self.records
-                .insert_seeded_albums(artists, albums, works)
+                .insert_seeded_albums(&self.files, artists, albums, works)
                 .await
                 .map_err(LibraryError::from)?;
         }

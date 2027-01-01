@@ -116,7 +116,7 @@ open class BaeApp : Application() {
     ): LibraryOpener {
         setTemporaryDirectory(temporaryTables.absolutePath)
         return CoreLibraryOpener(
-            BridgeHost(diagnostics, BridgeAppDir(filesDir.absolutePath), audioFocus),
+            BridgeHost(diagnostics, BridgeAppDir(filesDir.absolutePath), audioFocus, LocalNetworkLock(this)),
             coreWaits,
             uiTestLaunch,
         )

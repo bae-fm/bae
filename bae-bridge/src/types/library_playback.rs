@@ -35,6 +35,10 @@ pub struct BridgeLibrary {
     /// reset, restore or removal that stopped partway. False when its
     /// settings or name can't be read. Mirrors `LibraryState::offers_open`.
     pub offers_open: bool,
+    /// Whether this computer keeps the library, whatever its state: deleting
+    /// it here deletes the copy its other devices sync with.
+    #[uniffi(default = false)]
+    pub kept_here: bool,
 }
 
 /// The libraries registered on this device, in the order the device lists

@@ -142,8 +142,8 @@ class AndroidSettingsSyncContainerTest {
             BridgeSyncStatusSnapshot(
                 shown =
                     BridgeSyncShown(
-                        statusKey = "core.sync.failed",
-                        shortStatusKey = "core.sync.failed",
+                        status = BridgeMessage("core.sync.failed", emptyList()),
+                        shortStatus = BridgeMessage("core.sync.failed", emptyList()),
                         tone = BridgeSyncTone.DANGER,
                         cause = BridgeSyncCause.DeviceDiskFull,
                         fix = null,
@@ -171,8 +171,8 @@ class AndroidSettingsSyncContainerTest {
     fun aSignOutOfDropboxSaysTheChangesStayUntilSignIn() {
         val signedOut =
             BridgeSyncShown(
-                statusKey = "core.sync.status.signed_out_dropbox",
-                shortStatusKey = "core.sync.status.signed_out",
+                status = BridgeMessage("core.sync.status.signed_out_dropbox", emptyList()),
+                shortStatus = BridgeMessage("core.sync.status.signed_out", emptyList()),
                 tone = BridgeSyncTone.WARNING,
                 cause = BridgeSyncCause.SignedOut(BridgeCloudProvider.DROPBOX),
                 fix = BridgeSyncFix.SignIn(BridgeCloudProvider.DROPBOX),
@@ -274,11 +274,11 @@ class AndroidSettingsSyncContainerTest {
     fun aReplacedDeviceSaysWhyItNeedsAReset() {
         val replaced =
             BridgeSyncShown(
-                statusKey = "core.sync.status.device_needs_reset",
-                shortStatusKey = "core.sync.status.device_needs_reset",
+                status = BridgeMessage("core.sync.status.device_needs_reset", emptyList()),
+                shortStatus = BridgeMessage("core.sync.status.device_needs_reset", emptyList()),
                 tone = BridgeSyncTone.DANGER,
                 cause = BridgeSyncCause.DeviceReplaced,
-                fix = BridgeSyncFix.ResetDevice(BridgeSyncResetCause.REPLACED),
+                fix = BridgeSyncFix.ResetDevice(BridgeSyncResetCause.REPLACED, BridgeMessage("core.sync.reset_from_cloud", emptyList())),
                 lastSynced = null,
             )
         compose.setContent { TestTheme { AndroidSyncStatus(line = SyncLine.Read(replaced), onFix = {}) } }
@@ -290,8 +290,8 @@ class AndroidSettingsSyncContainerTest {
     /** A provider's wait, whose line counts down to [resumesAtMs]. */
     private fun providersWait(resumesAtMs: Long) =
         BridgeSyncShown(
-            statusKey = "core.sync.status.waiting_to_sync",
-            shortStatusKey = "core.sync.status.waiting_to_sync",
+            status = BridgeMessage("core.sync.status.waiting_to_sync", emptyList()),
+            shortStatus = BridgeMessage("core.sync.status.waiting_to_sync", emptyList()),
             tone = BridgeSyncTone.WARNING,
             cause =
                 BridgeSyncCause.Message(
@@ -361,8 +361,8 @@ class AndroidSettingsSyncContainerTest {
         val retriesAtMs = 1_800_000_000_000L
         val retrying =
             BridgeSyncShown(
-                statusKey = "core.sync.status.waiting_to_sync",
-                shortStatusKey = "core.sync.status.waiting_to_sync",
+                status = BridgeMessage("core.sync.status.waiting_to_sync", emptyList()),
+                shortStatus = BridgeMessage("core.sync.status.waiting_to_sync", emptyList()),
                 tone = BridgeSyncTone.WARNING,
                 cause =
                     BridgeSyncCause.Message(
@@ -417,8 +417,8 @@ class AndroidSettingsSyncContainerTest {
             BridgeSyncStatusSnapshot(
                 shown =
                     BridgeSyncShown(
-                        statusKey = "core.sync.status.new_restore_code",
-                        shortStatusKey = "core.sync.status.new_restore_code",
+                        status = BridgeMessage("core.sync.status.new_restore_code", emptyList()),
+                        shortStatus = BridgeMessage("core.sync.status.new_restore_code", emptyList()),
                         tone = BridgeSyncTone.WARNING,
                         cause =
                             BridgeSyncCause.EnterNewRestoreCode(
@@ -513,8 +513,8 @@ class AndroidSettingsSyncContainerTest {
 
     private val synced =
         BridgeSyncShown(
-            statusKey = "core.sync.synced",
-            shortStatusKey = "core.sync.synced",
+            status = BridgeMessage("core.sync.synced", emptyList()),
+            shortStatus = BridgeMessage("core.sync.synced", emptyList()),
             tone = BridgeSyncTone.SUCCESS,
             cause = null,
             fix = null,
@@ -523,8 +523,8 @@ class AndroidSettingsSyncContainerTest {
 
     private val keyNotAccepted =
         BridgeSyncShown(
-            statusKey = "core.sync.status.signed_out_s3",
-            shortStatusKey = "core.sync.status.signed_out",
+            status = BridgeMessage("core.sync.status.signed_out_s3", emptyList()),
+            shortStatus = BridgeMessage("core.sync.status.signed_out", emptyList()),
             tone = BridgeSyncTone.WARNING,
             cause = BridgeSyncCause.SignedOut(BridgeCloudProvider.S3),
             fix = BridgeSyncFix.EnterAccessKey,
@@ -538,8 +538,8 @@ class AndroidSettingsSyncContainerTest {
     ) {
         val shown =
             BridgeSyncShown(
-                statusKey = "core.sync.status.waiting_to_sync",
-                shortStatusKey = "core.sync.status.waiting_to_sync",
+                status = BridgeMessage("core.sync.status.waiting_to_sync", emptyList()),
+                shortStatus = BridgeMessage("core.sync.status.waiting_to_sync", emptyList()),
                 tone = BridgeSyncTone.WARNING,
                 cause = cause,
                 fix = null,

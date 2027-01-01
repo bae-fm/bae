@@ -483,7 +483,7 @@ impl StoredFileFill {
             };
             let mark = || self.arbiter.as_ref().map(|arbiter| arbiter.fetches.lost(self.buffer_id));
             tokio::select! {
-                () = tries.next(&lost, mark) => {}
+                () = tries.next(&lost, mark, || self.release_files.storage_needed()) => {}
                 () = fill.stopped() => return Ok(()),
             }
         }

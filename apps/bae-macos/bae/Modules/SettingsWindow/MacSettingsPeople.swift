@@ -706,8 +706,8 @@ private struct PageLinkRow: View {
 
     let title: LocalizedStringKey?
     let verbatimTitle: String?
-    /// The person's picture or initials before the title, when the row is a
-    /// person's.
+    /// The person's picture or initials before the title, when the row names
+    /// a person.
     var avatar: Avatar?
     var tag: String?
     let value: String
@@ -729,7 +729,7 @@ private struct PageLinkRow: View {
 
     init(
         title: String,
-        avatar: Avatar,
+        avatar: Avatar?,
         tag: String? = nil,
         value: String,
         problem: String? = nil,
@@ -803,7 +803,8 @@ private struct RefusedInviteRow: View {
 /// One of this device's open invites: the address it shares with (the key's
 /// id on S3), marked invited, which a tap opens; "Shares access once online"
 /// while its grant waits for this Mac to reach its storage; and why coven holds
-/// its work, when it does. Once approval has begun the row is the person's
+/// its work, when it does. An invite to a library that a computer keeps names
+/// nobody and has no picture. Once approval has begun the row is the person's
 /// name, marked joining, with the address beside it, and opens nothing:
 /// nothing is left to decide or cancel.
 private struct InviteRow: View {
@@ -821,15 +822,17 @@ private struct InviteRow: View {
                 title: name,
                 avatar: Avatar(initials: initials, size: 28),
                 tag: String(localized: "Joining"),
-                value: invite.label,
+                value: invite.label ?? "",
                 opens: false,
                 action: {}
             )
         }
         else {
             PageLinkRow(
-                title: invite.label,
-                avatar: Avatar(initials: invite.labelInitials, size: 28),
+                title: invite.label ?? localizedCoreString("core.invite.open"),
+                avatar: invite.labelInitials.map {
+                    Avatar(initials: $0, size: 28)
+                },
                 tag: String(localized: "Invited"),
                 value: storageWait,
                 problem: invite.held.map {

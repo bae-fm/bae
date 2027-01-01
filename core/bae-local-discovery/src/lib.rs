@@ -30,9 +30,9 @@
 //! mDNS tells nobody that the system refused to send. An announcement sends
 //! once itself as it starts, and fails when it can't, with an error of its own
 //! when macOS doesn't let bae use the local network
-//! ([`TransportError::NotAllowed`]). A browse and a search
-//! don't: while the person hasn't let bae use the local network, they find
-//! nothing. bae's own mDNS waits twice as long after each query it sends, up
+//! ([`TransportError::NotAllowed`]). A search sends once too, and says so
+//! ([`KeySearch::not_allowed`]) and goes on. A browse doesn't: while the person
+//! hasn't let bae use the local network, both find nothing. bae's own mDNS waits twice as long after each query it sends, up
 //! to an hour, so a browse that runs when the person allows it can go on
 //! finding nothing for that long. The system tells nobody that the person allowed it, so
 //! the caller starts a browse or a search again when they may have, such as

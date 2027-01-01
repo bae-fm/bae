@@ -1,10 +1,11 @@
 use crate::sync_shown::{
-    SyncCauseLine, SyncFix, SyncResetCause, SyncShown, SyncStatusWord, SyncTone,
+    StoredAt, SyncCauseLine, SyncFix, SyncResetCause, SyncShown, SyncStatusWord, SyncTone,
 };
 use crate::sync_status::tests::*;
 use crate::sync_status::{StorageSetupState, SyncStatusSnapshot};
 use bae_diagnostics::UiError;
 use coven::CloudProvider as P;
+use StoredAt as At;
 use SyncCauseLine as C;
 use SyncFix as F;
 
@@ -46,6 +47,7 @@ pub(crate) fn location_on(provider: coven::CloudProvider) -> coven::StorageConfi
             owner: "owner".into(),
             zone: "zone".into(),
         },
+        coven::CloudProvider::OwnComputer => crate::test_fixtures::kept_location(),
     }
 }
 
@@ -63,6 +65,8 @@ fn shown_on_location(location: coven::StorageConfig, state: coven::SyncState) ->
         retry_effect: coven::RetryEffect::Pass,
         storage_setup: None,
         location: Some(location),
+        kept_by: None,
+        barriers: crate::Barriers::default(),
     }
     .shown()
 }
@@ -76,7 +80,6 @@ fn named_by(record: coven::PendingRecord, named: Names) -> coven::SyncState {
 /// Sync page's boards draw them.
 #[test]
 fn every_state_shows_its_words_color_cause_and_fix() {
-    use SyncStatusWord as W;
     use SyncTone as T;
     let dropbox = |state| shown_on(P::Dropbox, state);
     let check = |shown: SyncShown, status, tone, cause: Option<SyncCauseLine>, fix| {
@@ -100,14 +103,14 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         waits(coven::SyncWait::Retrying { at: finished() }),
         W::WaitingToSync,
         T::Warning,
-        Some(C::Retrying { provider: P::Dropbox, at: finished() }),
+        Some(C::Retrying { stored_at: At::Cloud(P::Dropbox), at: finished() }),
         Some(F::RetryNow),
     );
     check(
         waits(coven::SyncWait::CoolingDown { until: finished() }),
         W::WaitingToSync,
         T::Warning,
-        Some(C::ProviderWait { provider: P::Dropbox, until: finished() }),
+        Some(C::ProviderWait { stored_at: At::Cloud(P::Dropbox), until: finished() }),
         None,
     );
     let waiting = Some(C::Offline { unsent_changes: false });
@@ -179,7 +182,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
     );
 
     let by_pass = |failure, named: Names| dropbox(failed_status(failure, named));
-    let replaced = Some(F::ResetDevice(SyncResetCause::Replaced));
+    let replaced = Some(F::ResetDevice(SyncResetCause::Replaced, Some(At::Cloud(P::Dropbox))));
     check(
         dropbox(needs_reset_state()),
         W::DeviceNeedsReset,
@@ -241,9 +244,9 @@ fn every_state_shows_its_words_color_cause_and_fix() {
     };
     check(
         app_folder(storage_full()),
-        W::StorageFull,
+        W::StorageFull(None),
         T::Danger,
-        Some(C::StorageFull(P::Dropbox)),
+        Some(C::StorageFull(At::Cloud(P::Dropbox))),
         Some(F::RetryNow),
     );
 }
@@ -275,14 +278,14 @@ fn storage_full() -> coven::SyncState {
 /// Each case is a problem of a library on one provider, shown in the danger
 /// color with its words, cause and fix.
 macro_rules! problems {
-    ($($name:ident: $provider:ident, $state:expr, $status:ident, $cause:expr, $fix:expr;)*) => {
+    ($($name:ident: $provider:ident, $state:expr, $status:expr, $cause:expr, $fix:expr;)*) => {
         $(
             #[test]
             fn $name() {
                 let shown = shown_on(coven::CloudProvider::$provider, $state);
                 assert_eq!(
                     (shown.status, shown.tone, shown.cause, shown.fix),
-                    (SyncStatusWord::$status, SyncTone::Danger, Some($cause), Some($fix)),
+                    ($status, SyncTone::Danger, Some($cause), Some($fix)),
                 );
             }
         )*
@@ -290,23 +293,24 @@ macro_rules! problems {
 }
 
 use coven::Removal as R;
+use SyncStatusWord as W;
 
 problems! {
-    lost_access_on_dropbox: Dropbox, access_refused(), NoAccess, C::NoAccess(P::Dropbox), F::Reconnect;
-    lost_access_on_one_drive: OneDrive, access_refused(), NoAccess, C::NoAccess(P::OneDrive), F::Reconnect;
-    lost_access_on_icloud: CloudKit, access_refused(), NoAccess, C::NoAccess(P::CloudKit), F::Reconnect;
-    lost_access_on_s3: S3, access_refused(), NoAccess, C::NoAccess(P::S3), F::Reconnect;
-    missing_folder_on_dropbox: Dropbox, folder_gone(), FolderMissing, C::FolderMissing(P::Dropbox), F::Reconnect;
-    missing_folder_on_one_drive: OneDrive, folder_gone(), FolderMissing, C::FolderMissing(P::OneDrive), F::Reconnect;
-    missing_folder_on_icloud: CloudKit, folder_gone(), FolderMissing, C::FolderMissing(P::CloudKit), F::Reconnect;
-    missing_folder_on_s3: S3, folder_gone(), FolderMissing, C::FolderMissing(P::S3), F::Reconnect;
-    removed_device: Dropbox, removed(R::Device), RemovedFromTheLibrary, C::Removed(R::Device), F::RemoveFromThisDevice;
-    removed_member: Dropbox, removed(R::Member), RemovedFromTheLibrary, C::Removed(R::Member), F::RemoveFromThisDevice;
-    never_admitted_device: Dropbox, removed(R::NeverAdmitted), RemovedFromTheLibrary, C::Removed(R::NeverAdmitted), F::RemoveFromThisDevice;
-    full_storage_on_dropbox: Dropbox, storage_full(), StorageFull, C::StorageFull(P::Dropbox), F::OpenInBrowser(folder_label());
-    full_storage_on_one_drive: OneDrive, storage_full(), StorageFull, C::StorageFull(P::OneDrive), F::OpenInBrowser(folder_label());
-    full_storage_on_icloud: CloudKit, storage_full(), StorageFull, C::StorageFull(P::CloudKit), F::OpenSystemSettings;
-    full_storage_on_s3: S3, storage_full(), StorageFull, C::StorageFull(P::S3), F::RetryNow;
+    lost_access_on_dropbox: Dropbox, access_refused(), W::NoAccess { shared_copy: false }, C::NoAccess(At::Cloud(P::Dropbox)), F::Reconnect;
+    lost_access_on_one_drive: OneDrive, access_refused(), W::NoAccess { shared_copy: false }, C::NoAccess(At::Cloud(P::OneDrive)), F::Reconnect;
+    lost_access_on_icloud: CloudKit, access_refused(), W::NoAccess { shared_copy: false }, C::NoAccess(At::Cloud(P::CloudKit)), F::Reconnect;
+    lost_access_on_s3: S3, access_refused(), W::NoAccess { shared_copy: false }, C::NoAccess(At::Cloud(P::S3)), F::Reconnect;
+    missing_folder_on_dropbox: Dropbox, folder_gone(), W::FolderMissing { shared_copy: false }, C::FolderMissing(At::Cloud(P::Dropbox)), F::Reconnect;
+    missing_folder_on_one_drive: OneDrive, folder_gone(), W::FolderMissing { shared_copy: false }, C::FolderMissing(At::Cloud(P::OneDrive)), F::Reconnect;
+    missing_folder_on_icloud: CloudKit, folder_gone(), W::FolderMissing { shared_copy: false }, C::FolderMissing(At::Cloud(P::CloudKit)), F::Reconnect;
+    missing_folder_on_s3: S3, folder_gone(), W::FolderMissing { shared_copy: false }, C::FolderMissing(At::Cloud(P::S3)), F::Reconnect;
+    removed_device: Dropbox, removed(R::Device), W::RemovedFromTheLibrary, C::Removed(R::Device), F::RemoveFromThisDevice;
+    removed_member: Dropbox, removed(R::Member), W::RemovedFromTheLibrary, C::Removed(R::Member), F::RemoveFromThisDevice;
+    never_admitted_device: Dropbox, removed(R::NeverAdmitted), W::RemovedFromTheLibrary, C::Removed(R::NeverAdmitted), F::RemoveFromThisDevice;
+    full_storage_on_dropbox: Dropbox, storage_full(), W::StorageFull(None), C::StorageFull(At::Cloud(P::Dropbox)), F::OpenInBrowser(folder_label());
+    full_storage_on_one_drive: OneDrive, storage_full(), W::StorageFull(None), C::StorageFull(At::Cloud(P::OneDrive)), F::OpenInBrowser(folder_label());
+    full_storage_on_icloud: CloudKit, storage_full(), W::StorageFull(None), C::StorageFull(At::Cloud(P::CloudKit)), F::OpenSystemSettings;
+    full_storage_on_s3: S3, storage_full(), W::StorageFull(None), C::StorageFull(At::Cloud(P::S3)), F::RetryNow;
 }
 
 /// The fix of the failure `failure`, which coven names `named`, while a retry
@@ -420,7 +424,7 @@ fn sync_failed_says_why_and_offers_retry_now() {
             failure: coven::StorageFailure::Protocol,
             answered: true,
         }),
-        SyncCauseLine::ProviderError { provider: P::Dropbox, detail: None }
+        SyncCauseLine::ProviderError { stored_at: At::Cloud(P::Dropbox), detail: None }
     );
 }
 
@@ -471,7 +475,7 @@ fn a_refused_request_is_told_with_the_providers_words() {
     assert_eq!(
         shown_on(coven::CloudProvider::Dropbox, refused).cause,
         Some(SyncCauseLine::ProviderError {
-            provider: coven::CloudProvider::Dropbox,
+            stored_at: At::Cloud(P::Dropbox),
             detail: Some("the pass failed".into()),
         })
     );
@@ -486,8 +490,8 @@ fn assert_needs_reset_for_damage(state: coven::SyncState) {
         (
             SyncStatusWord::DeviceNeedsReset,
             SyncTone::Danger,
-            Some(SyncCauseLine::DataDamaged),
-            Some(SyncFix::ResetDevice(SyncResetCause::DataDamaged)),
+            Some(SyncCauseLine::DataDamaged(Some(At::Cloud(P::Dropbox)))),
+            Some(SyncFix::ResetDevice(SyncResetCause::DataDamaged, Some(At::Cloud(P::Dropbox)))),
         )
     );
 }

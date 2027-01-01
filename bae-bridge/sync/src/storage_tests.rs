@@ -34,7 +34,18 @@ fn setting_up_s3_storage_writes_its_steps() {
     let operations =
         OperationRuntime::new(runtime.handle().clone(), bae_diagnostics::Diagnostics::noop())
             .with_changes(services.manager().undelivered_changes());
-    let sync = BridgeSync::new(services.clone(), operations);
+    #[cfg(desktop)]
+    let keeping = runtime.block_on(bae_own_computer::test_fixtures::keeping_on_loopback(
+        services.store().clone(),
+        services.sync_status().clone(),
+        root.path().join("serving.json"),
+    ));
+    let sync = BridgeSync::new(
+        services.clone(),
+        #[cfg(desktop)]
+        keeping.clone(),
+        operations,
+    );
     let run = sync.new_storage_setup_run();
 
     runtime
@@ -62,5 +73,7 @@ fn setting_up_s3_storage_writes_its_steps() {
         }))),
         "{written:?}"
     );
+    #[cfg(desktop)]
+    runtime.block_on(keeping.shutdown());
     runtime.block_on(services.close()).unwrap();
 }

@@ -81,7 +81,7 @@ fn bring_bytes(tries: &StorageTries) {
 /// The wait before the next try after a failed one, in seconds.
 fn waited(tries: &StorageTries, clock: &FixedClock) -> u64 {
     let error = failed();
-    let mut next = pin!(tries.next(&error, || None));
+    let mut next = pin!(tries.next(&error, || None, || ()));
     let mut seconds = 0;
     while now(next.as_mut()).is_none() {
         clock.advance(secs(1));
@@ -255,14 +255,14 @@ fn bytes_start_the_waits_over() {
 #[test]
 fn a_silent_read_is_asked_again_at_once() {
     let (tries, _clock, _listener) = playing();
-    assert!(now(pin!(tries.next(&Lost::Silent, || None))).is_some());
+    assert!(now(pin!(tries.next(&Lost::Silent, || None, || ()))).is_some());
 }
 
 #[test]
 fn the_way_back_to_storage_ends_the_wait() {
     let (tries, _clock, _listener) = playing();
     let error = failed();
-    let mut next = pin!(tries.next(&error, || None));
+    let mut next = pin!(tries.next(&error, || None, || ()));
 
     assert!(now(next.as_mut()).is_none());
     tries.changes.send_modify(|changes| changes.returns += 1);
@@ -282,7 +282,7 @@ fn a_way_that_came_back_during_a_failing_try_brings_one_try_at_once() {
 fn a_pause_ends_the_tries_until_play() {
     let (tries, clock, listener) = playing();
     let error = failed();
-    let mut next = pin!(tries.next(&error, || None));
+    let mut next = pin!(tries.next(&error, || None, || ()));
 
     assert!(now(next.as_mut()).is_none());
     listener.set_listened(false);
@@ -297,12 +297,38 @@ fn a_pause_ends_the_tries_until_play() {
 fn play_ends_the_wait_between_two_tries() {
     let (tries, _clock, listener) = playing();
     let error = failed();
-    let mut next = pin!(tries.next(&error, || None));
+    let mut next = pin!(tries.next(&error, || None, || ()));
 
     assert!(now(next.as_mut()).is_none());
     listener.set_listened(false);
     listener.set_listened(true);
     assert!(now(next).is_some());
+}
+
+/// The person needs storage as the file begins to wait for it and as they press
+/// Play, and not at each try between: coven's own waits time those.
+#[test]
+fn a_file_that_waits_says_once_that_storage_is_needed_and_again_at_play() {
+    let (tries, clock, listener) = playing();
+    let needed = std::cell::Cell::new(0);
+    let error = failed();
+    let needs = || needed.set(needed.get() + 1);
+    for _ in 0..2 {
+        let mut next = pin!(tries.next(&error, || None, needs));
+        assert!(now(next.as_mut()).is_none());
+        clock.advance(secs(3600));
+        assert!(now(next).is_some());
+    }
+    assert_eq!(needed.get(), 1);
+
+    let mut next = pin!(tries.next(&error, || None, needs));
+    assert!(now(next.as_mut()).is_none());
+    listener.set_listened(false);
+    listener.set_listened(true);
+    assert!(now(next).is_some());
+    assert_eq!(needed.get(), 2);
+    assert!(now(pin!(tries.next(&Lost::PlayPressed, || None, needs))).is_some());
+    assert_eq!(needed.get(), 3);
 }
 
 /// A chunk of a buffer, as its fill lands them.

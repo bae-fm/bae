@@ -224,8 +224,8 @@ fn decide_join(command: &str) {
         Some(BridgeInvite {
             id: "invite-1".into(),
             member: "joining".into(),
-            label: "test@example.test".into(),
-            label_initials: "T".into(),
+            label: Some("test@example.test".into()),
+            label_initials: Some("T".into()),
             access: BridgeMemberAccess::ProviderAccount { email: "test@example.test".into() },
             shown: BridgeInviteShown::Granting,
             held: None,

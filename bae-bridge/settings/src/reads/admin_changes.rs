@@ -185,9 +185,11 @@ impl AdminOperation {
             Some(coven::ChangeOutcome::Rejected(reason)) => BridgeAdminChangeState::Refused {
                 reason: BridgeOperationRejection::from_core(reason),
             },
-            Some(coven::ChangeOutcome::Stopped(stop)) => {
-                BridgeAdminChangeState::Stopped { stop: BridgeDeviceStop::from_core(stop) }
-            }
+            // For the second, the other devices show whether the change was made
+            // before this device stopped.
+            Some(
+                coven::ChangeOutcome::Stopped(stop) | coven::ChangeOutcome::StoppedUnread(stop),
+            ) => BridgeAdminChangeState::Stopped { stop: BridgeDeviceStop::from_core(stop) },
         };
         Ok(BridgeAdminChange { operation, change, state })
     }
@@ -200,6 +202,7 @@ fn fresh_change_outcome(outcome: coven::FreshChangeOutcome) -> coven::ChangeOutc
         coven::FreshChangeOutcome::Landed(slot) => coven::ChangeOutcome::Landed(slot),
         coven::FreshChangeOutcome::Rejected(reason) => coven::ChangeOutcome::Rejected(reason),
         coven::FreshChangeOutcome::Stopped(stop) => coven::ChangeOutcome::Stopped(stop),
+        coven::FreshChangeOutcome::StoppedUnread(stop) => coven::ChangeOutcome::StoppedUnread(stop),
     }
 }
 

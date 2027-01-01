@@ -321,6 +321,9 @@ impl TypedError for coven::DbError {
                 MoveFinished,
                 MoveBound,
                 NotInCloud,
+                StoredHere,
+                StagedBeforeSetup,
+                StorageFolder,
                 NoLongerStored,
                 CopyPathTaken,
                 Disk,
@@ -439,6 +442,7 @@ impl TypedError for coven::SyncFailure {
                 UpdateRequired,
                 Removed,
                 DeviceIdInUse,
+                MemberKeysReplaced,
                 Storage,
                 Operation,
                 Audience,
@@ -452,6 +456,7 @@ impl TypedError for coven::SyncFailure {
             Self::UpdateRequired(_)
             | Self::Removed(_)
             | Self::DeviceIdInUse(_)
+            | Self::MemberKeysReplaced { .. }
             | Self::Operation(_)
             | Self::Audience(_) => {}
         }
@@ -466,6 +471,7 @@ impl TypedError for coven::FileReadError {
                 UpdateRequired,
                 NoStorage,
                 Missing,
+                OriginalUnavailable,
                 DeviceOnly,
                 UserFileMissing,
                 UserFileChanged,
@@ -490,6 +496,7 @@ impl TypedError for coven::FileReadError {
             Self::UpdateRequired(_)
             | Self::NoStorage
             | Self::Missing { .. }
+            | Self::OriginalUnavailable { .. }
             | Self::DeviceOnly { .. }
             | Self::UserFileMissing { .. }
             | Self::UserFileChanged { .. }
@@ -526,6 +533,13 @@ fn storage_failure_kind(failure: &coven::StorageFailure) -> ErrorKind {
             AccessNotRegistered,
             AccessNotGranted,
             DropboxAppFolderNotShareable,
+            ComputerNotReached,
+            ComputerUnavailable,
+            AnotherStore,
+            Stopped,
+            NotAdmitted,
+            InviteEnded,
+            Original,
             CatchUpRequired,
             Network,
             Corrupted,

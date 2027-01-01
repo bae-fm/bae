@@ -5,6 +5,10 @@
 pub enum BridgeOperationRejection {
     /// The account that owns the library's storage can't be removed.
     StoreOwner,
+    /// The computer that keeps the library, and the person whose computer it
+    /// is, can't be removed: the other devices would lose the library's
+    /// storage.
+    KeepsLibrary,
     PersonGone,
     DeviceGone,
     CircleGone,
@@ -24,6 +28,7 @@ impl BridgeOperationRejection {
     pub(crate) fn from_core(value: coven::OperationRejection) -> Self {
         match value {
             coven::OperationRejection::StoreOwner => Self::StoreOwner,
+            coven::OperationRejection::KeepsStore => Self::KeepsLibrary,
             coven::OperationRejection::TargetGone(coven::EntryTarget::Member(_)) => {
                 Self::PersonGone
             }

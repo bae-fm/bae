@@ -49,6 +49,8 @@ bae-sync-status = { workspace = true }
 bae-store = { workspace = true }
 bae-members = { workspace = true }
 bae-records = { workspace = true }
+# The local network each library finds its keeping computer on.
+bae-own-computer = { workspace = true }
 # The playback service, its values and the renderers the bridge mirrors.
 bae-playback = { workspace = true }
 # The save preset the host makes, and the settings playback follows.
@@ -115,6 +117,9 @@ bae-sync-status = { workspace = true, features = ["test-utils"] }
 bae-store = { workspace = true, features = ["test-utils"] }
 bae-members = { workspace = true, features = ["test-utils"] }
 bae-records = { workspace = true, features = ["test-utils"] }
+# The test host's local network, which has nothing on it, and serving a library
+# on this machine alone.
+bae-own-computer = { workspace = true, features = ["test-utils"] }
 bae-playback = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
 # The validation-reason ↔ catalog cross-check test loads the master catalog.
@@ -163,9 +168,14 @@ cast = ["bae-bridge-shared/cast", "bae-bridge-playback/cast"]
 multicast = ["cast", "bae-app-base/multicast"]
 # An in-memory keychain a debug app can start its host with, so UI tests never
 # touch the login keychain, over a bae directory in a temporary folder. Debug
-# macOS builds turn it on. It takes only those two, so a debug app builds none
-# of bae's other test support.
-test-keyring = ["coven/in-memory-keychain", "bae-app-dir/test-utils"]
+# macOS builds turn it on. The host it starts finds nothing on the local
+# network, so a UI test reaches no real device. It takes only those three, so a
+# debug app builds none of bae's other test support.
+test-keyring = [
+    "coven/in-memory-keychain",
+    "bae-app-dir/test-utils",
+    "bae-own-computer/empty-network",
+]
 # coven's in-memory storage (`MemoryLocations`), which a library's builder
 # connects to in place of the storage its location names. The Android host
 # build and Rust bridge tests turn it on.

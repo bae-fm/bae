@@ -36,7 +36,7 @@ impl BridgeSync {
     }
 
     /// Report that the library's storage connected to `provider`.
-    fn connected(&self, provider: coven::CloudProvider) {
+    pub(crate) fn connected(&self, provider: coven::CloudProvider) {
         self.library
             .diagnostics()
             .event(bae_diagnostics::TelemetryEvent::CloudProviderConnected { provider });

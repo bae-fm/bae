@@ -33,6 +33,12 @@ pub enum BridgeStorageLocation {
         owner: String,
         zone: String,
     },
+    /// On one of the person's own computers, which keeps the library.
+    OwnComputer {
+        /// The computer's name; none on that computer until it has told its
+        /// name and addresses to the library.
+        computer: Option<String>,
+    },
 }
 
 impl BridgeStorageLocation {
@@ -61,6 +67,9 @@ impl BridgeStorageLocation {
             }
             coven::StorageConfig::CloudKit { container, owner, zone } => {
                 Self::CloudKit { container, owner, zone }
+            }
+            coven::StorageConfig::OwnComputer { key: _, addresses } => {
+                Self::OwnComputer { computer: addresses.map(|list| list.name().to_string()) }
             }
         }
     }
@@ -96,6 +105,13 @@ impl BridgeStorageLocation {
             }
             Self::CloudKit { container, owner, zone } => {
                 coven::StorageConfig::CloudKit { container, owner, zone }
+            }
+            // The app names no computer to set up or list: coven makes the
+            // location of one as its own setup runs.
+            Self::OwnComputer { .. } => {
+                return Err(BridgeError::config(
+                    "a computer that keeps a library has no folder to list",
+                ))
             }
         })
     }

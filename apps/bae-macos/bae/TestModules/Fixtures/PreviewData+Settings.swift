@@ -31,7 +31,8 @@ extension PreviewData {
     )
 
     /// Returns two people who reach `storage` as its members do: by an S3
-    /// key on S3, by their own account on Dropbox, OneDrive and iCloud.
+    /// key on S3, by their own account on Dropbox, OneDrive and iCloud, and with
+    /// neither where a computer keeps the library.
     /// This device's person is an admin with this Mac and a phone. Their
     /// former devices are an old Mac, which this Mac's new registration
     /// replaced, and a removed old phone. The other member has a removable
@@ -44,6 +45,12 @@ extension PreviewData {
         let reach: (BridgeLibraryMember) -> BridgeLibraryMember =
             switch storage {
             case .dropbox, .oneDrive, .cloudKit: { $0 }
+            case .ownComputer:
+                { person in
+                    var person = person
+                    person.membership.access = .keepingComputer
+                    return person
+                }
             case .s3:
                 { person in
                     var person = person

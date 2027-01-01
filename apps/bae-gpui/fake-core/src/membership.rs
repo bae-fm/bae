@@ -431,18 +431,21 @@ impl FakeMemberSettings {
             BridgeInviteAccess::ProviderAccount { email } => (
                 format!("account {email}"),
                 BridgeMemberAccess::ProviderAccount { email: email.clone() },
-                email,
+                Some(email),
             ),
             BridgeInviteAccess::S3AccessKey { access_key_id, .. } => (
                 format!("key {access_key_id}"),
                 BridgeMemberAccess::S3AccessKey { access_key_id: access_key_id.clone() },
-                access_key_id,
+                Some(access_key_id),
             ),
             BridgeInviteAccess::HeldS3AccessKey => (
                 "held key".into(),
                 BridgeMemberAccess::S3AccessKey { access_key_id: "held-key".into() },
-                "held-key".into(),
+                Some("held-key".into()),
             ),
+            BridgeInviteAccess::KeepingComputer => {
+                ("keeping computer".into(), BridgeMemberAccess::KeepingComputer, None::<String>)
+            }
         };
         self.line
             .write("invite_member", &format!("{role:?}, {description}, {lifetime:?}"), || {
@@ -454,7 +457,7 @@ impl FakeMemberSettings {
                 let invite = BridgeInvite {
                     id: id.clone(),
                     member: format!("invitee-{id}"),
-                    label_initials: label.chars().take(1).collect(),
+                    label_initials: label.as_ref().map(|label| label.chars().take(1).collect()),
                     label,
                     access,
                     shown: BridgeInviteShown::Granting,

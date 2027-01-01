@@ -163,6 +163,7 @@
     <string name="library_unsent_changes">Gönderilmemiş değişiklikler</string>
     <string name="removal_uncounted_body">Bu kitaplık açılamıyor, bu nedenle bu cihazda gönderilmemiş tüm değişiklikler kaybolur. Bu cihazdaki kopyası silinir; kitaplık bulutta tutuluyorsa orada kalır.</string>
     <string name="settings_provider">Sağlayıcı</string>
+    <string name="settings_kept_on">Tutulduğu yer</string>
     <string name="settings_account">Hesap</string>
     <string name="settings_bucket">Bucket</string>
     <string name="settings_region">Bölge</string>
@@ -445,6 +446,7 @@
     <string name="operation_rejection_device_gone">Bu cihaz artık kitaplıkta değil.</string>
     <string name="operation_rejection_circle_gone">Bu çevre artık yok.</string>
     <string name="operation_rejection_no_admin_left">Kitaplıkta hiç yönetici kalmazdı.</string>
+    <string name="operation_rejection_keeps_library">Kitaplığı tutan bilgisayar kitaplıktan kaldırılamaz.</string>
     <string name="operation_rejection_keys_already_used">Bu anahtarlar zaten kullanılıyor.</string>
     <string name="operation_rejection_member_keys_changed">Bu kişinin anahtarları bu arada değiştirildi.</string>
     <string name="operation_rejection_not_allowed">Bu cihazın bu değişikliği yapmasına izin verilmiyor.</string>
@@ -477,6 +479,7 @@
     <string name="sync_cause_fresh_copy">Bu cihazın diğer cihazlarınızdan kitaplığın yeni bir kopyasına ihtiyacı var, bu yüzden hiçbir şey gelmiyor ve gitmiyor. Bir kopya kaydedebilmesi için onlardan birinde bae’yi açın.</string>
     <string name="sync_cause_offline">Eşitleme, bu cihaz yeniden bağlandığında devam eder.</string>
     <string name="sync_cause_offline_unsent">Eşitleme, bu cihaz yeniden bağlandığında devam eder. O zamana kadar değişiklikleriniz burada kalır.</string>
+    <string name="sync_cause_plays_meanwhile">Yanıt verene kadar bu aygıt kendisinde olanları çalar.</string>
     <string name="sync_cause_no_access">Bu cihazın %1$s üzerindeki kitaplığa artık erişimi yok. Kitaplığı paylaşan kişiden size yeniden erişim vermesini isteyin.</string>
     <string name="sync_cause_no_access_s3">Bu cihazın S3 depolama alanındaki kitaplığa artık erişimi yok. Kitaplığı paylaşan kişiden size yeniden erişim vermesini isteyin.</string>
     <string name="sync_cause_clock_wrong">Saati yanlış olduğu için depolama hizmeti bu cihazın isteklerini reddediyor. Ayarlar’da tarih ve saati otomatik olarak ayarlayın.</string>

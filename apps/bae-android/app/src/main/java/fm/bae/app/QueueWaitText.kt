@@ -12,8 +12,22 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-/** The words for what holds a transfer queue back ("Paused", "Waiting for network"), from core's catalog. */
-fun Context.queueWaitText(wait: BridgeQueueWait): String = coreString(bridgeQueueWaitKey(wait))
+/**
+ * The words for what holds a transfer queue back ("Paused", "Waiting for network", "Waiting for Ana's Mac"), from
+ * core's catalog.
+ */
+fun Context.queueWaitText(wait: BridgeQueueWait): String {
+    val key = bridgeQueueWaitKey(wait)
+    return when (wait) {
+        is BridgeQueueWait.Computer -> {
+            coreString(key, mapOf("computer" to wait.computer))
+        }
+
+        BridgeQueueWait.Paused, BridgeQueueWait.Offline -> {
+            coreString(key)
+        }
+    }
+}
 
 /** A retry's clock time ("6:40 PM", "18:40") in [locale]'s short time format, in [zone]. */
 fun retryTimeText(

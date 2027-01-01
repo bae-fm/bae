@@ -152,8 +152,8 @@ extension ShotScene {
         lastSynced: Date? = nil
     ) -> BridgeSyncShown {
         BridgeSyncShown(
-            statusKey: key,
-            shortStatusKey: key,
+            status: BridgeMessage(key: key, args: []),
+            shortStatus: BridgeMessage(key: key, args: []),
             tone: .warning,
             cause: cause,
             fix: fix,

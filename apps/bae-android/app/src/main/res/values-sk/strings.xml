@@ -175,6 +175,7 @@
     <string name="library_unsent_changes">Neodoslané zmeny</string>
     <string name="removal_uncounted_body">Túto knižnicu nemožno otvoriť, takže všetky zmeny na tomto zariadení, ktoré neboli odoslané, sa stratia. Jej kópia na tomto zariadení sa vymaže; ak je knižnica uložená v cloude, zostane tam.</string>
     <string name="settings_provider">Poskytovateľ</string>
+    <string name="settings_kept_on">Uložená na</string>
     <string name="settings_account">Účet</string>
     <string name="settings_bucket">Kontajner</string>
     <string name="settings_region">Región</string>
@@ -459,6 +460,7 @@
     <string name="operation_rejection_device_gone">Toto zariadenie už v knižnici nie je.</string>
     <string name="operation_rejection_circle_gone">Tento okruh už neexistuje.</string>
     <string name="operation_rejection_no_admin_left">V knižnici by nezostal žiadny správca.</string>
+    <string name="operation_rejection_keeps_library">Počítač, na ktorom je knižnica uložená, z nej nemožno odstrániť.</string>
     <string name="operation_rejection_keys_already_used">Tieto kľúče sa už používajú.</string>
     <string name="operation_rejection_member_keys_changed">Kľúče tejto osoby boli medzitým nahradené.</string>
     <string name="operation_rejection_not_allowed">Toto zariadenie nemá povolenie vykonať túto zmenu.</string>
@@ -491,6 +493,7 @@
     <string name="sync_cause_fresh_copy">Toto zariadenie potrebuje novú kópiu knižnice z vašich ďalších zariadení, takže nič neprichádza ani neodchádza. Otvorte bae na jednom z nich, aby ju mohlo uložiť.</string>
     <string name="sync_cause_offline">Synchronizácia bude pokračovať, keď sa toto zariadenie znova pripojí.</string>
     <string name="sync_cause_offline_unsent">Synchronizácia bude pokračovať, keď sa toto zariadenie znova pripojí. Dovtedy vaše zmeny zostávajú tu.</string>
+    <string name="sync_cause_plays_meanwhile">Kým neodpovie, toto zariadenie prehráva to, čo má.</string>
     <string name="sync_cause_no_access">Toto zariadenie sa už nedostane ku knižnici v %1$s. Požiadajte osobu, ktorá ju zdieľala, aby vám znova udelila prístup.</string>
     <string name="sync_cause_no_access_s3">Toto zariadenie sa už nedostane ku knižnici v úložisku S3. Požiadajte osobu, ktorá ju zdieľala, aby vám znova udelila prístup.</string>
     <string name="sync_cause_clock_wrong">Služba úložiska odmieta požiadavky tohto zariadenia, pretože má zle nastavené hodiny. Zapnite automatické nastavenie dátumu a času v Nastaveniach.</string>

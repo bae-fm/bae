@@ -97,7 +97,10 @@ struct SyncPageInteractionTests {
             // Core's status says this once the setup the sign-in runs
             // begins, and offers no fix meanwhile.
             var settingUp = BridgeSyncShown.fixtureSynced
-            settingUp.statusKey = "core.sync.setting_up_storage"
+            settingUp.status = BridgeMessage(
+                key: "core.sync.setting_up_storage",
+                args: []
+            )
             settingUp.tone = .neutral
             settings.app.handle.deliverSyncStatus(Self.status(settingUp))
             try await settings.settled("the page to say so") {
@@ -196,7 +199,17 @@ struct SyncPageInteractionTests {
             // The Library pane's button names the status, so the status
             // that offers the reset arrives once the page is open.
             settings.app.handle.deliverSyncStatus(
-                Self.status(Self.offline(fix: .resetDevice(cause: cause)))
+                Self.status(
+                    Self.offline(
+                        fix: .resetDevice(
+                            cause: cause,
+                            words: BridgeMessage(
+                                key: "core.sync.reset_from_cloud",
+                                args: []
+                            )
+                        )
+                    )
+                )
             )
             try await settings.settled("the reset to be offered") {
                 try settings.nodes()
@@ -223,7 +236,10 @@ struct SyncPageInteractionTests {
     @Test("Sync's page says why an update is needed and offers Update…")
     func updateNeededNamesTheOtherDeviceAndOffersUpdate() async throws {
         var shown = BridgeSyncShown.fixtureSynced
-        shown.statusKey = "core.sync.status.update_needed"
+        shown.status = BridgeMessage(
+            key: "core.sync.status.update_needed",
+            args: []
+        )
         shown.cause = .message(
             message: BridgeMessage(
                 key: "core.sync.cause.update_bae",
@@ -553,7 +569,10 @@ extension SyncPageInteractionTests {
                 line.calls.all.contains(RecordedCall("signInAgain"))
             }
             var settingUp = BridgeSyncShown.fixtureSynced
-            settingUp.statusKey = "core.sync.setting_up_storage"
+            settingUp.status = BridgeMessage(
+                key: "core.sync.setting_up_storage",
+                args: []
+            )
             settingUp.tone = .neutral
             settings.app.handle.deliverSyncStatus(Self.status(settingUp))
             try await settings.settled("the fix to leave") {
@@ -574,7 +593,10 @@ extension SyncPageInteractionTests {
     )
     func thePageFollowsARunningSetupToItsStorage() async throws {
         var running = BridgeSyncShown.fixtureSynced
-        running.statusKey = "core.sync.setting_up_storage"
+        running.status = BridgeMessage(
+            key: "core.sync.setting_up_storage",
+            args: []
+        )
         running.tone = .neutral
         try await SettingsInteractionWindow.open(
             .library,

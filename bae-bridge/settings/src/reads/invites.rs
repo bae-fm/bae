@@ -139,11 +139,12 @@ fn invite_entry(row: ListedInvitesRow) -> Result<BridgeInviteEntry, DbError> {
 }
 
 /// What names an invite: the address it shares with, or on S3 the id of the
-/// key it carries.
-fn invite_label(access: &coven::MemberAccess) -> String {
+/// key it carries. Nothing does for a library that a computer keeps.
+fn invite_label(access: &coven::MemberAccess) -> Option<String> {
     match access {
-        coven::MemberAccess::ProviderAccount(address) => address.clone(),
-        coven::MemberAccess::S3AccessKey { access_key_id } => access_key_id.clone(),
+        coven::MemberAccess::ProviderAccount(address) => Some(address.clone()),
+        coven::MemberAccess::S3AccessKey { access_key_id } => Some(access_key_id.clone()),
+        coven::MemberAccess::KeepingComputer { .. } => None,
     }
 }
 
@@ -197,7 +198,7 @@ impl ShownInvite {
         Ok(BridgeInvite {
             id: invite.id.0.to_string(),
             member: invite.member.0.to_string(),
-            label_initials: bae_members::profiles::initials(&label),
+            label_initials: label.as_deref().map(bae_members::profiles::initials),
             label,
             access: BridgeMemberAccess::from_core(invite.access),
             shown,

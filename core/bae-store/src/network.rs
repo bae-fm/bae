@@ -1,6 +1,6 @@
 //! What coven says of the device's network, which the transfer queues and the
 //! downloads of people's data wait for, and of the way to the library's
-//! storage, which a fetch that lost it waits for.
+//! storage, which a fetch that lost it and the download queue wait for.
 
 use crate::{DbError, Store};
 
@@ -67,6 +67,82 @@ impl From<CurrentWayToStorageRow> for WayToStorage {
 /// Follow the way to the library's storage.
 pub fn subscribe_way_to_storage(store: &Store) -> coven::LiveQuery<WayToStorage, DbError> {
     store.subscribe_row(CurrentWayToStorageParams {}).process(|row| Ok(row.into()))
+}
+
+// What a download from the library's storage needs before it is worth a try:
+// one row. `computer_away` says that coven's last pass got no answer from the
+// computer that keeps the library, whose name is in `storage_location`.
+coven::fragment!(
+    DownloadWay complete {
+        network_usable: Option<bool>,
+        computer_away: bool,
+        storage_location: Option<coven::StorageConfig>,
+    },
+    r#"
+    SELECT network.network_usable,
+           json_extract(CAST(status.last_pass AS TEXT), '$.Offline.failure')
+               IS 'ComputerNotReached' AS computer_away,
+           status.location AS storage_location
+    FROM @crate::network::NetworkUsable AS network
+    JOIN coven_sync_status AS status
+"#
+);
+
+coven::read!(
+    CurrentDownloadWay { network_usable: Option<bool>, computer_away: bool },
+    r#"
+    SELECT way.network_usable, way.computer_away
+    FROM @crate::network::DownloadWay AS way
+"#
+);
+
+/// Whether a download from the library's storage is worth a try.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StorageInReach {
+    /// Whether the device has a usable network; `None` where nothing tells.
+    pub network_usable: Option<bool>,
+    /// Whether the computer that keeps the library gave coven's last pass no
+    /// answer.
+    pub computer_away: bool,
+}
+
+/// Follow whether a download from the library's storage is worth a try.
+pub fn subscribe_storage_in_reach(store: &Store) -> coven::LiveQuery<StorageInReach, DbError> {
+    store.subscribe_row(CurrentDownloadWayParams {}).process(|row| {
+        Ok(StorageInReach { network_usable: row.network_usable, computer_away: row.computer_away })
+    })
+}
+
+coven::read!(
+    ComputerAway { computer_away: bool, storage_location: Option<coven::StorageConfig> },
+    r#"
+    SELECT way.computer_away, way.storage_location
+    FROM @crate::network::DownloadWay AS way
+"#
+);
+
+/// The name of the computer that keeps the library, where it gave coven's last
+/// pass no answer.
+pub async fn computer_away(store: &Store) -> Result<Option<String>, DbError> {
+    let way = store.read_row(ComputerAwayParams {}).await?;
+    match way.storage_location {
+        Some(location) if way.computer_away => {
+            keeping_computer_name(&location).map(|name| Some(name.to_owned()))
+        }
+        _ => Ok(None),
+    }
+}
+
+/// The name of the computer that keeps a library at `location`, as this device
+/// last heard it.
+pub fn keeping_computer_name(location: &coven::StorageConfig) -> Result<&str, DbError> {
+    match location {
+        // A device connects by a list that the computer told it or its code.
+        coven::StorageConfig::OwnComputer { addresses: Some(addresses), .. } => {
+            Ok(addresses.name())
+        }
+        _ => Err(DbError::unreadable("the computer that keeps the library", "no name")),
+    }
 }
 
 #[cfg(test)]

@@ -160,6 +160,7 @@
     <string name="library_unsent_changes">보내지 않은 변경 사항</string>
     <string name="removal_uncounted_body">이 라이브러리를 열 수 없으므로 이 기기에서 전송되지 않은 변경 사항은 모두 사라집니다. 이 기기의 사본은 삭제되며, 라이브러리가 클라우드에 있다면 그대로 남습니다.</string>
     <string name="settings_provider">제공자</string>
+    <string name="settings_kept_on">보관 위치</string>
     <string name="settings_account">계정</string>
     <string name="settings_bucket">버킷</string>
     <string name="settings_region">지역</string>
@@ -437,6 +438,7 @@
     <string name="operation_rejection_device_gone">그 기기는 더 이상 라이브러리에 없습니다.</string>
     <string name="operation_rejection_circle_gone">그 서클은 더 이상 존재하지 않습니다.</string>
     <string name="operation_rejection_no_admin_left">라이브러리에 관리자가 남지 않게 됩니다.</string>
+    <string name="operation_rejection_keeps_library">보관함을 보관하는 컴퓨터는 보관함에서 제거할 수 없습니다.</string>
     <string name="operation_rejection_keys_already_used">그 키는 이미 사용 중입니다.</string>
     <string name="operation_rejection_member_keys_changed">그사이에 그 사람의 키가 교체되었습니다.</string>
     <string name="operation_rejection_not_allowed">이 기기는 그 변경을 할 수 없습니다.</string>
@@ -469,6 +471,7 @@
     <string name="sync_cause_fresh_copy">이 기기는 다른 기기에서 보관함의 새 사본을 받아야 해서 아무것도 들어오거나 나가지 않습니다. 그중 한 기기에서 bae를 열어 사본을 저장할 수 있게 하세요.</string>
     <string name="sync_cause_offline">이 기기가 다시 연결되면 동기화가 다시 시작됩니다.</string>
     <string name="sync_cause_offline_unsent">이 기기가 다시 연결되면 동기화가 다시 시작됩니다. 그때까지 변경 사항은 여기에 남습니다.</string>
+    <string name="sync_cause_plays_meanwhile">응답할 때까지 이 기기는 가지고 있는 음악을 재생합니다.</string>
     <string name="sync_cause_no_access">이 기기는 더 이상 %1$s의 보관함에 접근할 수 없습니다. 공유한 사람에게 접근 권한을 다시 달라고 요청하세요.</string>
     <string name="sync_cause_no_access_s3">이 기기는 더 이상 S3 스토리지의 보관함에 접근할 수 없습니다. 공유한 사람에게 접근 권한을 다시 달라고 요청하세요.</string>
     <string name="sync_cause_clock_wrong">이 기기의 시계가 맞지 않아 스토리지 서비스가 요청을 거부합니다. 설정에서 날짜와 시간을 자동으로 설정하세요.</string>

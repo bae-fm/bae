@@ -3,6 +3,7 @@
 //! finished. coven gives the state, and ranks it when several hold; this
 //! picks the words and the fix.
 
+use crate::kept_by::KeptBy;
 use crate::sync_status::{StorageSetupState, SyncStatusSnapshot};
 use bae_diagnostics::UiError;
 use coven::{
@@ -21,8 +22,18 @@ pub enum SyncTone {
     Danger,
 }
 
+/// Where a library is stored, as the words about it name the place.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StoredAt {
+    Cloud(CloudProvider),
+    /// On this computer, which keeps the library: the shared copy.
+    ThisComputer,
+    /// On the computer with this name.
+    Computer(String),
+}
+
 /// The state, named.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SyncStatusWord {
     /// No storage is set up on this device.
     NotSynced,
@@ -34,6 +45,13 @@ pub enum SyncStatusWord {
     Synced,
     OfflineWithUnsentChanges,
     Offline,
+    /// The computer with this name keeps the library and does not answer.
+    WaitingForComputer(String),
+    /// The system refuses bae the local network, and the computer that keeps
+    /// the library has not answered over the internet.
+    LocalNetworkOff,
+    /// No device can connect to this computer, which keeps the library.
+    NotReachable,
     UpdateNeeded,
     /// Signed out of the provider; an S3 library has no sign-in, so its key
     /// was not accepted.
@@ -43,19 +61,28 @@ pub enum SyncStatusWord {
     /// replaced the keys this device holds: sync stays stopped until the
     /// person scans the new code.
     NewRestoreCode,
-    NoAccess,
-    FolderMissing,
+    /// Storage refuses this device the library: the cloud, or the shared copy
+    /// on the computer that keeps the library.
+    NoAccess {
+        shared_copy: bool,
+    },
+    /// The library is gone from storage: from the cloud, or the shared copy
+    /// from the computer that keeps the library.
+    FolderMissing {
+        shared_copy: bool,
+    },
     ClockWrong,
     RemovedFromTheLibrary,
-    StorageFull,
+    /// The cloud, or the computer with this name, has no space left.
+    StorageFull(Option<String>),
     SyncFailed,
 }
 
 /// Why a state is what it is, in words.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SyncCauseLine {
-    /// The library's folder, bucket or zone is gone from the provider.
-    FolderMissing(CloudProvider),
+    /// The library's folder, bucket, zone or shared copy is gone.
+    FolderMissing(StoredAt),
     /// This device needs a copy of the library that another device has yet to
     /// save, and nothing comes in or goes out until one does.
     AwaitingFreshCopy,
@@ -64,26 +91,43 @@ pub enum SyncCauseLine {
         /// Changes or files wait on this device to go out.
         unsent_changes: bool,
     },
+    /// The computer that keeps the library has not answered since `since`.
+    ComputerNotReached {
+        computer: String,
+        /// When sync last finished; none before it did.
+        since: Option<SystemTime>,
+        /// Changes or files wait on this device to go out.
+        unsent_changes: bool,
+    },
+    /// bae cannot look for the computer that keeps the library on the local
+    /// network, since the system refuses bae that network.
+    LocalNetworkOff {
+        computer: String,
+    },
+    /// Devices cannot connect to this computer, which keeps the library.
+    NotReachable,
     /// The last try failed in a way that clears by itself, and sync tries
     /// again at `at`.
     Retrying {
-        provider: CloudProvider,
+        stored_at: StoredAt,
         at: SystemTime,
     },
     /// The provider asked every request to wait until `until`.
     ProviderWait {
-        provider: CloudProvider,
+        stored_at: StoredAt,
         until: SystemTime,
     },
     UpdateBae,
-    /// The account is signed in to the provider and may not use the library.
-    NoAccess(CloudProvider),
+    /// The account is signed in to the provider and may not use the library,
+    /// or the shared copy can't be read or changed on the computer that keeps
+    /// it.
+    NoAccess(StoredAt),
     /// The provider refuses requests because this device's clock is off.
     ClockWrong,
     /// This device is no longer in the library.
     Removed(Removal),
-    /// The provider has no space left.
-    StorageFull(CloudProvider),
+    /// Storage has no space left.
+    StorageFull(StoredAt),
     /// This device is signed out of the provider, so the changes it made
     /// stay on it until the person signs in again from bae. An S3 library
     /// has no sign-in: its storage refuses the access key.
@@ -118,13 +162,15 @@ pub enum SyncCauseLine {
         /// this device has not read who made it, or an admin made it.
         device: Option<String>,
     },
-    /// The provider refused a request, told as the provider told it.
+    /// Storage refused a request, told as it told it.
     ProviderError {
-        provider: CloudProvider,
+        stored_at: StoredAt,
         /// The provider's words; none when coven's record kept none.
         detail: Option<String>,
     },
-    DataDamaged,
+    /// Some of the library's data in storage is damaged. No place while no
+    /// location is recorded.
+    DataDamaged(Option<StoredAt>),
     /// Any other pending condition, in the words of its pending record.
     Pending(PendingReason),
     /// A failure told as its category line: why the last start failed, or
@@ -132,7 +178,7 @@ pub enum SyncCauseLine {
     Failure(UiError),
 }
 
-/// Why this device needs a reset from the cloud.
+/// Why this device needs a reset from storage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SyncResetCause {
     /// Another installation replaced this one, or uses its device id.
@@ -155,7 +201,11 @@ pub enum SyncFix {
     EnterAccessKey,
     /// iCloud signs in and manages its space in the system's settings.
     OpenSystemSettings,
-    ResetDevice(SyncResetCause),
+    /// Let bae use the local network, in the system's settings.
+    TurnOnLocalNetwork,
+    /// Load the library on this device again from where it is stored; no place
+    /// while no location is recorded.
+    ResetDevice(SyncResetCause, Option<StoredAt>),
     /// Open the restore screen for the person's new restore code, after
     /// another of their devices made it.
     EnterRestoreCode,
@@ -171,7 +221,7 @@ pub struct SyncShown {
     pub cause: Option<SyncCauseLine>,
     pub fix: Option<SyncFix>,
     /// When sync last finished, under a state that is a problem (amber or
-    /// red) and never under one that isn't.
+    /// red) or that waits for the computer that keeps the library.
     pub last_synced: Option<SystemTime>,
 }
 
@@ -200,13 +250,31 @@ impl SyncStatusSnapshot {
     /// that start's error as its cause and Reconnect as its fix.
     pub fn shown(&self) -> SyncShown {
         let mut shown = self.shown_state();
-        if shown.tone == SyncTone::Warning || shown.tone == SyncTone::Danger {
+        if matches!(shown.tone, SyncTone::Warning | SyncTone::Danger)
+            || matches!(shown.status, SyncStatusWord::WaitingForComputer(_))
+        {
             shown.last_synced = self.coven.last_synced;
         }
         shown
     }
 
+    /// The state to show, except that no device can connect to this computer
+    /// where sync has no problem of its own: sync goes on with the shared copy
+    /// here, so its problem is the one to say.
     fn shown_state(&self) -> SyncShown {
+        let shown = self.sync_shown();
+        let ordinary = matches!(shown.tone, SyncTone::Neutral | SyncTone::Success)
+            || matches!(shown.status, SyncStatusWord::WaitingToSync);
+        let setting_up = shown.status == SyncStatusWord::SettingUpStorage;
+        if self.barriers.unreachable && ordinary && !setting_up {
+            return SyncShown::new(SyncStatusWord::NotReachable, SyncTone::Warning)
+                .because(SyncCauseLine::NotReachable);
+        }
+        shown
+    }
+
+    /// What coven's state and a storage setup show.
+    fn sync_shown(&self) -> SyncShown {
         use SyncStatusWord as W;
         use SyncTone as T;
         let setting_up = self.storage_setup == Some(StorageSetupState::Running);
@@ -239,16 +307,19 @@ impl SyncStatusSnapshot {
                 SyncShown::new(W::OfflineWithUnsentChanges, T::Warning)
                     .because(SyncCauseLine::Offline { unsent_changes: true })
             }
+            SyncState::ComputerNotReached { unsent, .. } => self.not_reached(unsent),
             SyncState::SignedOut { provider, cause } => self.signed_out(*provider, cause.as_ref()),
-            SyncState::NoAccess(_) => SyncShown::new(W::NoAccess, T::Danger)
-                .because(self.provider().map(SyncCauseLine::NoAccess))
-                .fixed_by(SyncFix::Reconnect),
-            SyncState::StorageFull(_) => SyncShown::new(W::StorageFull, T::Danger)
-                .because(self.provider().map(SyncCauseLine::StorageFull))
-                .fixed_by(self.full_storage_fix()),
-            SyncState::FolderMissing(_) => SyncShown::new(W::FolderMissing, T::Danger)
-                .because(self.provider().map(SyncCauseLine::FolderMissing))
-                .fixed_by(SyncFix::Reconnect),
+            SyncState::NoAccess(_) => {
+                SyncShown::new(W::NoAccess { shared_copy: self.kept_by.is_some() }, T::Danger)
+                    .because(self.stored_at().map(SyncCauseLine::NoAccess))
+                    .fixed_by(self.storage_fix())
+            }
+            SyncState::StorageFull(_) => self.storage_full(),
+            SyncState::FolderMissing(_) => {
+                SyncShown::new(W::FolderMissing { shared_copy: self.kept_by.is_some() }, T::Danger)
+                    .because(self.stored_at().map(SyncCauseLine::FolderMissing))
+                    .fixed_by(self.storage_fix())
+            }
             SyncState::ClockWrong(_) => SyncShown::new(W::ClockWrong, T::Danger)
                 .because(SyncCauseLine::ClockWrong)
                 .fixed_by(SyncFix::Reconnect),
@@ -277,19 +348,76 @@ impl SyncStatusSnapshot {
                 ..
             } => SyncShown::new(W::DeviceNeedsReset, T::Danger)
                 .because(SyncCauseLine::DeviceReplaced)
-                .fixed_by(SyncFix::ResetDevice(SyncResetCause::Replaced)),
+                .fixed_by(SyncFix::ResetDevice(SyncResetCause::Replaced, self.stored_at())),
             // A retry reads the same damaged bytes, so only a reset gets
             // past them.
             SyncState::Failed(cause) => match self.failure_cause(cause) {
-                damaged @ SyncCauseLine::DataDamaged => {
-                    SyncShown::new(W::DeviceNeedsReset, T::Danger)
-                        .because(damaged)
-                        .fixed_by(SyncFix::ResetDevice(SyncResetCause::DataDamaged))
+                damaged @ SyncCauseLine::DataDamaged(_) => {
+                    SyncShown::new(W::DeviceNeedsReset, T::Danger).because(damaged).fixed_by(
+                        SyncFix::ResetDevice(SyncResetCause::DataDamaged, self.stored_at()),
+                    )
                 }
                 line => SyncShown::new(W::SyncFailed, T::Danger)
                     .because(line)
                     .fixed_by(self.failure_fix(cause)),
             },
+        }
+    }
+
+    /// The computer that keeps the library did not answer. A system that
+    /// refuses bae the local network is a reason that the person can end.
+    fn not_reached(&self, unsent: &coven::UnsentWork) -> SyncShown {
+        let computer = match &self.kept_by {
+            Some(KeptBy::Another(computer)) => computer.name.clone(),
+            // coven gives this state to the other devices of a library that a
+            // computer keeps.
+            Some(KeptBy::ThisComputer) | None => {
+                return SyncShown::new(SyncStatusWord::Offline, SyncTone::Warning)
+                    .because(SyncCauseLine::Offline { unsent_changes: !unsent.is_empty() })
+            }
+        };
+        if self.barriers.local_network_refused {
+            return SyncShown::new(SyncStatusWord::LocalNetworkOff, SyncTone::Warning)
+                .because(SyncCauseLine::LocalNetworkOff { computer })
+                .fixed_by(SyncFix::TurnOnLocalNetwork);
+        }
+        let line = SyncCauseLine::ComputerNotReached {
+            computer: computer.clone(),
+            since: self.coven.last_synced,
+            unsent_changes: !unsent.is_empty(),
+        };
+        SyncShown::new(SyncStatusWord::WaitingForComputer(computer), SyncTone::Neutral)
+            .because(line)
+            .fixed_by(SyncFix::RetryNow)
+    }
+
+    /// Storage has no space left. On the computer that keeps the library that
+    /// is its own full disk.
+    fn storage_full(&self) -> SyncShown {
+        use SyncStatusWord as W;
+        match self.stored_at() {
+            Some(StoredAt::ThisComputer) => SyncShown::new(W::SyncFailed, SyncTone::Danger)
+                .because(SyncCauseLine::DeviceDiskFull)
+                .fixed_by(self.retry_fix()),
+            stored_at => {
+                let computer = match &stored_at {
+                    Some(StoredAt::Computer(name)) => Some(name.clone()),
+                    _ => None,
+                };
+                SyncShown::new(W::StorageFull(computer), SyncTone::Danger)
+                    .because(stored_at.map(SyncCauseLine::StorageFull))
+                    .fixed_by(self.full_storage_fix())
+            }
+        }
+    }
+
+    /// The fix of storage that refuses the library or has lost it: the person
+    /// connects the cloud again, and a computer's folder takes no sign-in.
+    fn storage_fix(&self) -> SyncFix {
+        if self.kept_by.is_some() {
+            self.retry_fix()
+        } else {
+            SyncFix::Reconnect
         }
     }
 
@@ -339,14 +467,19 @@ impl SyncStatusSnapshot {
         use SyncStatusWord::WaitingToSync;
         let amber = SyncShown::new(WaitingToSync, SyncTone::Warning);
         match wait {
+            // The shared copy is on this computer, so what failed is here too.
+            SyncWait::Retrying { .. } if self.kept_by == Some(KeptBy::ThisComputer) => {
+                amber.because(SyncCauseLine::BaeProblemOnDevice).fixed_by(SyncFix::RetryNow)
+            }
             SyncWait::Retrying { at } => amber
                 .because(
-                    self.provider().map(|provider| SyncCauseLine::Retrying { provider, at: *at }),
+                    self.stored_at()
+                        .map(|stored_at| SyncCauseLine::Retrying { stored_at, at: *at }),
                 )
                 .fixed_by(SyncFix::RetryNow),
             SyncWait::CoolingDown { until } => amber.because(
-                self.provider()
-                    .map(|provider| SyncCauseLine::ProviderWait { provider, until: *until }),
+                self.stored_at()
+                    .map(|stored_at| SyncCauseLine::ProviderWait { stored_at, until: *until }),
             ),
             SyncWait::Snapshot { .. } => amber.because(SyncCauseLine::AwaitingFreshCopy),
             SyncWait::KeyCopy { .. } => amber,
@@ -367,6 +500,13 @@ impl SyncStatusSnapshot {
             }
             CloudProvider::CloudKit | CloudProvider::Dropbox | CloudProvider::OneDrive => {
                 (SyncCauseLine::SignedOut(provider), SyncFix::SignIn(provider))
+            }
+            // No provider signs in here: the keys that this device connects
+            // with, or the computer's own, are gone from its keychain.
+            CloudProvider::OwnComputer => {
+                return SyncShown::new(SyncStatusWord::SyncFailed, SyncTone::Danger)
+                    .because(SyncCauseLine::DeviceKeysUnreadable)
+                    .fixed_by(SyncFix::Reconnect)
             }
         };
         SyncShown::new(SignedOut(provider), SyncTone::Warning).because(line).fixed_by(fix)
@@ -393,6 +533,7 @@ impl SyncStatusSnapshot {
                 StatusFailure::UpdateRequired(_)
                 | StatusFailure::Removed(_)
                 | StatusFailure::DeviceIdInUse(_)
+                | StatusFailure::MemberKeysReplaced { .. }
                 | StatusFailure::Other => None,
             },
             SyncCause::Pass(LastPass::Offline { .. } | LastPass::Synced) => None,
@@ -404,11 +545,13 @@ impl SyncStatusSnapshot {
         }
     }
 
-    /// A provider failure no state names, as the provider told it.
+    /// A storage failure no state names, as storage told it. On the computer
+    /// that keeps the library it is bae's own.
     fn storage_cause(&self, failure: coven::StorageFailure, error: &str) -> SyncCauseLine {
-        match self.provider() {
-            Some(provider) => {
-                SyncCauseLine::ProviderError { provider, detail: Some(error.to_string()) }
+        match self.stored_at() {
+            Some(StoredAt::ThisComputer) => SyncCauseLine::BaeProblemOnDevice,
+            Some(stored_at) => {
+                SyncCauseLine::ProviderError { stored_at, detail: Some(error.to_string()) }
             }
             None => SyncCauseLine::Failure(UiError::diagnostic(
                 bae_diagnostics::UiErrorCategory::Storage(failure),
@@ -425,7 +568,7 @@ impl SyncStatusSnapshot {
             // coven's own copy of a file bae made failed its check; the person
             // has no file to put back, and coven retries it by itself.
             PendingReason::FileUnavailable(M::Source(_)) => SyncCauseLine::BaeProblemOnDevice,
-            PendingReason::Refused(_) => SyncCauseLine::DataDamaged,
+            PendingReason::Refused(_) => SyncCauseLine::DataDamaged(self.stored_at()),
             PendingReason::Failed(LocalFailure::DiskFull) => SyncCauseLine::DeviceDiskFull,
             PendingReason::Failed(LocalFailure::DiskDenied) => SyncCauseLine::DeviceDiskDenied,
             PendingReason::Failed(LocalFailure::DiskOther) => SyncCauseLine::BaeProblemOnDevice,
@@ -440,9 +583,12 @@ impl SyncStatusSnapshot {
             // bae's own migration can't run over the rows that devices wrote.
             PendingReason::RebuildFailed => SyncCauseLine::BaeProblemOnDevice,
             PendingReason::Storage { provider, failure: _, answered: _ } => {
-                SyncCauseLine::ProviderError {
-                    provider: *provider,
-                    detail: detail.map(str::to_string),
+                match self.stored_at() {
+                    Some(StoredAt::ThisComputer) => SyncCauseLine::BaeProblemOnDevice,
+                    stored_at => SyncCauseLine::ProviderError {
+                        stored_at: stored_at.unwrap_or(StoredAt::Cloud(*provider)),
+                        detail: detail.map(str::to_string),
+                    },
                 }
             }
             PendingReason::Cleanup { cleanup, .. } => self.reason_cause(cleanup, detail),

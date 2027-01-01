@@ -86,6 +86,7 @@ impl Home {
                 bae_playback::audio_output::FailingAudioDevice,
             )),
             bae_app_base::ReceiverDiscovery::Empty,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &self.installation,
             bae_diagnostics::Diagnostics::noop(),
             std::sync::Arc::new(coven::SystemClock),

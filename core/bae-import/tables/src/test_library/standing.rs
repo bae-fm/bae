@@ -367,6 +367,7 @@ pub async fn commit_import(
             tracks,
             crate::ImportRows { mediums: &mediums, records, ..Default::default() },
             files,
+            db.test_sources().files(),
             None,
             &[],
             &[],

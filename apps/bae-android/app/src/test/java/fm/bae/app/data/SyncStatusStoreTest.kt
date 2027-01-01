@@ -8,6 +8,7 @@ import org.junit.Test
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncShown
@@ -36,8 +37,8 @@ class SyncStatusStoreTest {
         val sync = SyncStatusStore()
         val signedOut =
             BridgeSyncShown(
-                statusKey = "core.sync.status.signed_out_dropbox",
-                shortStatusKey = "core.sync.status.signed_out",
+                status = BridgeMessage("core.sync.status.signed_out_dropbox", emptyList()),
+                shortStatus = BridgeMessage("core.sync.status.signed_out", emptyList()),
                 tone = BridgeSyncTone.WARNING,
                 cause = null,
                 fix = BridgeSyncFix.SignIn(uniffi.bae_bridge_shared.BridgeCloudProvider.DROPBOX),
@@ -80,8 +81,8 @@ class SyncStatusStoreTest {
         statusKey: String,
         tone: BridgeSyncTone,
     ) = BridgeSyncShown(
-        statusKey = statusKey,
-        shortStatusKey = statusKey,
+        status = BridgeMessage(statusKey, emptyList()),
+        shortStatus = BridgeMessage(statusKey, emptyList()),
         tone = tone,
         cause = null,
         fix = null,

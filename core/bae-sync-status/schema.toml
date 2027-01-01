@@ -1,2 +1,2 @@
 [[part]]
-host_tables = ["src/sync_status.sql", "src/full_disk.sql"]
+host_tables = ["src/sync_status.sql", "src/full_disk.sql", "src/unreachable.sql", "src/local_network.sql"]

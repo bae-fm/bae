@@ -38,6 +38,7 @@ fn opening_a_library_with_a_migration_to_run_reports_migrating_it() {
             bae_playback::audio_output::FailingAudioDevice,
         )),
         bae_app_base::ReceiverDiscovery::Empty,
+        bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
         &installation,
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),

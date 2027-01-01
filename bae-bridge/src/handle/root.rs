@@ -15,9 +15,12 @@ mod chosen {
     #[cfg(test)]
     pub(crate) fn over(
         library: bae_app_base::OpenLibrary,
+        app_dir: &bae_app_dir::AppDir,
         runtime: &tokio::runtime::Runtime,
     ) -> RootLibrary {
-        RootLibrary::start(library, runtime, bae_diagnostics::Diagnostics::noop())
+        let diagnostics = bae_diagnostics::Diagnostics::noop();
+        let local_network = bae_own_computer::LocalNetwork::empty(diagnostics.clone());
+        RootLibrary::start(library, app_dir, local_network, runtime, diagnostics)
             .expect("the desktop's servers start")
     }
 }
@@ -35,6 +38,7 @@ mod chosen {
     #[cfg(test)]
     pub(crate) fn over(
         library: bae_app_base::OpenLibrary,
+        _app_dir: &bae_app_dir::AppDir,
         _runtime: &tokio::runtime::Runtime,
     ) -> RootLibrary {
         library

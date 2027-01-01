@@ -166,6 +166,7 @@
     <string name="library_unsent_changes">Cambios sin enviar</string>
     <string name="removal_uncounted_body">Esta biblioteca no se puede abrir, así que se pierden los cambios de este dispositivo que no se enviaron. Se elimina su copia en este dispositivo; si la biblioteca se guarda en la nube, sigue ahí.</string>
     <string name="settings_provider">Proveedor</string>
+    <string name="settings_kept_on">Guardada en</string>
     <string name="settings_account">Cuenta</string>
     <string name="settings_bucket">Bucket</string>
     <string name="settings_region">Región</string>
@@ -451,6 +452,7 @@
     <string name="operation_rejection_device_gone">Ese dispositivo ya no está en la biblioteca.</string>
     <string name="operation_rejection_circle_gone">Ese círculo ya no existe.</string>
     <string name="operation_rejection_no_admin_left">La biblioteca se quedaría sin administradores.</string>
+    <string name="operation_rejection_keeps_library">El ordenador que guarda la biblioteca no se puede eliminar de ella.</string>
     <string name="operation_rejection_keys_already_used">Esas claves ya están en uso.</string>
     <string name="operation_rejection_member_keys_changed">Las claves de esa persona se reemplazaron mientras tanto.</string>
     <string name="operation_rejection_not_allowed">Este dispositivo no tiene permiso para hacer ese cambio.</string>
@@ -483,6 +485,7 @@
     <string name="sync_cause_fresh_copy">Este dispositivo necesita una copia nueva de la biblioteca de tus otros dispositivos, así que no entra ni sale nada. Abre bae en uno de ellos para que pueda guardar una.</string>
     <string name="sync_cause_offline">La sincronización se reanudará cuando este dispositivo se vuelva a conectar.</string>
     <string name="sync_cause_offline_unsent">La sincronización se reanudará cuando este dispositivo se vuelva a conectar. Hasta entonces, tus cambios se quedan aquí.</string>
+    <string name="sync_cause_plays_meanwhile">Hasta que responda, este dispositivo reproduce lo que tiene.</string>
     <string name="sync_cause_no_access">Este dispositivo ya no puede acceder a la biblioteca en %1$s. Pide a la persona que la compartió que te vuelva a dar acceso.</string>
     <string name="sync_cause_no_access_s3">Este dispositivo ya no puede acceder a la biblioteca en el almacenamiento S3. Pide a la persona que la compartió que te vuelva a dar acceso.</string>
     <string name="sync_cause_clock_wrong">El servicio de almacenamiento rechaza las solicitudes de este dispositivo porque su reloj está mal ajustado. Activa la fecha y hora automáticas en Ajustes.</string>

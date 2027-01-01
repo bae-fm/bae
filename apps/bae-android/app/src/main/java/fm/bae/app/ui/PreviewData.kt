@@ -185,7 +185,7 @@ object PreviewData {
             hasEntries = queued + active + failed > 0u,
             hasFailures = failed > 0u,
             wait = wait,
-            paused = wait == BridgeQueueWait.PAUSED,
+            paused = wait == BridgeQueueWait.Paused,
         )
 
     fun library(

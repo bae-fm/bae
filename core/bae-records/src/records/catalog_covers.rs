@@ -141,7 +141,7 @@ impl Records {
             .store
             .write_staged(
                 move |batch| {
-                    Ok(batch.put_file(CATALOG_COVERS_NAMESPACE, jpeg, coven::Place::Cloud))
+                    Ok(batch.put_file(CATALOG_COVERS_NAMESPACE, jpeg.clone(), coven::Place::Cloud))
                 },
                 move |sql, file| -> Result<(), WriteError<KeptAlready>> {
                     let statement = KeptCatalogCoverParams { url: url.clone() };

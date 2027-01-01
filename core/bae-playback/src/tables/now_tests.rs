@@ -118,6 +118,7 @@ async fn each_change_reads_back_as_written() {
             name: "Device C".to_string(),
             state: bae_store::FormerDeviceState::Replaced,
         }),
+        PlaybackErrorReason::ComputerNotReached { computer: "Device D".to_string() },
         PlaybackErrorReason::OriginalMissing,
         PlaybackErrorReason::AudioOutput { problem: AudioOutputProblem::DeviceUnavailable },
         PlaybackErrorReason::AudioOutput { problem: AudioOutputProblem::UnsupportedFormat },

@@ -163,6 +163,7 @@
     <string name="library_unsent_changes">Неизпратени промени</string>
     <string name="removal_uncounted_body">Тази библиотека не може да бъде отворена, затова всички промени на това устройство, които не са изпратени, се губят. Копието ѝ на това устройство се изтрива; ако библиотеката се пази в облака, тя остава там.</string>
     <string name="settings_provider">Доставчик</string>
+    <string name="settings_kept_on">Съхранява се на</string>
     <string name="settings_account">Акаунт</string>
     <string name="settings_bucket">Кофа</string>
     <string name="settings_region">Регион</string>
@@ -445,6 +446,7 @@
     <string name="operation_rejection_device_gone">Това устройство вече не е в библиотеката.</string>
     <string name="operation_rejection_circle_gone">Този кръг вече не съществува.</string>
     <string name="operation_rejection_no_admin_left">Библиотеката щеше да остане без администратор.</string>
+    <string name="operation_rejection_keeps_library">Компютърът, който съхранява библиотеката, не може да бъде премахнат от нея.</string>
     <string name="operation_rejection_keys_already_used">Тези ключове вече се използват.</string>
     <string name="operation_rejection_member_keys_changed">Междувременно ключовете на този човек бяха заменени.</string>
     <string name="operation_rejection_not_allowed">Това устройство няма право да направи тази промяна.</string>
@@ -477,6 +479,7 @@
     <string name="sync_cause_fresh_copy">Това устройство се нуждае от ново копие на библиотеката от другите ви устройства, затова нищо не влиза и не излиза. Отворете bae на едно от тях, за да може да запази копие.</string>
     <string name="sync_cause_offline">Синхронизирането продължава, когато това устройство се свърже отново.</string>
     <string name="sync_cause_offline_unsent">Синхронизирането продължава, когато това устройство се свърже отново. Дотогава промените ви остават тук.</string>
+    <string name="sync_cause_plays_meanwhile">Докато не отговори, това устройство възпроизвежда това, което има.</string>
     <string name="sync_cause_no_access">Това устройство вече няма достъп до библиотеката в %1$s. Помолете човека, който я е споделил, да ви даде достъп отново.</string>
     <string name="sync_cause_no_access_s3">Това устройство вече няма достъп до библиотеката в хранилището S3. Помолете човека, който я е споделил, да ви даде достъп отново.</string>
     <string name="sync_cause_clock_wrong">Услугата за съхранение отхвърля заявките от това устройство, защото часовникът му е грешен. Задайте датата и часа да се настройват автоматично от Настройки.</string>

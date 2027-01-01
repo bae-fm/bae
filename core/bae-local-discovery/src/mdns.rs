@@ -132,14 +132,7 @@ impl Drop for Daemon {
 /// this. A machine on no network has none to join on, and the daemon follows
 /// the ones it gets.
 fn check(port: MdnsPort, interfaces: &Interfaces) -> Result<(), TransportError> {
-    let addresses = match interfaces {
-        Interfaces::Every => {
-            let listed = bae_networks::machine_addresses()?;
-            let reached = listed.into_iter().filter(|network| !network.point_to_point);
-            reached.map(|network| network.address).collect()
-        }
-        Interfaces::At(addresses) => addresses.clone(),
-    };
+    let addresses = reached(interfaces)?;
     let socket = open(port).map_err(|error| TransportError::Port { port: port.0, error })?;
     let mut refused = None;
     let mut joined = false;
@@ -186,6 +179,35 @@ pub(crate) fn check_sends(port: MdnsPort, addresses: &[Ipv4Addr]) -> Result<(), 
     match TransportError::unsent(refused) {
         Some(error) if !sent => Err(error),
         _ => Ok(()),
+    }
+}
+
+/// Whether macOS doesn't let bae use the local network, where `transport`
+/// browses. Other desktops ask nobody.
+#[cfg(desktop)]
+pub(crate) fn not_allowed(transport: &Transport) -> bool {
+    let sent = reached(&transport.interfaces)
+        .map_err(TransportError::from)
+        .and_then(|addresses| check_sends(transport.port, &addresses));
+    match sent {
+        Ok(()) => false,
+        Err(TransportError::NotAllowed(_)) => true,
+        Err(error) => {
+            debug!("whether bae may use the local network is unknown: {error}");
+            false
+        }
+    }
+}
+
+/// The addresses of `interfaces` that multicast reaches.
+fn reached(interfaces: &Interfaces) -> Result<Vec<Ipv4Addr>, bae_networks::NetworkError> {
+    match interfaces {
+        Interfaces::Every => {
+            let listed = bae_networks::machine_addresses()?;
+            let reached = listed.into_iter().filter(|network| !network.point_to_point);
+            Ok(reached.map(|network| network.address).collect())
+        }
+        Interfaces::At(addresses) => Ok(addresses.clone()),
     }
 }
 

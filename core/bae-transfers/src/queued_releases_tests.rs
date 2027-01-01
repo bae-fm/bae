@@ -280,6 +280,26 @@ async fn an_entry_that_panics_fails_and_the_next_one_runs() {
     assert_eq!(bugs.lock().unwrap().len(), 1, "{:?}", bugs.lock().unwrap());
 }
 
+/// A download that got no answer from the computer that keeps the library
+/// fails while sync is stopped: no pass will find the computer, so an entry
+/// left waiting would wait for good.
+#[tokio::test]
+async fn a_download_without_sync_does_not_wait_for_the_computer() {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue_all(vec![entry(RELEASE_A)]).await.unwrap();
+    let (task, done) = worker(&queue, |_entry, _ending| async move {
+        let abort = bae_util::test_spawn::task(async {}).abort_handle();
+        Ok((0, RunningOp::new(abort, async { Err(not_reached()) })))
+    });
+
+    reported(&done, 1).await;
+    task.abort();
+    assert!(matches!(
+        phases(&queue).await.as_slice(),
+        [(release, ReleaseQueueState::Failed { .. })] if release == RELEASE_A
+    ));
+}
+
 /// A cancel landing between the worker picking a release and starting it
 /// stops the work just spawned, and the entry is neither failed nor
 /// re-added.
@@ -532,6 +552,15 @@ fn offline() -> TransferError {
     TransferError::file_read(
         "pin release",
         coven::FileReadError::Storage(coven::StorageError::from(coven::StorageFailure::Network)),
+    )
+}
+
+fn not_reached() -> TransferError {
+    TransferError::file_read(
+        "pin release",
+        coven::FileReadError::Storage(coven::StorageError::from(
+            coven::StorageFailure::ComputerNotReached,
+        )),
     )
 }
 

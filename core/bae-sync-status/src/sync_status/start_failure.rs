@@ -102,6 +102,7 @@ impl FailureColumns {
             | K::SyncUpdateRequired
             | K::DeviceResetRequired
             | K::DeviceRemoved
+            | K::MemberKeysReplaced
             | K::Membership
             | K::Keyring
             | K::KeyringLocked
@@ -159,7 +160,6 @@ impl FailureColumns {
             | K::AirPlayOwnerOnly
             | K::ReplacementUnfinished
             | K::RestoreRegistered
-            | K::MemberKeysReplaced
             | K::StorageSetupUndone
             | K::StorageSetupFinishing
             | K::DeletionUnfinished
@@ -185,6 +185,9 @@ impl FailureColumns {
                 "access_not_granted"
             }
             F::DropboxAppFolderNotShareable => "dropbox_app_folder_not_shareable",
+            F::ComputerNotReached => "computer_not_reached",
+            F::ComputerUnavailable => "computer_unavailable",
+            F::AnotherStore => "another_store",
             F::CatchUpRequired => "catch_up_required",
             F::Network => "network",
             F::Corrupted => "corrupted",
@@ -224,10 +227,18 @@ impl FailureColumns {
             F::File => "file",
             F::MemberKeysMissing => "member_keys_missing",
             // `storage_category` classes coven's storage bug `internal`, and
-            // the row keeps it as that class: never as a storage reason.
-            // Only an invite's grant to the provider meets a refused
-            // sharing, and it ends that invite, not sync's start (§5.6).
-            F::Bug | F::SharingRefused(_) => {
+            // the row keeps it as that class: never as a storage reason. It
+            // classes a device's stop by what stopped it. Only an invite's
+            // grant to the provider meets a refused sharing, and it ends that
+            // invite, not sync's start (§5.6). A join alone meets an invite
+            // that ended or a device not admitted, and a file's read alone an
+            // original that can't be read.
+            F::Bug
+            | F::SharingRefused(_)
+            | F::Stopped(_)
+            | F::NotAdmitted { .. }
+            | F::InviteEnded
+            | F::Original(_) => {
                 return Err(StartFailureRecordError::NotAStartFailure(UiErrorCategory::Storage(
                     failure,
                 )))
@@ -284,6 +295,9 @@ impl StartFailure {
             "access_not_registered" => F::AccessNotRegistered { required: self.required_access()? },
             "access_not_granted" => F::AccessNotGranted { required: self.required_access()? },
             "dropbox_app_folder_not_shareable" => F::DropboxAppFolderNotShareable,
+            "computer_not_reached" => F::ComputerNotReached,
+            "computer_unavailable" => F::ComputerUnavailable,
+            "another_store" => F::AnotherStore,
             "catch_up_required" => F::CatchUpRequired,
             "network" => F::Network,
             "corrupted" => F::Corrupted,

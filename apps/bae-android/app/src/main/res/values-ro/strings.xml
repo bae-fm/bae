@@ -171,6 +171,7 @@
     <string name="library_unsent_changes">Modificări netrimise</string>
     <string name="removal_uncounted_body">Această bibliotecă nu poate fi deschisă, așa că modificările de pe acest dispozitiv care nu au fost trimise se pierd. Copia ei de pe acest dispozitiv este ștearsă; dacă biblioteca este păstrată în cloud, rămâne acolo.</string>
     <string name="settings_provider">Furnizor</string>
+    <string name="settings_kept_on">Păstrată pe</string>
     <string name="settings_account">Cont</string>
     <string name="settings_bucket">Container</string>
     <string name="settings_region">Regiune</string>
@@ -451,6 +452,7 @@
     <string name="operation_rejection_device_gone">Dispozitivul respectiv nu mai este în bibliotecă.</string>
     <string name="operation_rejection_circle_gone">Cercul respectiv nu mai există.</string>
     <string name="operation_rejection_no_admin_left">Biblioteca ar rămâne fără niciun administrator.</string>
+    <string name="operation_rejection_keeps_library">Computerul care păstrează biblioteca nu poate fi eliminat din ea.</string>
     <string name="operation_rejection_keys_already_used">Aceste chei sunt deja folosite.</string>
     <string name="operation_rejection_member_keys_changed">Între timp, cheile acestei persoane au fost înlocuite.</string>
     <string name="operation_rejection_not_allowed">Acest dispozitiv nu are permisiunea să facă această modificare.</string>
@@ -483,6 +485,7 @@
     <string name="sync_cause_fresh_copy">Acest dispozitiv are nevoie de o copie nouă a bibliotecii de pe celelalte dispozitive ale tale, așa că nu primește și nu trimite nimic. Deschide bae pe unul dintre ele ca să poată salva una.</string>
     <string name="sync_cause_offline">Sincronizarea se reia când acest dispozitiv se reconectează.</string>
     <string name="sync_cause_offline_unsent">Sincronizarea se reia când acest dispozitiv se reconectează. Până atunci, modificările tale rămân aici.</string>
+    <string name="sync_cause_plays_meanwhile">Până răspunde, acest dispozitiv redă ce are.</string>
     <string name="sync_cause_no_access">Acest dispozitiv nu mai poate ajunge la biblioteca din %1$s. Roagă persoana care a partajat-o să-ți redea accesul.</string>
     <string name="sync_cause_no_access_s3">Acest dispozitiv nu mai poate ajunge la biblioteca din stocarea S3. Roagă persoana care a partajat-o să-ți redea accesul.</string>
     <string name="sync_cause_clock_wrong">Serviciul de stocare refuză cererile acestui dispozitiv pentru că ceasul lui este greșit. Activează setarea automată a datei și orei în Configurări.</string>

@@ -348,6 +348,10 @@ RUST_TARGETS = {
         "core/bae-networks/build.rs": False,
         "core/bae-networks/src/lib.rs": False,
     },
+    "core/bae-own-computer": {
+        "core/bae-own-computer/build.rs": False,
+        "core/bae-own-computer/src/lib.rs": False,
+    },
     "core/bae-pictures": {
         "core/bae-pictures/build.rs": False,
         "core/bae-pictures/src/lib.rs": False,

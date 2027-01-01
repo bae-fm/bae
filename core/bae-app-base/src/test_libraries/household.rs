@@ -197,13 +197,14 @@ impl Household {
         control: &crate::JoinControl,
     ) -> Result<Option<crate::JoinedLibrary>, crate::RestoreFromCodeError> {
         crate::join_with_invite(
-            self.device(installation),
+            || self.device(installation),
             code,
             bae_store::EnteredName::parse(name).unwrap(),
             "Guest Device",
             self.sources.clock().clone(),
             |_| {},
             control,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &NO_DIAGNOSTICS,
         )
         .await

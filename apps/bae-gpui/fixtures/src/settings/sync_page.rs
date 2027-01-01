@@ -138,7 +138,7 @@ fn signed_out(
         cause: Some(BridgeSyncCause::SignedOut { provider }),
         fix: Some(fix),
         last_synced: Some(fake_now() - Duration::from_secs(3 * 24 * 60 * 60)),
-        short_status_key: "core.sync.status.signed_out".into(),
+        short_status: BridgeMessage::plain("core.sync.status.signed_out"),
         ..sync_shown(status_key, BridgeSyncTone::Warning)
     }
 }
@@ -173,7 +173,10 @@ pub fn replaced() -> FakeBridgeHost {
     let cause = BridgeSyncResetCause::Replaced;
     let shown = BridgeSyncShown {
         cause: Some(BridgeSyncCause::DeviceReplaced),
-        fix: Some(BridgeSyncFix::ResetDevice { cause }),
+        fix: Some(BridgeSyncFix::ResetDevice {
+            cause,
+            words: BridgeMessage::plain("core.sync.reset_from_cloud"),
+        }),
         ..sync_shown("core.sync.status.device_needs_reset", BridgeSyncTone::Danger)
     };
     stored(Some(s3_location()), Some(s3_key()), shown)
@@ -182,7 +185,13 @@ pub fn replaced() -> FakeBridgeHost {
 /// A library that damaged data in the cloud stopped.
 pub fn damaged_data() -> FakeBridgeHost {
     let cause = BridgeSyncResetCause::DataDamaged;
-    stopped("core.sync.status.device_needs_reset", BridgeSyncFix::ResetDevice { cause })
+    stopped(
+        "core.sync.status.device_needs_reset",
+        BridgeSyncFix::ResetDevice {
+            cause,
+            words: BridgeMessage::plain("core.sync.reset_from_cloud"),
+        },
+    )
 }
 
 /// A library whose new restore code another device made.

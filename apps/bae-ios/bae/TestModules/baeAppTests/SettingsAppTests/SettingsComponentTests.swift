@@ -54,7 +54,7 @@ final class SettingsComponentTests: HostedTestCase {
         let line = { (cause: BridgeSyncCause) in
             var shown = BridgeSyncShown.fixtureOffline
             shown.cause = cause
-            return shown.iosCauseLine
+            return shown.iosCauseLine(now: .now)
         }
         XCTAssertEqual(
             line(.iCloudAccountRefused),
@@ -80,7 +80,7 @@ final class SettingsComponentTests: HostedTestCase {
         let line = { (cause: BridgeSyncCause) in
             var shown = BridgeSyncShown.fixtureOffline
             shown.cause = cause
-            return shown.iosCauseLine
+            return shown.iosCauseLine(now: .now)
         }
         XCTAssertEqual(
             line(.noAccess(provider: .cloudKit)),
@@ -118,6 +118,16 @@ final class SettingsComponentTests: HostedTestCase {
             line(.offline(unsentChanges: true)),
             "Syncing resumes when this device reconnects. Your changes stay here until then."
         )
+        XCTAssertEqual(
+            line(.localNetworkOff(computer: "Ana’s Mac")),
+            "bae cannot look for Ana’s Mac on your local network. Turn on Local Network for bae in Settings."
+        )
+        XCTAssertEqual(
+            line(
+                .computerNotReached(computer: "Ana’s Mac", since: nil, unsentChanges: false)
+            ),
+            "Ana’s Mac does not answer. Check that it is awake and that this library is open there in bae. Until it answers, this device plays what it has."
+        )
     }
 
     /// The reset's question says what the reset costs, so the page's line is
@@ -127,7 +137,7 @@ final class SettingsComponentTests: HostedTestCase {
         var shown = BridgeSyncShown.fixtureOffline
         shown.cause = .deviceReplaced
         XCTAssertEqual(
-            shown.iosCauseLine,
+            shown.iosCauseLine(now: .now),
             "Another copy of bae replaced this device in the library."
         )
     }

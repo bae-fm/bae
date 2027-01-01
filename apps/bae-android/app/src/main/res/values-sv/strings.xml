@@ -167,6 +167,7 @@
     <string name="library_unsent_changes">Osända ändringar</string>
     <string name="removal_uncounted_body">Det här biblioteket kan inte öppnas, så ändringar på den här enheten som inte har skickats går förlorade. Dess kopia på den här enheten raderas; om biblioteket finns i molnet ligger det kvar där.</string>
     <string name="settings_provider">Leverantör</string>
+    <string name="settings_kept_on">Finns på</string>
     <string name="settings_account">Konto</string>
     <string name="settings_bucket">Bucket</string>
     <string name="settings_region">Region</string>
@@ -443,6 +444,7 @@
     <string name="operation_rejection_device_gone">Den enheten finns inte längre i biblioteket.</string>
     <string name="operation_rejection_circle_gone">Den kretsen finns inte längre.</string>
     <string name="operation_rejection_no_admin_left">Biblioteket skulle inte ha någon administratör kvar.</string>
+    <string name="operation_rejection_keeps_library">Datorn som har biblioteket kan inte tas bort från det.</string>
     <string name="operation_rejection_keys_already_used">De nycklarna används redan.</string>
     <string name="operation_rejection_member_keys_changed">Den personens nycklar byttes ut under tiden.</string>
     <string name="operation_rejection_not_allowed">Den här enheten får inte göra den ändringen.</string>
@@ -475,6 +477,7 @@
     <string name="sync_cause_fresh_copy">Den här enheten behöver en ny kopia av biblioteket från dina andra enheter, så inget kommer in eller går ut. Öppna bae på en av dem så att den kan spara en.</string>
     <string name="sync_cause_offline">Synkroniseringen fortsätter när den här enheten ansluter igen.</string>
     <string name="sync_cause_offline_unsent">Synkroniseringen fortsätter när den här enheten ansluter igen. Dina ändringar finns kvar här tills dess.</string>
+    <string name="sync_cause_plays_meanwhile">Tills den svarar spelar den här enheten det den har.</string>
     <string name="sync_cause_no_access">Den här enheten kan inte längre nå biblioteket i %1$s. Be personen som delade det att ge dig åtkomst igen.</string>
     <string name="sync_cause_no_access_s3">Den här enheten kan inte längre nå biblioteket i S3-lagringen. Be personen som delade det att ge dig åtkomst igen.</string>
     <string name="sync_cause_clock_wrong">Lagringstjänsten avvisar förfrågningar från den här enheten eftersom klockan går fel. Ställ in datum och tid automatiskt i Inställningar.</string>

@@ -54,6 +54,9 @@ fn choose(provider: BridgeCloudProvider) -> Vec<WindowStep> {
             vec![WindowStep::ClickAndLeave("S3-compatible S3 storage you manage.")]
         }
         BridgeCloudProvider::CloudKit => unreachable!("these desktops offer no iCloud"),
+        BridgeCloudProvider::OwnComputer => {
+            unreachable!("the list of what this build sets up leaves it out")
+        }
     }
 }
 

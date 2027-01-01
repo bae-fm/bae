@@ -400,7 +400,7 @@ async fn opening_keeps_the_download_queue_and_its_pause() {
 }
 
 /// What a worker looks at before each entry is one statement: the entry it
-/// takes next and, for the download queue, the network.
+/// takes next and, for the download queue, the way to storage.
 #[tokio::test]
 async fn the_worker_s_next_look_is_one_statement() {
     let (db, _tmp) = library_of_releases().await;

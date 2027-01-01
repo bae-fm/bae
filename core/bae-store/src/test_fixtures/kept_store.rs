@@ -57,7 +57,7 @@ pub async fn open_kept(
 /// Writes the rows of `start..end` into a store, with originals for the files
 /// it names under the folder given: a kept seed's own rows.
 pub type SeedFn =
-    for<'a> fn(&'a Store, &'a Path, u64, u64) -> Pin<Box<dyn Future<Output = ()> + 'a>>;
+    for<'a> fn(&'a Store, &'a Path, u64, u64) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>>;
 
 /// Stores on one schema, grown by one seed function to each of `sizes`, made
 /// once and kept under `target/bench-seed`, so that every run opens a copy.
@@ -205,7 +205,7 @@ pub async fn blank_store_in(
         _: &'a Path,
         _: u64,
         _: u64,
-    ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         Box::pin(async {})
     }
     let blank = KeptSeeds {
@@ -276,7 +276,7 @@ mod tests {
             _: &'a Path,
             _: u64,
             _: u64,
-        ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+        ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
             Box::pin(async {})
         }
         fn second<'a>(
@@ -284,7 +284,7 @@ mod tests {
             _: &'a Path,
             _: u64,
             _: u64,
-        ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+        ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
             Box::pin(async {})
         }
         let kept = |seed: SeedFn, seed_name| KeptSeeds {

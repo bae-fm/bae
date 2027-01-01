@@ -36,17 +36,6 @@ impl<'w> WriteContext<'w> {
         Self { sql }
     }
 
-    /// Stage the read original `original` as a new file of `namespace`, on
-    /// this device only or for the cloud, and return its id.
-    pub fn put_user_file(
-        &self,
-        namespace: &str,
-        original: coven::PreparedUserFile,
-        place: coven::Place,
-    ) -> Result<coven::FileId, coven::DbError> {
-        self.sql.put_user_file(namespace, original, place)
-    }
-
     /// Record a move of `files` to the cloud.
     pub fn move_to_cloud(
         &self,

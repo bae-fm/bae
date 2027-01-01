@@ -176,9 +176,10 @@ enum InviteCancelAlert {
     }
 
     private static func message(for invite: BridgeInvite) -> String {
-        let line = String(
-            localized: "\(invite.label) will not be able to use this invite."
-        )
+        let line =
+            invite.label.map {
+                String(localized: "\($0) will not be able to use this invite.")
+            } ?? localizedCoreString("core.invite.cancel_confirm.nobody")
         guard let forgetLine = invite.access.forgetLine else { return line }
         return "\(line)\n\n\(forgetLine)"
     }

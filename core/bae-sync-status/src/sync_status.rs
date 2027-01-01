@@ -7,6 +7,9 @@ use bae_diagnostics::UiError;
 use bae_store::ReadContext;
 use bae_store::{DbError, Store};
 
+use crate::kept_by::{Barriers, KeepingComputer, KeptBy};
+use crate::sync_shown::StoredAt;
+
 mod copy_reset_notice;
 pub mod fragments;
 mod setup_calls;
@@ -41,6 +44,10 @@ impl SyncStatus {
     pub fn new(store: Store) -> Self {
         SyncStatus { store }
     }
+
+    pub(crate) fn store(&self) -> &Store {
+        &self.store
+    }
 }
 
 /// Sync activity and what stops it: coven's sync state beside what the
@@ -62,6 +69,11 @@ pub struct SyncStatusSnapshot {
     /// The location recorded on this device, with its account and folder
     /// labels, while one is.
     pub location: Option<coven::StorageConfig>,
+    /// The computer that keeps the library, where a computer does.
+    pub kept_by: Option<KeptBy>,
+    /// What keeps this device and the library's other devices from each
+    /// other, in a library that a computer keeps.
+    pub barriers: Barriers,
 }
 
 /// The library's cloud home, as this device knows it.
@@ -72,8 +84,12 @@ pub enum CloudHome {
     /// A setup runs and has recorded no location yet: coven records one as
     /// the setup ends.
     SettingUp,
-    /// Where this device has recorded the library is stored.
+    /// Where this device has recorded the library is stored in the cloud.
     Recorded(coven::StorageConfig),
+    /// This computer keeps the library.
+    KeptHere,
+    /// Another computer keeps the library.
+    KeptOn(KeepingComputer),
 }
 
 /// Why this device isn't in the library, as the failure's detail says it.
@@ -113,6 +129,7 @@ fn sync_failure_category(error: &coven::SyncFailure) -> bae_diagnostics::UiError
         // An admin removed this device or its person from the library, or no
         // admin admitted the device (coven §13.2).
         coven::SyncFailure::Removed(_) => C::DeviceRemoved,
+        coven::SyncFailure::MemberKeysReplaced { .. } => C::MemberKeysReplaced,
         coven::SyncFailure::Storage(error) => bae_diagnostics::storage_error_category(error),
         coven::SyncFailure::Operation(record) | coven::SyncFailure::Audience(record) => {
             bae_diagnostics::pending_reason_category(&record.reason)
@@ -129,6 +146,7 @@ fn status_failure_category(failure: &coven::StatusFailure) -> bae_diagnostics::U
         coven::StatusFailure::UpdateRequired(_) => C::SyncUpdateRequired,
         coven::StatusFailure::DeviceIdInUse(_) => C::DeviceResetRequired,
         coven::StatusFailure::Removed(_) => C::DeviceRemoved,
+        coven::StatusFailure::MemberKeysReplaced { .. } => C::MemberKeysReplaced,
         coven::StatusFailure::Storage(failure) => bae_diagnostics::storage_category(*failure),
         coven::StatusFailure::Operation(record) | coven::StatusFailure::Audience(record) => {
             bae_diagnostics::pending_reason_category(&record.reason)
@@ -164,13 +182,24 @@ impl From<coven::RetryOutcome> for SyncRetryOutcome {
     }
 }
 
+/// The category of a pass that got no answer: the computer that keeps the
+/// library did not answer, or nothing on the way to storage did.
+fn offline_category(failure: coven::StorageFailure) -> bae_diagnostics::UiErrorCategory {
+    use bae_diagnostics::UiErrorCategory as C;
+    match failure {
+        coven::StorageFailure::ComputerNotReached => C::Storage(failure),
+        _ => C::Network,
+    }
+}
+
 /// What a failed pass shows the person, under the category the status
 /// line would show it. A slot blocked since before this process opened has no
 /// error of its own, so its reason is the detail.
 fn pass_failure(failure: &coven::PassFailure) -> UiError {
-    use bae_diagnostics::UiErrorCategory as C;
     match failure {
-        coven::PassFailure::Offline { error } => UiError::of(C::Network, error.as_ref()),
+        coven::PassFailure::Offline { error } => {
+            UiError::of(offline_category(error.failure()), error.as_ref())
+        }
         coven::PassFailure::Failed { error } => UiError::of(sync_failure_category(error), error),
         coven::PassFailure::Blocked { slot, reason, error } => {
             waiting_failure(&coven::PendingSubject::Slot(*slot), reason, error.as_deref())
@@ -197,15 +226,25 @@ fn waiting_failure(
 impl SyncStatusSnapshot {
     /// The status of a library that isn't open, from coven's read of its
     /// closed store: sync doesn't run, and what an open library reads from
-    /// its tables, a failed start and a storage setup, is not read.
-    pub fn closed(coven: coven::SyncStatus, location: Option<coven::StorageConfig>) -> Self {
-        Self {
+    /// its tables, a failed start and a storage setup, is not read. `kept_here`
+    /// says whether this computer keeps it.
+    pub fn closed(
+        coven: coven::SyncStatus,
+        location: Option<coven::StorageConfig>,
+        kept_here: bool,
+    ) -> Result<Self, DbError> {
+        // A closed library has no connection to another computer.
+        let route = (!kept_here).then_some(coven::ComputerRoute::None);
+        let kept_by = KeptBy::at(location.as_ref(), route)?;
+        Ok(Self {
             coven,
             error: None,
             retry_effect: coven::RetryEffect::NotSyncing,
             storage_setup: None,
             location,
-        }
+            kept_by,
+            barriers: Barriers::default(),
+        })
     }
 
     /// The provider of the location recorded on this device, while one is.
@@ -218,7 +257,19 @@ impl SyncStatusSnapshot {
         match self.location.as_ref()? {
             coven::StorageConfig::Dropbox { folder_label, .. }
             | coven::StorageConfig::OneDrive { folder_label, .. } => folder_label.as_ref(),
-            coven::StorageConfig::S3 { .. } | coven::StorageConfig::CloudKit { .. } => None,
+            coven::StorageConfig::S3 { .. }
+            | coven::StorageConfig::CloudKit { .. }
+            | coven::StorageConfig::OwnComputer { .. } => None,
+        }
+    }
+
+    /// Where the library is stored, as the words of a cause name it; none
+    /// while no location is recorded.
+    pub(crate) fn stored_at(&self) -> Option<StoredAt> {
+        match &self.kept_by {
+            Some(KeptBy::ThisComputer) => Some(StoredAt::ThisComputer),
+            Some(KeptBy::Another(computer)) => Some(StoredAt::Computer(computer.name.clone())),
+            None => self.provider().map(StoredAt::Cloud),
         }
     }
 
@@ -234,10 +285,12 @@ impl SyncStatusSnapshot {
     /// The library's cloud home. A setup that runs over a recorded location
     /// leaves it recorded.
     pub fn cloud_home(&self) -> CloudHome {
-        match (&self.location, &self.storage_setup) {
-            (Some(location), _) => CloudHome::Recorded(location.clone()),
-            (None, Some(StorageSetupState::Running)) => CloudHome::SettingUp,
-            (None, Some(StorageSetupState::Undone { .. }) | None) => CloudHome::Absent,
+        match (&self.kept_by, &self.location, &self.storage_setup) {
+            (Some(KeptBy::ThisComputer), _, _) => CloudHome::KeptHere,
+            (Some(KeptBy::Another(computer)), _, _) => CloudHome::KeptOn(computer.clone()),
+            (None, Some(location), _) => CloudHome::Recorded(location.clone()),
+            (None, None, Some(StorageSetupState::Running)) => CloudHome::SettingUp,
+            (None, None, Some(StorageSetupState::Undone { .. }) | None) => CloudHome::Absent,
         }
     }
 
@@ -264,6 +317,7 @@ impl SyncStatusSnapshot {
         let cause = match &self.coven.state {
             S::Offline(cause)
             | S::OfflineWithUnsentChanges(cause)
+            | S::ComputerNotReached { cause, .. }
             | S::SignedOut { cause: Some(cause), .. }
             | S::NoAccess(cause)
             | S::StorageFull(cause)
@@ -284,7 +338,8 @@ impl SyncStatusSnapshot {
 
     /// The failure the Activity panel lists as sync's: why this device's last
     /// start failed, a removed device or one that needs a reset, or what
-    /// names a failed state, the last pass or a pending record.
+    /// names a failed state, the last pass or a pending record. A computer
+    /// that keeps the library and does not answer is no failure: it sleeps.
     pub fn failure(&self) -> Option<UiError> {
         if let Some(error) = &self.error {
             return Some(error.clone());
@@ -297,6 +352,7 @@ impl SyncStatusSnapshot {
             coven::SyncState::NeedsReset { reason, .. } => {
                 return Some(UiError::diagnostic(C::DeviceResetRequired, reset_text(reason)))
             }
+            coven::SyncState::ComputerNotReached { .. } => return None,
             _ => {}
         }
         let failure = self.cause_failure()?;
@@ -313,7 +369,6 @@ impl SyncStatusSnapshot {
 
     /// What names a failed state: the last pass or a pending record.
     fn cause_failure(&self) -> Option<UiError> {
-        use bae_diagnostics::UiErrorCategory as C;
         let pass = match self.shown_cause()? {
             coven::SyncCause::Pass(pass) => pass,
             coven::SyncCause::Pending(record) => {
@@ -325,7 +380,9 @@ impl SyncStatusSnapshot {
             }
         };
         match pass {
-            coven::LastPass::Offline { error, .. } => Some(UiError::diagnostic(C::Network, error)),
+            coven::LastPass::Offline { failure, error } => {
+                Some(UiError::diagnostic(offline_category(*failure), error))
+            }
             coven::LastPass::Failed { failure, error } => {
                 Some(UiError::diagnostic(status_failure_category(failure), error))
             }

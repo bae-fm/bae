@@ -186,7 +186,7 @@ impl Profiles {
                         move |batch| {
                             Ok::<_, DbError>(batch.put_file(
                                 crate::synced::AVATARS_NAMESPACE,
-                                bytes,
+                                bytes.clone(),
                                 coven::Place::Cloud,
                             ))
                         },

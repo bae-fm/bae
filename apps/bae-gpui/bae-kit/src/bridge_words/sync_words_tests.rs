@@ -1,16 +1,16 @@
 use std::time::{Duration, SystemTime};
 
 use bae_bridge_shared::{
-    BridgeCloudProvider, BridgeCountdown, BridgeSyncCause, BridgeSyncFix, BridgeSyncRemoval,
-    BridgeSyncShown, BridgeSyncTone,
+    BridgeCloudProvider, BridgeCountdown, BridgeMessage, BridgeSyncCause, BridgeSyncFix,
+    BridgeSyncRemoval, BridgeSyncShown, BridgeSyncTone,
 };
 
 use super::{strings, CountdownWords, LastSyncedWords, StatusTone, StatusWords, SyncWords};
 
 fn shown(status_key: &str) -> BridgeSyncShown {
     BridgeSyncShown {
-        status_key: status_key.into(),
-        short_status_key: status_key.into(),
+        status: BridgeMessage::plain(status_key),
+        short_status: BridgeMessage::plain(status_key),
         tone: BridgeSyncTone::Warning,
         cause: None,
         fix: None,
@@ -25,7 +25,7 @@ fn a_state_is_worded_from_cores_keys() {
     let resumes = now + Duration::from_secs(42);
     let shown = BridgeSyncShown {
         cause: Some(BridgeSyncCause::Message {
-            message: bae_bridge_shared::BridgeMessage {
+            message: BridgeMessage {
                 key: "core.sync.cause.provider_wait".into(),
                 args: vec![bae_bridge_shared::BridgeMessageArg::new("provider", "Dropbox".into())],
             },
@@ -40,7 +40,10 @@ fn a_state_is_worded_from_cores_keys() {
 
     assert_eq!(shown.status_line(&strings), "Waiting to sync");
     assert_eq!(shown.status_tone(), StatusTone::Warning);
-    assert_eq!(shown.cause_line(&strings).as_deref(), Some("Dropbox asked bae to slow down."));
+    assert_eq!(
+        shown.cause_line(now, None, &strings).as_deref(),
+        Some("Dropbox asked bae to slow down.")
+    );
     let countdown = shown.cause_countdown().expect("a provider's wait counts down");
     assert_eq!(countdown.until, resumes);
     assert_eq!(countdown.line_with_seconds(42, &strings), "Resuming in 42 seconds.");
@@ -52,7 +55,7 @@ fn a_state_is_worded_from_cores_keys() {
 fn a_sign_out_says_only_signed_out_where_room_is_short() {
     let strings = strings("en-US");
     let shown = BridgeSyncShown {
-        short_status_key: "core.sync.status.signed_out".into(),
+        short_status: BridgeMessage::plain("core.sync.status.signed_out"),
         ..shown("core.sync.status.signed_out_dropbox")
     };
     assert_eq!(shown.status_line(&strings), "Signed out of Dropbox");
@@ -73,16 +76,13 @@ fn a_cause_with_no_moment_has_no_countdown() {
 fn an_update_needed_says_another_device_uses_a_newer_bae() {
     let shown = BridgeSyncShown {
         cause: Some(BridgeSyncCause::Message {
-            message: bae_bridge_shared::BridgeMessage {
-                key: "core.sync.cause.update_bae".into(),
-                args: Vec::new(),
-            },
+            message: BridgeMessage { key: "core.sync.cause.update_bae".into(), args: Vec::new() },
             countdown: None,
         }),
         ..shown("core.sync.status.update_needed")
     };
     assert_eq!(
-        shown.cause_line(&strings("en-US")).as_deref(),
+        shown.cause_line(SystemTime::now(), None, &strings("en-US")).as_deref(),
         Some("Another device uses a newer bae. Update this one to keep syncing with it.")
     );
 }
@@ -90,7 +90,10 @@ fn an_update_needed_says_another_device_uses_a_newer_bae() {
 /// The line of a cause that names this computer.
 fn computer_line(cause: BridgeSyncCause) -> String {
     let shown = BridgeSyncShown { cause: Some(cause), ..shown("core.sync.status.waiting_to_sync") };
-    shown.cause_line(&strings("en-US")).expect("a cause has a line").into_owned()
+    shown
+        .cause_line(SystemTime::now(), None, &strings("en-US"))
+        .expect("a cause has a line")
+        .into_owned()
 }
 
 #[test]
@@ -205,7 +208,7 @@ fn a_new_restore_code_names_the_device_that_made_it() {
     };
 
     assert_eq!(
-        shown.cause_line(&strings).as_deref(),
+        shown.cause_line(SystemTime::now(), None, &strings).as_deref(),
         Some(
             "You made the new code on your iPhone. Enter the new restore code to restore the \
              library on this computer. You will lose changes this computer has not sent."
@@ -231,5 +234,42 @@ fn a_sign_in_fix_alone_gives_no_cause() {
         fix: Some(BridgeSyncFix::SignIn { provider: BridgeCloudProvider::Dropbox }),
         ..shown("core.sync.status.signed_out_dropbox")
     };
-    assert_eq!(shown.cause_line(&strings("en-US")), None);
+    assert_eq!(shown.cause_line(SystemTime::now(), None, &strings("en-US")), None);
+}
+
+/// The line of a computer that last answered at `since`, read at 6 PM UTC on December 31, 2026.
+fn away_line(since: Option<&str>, unsent_changes: bool) -> String {
+    let at = |text: &str| SystemTime::from(text.parse::<jiff::Timestamp>().unwrap());
+    let cause = BridgeSyncCause::ComputerNotReached {
+        computer: "Ana’s Mac".into(),
+        since: since.map(at),
+        unsent_changes,
+    };
+    let shown = BridgeSyncShown { cause: Some(cause), ..shown("core.sync.status.waiting_to_sync") };
+    let now = at("2026-12-31T18:00:00Z");
+    let zone = jiff::tz::TimeZone::UTC;
+    let line = shown.cause_line(now, Some(&zone), &strings("en-US")).expect("a cause has a line");
+    // ICU puts a narrow no-break space before AM and PM.
+    line.replace('\u{202f}', " ")
+}
+
+#[test]
+fn a_computer_that_does_not_answer_is_named_with_when_it_last_did() {
+    let until = "Until it answers, this computer plays what it has.";
+    assert_eq!(
+        away_line(Some("2026-12-31T14:14:00Z"), false),
+        format!(
+            "Ana’s Mac has not answered since 2:14 PM. Check that it is awake and that this \
+             library is open there in bae. {until}"
+        )
+    );
+    assert!(away_line(Some("2026-12-30T14:14:00Z"), false).contains("since Dec 30. Check"));
+    assert!(away_line(Some("2025-12-30T14:14:00Z"), false).contains("since Dec 30, 2025. Check"));
+    assert_eq!(
+        away_line(None, true),
+        format!(
+            "Ana’s Mac does not answer. Check that it is awake and that this library is open \
+             there in bae. {until} Your changes stay here until then."
+        )
+    );
 }

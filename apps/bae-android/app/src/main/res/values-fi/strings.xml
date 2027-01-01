@@ -167,6 +167,7 @@
     <string name="library_unsent_changes">Lähettämättömät muutokset</string>
     <string name="removal_uncounted_body">Tätä kirjastoa ei voi avata, joten kaikki tämän laitteen muutokset, joita ei ole lähetetty, menetetään. Sen kopio poistetaan tältä laitteelta; jos kirjasto on pilvessä, se säilyy siellä.</string>
     <string name="settings_provider">Palveluntarjoaja</string>
+    <string name="settings_kept_on">Säilytyspaikka</string>
     <string name="settings_account">Tili</string>
     <string name="settings_bucket">Säilö</string>
     <string name="settings_region">Alue</string>
@@ -443,6 +444,7 @@
     <string name="operation_rejection_device_gone">Tämä laite ei ole enää kirjastossa.</string>
     <string name="operation_rejection_circle_gone">Tätä piiriä ei ole enää olemassa.</string>
     <string name="operation_rejection_no_admin_left">Kirjastoon ei jäisi yhtään ylläpitäjää.</string>
+    <string name="operation_rejection_keeps_library">Tietokonetta, jolla kirjastoa säilytetään, ei voi poistaa kirjastosta.</string>
     <string name="operation_rejection_keys_already_used">Nämä avaimet ovat jo käytössä.</string>
     <string name="operation_rejection_member_keys_changed">Tämän henkilön avaimet vaihdettiin sillä välin.</string>
     <string name="operation_rejection_not_allowed">Tällä laitteella ei ole lupaa tehdä tätä muutosta.</string>
@@ -475,6 +477,7 @@
     <string name="sync_cause_fresh_copy">Tämä laite tarvitsee uuden kopion kirjastosta muilta laitteiltasi, joten mitään ei tule sisään eikä mene ulos. Avaa bae jollakin niistä, jotta se voi tallentaa kopion.</string>
     <string name="sync_cause_offline">Synkronointi jatkuu, kun tämä laite saa taas yhteyden.</string>
     <string name="sync_cause_offline_unsent">Synkronointi jatkuu, kun tämä laite saa taas yhteyden. Muutoksesi pysyvät täällä siihen asti.</string>
+    <string name="sync_cause_plays_meanwhile">Kunnes se vastaa, tämä laite toistaa sen, mitä sillä on.</string>
     <string name="sync_cause_no_access">Tämä laite ei enää pääse kirjastoon palvelussa %1$s. Pyydä kirjaston jakanutta antamaan sinulle pääsy uudelleen.</string>
     <string name="sync_cause_no_access_s3">Tämä laite ei enää pääse kirjastoon S3-tallennustilassa. Pyydä kirjaston jakanutta antamaan sinulle pääsy uudelleen.</string>
     <string name="sync_cause_clock_wrong">Tallennuspalvelu hylkää tämän laitteen pyynnöt, koska sen kello on väärässä. Aseta päivämäärä ja aika automaattisesti Asetuksissa.</string>

@@ -89,23 +89,28 @@ impl OutputQueueWork {
 // kind of the entry downloading now, NULL while none is, whether the person
 // paused the queue, and what holds it back. `download_wait` names the wait ([`DownloadQueueHold::wait`]
 // gives what it names): `paused` while the person paused the queue, `offline`
-// while coven says the device has no usable network; NULL when nothing holds
-// the queue, or no network state tells.
+// while coven says the device has no usable network, `computer` while the
+// computer that keeps the library does not answer, whose name is in
+// `storage_location`; NULL when nothing holds the queue, or no network state
+// tells.
 coven::fragment!(
     DownloadQueueHold complete {
         download_active_kind: Option<String>,
         download_paused: bool,
         download_wait: Option<String>,
+        storage_location: Option<coven::StorageConfig>,
     },
     r#"
     SELECT (SELECT running.kind FROM download_queue AS running
             WHERE running.state = 'active') AS download_active_kind,
            pause.paused AS download_paused,
            CASE WHEN pause.paused THEN 'paused'
-                WHEN network.network_usable = 0 THEN 'offline'
-           END AS download_wait
+                WHEN way.network_usable = 0 THEN 'offline'
+                WHEN way.computer_away THEN 'computer'
+           END AS download_wait,
+           way.storage_location
     FROM @crate::queue_counts::QueuePause AS pause
-    JOIN @bae_store::network::NetworkUsable AS network ON 1
+    JOIN @bae_store::network::DownloadWay AS way ON 1
     WHERE pause.queue = 'download'
 "#
 );
@@ -118,6 +123,13 @@ impl DownloadQueueHold {
             .map(|name| match name {
                 "paused" => Ok(QueueWait::Paused),
                 "offline" => Ok(QueueWait::Offline),
+                "computer" => {
+                    let location = self.storage_location.as_ref().ok_or_else(|| {
+                        bae_store::DbError::unreadable("the download queue's wait", name)
+                    })?;
+                    let computer = bae_store::network::keeping_computer_name(location)?;
+                    Ok(QueueWait::Computer(computer.to_owned()))
+                }
                 _ => Err(bae_store::DbError::unreadable("the download queue's wait", name)),
             })
             .transpose()

@@ -30,22 +30,28 @@ use bae_store::{ReadContext, WriteContext};
 pub trait QueuedPayload: QueueWrites + Clone + PartialEq + Send + Sync + 'static {
     /// The queue's row in `release_queues`.
     const QUEUE: &'static str;
-    /// What a look at the queue sees of the network: coven's word on it for
-    /// a queue whose entries need it, nothing for the others.
-    type Network: Send + 'static;
+    /// Whether an entry keeps its place in the queue, to go on by itself, when
+    /// the computer that keeps the library stops answering as its work runs.
+    /// The work of a queue that doesn't fails, and the person tries it again.
+    const WAITS_FOR_COMPUTER: bool;
+    /// What a look at the queue sees of the way to the library's storage:
+    /// coven's word on it for a queue whose entries need it, nothing for the
+    /// others.
+    type Way: Send + 'static;
     /// The entry the worker takes next, unless the queue is paused or, for a
-    /// queue that needs the network, coven says the device has none: the
-    /// active entry if there is one, else the first queued. An active entry is
-    /// one the worker took and has not ended, so after a restart it is taken
-    /// first. Beside it, what the look saw of the network.
+    /// queue that needs storage, coven says the device has no network or the
+    /// computer that keeps the library does not answer: the active entry if
+    /// there is one, else the first queued. An active entry is one the worker
+    /// took and has not ended, so after a restart it is taken first. Beside
+    /// it, what the look saw of the way to storage.
     #[doc(hidden)]
     fn next_up_on(sql: &ReadContext<'_>) -> Result<rows::NextUp<Self>, DbError>;
-    /// Resolves once the network may let an entry go that it held back from
-    /// the look that saw `seen`; never for a queue that needs no network.
+    /// Resolves once the way to storage may let an entry go that it held back
+    /// from the look that saw `seen`; never for a queue that needs no storage.
     #[doc(hidden)]
-    fn network_changed_from(
+    fn way_changed_from(
         store: &Store,
-        seen: Self::Network,
+        seen: Self::Way,
     ) -> impl std::future::Future<Output = ()> + Send;
     /// How many entries the queue holds in each phase, and what holds it
     /// back.
@@ -76,17 +82,18 @@ pub trait QueuedPayload: QueueWrites + Clone + PartialEq + Send + Sync + 'static
 /// folder.
 impl QueuedPayload for DownloadRequest {
     const QUEUE: &'static str = "download";
-    type Network = Option<bool>;
+    const WAITS_FOR_COMPUTER: bool = true;
+    type Way = bae_store::network::StorageInReach;
 
     fn next_up_on(sql: &ReadContext<'_>) -> Result<rows::NextUp<Self>, DbError> {
         rows::next_download_on(sql)
     }
 
-    fn network_changed_from(
+    fn way_changed_from(
         store: &Store,
-        seen: Option<bool>,
+        seen: bae_store::network::StorageInReach,
     ) -> impl std::future::Future<Output = ()> + Send {
-        super::network_changed_from(store, seen)
+        super::way_changed_from(store, seen)
     }
 
     #[cfg(any(test, feature = "test-utils"))]
@@ -141,16 +148,14 @@ impl QueuedPayload for DownloadRequest {
 /// preset and filename and folder name patterns whole.
 impl QueuedPayload for OutputRequest {
     const QUEUE: &'static str = "output";
-    type Network = ();
+    const WAITS_FOR_COMPUTER: bool = false;
+    type Way = ();
 
     fn next_up_on(sql: &ReadContext<'_>) -> Result<rows::NextUp<Self>, DbError> {
         rows::next_output_on(sql)
     }
 
-    fn network_changed_from(
-        _store: &Store,
-        _seen: (),
-    ) -> impl std::future::Future<Output = ()> + Send {
+    fn way_changed_from(_store: &Store, _seen: ()) -> impl std::future::Future<Output = ()> + Send {
         std::future::pending()
     }
 
@@ -399,6 +404,16 @@ pub(crate) fn fail_active_release_on<P: QueuedPayload>(
     failure: &UiError,
 ) -> Result<bool, DbError> {
     Ok(P::fail_active_on(sql, release_id, failure)? > 0)
+}
+
+/// Put the active entry back to queued, in its place: the computer that keeps
+/// the library stopped answering as its work ran. `false` when no entry is
+/// active, this one having left the queue or gone back when a pause stopped
+/// its work.
+pub(crate) fn requeue_active_release_on<P: QueuedPayload>(
+    sql: &WriteContext<'_>,
+) -> Result<bool, DbError> {
+    Ok(P::requeue_active_on(sql)? > 0)
 }
 
 /// Queue every failed entry again, in its place; `true` when any had

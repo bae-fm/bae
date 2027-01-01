@@ -193,7 +193,7 @@ fn an_open_library_stands_by_its_open_session() {
         matches!(
             &open.state,
             bae_bridge_shared::BridgeStandingState::Sync { shown }
-                if shown.status_key == "core.sync.status.not_synced"
+                if shown.status.key == "core.sync.status.not_synced"
         ),
         "{open:?}"
     );
@@ -227,7 +227,12 @@ fn a_closed_library_whose_handle_is_still_held_is_read_closed() {
     let standing = caller.block_on(host.clone().library_standing(id)).unwrap();
 
     let closed = caller
-        .block_on(bae_app_base::closed_library_standing(&host.coven, store, &host.diagnostics))
+        .block_on(bae_app_base::closed_library_standing(
+            &host.app_dir,
+            &host.coven,
+            store,
+            &host.diagnostics,
+        ))
         .unwrap();
     assert_eq!(standing, bae_bridge_shared::BridgeLibraryStanding::from_core(closed));
     drop(app);
@@ -266,7 +271,12 @@ fn a_standing_asked_during_a_close_waits_for_it_then_reads_the_closed_store() {
     let standing = caller.block_on(standing).unwrap().unwrap();
 
     let closed = caller
-        .block_on(bae_app_base::closed_library_standing(&host.coven, store, &host.diagnostics))
+        .block_on(bae_app_base::closed_library_standing(
+            &host.app_dir,
+            &host.coven,
+            store,
+            &host.diagnostics,
+        ))
         .unwrap();
     assert_eq!(standing, bae_bridge_shared::BridgeLibraryStanding::from_core(closed));
     drop(app);
@@ -321,7 +331,7 @@ fn a_standing_running_as_its_library_closes_answers_before_the_close_runs() {
         matches!(
             &standing.state,
             bae_bridge_shared::BridgeStandingState::Sync { shown }
-                if shown.status_key == "core.sync.status.not_synced"
+                if shown.status.key == "core.sync.status.not_synced"
         ),
         "{standing:?}"
     );

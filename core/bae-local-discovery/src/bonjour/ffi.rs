@@ -27,6 +27,9 @@ type DnsServiceFlags = u32;
 type DnsServiceErrorType = i32;
 
 const NO_ERROR: DnsServiceErrorType = 0;
+/// `kDNSServiceErr_PolicyDenied`: the person doesn't let bae use the local
+/// network.
+const POLICY_DENIED: DnsServiceErrorType = -65570;
 /// A browse answer that adds a service; without it, it removes one.
 const FLAGS_ADD: DnsServiceFlags = 0x2;
 /// Makes the new lookup share the connection it is started on.
@@ -160,6 +163,8 @@ struct Driver {
     /// doesn't let bae look on the local network. The browse ends once the
     /// callback has returned.
     refused: bool,
+    /// Set when that refusal says that the person doesn't.
+    not_allowed: Arc<AtomicBool>,
     /// Set when the driver is dropped, which ends the browse thread's work.
     ended: Arc<AtomicBool>,
 }
@@ -210,6 +215,7 @@ impl Drop for DriverHandle {
 /// and the pipe that wakes it to stop.
 pub struct BonjourBrowse {
     ended: Arc<AtomicBool>,
+    not_allowed: Arc<AtomicBool>,
     /// Both ends of the pipe stay open until the browse is stopped, so waking a
     /// thread that has already ended writes to an open pipe.
     stop_read: RawFd,
@@ -222,6 +228,16 @@ fn close_pipe(read: RawFd, write: RawFd) {
     unsafe {
         libc::close(read);
         libc::close(write);
+    }
+}
+
+/// Why Bonjour refused a browse with `status`.
+fn refusal(status: DnsServiceErrorType) -> TransportError {
+    match status {
+        POLICY_DENIED => TransportError::NotAllowed(std::io::Error::other(format!(
+            "the system's Bonjour service refused with error {status}"
+        ))),
+        status => TransportError::Bonjour(status),
     }
 }
 
@@ -253,6 +269,7 @@ impl BonjourBrowse {
 
         // From here the driver closes the connection when it drops.
         let ended = Arc::new(AtomicBool::new(false));
+        let not_allowed = Arc::new(AtomicBool::new(false));
         let driver = Box::into_raw(Box::new(Driver {
             connection,
             browses: Vec::new(),
@@ -261,6 +278,7 @@ impl BonjourBrowse {
             pending: Vec::new(),
             lookups: HashMap::new(),
             refused: false,
+            not_allowed: not_allowed.clone(),
             ended: ended.clone(),
         }));
         let handle = DriverHandle(driver);
@@ -300,7 +318,7 @@ impl BonjourBrowse {
         }
         if let (Some(status), true) = (refused, sources.is_empty()) {
             close_pipe(stop_read, stop_write);
-            return Err(TransportError::Bonjour(status));
+            return Err(refusal(status));
         }
 
         // A browse thread that panics drops the driver, which ends every source.
@@ -311,7 +329,8 @@ impl BonjourBrowse {
         );
         match spawned {
             Ok(thread) => {
-                Ok((Self { ended, stop_read, stop_write, thread: Some(thread) }, sources))
+                let thread = Some(thread);
+                Ok((Self { ended, not_allowed, stop_read, stop_write, thread }, sources))
             }
             Err(error) => {
                 // The closure, and the driver handle in it, dropped unrun.
@@ -326,6 +345,12 @@ impl BonjourBrowse {
     /// reported each service they found as gone.
     pub fn has_ended(&self) -> bool {
         self.ended.load(Ordering::Acquire)
+    }
+
+    /// Whether the browse ended because the person doesn't let bae use the
+    /// local network.
+    pub(crate) fn not_allowed(&self) -> bool {
+        self.not_allowed.load(Ordering::Acquire)
     }
 
     /// Stop browsing. Each source ends, and reports nothing as gone.
@@ -540,6 +565,9 @@ extern "C" fn on_browse(
     };
     if error != NO_ERROR {
         warn!("bonjour browse: browsing {} failed: error {error}", context.service_type);
+        if error == POLICY_DENIED {
+            driver.not_allowed.store(true, Ordering::Release);
+        }
         driver.refused = true;
         return;
     }

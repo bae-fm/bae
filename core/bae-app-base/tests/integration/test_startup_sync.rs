@@ -114,6 +114,7 @@ fn local_startup_returns_while_storage_is_pending_and_reports_its_failure() {
                     bae_playback::audio_output::FailingAudioDevice,
                 )),
                 bae_app_base::ReceiverDiscovery::Empty,
+                bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
                 &installation,
                 bae_diagnostics::Diagnostics::noop(),
                 std::sync::Arc::new(coven::SystemClock),

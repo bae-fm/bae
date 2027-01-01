@@ -1,0 +1,67 @@
+[package]
+name = "bae-own-computer"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_own_computer"
+path = "src/lib.rs"
+
+[build-dependencies]
+# Sets the `desktop` cfg for the crate's desktop-only code.
+bae-desktop-cfg = { workspace = true }
+
+[dependencies]
+# Where a failure and a bug are reported, and the thread a search starts on.
+bae-diagnostics = { workspace = true }
+# The search for the computer that keeps a library, and its announcement.
+bae-local-discovery = { workspace = true }
+# The finder coven asks for the computer, and serving the library's storage.
+coven = { workspace = true }
+# The stream of the addresses a search finds.
+futures-util = { workspace = true }
+# The signals of the app coming to the front and of a refused local network.
+tokio = { workspace = true, features = ["sync"] }
+tracing = { workspace = true }
+
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
+# The machine's addresses, and the person's choice of the ones served on.
+bae-networks = { workspace = true }
+# The library's store, which serves its storage.
+bae-store = { workspace = true }
+# Whether this computer keeps the library, its setup, and the status that says
+# when no device can connect.
+bae-sync-status = { workspace = true }
+# How often a taken port is tried again.
+bae-util = { workspace = true }
+# The serving preferences as their file keeps them.
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio-util = { workspace = true }
+
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dev-dependencies]
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-sync-status = { workspace = true, features = ["test-utils"] }
+bae-util = { workspace = true, features = ["test-utils"] }
+coven = { workspace = true, features = ["test-utils"] }
+# The mDNS port a test shares with its daemons.
+socket2 = { workspace = true }
+tempfile = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }
+
+[features]
+# A local network with nothing on it, for a debug app's UI tests and for the
+# tests of every crate that opens a library. Dev/test-only: a production build
+# never enables it.
+empty-network = []
+# Serving a library on this machine alone, for the crates above. Dev/test-only.
+test-utils = ["empty-network", "bae-util/test-utils"]
+
+[lints]
+workspace = true

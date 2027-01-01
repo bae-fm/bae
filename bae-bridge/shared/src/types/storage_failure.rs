@@ -1,3 +1,15 @@
+// uniffi names a custom type by a single identifier, and drops one given as a
+// path without an error.
+use coven::ComputerStop;
+
+// Why the computer that keeps the library stopped this device, in text that
+// only core reads: the apps carry it back with the error that has it.
+uniffi::custom_type!(ComputerStop, String, {
+    remote,
+    try_lift: |text| Ok(serde_json::from_str(&text)?),
+    lower: |stop| serde_json::json!(stop).to_string(),
+});
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeStorageFailure {
     ProviderUnavailable,
@@ -8,6 +20,30 @@ pub enum BridgeStorageFailure {
         required: crate::BridgeOAuthAccess,
     },
     DropboxAppFolderNotShareable,
+    /// No address of the computer that keeps the library answered as that
+    /// computer.
+    ComputerNotReached,
+    /// The computer that keeps the library answers, and can't serve the
+    /// request now.
+    ComputerUnavailable,
+    /// The computer that answered keeps another library.
+    AnotherStore,
+    /// The computer that keeps the library says this device is no longer in
+    /// it. Core classes it as the removal or the reset it is before an error
+    /// reaches the apps.
+    Stopped {
+        stop: ComputerStop,
+    },
+    /// The library has not let this device in.
+    NotAdmitted {
+        /// The invite or the pairing has ended too.
+        ended: bool,
+    },
+    InviteEnded,
+    /// The computer that keeps the library can't read the file this asks for.
+    Original {
+        problem: BridgeOriginalProblem,
+    },
     Network,
     Corrupted,
     Authentication,
@@ -52,6 +88,23 @@ pub enum BridgeStorageFailure {
         refusal: BridgeSharingRefusal,
     },
     Bug,
+}
+
+/// What is wrong with a file that a person imported and the library still
+/// reads where it is. Mirrors `coven::OriginalProblem`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeOriginalProblem {
+    Missing,
+    Changed,
+    PermissionDenied,
+    Unreadable,
+}
+
+mirror_enum! {
+    BridgeOriginalProblem = coven::OriginalProblem,
+    from_core: pub fn,
+    into_core: pub fn,
+    variants: { Missing, Changed, PermissionDenied, Unreadable },
 }
 
 /// Why sharing the library's folder was refused for good (§5.6).
@@ -105,6 +158,13 @@ ProviderUnavailable,
 AccessNotRegistered { required: (crate::BridgeOAuthAccess) },
 AccessNotGranted { required: (crate::BridgeOAuthAccess) },
 DropboxAppFolderNotShareable,
+ComputerNotReached,
+ComputerUnavailable,
+AnotherStore,
+Stopped(stop),
+NotAdmitted { ended },
+InviteEnded,
+Original(problem: (BridgeOriginalProblem)),
 Network,
 Corrupted,
 Authentication,
@@ -158,6 +218,18 @@ pub fn storage_failure_key(failure: BridgeStorageFailure) -> &'static str {
         BridgeStorageFailure::DropboxAppFolderNotShareable => {
             "core.error.storage.dropbox_app_folder_not_shareable"
         }
+        BridgeStorageFailure::ComputerNotReached => "core.error.storage.computer_not_reached",
+        BridgeStorageFailure::ComputerUnavailable => "core.error.storage.computer_unavailable",
+        BridgeStorageFailure::AnotherStore => "core.error.storage.another_library",
+        BridgeStorageFailure::Stopped { .. } => "core.pending.reason.removed",
+        BridgeStorageFailure::NotAdmitted { .. } => "core.error.storage.not_admitted",
+        BridgeStorageFailure::InviteEnded => "core.error.storage.invite_ended",
+        BridgeStorageFailure::Original { problem } => match problem {
+            BridgeOriginalProblem::Changed => "core.pending.reason.file_changed",
+            BridgeOriginalProblem::Missing
+            | BridgeOriginalProblem::PermissionDenied
+            | BridgeOriginalProblem::Unreadable => "core.pending.reason.file_unavailable",
+        },
         BridgeStorageFailure::Network => "core.error.category.network",
         BridgeStorageFailure::Corrupted => "core.error.storage.corrupted",
         BridgeStorageFailure::Authentication => "core.error.category.credentials",

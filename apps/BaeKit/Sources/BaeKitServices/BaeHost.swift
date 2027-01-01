@@ -21,7 +21,9 @@ public enum BaeHost {
             try BridgeHost(
                 diagnostics: diagnostics,
                 appDir: appDir,
-                audioFocus: PlaybackAudioSession()
+                audioFocus: PlaybackAudioSession(),
+                // iOS lets Bonjour search with no lock.
+                multicast: nil
             )
         #else
             try BridgeHost(diagnostics: diagnostics, appDir: appDir)

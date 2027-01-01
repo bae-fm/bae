@@ -22,7 +22,8 @@ pub enum BridgeCloudHome {
     Absent,
     /// A setup runs and has recorded no location yet.
     SettingUp,
-    /// Where this device has recorded the library is stored.
+    /// Where this device has recorded the library is stored: in the cloud, or
+    /// on the computer that keeps it.
     Recorded { location: BridgeStorageLocation },
 }
 
@@ -34,6 +35,12 @@ impl BridgeCloudHome {
             bae_sync_status::CloudHome::Recorded(location) => {
                 Self::Recorded { location: BridgeStorageLocation::from_core(location) }
             }
+            bae_sync_status::CloudHome::KeptHere => {
+                Self::Recorded { location: BridgeStorageLocation::OwnComputer { computer: None } }
+            }
+            bae_sync_status::CloudHome::KeptOn(computer) => Self::Recorded {
+                location: BridgeStorageLocation::OwnComputer { computer: Some(computer.name) },
+            },
         }
     }
 }

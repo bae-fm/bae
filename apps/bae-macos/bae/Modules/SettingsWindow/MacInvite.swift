@@ -5,9 +5,9 @@ import MacComponents
 import SwiftUI
 
 /// The invite's sheet: while sync shares the library with the invited address,
-/// a bar saying so, or what holds it; while that waits for this Mac to reach
+/// or makes an invite that names nobody, a bar saying so, or what holds it; while that waits for this Mac to reach
 /// its storage, that the code shows once it is online and the library is
-/// shared; then the code to scan or enter on their device. Cancel invite sits beside Done.
+/// shared with the address; then the code to scan or enter on their device. Cancel invite sits beside Done.
 struct MacInvite: View {
     @CountsBody(MacInvite.self)
     private var countsBody
@@ -24,8 +24,9 @@ struct MacInvite: View {
         MacSheet(
             "Invite",
             message: waitsForStorage
-                ? "The code shows here once this Mac is online and \(providerName) has shared the library with \(invite.label)."
-                : nil,
+                ? invite.label.map {
+                    "The code shows here once this Mac is online and \(providerName) has shared the library with \($0)."
+                } : nil,
             width: 440
         ) {
             // The sheet's own line says what it waits on, so nothing sits
@@ -34,8 +35,10 @@ struct MacInvite: View {
                 VStack(alignment: .leading, spacing: ThemeSpace.group) {
                     switch invite.shown {
                     case .granting: granting
-                    // The sheet's line says what it waits on.
-                    case .waitingForStorage: EmptyView()
+                    // The sheet's line says what a grant to an address waits
+                    // on.
+                    case .waitingForStorage:
+                        if invite.label == nil { granting }
                     case .code(let code, _): shown(code)
                     }
                     if let error {
@@ -54,9 +57,11 @@ struct MacInvite: View {
         .countsLayout(countsBody)
     }
 
+    /// The sheet's line says what the invite waits on: this Mac reaching its
+    /// storage, to share the library with the invited address.
     private var waitsForStorage: Bool {
         if case .waitingForStorage = invite.shown {
-            true
+            invite.label != nil
         }
         else {
             false
@@ -74,9 +79,9 @@ struct MacInvite: View {
         }
         else {
             MacProgress(
-                title: String(
-                    localized: "Sharing the library with \(invite.label)…"
-                ),
+                title: invite.label.map {
+                    String(localized: "Sharing the library with \($0)…")
+                } ?? localizedCoreString("core.invite.making"),
                 bar: ProgressTrackBar(progress: nil)
             )
         }

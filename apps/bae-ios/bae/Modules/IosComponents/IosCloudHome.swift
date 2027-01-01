@@ -3,7 +3,8 @@ import BaeKitViews
 import SwiftUI
 
 /// The library's cloud home on the Sync page: the Cloud home section over
-/// where `location` keeps its data. Its provider; on S3 the endpoint, region
+/// where `location` keeps its data. Its provider, or the name of the computer
+/// that keeps the library; on S3 the endpoint, region
 /// and bucket, then, when the library records one for the person, the
 /// access key this iPhone uses (`keyId`) and Replace key; on Dropbox and
 /// OneDrive the account and the folder, each once coven has recorded it, and
@@ -37,7 +38,7 @@ public struct IosCloudHome<Notice: View>: View {
     public var body: some View {
         IosSection(Text("Cloud home")) {
             IosList {
-                IosRow(Text("Provider"), value: Text(verbatim: location.displayName))
+                StorageProviderRow(location: location)
                 rows
             }
             Group(subviews: notice) { notices in
@@ -75,8 +76,35 @@ public struct IosCloudHome<Notice: View>: View {
                     press: .runs { onOpenFolder(folder) }
                 )
             }
-        case .cloudKit:
+        case .cloudKit, .ownComputer:
             EmptyView()
+        }
+    }
+}
+
+/// The row that says where a library is stored: its provider, or the name of
+/// the computer that keeps it.
+public struct StorageProviderRow: View {
+    @CountsBody(StorageProviderRow.self)
+    private var countsBody
+
+    private let location: BridgeStorageLocation
+
+    public init(location: BridgeStorageLocation) {
+        self.location = location
+    }
+
+    public var body: some View {
+        IosRow(label, value: Text(verbatim: location.displayName))
+            .countsLayout(countsBody)
+    }
+
+    private var label: Text {
+        if case .ownComputer(_?) = location {
+            Text("Kept on")
+        }
+        else {
+            Text("Provider")
         }
     }
 }

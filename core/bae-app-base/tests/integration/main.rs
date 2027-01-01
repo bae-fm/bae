@@ -34,6 +34,7 @@ mod test_import_open_files;
 mod test_import_service;
 mod test_imported_release;
 mod test_joined_library;
+mod test_kept_library;
 mod test_members;
 mod test_open_failure;
 mod test_open_progress;

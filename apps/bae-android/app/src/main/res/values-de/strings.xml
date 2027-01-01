@@ -163,6 +163,7 @@
     <string name="library_unsent_changes">Nicht gesendete Änderungen</string>
     <string name="removal_uncounted_body">Diese Bibliothek lässt sich nicht öffnen, daher gehen alle nicht gesendeten Änderungen auf diesem Gerät verloren. Ihre Kopie auf diesem Gerät wird gelöscht; liegt die Bibliothek in der Cloud, bleibt sie dort.</string>
     <string name="settings_provider">Anbieter</string>
+    <string name="settings_kept_on">Aufbewahrt auf</string>
     <string name="settings_account">Konto</string>
     <string name="settings_bucket">Bucket</string>
     <string name="settings_region">Region</string>
@@ -445,6 +446,7 @@
     <string name="operation_rejection_device_gone">Dieses Gerät ist nicht mehr in der Bibliothek.</string>
     <string name="operation_rejection_circle_gone">Diesen Kreis gibt es nicht mehr.</string>
     <string name="operation_rejection_no_admin_left">Die Bibliothek hätte dann keinen Admin mehr.</string>
+    <string name="operation_rejection_keeps_library">Der Computer, auf dem die Mediathek liegt, kann nicht aus ihr entfernt werden.</string>
     <string name="operation_rejection_keys_already_used">Diese Schlüssel werden bereits verwendet.</string>
     <string name="operation_rejection_member_keys_changed">Die Schlüssel dieser Person wurden inzwischen ersetzt.</string>
     <string name="operation_rejection_not_allowed">Dieses Gerät darf diese Änderung nicht vornehmen.</string>
@@ -477,6 +479,7 @@
     <string name="sync_cause_fresh_copy">Dieses Gerät braucht eine neue Kopie der Bibliothek von deinen anderen Geräten, deshalb wird nichts empfangen oder gesendet. Öffne bae auf einem davon, damit es eine speichern kann.</string>
     <string name="sync_cause_offline">Die Synchronisierung geht weiter, sobald dieses Gerät wieder verbunden ist.</string>
     <string name="sync_cause_offline_unsent">Die Synchronisierung geht weiter, sobald dieses Gerät wieder verbunden ist. Deine Änderungen bleiben bis dahin hier.</string>
+    <string name="sync_cause_plays_meanwhile">Bis er antwortet, spielt dieses Gerät, was es hat.</string>
     <string name="sync_cause_no_access">Dieses Gerät kann die Bibliothek in %1$s nicht mehr erreichen. Bitte die Person, die sie geteilt hat, dir wieder Zugriff zu geben.</string>
     <string name="sync_cause_no_access_s3">Dieses Gerät kann die Bibliothek im S3-Speicher nicht mehr erreichen. Bitte die Person, die sie geteilt hat, dir wieder Zugriff zu geben.</string>
     <string name="sync_cause_clock_wrong">Der Speicherdienst lehnt die Anfragen dieses Geräts ab, weil die Uhr falsch geht. Stelle Datum und Uhrzeit in den Einstellungen auf automatisch.</string>

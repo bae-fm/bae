@@ -21,10 +21,19 @@ pub fn storage_category(failure: coven::StorageFailure) -> C {
     use coven::StorageFailure as F;
     match failure {
         F::Bug => C::Internal,
+        // What the computer that keeps the library read in its history, before
+        // this device applied it: the stops a pass meets in the history itself.
+        F::Stopped(stop) => stop_category(stop),
         failure @ (F::ProviderUnavailable
         | F::AccessNotRegistered { .. }
         | F::AccessNotGranted { .. }
         | F::DropboxAppFolderNotShareable
+        | F::ComputerNotReached
+        | F::ComputerUnavailable
+        | F::AnotherStore
+        | F::NotAdmitted { .. }
+        | F::InviteEnded
+        | F::Original(_)
         | F::CatchUpRequired
         | F::Network
         | F::Corrupted
@@ -58,6 +67,17 @@ pub fn storage_category(failure: coven::StorageFailure) -> C {
         | F::File
         | F::SharingRefused(_)
         | F::MemberKeysMissing) => C::Storage(failure),
+    }
+}
+
+/// What stopped this device for good, as the computer that keeps the library
+/// told it.
+fn stop_category(stop: coven::ComputerStop) -> C {
+    use coven::ComputerStopKind as S;
+    match stop.kind {
+        S::DeviceRemoved | S::MemberRemoved => C::DeviceRemoved,
+        S::DeviceReplaced => C::DeviceResetRequired,
+        S::MemberKeysReplaced { .. } => C::MemberKeysReplaced,
     }
 }
 
@@ -517,6 +537,9 @@ pub fn file_read_category(error: &coven::FileReadError) -> C {
         E::Database(error) => database_category(error),
         E::UpdateRequired(_) => C::SyncUpdateRequired,
         E::NoStorage => C::Config,
+        E::OriginalUnavailable { problem, .. } => {
+            C::Storage(coven::StorageFailure::Original(*problem))
+        }
         E::Missing { .. }
         | E::DeviceOnly { .. }
         | E::UserFileMissing { .. }

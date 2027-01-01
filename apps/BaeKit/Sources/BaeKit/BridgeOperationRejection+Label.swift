@@ -10,6 +10,11 @@ extension BridgeOperationRejection {
                 localized:
                     "The account that owns the library’s cloud home cannot be removed."
             )
+        case .keepsLibrary:
+            String(
+                localized:
+                    "The computer that keeps the library cannot be removed from it."
+            )
         case .personGone:
             String(localized: "That person is no longer in the library.")
         case .deviceGone:

@@ -33,8 +33,8 @@ public final class SyncStatusStore {
     extension BridgeSyncShown {
         /// A library in sync.
         public static let fixtureSynced = BridgeSyncShown(
-            statusKey: "core.sync.synced",
-            shortStatusKey: "core.sync.synced",
+            status: BridgeMessage(key: "core.sync.synced", args: []),
+            shortStatus: BridgeMessage(key: "core.sync.synced", args: []),
             tone: .success,
             cause: nil,
             fix: nil,
@@ -43,8 +43,11 @@ public final class SyncStatusStore {
 
         /// A library with no storage set up.
         public static let fixtureNotSynced = BridgeSyncShown(
-            statusKey: "core.sync.status.not_synced",
-            shortStatusKey: "core.sync.status.not_synced",
+            status: BridgeMessage(key: "core.sync.status.not_synced", args: []),
+            shortStatus: BridgeMessage(
+                key: "core.sync.status.not_synced",
+                args: []
+            ),
             tone: .neutral,
             cause: nil,
             fix: nil,
@@ -53,8 +56,8 @@ public final class SyncStatusStore {
 
         /// A library whose storage this device can't reach.
         public static let fixtureOffline = BridgeSyncShown(
-            statusKey: "core.sync.offline",
-            shortStatusKey: "core.sync.offline",
+            status: BridgeMessage(key: "core.sync.offline", args: []),
+            shortStatus: BridgeMessage(key: "core.sync.offline", args: []),
             tone: .warning,
             cause: nil,
             fix: nil,

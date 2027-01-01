@@ -602,13 +602,13 @@ impl Records {
         self.store
             .write_staged(
                 move |batch| {
-                    Ok(picture.map(|(id, source_url, jpeg)| {
+                    Ok(picture.as_ref().map(|(id, source_url, jpeg)| {
                         let file = batch.put_file(
                             crate::synced::PERSON_IMAGES_NAMESPACE,
-                            jpeg,
+                            jpeg.clone(),
                             coven::Place::Cloud,
                         );
-                        (id, source_url, file)
+                        (id.clone(), source_url.clone(), file)
                     }))
                 },
                 move |sql, picture| {

@@ -59,7 +59,8 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         | E::CaptureChanged
         | E::PinChanged { .. }
         | E::NoLongerStored { .. }
-        | E::VerdictsChanged { .. } => Busy,
+        | E::VerdictsChanged { .. }
+        | E::StagedBeforeSetup => Busy,
         E::Lock(error) => lock_failure(error),
         // The handle takes no call until reopened. Damage under it is the
         // damage; anything else stays refused.
@@ -175,6 +176,8 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         | E::MoveFinished { .. }
         | E::MoveBound { .. }
         | E::NotInCloud { .. }
+        | E::StoredHere { .. }
+        | E::StorageFolder(_)
         | E::Disk(_)
         | E::FileKey(_)
         | E::OperationUnknown(_)

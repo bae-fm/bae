@@ -15,8 +15,8 @@ use crate::{FakeSettings, FakeStream, OwedAnswers, PullQueue};
 /// fix or last sync.
 pub fn sync_shown(status_key: &str, tone: BridgeSyncTone) -> BridgeSyncShown {
     BridgeSyncShown {
-        status_key: status_key.into(),
-        short_status_key: status_key.into(),
+        status: BridgeMessage::plain(status_key),
+        short_status: BridgeMessage::plain(status_key),
         tone,
         cause: None,
         fix: None,
@@ -347,8 +347,8 @@ impl FakeSync {
         let status = current.as_mut().expect("a storage setup runs on a library with a status");
         status.cloud_home = BridgeCloudHome::Recorded { location };
         status.setup_running = false;
-        status.shown.status_key = "core.sync.synced".into();
-        status.shown.short_status_key = "core.sync.synced".into();
+        status.shown.status = BridgeMessage::plain("core.sync.synced");
+        status.shown.short_status = BridgeMessage::plain("core.sync.synced");
         status.shown.cause = None;
         status.shown.fix = None;
         self.status.owe(Ok(status.clone()));

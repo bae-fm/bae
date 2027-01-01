@@ -166,6 +166,7 @@
     <string name="library_unsent_changes">שינויים שלא נשלחו</string>
     <string name="removal_uncounted_body">לא ניתן לפתוח את הספרייה הזו, ולכן שינויים במכשיר הזה שלא נשלחו יאבדו. העותק שלה במכשיר הזה יימחק; אם הספרייה שמורה בענן, היא נשארת שם.</string>
     <string name="settings_provider">ספק</string>
+    <string name="settings_kept_on">נשמרת ב</string>
     <string name="settings_account">חשבון</string>
     <string name="settings_bucket">דלי</string>
     <string name="settings_region">אזור</string>
@@ -453,6 +454,7 @@
     <string name="operation_rejection_device_gone">המכשיר הזה כבר לא בספרייה.</string>
     <string name="operation_rejection_circle_gone">המעגל הזה כבר לא קיים.</string>
     <string name="operation_rejection_no_admin_left">לא היה נשאר לספרייה אף מנהל.</string>
+    <string name="operation_rejection_keeps_library">אי אפשר להסיר מהספרייה את המחשב ששומר אותה.</string>
     <string name="operation_rejection_keys_already_used">המפתחות האלה כבר בשימוש.</string>
     <string name="operation_rejection_member_keys_changed">המפתחות של האדם הזה הוחלפו בינתיים.</string>
     <string name="operation_rejection_not_allowed">למכשיר הזה אין הרשאה לבצע את השינוי הזה.</string>
@@ -485,6 +487,7 @@
     <string name="sync_cause_fresh_copy">המכשיר הזה צריך עותק חדש של הספרייה מהמכשירים האחרים שלך, ולכן שום דבר לא נכנס ולא יוצא. פתחו את bae באחד מהם כדי שיוכל לשמור עותק.</string>
     <string name="sync_cause_offline">הסנכרון יימשך כשהמכשיר הזה יתחבר מחדש.</string>
     <string name="sync_cause_offline_unsent">הסנכרון יימשך כשהמכשיר הזה יתחבר מחדש. עד אז השינויים שלכם נשארים כאן.</string>
+    <string name="sync_cause_plays_meanwhile">עד שהוא יענה, המכשיר הזה מנגן את מה שיש בו.</string>
     <string name="sync_cause_no_access">למכשיר הזה כבר אין גישה לספרייה ב-%1$s. בקשו ממי ששיתף אותה לתת לכם גישה שוב.</string>
     <string name="sync_cause_no_access_s3">למכשיר הזה כבר אין גישה לספרייה באחסון S3. בקשו ממי ששיתף אותה לתת לכם גישה שוב.</string>
     <string name="sync_cause_clock_wrong">שירות האחסון דוחה בקשות מהמכשיר הזה כי השעון שלו שגוי. הגדירו תאריך ושעה אוטומטיים בהגדרות.</string>

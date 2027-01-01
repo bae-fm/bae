@@ -212,6 +212,46 @@ impl AppDir {
         self.libraries().join(library_id)
     }
 
+    /// The file with the serving preferences of the library `library_id`,
+    /// which this computer has from before it comes to keep the library and no
+    /// other device has. A reset and a restore in place leave it, and the
+    /// library's removal deletes it with its directory.
+    pub fn serving_preferences(&self, library_id: &str) -> PathBuf {
+        self.registered_library(library_id).join("serving.json")
+    }
+
+    /// Whether this computer keeps the library `library_id`, which has the
+    /// storage `storage`, as [`Self::discover_libraries`] says for each.
+    pub fn keeps(
+        &self,
+        library_id: &str,
+        storage: Option<&coven::StorageConfig>,
+    ) -> Result<bool, AppDirError> {
+        self.keeps_library(library_id, SettingsRead::Storage(storage))
+    }
+
+    /// Whether this computer keeps the library `library_id`, read without opening
+    /// it: its storage is a computer's folder, and this computer has the
+    /// serving preferences of one that keeps it. `storage` is the library's
+    /// storage as its settings give it. With settings that can't be read, or
+    /// that a removal has deleted already, the preferences alone say so.
+    fn keeps_library(
+        &self,
+        library_id: &str,
+        storage: SettingsRead<'_>,
+    ) -> Result<bool, AppDirError> {
+        match storage {
+            SettingsRead::Storage(Some(storage))
+                if storage.provider() == coven::CloudProvider::OwnComputer => {}
+            SettingsRead::Storage(_) => return Ok(false),
+            SettingsRead::Gone => {}
+        }
+        let preferences = self.serving_preferences(library_id);
+        preferences
+            .try_exists()
+            .map_err(|error| bae_util::fs::io_error_at(&preferences, error).into())
+    }
+
     /// Where a fixture writes the audio files its library plays: inside the
     /// app directory, so a temporary directory's removal takes them too.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
@@ -357,6 +397,9 @@ impl AppDir {
         let mut libraries = Vec::new();
         let listed = coven.stores().await.map_err(|error| coven::task::reported(bugs, error))?;
         for listed in listed {
+            let storage = coven::Coven::storage_config(&coven.store_dir(&listed.id()))
+                .await
+                .map_err(|error| coven::task::reported(bugs, error));
             let store = match listed {
                 coven::ListedStore::Readable(store) => store,
                 coven::ListedStore::Unreadable { id, reason } => {
@@ -364,6 +407,7 @@ impl AppDir {
                     tracing::warn!(store = %id, %reason, "a library's name can't be read");
                     let id = id.to_string();
                     libraries.push(LibraryInfo {
+                        kept_here: self.keeps_library(&id, SettingsRead::of(&storage))?,
                         is_active: active_id.as_deref() == Some(id.as_str()),
                         path: self.registered_library(&id),
                         id,
@@ -373,14 +417,18 @@ impl AppDir {
                     continue;
                 }
             };
+            let id = store.id.to_string();
+            let read = match (&storage, store.unfinished) {
+                // The removal deletes the settings before it ends.
+                (Ok(None), Some(coven::Unfinished::Deletion)) => SettingsRead::Gone,
+                (storage, _) => SettingsRead::of(storage),
+            };
+            let kept_here = self.keeps_library(&id, read)?;
             let state = match store.unfinished {
                 // Whatever its settings say, only finishing the call opens it.
                 Some(coven::Unfinished::Replacement(by)) => LibraryState::ReplacementUnfinished(by),
                 Some(coven::Unfinished::Deletion) => LibraryState::DeletionUnfinished,
-                None => match coven::Coven::storage_config(&coven.store_dir(&store.id))
-                    .await
-                    .map_err(|error| coven::task::reported(bugs, error))
-                {
+                None => match storage {
                     Ok(storage) => LibraryState::Openable(storage),
                     Err(error) => {
                         tracing::warn!(store = %store.id, %error, "a library's settings can't be read");
@@ -392,13 +440,13 @@ impl AppDir {
                     }
                 },
             };
-            let id = store.id.to_string();
             libraries.push(LibraryInfo {
                 is_active: active_id.as_deref() == Some(id.as_str()),
                 path: self.registered_library(&id),
                 id,
                 name: Some(store.name),
                 state,
+                kept_here,
             });
         }
         libraries.sort_by(|a, b| {
@@ -478,6 +526,25 @@ pub struct LibraryInfo {
     pub path: PathBuf,
     pub is_active: bool,
     pub state: LibraryState,
+    /// Whether this computer keeps the library, so that deleting it here
+    /// deletes its storage too.
+    pub kept_here: bool,
+}
+
+/// What a closed library's settings say of its storage.
+enum SettingsRead<'s> {
+    Storage(Option<&'s coven::StorageConfig>),
+    /// They can't be read, or a removal has deleted them.
+    Gone,
+}
+
+impl<'s> SettingsRead<'s> {
+    fn of<E>(storage: &'s Result<Option<coven::StorageConfig>, E>) -> Self {
+        match storage {
+            Ok(storage) => Self::Storage(storage.as_ref()),
+            Err(_) => Self::Gone,
+        }
+    }
 }
 
 /// Whether a library on this device opens, and where it is stored.

@@ -31,8 +31,8 @@ extension ShotScene {
             "mac.component.settings-sidebar.status-tone-danger",
             on: .library,
             shown: BridgeSyncShown(
-                statusKey: "core.sync.offline",
-                shortStatusKey: "core.sync.offline",
+                status: BridgeMessage(key: "core.sync.offline", args: []),
+                shortStatus: BridgeMessage(key: "core.sync.offline", args: []),
                 tone: .danger,
                 cause: nil,
                 fix: nil,

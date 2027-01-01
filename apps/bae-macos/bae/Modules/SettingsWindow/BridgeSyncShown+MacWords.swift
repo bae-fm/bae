@@ -3,16 +3,27 @@ import Foundation
 
 extension BridgeSyncShown {
     /// Why the state is what it is, in the person's language and this Mac's
-    /// terms.
-    public var causeLine: String? {
-        cause?.macLine
+    /// terms, at `now`.
+    public func causeLine(now: Date) -> String? {
+        cause?.macLine(now: now)
     }
 }
 
 extension BridgeSyncCause {
+    /// That another copy of bae replaced this Mac, which the reset screen
+    /// says too.
+    public static var macReplacedLine: String {
+        String(
+            localized: "Another copy of bae replaced this Mac in the library.",
+            comment:
+                "Sync page and reset screen, after another copy of bae took this Mac's place in the library."
+        )
+    }
+
     /// Core's words for the cause, but for those that name the device: the
-    /// Mac words those, with the keychain where the saved keys live.
-    public var macLine: String {
+    /// Mac words those, with the keychain where the saved keys live. A moment
+    /// is worded as it reads at `now`.
+    public func macLine(now: Date) -> String {
         switch self {
         case .message(let message, _):
             message.localizedLine
@@ -35,6 +46,54 @@ extension BridgeSyncCause {
                     "Syncing resumes when this Mac reconnects. Your changes stay here until then.",
                 comment:
                     "Sync status line while this Mac cannot reach the storage provider and has changes waiting to go out."
+            )
+        case .computerNotReached(let computer, let since, let unsentChanges):
+            [
+                BridgeMessage
+                    .computerNotReached(computer, since: since, now: now)
+                    .localizedLine,
+                String(
+                    localized: "Until it answers, this Mac plays what it has.",
+                    comment:
+                        "Sync status line while the computer that keeps the library does not answer this Mac."
+                ),
+                unsentChanges
+                    ? localizedCoreString(
+                        "core.sync.cause.unsent_until_it_answers"
+                    ) : nil,
+            ]
+            .compactMap { $0 }
+            .joined(separator: " ")
+        case .localNetworkOff(let computer):
+            [
+                BridgeMessage.localNetworkOff(computer).localizedLine,
+                String(
+                    localized:
+                        "Turn on Local Network for bae in System Settings.",
+                    comment:
+                        "Sync status line while macOS refuses bae the local network."
+                ),
+            ]
+            .joined(separator: " ")
+        case .notReachable:
+            String(
+                localized: "Devices cannot connect to this Mac.",
+                comment:
+                    "Sync status line on the Mac that keeps the library, while it serves no device."
+            )
+        case .sharedCopyMissing:
+            String(
+                localized:
+                    "The library’s shared copy is gone from this Mac. Put its folder back from the Trash or a backup.",
+                comment:
+                    "Sync failed on the Mac that keeps the library: the folder with the library's shared copy is gone."
+            )
+        case .sharedCopyRefused:
+            String(
+                localized:
+                    "bae cannot read or change the shared copy on this Mac. Check the permissions of its folder.",
+                comment:
+                    "Sync failed on the Mac that keeps the library: macOS refuses bae the folder with the library's shared copy."
             )
         case .noAccess(let provider):
             provider.macNoAccessLine
@@ -67,12 +126,7 @@ extension BridgeSyncCause {
                     "Sync failed: the Mac's disk is full; bae retries once there is room."
             )
         case .deviceReplaced:
-            String(
-                localized:
-                    "Another copy of bae replaced this Mac in the library.",
-                comment:
-                    "Sync page and reset screen, after another copy of bae took this Mac's place in the library."
-            )
+            Self.macReplacedLine
         case .deviceKeysUnreadable:
             String(
                 localized:
@@ -131,11 +185,14 @@ extension BridgeCloudProvider {
                 comment:
                     "Sync status line while this Mac's access key may not use the S3 library."
             )
+        case .ownComputer:
+            localizedCoreString("core.error.storage.not_admitted")
         }
     }
 
     /// What happens to this Mac's changes while it is signed out of the
-    /// provider. An S3 library has no sign-in, so its line names none.
+    /// provider. A library on S3 or on a computer has no sign-in, so its line
+    /// names none.
     fileprivate var macSignedOutLine: String {
         switch self {
         case .dropbox, .oneDrive, .cloudKit:
@@ -145,7 +202,7 @@ extension BridgeCloudProvider {
                 comment:
                     "Sync status line while this Mac is signed out of Dropbox, OneDrive or iCloud (%@ is its name): what this Mac changed waits here until the person signs in again."
             )
-        case .s3:
+        case .s3, .ownComputer:
             String(
                 localized: "Your changes stay on this Mac.",
                 comment:

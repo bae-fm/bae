@@ -61,7 +61,7 @@ public struct IosWelcomeLibraryDetails: View {
 
     @ViewBuilder
     private func storageRows(_ storage: BridgeStorageLocation) -> some View {
-        IosRow(Text("Provider"), value: Text(verbatim: storage.displayName))
+        StorageProviderRow(location: storage)
         switch storage {
         case .s3(let bucket, let region, let endpoint, _):
             if let endpoint {
@@ -76,7 +76,7 @@ public struct IosWelcomeLibraryDetails: View {
             if let folder = storage.folderLabel {
                 IosRow(Text("Folder"), value: Text(verbatim: folder.name))
             }
-        case .cloudKit:
+        case .cloudKit, .ownComputer:
             EmptyView()
         }
     }

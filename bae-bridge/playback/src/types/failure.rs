@@ -16,6 +16,10 @@ pub enum BridgePlaybackErrorReason {
     /// A local release whose audio is on another device only, the one named,
     /// which hasn't uploaded it.
     OnOtherDevice { device: bae_bridge_shared::BridgeOtherDevice },
+    /// The computer with this name keeps the library and does not answer, and
+    /// this device has no copy of the release. The line says "this device";
+    /// the desktop apps say "this Mac" and "this computer" in words of their own.
+    ComputerNotReached { computer: String },
     /// A local release's original files are gone or changed on this device.
     OriginalMissing,
     /// The audio output didn't start, for a reason of the device's or the
@@ -76,6 +80,10 @@ pub fn bridge_playback_error_reason_line(reason: &BridgePlaybackErrorReason) -> 
             keyed("core.playback.error.sync_disconnected")
         }
         BridgePlaybackErrorReason::OnOtherDevice { device } => device.line(),
+        BridgePlaybackErrorReason::ComputerNotReached { computer } => BridgeMessage {
+            key: "core.playback.error.computer_not_reached".to_string(),
+            args: vec![bae_bridge_shared::BridgeMessageArg::new("computer", computer.clone())],
+        },
         BridgePlaybackErrorReason::OriginalMissing => keyed("core.release.original_missing"),
         BridgePlaybackErrorReason::AudioOutput { problem } => keyed(match problem {
             BridgeAudioOutputProblem::DeviceUnavailable => {
@@ -103,6 +111,9 @@ impl BridgePlaybackErrorReason {
             PlaybackErrorReason::OnOtherDevice(device) => Self::OnOtherDevice {
                 device: bae_bridge_shared::BridgeOtherDevice::from_core(device),
             },
+            PlaybackErrorReason::ComputerNotReached { computer } => {
+                Self::ComputerNotReached { computer }
+            }
             PlaybackErrorReason::OriginalMissing => Self::OriginalMissing,
             PlaybackErrorReason::AudioOutput { problem } => {
                 Self::AudioOutput { problem: BridgeAudioOutputProblem::from_core(problem) }

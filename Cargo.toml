@@ -43,6 +43,7 @@ members = [
     "core/bae-mcp",
     "core/bae-mirror",
     "core/bae-networks",
+    "core/bae-own-computer",
     "core/bae-playback",
     "core/bae-preferences",
     "core/bae-subsonic",
@@ -147,14 +148,14 @@ allow_attributes_without_reason = "deny"
 # most, the features it needs and whether it is optional.
 
 # Every consumer, including tests, uses coven's application facade.
-coven = { git = "https://github.com/bae-fm/coven", rev = "6d2c770ba976796a8ba43fa743f67d5faec53b12" }
+coven = { git = "https://github.com/bae-fm/coven", rev = "33c3b975fd301702d4daf74a7643e4de7efeea7c" }
 # The compiler bae-fragments-build runs. Every other crate writes its
 # statements with the macros coven re-exports.
-sqlive-compose = { git = "https://github.com/bae-fm/coven", rev = "6d2c770ba976796a8ba43fa743f67d5faec53b12" }
+sqlive-compose = { git = "https://github.com/bae-fm/coven", rev = "33c3b975fd301702d4daf74a7643e4de7efeea7c" }
 # coven's schema SQL and what the compiler must know of coven, and what sqlive
 # reads of a SELECT: crates that compile no coven runtime.
-coven-schema = { git = "https://github.com/bae-fm/coven", rev = "6d2c770ba976796a8ba43fa743f67d5faec53b12" }
-sqlive-reads = { git = "https://github.com/bae-fm/coven", rev = "6d2c770ba976796a8ba43fa743f67d5faec53b12" }
+coven-schema = { git = "https://github.com/bae-fm/coven", rev = "33c3b975fd301702d4daf74a7643e4de7efeea7c" }
+sqlive-reads = { git = "https://github.com/bae-fm/coven", rev = "33c3b975fd301702d4daf74a7643e4de7efeea7c" }
 # OptionalExtension, dynamic parameters and SQLite callback errors are not
 # re-exported by coven. This is the version coven's SQL contexts use.
 rusqlite = { version = "0.42.0", features = ["functions", "fallible_uint"] }
@@ -248,6 +249,7 @@ bae-local-discovery = { path = "core/bae-local-discovery" }
 bae-mcp = { path = "core/bae-mcp" }
 bae-mirror = { path = "core/bae-mirror" }
 bae-networks = { path = "core/bae-networks" }
+bae-own-computer = { path = "core/bae-own-computer" }
 bae-catalog-service = { path = "service/bae-catalog-service" }
 bae-catalog-job = { path = "service/bae-catalog-job" }
 bae-playback = { path = "core/bae-playback" }

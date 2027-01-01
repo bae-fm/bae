@@ -160,6 +160,7 @@
     <string name="library_unsent_changes">未送信の変更</string>
     <string name="removal_uncounted_body">このライブラリは開けないため、このデバイス上で送信されていない変更はすべて失われます。このデバイス上のコピーは削除されます。ライブラリがクラウドにある場合は、そのまま残ります。</string>
     <string name="settings_provider">プロバイダ</string>
+    <string name="settings_kept_on">保管場所</string>
     <string name="settings_account">アカウント</string>
     <string name="settings_bucket">バケット</string>
     <string name="settings_region">リージョン</string>
@@ -437,6 +438,7 @@
     <string name="operation_rejection_device_gone">そのデバイスはもうライブラリにありません。</string>
     <string name="operation_rejection_circle_gone">そのサークルはもう存在しません。</string>
     <string name="operation_rejection_no_admin_left">ライブラリに管理者がいなくなります。</string>
+    <string name="operation_rejection_keeps_library">ライブラリを保管しているコンピュータは、ライブラリから削除できません。</string>
     <string name="operation_rejection_keys_already_used">それらのキーはすでに使用されています。</string>
     <string name="operation_rejection_member_keys_changed">その間に、その人のキーが置き換えられました。</string>
     <string name="operation_rejection_not_allowed">このデバイスにはその変更を行う権限がありません。</string>
@@ -469,6 +471,7 @@
     <string name="sync_cause_fresh_copy">このデバイスにはほかのデバイスから新しいライブラリのコピーが必要なため、何も送受信されません。そのうちの 1 台で bae を開き、コピーを保存できるようにしてください。</string>
     <string name="sync_cause_offline">このデバイスが再接続すると、同期が再開されます。</string>
     <string name="sync_cause_offline_unsent">このデバイスが再接続すると、同期が再開されます。それまで、変更内容はここに残ります。</string>
+    <string name="sync_cause_plays_meanwhile">応答があるまで、このデバイスはここにあるものを再生します。</string>
     <string name="sync_cause_no_access">このデバイスは %1$s のライブラリにアクセスできなくなりました。共有した人に、もう一度アクセスを許可してもらってください。</string>
     <string name="sync_cause_no_access_s3">このデバイスは S3 ストレージのライブラリにアクセスできなくなりました。共有した人に、もう一度アクセスを許可してもらってください。</string>
     <string name="sync_cause_clock_wrong">このデバイスの時計がずれているため、ストレージサービスがリクエストを拒否しています。設定で日付と時刻を自動的に設定してください。</string>

@@ -291,12 +291,15 @@ where
     fn ask_to_cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(invite) = self.shown(cx).and_then(Option::as_ref) else { return };
         let strings = self.parts.strings.read(cx);
-        let mut message = text!(
-            strings,
-            Localizable,
-            "%@ will not be able to use this invite.",
-            invite.label.as_str()
-        )
+        let mut message = match &invite.label {
+            Some(label) => text!(
+                strings,
+                Localizable,
+                "%@ will not be able to use this invite.",
+                label.as_str()
+            ),
+            None => text!(strings, Core, "core.invite.cancel_confirm.nobody"),
+        }
         .into_owned();
         if let Some(forget) = invite.access.forget_line(strings) {
             message = format!("{message}\n\n{forget}");

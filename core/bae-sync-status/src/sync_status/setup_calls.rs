@@ -170,7 +170,9 @@ impl SyncStatus {
                 coven::OAuthAccess::Dropbox(coven::DropboxAccess::FullDropbox)
             }
             coven::CloudProvider::OneDrive => coven::OAuthAccess::OneDrive,
-            coven::CloudProvider::S3 | coven::CloudProvider::CloudKit => {
+            coven::CloudProvider::S3
+            | coven::CloudProvider::CloudKit
+            | coven::CloudProvider::OwnComputer => {
                 return Err(SetupCallError::Unsupported(format!(
                     "{provider:?} has no account sign-in"
                 )))
@@ -219,6 +221,16 @@ impl SyncStatus {
         steps: StorageSetupSteps<'_>,
     ) -> Result<coven::StorageSetup, SetupCallError> {
         self.heard_setup(self.store.setup_cloudkit_storage(steps)).await
+    }
+
+    /// Make this computer the one that keeps the library: its storage becomes
+    /// a folder here. Only a desktop serves one to the library's other
+    /// devices, so only its setup calls this.
+    pub async fn keep_on_this_computer(
+        &self,
+        steps: StorageSetupSteps<'_>,
+    ) -> Result<coven::StorageSetup, SetupCallError> {
+        self.heard_setup(self.store.setup_own_computer_storage(steps)).await
     }
 
     /// Run a storage setup call. Every setup that ended before it is

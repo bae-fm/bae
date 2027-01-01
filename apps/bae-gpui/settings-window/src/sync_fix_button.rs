@@ -105,9 +105,10 @@ where
         bugs: BugReports,
         cx: &mut Context<Self>,
     ) -> Self {
-        // iCloud alone signs in from the system's settings, and these desktops have none.
-        if fix == BridgeSyncFix::OpenSystemSettings {
-            let detail = "Sync asks for the system's settings on a computer with no iCloud";
+        // iCloud alone signs in from the system's settings, and these desktops have none. Nor do
+        // they ask the person whether bae may use the local network.
+        if matches!(fix, BridgeSyncFix::OpenSystemSettings | BridgeSyncFix::TurnOnLocalNetwork) {
+            let detail = "Sync asks for a system's setting that this computer does not have";
             bugs.report("Offer a sync fix", detail);
         }
         let folder = cx.new(|_| FolderPage::default());
@@ -139,7 +140,7 @@ where
                 text!(strings, Core, "core.pending.action.reconnect").into_owned()
             }
             BridgeSyncFix::CheckForUpdates => text!(strings, Localizable, "Update…").into_owned(),
-            BridgeSyncFix::OpenSystemSettings => return None,
+            BridgeSyncFix::OpenSystemSettings | BridgeSyncFix::TurnOnLocalNetwork => return None,
             BridgeSyncFix::SignIn { provider } => {
                 let provider = provider.display_name(strings).into_owned();
                 text!(strings, Localizable, "Sign in to %@…", provider).into_owned()
@@ -147,9 +148,7 @@ where
             BridgeSyncFix::EnterAccessKey => {
                 text!(strings, Localizable, "Sign in to S3…").into_owned()
             }
-            BridgeSyncFix::ResetDevice { .. } => {
-                text!(strings, Core, "core.sync.reset_from_cloud").into_owned()
-            }
+            BridgeSyncFix::ResetDevice { words, .. } => strings.message(words).into_owned(),
             BridgeSyncFix::EnterRestoreCode => {
                 text!(strings, Core, "core.sync.enter_restore_code").into_owned()
             }
@@ -181,7 +180,7 @@ where
                 self.of.sign_in.update(cx, |sign_in, cx| sign_in.start(cx))
             }
             BridgeSyncFix::EnterAccessKey => (self.of.enter_access_key)(window, cx),
-            BridgeSyncFix::ResetDevice { cause } => {
+            BridgeSyncFix::ResetDevice { cause, .. } => {
                 (self.of.actions.reset_device)(cause, window, cx)
             }
             BridgeSyncFix::EnterRestoreCode => (self.of.actions.restore_from_code)(window, cx),
@@ -196,7 +195,7 @@ where
                 let check = self.of.actions.check_for_updates.as_ref();
                 check.expect("the button is off with no update check")(window, cx);
             }
-            BridgeSyncFix::OpenSystemSettings => {
+            BridgeSyncFix::OpenSystemSettings | BridgeSyncFix::TurnOnLocalNetwork => {
                 unreachable!("a fix with no button is not pressed")
             }
         }

@@ -26,6 +26,9 @@ pub struct KeySearch {
     told: BTreeSet<SocketAddrV4>,
     /// The browse and its reader, taken as the search drops.
     running: Option<(ServiceBrowser, ReportedThread)>,
+    /// Whether the system refused to send as the search started.
+    #[cfg(not(system_bonjour))]
+    not_allowed: bool,
 }
 
 impl KeySearch {
@@ -51,9 +54,17 @@ impl KeySearch {
             },
         );
         match reader {
-            Ok(reader) => {
-                Ok(Self { found, told: BTreeSet::new(), running: Some((browser, reader)) })
-            }
+            Ok(reader) => Ok(Self {
+                found,
+                told: BTreeSet::new(),
+                running: Some((browser, reader)),
+                // After the browse has started, which is what makes macOS ask
+                // the person the first time.
+                #[cfg(desktop)]
+                not_allowed: crate::mdns::not_allowed(transport),
+                #[cfg(not(any(desktop, system_bonjour)))]
+                not_allowed: false,
+            }),
             Err(error) => {
                 browser.stop();
                 Err(TransportError::Thread(error))
@@ -72,6 +83,22 @@ impl KeySearch {
                 return Ok(found);
             }
             self.found.changed().await.map_err(|_closed| SearchEnded)?;
+        }
+    }
+
+    /// Whether the system doesn't let bae use the local network, as far as it
+    /// has told. macOS refused to send as the search started: the person
+    /// refused, or hasn't answered yet, and the search goes on and finds
+    /// nothing. iOS refuses through Bonjour, which ends the search. bae's own
+    /// multicast on iOS can't tell, and Android, Windows and Linux ask nobody.
+    pub fn not_allowed(&self) -> bool {
+        #[cfg(not(system_bonjour))]
+        {
+            self.not_allowed
+        }
+        #[cfg(system_bonjour)]
+        {
+            self.running.as_ref().is_some_and(|(browser, _)| browser.not_allowed())
         }
     }
 

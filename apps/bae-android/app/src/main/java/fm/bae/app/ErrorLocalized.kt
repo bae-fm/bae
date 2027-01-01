@@ -187,6 +187,7 @@ fun Context.displayError(reason: BridgePlaybackErrorReason): DisplayError =
 
         is BridgePlaybackErrorReason.SyncDisconnected,
         is BridgePlaybackErrorReason.OnOtherDevice,
+        is BridgePlaybackErrorReason.ComputerNotReached,
         is BridgePlaybackErrorReason.OriginalMissing,
         is BridgePlaybackErrorReason.AudioOutput,
         -> {

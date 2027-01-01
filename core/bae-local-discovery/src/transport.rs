@@ -63,6 +63,21 @@ impl TransportError {
     }
 }
 
+impl TransportError {
+    /// Whether the system doesn't let bae use the local network, as far as it
+    /// says ([`TransportError::NotAllowed`]).
+    pub fn is_not_allowed(&self) -> bool {
+        #[cfg(any(desktop, system_bonjour))]
+        {
+            matches!(self, Self::NotAllowed(_))
+        }
+        #[cfg(not(any(desktop, system_bonjour)))]
+        {
+            false
+        }
+    }
+}
+
 /// Why the local network could not be browsed or announced on.
 #[derive(Debug, thiserror::Error)]
 pub enum TransportError {
@@ -77,10 +92,10 @@ pub enum TransportError {
     #[cfg(not(system_bonjour))]
     #[error("couldn't join the mDNS group on any network: {0}")]
     Group(#[source] std::io::Error),
-    /// macOS doesn't let bae use the local network: the person refused, or
-    /// hasn't answered yet. The system tells nobody when they allow it, so the
-    /// caller starts again, such as when they come back to the app.
-    #[cfg(desktop)]
+    /// The system doesn't let bae use the local network: the person refused,
+    /// or on macOS hasn't answered yet. The system tells nobody when they allow
+    /// it, so the caller starts again, such as when they come back to the app.
+    #[cfg(any(desktop, system_bonjour))]
     #[error("the system doesn't let bae use the local network: {0}")]
     NotAllowed(#[source] std::io::Error),
     /// Each send failed for another reason.

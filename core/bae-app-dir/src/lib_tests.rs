@@ -189,6 +189,7 @@ fn listed(id: &str, active: bool, openable: bool) -> LibraryInfo {
         path: format!("/libraries/{id}").into(),
         is_active: active,
         state: if openable { LibraryState::Openable(None) } else { LibraryState::NameUnreadable },
+        kept_here: false,
     }
 }
 

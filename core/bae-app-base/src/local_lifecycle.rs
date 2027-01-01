@@ -48,6 +48,12 @@ pub enum LibraryRemovalError {
         #[source]
         discard: Box<coven::StoreDeletionError>,
     },
+    /// coven took the store off this device's list, and then could not delete
+    /// all of its files, such as the storage of a library that this computer
+    /// keeps. The record keeps it an [`UnfinishedRemoval`] until
+    /// [`finish_removals`] completes it.
+    #[error("the library was removed, but deleting its files failed: {0}")]
+    Deleting(#[source] Box<coven::StoreDeletionError>),
     /// coven deleted the store, but deleting bae's files for it or its record
     /// failed. The record keeps it an [`UnfinishedRemoval`] until
     /// [`finish_removals`] completes it.
@@ -59,14 +65,14 @@ impl TypedError for LibraryRemovalError {
     fn record(&self, fields: &mut ErrorFields) {
         fields.kind(error_kind!(
             self,
-            LibraryRemovalError { Stop, Count, Record, Store, Closing, Unfinished }
+            LibraryRemovalError { Stop, Count, Record, Store, Closing, Deleting, Unfinished }
         ));
         match self {
             Self::Stop(error)
             | Self::Count(error)
             | Self::Record(error)
             | Self::Unfinished(error) => error.record(fields),
-            Self::Store(error) => fields.cause(error.as_ref()),
+            Self::Store(error) | Self::Deleting(error) => fields.cause(error.as_ref()),
             Self::Closing { discard, .. } => fields.cause(discard.as_ref()),
         }
     }
@@ -75,7 +81,7 @@ impl TypedError for LibraryRemovalError {
 impl LibraryRemovalError {
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
         match self {
-            Self::Store(error) | Self::Closing { discard: error, .. } => {
+            Self::Store(error) | Self::Closing { discard: error, .. } | Self::Deleting(error) => {
                 bae_diagnostics::deletion_category(error)
             }
             Self::Stop(source)
@@ -160,8 +166,8 @@ impl UnfinishedRemoval {
     }
 }
 
-/// Complete every recorded removal: for a store coven no longer lists, delete
-/// bae's files for it, then its record; for one coven still lists, only the
+/// Complete every recorded removal: for a store coven no longer lists, whose
+/// own deletion the listing finishes, delete bae's files for it, then its record; for one coven still lists, only the
 /// record, since the delete never happened. `finished` hears how many of the
 /// recorded removals are done of how many there are, when there are any: none
 /// of them once they are read, then each as it finishes.
@@ -216,7 +222,8 @@ pub async fn remove_unopenable_library(
 /// lists as being deleted and refuses to open: coven opens it and goes on as
 /// the removal would, publishing this device's leaving if it hadn't, and
 /// bae's files and the record follow as in any removal. `builder` carries
-/// the sign-in a provider asks for. `steps` hears leaving as it starts, then
+/// the sign-in a provider asks for. When the computer that keeps the library
+/// does not answer, this device leaves without telling it. `steps` hears leaving as it starts, then
 /// the files as they are deleted.
 pub async fn finish_deletion(
     app_dir: &AppDir,
@@ -226,11 +233,35 @@ pub async fn finish_deletion(
     store_id: coven::StoreId,
     steps: &(dyn Fn(super::ClosingStep) + Send + Sync),
 ) -> Result<(), LibraryRemovalError> {
-    remove_recorded(app_dir, coven, diagnostics, store_id, steps, |count| {
-        bae_store::configure_store(builder, crate::SCHEMA)
-            .resume_deletion(store_id, move |progress| count.hear(progress))
+    remove_recorded(app_dir, coven, diagnostics, store_id, steps, |count| async move {
+        let left = bae_store::configure_store(builder, crate::SCHEMA)
+            .resume_deletion(store_id, |progress| count.hear(progress))
+            .await;
+        match left {
+            Err(error) if keeping_computer_gone(&error) => {
+                warn!("leaving without telling the computer that keeps the library: {error}");
+                coven
+                    .discard_store(&coven.store_dir(&store_id), |progress| count.hear(progress))
+                    .await
+            }
+            left => left,
+        }
     })
     .await
+}
+
+/// Whether this device could not tell the computer that keeps the library that
+/// it leaves, because the computer does not answer or cannot answer now. It
+/// may be gone for good, so the removal goes on without it.
+pub(crate) fn keeping_computer_gone(error: &coven::StoreDeletionError) -> bool {
+    matches!(
+        bae_diagnostics::deletion_category(error),
+        bae_diagnostics::UiErrorCategory::Storage(
+            coven::StorageFailure::ComputerNotReached
+                | coven::StorageFailure::ComputerUnavailable
+                | coven::StorageFailure::AnotherStore
+        )
+    )
 }
 
 /// What removing a library that isn't open would lose, read by opening its
@@ -327,10 +358,7 @@ where
         Ok(()) => Ok(()),
     };
     if let Err(error) = deleted {
-        if let Err(record) = delete_record(app_dir, diagnostics, store_id).await {
-            warn!(%store_id, %record, "the removal record outlives coven's refusal; finding unfinished removals reports it");
-        }
-        return Err(error);
+        refused_or_finished(app_dir, coven, diagnostics, store_id, error).await?;
     }
     // bae's own files go on from where coven's ended.
     let covens = count.covens.load(Ordering::Relaxed);
@@ -341,10 +369,49 @@ where
     delete_record(app_dir, diagnostics, store_id).await.map_err(LibraryRemovalError::Unfinished)
 }
 
+/// What became of a removal whose delete failed with `error`. While coven
+/// still lists the store, the delete was refused: the record is cleared, and
+/// the removal fails. Once coven has hidden the store, the listing finishes
+/// its deletion, and the removal goes on; or the listing fails to, and the
+/// record stays for [`finish_removals`].
+async fn refused_or_finished(
+    app_dir: &AppDir,
+    coven: &coven::Coven,
+    diagnostics: &Diagnostics,
+    store_id: coven::StoreId,
+    error: LibraryRemovalError,
+) -> Result<(), LibraryRemovalError> {
+    match listed_stores(coven, diagnostics).await {
+        Ok(listed) if listed.contains(&store_id) => {
+            if let Err(record) = delete_record(app_dir, diagnostics, store_id).await {
+                warn!(%store_id, %record, "the removal record outlives coven's refusal; finding unfinished removals reports it");
+            }
+            Err(error)
+        }
+        Ok(_) => {
+            warn!(%store_id, "listing the stores finished a deletion that failed: {error}");
+            Ok(())
+        }
+        Err(AppDirError::Stores(listing)) => match *listing {
+            coven::StoreListError::Deletion { store, source } if store == store_id => {
+                Err(LibraryRemovalError::Deleting(Box::new(source)))
+            }
+            listing => {
+                warn!(%store_id, %listing, "the removal record stays: whether coven still lists the store is unknown");
+                Err(error)
+            }
+        },
+        Err(listing) => {
+            warn!(%store_id, %listing, "the removal record stays: whether coven still lists the store is unknown");
+            Err(error)
+        }
+    }
+}
+
 async fn listed_stores(
     coven: &coven::Coven,
     diagnostics: &Diagnostics,
-) -> Result<HashSet<coven::StoreId>, LibraryError> {
+) -> Result<HashSet<coven::StoreId>, AppDirError> {
     Ok(coven
         .stores()
         .await

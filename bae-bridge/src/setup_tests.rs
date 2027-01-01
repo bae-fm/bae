@@ -1,5 +1,16 @@
 use super::*;
 
+/// Each build uses a library that a computer keeps, and no build offers a
+/// computer as the place to keep one.
+#[test]
+fn a_build_uses_a_library_on_a_computer_and_offers_none() {
+    let offered = available_cloud_providers();
+    assert!(!offered.contains(&BridgeCloudProvider::OwnComputer), "{offered:?}");
+    let usable = usable_cloud_providers();
+    assert!(usable.contains(&BridgeCloudProvider::OwnComputer), "{usable:?}");
+    assert!(offered.iter().all(|provider| usable.contains(provider)), "{usable:?}");
+}
+
 /// A library whose replacement of this device's copy is unfinished
 /// crosses with the call that finishes it.
 #[test]
@@ -14,6 +25,7 @@ fn a_library_waiting_on_a_replacement_crosses_with_the_call_that_finishes_it() {
             path: "/libraries/library".into(),
             is_active: true,
             state: bae_app_dir::LibraryState::ReplacementUnfinished(core),
+            kept_here: false,
         })
         .unwrap();
         assert!(
@@ -36,6 +48,7 @@ fn a_library_whose_name_cant_be_read_has_no_name() {
         path: "/libraries/library".into(),
         is_active: false,
         state: bae_app_dir::LibraryState::NameUnreadable,
+        kept_here: false,
     })
     .unwrap();
     assert_eq!(library.name, None);

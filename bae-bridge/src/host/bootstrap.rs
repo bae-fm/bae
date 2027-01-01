@@ -295,7 +295,7 @@ impl BridgeHost {
             .clone()
             .run("BridgeHost.join_with_invite", move || async move {
                 let joined = bae_app_base::join_with_invite(
-                    self.library_builder(),
+                    || self.library_builder(),
                     &code,
                     joiner,
                     &device_name,
@@ -305,6 +305,7 @@ impl BridgeHost {
                         steps.bootstrap(status, cancellable)
                     },
                     &control.control,
+                    self.local_network.clone(),
                     &self.diagnostics,
                 )
                 .await;
@@ -422,7 +423,9 @@ impl BridgeHost {
     /// Continue a join from `unfinished_setup` or `unfinished_join_for` with
     /// the provider sign-in coven
     /// kept for it, signing in again only when coven asks for one. Dropping
-    /// the call keeps the join, as for `join_with_invite`.
+    /// the call keeps the join, as for `join_with_invite`. While the computer
+    /// that keeps the library does not answer, the join goes on trying, and
+    /// `setup`'s state says so.
     pub async fn resume_join(
         self: Arc<Self>,
         join: Arc<BridgeUnfinishedJoin>,
@@ -436,11 +439,13 @@ impl BridgeHost {
                 let joined = bae_app_base::resume_join(
                     || self.library_builder(),
                     &join.join,
+                    self.clock.clone(),
                     |status| {
                         let cancellable = bae_app_base::join_cancellable(&status);
                         steps.bootstrap(status, cancellable)
                     },
                     &control.control,
+                    self.local_network.clone(),
                     &self.diagnostics,
                 )
                 .await;

@@ -169,6 +169,7 @@
     <string name="library_unsent_changes">Niewysłane zmiany</string>
     <string name="removal_uncounted_body">Nie można otworzyć tej biblioteki, więc wszystkie niewysłane zmiany na tym urządzeniu zostaną utracone. Jej kopia na tym urządzeniu zostanie usunięta; jeśli biblioteka jest w chmurze, tam pozostanie.</string>
     <string name="settings_provider">Dostawca</string>
+    <string name="settings_kept_on">Przechowywana na</string>
     <string name="settings_account">Konto</string>
     <string name="settings_bucket">Zasobnik</string>
     <string name="settings_region">Region</string>
@@ -461,6 +462,7 @@
     <string name="operation_rejection_device_gone">Tego urządzenia nie ma już w bibliotece.</string>
     <string name="operation_rejection_circle_gone">Ten krąg już nie istnieje.</string>
     <string name="operation_rejection_no_admin_left">W bibliotece nie zostałby żaden administrator.</string>
+    <string name="operation_rejection_keeps_library">Komputera, który przechowuje bibliotekę, nie można z niej usunąć.</string>
     <string name="operation_rejection_keys_already_used">Te klucze są już używane.</string>
     <string name="operation_rejection_member_keys_changed">Klucze tej osoby zostały w międzyczasie zastąpione.</string>
     <string name="operation_rejection_not_allowed">To urządzenie nie może wprowadzić tej zmiany.</string>
@@ -493,6 +495,7 @@
     <string name="sync_cause_fresh_copy">To urządzenie potrzebuje nowej kopii biblioteki z Twoich innych urządzeń, więc nic nie przychodzi ani nie wychodzi. Otwórz bae na jednym z nich, aby mogło ją zapisać.</string>
     <string name="sync_cause_offline">Synchronizacja zostanie wznowiona, gdy to urządzenie znów się połączy.</string>
     <string name="sync_cause_offline_unsent">Synchronizacja zostanie wznowiona, gdy to urządzenie znów się połączy. Do tego czasu Twoje zmiany pozostają tutaj.</string>
+    <string name="sync_cause_plays_meanwhile">Dopóki nie odpowie, to urządzenie odtwarza to, co ma.</string>
     <string name="sync_cause_no_access">To urządzenie nie ma już dostępu do biblioteki w %1$s. Poproś osobę, która ją udostępniła, o ponowne przyznanie dostępu.</string>
     <string name="sync_cause_no_access_s3">To urządzenie nie ma już dostępu do biblioteki w magazynie S3. Poproś osobę, która ją udostępniła, o ponowne przyznanie dostępu.</string>
     <string name="sync_cause_clock_wrong">Usługa przechowywania odrzuca żądania tego urządzenia, ponieważ jego zegar jest źle ustawiony. Włącz automatyczne ustawianie daty i godziny w Ustawieniach.</string>

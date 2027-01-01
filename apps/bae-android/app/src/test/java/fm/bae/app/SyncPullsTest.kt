@@ -49,11 +49,11 @@ class SyncPullsTest {
 
         handle.syncStatus.deliver(BridgeFixtures.syncStatus("core.sync.syncing", BridgeSyncTone.NEUTRAL))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("core.sync.syncing", (store.line.value as SyncLine.Read).shown.statusKey)
+        assertEquals("core.sync.syncing", (store.line.value as SyncLine.Read).shown.status.key)
 
         handle.syncStatus.deliver(BridgeFixtures.syncStatus("core.sync.synced", BridgeSyncTone.SUCCESS))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("core.sync.synced", (store.line.value as SyncLine.Read).shown.statusKey)
+        assertEquals("core.sync.synced", (store.line.value as SyncLine.Read).shown.status.key)
 
         session.disposeOnMain(scope)
         scope.cancel()

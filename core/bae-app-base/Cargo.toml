@@ -37,6 +37,8 @@ bae-store = { workspace = true }
 bae-members = { workspace = true }
 bae-records = { workspace = true }
 bae-diagnostics = { workspace = true }
+# The local network the open library finds its keeping computer on.
+bae-own-computer = { workspace = true }
 bae-playback = { workspace = true }
 bae-preferences = { workspace = true }
 bae-track-audio = { workspace = true }
@@ -218,9 +220,10 @@ memory-storage = ["coven/test-utils"]
 # test codec helpers, bae-import's so they get the fixture audio and the import
 # service's test seams, bae-types' so they get the pressing values their
 # fixtures are built from, bae-catalogs's so they get the catalog clients'
-# test constructors, and bae-local-cache's so they get the tile cache's and the
-# image cache's.
-test-utils = ["memory-storage", "coven/test-utils", "bae-app-dir/test-utils", "bae-sync-status/test-utils", "bae-store/test-utils", "bae-members/test-utils", "bae-records/test-utils", "bae-import/test-utils", "bae-playback/test-utils", "bae-preferences/test-utils", "bae-track-audio/test-utils", "bae-transfers/test-utils", "bae-util/test-utils", "bae-audio/test-utils", "bae-types/test-utils", "bae-catalogs/test-utils", "bae-local-cache/test-utils", "bae-cast/test-utils"]
+# test constructors, bae-local-cache's so they get the tile cache's and the
+# image cache's, and bae-own-computer's so they get a local network with nothing
+# on it.
+test-utils = ["memory-storage", "coven/test-utils", "bae-app-dir/test-utils", "bae-sync-status/test-utils", "bae-store/test-utils", "bae-members/test-utils", "bae-records/test-utils", "bae-import/test-utils", "bae-playback/test-utils", "bae-preferences/test-utils", "bae-track-audio/test-utils", "bae-transfers/test-utils", "bae-util/test-utils", "bae-audio/test-utils", "bae-types/test-utils", "bae-catalogs/test-utils", "bae-local-cache/test-utils", "bae-cast/test-utils", "bae-own-computer/test-utils"]
 
 [lints]
 workspace = true

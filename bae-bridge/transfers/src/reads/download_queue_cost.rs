@@ -22,7 +22,7 @@ fn seed<'a>(
     _originals: &'a Path,
     start: u64,
     end: u64,
-) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
     Box::pin(async move {
         store
             .write(move |sql| {

@@ -17,7 +17,7 @@ use bae_bridge_shared::{
 use bae_bridge_shared::{BridgeMessage, BridgeMessageArg};
 
 use super::{BridgeText, DisplayName, LocalizedFailure, Title};
-use crate::strings::Strings;
+use crate::strings::{DesktopTimeZone, Strings};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatusTone {
@@ -45,7 +45,7 @@ pub trait StatusWords {
 
 impl StatusWords for BridgeSyncShown {
     fn status_line(&self, strings: &Strings) -> Cow<'static, str> {
-        strings.core(&self.status_key, &[])
+        strings.message(&self.status)
     }
 
     fn status_tone(&self) -> StatusTone {
@@ -60,16 +60,50 @@ impl StatusWords for BridgeSyncShown {
 
 pub trait SyncWords: StatusWords {
     fn short_status_line(&self, strings: &Strings) -> Cow<'static, str>;
-    /// Why the state is what it is, in this computer's terms.
-    fn cause_line(&self, strings: &Strings) -> Option<Cow<'static, str>>;
+    /// Why the state is what it is, in this computer's terms. A moment in it is a time of day when
+    /// it is on the day of `now` in `zone`, the device's, and a date when it is not. `zone` is
+    /// `None` when it could not be read, and the line then names no moment.
+    fn cause_line(
+        &self,
+        now: SystemTime,
+        zone: Option<&DesktopTimeZone>,
+        strings: &Strings,
+    ) -> Option<Cow<'static, str>>;
     fn cause_countdown(&self) -> Option<&BridgeCountdown>;
 }
 
+/// That the computer that keeps the library does not answer, and since when, what this computer
+/// plays until it does, and what waits here to go out.
+fn not_reached_line(
+    computer: &str,
+    since: Option<String>,
+    unsent_changes: bool,
+    strings: &Strings,
+) -> Cow<'static, str> {
+    let computer = BridgeMessageArg::new("computer", computer.to_owned());
+    let (key, args) = match since {
+        Some(since) => {
+            let since = BridgeMessageArg::new("since", since);
+            ("core.sync.cause.computer_not_reached", vec![computer, since])
+        }
+        None => ("core.sync.cause.computer_never_reached", vec![computer]),
+    };
+    let unanswered = strings.message(&BridgeMessage { key: key.into(), args });
+    let plays = text!(strings, Core, "ui.gpui.sync.cause.plays_meanwhile");
+    let unsent =
+        unsent_changes.then(|| text!(strings, Core, "core.sync.cause.unsent_until_it_answers"));
+    let lines: Vec<_> = [Some(unanswered), Some(plays), unsent].into_iter().flatten().collect();
+    Cow::Owned(lines.join(" "))
+}
+
 /// What happens to this computer's changes while it is signed out of the
-/// provider. An S3 library has no sign-in, so its line names none.
+/// provider. A library on S3 or on a computer has no sign-in, so its line
+/// names none.
 fn signed_out_line(provider: &BridgeCloudProvider, strings: &Strings) -> Cow<'static, str> {
     match provider {
-        BridgeCloudProvider::S3 => text!(strings, Core, "ui.gpui.sync.cause.changes_stay"),
+        BridgeCloudProvider::S3 | BridgeCloudProvider::OwnComputer => {
+            text!(strings, Core, "ui.gpui.sync.cause.changes_stay")
+        }
         BridgeCloudProvider::Dropbox
         | BridgeCloudProvider::OneDrive
         | BridgeCloudProvider::CloudKit => {
@@ -82,11 +116,14 @@ fn signed_out_line(provider: &BridgeCloudProvider, strings: &Strings) -> Cow<'st
     }
 }
 
-/// Why this computer can't reach the library, and whom to ask. An S3 library
-/// names its storage and no provider.
+/// Why this computer can't reach the library, and whom to ask. A library on S3
+/// or on a computer names no provider.
 fn no_access_line(provider: &BridgeCloudProvider, strings: &Strings) -> Cow<'static, str> {
     match provider {
         BridgeCloudProvider::S3 => text!(strings, Core, "ui.gpui.sync.cause.no_access_s3"),
+        BridgeCloudProvider::OwnComputer => {
+            text!(strings, Core, "core.error.storage.not_admitted")
+        }
         BridgeCloudProvider::Dropbox
         | BridgeCloudProvider::OneDrive
         | BridgeCloudProvider::CloudKit => {
@@ -106,10 +143,15 @@ pub trait LastSyncedWords {
 
 impl SyncWords for BridgeSyncShown {
     fn short_status_line(&self, strings: &Strings) -> Cow<'static, str> {
-        strings.core(&self.short_status_key, &[])
+        strings.message(&self.short_status)
     }
 
-    fn cause_line(&self, strings: &Strings) -> Option<Cow<'static, str>> {
+    fn cause_line(
+        &self,
+        now: SystemTime,
+        zone: Option<&DesktopTimeZone>,
+        strings: &Strings,
+    ) -> Option<Cow<'static, str>> {
         Some(match self.cause.as_ref()? {
             BridgeSyncCause::Message { message, .. } => strings.message(message),
             BridgeSyncCause::AwaitingFreshCopy => {
@@ -120,6 +162,26 @@ impl SyncWords for BridgeSyncShown {
             }
             BridgeSyncCause::Offline { unsent_changes: true } => {
                 text!(strings, Core, "ui.gpui.sync.cause.offline_unsent")
+            }
+            BridgeSyncCause::ComputerNotReached { computer, since, unsent_changes } => {
+                let since = since
+                    .zip(zone)
+                    .and_then(|(since, zone)| strings.time_or_date(since, now, zone));
+                not_reached_line(computer, since, *unsent_changes, strings)
+            }
+            // These desktops let bae use the local network without asking the person.
+            BridgeSyncCause::LocalNetworkOff { computer } => strings.message(&BridgeMessage {
+                key: "core.sync.cause.local_network_off".into(),
+                args: vec![BridgeMessageArg::new("computer", computer.clone())],
+            }),
+            BridgeSyncCause::NotReachable => {
+                text!(strings, Core, "ui.gpui.sync.cause.not_reachable")
+            }
+            BridgeSyncCause::SharedCopyMissing => {
+                text!(strings, Core, "ui.gpui.sync.cause.shared_copy_missing")
+            }
+            BridgeSyncCause::SharedCopyRefused => {
+                text!(strings, Core, "ui.gpui.sync.cause.shared_copy_refused")
             }
             BridgeSyncCause::NoAccess { provider } => no_access_line(provider, strings),
             BridgeSyncCause::ClockWrong => {
@@ -239,7 +301,7 @@ pub fn cloud_provider_name(
         Some(BridgeCloudProvider::CloudKit) => "iCloud",
         Some(BridgeCloudProvider::Dropbox) => "Dropbox",
         Some(BridgeCloudProvider::OneDrive) => "OneDrive",
-        Some(BridgeCloudProvider::S3) | None => {
+        Some(BridgeCloudProvider::S3 | BridgeCloudProvider::OwnComputer) | None => {
             unreachable!("the bridge supplies the provider's label")
         }
     })
@@ -252,8 +314,11 @@ impl DisplayName for BridgeCloudProvider {
 }
 
 impl DisplayName for BridgeStorageLocation {
+    /// The provider's name, or what its person calls the computer that keeps the library.
     fn display_name(&self, strings: &Strings) -> Cow<'_, str> {
         let provider = match self {
+            Self::OwnComputer { computer: Some(computer) } => return Cow::Borrowed(computer),
+            Self::OwnComputer { computer: None } => BridgeCloudProvider::OwnComputer,
             Self::S3 { .. } => BridgeCloudProvider::S3,
             Self::Dropbox { .. } => BridgeCloudProvider::Dropbox,
             Self::OneDrive { .. } => BridgeCloudProvider::OneDrive,
@@ -338,7 +403,7 @@ impl StorageAccountWords for BridgeStorageLocation {
             Self::Dropbox { account_label, .. } | Self::OneDrive { account_label, .. } => {
                 account_label.as_deref()
             }
-            Self::S3 { .. } | Self::CloudKit { .. } => None,
+            Self::S3 { .. } | Self::CloudKit { .. } | Self::OwnComputer { .. } => None,
         }
     }
 
@@ -347,7 +412,7 @@ impl StorageAccountWords for BridgeStorageLocation {
             Self::Dropbox { folder_label, .. } | Self::OneDrive { folder_label, .. } => {
                 folder_label.as_ref()
             }
-            Self::S3 { .. } | Self::CloudKit { .. } => None,
+            Self::S3 { .. } | Self::CloudKit { .. } | Self::OwnComputer { .. } => None,
         }
     }
 }
@@ -415,6 +480,11 @@ impl Label for BridgeOperationRejection {
             Self::NotAllowed => {
                 text!(strings, Localizable, "This device is not allowed to make that change.")
             }
+            Self::KeepsLibrary => text!(
+                strings,
+                Localizable,
+                "The computer that keeps the library cannot be removed from it."
+            ),
             Self::AdmissionTooLarge => text!(
                 strings,
                 Localizable,

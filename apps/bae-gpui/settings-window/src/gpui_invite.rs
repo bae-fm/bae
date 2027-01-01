@@ -32,7 +32,8 @@ pub(crate) struct SheetButton {
 pub(crate) const INVITE_WIDTH: Pixels = px(440.);
 
 /// What the invite's sheet shows: while sync shares the library with the invited address, a bar
-/// saying so, what holds it or why the code waits; then the code to scan or enter on their device.
+/// saying so, what holds it or why the code waits; while it makes an invite that names nobody, a
+/// bar saying that; then the code to scan or enter on their device.
 pub(crate) struct GpuiInvite<'a> {
     pub invite: &'a BridgeInvite,
     /// Where the library is stored, which names the provider the invite shares through.
@@ -58,7 +59,10 @@ impl GpuiInvite<'_> {
                 Some(held) => held,
                 None => self.sharing(theme, strings, window, cx),
             },
-            BridgeInviteShown::WaitingForStorage => self.waiting(theme, strings, cx),
+            BridgeInviteShown::WaitingForStorage => match &self.invite.label {
+                Some(address) => self.waiting(address, theme, strings, cx),
+                None => self.sharing(theme, strings, window, cx),
+            },
             BridgeInviteShown::Code { code, .. } => {
                 self.code(code.clone(), theme, strings, window, cx)
             }
@@ -75,15 +79,16 @@ impl GpuiInvite<'_> {
 
     /// While the grant waits for this computer to reach its storage, this line stands in place
     /// of a bar.
-    fn waiting(&self, theme: GpuiTheme, strings: &Strings, cx: &mut App) -> AnyElement {
+    fn waiting(
+        &self,
+        address: &str,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &mut App,
+    ) -> AnyElement {
         let provider = self.storage.display_name(strings);
-        let message = text!(
-            strings,
-            Core,
-            "ui.gpui.invite.code_after_reconnect",
-            &*provider,
-            self.invite.label.as_str()
-        );
+        let message =
+            text!(strings, Core, "ui.gpui.invite.code_after_reconnect", &*provider, address);
         let message: SharedString = message.into_owned().into();
         div()
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
@@ -91,7 +96,8 @@ impl GpuiInvite<'_> {
             .into_any_element()
     }
 
-    /// The bar that says sync is sharing the library with the address.
+    /// The bar that says sync is sharing the library with the address, or making the invite that
+    /// has none.
     fn sharing(
         &self,
         theme: GpuiTheme,
@@ -99,8 +105,12 @@ impl GpuiInvite<'_> {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let label =
-            text!(strings, Localizable, "Sharing the library with %@…", self.invite.label.as_str());
+        let label = match &self.invite.label {
+            Some(address) => {
+                text!(strings, Localizable, "Sharing the library with %@…", address.as_str())
+            }
+            None => text!(strings, Core, "core.invite.making"),
+        };
         let label: SharedString = label.into_owned().into();
         let track = GpuiProgressTrack::kept(
             "invite-sharing".into(),

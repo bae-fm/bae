@@ -160,6 +160,7 @@
     <string name="library_unsent_changes">未发送的更改</string>
     <string name="removal_uncounted_body">此库无法打开，因此此设备上尚未发送的更改都会丢失。此设备上的副本将被删除；如果该库保存在云端，它会保留在那里。</string>
     <string name="settings_provider">提供商</string>
+    <string name="settings_kept_on">保存位置</string>
     <string name="settings_account">账户</string>
     <string name="settings_bucket">存储桶</string>
     <string name="settings_region">区域</string>
@@ -437,6 +438,7 @@
     <string name="operation_rejection_device_gone">此设备已不在资料库中。</string>
     <string name="operation_rejection_circle_gone">此圈子已不存在。</string>
     <string name="operation_rejection_no_admin_left">资料库将没有管理员。</string>
+    <string name="operation_rejection_keeps_library">保存资料库的电脑无法从资料库中移除。</string>
     <string name="operation_rejection_keys_already_used">这些密钥已在使用中。</string>
     <string name="operation_rejection_member_keys_changed">在此期间，此人的密钥已被替换。</string>
     <string name="operation_rejection_not_allowed">此设备无权进行该更改。</string>
@@ -469,6 +471,7 @@
     <string name="sync_cause_fresh_copy">此设备需要从你的其他设备获取资料库的新副本，因此不会接收或发送任何内容。请在其中一台设备上打开 bae，让它保存一份副本。</string>
     <string name="sync_cause_offline">此设备重新连接后将继续同步。</string>
     <string name="sync_cause_offline_unsent">此设备重新连接后将继续同步。在此之前，你的更改会保留在这里。</string>
+    <string name="sync_cause_plays_meanwhile">在它应答之前，这台设备会播放它已有的内容。</string>
     <string name="sync_cause_no_access">此设备无法再访问 %1$s 中的资料库。请让分享者重新授予你访问权限。</string>
     <string name="sync_cause_no_access_s3">此设备无法再访问 S3 存储中的资料库。请让分享者重新授予你访问权限。</string>
     <string name="sync_cause_clock_wrong">由于此设备的时钟不准，存储服务拒绝了它的请求。请在“设置”中设置自动确定日期和时间。</string>

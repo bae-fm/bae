@@ -23,7 +23,7 @@ use std::marker::PhantomData;
 use std::sync::{Arc, Mutex};
 use tables::QueuedPayload;
 use tokio::sync::Notify;
-use tracing::{debug, error};
+use tracing::{debug, error, info};
 
 /// A queued operation that has been started: the handle a cancel aborts, and the
 /// future that yields the operation's outcome.
@@ -93,22 +93,42 @@ impl<Extra: QueuedPayload> ActiveEntry<Extra> {
 #[derive(Debug)]
 pub struct Finished(());
 
-/// Resolves once coven's word on whether the device has a usable network
-/// differs from `seen`, the value the worker's last read of the queue held it
-/// back by. A fresh subscription's first result is the value now, so a change
-/// that happened since that read counts, which one subscription kept across
-/// reads would miss: its results skip a change that has changed back, while
-/// the read saw the network in between. A failed read answers too: the
-/// worker's own read reports it. Never once the store has closed.
-async fn network_changed_from(store: &Store, seen: Option<bool>) {
-    let mut usable = store.results(bae_store::network::subscribe_network_usable(store));
-    match usable.next().await {
+/// Resolves once coven's word on the way to the library's storage differs from
+/// `seen`, the value the worker's last read of the queue held it back by. A
+/// fresh subscription's first result is the value now, so a change that
+/// happened since that read counts, which one subscription kept across reads
+/// would miss: its results skip a change that has changed back, while the read
+/// saw the way in between. A failed read answers too: the worker's own read
+/// reports it. Never once the store has closed.
+async fn way_changed_from(store: &Store, seen: bae_store::network::StorageInReach) {
+    let mut way = store.results(bae_store::network::subscribe_storage_in_reach(store));
+    match way.next().await {
         Some(Ok(now)) if now == seen => {}
         Some(_) => return,
         None => return std::future::pending().await,
     }
-    if usable.next().await.is_none() {
+    if way.next().await.is_none() {
         std::future::pending::<()>().await;
+    }
+}
+
+/// Whether work that failed with `error` can wait in the queue for the
+/// computer that keeps the library, which did not answer it. coven's next pass
+/// then knows whether the computer answers, and holds the queue while it
+/// doesn't. `false` while no pass will say so, since sync is stopped.
+async fn computer_awaited(store: &Store, error: &TransferError) -> bool {
+    if !matches!(
+        error.category(),
+        bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::ComputerNotReached)
+    ) {
+        return false;
+    }
+    match store.retry_now().await {
+        Ok(answer) => !matches!(answer.await, coven::RetryOutcome::NotSyncing),
+        Err(error) => {
+            tracing::warn!("whether the computer answers can't be found out: {error}");
+            false
+        }
     }
 }
 
@@ -435,6 +455,11 @@ where
     ///   fails that write ([`DbError::EntryCancelled`]) and rolls the work
     ///   back. Failure marks the entry failed and leaves it for retry. A `start` that fails marks it failed the same way — nothing was
     ///   spawned.
+    /// - Work that got no answer from the computer that keeps the library puts
+    ///   the entry back to queued, in its place, in a queue that waits for the
+    ///   computer. The worker first has coven find out whether the computer
+    ///   answers, so that its next look either finds the queue held or tries
+    ///   the entry again.
     /// - An entry whose `start`, work or `on_done` panics hands its bug to
     ///   `bug` and fails as any failure does; the worker goes on to the next
     ///   entry.
@@ -465,18 +490,18 @@ where
             let wakes_heard = self.shared.wakes_sent.load(std::sync::atomic::Ordering::SeqCst);
             let entry = match store.read(|sql| Extra::next_up_on(&sql)).await {
                 Ok(NextUp { entry: Some(entry), .. }) => entry,
-                Ok(NextUp { entry: None, network }) => {
+                Ok(NextUp { entry: None, way }) => {
                     #[cfg(any(test, feature = "test-utils"))]
                     self.shared.rest.send_modify(|rest| {
                         rest.parks += 1;
                         rest.wakes_heard = wakes_heard;
                     });
                     // Woken by a change to the queue, or, for a queue that
-                    // needs the network, by the network's change: the entry
+                    // needs storage, by a change of the way there: the entry
                     // it left waiting may be takeable now.
                     tokio::select! {
                         () = self.shared.wake.notified() => {}
-                        () = Extra::network_changed_from(store, network) => {}
+                        () = Extra::way_changed_from(store, way) => {}
                     }
                     continue;
                 }
@@ -541,6 +566,22 @@ where
 
             let result = caught(label, outcome).await.unwrap_or_else(|panic| Err(failed(panic)));
             let left_id = release_id.clone();
+            if let (Err(error), true) = (&result, Extra::WAITS_FOR_COMPUTER) {
+                if computer_awaited(store, error).await {
+                    let back =
+                        store.call(|sql| tables::requeue_active_release_on::<Extra>(sql)).await;
+                    self.unregister(&release_id);
+                    match back {
+                        Ok(true) => info!("{label} for {release_id} waits for the computer"),
+                        Ok(false) => debug!("{label} for {release_id} ended after cancel"),
+                        Err(store) => {
+                            store_failed(label, &store);
+                            self.shared.wake.notified().await;
+                        }
+                    }
+                    continue;
+                }
+            }
             let left = match &result {
                 // The operation's own write ended the entry.
                 Ok(Finished(())) => Ok(true),

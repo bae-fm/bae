@@ -26,8 +26,8 @@ async fn cancelling_goes_on_after_done(_cx: &mut TestAppContext) {
     let invite = BridgeInvite {
         id: "invite-1".into(),
         member: "member-3".into(),
-        label: address.into(),
-        label_initials: "S".into(),
+        label: Some(address.into()),
+        label_initials: Some("S".into()),
         access: BridgeMemberAccess::ProviderAccount { email: address.into() },
         shown: BridgeInviteShown::Code {
             code: "INVI-TE0001".into(),

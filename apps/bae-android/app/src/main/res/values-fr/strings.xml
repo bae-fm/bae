@@ -166,6 +166,7 @@
     <string name="library_unsent_changes">Modifications non envoyées</string>
     <string name="removal_uncounted_body">Cette bibliothèque ne peut pas être ouverte : les modifications de cet appareil qui n’ont pas été envoyées sont donc perdues. Sa copie sur cet appareil est supprimée ; si la bibliothèque est conservée dans le cloud, elle y reste.</string>
     <string name="settings_provider">Fournisseur</string>
+    <string name="settings_kept_on">Conservée sur</string>
     <string name="settings_account">Compte</string>
     <string name="settings_bucket">Bucket</string>
     <string name="settings_region">Région</string>
@@ -451,6 +452,7 @@
     <string name="operation_rejection_device_gone">Cet appareil ne fait plus partie de la bibliothèque.</string>
     <string name="operation_rejection_circle_gone">Ce cercle n’existe plus.</string>
     <string name="operation_rejection_no_admin_left">La bibliothèque n’aurait plus d’administrateur.</string>
+    <string name="operation_rejection_keeps_library">L’ordinateur qui conserve la bibliothèque ne peut pas en être retiré.</string>
     <string name="operation_rejection_keys_already_used">Ces clés sont déjà utilisées.</string>
     <string name="operation_rejection_member_keys_changed">Les clés de cette personne ont été remplacées entre-temps.</string>
     <string name="operation_rejection_not_allowed">Cet appareil n’est pas autorisé à effectuer cette modification.</string>
@@ -483,6 +485,7 @@
     <string name="sync_cause_fresh_copy">Cet appareil a besoin d’une nouvelle copie de la bibliothèque provenant de vos autres appareils, donc rien n’arrive ni ne part. Ouvrez bae sur l’un d’eux pour qu’il puisse en enregistrer une.</string>
     <string name="sync_cause_offline">La synchronisation reprendra quand cet appareil se reconnectera.</string>
     <string name="sync_cause_offline_unsent">La synchronisation reprendra quand cet appareil se reconnectera. D’ici là, vos modifications restent ici.</string>
+    <string name="sync_cause_plays_meanwhile">D’ici là, cet appareil lit ce qu’il a.</string>
     <string name="sync_cause_no_access">Cet appareil n’a plus accès à la bibliothèque dans %1$s. Demandez à la personne qui l’a partagée de vous redonner l’accès.</string>
     <string name="sync_cause_no_access_s3">Cet appareil n’a plus accès à la bibliothèque dans le stockage S3. Demandez à la personne qui l’a partagée de vous redonner l’accès.</string>
     <string name="sync_cause_clock_wrong">Le service de stockage refuse les requêtes de cet appareil parce que son horloge est déréglée. Activez le réglage automatique de la date et de l’heure dans Réglages.</string>

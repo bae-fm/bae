@@ -8,6 +8,13 @@ pub struct BridgeMessage {
     pub args: Vec<BridgeMessageArg>,
 }
 
+impl BridgeMessage {
+    /// The message of `key`, which takes no arguments.
+    pub fn plain(key: &str) -> Self {
+        Self { key: key.to_string(), args: Vec::new() }
+    }
+}
+
 /// One named argument of a catalog message.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeMessageArg {

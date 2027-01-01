@@ -13,17 +13,23 @@ import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncRemoval
 import uniffi.bae_bridge_shared.BridgeSyncShown
 import uniffi.bae_bridge_shared.BridgeSyncTone
+import java.time.Instant
+import java.time.ZoneId
 
 /** The state in the person's language: core's words for it. */
 fun syncStatusText(
     context: Context,
     shown: BridgeSyncShown,
-): String = context.coreString(shown.statusKey)
+): String = context.coreString(shown.status)
 
-/** Why the state is what it is, in core's words but for the causes that name the device, which this app words. */
+/**
+ * Why the state is what it is, in core's words but for the causes that name the device, which this app words. [now]
+ * settles whether the line names a time of today or a day.
+ */
 internal fun syncCauseText(
     context: Context,
     cause: BridgeSyncCause,
+    now: Instant,
 ): String =
     when (cause) {
         is BridgeSyncCause.Message -> {
@@ -36,6 +42,15 @@ internal fun syncCauseText(
 
         is BridgeSyncCause.Offline -> {
             context.getString(offlineCauseString(cause.unsentChanges))
+        }
+
+        is BridgeSyncCause.ComputerNotReached -> {
+            computerNotReachedText(context, cause, now)
+        }
+
+        // Android asks nobody for the local network, so there is no setting to send the person to.
+        is BridgeSyncCause.LocalNetworkOff -> {
+            context.coreString("core.sync.cause.local_network_off", mapOf("computer" to cause.computer))
         }
 
         is BridgeSyncCause.NoAccess -> {
@@ -62,7 +77,12 @@ internal fun syncCauseText(
             context.getString(R.string.sync_cause_keys_unreadable)
         }
 
-        BridgeSyncCause.BaeProblemOnDevice -> {
+        // A phone keeps no library, so the causes that only the keeping computer has can't be this device's.
+        BridgeSyncCause.BaeProblemOnDevice,
+        BridgeSyncCause.NotReachable,
+        BridgeSyncCause.SharedCopyMissing,
+        BridgeSyncCause.SharedCopyRefused,
+        -> {
             context.getString(R.string.sync_cause_bae_problem)
         }
 
@@ -83,6 +103,44 @@ internal fun syncCauseText(
         }
     }
 
+/**
+ * That the computer that keeps the library does not answer, since when, what this device plays until it does, and
+ * what waits here to go out.
+ */
+private fun computerNotReachedText(
+    context: Context,
+    cause: BridgeSyncCause.ComputerNotReached,
+    now: Instant,
+): String {
+    val computer = "computer" to cause.computer
+    val unanswered =
+        cause.since?.let { since ->
+            val moment = "since" to momentText(context, since, now)
+            context.coreString("core.sync.cause.computer_not_reached", mapOf(computer, moment))
+        } ?: context.coreString("core.sync.cause.computer_never_reached", mapOf(computer))
+    return listOfNotNull(
+        unanswered,
+        context.getString(R.string.sync_cause_plays_meanwhile),
+        context.coreString("core.sync.cause.unsent_until_it_answers").takeIf { cause.unsentChanges },
+    ).joinToString(" ")
+}
+
+/** [moment] as the time of day when it is on [now]'s day ("2:14 PM"), or as its date ("Dec 30"). */
+private fun momentText(
+    context: Context,
+    moment: Instant,
+    now: Instant,
+): String {
+    val day = { at: Instant -> at.atZone(ZoneId.systemDefault()).toLocalDate() }
+    val shown =
+        if (day(moment) == day(now)) {
+            DateUtils.FORMAT_SHOW_TIME
+        } else {
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+        }
+    return DateUtils.formatDateTime(context, moment.toEpochMilli(), shown)
+}
+
 /** When an offline device syncs again, and what waits on it until then. */
 @StringRes
 private fun offlineCauseString(unsentChanges: Boolean): Int =
@@ -96,7 +154,7 @@ private fun removedCauseString(removal: BridgeSyncRemoval): Int =
         BridgeSyncRemoval.MEMBER -> R.string.sync_cause_removed_member
     }
 
-/** Why this device can't reach the library, and whom to ask. An S3 library names its storage and no provider. */
+/** Why this device can't reach the library, and whom to ask. A library on S3 or on a computer names no provider. */
 private fun noAccessCauseText(
     context: Context,
     provider: BridgeCloudProvider,
@@ -106,21 +164,25 @@ private fun noAccessCauseText(
             context.getString(R.string.sync_cause_no_access_s3)
         }
 
+        BridgeCloudProvider.OWN_COMPUTER -> {
+            context.coreString("core.error.storage.not_admitted")
+        }
+
         BridgeCloudProvider.DROPBOX, BridgeCloudProvider.ONE_DRIVE, BridgeCloudProvider.CLOUD_KIT -> {
             context.getString(R.string.sync_cause_no_access, context.getString(cloudProviderName(provider)))
         }
     }
 
 /**
- * What happens to this device's changes while it is signed out of [provider]. An S3 library has no sign-in, so its line
- * names none.
+ * What happens to this device's changes while it is signed out of [provider]. A library on S3 or on a computer has no
+ * sign-in, so its line names none.
  */
 private fun signedOutCauseText(
     context: Context,
     provider: BridgeCloudProvider,
 ): String =
     when (provider) {
-        BridgeCloudProvider.S3 -> {
+        BridgeCloudProvider.S3, BridgeCloudProvider.OWN_COMPUTER -> {
             context.getString(R.string.sync_cause_changes_stay)
         }
 
@@ -131,8 +193,8 @@ private fun signedOutCauseText(
 
 /** When sync last finished, as "2 hours ago". */
 fun syncLastSyncedText(
-    moment: java.time.Instant,
-    now: java.time.Instant,
+    moment: Instant,
+    now: Instant,
 ): CharSequence {
     val then = moment.toEpochMilli()
     return DateUtils.getRelativeTimeSpanString(then, now.toEpochMilli(), DateUtils.MINUTE_IN_MILLIS)
@@ -168,4 +230,5 @@ internal fun storageProvider(location: BridgeStorageLocation): BridgeCloudProvid
         is BridgeStorageLocation.Dropbox -> BridgeCloudProvider.DROPBOX
         is BridgeStorageLocation.OneDrive -> BridgeCloudProvider.ONE_DRIVE
         is BridgeStorageLocation.CloudKit -> BridgeCloudProvider.CLOUD_KIT
+        is BridgeStorageLocation.OwnComputer -> BridgeCloudProvider.OWN_COMPUTER
     }

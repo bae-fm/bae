@@ -52,11 +52,14 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
         cx: &mut App,
     ) {
         // The fields take the focus as they are made; the sheet notes what had
-        // it before, to give it back when it closes.
+        // it before, to give it back when it closes. A form with no fields
+        // gives the focus to Create invite.
         let invoker = window.focused(cx);
         let theme = parts.theme.clone();
         let fields = GpuiInviteFields::new(storage, &parts.strings, theme, window, cx);
-        let first = fields.first_editor().focus_handle(cx);
+        let create = cx.focus_handle().tab_stop(true);
+        let first =
+            fields.first_editor().map_or_else(|| create.clone(), |editor| editor.focus_handle(cx));
         if let Some(invoker) = invoker {
             window.focus(&invoker, cx);
         }
@@ -70,7 +73,7 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
             presented: None,
             created: Rc::new(created),
             cancel: cx.focus_handle().tab_stop(true),
-            create: cx.focus_handle().tab_stop(true),
+            create,
             key_owner: cx.focus_handle().tab_stop(true),
             details: cx.focus_handle(),
         });
@@ -210,7 +213,9 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
                     ),
                 )
             }
-            InviteAccessFields::Dropbox(_) | InviteAccessFields::OneDrive(_) => None,
+            InviteAccessFields::Dropbox(_)
+            | InviteAccessFields::OneDrive(_)
+            | InviteAccessFields::OwnComputer => None,
         };
         let cancel = cancel.clone();
         let cancel =

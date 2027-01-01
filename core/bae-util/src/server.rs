@@ -28,7 +28,7 @@ use tracing::warn;
 
 /// How long a server held off by a taken port waits before it tries the port
 /// again.
-const RETRY_EVERY: Duration = Duration::from_secs(1);
+pub const RETRY_EVERY: Duration = Duration::from_secs(1);
 
 /// Why a server is not running. Every variant carries a human-readable
 /// detail.

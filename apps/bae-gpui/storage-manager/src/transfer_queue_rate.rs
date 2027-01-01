@@ -76,7 +76,7 @@ impl TransferQueue {
                 run.wait.as_ref().map(|wait| wait.text(strings, zone.as_ref()).into())
             }
             Self::Downloads(run) | Self::Outputs(run) => {
-                run.wait.map(|wait| wait.text(strings).into())
+                run.wait.as_ref().map(|wait| wait.text(strings).into())
             }
         }
     }

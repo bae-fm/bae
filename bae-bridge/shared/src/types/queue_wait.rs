@@ -2,12 +2,17 @@
 //! panel show it.
 
 /// What holds a queue back. Mirrors `QueueWait`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeQueueWait {
     /// The person paused the queue.
     Paused,
     /// The device has no usable network.
     Offline,
+    /// The computer that keeps the library does not answer.
+    Computer {
+        /// The computer's name.
+        computer: String,
+    },
 }
 
 mirror_enum! {
@@ -16,16 +21,19 @@ mirror_enum! {
     variants: {
         Paused,
         Offline,
+        Computer(computer),
     },
 }
 
 /// Localization key for what holds a queue back ("Paused", "Waiting for
-/// network"). The UI resolves it against the `Core` table.
+/// network"). The UI resolves it against the `Core` table; `Computer` takes
+/// the computer's name as its `computer` argument.
 #[uniffi::export]
 pub fn bridge_queue_wait_key(wait: BridgeQueueWait) -> String {
     match wait {
         BridgeQueueWait::Paused => "core.queue.wait.paused",
         BridgeQueueWait::Offline => "core.queue.wait.offline",
+        BridgeQueueWait::Computer { .. } => "core.queue.wait.computer",
     }
     .to_string()
 }

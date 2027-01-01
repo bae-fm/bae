@@ -65,6 +65,7 @@ pub fn fake_library(id: &str) -> BridgeLibrary {
         state: BridgeLibraryState::Openable { storage: None },
         is_active: false,
         offers_open: true,
+        kept_here: false,
     }
 }
 

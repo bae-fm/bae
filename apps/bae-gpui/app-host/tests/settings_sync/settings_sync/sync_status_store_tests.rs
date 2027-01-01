@@ -2,8 +2,8 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeCloudHome, BridgeDownloadCounts, BridgeDownloadProgress, BridgeDropboxLocation,
-    BridgeError, BridgeErrorCategory, BridgeFolderLabel, BridgeQueueWait, BridgeStorageLocation,
-    BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone,
+    BridgeError, BridgeErrorCategory, BridgeFolderLabel, BridgeMessage, BridgeQueueWait,
+    BridgeStorageLocation, BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::{
     CommonSources, LibrarySessionHandle, PreparedLibrary, SyncStatusStore,
@@ -69,7 +69,7 @@ impl StoreTest {
         let status = &self.followed.stores.sync_status;
         cx.read(|cx| match status.read_error().read(cx) {
             Some(error) => Some(Err(error.clone())),
-            None => status.shown(cx).map(|shown| Ok(shown.status_key.clone())),
+            None => status.shown(cx).map(|shown| Ok(shown.status.key.clone())),
         })
     }
 
@@ -106,8 +106,8 @@ pub(super) const SYNCED: &str = "core.sync.synced";
 pub(super) fn synced_snapshot() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
         shown: BridgeSyncShown {
-            status_key: SYNCED.into(),
-            short_status_key: SYNCED.into(),
+            status: BridgeMessage::plain(SYNCED),
+            short_status: BridgeMessage::plain(SYNCED),
             tone: BridgeSyncTone::Success,
             cause: None,
             fix: None,
@@ -186,7 +186,7 @@ fn the_state_is_absent_until_the_status_is_read(cx: &mut TestAppContext) {
 fn a_failed_read_withdraws_the_state(cx: &mut TestAppContext) {
     let store = cx.update(SyncStatusStore::new);
     let shown =
-        |cx: &TestAppContext| cx.read(|cx| store.shown(cx).map(|shown| shown.status_key.clone()));
+        |cx: &TestAppContext| cx.read(|cx| store.shown(cx).map(|shown| shown.status.key.clone()));
     let unreadable = |cx: &TestAppContext| cx.read(|cx| store.unreadable(cx));
     cx.update(|cx| store.apply(synced_snapshot(), cx));
     assert_eq!(shown(cx), Some(SYNCED.into()));

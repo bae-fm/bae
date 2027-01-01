@@ -211,8 +211,8 @@ pub fn invite(address: &str, initials: &str, shown: BridgeInviteShown) -> Bridge
     BridgeInvite {
         id: "11".into(),
         member: "member-9".into(),
-        label: address.into(),
-        label_initials: initials.into(),
+        label: Some(address.into()),
+        label_initials: Some(initials.into()),
         access: BridgeMemberAccess::ProviderAccount { email: address.into() },
         shown,
         held: None,

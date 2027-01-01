@@ -183,7 +183,8 @@ impl SetupSteps {
                 let provider = BridgeCloudProvider::from_core(provider);
                 (BridgeBootstrapStatus::SigningIn { provider }, None)
             }
-            bae_app_base::BootstrapStatus::Coven(status) => {
+            bae_app_base::BootstrapStatus::Coven(status)
+            | bae_app_base::BootstrapStatus::Unanswered(status) => {
                 BridgeBootstrapStatus::from_core(status)
             }
         };

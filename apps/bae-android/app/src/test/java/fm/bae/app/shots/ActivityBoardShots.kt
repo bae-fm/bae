@@ -65,7 +65,7 @@ class ActivityBoardShots : BaeBoardShot() {
                                 pins =
                                     BridgeDownloadQueueActivity(
                                         BridgeTransferBatch(done = 1u, total = 3u),
-                                        wait = BridgeQueueWait.PAUSED,
+                                        wait = BridgeQueueWait.Paused,
                                         paused = true,
                                     ),
                             ),

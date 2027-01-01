@@ -8,6 +8,7 @@ use bae_app_base::{
 };
 use bae_bridge_shared::{BridgeError, BridgeOpenError};
 use bae_diagnostics::{AppStartFailureKind, Diagnostics, ErrorFields, TelemetryEvent};
+use bae_own_computer::LocalNetwork;
 use std::sync::{Arc, Mutex};
 
 const HOST_LOCK: &str = "host registrations lock";
@@ -49,6 +50,9 @@ pub struct BridgeHost {
     /// What every library's playback plays on.
     speaker: Speaker,
     receiver_discovery: ReceiverDiscovery,
+    /// Where this process finds the computer that keeps a library, before a
+    /// library is open and while one is.
+    local_network: LocalNetwork,
     /// The libraries this host has open and the stores still closing, so a
     /// call that names a store reaches its open library, or waits for its
     /// close.
@@ -132,6 +136,7 @@ impl BridgeHost {
             restore_playback,
             self.playback_output(),
             self.receiver_discovery,
+            self.local_network.clone(),
             &self.coven,
             self.diagnostics.clone(),
             self.clock.clone(),
@@ -289,7 +294,8 @@ impl BridgeHost {
     /// joins or opens it.
     fn library_builder(&self) -> coven::CovenBuilder {
         let builder = bae_store::store_builder(&self.coven, self.clock.clone(), self.ids.clone())
-            .oauth_clients(self.oauth_clients.lock().expect(HOST_LOCK).clone());
+            .oauth_clients(self.oauth_clients.lock().expect(HOST_LOCK).clone())
+            .computer_finder(Arc::new(self.local_network.clone()));
         #[cfg(feature = "memory-storage")]
         let builder = self.memory_storage.connect(builder);
         #[cfg(desktop)]
@@ -315,6 +321,7 @@ impl BridgeHost {
         #[cfg(feature = "memory-storage")] memory_storage: Arc<MemoryStorage>,
         speaker: Speaker,
         receiver_discovery: ReceiverDiscovery,
+        local_network: LocalNetwork,
     ) -> Result<Arc<Self>, BridgeError> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
@@ -342,6 +349,7 @@ impl BridgeHost {
             presenter: Mutex::new(None),
             speaker,
             receiver_discovery,
+            local_network,
             library_sessions: LibrarySessions::new(),
         }))
     }
@@ -439,6 +447,7 @@ impl BridgeHost {
         let receiver_discovery = ReceiverDiscovery::Empty;
         #[cfg(not(all(debug_assertions, desktop)))]
         let receiver_discovery = ReceiverDiscovery::App;
+        let local_network = LocalNetwork::empty(diagnostics.clone());
         Self::start(
             diagnostics,
             app_dir,
@@ -450,6 +459,7 @@ impl BridgeHost {
             memory_storage,
             speaker,
             receiver_discovery,
+            local_network,
         )
     }
 }
@@ -469,6 +479,7 @@ impl BridgeHost {
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = installation(&diagnostics, app_dir.core(), files.clone())?;
+        let local_network = LocalNetwork::new(diagnostics.clone(), None);
         Self::start(
             diagnostics,
             app_dir,
@@ -480,12 +491,15 @@ impl BridgeHost {
             memory_storage,
             Speaker::System(bae_playback::AudioFocus::Unshared),
             ReceiverDiscovery::App,
+            local_network,
         )
     }
 }
 
 /// A phone's host, holding the system's audio focus (Android) or audio
-/// session (iOS), which every library's playback asks before it starts.
+/// session (iOS), which every library's playback asks before it starts, and
+/// Android's multicast lock, which each search of the local network takes. iOS
+/// has no such lock.
 #[cfg(not(desktop))]
 #[uniffi::export]
 impl BridgeHost {
@@ -494,6 +508,7 @@ impl BridgeHost {
         diagnostics: Arc<BridgeDiagnostics>,
         app_dir: Arc<BridgeAppDir>,
         audio_focus: Box<dyn bae_bridge_playback::BridgeAudioFocus>,
+        multicast: Option<Box<dyn BridgeMulticastLock>>,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
         #[cfg(feature = "memory-storage")]
@@ -503,6 +518,7 @@ impl BridgeHost {
         let coven = installation(&diagnostics, app_dir.core(), files.clone())?;
         let audio_focus =
             bae_bridge_playback::PlatformAudioFocus::new(audio_focus, diagnostics.clone());
+        let local_network = local_network::phone(multicast, diagnostics.clone());
         Self::start(
             diagnostics,
             app_dir,
@@ -514,6 +530,7 @@ impl BridgeHost {
             memory_storage,
             Speaker::System(bae_playback::AudioFocus::Shared(Arc::new(audio_focus))),
             ReceiverDiscovery::App,
+            local_network,
         )
     }
 }
@@ -606,8 +623,13 @@ impl BridgeHost {
             .run("BridgeHost.library_standing", move || async move {
                 self.closed(store).await?;
                 Ok(bae_bridge_shared::BridgeLibraryStanding::from_core(
-                    bae_app_base::closed_library_standing(&self.coven, store, &self.diagnostics)
-                        .await?,
+                    bae_app_base::closed_library_standing(
+                        &self.app_dir,
+                        &self.coven,
+                        store,
+                        &self.diagnostics,
+                    )
+                    .await?,
                 ))
             })
             .await
@@ -939,6 +961,8 @@ pub(crate) fn start_handle(
 
 mod bootstrap;
 pub use bootstrap::*;
+mod local_network;
+pub use local_network::*;
 mod library_sessions;
 pub(crate) use library_sessions::{CloseUnderWay, LibrarySessions, OpenCalls, OpenRecord};
 // The session tests stand in their own answer for an open library's standing.

@@ -88,6 +88,12 @@ struct IosSettingsInviteCode: View {
         .countsLayout(countsBody)
     }
 
+    /// An invite to a library that a computer keeps is shared with nobody by
+    /// name.
+    private static var making: IosInviteStage {
+        .sharing(message: localizedCoreString("core.invite.making"))
+    }
+
     private func stage(_ invite: BridgeInvite, _ storage: BridgeStorageLocation) -> IosInviteStage {
         switch invite.shown {
         case .code(let code, _):
@@ -100,11 +106,13 @@ struct IosSettingsInviteCode: View {
                     details: reason.detail.map { _ in { failure = reason } }
                 )
             }
-            return .sharing(message: String(localized: "Sharing the library with \(invite.label)…"))
+            guard let address = invite.label else { return Self.making }
+            return .sharing(message: String(localized: "Sharing the library with \(address)…"))
         case .waitingForStorage:
+            guard let address = invite.label else { return Self.making }
             return .waiting(
                 message: Text(
-                    "The code shows here once this device is online and \(storage.displayName) has shared the library with \(invite.label)."
+                    "The code shows here once this device is online and \(storage.displayName) has shared the library with \(address)."
                 )
             )
         }

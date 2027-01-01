@@ -175,6 +175,7 @@
     <string name="library_unsent_changes">تغييرات غير مرسلة</string>
     <string name="removal_uncounted_body">لا يمكن فتح هذه المكتبة، لذا تُفقد أي تغييرات على هذا الجهاز لم تُرسل. تُحذف نسختها على هذا الجهاز؛ وإن كانت المكتبة محفوظة في السحابة فهي تبقى هناك.</string>
     <string name="settings_provider">المزوّد</string>
+    <string name="settings_kept_on">محفوظة على</string>
     <string name="settings_account">الحساب</string>
     <string name="settings_bucket">الحاوية</string>
     <string name="settings_region">المنطقة</string>
@@ -477,6 +478,7 @@
     <string name="operation_rejection_device_gone">لم يعد هذا الجهاز في المكتبة.</string>
     <string name="operation_rejection_circle_gone">لم تعد هذه الدائرة موجودة.</string>
     <string name="operation_rejection_no_admin_left">لن يبقى للمكتبة أي مسؤول.</string>
+    <string name="operation_rejection_keeps_library">لا يمكن إزالة الكمبيوتر الذي يحفظ المكتبة منها.</string>
     <string name="operation_rejection_keys_already_used">هذه المفاتيح مستخدمة بالفعل.</string>
     <string name="operation_rejection_member_keys_changed">استُبدلت مفاتيح هذا الشخص في هذه الأثناء.</string>
     <string name="operation_rejection_not_allowed">لا يُسمح لهذا الجهاز بإجراء هذا التغيير.</string>
@@ -509,6 +511,7 @@
     <string name="sync_cause_fresh_copy">يحتاج هذا الجهاز إلى نسخة جديدة من المكتبة من أجهزتك الأخرى، لذا لا يدخل شيء ولا يخرج. افتح bae على أحدها ليتمكن من حفظ نسخة.</string>
     <string name="sync_cause_offline">تُستأنف المزامنة عندما يعاود هذا الجهاز الاتصال.</string>
     <string name="sync_cause_offline_unsent">تُستأنف المزامنة عندما يعاود هذا الجهاز الاتصال. ستبقى تغييراتك هنا حتى ذلك الحين.</string>
+    <string name="sync_cause_plays_meanwhile">حتى يستجيب، يشغّل هذا الجهاز ما لديه.</string>
     <string name="sync_cause_no_access">لم يعد بإمكان هذا الجهاز الوصول إلى المكتبة في %1$s. اطلب من الشخص الذي شاركها أن يمنحك حق الوصول مرة أخرى.</string>
     <string name="sync_cause_no_access_s3">لم يعد بإمكان هذا الجهاز الوصول إلى المكتبة في تخزين S3. اطلب من الشخص الذي شاركها أن يمنحك حق الوصول مرة أخرى.</string>
     <string name="sync_cause_clock_wrong">ترفض خدمة التخزين الطلبات الواردة من هذا الجهاز لأن ساعته غير صحيحة. اضبط التاريخ والوقت تلقائيًا في الإعدادات.</string>

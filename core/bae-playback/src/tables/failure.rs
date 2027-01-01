@@ -93,6 +93,9 @@ impl<'a> FailureColumns<'a> {
                     ..columns("on_other_device")
                 }
             }
+            PlaybackErrorReason::ComputerNotReached { computer } => {
+                Self { device: Some(computer), ..columns("computer_not_reached") }
+            }
             PlaybackErrorReason::OriginalMissing => columns("original_missing"),
             PlaybackErrorReason::AudioOutput { problem } => Self {
                 problem: Some(match problem {
@@ -152,6 +155,9 @@ impl PlaybackFailure {
                 required(self.failure_device.clone(), "playback_failure.failure_device")?,
                 required(self.failure_device_state, "playback_failure.failure_device_state")?,
             )),
+            "computer_not_reached" => PlaybackErrorReason::ComputerNotReached {
+                computer: required(self.failure_device.clone(), "playback_failure.failure_device")?,
+            },
             "original_missing" => PlaybackErrorReason::OriginalMissing,
             "audio_output" => {
                 let problem =

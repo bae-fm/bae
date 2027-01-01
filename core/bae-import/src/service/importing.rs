@@ -699,6 +699,7 @@ impl ImportService {
                 tracks_to_files,
                 rows,
                 files,
+                &self.files,
                 cover,
                 previews,
                 embedded_pictures,

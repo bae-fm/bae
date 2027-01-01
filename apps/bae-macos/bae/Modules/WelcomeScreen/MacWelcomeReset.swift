@@ -55,7 +55,7 @@ public struct MacWelcomeReset: View {
             case .openFailed:
                 LoadError.damagedLibraryLine
             case .syncStopped(.replaced):
-                BridgeSyncCause.deviceReplaced.macLine
+                BridgeSyncCause.macReplacedLine
             case .syncStopped(.dataDamaged):
                 localizedCoreString("core.sync.cause.data_damaged")
             }

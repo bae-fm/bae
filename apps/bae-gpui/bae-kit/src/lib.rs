@@ -57,8 +57,8 @@ pub use site_mark_kind::SiteMarkKind;
 
 pub use bae_bridge::{
     available_cloud_providers, bridge_code_editor_text, code_as_entered, code_in_groups,
-    decode_code_info_for, BridgeBootstrapResult, BridgeCodeInfo, BridgeCodeMetadata,
-    BridgeCodeS3Key, BridgeInviteInfo, BridgeJoinControl, BridgeS3Credentials,
+    decode_code_info_for, usable_cloud_providers, BridgeBootstrapResult, BridgeCodeInfo,
+    BridgeCodeMetadata, BridgeCodeS3Key, BridgeInviteInfo, BridgeJoinControl, BridgeS3Credentials,
     BridgeUnfinishedJoin, BridgeUnfinishedRestore, BridgeUnfinishedSetup,
 };
 pub use bae_bridge::{

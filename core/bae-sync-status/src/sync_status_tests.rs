@@ -17,6 +17,8 @@ pub(crate) fn read(
         retry_effect,
         storage_setup: None,
         location: None,
+        kept_by: None,
+        barriers: Barriers::default(),
     }
 }
 
@@ -92,7 +94,7 @@ fn a_failed_pass_with_no_pending_records_does_not_claim_synced() {
         coven::StatusFailure::Storage(coven::StorageFailure::PermissionDenied),
         coven::SyncState::NoAccess,
     ));
-    assert_eq!(status.shown().status, SyncStatusWord::NoAccess);
+    assert_eq!(status.shown().status, SyncStatusWord::NoAccess { shared_copy: false });
     assert!(matches!(
         status.failure(),
         Some(UiError::Diagnostic {

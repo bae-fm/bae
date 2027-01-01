@@ -238,7 +238,7 @@ internal class FakePinning(
                 queued = queue.count { it.state == BridgeDownloadState.Queued }.toUInt(),
                 active = queue.count { it.state == BridgeDownloadState.Active }.toUInt(),
                 failed = queue.count { it.state is BridgeDownloadState.Failed }.toUInt(),
-                wait = if (paused) BridgeQueueWait.PAUSED else null,
+                wait = if (paused) BridgeQueueWait.Paused else null,
             )
         }
 
@@ -263,7 +263,7 @@ internal class FakePinning(
             } else {
                 BridgeDownloadQueueActivity(
                     batch = BridgeTransferBatch(done = 0u, total = queue.size.toUInt()),
-                    wait = if (paused) BridgeQueueWait.PAUSED else null,
+                    wait = if (paused) BridgeQueueWait.Paused else null,
                     paused = paused,
                 )
             }

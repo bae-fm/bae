@@ -99,6 +99,8 @@ pub enum InviteStorage {
     Dropbox,
     OneDrive,
     S3,
+    /// A computer of the person's, which lets the invited person in itself.
+    OwnComputer,
 }
 
 impl TryFrom<&BridgeStorageLocation> for InviteStorage {
@@ -109,6 +111,7 @@ impl TryFrom<&BridgeStorageLocation> for InviteStorage {
             BridgeStorageLocation::Dropbox { .. } => Ok(Self::Dropbox),
             BridgeStorageLocation::OneDrive { .. } => Ok(Self::OneDrive),
             BridgeStorageLocation::S3 { .. } => Ok(Self::S3),
+            BridgeStorageLocation::OwnComputer { .. } => Ok(Self::OwnComputer),
             BridgeStorageLocation::CloudKit { .. } => Err(BridgeError::diagnostic(
                 BridgeErrorCategory::Storage { failure: BridgeStorageFailure::ProviderUnavailable },
                 format!("{:?} is unavailable in this app", BridgeCloudProvider::CloudKit),
@@ -131,6 +134,7 @@ impl InviteStorage {
                 (!email.is_empty())
                     .then(|| BridgeInviteAccess::ProviderAccount { email: email.into() })
             }
+            Self::OwnComputer => Some(BridgeInviteAccess::KeepingComputer),
             Self::S3 if use_held_key => Some(BridgeInviteAccess::HeldS3AccessKey),
             Self::S3 => (!access_key_id.is_empty() && !secret_access_key.is_empty()).then(|| {
                 BridgeInviteAccess::S3AccessKey {

@@ -190,9 +190,15 @@ public struct MacSettingsSyncSetup: View {
                                 provider,
                                 .init(
                                     title: Text(provider.displayName),
-                                    note: Text(provider.setupSummary),
-                                    accessibilityLabel:
-                                        "\(provider.displayName) \(provider.setupSummary)"
+                                    note: provider.setupSummary.map {
+                                        Text($0)
+                                    },
+                                    accessibilityLabel: [
+                                        provider.displayName,
+                                        provider.setupSummary,
+                                    ]
+                                    .compactMap { $0 }
+                                    .joined(separator: " ")
                                 )
                             )
                         },
@@ -248,6 +254,9 @@ public struct MacSettingsSyncSetup: View {
             #else
                 EmptyView()
             #endif
+        // The list of providers offers none of this kind.
+        case .ownComputer:
+            EmptyView()
         }
     }
 

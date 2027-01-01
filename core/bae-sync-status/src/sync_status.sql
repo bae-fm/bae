@@ -17,14 +17,16 @@ CREATE TABLE sync_start_failure (
     category TEXT NOT NULL CHECK (category IN (
         'database', 'database_busy', 'database_damaged', 'disk_full', 'config',
         'internal', 'sync_update_required',
-        'device_reset_required', 'device_removed', 'membership', 'keyring',
+        'device_reset_required', 'device_removed', 'member_keys_replaced',
+        'membership', 'keyring',
         'keyring_locked', 'keychain_entitlement_missing',
         'saved_restore_codes_full', 'saved_restore_code_too_large', 'storage'
     )),
     -- For a storage failure, coven's reason, which the line names.
     storage_failure TEXT CHECK (storage_failure IN (
         'provider_unavailable', 'access_not_registered', 'access_not_granted',
-        'dropbox_app_folder_not_shareable', 'catch_up_required', 'network',
+        'dropbox_app_folder_not_shareable', 'computer_not_reached',
+        'computer_unavailable', 'another_store', 'catch_up_required', 'network',
         'corrupted', 'authentication', 'permission_denied', 'not_found',
         'already_exists', 'conflict', 'container_not_found', 'region_mismatch',
         'store_exists', 'clock_skew', 'own_location_required',

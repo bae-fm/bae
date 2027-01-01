@@ -45,8 +45,14 @@ pub struct BridgeFormerDevice {
 /// public id crosses, never its secret.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeMemberAccess {
-    ProviderAccount { email: String },
-    S3AccessKey { access_key_id: String },
+    ProviderAccount {
+        email: String,
+    },
+    S3AccessKey {
+        access_key_id: String,
+    },
+    /// Through the computer that keeps the library, with no account and no key.
+    KeepingComputer,
 }
 impl BridgeMemberAccess {
     pub(crate) fn from_core(value: coven::MemberAccess) -> Self {
@@ -55,6 +61,7 @@ impl BridgeMemberAccess {
             coven::MemberAccess::S3AccessKey { access_key_id } => {
                 Self::S3AccessKey { access_key_id }
             }
+            coven::MemberAccess::KeepingComputer { .. } => Self::KeepingComputer,
         }
     }
 }
@@ -131,6 +138,9 @@ pub enum BridgeInviteAccess {
     /// The S3 key this device connects with, which core reads from its own
     /// custody, so the app never handles the secret.
     HeldS3AccessKey,
+    /// The computer that keeps the library lets the person in: no account and
+    /// no key is asked for.
+    KeepingComputer,
 }
 impl BridgeInviteAccess {
     pub(crate) fn into_core(self) -> coven::InviteAccess {
@@ -143,6 +153,7 @@ impl BridgeInviteAccess {
                 }
             }
             Self::HeldS3AccessKey => coven::InviteAccess::HeldS3AccessKey,
+            Self::KeepingComputer => coven::InviteAccess::KeepingComputer,
         }
     }
 }
@@ -152,10 +163,11 @@ pub struct BridgeInvite {
     pub id: String,
     pub member: String,
     /// What names the invite: the address it shares with, or on S3 the id of
-    /// the key it carries.
-    pub label: String,
+    /// the key it carries. None for a library that a computer keeps, where
+    /// nothing names an invite's person before they join.
+    pub label: Option<String>,
     /// The letters an avatar draws for the invite's label.
-    pub label_initials: String,
+    pub label_initials: Option<String>,
     /// The access the invite grants; on S3 the id of the key it carries.
     pub access: BridgeMemberAccess,
     pub shown: BridgeInviteShown,

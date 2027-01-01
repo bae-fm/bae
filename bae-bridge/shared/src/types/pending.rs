@@ -73,6 +73,12 @@ impl BridgePendingReason {
             R::AccountInUse { .. } => K::AccountInUse,
             R::AccessRemains { .. } => K::AccessRemains,
             R::FileUnavailable(coven::FileMissingReason::Source(_)) => K::FileUnavailable,
+            R::FileUnavailable(coven::FileMissingReason::Original(problem)) => match problem {
+                coven::OriginalProblem::Missing
+                | coven::OriginalProblem::PermissionDenied
+                | coven::OriginalProblem::Unreadable => K::FileUnavailable,
+                coven::OriginalProblem::Changed => K::FileChanged,
+            },
             R::FileUnavailable(coven::FileMissingReason::Lost) => K::FileLost,
             R::Original { failure, .. } => match bae_sync_status::FileProblem::of_failure(*failure)
             {

@@ -1,12 +1,14 @@
 //! The desktop's servers over an open library: their settings, secrets and
 //! status.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use bae_app_base::{LibraryManager, OpenLibrary};
 use bae_diagnostics::{Diagnostics, OwnedTasks};
 use bae_mcp::{Automation, McpServerController};
 use bae_networks::{AddressChanges, ChosenNetwork};
+use bae_own_computer::{Keeping, LocalNetwork};
 use bae_preferences::{McpConfig, PreferencesError};
 use bae_subsonic::SubsonicView;
 use bae_subsonic::{SubsonicLibrary, SubsonicServerController};
@@ -22,6 +24,9 @@ pub struct DesktopServices {
     secrets: bae_preferences::ServerSecrets,
     mcp_controller: McpServerController,
     subsonic_controller: SubsonicServerController,
+    /// What serves the library to its other devices, while this computer keeps
+    /// it.
+    keeping: Keeping,
     /// What follows the servers' settings and the machine's addresses.
     followers: OwnedTasks,
 }
@@ -38,11 +43,15 @@ pub enum DesktopConfigError {
 
 impl DesktopServices {
     /// Start the MCP and Subsonic servers the config enables, and keep them in
-    /// step with later config changes. A server that can't run says so in its
-    /// status. A panic in either server, a request or a config change is
-    /// reported to `diagnostics`.
+    /// step with later config changes, and serve the library to its other
+    /// devices while this computer keeps it, by the preferences in the file at
+    /// `serving_preferences` and announced on `local_network`. A server that
+    /// can't run says so in its status. A panic in a server, a request or a
+    /// config change is reported to `diagnostics`.
     pub(crate) async fn start(
         library: &OpenLibrary,
+        serving_preferences: PathBuf,
+        local_network: LocalNetwork,
         runtime: Handle,
         diagnostics: Diagnostics,
     ) -> Self {
@@ -100,6 +109,17 @@ impl DesktopServices {
             }
         }
 
+        let keeping = Keeping::start(
+            library.store().clone(),
+            library.sync_status().clone(),
+            serving_preferences,
+            Arc::new(bae_networks::machine_addresses),
+            local_network,
+            runtime.clone(),
+            diagnostics.clone(),
+        )
+        .await;
+
         let followers = OwnedTasks::new(diagnostics.clone(), runtime, CancellationToken::new());
 
         let config_controller = controller.clone();
@@ -148,10 +168,11 @@ impl DesktopServices {
             )
             .expect("a set just made takes tasks");
 
-        // The Subsonic server follows its network as the machine's addresses
-        // change. The system reports that an address changed, and the server
-        // reads the addresses again.
+        // The Subsonic server and the library's own follow their networks as the
+        // machine's addresses change. The system reports that an address
+        // changed, and each server reads the addresses again.
         let address_controller = subsonic_controller.clone();
+        let address_keeping = keeping.clone();
         let address_diagnostics = diagnostics.clone();
         let stop = followers.stop_token();
         followers
@@ -170,6 +191,7 @@ impl DesktopServices {
                             address_diagnostics.report_bug("watch network addresses", &failure);
                             return;
                         }
+                        address_keeping.networks_changed();
                         address_controller.networks_changed().await;
                     }
                 },
@@ -183,6 +205,7 @@ impl DesktopServices {
             secrets: library.secrets().clone(),
             mcp_controller: controller,
             subsonic_controller,
+            keeping,
             followers,
         }
     }
@@ -256,13 +279,20 @@ impl DesktopServices {
             .map_err(|error| DesktopConfigError::Config(PreferencesError::Database(error)))
     }
 
-    /// Stop both hosted servers, which only the desktop root's close does.
+    /// What serves the library to its other devices while this computer keeps
+    /// it: its setup, its settings and how it stands.
+    pub fn keeping(&self) -> &Keeping {
+        &self.keeping
+    }
+
+    /// Stop the hosted servers, which only the desktop root's close does.
     /// What follows their settings ends first, so that no change starts one
     /// again.
     pub(crate) async fn shutdown(&self) {
         self.followers.close().await;
         self.mcp_controller.shutdown().await;
         self.subsonic_controller.shutdown().await;
+        self.keeping.shutdown().await;
     }
 }
 

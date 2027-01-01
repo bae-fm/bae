@@ -330,7 +330,8 @@ where
         let cause = if no_cloud_home {
             Some(text!(strings, Core, "ui.gpui.sync.set_up_cause"))
         } else {
-            shown.cause_line(strings)
+            let zone = self.of.zone.read(cx).snapshot();
+            shown.cause_line((self.of.now)(), zone.as_ref(), strings)
         };
         let cause = cause.map(|cause| cause.into_owned().into());
         let last_synced = shown.last_synced_line((self.of.now)(), strings).map(SharedString::from);

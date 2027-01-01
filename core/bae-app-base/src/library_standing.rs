@@ -43,9 +43,11 @@ impl LibraryStanding {
 
 /// Read how the library `store`, which isn't open, last stood. Fails with
 /// coven's `AlreadyOpen` while a handle runs the store, here or in another
-/// process, and for a store coven refuses to open. A bug coven's reads carry
+/// process, and for a store coven refuses to open. `app_dir`
+/// says whether this computer keeps the library. A bug coven's reads carry
 /// back is reported to `diagnostics`.
 pub async fn closed_library_standing(
+    app_dir: &bae_app_dir::AppDir,
     coven: &coven::Coven,
     store: coven::StoreId,
     diagnostics: &Diagnostics,
@@ -58,11 +60,10 @@ pub async fn closed_library_standing(
     let location = coven::Coven::storage_config(&directory)
         .await
         .map_err(|error| coven::task::reported(diagnostics, error))?;
+    let kept_here = app_dir.keeps(&store.to_string(), location.as_ref())?;
     let unsent = bae_store::unsent_to_storage(location.as_ref(), status.unsent);
-    Ok(LibraryStanding::of(
-        &bae_sync_status::SyncStatusSnapshot::closed(status.sync, location),
-        unsent,
-    ))
+    let sync = bae_sync_status::SyncStatusSnapshot::closed(status.sync, location, kept_here)?;
+    Ok(LibraryStanding::of(&sync, unsent))
 }
 
 impl crate::LibraryManager {

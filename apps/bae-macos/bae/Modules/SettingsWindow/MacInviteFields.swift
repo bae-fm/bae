@@ -7,7 +7,8 @@ import SwiftUI
 import os.log
 
 /// The invite form's fields: one for the account email, or on S3 the two key
-/// fields with a line saying why, then the role and how long the invite lasts.
+/// fields with a line saying why, or neither for a library that a computer
+/// keeps, then the role and how long the invite lasts.
 /// `MacSettingsInvite` holds them in its sheet.
 struct MacInviteFields: View {
     @CountsBody(MacInviteFields.self)
@@ -67,6 +68,8 @@ struct MacInviteFields: View {
                 why:
                     "The library is shared with this Apple Account so they can join."
             )
+        case .ownComputer:
+            EmptyView()
         case .s3:
             if usesOwnKey {
                 MacNote(

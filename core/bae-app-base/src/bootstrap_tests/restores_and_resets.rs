@@ -456,7 +456,7 @@ fn the_unfinished_setup_is_a_join_first_and_of_the_named_library() {
         let control = JoinControl::checking_often();
         let diagnostics = bae_diagnostics::Diagnostics::noop();
         let joining = join_with_invite(
-            household.device(&phone),
+            || household.device(&phone),
             &invite.code,
             bae_store::EnteredName::parse("Rowan").unwrap(),
             "Phone",
@@ -470,6 +470,7 @@ fn the_unfinished_setup_is_a_join_first_and_of_the_named_library() {
                 }
             },
             &control,
+            bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
             &diagnostics,
         );
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {

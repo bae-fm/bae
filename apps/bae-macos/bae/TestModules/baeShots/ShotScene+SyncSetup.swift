@@ -479,8 +479,8 @@ extension ShotScene {
 
     /// The sync status line of a library whose setup just ended.
     private static let syncing = BridgeSyncShown(
-        statusKey: "core.sync.syncing",
-        shortStatusKey: "core.sync.syncing",
+        status: BridgeMessage(key: "core.sync.syncing", args: []),
+        shortStatus: BridgeMessage(key: "core.sync.syncing", args: []),
         tone: .neutral,
         cause: nil,
         fix: nil,

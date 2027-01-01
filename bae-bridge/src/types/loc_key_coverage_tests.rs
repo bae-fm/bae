@@ -92,10 +92,19 @@ const DIRECT_KEYS: &[&str] = &[
     "core.sync.copy_reset.notice",
     "core.sync.copy_reset.edits",
     "core.sync.copy_reset.files",
-    // The Settings fix that offers Reset from cloud.
-    "core.sync.reset_from_cloud",
     // The Settings fix that scans the person's new restore code.
     "core.sync.enter_restore_code",
+    // Why sync waits for the computer that keeps the library, which the UI
+    // words from `BridgeSyncCause::ComputerNotReached` and `LocalNetworkOff`.
+    "core.sync.cause.computer_not_reached",
+    "core.sync.cause.computer_never_reached",
+    "core.sync.cause.unsent_until_it_answers",
+    "core.sync.cause.local_network_off",
+    // An invite that names nobody (`BridgeInvite::label` is none): its row, its
+    // progress and the question before it is cancelled.
+    "core.invite.open",
+    "core.invite.making",
+    "core.invite.cancel_confirm.nobody",
     // The warning before restoring over this device's copy with a code.
     "core.sync.restore_device.warning",
     // Album total playing time: the UI switches on `BridgeDurationUnits` and
@@ -144,7 +153,6 @@ const DIRECT_KEYS: &[&str] = &[
 /// loops check what neither catalog direction can see: that a value names no
 /// key, or that two values share one.
 fn produced_keys() -> Vec<String> {
-    use bae_sync_status::SyncStatusWord as W;
     let mut keys = Vec::new();
 
     // bridge_transfer_action_key — every variant carries a key.
@@ -166,7 +174,11 @@ fn produced_keys() -> Vec<String> {
     ] {
         keys.push(bridge_metadata_wait_key(wait));
     }
-    for wait in [BridgeQueueWait::Paused, BridgeQueueWait::Offline] {
+    for wait in [
+        BridgeQueueWait::Paused,
+        BridgeQueueWait::Offline,
+        BridgeQueueWait::Computer { computer: "Ana's Mac".to_string() },
+    ] {
         keys.push(bridge_queue_wait_key(wait));
     }
     for wait in [
@@ -267,8 +279,9 @@ fn produced_keys() -> Vec<String> {
         keys.push(credit_voice_key(voice));
     }
 
-    // bridge_cloud_provider_label_key — None (local-only) and S3 carry keys.
-    for p in [None, Some(BridgeCloudProvider::S3)] {
+    // bridge_cloud_provider_label_key — None (local-only), S3 and a
+    // computer of the person's carry keys.
+    for p in [None, Some(BridgeCloudProvider::S3), Some(BridgeCloudProvider::OwnComputer)] {
         keys.extend(bridge_cloud_provider_label_key(p));
     }
     // The brand-name providers render their own names, so they name no key.
@@ -378,39 +391,7 @@ fn produced_keys() -> Vec<String> {
     ] {
         keys.push(reason.key().to_string());
     }
-    for status in [
-        W::NotSynced,
-        W::SettingUpStorage,
-        W::Syncing,
-        W::WaitingToSync,
-        W::Synced,
-        W::OfflineWithUnsentChanges,
-        W::Offline,
-        W::UpdateNeeded,
-        W::SignedOut(coven::CloudProvider::Dropbox),
-        W::SignedOut(coven::CloudProvider::OneDrive),
-        W::SignedOut(coven::CloudProvider::CloudKit),
-        W::SignedOut(coven::CloudProvider::S3),
-        W::DeviceNeedsReset,
-        W::NewRestoreCode,
-        W::NoAccess,
-        W::FolderMissing,
-        W::ClockWrong,
-        W::RemovedFromTheLibrary,
-        W::StorageFull,
-        W::SyncFailed,
-    ] {
-        let shown = bae_bridge_shared::BridgeSyncShown::from_core(bae_sync_status::SyncShown {
-            status,
-            tone: bae_sync_status::SyncTone::Neutral,
-            cause: None,
-            fix: None,
-            last_synced: None,
-        });
-        keys.push(shown.status_key);
-        keys.push(shown.short_status_key);
-    }
-    keys.extend(sync_cause_messages().into_iter().map(|message| message.key));
+    keys.extend(sync::messages().into_iter().map(|message| message.key));
     for outcome in [
         BridgeSyncRetryOutcome::Synced,
         BridgeSyncRetryOutcome::Failed { error: BridgeError::Cancelled },
@@ -723,6 +704,7 @@ fn playback_error_reason_lines() -> Vec<BridgeMessage> {
                 state: BridgeFormerDeviceState::Replaced,
             },
         },
+        BridgePlaybackErrorReason::ComputerNotReached { computer: name() },
         BridgePlaybackErrorReason::OriginalMissing,
         BridgePlaybackErrorReason::AudioOutput {
             problem: BridgeAudioOutputProblem::DeviceUnavailable,
@@ -749,146 +731,6 @@ fn playback_error_reason_lines() -> Vec<BridgeMessage> {
     .iter()
     .map(bridge_playback_error_reason_line)
     .collect()
-}
-
-/// Every cause a sync state gives, as a UI makes it messages: the cause's own,
-/// then its countdown's, which takes the seconds left as its argument.
-fn sync_cause_messages() -> Vec<BridgeMessage> {
-    use bae_sync_status::SyncCauseLine as C;
-    [
-        C::FolderMissing(coven::CloudProvider::S3),
-        C::FolderMissing(coven::CloudProvider::Dropbox),
-        C::FolderMissing(coven::CloudProvider::OneDrive),
-        C::FolderMissing(coven::CloudProvider::CloudKit),
-        C::Retrying { provider: coven::CloudProvider::Dropbox, at: std::time::UNIX_EPOCH },
-        C::Retrying { provider: coven::CloudProvider::S3, at: std::time::UNIX_EPOCH },
-        C::ProviderWait { provider: coven::CloudProvider::Dropbox, until: std::time::UNIX_EPOCH },
-        C::ProviderWait { provider: coven::CloudProvider::S3, until: std::time::UNIX_EPOCH },
-        C::UpdateBae,
-        C::StorageFull(coven::CloudProvider::Dropbox),
-        C::StorageFull(coven::CloudProvider::S3),
-        C::FileMissingOrChanged,
-        C::DeviceDiskDenied,
-        C::ProviderError {
-            provider: coven::CloudProvider::Dropbox,
-            detail: Some("Internal server error".to_string()),
-        },
-        C::ProviderError {
-            provider: coven::CloudProvider::S3,
-            detail: Some("Internal server error".to_string()),
-        },
-        C::ProviderError { provider: coven::CloudProvider::Dropbox, detail: None },
-        C::ProviderError { provider: coven::CloudProvider::S3, detail: None },
-        C::DataDamaged,
-    ]
-    .into_iter()
-    .flat_map(|cause| {
-        let BridgeSyncCause::Message { message, countdown } = BridgeSyncCause::from_core(cause)
-        else {
-            panic!("a cause with a catalog message is a Message");
-        };
-        let countdown = countdown.map(|countdown| BridgeMessage {
-            key: countdown.key,
-            args: vec![BridgeMessageArg { name: "seconds".to_string(), value: "42".into() }],
-        });
-        std::iter::once(message).chain(countdown)
-    })
-    .chain(new_code_made_on())
-    .collect()
-}
-
-/// The sentence naming the device a new restore code was made on.
-fn new_code_made_on() -> Option<BridgeMessage> {
-    let cause =
-        bae_sync_status::SyncCauseLine::EnterNewRestoreCode { device: Some("iPhone".into()) };
-    match BridgeSyncCause::from_core(cause) {
-        BridgeSyncCause::EnterNewRestoreCode { made_on } => made_on,
-        other => panic!("a new restore code is its own cause, not {other:?}"),
-    }
-}
-
-/// Each case is a removal and the bridge's value for it, which the platform
-/// words.
-macro_rules! removals {
-    ($($name:ident: $removal:ident, $worded:ident;)*) => {
-        $(
-            #[test]
-            fn $name() {
-                let cause = bae_sync_status::SyncCauseLine::Removed(coven::Removal::$removal);
-                assert_eq!(
-                    BridgeSyncCause::from_core(cause),
-                    BridgeSyncCause::Removed { removal: BridgeSyncRemoval::$worded }
-                );
-            }
-        )*
-    };
-}
-
-removals! {
-    a_removed_device_is_the_platforms_to_word: Device, Device;
-    a_never_admitted_device_is_worded_as_a_removed_one: NeverAdmitted, Device;
-    a_removed_member_is_the_platforms_to_word: Member, Member;
-}
-
-#[test]
-fn an_offline_device_is_the_platforms_to_word() {
-    let cause = bae_sync_status::SyncCauseLine::Offline { unsent_changes: false };
-    assert_eq!(
-        BridgeSyncCause::from_core(cause),
-        BridgeSyncCause::Offline { unsent_changes: false }
-    );
-}
-
-#[test]
-fn an_offline_device_with_unsent_changes_is_the_platforms_to_word() {
-    let cause = bae_sync_status::SyncCauseLine::Offline { unsent_changes: true };
-    assert_eq!(
-        BridgeSyncCause::from_core(cause),
-        BridgeSyncCause::Offline { unsent_changes: true }
-    );
-}
-
-/// The causes that name the device reach a UI as themselves, not as a
-/// catalog message, so each platform words them.
-#[test]
-fn device_causes_are_the_platforms_to_word() {
-    use bae_sync_status::SyncCauseLine as C;
-    assert_eq!(
-        BridgeSyncCause::from_core(C::AwaitingFreshCopy),
-        BridgeSyncCause::AwaitingFreshCopy
-    );
-    assert_eq!(BridgeSyncCause::from_core(C::ClockWrong), BridgeSyncCause::ClockWrong);
-    assert_eq!(
-        BridgeSyncCause::from_core(C::NoAccess(coven::CloudProvider::Dropbox)),
-        BridgeSyncCause::NoAccess { provider: bae_bridge_shared::BridgeCloudProvider::Dropbox }
-    );
-    assert_eq!(BridgeSyncCause::from_core(C::DeviceDiskFull), BridgeSyncCause::DeviceDiskFull);
-    assert_eq!(
-        BridgeSyncCause::from_core(C::DeviceKeysUnreadable),
-        BridgeSyncCause::DeviceKeysUnreadable
-    );
-    assert_eq!(
-        BridgeSyncCause::from_core(C::BaeProblemOnDevice),
-        BridgeSyncCause::BaeProblemOnDevice
-    );
-    assert_eq!(BridgeSyncCause::from_core(C::DeviceReplaced), BridgeSyncCause::DeviceReplaced);
-    assert_eq!(
-        BridgeSyncCause::from_core(C::EnterNewRestoreCode { device: None }),
-        BridgeSyncCause::EnterNewRestoreCode { made_on: None }
-    );
-    assert_eq!(
-        BridgeSyncCause::from_core(C::EnterNewRestoreCode { device: Some("iPhone".into()) }),
-        BridgeSyncCause::EnterNewRestoreCode {
-            made_on: Some(BridgeMessage {
-                key: "core.sync.cause.new_code_made_on".into(),
-                args: vec![BridgeMessageArg::new("device", "iPhone".into())],
-            })
-        }
-    );
-    assert_eq!(
-        BridgeSyncCause::from_core(C::SignedOut(coven::CloudProvider::Dropbox)),
-        BridgeSyncCause::SignedOut { provider: bae_bridge_shared::BridgeCloudProvider::Dropbox }
-    );
 }
 
 fn catalog() -> bae_loc::Catalog {
@@ -975,7 +817,7 @@ fn message_arguments_follow_the_source_message() {
         .chain(playability_messages())
         .chain(playback_error_reason_lines())
         .chain(catalog_apply_step_lines())
-        .chain(sync_cause_messages())
+        .chain(sync::messages())
     {
         let source = &cat.messages[&message.key].value;
         let expected = bae_loc::mf1::referenced_args(
@@ -988,3 +830,6 @@ fn message_arguments_follow_the_source_message() {
 
 #[path = "loc_key_coverage_tests/error_categories.rs"]
 mod error_categories;
+
+#[path = "loc_key_coverage_tests/sync.rs"]
+mod sync;

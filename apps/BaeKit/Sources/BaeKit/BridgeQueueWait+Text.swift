@@ -1,10 +1,18 @@
 import Foundation
 
 extension BridgeQueueWait {
-    /// What holds the queue back, in words ("Paused", "Waiting for network"),
-    /// from core's catalog.
+    /// What holds the queue back, in words ("Paused", "Waiting for network",
+    /// "Waiting for Ana’s Mac"), from core's catalog.
     public var text: String {
-        localizedCoreString(bridgeQueueWaitKey(wait: self))
+        let key = bridgeQueueWaitKey(wait: self)
+        guard case .computer(let computer) = self else {
+            return localizedCoreString(key)
+        }
+        return BridgeMessage(
+            key: key,
+            args: [BridgeMessageArg(name: "computer", value: computer)]
+        )
+        .localizedLine
     }
 }
 

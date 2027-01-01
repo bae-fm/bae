@@ -16,6 +16,7 @@ import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.BridgeUnfinishedRestore
 import uniffi.bae_bridge.BridgeUnfinishedSetup
+import uniffi.bae_bridge.LocalNetworkRefusedSubscription
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
@@ -26,6 +27,12 @@ import uniffi.bae_bridge_shared.BridgeReplacedBy
  * it; opening the code field and going back call no other core.
  */
 internal open class NoJoinsHost : EditionFakeBridgeHost() {
+    override fun cameToFront() {
+        unfaked("cameToFront")
+    }
+
+    override fun subscribeLocalNetworkRefused(): LocalNetworkRefusedSubscription = unfaked("subscribeLocalNetworkRefused")
+
     override suspend fun unfinishedSetup(libraryId: String?): BridgeUnfinishedSetup? = null
 
     override suspend fun unfinishedJoinFor(libraryId: String): BridgeUnfinishedJoin? = null

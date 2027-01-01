@@ -44,7 +44,7 @@ pub use schema::{
 };
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 mod store;
-pub use store::{unsent_to_storage, utc_now, StorageSetupSteps, Store};
+pub use store::{unsent_to_storage, utc_now, Originals, StorageSetupSteps, Store};
 mod store_read;
 mod upload_flags;
 pub mod url_column;

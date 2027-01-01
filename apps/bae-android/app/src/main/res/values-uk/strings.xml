@@ -169,6 +169,7 @@
     <string name="library_unsent_changes">Невідправлені зміни</string>
     <string name="removal_uncounted_body">Цю бібліотеку не вдається відкрити, тому всі не надіслані зміни на цьому пристрої буде втрачено. Її копію на цьому пристрої буде видалено; якщо бібліотека зберігається у хмарі, вона там і залишиться.</string>
     <string name="settings_provider">Постачальник</string>
+    <string name="settings_kept_on">Зберігається на</string>
     <string name="settings_account">Обліковий запис</string>
     <string name="settings_bucket">Бакет</string>
     <string name="settings_region">Регіон</string>
@@ -461,6 +462,7 @@
     <string name="operation_rejection_device_gone">Цього пристрою вже немає в бібліотеці.</string>
     <string name="operation_rejection_circle_gone">Цього кола більше не існує.</string>
     <string name="operation_rejection_no_admin_left">У бібліотеці не залишилося б жодного адміністратора.</string>
+    <string name="operation_rejection_keeps_library">Комп’ютер, на якому зберігається бібліотека, не можна вилучити з неї.</string>
     <string name="operation_rejection_keys_already_used">Ці ключі вже використовуються.</string>
     <string name="operation_rejection_member_keys_changed">Тим часом ключі цієї людини було замінено.</string>
     <string name="operation_rejection_not_allowed">Цьому пристрою не дозволено вносити цю зміну.</string>
@@ -493,6 +495,7 @@
     <string name="sync_cause_fresh_copy">Цьому пристрою потрібна свіжа копія бібліотеки з інших ваших пристроїв, тому нічого не надходить і не надсилається. Відкрийте bae на одному з них, щоб він міг її зберегти.</string>
     <string name="sync_cause_offline">Синхронізація відновиться, коли цей пристрій знову під’єднається.</string>
     <string name="sync_cause_offline_unsent">Синхронізація відновиться, коли цей пристрій знову під’єднається. До того часу ваші зміни залишаються тут.</string>
+    <string name="sync_cause_plays_meanwhile">Доки він не відповість, цей пристрій відтворює те, що має.</string>
     <string name="sync_cause_no_access">Цьому пристрою більше недоступна бібліотека в %1$s. Попросіть того, хто нею поділився, знову надати вам доступ.</string>
     <string name="sync_cause_no_access_s3">Цьому пристрою більше недоступна бібліотека в сховищі S3. Попросіть того, хто нею поділився, знову надати вам доступ.</string>
     <string name="sync_cause_clock_wrong">Служба зберігання відхиляє запити цього пристрою, бо годинник на ньому неправильний. Увімкніть автоматичне встановлення дати й часу в Параметрах.</string>

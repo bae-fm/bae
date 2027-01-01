@@ -52,6 +52,9 @@ impl coven::OAuthPresenter for NativeOAuthPresenter {
             coven::CloudProvider::OneDrive => &self.redirects.onedrive,
             coven::CloudProvider::S3 => unreachable!("S3 uses access keys, never a sign-in"),
             coven::CloudProvider::CloudKit => unreachable!("CloudKit uses the system account"),
+            coven::CloudProvider::OwnComputer => {
+                unreachable!("a library on a computer has no account to sign in to")
+            }
         }
     }
 

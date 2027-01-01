@@ -85,7 +85,8 @@ impl From<DbError> for FetchError {
 
 /// Whether another try can bring the bytes that `error` kept away. Of storage's
 /// failures these are the connection's, which names a server that failed too,
-/// and a copy the way to the device damaged. A refusal, a full account, a
+/// a computer that keeps the library and sleeps or can't serve it now, and a
+/// copy the way to the device damaged. A refusal, a full account, a
 /// provider that asks for fewer requests, a missing file, and a failure of this
 /// device's disk or database stay as they are until someone changes them or a
 /// time passes that no listener waits out.
@@ -95,7 +96,10 @@ fn mends(error: &DbError) -> bool {
         &**error,
         coven::FileReadError::Storage(error) if matches!(
             error.failure(),
-            coven::StorageFailure::Network | coven::StorageFailure::Corrupted
+            coven::StorageFailure::Network
+                | coven::StorageFailure::Corrupted
+                | coven::StorageFailure::ComputerNotReached
+                | coven::StorageFailure::ComputerUnavailable
         )
     )
 }
@@ -360,8 +364,14 @@ impl StorageTries {
     /// next try is due: at once after a silence or a change of the network,
     /// and after a wait when the fetch failed, unless the way to storage came
     /// back meanwhile. While nobody listens, the next try is due when the
-    /// person presses Play.
-    pub(crate) async fn next(&self, lost: &Lost, mark: impl FnOnce() -> Option<StorageMark>) {
+    /// person presses Play. `needed` tells coven that the person needs storage,
+    /// as the file begins to wait for it and at each press of Play.
+    pub(crate) async fn next(
+        &self,
+        lost: &Lost,
+        mark: impl FnOnce() -> Option<StorageMark>,
+        needed: impl Fn(),
+    ) {
         let (tried, seen) = self.with_standing(|standing| {
             standing.lost += 1;
             if standing.waits.is_none() {
@@ -369,6 +379,9 @@ impl StorageTries {
             }
             (standing.lost, standing.returns)
         });
+        if tried == 1 || matches!(lost, Lost::PlayPressed) {
+            needed();
+        }
         let wait = match lost {
             Lost::Failed(_) => Duration::from_secs(u64::from(tried)).min(LONGEST_WAIT),
             Lost::Silent | Lost::NetworkChanged | Lost::PlayPressed => Duration::ZERO,
@@ -385,7 +398,10 @@ impl StorageTries {
             None => due.await,
             Some(listened) => tokio::select! {
                 biased;
-                () = listened.interrupted() => listened.listening().await,
+                () = listened.interrupted() => {
+                    listened.listening().await;
+                    needed();
+                }
                 () = due => {}
             },
         }

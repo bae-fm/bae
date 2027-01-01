@@ -10,7 +10,8 @@ import SwiftUI
 /// approval has begun the row is the person's name, marked Joining, with the
 /// address under it, and opens nothing: nothing is left to decide or cancel.
 /// While the invite's request waits for a decision the alert for it covers
-/// the row.
+/// the row. An invite to a library that a computer keeps names nobody, so it
+/// has no address and no initials.
 struct InviteRow: View {
     @CountsBody(InviteRow.self)
     private var countsBody
@@ -23,17 +24,17 @@ struct InviteRow: View {
             if case .code(_, .joining(let name, let initials)) = invite.shown {
                 IosRow(
                     Text(verbatim: name),
-                    subtitle: Text(verbatim: invite.label),
+                    subtitle: invite.label.map { Text(verbatim: $0) },
                     lead: .avatar(initials: initials, picture: nil),
                     tag: Text("Joining")
                 )
             }
             else {
                 IosRow(
-                    Text(verbatim: invite.label),
+                    Text(verbatim: invite.label ?? localizedCoreString("core.invite.open")),
                     subtitle: subtitle,
                     tone: invite.held == nil ? nil : .danger,
-                    lead: .avatar(initials: invite.labelInitials, picture: nil),
+                    lead: invite.labelInitials.map { .avatar(initials: $0, picture: nil) },
                     tag: Text("Invited"),
                     press: .opens(onOpen)
                 )

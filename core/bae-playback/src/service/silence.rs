@@ -182,14 +182,25 @@ impl PlaybackService {
         self.capture_listening_position();
         self.persist_listening().await;
         self.persist_playback_state().await;
-        emit_progress(
-            &self.progress_tx,
-            PlaybackProgress::StaysPaused {
-                reason: crate::PlaybackErrorReason::storage_unreachable(format!(
-                    "no audio came from storage for {STORAGE_PATIENCE}"
-                )),
-            },
-        );
+        let reason = self.why_storage_is_silent().await;
+        emit_progress(&self.progress_tx, PlaybackProgress::StaysPaused { reason });
+    }
+
+    /// Why no audio came: the computer that keeps the library does not answer,
+    /// or else storage can't be reached.
+    async fn why_storage_is_silent(&self) -> crate::PlaybackErrorReason {
+        match bae_store::network::computer_away(&self.store).await {
+            Ok(Some(computer)) => {
+                return crate::PlaybackErrorReason::ComputerNotReached { computer }
+            }
+            Ok(None) => {}
+            Err(error) => {
+                warn!("whether the computer that keeps the library answers can't be read: {error}");
+            }
+        }
+        crate::PlaybackErrorReason::storage_unreachable(format!(
+            "no audio came from storage for {STORAGE_PATIENCE}"
+        ))
     }
 }
 

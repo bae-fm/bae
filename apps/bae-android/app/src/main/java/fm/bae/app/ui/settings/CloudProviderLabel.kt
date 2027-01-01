@@ -19,6 +19,7 @@ internal fun cloudProviderName(provider: BridgeCloudProvider): Int =
         BridgeCloudProvider.CLOUD_KIT -> R.string.cloud_provider_icloud
         BridgeCloudProvider.DROPBOX -> R.string.cloud_provider_dropbox
         BridgeCloudProvider.ONE_DRIVE -> R.string.cloud_provider_onedrive
+        BridgeCloudProvider.OWN_COMPUTER -> R.string.core_cloud_own_computer
     }
 
 /**
@@ -26,7 +27,8 @@ internal fun cloudProviderName(provider: BridgeCloudProvider): Int =
  * library rows show it: "Dropbox · ana@example.com", "S3-compatible · bucket
  * (endpoint)", "iCloud". The endpoint is the one the person entered; Amazon S3
  * has none, so its region names the place instead. A Dropbox or OneDrive
- * location coven hasn't set up has no account yet.
+ * location coven hasn't set up has no account yet. A library that a computer
+ * keeps shows the computer's name, where this device knows it.
  */
 @Composable
 fun storageLocationLabel(location: BridgeStorageLocation): String {
@@ -47,6 +49,10 @@ fun storageLocationLabel(location: BridgeStorageLocation): String {
 
         is BridgeStorageLocation.CloudKit -> {
             provider
+        }
+
+        is BridgeStorageLocation.OwnComputer -> {
+            location.computer ?: provider
         }
     }
 }

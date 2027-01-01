@@ -12,6 +12,8 @@ fn a_storage_setup_crosses_undone_or_running() {
         retry_effect: coven::RetryEffect::Pass,
         storage_setup: Some(storage_setup),
         location: None,
+        kept_by: None,
+        barriers: bae_sync_status::Barriers::default(),
     };
     let undone = bae_sync_status::StorageSetupState::Undone {
         operation: coven::OperationId(7),
@@ -33,12 +35,12 @@ fn a_storage_setup_crosses_undone_or_running() {
         panic!("the undone setup crosses with its operation and why");
     };
     assert_eq!(category, bae_bridge_shared::BridgeErrorCategory::StorageSetupUndone);
-    assert_eq!(shown.status_key, "core.sync.status.not_synced");
+    assert_eq!(shown.status.key, "core.sync.status.not_synced");
 
     let running = snapshot(bae_sync_status::StorageSetupState::Running);
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(running.shown());
     assert_eq!(running.cloud_home(), bae_sync_status::CloudHome::SettingUp);
     assert!(setup_runs(&running.storage_setup));
     assert!(super::undone(running.storage_setup).is_none());
-    assert_eq!(shown.status_key, "core.sync.setting_up_storage");
+    assert_eq!(shown.status.key, "core.sync.setting_up_storage");
 }

@@ -55,22 +55,24 @@ coven::fragment!(
 "#
 );
 
-// What the download worker looks at before each entry: the network, and the
-// entry it takes next, unless the queue is paused or coven says the device has
-// no network. It takes the active entry if there is one, else the first
-// queued. A network coven cannot tell about does not hold the queue.
+// What the download worker looks at before each entry: the way to storage, and
+// the entry it takes next, unless the queue is paused, coven says the device
+// has no network, or the computer that keeps the library does not answer. It
+// takes the active entry if there is one, else the first queued. A network
+// coven cannot tell about does not hold the queue.
 coven::read!(
-    NextDownload { network_usable: Option<bool> },
+    NextDownload { network_usable: Option<bool>, computer_away: bool },
     r#"
-    SELECT network.network_usable, entry.*
-    FROM @bae_store::network::NetworkUsable AS network
+    SELECT way.network_usable, way.computer_away, entry.*
+    FROM @bae_store::network::DownloadWay AS way
     LEFT JOIN @crate::queued_releases::rows::DownloadQueueRow AS entry
            ON entry.release_id = (
                SELECT waiting.release_id FROM download_queue AS waiting
                WHERE waiting.state IN ('active', 'queued')
                  AND NOT (SELECT pause.paused FROM release_queues AS pause
                           WHERE pause.queue = 'download')
-                 AND network.network_usable IS NOT 0
+                 AND way.network_usable IS NOT 0
+                 AND NOT way.computer_away
                ORDER BY waiting.state = 'active' DESC, waiting.position LIMIT 1)
 "#
 );
@@ -196,8 +198,8 @@ pub fn queued_release(
 pub struct NextUp<P: QueuedPayload> {
     /// The entry to take, if the queue has one it may take now.
     pub(crate) entry: Option<ReleaseQueueEntry<P>>,
-    /// What the look saw of the network.
-    pub(crate) network: P::Network,
+    /// What the look saw of the way to storage.
+    pub(crate) way: P::Way,
 }
 
 /// Why the stored entry of `release_id` can't be read.
@@ -209,7 +211,10 @@ pub(super) fn next_download_on(sql: &ReadContext<'_>) -> Result<NextUp<DownloadR
     let row = statement_row(sql, &NextDownloadParams {})?;
     Ok(NextUp {
         entry: row.entry.map(DownloadQueueRow::into_entry).transpose()?,
-        network: row.network_usable,
+        way: bae_store::network::StorageInReach {
+            network_usable: row.network_usable,
+            computer_away: row.computer_away,
+        },
     })
 }
 
@@ -219,7 +224,7 @@ pub(super) fn next_output_on(
     let entry = bae_store::statement_optional(sql, &NextOutputParams {})?
         .map(|row| row.entry.into_entry())
         .transpose()?;
-    Ok(NextUp { entry, network: () })
+    Ok(NextUp { entry, way: () })
 }
 
 /// What every queue's row stores of an entry, whatever the entry carries.

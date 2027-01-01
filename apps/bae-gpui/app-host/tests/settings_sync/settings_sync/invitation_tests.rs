@@ -340,8 +340,8 @@ fn invite(shown: BridgeInviteShown) -> BridgeInvite {
     BridgeInvite {
         id: INVITE.into(),
         member: "invitee".into(),
-        label: EMAIL.into(),
-        label_initials: "D".into(),
+        label: Some(EMAIL.into()),
+        label_initials: Some("D".into()),
         access: BridgeMemberAccess::ProviderAccount { email: EMAIL.into() },
         shown,
         held: None,

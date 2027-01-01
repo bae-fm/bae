@@ -160,7 +160,11 @@ pub(super) fn start_test_handle(
     });
     let handle = Arc::new(
         crate::host::start_handle(test_host(root.path()), bae_diagnostics::Diagnostics::noop())(
-            crate::handle::root::over(services, &runtime),
+            crate::handle::root::over(
+                services,
+                &bae_app_dir::AppDir::under_home(root.path()).unwrap(),
+                &runtime,
+            ),
             runtime,
         )
         .expect("the bridge handle starts"),
@@ -335,11 +339,13 @@ fn a_failed_start_crosses_as_sync_failed_with_its_category_line() {
         retry_effect: coven::RetryEffect::Pass,
         storage_setup: None,
         location: Some(s3_location()),
+        kept_by: None,
+        barriers: bae_sync_status::Barriers::default(),
     };
 
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    assert_eq!(shown.status_key, "core.sync.failed");
+    assert_eq!(shown.status.key, "core.sync.failed");
     assert_eq!(shown.tone, bae_bridge_shared::BridgeSyncTone::Danger);
     assert_eq!(
         shown.cause.map(|cause| match cause {
@@ -364,11 +370,13 @@ fn a_healthy_sync_status_crosses_as_synced() {
         retry_effect: coven::RetryEffect::Pass,
         storage_setup: None,
         location: Some(dropbox_location()),
+        kept_by: None,
+        barriers: bae_sync_status::Barriers::default(),
     };
 
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    assert_eq!(shown.status_key, "core.sync.synced");
+    assert_eq!(shown.status.key, "core.sync.synced");
     assert_eq!(shown.tone, bae_bridge_shared::BridgeSyncTone::Success);
     assert_eq!(shown.cause, None);
     assert_eq!(shown.fix, None);
@@ -388,11 +396,13 @@ fn a_failed_start_crosses_offering_reconnect() {
         retry_effect: coven::RetryEffect::NotSyncing,
         storage_setup: None,
         location: Some(s3_location()),
+        kept_by: None,
+        barriers: bae_sync_status::Barriers::default(),
     };
 
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    assert_eq!(shown.status_key, "core.sync.failed");
+    assert_eq!(shown.status.key, "core.sync.failed");
     assert_eq!(shown.fix, Some(bae_bridge_shared::BridgeSyncFix::Reconnect));
 }
 
@@ -413,6 +423,8 @@ fn a_provider_failure_crosses_as_sync_failed_with_the_providers_words() {
         retry_effect: coven::RetryEffect::Pass,
         storage_setup: None,
         location: Some(s3_location()),
+        kept_by: None,
+        barriers: bae_sync_status::Barriers::default(),
     };
 
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
@@ -454,6 +466,8 @@ fn a_provider_failure_with_no_words_crosses_without_them() {
         retry_effect: coven::RetryEffect::Pass,
         storage_setup: None,
         location: Some(dropbox_location()),
+        kept_by: None,
+        barriers: bae_sync_status::Barriers::default(),
     };
 
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
@@ -487,6 +501,8 @@ fn a_providers_wait_crosses_with_a_countdown_to_when_sync_resumes() {
         retry_effect: coven::RetryEffect::Pass,
         storage_setup: None,
         location: Some(dropbox_location()),
+        kept_by: None,
+        barriers: bae_sync_status::Barriers::default(),
     };
 
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
@@ -524,6 +540,8 @@ fn a_retry_crosses_with_a_countdown_to_when_sync_tries_again() {
             retry_effect: coven::RetryEffect::Pass,
             storage_setup: None,
             location: Some(location),
+            kept_by: None,
+            barriers: bae_sync_status::Barriers::default(),
         };
         bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown()).cause
     };
@@ -673,8 +691,8 @@ fn sync_shown(status: bae_sync_status::SyncStatusWord) -> bae_bridge_shared::Bri
 /// full words name the provider.
 fn assert_a_sign_out_is_short(provider: coven::CloudProvider) {
     let shown = sync_shown(bae_sync_status::SyncStatusWord::SignedOut(provider));
-    assert_eq!(shown.short_status_key, "core.sync.status.signed_out");
-    assert_ne!(shown.status_key, shown.short_status_key);
+    assert_eq!(shown.short_status.key, "core.sync.status.signed_out");
+    assert_ne!(shown.status.key, shown.short_status.key);
 }
 
 #[test]
@@ -700,11 +718,11 @@ fn an_s3_sign_out_says_only_signed_out_where_room_is_short() {
 #[test]
 fn waiting_to_sync_says_the_same_where_room_is_short() {
     let shown = sync_shown(bae_sync_status::SyncStatusWord::WaitingToSync);
-    assert_eq!(shown.short_status_key, shown.status_key);
+    assert_eq!(shown.short_status.key, shown.status.key);
 }
 
 #[test]
 fn a_failed_sync_says_the_same_where_room_is_short() {
     let shown = sync_shown(bae_sync_status::SyncStatusWord::SyncFailed);
-    assert_eq!(shown.short_status_key, shown.status_key);
+    assert_eq!(shown.short_status.key, shown.status.key);
 }

@@ -412,7 +412,8 @@ impl Records {
         &self,
         files: Vec<(NewReleaseFile, std::path::PathBuf, coven::Place)>,
     ) -> Result<Vec<coven::FileId>, IdentityWriteError> {
-        let lease = bae_store::lease_one(self.store.test_sources().files()).await;
+        let budget = self.store.test_sources().files().clone();
+        let lease = bae_store::lease_one(&budget).await;
         let mut rows = Vec::with_capacity(files.len());
         let mut prepared = Vec::with_capacity(files.len());
         for (file, original, place) in files {
@@ -422,18 +423,22 @@ impl Records {
             ));
             rows.push(file);
         }
+        drop(lease);
         self.store
-            .write(move |sql| {
-                let mut staged = Vec::with_capacity(rows.len());
-                for (file, (original, place)) in rows.iter().zip(prepared) {
-                    let id = sql
-                        .put_user_file(crate::synced::RELEASE_FILES_NAMESPACE, original, place)
-                        .map_err(DbError::from)?;
-                    insert_release_file_row(&sql, file, id)?;
-                    staged.push(id);
-                }
-                Ok(staged)
-            })
+            .write_originals(
+                bae_store::Originals {
+                    namespace: crate::synced::RELEASE_FILES_NAMESPACE,
+                    files: prepared,
+                    budget,
+                },
+                |_| Ok(()),
+                move |sql, (), staged| {
+                    for (file, id) in rows.iter().zip(&staged) {
+                        insert_release_file_row(&sql, file, *id)?;
+                    }
+                    Ok(staged)
+                },
+            )
             .await
     }
 

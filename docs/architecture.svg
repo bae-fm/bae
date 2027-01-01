@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1004 1062" width="1004" height="1062" role="img" aria-label="How bae is built: callers, interfaces, composition roots, domains, shared crates, coven and build tools">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1004 1113" width="1004" height="1113" role="img" aria-label="How bae is built: callers, interfaces, composition roots, domains, shared crates, coven and build tools">
 <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}.name,.chip{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}.name{font-weight:600}.row{font-size:13px;font-weight:600}.sub,.netlbl,.calllbl{font-size:11.5px}.frame{fill:none;stroke-dasharray:4 4}.caller.box{stroke-dasharray:4 3}.ffi,.net,.call{fill:none}.ffi{stroke-width:3}.net{stroke-width:2;stroke-dasharray:2 4}.call{stroke-width:2}.bg{fill:#fafafa}.name,.row,.chip{fill:#222222}.sub{fill:#5f5f5f}.box{stroke:#c4c4c4}.frame{stroke:#c4c4c4}.caller{fill:#f0f0f0}.iface{fill:#e8f0ff}.root{fill:#f3e8ff}.domain{fill:#e7f6ec}.shared{fill:#fff6e0}.coven{fill:#e6f4f6}.tool{fill:#f0f0f0}.net{stroke:#247f46}.netlbl,#a-net path{fill:#247f46}.call{stroke:#8a4bbd}.calllbl,#a-call path{fill:#8a4bbd}.ffi{stroke:#7a7a7a}#a-ffi path{fill:#7a7a7a}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1e}.name,.row,.chip{fill:#e5e5e7}.sub{fill:#a1a1a6}.box{stroke:#545458}.frame{stroke:#545458}.caller{fill:#2c2c2e}.iface{fill:#1e2a44}.root{fill:#2e2140}.domain{fill:#1b3324}.shared{fill:#3a3018}.coven{fill:#173236}.tool{fill:#2c2c2e}.net{stroke:#58c27d}.netlbl,#a-net path{fill:#58c27d}.call{stroke:#b98ae0}.calllbl,#a-call path{fill:#b98ae0}.ffi{stroke:#8e8e93}#a-ffi path{fill:#8e8e93}}</style>
 <defs><marker id="a-ffi" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z"/></marker><marker id="a-net" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z"/></marker><marker id="a-call" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z"/></marker></defs>
-<rect class="bg" width="1004" height="1062"/>
+<rect class="bg" width="1004" height="1113"/>
 <path class="ffi" d="M16,20 H52" marker-end="url(#a-ffi)"/>
 <text class="sub" x="60" y="24">calls inside one process, through generated bindings</text>
 <path class="net" d="M392,20 H428" marker-end="url(#a-net)"/>
@@ -139,84 +139,87 @@
 <rect class="box domain" x="822" y="631" width="160" height="43" rx="7"/>
 <text class="name" x="831" y="650">bae-app-dir</text>
 <text class="sub" x="831" y="666">libraries on this device</text>
-<text class="row" x="16" y="723">Shared crates</text>
-<text class="sub" x="16" y="739">write no library</text>
-<text class="sub" x="16" y="754">data, serve</text>
-<text class="sub" x="16" y="769">no caller</text>
-<rect class="box shared" x="150" y="704" width="160" height="43" rx="7"/>
-<text class="name" x="159" y="723">bae-pictures</text>
-<text class="sub" x="159" y="739">libvips: copies, tiles</text>
-<rect class="box shared" x="318" y="704" width="160" height="43" rx="7"/>
-<text class="name" x="327" y="723">bae-catalogs</text>
-<text class="sub" x="327" y="739">catalog clients</text>
-<rect class="box shared" x="486" y="704" width="160" height="43" rx="7"/>
-<text class="name" x="495" y="723">bae-identify</text>
-<text class="sub" x="495" y="739">ranks matches (desktop)</text>
-<rect class="box shared" x="654" y="704" width="160" height="43" rx="7"/>
-<text class="name" x="663" y="723">bae-audio-http</text>
-<text class="sub" x="663" y="739">audio, images over HTTP</text>
-<rect class="box shared" x="822" y="704" width="160" height="43" rx="7"/>
-<text class="name" x="831" y="723">bae-track-audio</text>
-<text class="sub" x="831" y="739">reads a track’s audio</text>
+<rect class="box domain" x="150" y="682" width="160" height="43" rx="7"/>
+<text class="name" x="159" y="701">bae-own-computer</text>
+<text class="sub" x="159" y="717">keeps, serves a library</text>
+<text class="row" x="16" y="774">Shared crates</text>
+<text class="sub" x="16" y="790">write no library</text>
+<text class="sub" x="16" y="805">data, serve</text>
+<text class="sub" x="16" y="820">no caller</text>
 <rect class="box shared" x="150" y="755" width="160" height="43" rx="7"/>
-<text class="name" x="159" y="774">bae-audio</text>
-<text class="sub" x="159" y="790">FFmpeg codec</text>
+<text class="name" x="159" y="774">bae-pictures</text>
+<text class="sub" x="159" y="790">libvips: copies, tiles</text>
 <rect class="box shared" x="318" y="755" width="160" height="43" rx="7"/>
-<text class="name" x="327" y="774">bae-store</text>
-<text class="sub" x="327" y="790">the store over coven</text>
+<text class="name" x="327" y="774">bae-catalogs</text>
+<text class="sub" x="327" y="790">catalog clients</text>
 <rect class="box shared" x="486" y="755" width="160" height="43" rx="7"/>
-<text class="name" x="495" y="774">bae-diagnostics</text>
-<text class="sub" x="495" y="790">errors, telemetry</text>
+<text class="name" x="495" y="774">bae-identify</text>
+<text class="sub" x="495" y="790">ranks matches (desktop)</text>
 <rect class="box shared" x="654" y="755" width="160" height="43" rx="7"/>
-<text class="name" x="663" y="774">bae-types</text>
-<text class="sub" x="663" y="790">shared values</text>
+<text class="name" x="663" y="774">bae-audio-http</text>
+<text class="sub" x="663" y="790">audio, images over HTTP</text>
 <rect class="box shared" x="822" y="755" width="160" height="43" rx="7"/>
-<text class="name" x="831" y="774">bae-mirror</text>
-<text class="sub" x="831" y="790">conversion macros</text>
+<text class="name" x="831" y="774">bae-track-audio</text>
+<text class="sub" x="831" y="790">reads a track’s audio</text>
 <rect class="box shared" x="150" y="806" width="160" height="43" rx="7"/>
-<text class="name" x="159" y="825">bae-util</text>
-<text class="sub" x="159" y="841">utilities</text>
+<text class="name" x="159" y="825">bae-audio</text>
+<text class="sub" x="159" y="841">FFmpeg codec</text>
 <rect class="box shared" x="318" y="806" width="160" height="43" rx="7"/>
-<text class="name" x="327" y="825">bae-text</text>
-<text class="sub" x="327" y="841">folding, stop words</text>
+<text class="name" x="327" y="825">bae-store</text>
+<text class="sub" x="327" y="841">the store over coven</text>
 <rect class="box shared" x="486" y="806" width="160" height="43" rx="7"/>
-<text class="name" x="495" y="825">bae-networks</text>
-<text class="sub" x="495" y="841">the machine’s networks</text>
+<text class="name" x="495" y="825">bae-diagnostics</text>
+<text class="sub" x="495" y="841">errors, telemetry</text>
 <rect class="box shared" x="654" y="806" width="160" height="43" rx="7"/>
-<text class="name" x="663" y="825">bae-local-discovery</text>
-<text class="sub" x="663" y="841">finds, announces</text>
-<text class="row" x="16" y="898">coven</text>
-<text class="sub" x="16" y="914">separate repo</text>
-<rect class="box coven" x="150" y="879" width="413" height="43" rx="7"/>
-<text class="name" x="159" y="898">coven</text>
-<text class="sub" x="159" y="914">SQLite, live queries, sync, encryption</text>
-<rect class="box coven" x="623" y="879" width="361" height="43" rx="7"/>
-<text class="name" x="632" y="898">Cloud storage</text>
-<text class="sub" x="632" y="914">S3, Dropbox, OneDrive, iCloud</text>
-<path class="net" d="M563,901 H623" marker-end="url(#a-net)" marker-start="url(#a-net)"/>
-<text class="netlbl" text-anchor="middle" x="593" y="894">HTTPS</text>
-<text class="row" x="16" y="971">Build tools</text>
-<text class="sub" x="16" y="987">run only while</text>
-<text class="sub" x="16" y="1002">bae builds</text>
-<rect class="box tool" x="150" y="952" width="202" height="43" rx="7"/>
-<text class="name" x="159" y="971">bae-fragments-build</text>
-<text class="sub" x="159" y="987">checks, compiles SQL</text>
-<rect class="box tool" x="360" y="952" width="202" height="43" rx="7"/>
-<text class="name" x="369" y="971">bae-schema-manifest</text>
-<text class="sub" x="369" y="987">schema parts</text>
-<rect class="box tool" x="570" y="952" width="202" height="43" rx="7"/>
-<text class="name" x="579" y="971">bae-uniffi-bindgen</text>
-<text class="sub" x="579" y="987">Swift, Kotlin bindings</text>
-<rect class="box tool" x="780" y="952" width="202" height="43" rx="7"/>
-<text class="name" x="789" y="971">bae-gen</text>
-<text class="sub" x="789" y="987">shared by generators</text>
+<text class="name" x="663" y="825">bae-types</text>
+<text class="sub" x="663" y="841">shared values</text>
+<rect class="box shared" x="822" y="806" width="160" height="43" rx="7"/>
+<text class="name" x="831" y="825">bae-mirror</text>
+<text class="sub" x="831" y="841">conversion macros</text>
+<rect class="box shared" x="150" y="857" width="160" height="43" rx="7"/>
+<text class="name" x="159" y="876">bae-util</text>
+<text class="sub" x="159" y="892">utilities</text>
+<rect class="box shared" x="318" y="857" width="160" height="43" rx="7"/>
+<text class="name" x="327" y="876">bae-text</text>
+<text class="sub" x="327" y="892">folding, stop words</text>
+<rect class="box shared" x="486" y="857" width="160" height="43" rx="7"/>
+<text class="name" x="495" y="876">bae-networks</text>
+<text class="sub" x="495" y="892">the machine’s networks</text>
+<rect class="box shared" x="654" y="857" width="160" height="43" rx="7"/>
+<text class="name" x="663" y="876">bae-local-discovery</text>
+<text class="sub" x="663" y="892">finds, announces</text>
+<text class="row" x="16" y="949">coven</text>
+<text class="sub" x="16" y="965">separate repo</text>
+<rect class="box coven" x="150" y="930" width="413" height="43" rx="7"/>
+<text class="name" x="159" y="949">coven</text>
+<text class="sub" x="159" y="965">SQLite, live queries, sync, encryption</text>
+<rect class="box coven" x="623" y="930" width="361" height="43" rx="7"/>
+<text class="name" x="632" y="949">Cloud storage</text>
+<text class="sub" x="632" y="965">S3, Dropbox, OneDrive, iCloud</text>
+<path class="net" d="M563,952 H623" marker-end="url(#a-net)" marker-start="url(#a-net)"/>
+<text class="netlbl" text-anchor="middle" x="593" y="945">HTTPS</text>
+<text class="row" x="16" y="1022">Build tools</text>
+<text class="sub" x="16" y="1038">run only while</text>
+<text class="sub" x="16" y="1053">bae builds</text>
 <rect class="box tool" x="150" y="1003" width="202" height="43" rx="7"/>
-<text class="name" x="159" y="1022">bae-loc</text>
-<text class="sub" x="159" y="1038">string catalog</text>
+<text class="name" x="159" y="1022">bae-fragments-build</text>
+<text class="sub" x="159" y="1038">checks, compiles SQL</text>
 <rect class="box tool" x="360" y="1003" width="202" height="43" rx="7"/>
-<text class="name" x="369" y="1022">bae-theme</text>
-<text class="sub" x="369" y="1038">theme for apps, website</text>
+<text class="name" x="369" y="1022">bae-schema-manifest</text>
+<text class="sub" x="369" y="1038">schema parts</text>
 <rect class="box tool" x="570" y="1003" width="202" height="43" rx="7"/>
-<text class="name" x="579" y="1022">bae-desktop-cfg</text>
-<text class="sub" x="579" y="1038">desktop or phone build</text>
+<text class="name" x="579" y="1022">bae-uniffi-bindgen</text>
+<text class="sub" x="579" y="1038">Swift, Kotlin bindings</text>
+<rect class="box tool" x="780" y="1003" width="202" height="43" rx="7"/>
+<text class="name" x="789" y="1022">bae-gen</text>
+<text class="sub" x="789" y="1038">shared by generators</text>
+<rect class="box tool" x="150" y="1054" width="202" height="43" rx="7"/>
+<text class="name" x="159" y="1073">bae-loc</text>
+<text class="sub" x="159" y="1089">string catalog</text>
+<rect class="box tool" x="360" y="1054" width="202" height="43" rx="7"/>
+<text class="name" x="369" y="1073">bae-theme</text>
+<text class="sub" x="369" y="1089">theme for apps, website</text>
+<rect class="box tool" x="570" y="1054" width="202" height="43" rx="7"/>
+<text class="name" x="579" y="1073">bae-desktop-cfg</text>
+<text class="sub" x="579" y="1089">desktop or phone build</text>
 </svg>

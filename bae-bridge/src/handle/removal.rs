@@ -34,7 +34,7 @@ impl BridgeLibraryRemoval {
         use bae_app_base::LibraryRemovalError as E;
         match removal {
             Ok(()) => Ok(Self::Removed),
-            Err(error @ E::Unfinished(_)) => Ok(Self::Unfinished {
+            Err(error @ (E::Unfinished(_) | E::Deleting(_))) => Ok(Self::Unfinished {
                 removal: BridgeUnfinishedRemoval::new(
                     BridgeError::categorized(error.category(), &error),
                     true,
@@ -77,8 +77,12 @@ impl AppHandle {
             .clone()
             .run_to_completion(self.clone(), "remove library", move || async move {
                 let removal = self.host.remove_open_library(&self.root, &steps).await;
-                if matches!(removal, Ok(()) | Err(bae_app_base::LibraryRemovalError::Unfinished(_)))
-                {
+                if matches!(
+                    removal,
+                    Ok(())
+                        | Err(bae_app_base::LibraryRemovalError::Unfinished(_)
+                            | bae_app_base::LibraryRemovalError::Deleting(_))
+                ) {
                     self.session.removed();
                 }
                 BridgeLibraryRemoval::from_core(removal)

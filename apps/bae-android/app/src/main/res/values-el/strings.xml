@@ -167,6 +167,7 @@
     <string name="library_unsent_changes">Μη απεσταλμένες αλλαγές</string>
     <string name="removal_uncounted_body">Αυτή η βιβλιοθήκη δεν μπορεί να ανοίξει, οπότε όσες αλλαγές σε αυτή τη συσκευή δεν στάλθηκαν χάνονται. Το αντίγραφό της σε αυτή τη συσκευή διαγράφεται· αν η βιβλιοθήκη φυλάσσεται στο cloud, παραμένει εκεί.</string>
     <string name="settings_provider">Πάροχος</string>
+    <string name="settings_kept_on">Φυλάσσεται σε</string>
     <string name="settings_account">Λογαριασμός</string>
     <string name="settings_bucket">Κάδος</string>
     <string name="settings_region">Περιοχή</string>
@@ -443,6 +444,7 @@
     <string name="operation_rejection_device_gone">Αυτή η συσκευή δεν είναι πλέον στη βιβλιοθήκη.</string>
     <string name="operation_rejection_circle_gone">Αυτός ο κύκλος δεν υπάρχει πλέον.</string>
     <string name="operation_rejection_no_admin_left">Η βιβλιοθήκη δεν θα είχε κανέναν διαχειριστή.</string>
+    <string name="operation_rejection_keeps_library">Ο υπολογιστής που φυλάσσει τη βιβλιοθήκη δεν μπορεί να καταργηθεί από αυτήν.</string>
     <string name="operation_rejection_keys_already_used">Αυτά τα κλειδιά χρησιμοποιούνται ήδη.</string>
     <string name="operation_rejection_member_keys_changed">Τα κλειδιά αυτού του ατόμου αντικαταστάθηκαν στο μεταξύ.</string>
     <string name="operation_rejection_not_allowed">Αυτή η συσκευή δεν επιτρέπεται να κάνει αυτή την αλλαγή.</string>
@@ -475,6 +477,7 @@
     <string name="sync_cause_fresh_copy">Αυτή η συσκευή χρειάζεται ένα νέο αντίγραφο της βιβλιοθήκης από τις άλλες συσκευές σας, οπότε δεν εισέρχεται και δεν εξέρχεται τίποτα. Ανοίξτε το bae σε μία από αυτές ώστε να μπορέσει να αποθηκεύσει ένα.</string>
     <string name="sync_cause_offline">Ο συγχρονισμός συνεχίζεται όταν αυτή η συσκευή συνδεθεί ξανά.</string>
     <string name="sync_cause_offline_unsent">Ο συγχρονισμός συνεχίζεται όταν αυτή η συσκευή συνδεθεί ξανά. Μέχρι τότε, οι αλλαγές σας παραμένουν εδώ.</string>
+    <string name="sync_cause_plays_meanwhile">Μέχρι να απαντήσει, αυτή η συσκευή αναπαράγει όσα έχει.</string>
     <string name="sync_cause_no_access">Αυτή η συσκευή δεν έχει πια πρόσβαση στη βιβλιοθήκη στο %1$s. Ζητήστε από το άτομο που τη μοιράστηκε να σας δώσει ξανά πρόσβαση.</string>
     <string name="sync_cause_no_access_s3">Αυτή η συσκευή δεν έχει πια πρόσβαση στη βιβλιοθήκη στον αποθηκευτικό χώρο S3. Ζητήστε από το άτομο που τη μοιράστηκε να σας δώσει ξανά πρόσβαση.</string>
     <string name="sync_cause_clock_wrong">Η υπηρεσία αποθήκευσης απορρίπτει τα αιτήματα αυτής της συσκευής επειδή το ρολόι είναι λάθος. Ρυθμίστε αυτόματα την ημερομηνία και την ώρα στις Ρυθμίσεις.</string>

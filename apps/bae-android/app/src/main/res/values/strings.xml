@@ -231,6 +231,7 @@
     <string name="library_unsent_changes">Unsent changes</string>
     <string name="removal_uncounted_body">This library cannot be opened, so any changes on this device that were not sent are lost. Its copy on this device is deleted; if the library is kept in the cloud, it stays there.</string>
     <string name="settings_provider">Provider</string>
+    <string name="settings_kept_on">Kept on</string>
     <string name="settings_account">Account</string>
     <string name="settings_bucket">Bucket</string>
     <string name="settings_region">Region</string>
@@ -538,6 +539,7 @@
     <string name="operation_rejection_device_gone">That device is no longer in the library.</string>
     <string name="operation_rejection_circle_gone">That circle no longer exists.</string>
     <string name="operation_rejection_no_admin_left">The library would have no admin left.</string>
+    <string name="operation_rejection_keeps_library">The computer that keeps the library cannot be removed from it.</string>
     <string name="operation_rejection_keys_already_used">Those keys are already in use.</string>
     <string name="operation_rejection_member_keys_changed">That person’s keys were replaced in the meantime.</string>
     <string name="operation_rejection_not_allowed">This device is not allowed to make that change.</string>
@@ -570,6 +572,7 @@
     <string name="sync_cause_fresh_copy">This device needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one.</string>
     <string name="sync_cause_offline">Syncing resumes when this device reconnects.</string>
     <string name="sync_cause_offline_unsent">Syncing resumes when this device reconnects. Your changes stay here until then.</string>
+    <string name="sync_cause_plays_meanwhile">Until it answers, this device plays what it has.</string>
     <string name="sync_cause_no_access">This device can no longer reach the library in %1$s. Ask the person who shared it to give you access again.</string>
     <string name="sync_cause_no_access_s3">This device can no longer reach the library in S3 storage. Ask the person who shared it to give you access again.</string>
     <string name="sync_cause_clock_wrong">The storage service refuses this device’s requests because its clock is off. Set the date and time automatically in Settings.</string>

@@ -155,8 +155,14 @@ extension ShotScene {
 
     /// Signed out of Dropbox, three days after the last sync.
     private static let signedOutOfDropbox = BridgeSyncShown(
-        statusKey: "core.sync.status.signed_out_dropbox",
-        shortStatusKey: "core.sync.status.signed_out",
+        status: BridgeMessage(
+            key: "core.sync.status.signed_out_dropbox",
+            args: []
+        ),
+        shortStatus: BridgeMessage(
+            key: "core.sync.status.signed_out",
+            args: []
+        ),
         tone: .warning,
         cause: .signedOut(provider: .dropbox),
         fix: .signIn(provider: .dropbox),
@@ -165,8 +171,14 @@ extension ShotScene {
 
     /// Signed out of iCloud, three days after the last sync.
     private static let signedOutOfICloud = BridgeSyncShown(
-        statusKey: "core.sync.status.signed_out_icloud",
-        shortStatusKey: "core.sync.status.signed_out",
+        status: BridgeMessage(
+            key: "core.sync.status.signed_out_icloud",
+            args: []
+        ),
+        shortStatus: BridgeMessage(
+            key: "core.sync.status.signed_out",
+            args: []
+        ),
         tone: .warning,
         cause: .iCloudAccountRefused,
         fix: .openSystemSettings,
@@ -250,8 +262,14 @@ extension ShotScene {
     /// hours after the last sync: what core shows for coven's cooling-down
     /// wait on a Dropbox library.
     private static let dropboxAskedToWait = BridgeSyncShown(
-        statusKey: "core.sync.status.waiting_to_sync",
-        shortStatusKey: "core.sync.status.waiting_to_sync",
+        status: BridgeMessage(
+            key: "core.sync.status.waiting_to_sync",
+            args: []
+        ),
+        shortStatus: BridgeMessage(
+            key: "core.sync.status.waiting_to_sync",
+            args: []
+        ),
         tone: .warning,
         cause: .message(
             message: BridgeMessage(
@@ -274,8 +292,11 @@ extension ShotScene {
 
     /// Signed out of S3, three days after the last sync.
     private static let signedOutOfS3 = BridgeSyncShown(
-        statusKey: "core.sync.status.signed_out_s3",
-        shortStatusKey: "core.sync.status.signed_out",
+        status: BridgeMessage(key: "core.sync.status.signed_out_s3", args: []),
+        shortStatus: BridgeMessage(
+            key: "core.sync.status.signed_out",
+            args: []
+        ),
         tone: .warning,
         cause: .signedOut(provider: .s3),
         fix: .enterAccessKey,

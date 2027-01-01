@@ -3,30 +3,38 @@ use super::*;
 use bae_subsonic::{NotRunning, SubsonicStatus};
 use bae_util::test_ports::ReservedPort;
 
+/// The desktop's servers over `library`, whose files are in `folder`, on a
+/// network with nothing on it.
+async fn services(
+    library: &OpenLibrary,
+    folder: &bae_util::test_files::TestFolder,
+    runtime: Handle,
+) -> DesktopServices {
+    DesktopServices::start(
+        library,
+        folder.path().join("serving.json"),
+        LocalNetwork::empty(Diagnostics::noop()),
+        runtime,
+        Diagnostics::noop(),
+    )
+    .await
+}
+
 #[test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 fn desktop_initialization_does_not_reenter_the_owned_runtime() {
-    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
+    let (runtime, library, tmp) = bae_app_base::test_libraries::runtime_with_open_library();
 
     runtime.block_on(async {
-        let desktop = DesktopServices::start(
-            &library,
-            tokio::runtime::Handle::current(),
-            Diagnostics::noop(),
-        )
-        .await;
+        let desktop = services(&library, &tmp, tokio::runtime::Handle::current()).await;
         desktop.shutdown().await;
     });
 }
 
 #[test]
 fn desktop_controller_calls_do_not_reenter_the_owned_runtime() {
-    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
-    let desktop = runtime.block_on(DesktopServices::start(
-        &library,
-        runtime.handle().clone(),
-        Diagnostics::noop(),
-    ));
+    let (runtime, library, tmp) = bae_app_base::test_libraries::runtime_with_open_library();
+    let desktop = runtime.block_on(services(&library, &tmp, runtime.handle().clone()));
 
     runtime.block_on(async {
         assert_eq!(
@@ -42,14 +50,13 @@ fn desktop_controller_calls_do_not_reenter_the_owned_runtime() {
 /// machine's addresses, so that no later change starts a server again.
 #[test]
 fn a_stop_ends_what_follows_the_servers_settings_and_addresses() {
-    let (_library_runtime, library, _tmp) =
+    let (_library_runtime, library, tmp) =
         bae_app_base::test_libraries::runtime_with_open_library();
     // The followers run on a runtime of their own, which counts them.
     let followers = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
 
     followers.block_on(async {
-        let desktop =
-            DesktopServices::start(&library, followers.handle().clone(), Diagnostics::noop()).await;
+        let desktop = services(&library, &tmp, followers.handle().clone()).await;
         desktop.shutdown().await;
     });
 
@@ -62,14 +69,9 @@ fn a_stop_ends_what_follows_the_servers_settings_and_addresses() {
 #[test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
-    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
+    let (runtime, library, tmp) = bae_app_base::test_libraries::runtime_with_open_library();
     runtime.block_on(async {
-        let desktop = DesktopServices::start(
-            &library,
-            tokio::runtime::Handle::current(),
-            Diagnostics::noop(),
-        )
-        .await;
+        let desktop = services(&library, &tmp, tokio::runtime::Handle::current()).await;
         let subsonic = desktop.subscribe_subsonic();
         let next = || async { subsonic.next().await.expect("the view arrives") };
         assert_eq!(next().await.status, SubsonicStatus::Off);
@@ -125,14 +127,9 @@ fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
 #[test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 fn turning_subsonic_on_again_tries_to_start_it() {
-    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
+    let (runtime, library, tmp) = bae_app_base::test_libraries::runtime_with_open_library();
     runtime.block_on(async {
-        let desktop = DesktopServices::start(
-            &library,
-            tokio::runtime::Handle::current(),
-            Diagnostics::noop(),
-        )
-        .await;
+        let desktop = services(&library, &tmp, tokio::runtime::Handle::current()).await;
         let reserved = ReservedPort::reserve();
         desktop.set_subsonic_port(u32::from(reserved.number())).await.unwrap();
         desktop.set_subsonic_username("listener".to_string()).await.unwrap();

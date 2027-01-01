@@ -53,6 +53,7 @@ import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge_shared.BridgeDropboxLocation
 import uniffi.bae_bridge_shared.BridgeFolderLabel
+import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
@@ -279,8 +280,8 @@ internal fun syncShown(
     fix: BridgeSyncFix? = null,
     lastSyncedAgo: Duration? = null,
 ) = BridgeSyncShown(
-    statusKey = statusKey,
-    shortStatusKey = statusKey,
+    status = BridgeMessage(statusKey, emptyList()),
+    shortStatus = BridgeMessage(statusKey, emptyList()),
     tone = tone,
     cause = cause,
     fix = fix,

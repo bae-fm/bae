@@ -169,6 +169,7 @@
     <string name="library_unsent_changes">Neodeslané změny</string>
     <string name="removal_uncounted_body">Tuto knihovnu nelze otevřít, takže všechny změny na tomto zařízení, které nebyly odeslány, budou ztraceny. Její kopie na tomto zařízení se smaže; pokud je knihovna uložena v cloudu, zůstane tam.</string>
     <string name="settings_provider">Poskytovatel</string>
+    <string name="settings_kept_on">Uložena na</string>
     <string name="settings_account">Účet</string>
     <string name="settings_bucket">Bucket</string>
     <string name="settings_region">Oblast</string>
@@ -461,6 +462,7 @@
     <string name="operation_rejection_device_gone">Toto zařízení už v knihovně není.</string>
     <string name="operation_rejection_circle_gone">Tento okruh už neexistuje.</string>
     <string name="operation_rejection_no_admin_left">V knihovně by nezůstal žádný správce.</string>
+    <string name="operation_rejection_keeps_library">Počítač, na kterém je knihovna uložená, z ní nelze odebrat.</string>
     <string name="operation_rejection_keys_already_used">Tyto klíče se už používají.</string>
     <string name="operation_rejection_member_keys_changed">Klíče této osoby byly mezitím nahrazeny.</string>
     <string name="operation_rejection_not_allowed">Toto zařízení nemá oprávnění provést tuto změnu.</string>
@@ -493,6 +495,7 @@
     <string name="sync_cause_fresh_copy">Toto zařízení potřebuje novou kopii knihovny z vašich dalších zařízení, takže nic nepřichází ani neodchází. Otevřete bae na jednom z nich, aby ji mohlo uložit.</string>
     <string name="sync_cause_offline">Synchronizace bude pokračovat, až se toto zařízení znovu připojí.</string>
     <string name="sync_cause_offline_unsent">Synchronizace bude pokračovat, až se toto zařízení znovu připojí. Do té doby zůstanou vaše změny tady.</string>
+    <string name="sync_cause_plays_meanwhile">Dokud neodpoví, přehrává toto zařízení to, co má.</string>
     <string name="sync_cause_no_access">Toto zařízení se už nedostane ke knihovně v %1$s. Požádejte osobu, která ji sdílela, aby vám znovu udělila přístup.</string>
     <string name="sync_cause_no_access_s3">Toto zařízení se už nedostane ke knihovně v úložišti S3. Požádejte osobu, která ji sdílela, aby vám znovu udělila přístup.</string>
     <string name="sync_cause_clock_wrong">Služba úložiště odmítá požadavky tohoto zařízení, protože má špatně nastavené hodiny. Zapněte automatické nastavení data a času v Nastavení.</string>

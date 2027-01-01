@@ -1,0 +1,315 @@
+//! A library that one computer keeps and serves, and the other devices that
+//! reach it over this machine's loopback.
+
+use std::sync::Arc;
+
+use super::{TestLibrary, TestSources};
+use bae_catalogs::providers::Providers;
+use bae_diagnostics::Diagnostics;
+use bae_own_computer::test_fixtures::keeping_on_loopback;
+use bae_own_computer::{Keeping, LocalNetwork};
+use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_files::TestFolder;
+
+/// A device of a library that a computer keeps, with the library open.
+pub struct KeptDevice {
+    pub library: TestLibrary,
+    installation: coven::Coven,
+    sources: TestSources,
+    dir: TestFolder,
+    /// The catalogs the library asks.
+    providers: Providers,
+}
+
+impl KeptDevice {
+    async fn over(
+        handle: coven::CovenHandle,
+        installation: coven::Coven,
+        sources: TestSources,
+        dir: TestFolder,
+        providers: Providers,
+    ) -> Self {
+        let library = super::test_library_from_handle(
+            handle,
+            dir.path(),
+            providers.clone(),
+            bae_util::http::Http::for_test(),
+            &sources,
+        )
+        .await;
+        library.manager().start().unwrap();
+        Self { library, installation, sources, dir, providers }
+    }
+
+    /// The installation that runs the library.
+    pub fn installation(&self) -> &coven::Coven {
+        &self.installation
+    }
+
+    /// The device's app directory.
+    pub fn app_dir(&self) -> bae_app_dir::AppDir {
+        bae_app_dir::AppDir::under_home(self.dir.path()).unwrap()
+    }
+
+    /// Start sync, and wait until a pass has reached the computer.
+    pub async fn sync(&self) {
+        self.library.manager().attach_and_start_sync().await.unwrap();
+        self.until_synced().await;
+    }
+
+    /// Wait until the device has sent and read what there is.
+    pub async fn until_synced(&self) {
+        self.until_state(|state| matches!(state, coven::SyncState::Synced)).await;
+    }
+
+    /// Wait until coven's state is one that `wanted` accepts.
+    pub async fn until_state(&self, wanted: impl Fn(&coven::SyncState) -> bool) {
+        let mut states = self.library.store().subscribe_coven_sync_status();
+        let reached = crate::followed::query_matching(&mut states, |now| wanted(&now.state));
+        tokio::time::timeout(HANG_GUARD, reached).await.expect("the device reaches the sync state");
+    }
+
+    /// Close the library, and open it again on the same device.
+    pub async fn reopened(self) -> Self {
+        let Self { library, installation, sources, dir, providers } = self;
+        let store = library.store().store_id();
+        library.manager().close().await.unwrap();
+        drop(library);
+        let handle = bae_store::configure_store(sources.builder(&installation), crate::SCHEMA)
+            .open(store, |_| ())
+            .await
+            .expect("open the library again");
+        Self::over(handle, installation, sources, dir, providers).await
+    }
+
+    pub async fn close(self) {
+        self.library.manager().close().await.unwrap();
+    }
+}
+
+/// The library on the computer that keeps it, serving, as the desktop app's
+/// composition root has it.
+pub struct KeepingComputer {
+    pub device: KeptDevice,
+    pub keeping: Keeping,
+}
+
+impl KeepingComputer {
+    /// A new library that this computer has come to keep. It serves on a port
+    /// of its own and syncs.
+    pub async fn new() -> Self {
+        let computer = Self::before_setup(offline_providers()).await;
+        computer.keep().await;
+        computer
+    }
+
+    /// A new library, asking `providers`, that is only on this computer so
+    /// far.
+    pub async fn before_setup(providers: Providers) -> Self {
+        bae_util::test_logs::install();
+        let dir = TestFolder::new();
+        let sources = TestSources::system();
+        let app_dir = bae_app_dir::AppDir::under_home(dir.path()).unwrap();
+        let (installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
+            crate::SCHEMA,
+            &app_dir.coven_app_dir(),
+            &sources,
+            |builder| builder,
+        )
+        .await;
+        Self::serving(KeptDevice::over(handle, installation, sources, dir, providers).await).await
+    }
+
+    /// Have this computer keep the library, and sync it.
+    pub async fn keep(&self) {
+        self.keeping.keep_library(&|_| ()).await.expect("this computer comes to keep the library");
+        self.device.sync().await;
+    }
+
+    async fn serving(device: KeptDevice) -> Self {
+        let preferences =
+            device.app_dir().serving_preferences(&device.library.store().store_id().to_string());
+        let store = device.library.store().clone();
+        let sync_status = device.library.sync_status().clone();
+        let keeping = keeping_on_loopback(store, sync_status, preferences).await;
+        Self { device, keeping }
+    }
+
+    /// The code that restores the library on another of the person's devices.
+    pub async fn restore_code(&self) -> String {
+        self.device.library.store().generate_restore_code().await.unwrap()
+    }
+
+    /// Stop serving and close the library, as the app does when it quits. The
+    /// other devices get no answer until [`Self::opened`].
+    pub async fn closed(self) -> ClosedComputer {
+        let Self { device, keeping } = self;
+        keeping.shutdown().await;
+        let KeptDevice { library, installation, sources, dir, providers } = device;
+        let store = library.store().store_id();
+        library.manager().close().await.unwrap();
+        ClosedComputer { installation, sources, dir, providers, store }
+    }
+
+    pub async fn close(self) {
+        drop(self.closed().await);
+    }
+}
+
+/// The computer that keeps the library, with the library closed.
+pub struct ClosedComputer {
+    installation: coven::Coven,
+    sources: TestSources,
+    dir: TestFolder,
+    providers: Providers,
+    store: coven::StoreId,
+}
+
+impl ClosedComputer {
+    /// Open the library again: it serves where it did and syncs.
+    pub async fn opened(self) -> KeepingComputer {
+        let Self { installation, sources, dir, providers, store } = self;
+        let handle = bae_store::configure_store(sources.builder(&installation), crate::SCHEMA)
+            .open(store, |_| ())
+            .await
+            .expect("open the library again");
+        let device = KeptDevice::over(handle, installation, sources, dir, providers).await;
+        let computer = KeepingComputer::serving(device).await;
+        computer.device.sync().await;
+        computer
+    }
+
+    /// Have this computer set the library up again from its shared copy, as a
+    /// new device.
+    pub async fn reset(self) -> Self {
+        Box::pin(crate::reset_device(
+            self.builder(),
+            self.store,
+            "Second Setup",
+            |_| {},
+            &Diagnostics::noop(),
+        ))
+        .await
+        .expect("the computer sets the library up again")
+        .close()
+        .await
+        .unwrap();
+        self
+    }
+
+    /// What opens the library on this computer.
+    pub fn builder(&self) -> coven::CovenBuilder {
+        self.sources.builder(&self.installation)
+    }
+
+    /// The installation that the library is closed in.
+    pub fn installation(&self) -> &coven::Coven {
+        &self.installation
+    }
+
+    /// The computer's app directory.
+    pub fn app_dir(&self) -> bae_app_dir::AppDir {
+        bae_app_dir::AppDir::under_home(self.dir.path()).unwrap()
+    }
+
+    pub fn store(&self) -> coven::StoreId {
+        self.store
+    }
+}
+
+/// A device that has no library yet, on which a person adds one.
+pub struct NewDevice {
+    pub installation: coven::Coven,
+    sources: TestSources,
+    dir: TestFolder,
+}
+
+impl NewDevice {
+    pub fn new() -> Self {
+        let dir = TestFolder::new();
+        let app_dir = bae_app_dir::AppDir::under_home(dir.path()).unwrap();
+        let sources = TestSources::system();
+        Self { installation: sources.installation(app_dir.coven_app_dir()), sources, dir }
+    }
+
+    /// What opens a library on this device, which reaches the computer at the
+    /// addresses of its code alone.
+    pub fn builder(&self) -> coven::CovenBuilder {
+        self.sources.builder(&self.installation)
+    }
+
+    pub fn clock(&self) -> coven::ClockRef {
+        self.sources.clock().clone()
+    }
+
+    /// The library of `handle`, which came to this device, open and syncing.
+    pub async fn opened(self, handle: coven::CovenHandle) -> KeptDevice {
+        let Self { installation, sources, dir } = self;
+        let device =
+            KeptDevice::over(handle, installation, sources, dir, offline_providers()).await;
+        device.sync().await;
+        device
+    }
+
+    /// Restore the library with `code`, through `finder` where the device
+    /// looks for the computer.
+    pub async fn restore(
+        &self,
+        code: &str,
+        finder: Option<Arc<dyn coven::ComputerFinder>>,
+    ) -> Result<coven::CovenHandle, crate::RestoreFromCodeError> {
+        let builder = match finder {
+            Some(finder) => self.builder().computer_finder(finder),
+            None => self.builder(),
+        };
+        let (_cancel, cancelled) = tokio::sync::watch::channel(false);
+        Box::pin(crate::restore_from_code(
+            builder,
+            code,
+            None,
+            "Second Device",
+            |_| {},
+            &cancelled,
+            &Diagnostics::noop(),
+        ))
+        .await
+    }
+
+    /// The library restored with `code`, open and syncing.
+    pub async fn restored(self, code: &str) -> KeptDevice {
+        let handle = self.restore(code, None).await.expect("the device restores the library");
+        self.opened(handle).await
+    }
+
+    /// Join the library as Rowan with the invite `code`, telling `on_status`
+    /// each step.
+    pub async fn join(
+        &self,
+        code: &str,
+        on_status: impl Fn(crate::BootstrapStatus),
+    ) -> Result<Option<crate::JoinedLibrary>, crate::RestoreFromCodeError> {
+        crate::join_with_invite(
+            || self.builder(),
+            code,
+            bae_store::EnteredName::parse("Rowan").unwrap(),
+            "Guest Device",
+            self.clock(),
+            on_status,
+            &crate::JoinControl::checking_often(),
+            LocalNetwork::empty(Diagnostics::noop()),
+            &Diagnostics::noop(),
+        )
+        .await
+    }
+}
+
+impl Default for NewDevice {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Catalogs that answer nothing.
+fn offline_providers() -> Providers {
+    bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers()
+}

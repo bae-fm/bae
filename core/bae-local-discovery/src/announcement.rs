@@ -102,6 +102,12 @@ impl Announcement {
         Ok(())
     }
 
+    /// Whether anything is announced: not while the choice gives no address that
+    /// multicast reaches, nor after a failure.
+    pub fn announces(&self) -> bool {
+        self.announced.is_some()
+    }
+
     /// Wait until the announcement ends by itself, and say so. Nothing is
     /// announced then, and [`Self::networks_changed`] announces again.
     pub async fn ended(&mut self) -> AnnounceError {

@@ -3,16 +3,17 @@ import Foundation
 
 extension BridgeSyncShown {
     /// Why the state is what it is, in the person's language and an
-    /// iPhone's terms.
-    var iosCauseLine: String? {
-        cause?.iosLine
+    /// iPhone's terms, at `now`.
+    func iosCauseLine(now: Date) -> String? {
+        cause?.iosLine(now: now)
     }
 }
 
 extension BridgeSyncCause {
     /// Core's words for the cause, but for those that name the device, which
-    /// the iPhone words as Android does.
-    fileprivate var iosLine: String {
+    /// the iPhone words as Android does. A moment is worded as it reads at
+    /// `now`.
+    fileprivate func iosLine(now: Date) -> String {
         switch self {
         case .message(let message, _):
             message.localizedLine
@@ -36,6 +37,29 @@ extension BridgeSyncCause {
                 comment:
                     "Sync status line while this iPhone cannot reach the storage provider and has changes waiting to go out."
             )
+        case .computerNotReached(let computer, let since, let unsentChanges):
+            [
+                BridgeMessage.computerNotReached(computer, since: since, now: now)
+                    .localizedLine,
+                String(
+                    localized: "Until it answers, this device plays what it has.",
+                    comment:
+                        "Sync status line while the computer that keeps the library does not answer this iPhone."
+                ),
+                unsentChanges
+                    ? localizedCoreString("core.sync.cause.unsent_until_it_answers") : nil,
+            ]
+            .compactMap { $0 }
+            .joined(separator: " ")
+        case .localNetworkOff(let computer):
+            [
+                BridgeMessage.localNetworkOff(computer).localizedLine,
+                String(
+                    localized: "Turn on Local Network for bae in Settings.",
+                    comment: "Sync status line while iOS refuses bae the local network."
+                ),
+            ]
+            .joined(separator: " ")
         case .noAccess(let provider):
             provider.iosNoAccessLine
         case .clockWrong:
@@ -76,7 +100,9 @@ extension BridgeSyncCause {
                 localized: "bae could not read its saved keys on this device. Restart bae.",
                 comment: "Sync failed: bae can't read the keys it saved on this iPhone."
             )
-        case .baeProblemOnDevice:
+        // The three causes of a computer that keeps the library: no iPhone
+        // keeps one.
+        case .baeProblemOnDevice, .notReachable, .sharedCopyMissing, .sharedCopyRefused:
             String(
                 localized:
                     "bae ran into a problem on this device. If it does not clear, restart bae.",
@@ -126,11 +152,13 @@ extension BridgeCloudProvider {
                 comment:
                     "Sync status line while this iPhone's access key may not use the S3 library."
             )
+        case .ownComputer:
+            localizedCoreString("core.error.storage.not_admitted")
         }
     }
 
-    /// What to say while this iPhone is signed out of the provider. An S3
-    /// library has no sign-in, so its line names none.
+    /// What to say while this iPhone is signed out of the provider. A library
+    /// on S3 or on a computer has no sign-in, so its line names none.
     fileprivate var iosSignedOutLine: String {
         switch self {
         case .dropbox, .oneDrive, .cloudKit:
@@ -140,7 +168,7 @@ extension BridgeCloudProvider {
                 comment:
                     "Sync status line while this iPhone is signed out of Dropbox, OneDrive or iCloud (%@ is its name): what this iPhone changed waits here until the person signs in again."
             )
-        case .s3:
+        case .s3, .ownComputer:
             String(
                 localized: "Your changes stay on this device.",
                 comment:

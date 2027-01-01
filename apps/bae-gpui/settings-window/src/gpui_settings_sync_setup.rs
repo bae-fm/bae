@@ -966,6 +966,9 @@ fn provider_row(provider: &BridgeCloudProvider, strings: &Strings) -> (&'static 
             ("sync-setup-s3", text!(strings, Localizable, "S3 storage you manage."))
         }
         BridgeCloudProvider::CloudKit => unreachable!("these desktops offer no iCloud"),
+        BridgeCloudProvider::OwnComputer => {
+            unreachable!("the list of what this build sets up leaves it out")
+        }
     };
     (id, summary.into_owned())
 }

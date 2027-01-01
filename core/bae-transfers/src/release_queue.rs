@@ -65,12 +65,15 @@ pub struct ReleaseQueueProgress {
 
 /// What keeps a queue from taking its next entry. A pause comes before the
 /// network: a paused queue reads Paused whatever the network does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum QueueWait {
     /// The person paused the queue.
     Paused,
     /// The device has no usable network, as coven says.
     Offline,
+    /// The computer that keeps the library, with this name, gave coven's last
+    /// pass no answer.
+    Computer(String),
 }
 
 impl QueueWait {

@@ -21,13 +21,14 @@ async fn a_join_or_a_pairing_refuses_a_restore_code() {
     };
 
     let joined = join_with_invite(
-        bae_store::test_devices::test_builder(&installation),
+        || bae_store::test_devices::test_builder(&installation),
         &code,
         bae_store::EnteredName::parse("Rowan").unwrap(),
         "Guest Device",
         clock.clone(),
         |_| {},
         &JoinControl::new(),
+        bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
         &bae_diagnostics::Diagnostics::noop(),
     )
     .await;

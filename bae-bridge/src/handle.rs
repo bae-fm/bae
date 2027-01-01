@@ -282,7 +282,12 @@ impl AppHandle {
 
     /// The open library's sync status and storage setup.
     pub fn sync(&self) -> std::sync::Arc<bae_bridge_sync::BridgeSync> {
-        bae_bridge_sync::BridgeSync::new(self.library.clone(), self.runtime.clone())
+        bae_bridge_sync::BridgeSync::new(
+            self.library.clone(),
+            #[cfg(desktop)]
+            self.servers.keeping().clone(),
+            self.runtime.clone(),
+        )
     }
 
     /// The open library's playlist lists and page, and the calls that change them.

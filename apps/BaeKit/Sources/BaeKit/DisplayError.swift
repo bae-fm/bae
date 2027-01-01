@@ -154,6 +154,21 @@ public struct DisplayError: Equatable, Sendable {
                 ),
                 line: category.localizedLine
             )
+        #if os(macOS)
+            case .computerNotReached(let computer):
+                self.init(
+                    line: String(
+                        localized:
+                            "\(computer) does not answer, and this release is not pinned to this Mac."
+                    )
+                )
+        #else
+            case .computerNotReached:
+                self.init(
+                    line: bridgePlaybackErrorReasonLine(reason: failure)
+                        .localizedLine
+                )
+        #endif
         case .syncDisconnected, .onOtherDevice, .originalMissing,
             .audioOutput:
             self.init(

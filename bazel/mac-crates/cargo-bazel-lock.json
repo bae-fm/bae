@@ -1,5 +1,5 @@
 {
-  "checksum": "c14ee3729ab60ff39e313914d3b1ca8394d3bc06f80acfdeebf5062f07e60acf",
+  "checksum": "7a6ba8c9b92bb248e3b0e66486fdee7a6ac524c0184af2c36f68daa8a3da79d6",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -1796,7 +1796,7 @@
             "target": "serde"
           },
           {
-            "id": "zbus 6.11.0",
+            "id": "zbus 6.12.0",
             "target": "zbus"
           }
         ],
@@ -7184,7 +7184,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -7223,6 +7223,10 @@
             "target": "coven_foundation"
           },
           {
+            "id": "coven-kept-objects 0.1.0",
+            "target": "coven_kept_objects"
+          },
+          {
             "id": "coven-merge 0.1.0",
             "target": "coven_merge"
           },
@@ -7247,7 +7251,13 @@
             "target": "tracing"
           }
         ],
-        "edition": "2021"
+        "edition": "2021",
+        "proc_macro_deps": [
+          {
+            "id": "async-trait 0.1.92",
+            "target": "async_trait"
+          }
+        ]
       },
       "library_target_name": "coven_base",
       "license": "Apache-2.0",
@@ -7259,7 +7269,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -7306,6 +7316,10 @@
             "target": "coven_handle"
           },
           {
+            "id": "coven-kept-objects 0.1.0",
+            "target": "coven_kept_objects"
+          },
+          {
             "id": "coven-merge 0.1.0",
             "target": "coven_merge"
           },
@@ -7342,7 +7356,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -7497,7 +7511,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -7545,7 +7559,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -7575,6 +7589,10 @@
           {
             "id": "coven-foundation 0.1.0",
             "target": "coven_foundation"
+          },
+          {
+            "id": "coven-kept-objects 0.1.0",
+            "target": "coven_kept_objects"
           },
           {
             "id": "coven-merge 0.1.0",
@@ -7633,7 +7651,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/base"
@@ -7717,7 +7735,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/domains"
@@ -7759,6 +7777,10 @@
           {
             "id": "coven-foundation 0.1.0",
             "target": "coven_foundation"
+          },
+          {
+            "id": "coven-kept-objects 0.1.0",
+            "target": "coven_kept_objects"
           },
           {
             "id": "coven-merge 0.1.0",
@@ -7813,7 +7835,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/owners"
@@ -7879,6 +7901,10 @@
           {
             "id": "thiserror 2.0.21",
             "target": "thiserror"
+          },
+          {
+            "id": "tracing 0.1.44",
+            "target": "tracing"
           }
         ],
         "edition": "2021"
@@ -7893,7 +7919,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/transactions"
@@ -7961,7 +7987,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -8051,7 +8077,7 @@
             ],
             "cfg(target_os = \"linux\")": [
               {
-                "id": "zbus 6.11.0",
+                "id": "zbus 6.12.0",
                 "target": "zbus"
               }
             ],
@@ -8095,7 +8121,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -8166,7 +8192,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -8176,6 +8202,66 @@
         {
           "Library": {
             "crate_name": "coven_handle",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.1.0"
+    },
+    "coven-kept-objects 0.1.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "coven-crypto 0.1.0",
+            "target": "coven_crypto"
+          },
+          {
+            "id": "coven-format 0.1.0",
+            "target": "coven_format"
+          },
+          {
+            "id": "coven-foundation 0.1.0",
+            "target": "coven_foundation"
+          },
+          {
+            "id": "thiserror 2.0.21",
+            "target": "thiserror"
+          },
+          {
+            "id": "tokio 1.53.3",
+            "target": "tokio"
+          },
+          {
+            "id": "tracing 0.1.44",
+            "target": "tracing"
+          },
+          {
+            "id": "uuid 1.28.0",
+            "target": "uuid"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "coven_kept_objects",
+      "license": "Apache-2.0",
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "name": "coven-kept-objects",
+      "package_url": "https://github.com/bae-fm/coven",
+      "repository": {
+        "Git": {
+          "commitish": {
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+          },
+          "remote": "https://github.com/bae-fm/coven",
+          "strip_prefix": "crates/coven-kept-objects"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "coven_kept_objects",
             "crate_root": "src/lib.rs"
           }
         }
@@ -8210,7 +8296,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -8249,7 +8335,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -8290,8 +8376,16 @@
               "target": "coven_foundation"
             },
             {
+              "id": "coven-kept-objects 0.1.0",
+              "target": "coven_kept_objects"
+            },
+            {
               "id": "coven-merge 0.1.0",
               "target": "coven_merge"
+            },
+            {
+              "id": "futures-util 0.3.34",
+              "target": "futures_util"
             },
             {
               "id": "hex 0.4.3",
@@ -8344,6 +8438,10 @@
             {
               "id": "tokio 1.53.3",
               "target": "tokio"
+            },
+            {
+              "id": "tokio-rustls 0.26.6",
+              "target": "tokio_rustls"
             },
             {
               "id": "tracing 0.1.44",
@@ -8431,7 +8529,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -8531,7 +8629,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -8625,7 +8723,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -8659,6 +8757,10 @@
           {
             "id": "coven-foundation 0.1.0",
             "target": "coven_foundation"
+          },
+          {
+            "id": "coven-kept-objects 0.1.0",
+            "target": "coven_kept_objects"
           },
           {
             "id": "coven-storage 0.1.0",
@@ -8697,7 +8799,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -8781,7 +8883,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/history"
@@ -8873,7 +8975,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/invites"
@@ -8907,6 +9009,10 @@
           {
             "id": "coven-foundation 0.1.0",
             "target": "coven_foundation"
+          },
+          {
+            "id": "coven-kept-objects 0.1.0",
+            "target": "coven_kept_objects"
           },
           {
             "id": "coven-merge 0.1.0",
@@ -8971,7 +9077,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/keys"
@@ -9075,7 +9181,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/loop"
@@ -9151,7 +9257,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -9247,7 +9353,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/operations"
@@ -9339,7 +9445,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/retention"
@@ -9427,7 +9533,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -10252,6 +10358,11 @@
                 "alias": "coven_handle_0_1_0",
                 "id": "coven-handle 0.1.0",
                 "target": "coven_handle"
+              },
+              {
+                "alias": "coven_kept_objects_0_1_0",
+                "id": "coven-kept-objects 0.1.0",
+                "target": "coven_kept_objects"
               },
               {
                 "alias": "coven_merge_0_1_0",
@@ -12404,8 +12515,8 @@
                 "target": "tokio"
               },
               {
-                "alias": "tokio_rustls_0_26_4",
-                "id": "tokio-rustls 0.26.4",
+                "alias": "tokio_rustls_0_26_6",
+                "id": "tokio-rustls 0.26.6",
                 "target": "tokio_rustls"
               },
               {
@@ -24626,7 +24737,7 @@
             "target": "tokio"
           },
           {
-            "id": "tokio-rustls 0.26.4",
+            "id": "tokio-rustls 0.26.6",
             "target": "tokio_rustls"
           },
           {
@@ -24798,7 +24909,7 @@
             ],
             "cfg(target_os = \"windows\")": [
               {
-                "id": "windows-core 0.62.2",
+                "id": "windows-core 0.57.0",
                 "target": "windows_core"
               }
             ],
@@ -34805,7 +34916,7 @@
             "target": "serde_bytes"
           },
           {
-            "id": "zbus 6.11.0",
+            "id": "zbus 6.12.0",
             "target": "zbus"
           },
           {
@@ -35067,7 +35178,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -38743,7 +38854,7 @@
               "target": "sync_wrapper"
             },
             {
-              "id": "tokio-rustls 0.26.4",
+              "id": "tokio-rustls 0.26.6",
               "target": "tokio_rustls"
             },
             {
@@ -41354,7 +41465,7 @@
             "target": "serde"
           },
           {
-            "id": "zbus 6.11.0",
+            "id": "zbus 6.12.0",
             "target": "zbus"
           },
           {
@@ -43704,7 +43815,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -43778,7 +43889,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -43825,7 +43936,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -43889,7 +44000,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -45879,7 +45990,7 @@
       ],
       "version": "2.7.2"
     },
-    "tokio-rustls 0.26.4": {
+    "tokio-rustls 0.26.6": {
       "common_attrs": {
         "crate_features": [
           "aws-lc-rs",
@@ -45911,8 +46022,8 @@
       "package_url": "https://github.com/rustls/tokio-rustls",
       "repository": {
         "Http": {
-          "sha256": "1729aa945f29d91ba541258c8df89027d5792d85a8841fb65e8bf0f4ede4ef61",
-          "url": "https://static.crates.io/crates/tokio-rustls/0.26.4/download"
+          "sha256": "c9cc2678c2cdd569ef8215e2afd7954ada2ae20b4fdd2c5fe6139a3b02d105db",
+          "url": "https://static.crates.io/crates/tokio-rustls/0.26.6/download"
         }
       },
       "targets": [
@@ -45923,7 +46034,7 @@
           }
         }
       ],
-      "version": "0.26.4"
+      "version": "0.26.6"
     },
     "tokio-stream 0.1.18": {
       "common_attrs": {
@@ -51773,7 +51884,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "6d2c770ba976796a8ba43fa743f67d5faec53b12"
+            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -54489,7 +54600,7 @@
       ],
       "version": "5.19.2"
     },
-    "zbus 6.11.0": {
+    "zbus 6.12.0": {
       "common_attrs": {
         "deps": [
           {
@@ -54505,7 +54616,7 @@
             "target": "winnow"
           },
           {
-            "id": "zbus_utils 6.2.1",
+            "id": "zbus_utils 6.3.0",
             "target": "zbus_utils"
           },
           {
@@ -54516,7 +54627,7 @@
         "edition": "2024",
         "proc_macro_deps": [
           {
-            "id": "zbus_macros 6.11.0",
+            "id": "zbus_macros 6.12.0",
             "target": "zbus_macros"
           }
         ]
@@ -54531,8 +54642,8 @@
       "package_url": "https://github.com/z-galaxy/zbus/",
       "repository": {
         "Http": {
-          "sha256": "8be2b504253f0d71dd7b6ac3c8e192b8074715b8a1ab368be6701223a8f35788",
-          "url": "https://static.crates.io/crates/zbus/6.11.0/download"
+          "sha256": "fd203c4e2f4b1ab4d0f23aa334d6efccbddb6d2b749602c57cf8a851a8fdc28f",
+          "url": "https://static.crates.io/crates/zbus/6.12.0/download"
         }
       },
       "targets": [
@@ -54543,7 +54654,7 @@
           }
         }
       ],
-      "version": "6.11.0"
+      "version": "6.12.0"
     },
     "zbus-lockstep 0.5.2": {
       "common_attrs": {
@@ -54649,7 +54760,7 @@
             "target": "secret_service"
           },
           {
-            "id": "zbus 6.11.0",
+            "id": "zbus 6.12.0",
             "target": "zbus"
           }
         ],
@@ -54738,7 +54849,7 @@
       ],
       "version": "5.19.2"
     },
-    "zbus_macros 6.11.0": {
+    "zbus_macros 6.12.0": {
       "common_attrs": {
         "deps": [
           {
@@ -54754,7 +54865,7 @@
             "target": "syn"
           },
           {
-            "id": "zbus_utils 6.2.1",
+            "id": "zbus_utils 6.3.0",
             "target": "zbus_utils"
           }
         ],
@@ -54770,8 +54881,8 @@
       "package_url": "https://github.com/z-galaxy/zbus/",
       "repository": {
         "Http": {
-          "sha256": "18e51f77d7cf7051b9b5857d3e9b96f441b6465aa7b32c50010ee87b67b9b404",
-          "url": "https://static.crates.io/crates/zbus_macros/6.11.0/download"
+          "sha256": "bb4adef236520c0d218d9fa3bb383b48298a1b7e4985adca4c1645abf30065c5",
+          "url": "https://static.crates.io/crates/zbus_macros/6.12.0/download"
         }
       },
       "targets": [
@@ -54782,7 +54893,7 @@
           }
         }
       ],
-      "version": "6.11.0"
+      "version": "6.12.0"
     },
     "zbus_names 4.3.4": {
       "common_attrs": {
@@ -54826,7 +54937,7 @@
       ],
       "version": "4.3.4"
     },
-    "zbus_utils 6.2.1": {
+    "zbus_utils 6.3.0": {
       "common_attrs": {
         "crate_features": [
           "codegen",
@@ -54867,8 +54978,8 @@
       "package_url": "https://github.com/z-galaxy/zbus/",
       "repository": {
         "Http": {
-          "sha256": "a7e8e49bed430910cae6500b5908ba2ed2cecdcf7a1a545a28cf0b7b31bc7434",
-          "url": "https://static.crates.io/crates/zbus_utils/6.2.1/download"
+          "sha256": "3cdf7a966acbc1cdf6692f6c11bab4d3a014a0048f5c7bdd35cfe31a2be7c7b4",
+          "url": "https://static.crates.io/crates/zbus_utils/6.3.0/download"
         }
       },
       "targets": [
@@ -54879,7 +54990,7 @@
           }
         }
       ],
-      "version": "6.2.1"
+      "version": "6.3.0"
     },
     "zbus_xml 5.2.1": {
       "common_attrs": {
@@ -55773,7 +55884,7 @@
             "target": "winnow"
           },
           {
-            "id": "zbus_utils 6.2.1",
+            "id": "zbus_utils 6.3.0",
             "target": "zbus_utils"
           },
           {
@@ -55829,7 +55940,7 @@
             "target": "syn"
           },
           {
-            "id": "zbus_utils 6.2.1",
+            "id": "zbus_utils 6.3.0",
             "target": "zbus_utils"
           }
         ],
@@ -56683,6 +56794,7 @@
     "coven-format 0.1.0",
     "coven-foundation 0.1.0",
     "coven-handle 0.1.0",
+    "coven-kept-objects 0.1.0",
     "coven-merge 0.1.0",
     "coven-schema 0.1.0",
     "coven-storage 0.1.0",
@@ -57138,7 +57250,7 @@
     "tinyvec_macros 0.1.1",
     "tokio 1.53.3",
     "tokio-macros 2.7.2",
-    "tokio-rustls 0.26.4",
+    "tokio-rustls 0.26.6",
     "tokio-stream 0.1.18",
     "tokio-util 0.7.18",
     "toml 0.8.23",

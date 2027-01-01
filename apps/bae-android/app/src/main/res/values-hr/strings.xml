@@ -166,6 +166,7 @@
     <string name="library_unsent_changes">Neposlane promjene</string>
     <string name="removal_uncounted_body">Ova se fonoteka ne može otvoriti pa se gube sve promjene na ovom uređaju koje nisu poslane. Njezina se kopija na ovom uređaju briše; ako je fonoteka u oblaku, tamo i ostaje.</string>
     <string name="settings_provider">Pružatelj usluge</string>
+    <string name="settings_kept_on">Čuva se na</string>
     <string name="settings_account">Račun</string>
     <string name="settings_bucket">Spremnik</string>
     <string name="settings_region">Regija</string>
@@ -453,6 +454,7 @@
     <string name="operation_rejection_device_gone">Taj uređaj više nije u fonoteci.</string>
     <string name="operation_rejection_circle_gone">Taj krug više ne postoji.</string>
     <string name="operation_rejection_no_admin_left">Fonoteka ne bi imala nijednog administratora.</string>
+    <string name="operation_rejection_keeps_library">Računalo na kojem se čuva biblioteka ne može se ukloniti iz nje.</string>
     <string name="operation_rejection_keys_already_used">Ti se ključevi već koriste.</string>
     <string name="operation_rejection_member_keys_changed">Ključevi te osobe u međuvremenu su zamijenjeni.</string>
     <string name="operation_rejection_not_allowed">Ovaj uređaj nema dopuštenje za tu promjenu.</string>
@@ -485,6 +487,7 @@
     <string name="sync_cause_fresh_copy">Ovaj uređaj treba novu kopiju biblioteke s vaših drugih uređaja, pa ništa ne dolazi i ne odlazi. Otvorite bae na jednom od njih kako bi je mogao spremiti.</string>
     <string name="sync_cause_offline">Sinkronizacija se nastavlja kad se ovaj uređaj ponovno poveže.</string>
     <string name="sync_cause_offline_unsent">Sinkronizacija se nastavlja kad se ovaj uređaj ponovno poveže. Do tada vaše promjene ostaju ovdje.</string>
+    <string name="sync_cause_plays_meanwhile">Dok ne odgovori, ovaj uređaj reproducira ono što ima.</string>
     <string name="sync_cause_no_access">Ovaj uređaj više ne može pristupiti biblioteci u %1$s. Zamolite osobu koja ju je podijelila da vam ponovno odobri pristup.</string>
     <string name="sync_cause_no_access_s3">Ovaj uređaj više ne može pristupiti biblioteci u S3 pohrani. Zamolite osobu koja ju je podijelila da vam ponovno odobri pristup.</string>
     <string name="sync_cause_clock_wrong">Usluga pohrane odbija zahtjeve ovog uređaja jer mu sat nije točan. Uključite automatsko postavljanje datuma i vremena u Postavkama.</string>

@@ -14,6 +14,9 @@ pub enum PlaybackErrorReason {
     /// A local release whose audio is on another device only, the one
     /// named, which hasn't uploaded it. Actionable, keyed.
     OnOtherDevice(bae_store::OtherDevice),
+    /// The computer with this name keeps the library and does not answer, and
+    /// this device has no copy of the audio. Actionable, keyed.
+    ComputerNotReached { computer: String },
     /// A local release's original files are gone or changed on this device.
     /// Actionable, keyed.
     OriginalMissing,

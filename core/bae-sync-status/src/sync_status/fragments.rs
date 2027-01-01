@@ -52,10 +52,32 @@ coven::fragment!(
 "#
 );
 
+// A failure of this device's own that coven's state leaves unsaid while the
+// computer that keeps the library does not answer, since coven ranks that
+// state higher: the first pending record that names one, such as a full disk.
+coven::fragment!(
+    OwnFailure {
+        record: coven::PendingRecord,
+        cause: Option<String>,
+    },
+    r#"
+    SELECT pending.record, pending.cause
+    FROM coven_sync_state AS unanswered
+    JOIN coven_pending AS pending ON unanswered.state = 'computer_not_reached'
+    WHERE json_type(CAST(pending.record AS TEXT), '$.reason.Refused') IS NOT NULL
+       OR json_extract(CAST(pending.record AS TEXT), '$.reason') = 'RebuildFailed'
+       OR json_extract(CAST(pending.record AS TEXT), '$.reason.Failed') <> 'Shutdown'
+    ORDER BY pending.position
+    LIMIT 1
+"#
+);
+
 // One row: coven's sync state, whether it says this device is offline, with or
 // without unsent changes, and when sync last finished, what a retry would
-// do, the recorded location, the failed start while one stands, and the
-// storage setup. `coven_sync_state` is a live query's own: coven runs a query
+// do, the recorded location, which way leads to the computer that keeps the
+// library, where another one does, what keeps this device and the others from
+// each other, this device's own failure that the state leaves unsaid, the
+// failed start while one stands, and the storage setup. `coven_sync_state` is a live query's own: coven runs a query
 // that reads it again as a file starts or ends a transfer.
 coven::fragment!(
     CurrentSyncStatus complete {
@@ -65,15 +87,19 @@ coven::fragment!(
         effect: String,
         cooling_until: Option<i64>,
         location: Option<coven::StorageConfig>,
+        route: Option<coven::ComputerRoute>,
     },
     r#"
     SELECT shown.detail AS state,
            shown.state IN ('offline', 'offline_with_unsent_changes') AS offline,
            shown.last_synced, retry.effect, retry.cooling_until,
-           status.location, failure.*, setup.*
+           status.location, status.route,
+           barriers.*, own.*, failure.*, setup.*
     FROM coven_sync_state AS shown
     JOIN coven_sync_status AS status
     JOIN coven_retry_effect AS retry
+    JOIN @crate::kept_by::StandingBarriers AS barriers ON 1
+    LEFT JOIN @crate::sync_status::fragments::OwnFailure AS own ON 1
     LEFT JOIN @crate::sync_status::fragments::StartFailure AS failure ON 1
     JOIN @crate::sync_status::fragments::StorageSetup AS setup ON 1
 "#

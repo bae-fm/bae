@@ -382,7 +382,9 @@ impl ReceiverDiscovery {
 /// pipeline) is running. For an unlocked cloud library, sync attachment starts
 /// on the returned runtime and reports readiness or failure through sync status.
 ///
-/// The cast picker's receivers come from `discovery`. `installation`
+/// The cast picker's receivers come from `discovery`. `local_network` is
+/// where this process finds the computer that keeps a library, which the
+/// library's builder searches too. `installation`
 /// addresses the library's store, and its keychain keeps this device's
 /// pairings with AirPlay receivers.
 ///
@@ -404,6 +406,7 @@ pub fn bootstrap<T, F>(
     restore_playback: bool,
     playback_output: PlaybackOutput,
     discovery: ReceiverDiscovery,
+    local_network: bae_own_computer::LocalNetwork,
     installation: &coven::Coven,
     diagnostics: Diagnostics,
     clock: ClockRef,
@@ -438,6 +441,7 @@ where
         restore_playback,
         playback_output,
         discovery,
+        local_network,
         installation.clone(),
         diagnostics,
         clock,
@@ -529,6 +533,7 @@ fn bootstrap_opening<T, F, E>(
     restore_playback: bool,
     playback_output: PlaybackOutput,
     discovery: bae_cast::renderer::RendererDiscovery,
+    local_network: bae_own_computer::LocalNetwork,
     device_secrets: coven::Coven,
     diagnostics: Diagnostics,
     clock: ClockRef,
@@ -562,6 +567,7 @@ where
                 restore_playback,
                 playback_output,
                 discovery,
+                local_network,
                 device_secrets,
                 diagnostics,
                 clock,
@@ -583,6 +589,7 @@ fn bootstrap_inner<T, F, E>(
     restore_playback: bool,
     playback_output: PlaybackOutput,
     discovery: bae_cast::renderer::RendererDiscovery,
+    local_network: bae_own_computer::LocalNetwork,
     device_secrets: coven::Coven,
     diagnostics: Diagnostics,
     clock: ClockRef,
@@ -626,6 +633,7 @@ where
         restore_playback,
         playback_output,
         discovery,
+        local_network,
         device_secrets,
         &diagnostics,
         clock,
@@ -676,6 +684,7 @@ fn open_library(
     restore_playback: bool,
     playback_output: PlaybackOutput,
     discovery: bae_cast::renderer::RendererDiscovery,
+    local_network: bae_own_computer::LocalNetwork,
     device_secrets: coven::Coven,
     diagnostics: &Diagnostics,
     clock: ClockRef,
@@ -816,7 +825,10 @@ fn open_library(
         // coven's status receiver may be subscribed before a provider connects, so the
         // attachment's first events cannot race the library/UI observers.
         timing
-            .stage(library_id, "start library observation", || library_manager.start())
+            .stage(library_id, "start library observation", || {
+                library_manager.start()?;
+                library_manager.follow_local_network(&local_network)
+            })
             .map_err(|e| BootstrapError::Internal(e.to_string()))?;
 
         // Sync starts before the frontend owner exists, so no read that needs

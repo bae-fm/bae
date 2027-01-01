@@ -115,6 +115,11 @@ pub trait ReleaseFileSource: Send + Sync {
     /// Follow what coven says of the way to the library's storage.
     fn way_to_storage(&self) -> LiveResults<coven::LiveQuery<WayToStorage, DbError>>;
 
+    /// Tell coven that the person needs what the library's storage has now, so
+    /// that it tries a computer that keeps the library and doesn't answer at
+    /// once.
+    fn storage_needed(&self);
+
     /// The library's clock.
     fn clock(&self) -> coven::ClockRef;
 }

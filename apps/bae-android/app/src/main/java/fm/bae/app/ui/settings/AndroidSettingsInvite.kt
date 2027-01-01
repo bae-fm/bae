@@ -51,7 +51,8 @@ private val logger = BaeLogger("bae.AndroidSettingsInvite")
 
 /**
  * Invite a person: the access they reach the storage with, an S3 access key
- * or the provider account they sign in with, the role they join in, and how long the
+ * or the provider account they sign in with, or none for a library that a
+ * computer keeps, the role they join in, and how long the
  * invite lasts. The person types their own name when they join.
  * [onCreated] receives the new invite's id, for the people screen to show it.
  */
@@ -106,21 +107,29 @@ class InviteAccessInput(
 
     /** The access for [storage], or null while what it needs is incomplete. */
     fun access(storage: BridgeStorageLocation): BridgeInviteAccess? =
-        if (storage is BridgeStorageLocation.S3) {
-            when {
-                usesOwnKey -> BridgeInviteAccess.HeldS3AccessKey
-                accessKeyId.isEmpty() || secretAccessKey.isEmpty() -> null
-                else -> BridgeInviteAccess.S3AccessKey(accessKeyId, secretAccessKey)
+        when (storage) {
+            is BridgeStorageLocation.S3 -> {
+                when {
+                    usesOwnKey -> BridgeInviteAccess.HeldS3AccessKey
+                    accessKeyId.isEmpty() || secretAccessKey.isEmpty() -> null
+                    else -> BridgeInviteAccess.S3AccessKey(accessKeyId, secretAccessKey)
+                }
             }
-        } else {
-            email.takeIf { it.isNotEmpty() }?.let { BridgeInviteAccess.ProviderAccount(it) }
+
+            is BridgeStorageLocation.Dropbox, is BridgeStorageLocation.OneDrive, is BridgeStorageLocation.CloudKit -> {
+                email.takeIf { it.isNotEmpty() }?.let { BridgeInviteAccess.ProviderAccount(it) }
+            }
+
+            is BridgeStorageLocation.OwnComputer -> {
+                BridgeInviteAccess.KeepingComputer
+            }
         }
 }
 
 /**
  * The invite form's fields: the invited person's access to [storage] (the provider account they sign in
- * with, or on S3 a key made for them, or this device's own), the role and the invite's length, and any
- * [error].
+ * with, or on S3 a key made for them, or this device's own; nothing for a library that a computer keeps), the role and
+ * the invite's length, and any [error].
  */
 @Composable
 fun AndroidInviteFields(
@@ -133,7 +142,7 @@ fun AndroidInviteFields(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
         // Where the library is stored is a local read; its fields show once it lands.
-        if (storage != null) {
+        if (storage != null && storage !is BridgeStorageLocation.OwnComputer) {
             // The first field takes the focus as the form opens.
             val first = remember { FocusRequester() }
             LaunchedEffect(storage is BridgeStorageLocation.S3) { if (!input.usesOwnKey) first.requestFocus() }

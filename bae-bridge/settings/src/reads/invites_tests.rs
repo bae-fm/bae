@@ -216,11 +216,11 @@ fn a_request_shows_the_name_a_new_person_typed() {
 fn an_invite_is_named_by_its_key_id_or_its_address() {
     assert_eq!(
         invite_label(&coven::MemberAccess::S3AccessKey { access_key_id: "dan-key".into() }),
-        "dan-key"
+        Some("dan-key".to_string())
     );
     assert_eq!(
         invite_label(&coven::MemberAccess::ProviderAccount("dan@example.com".into())),
-        "dan@example.com"
+        Some("dan@example.com".to_string())
     );
 }
 

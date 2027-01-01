@@ -45,7 +45,7 @@ pub(super) fn seed<'a>(
     _originals: &'a Path,
     start: u64,
     end: u64,
-) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
     Box::pin(async move {
         store.write(move |sql| bulk_library::insert_on(&sql, start, end)).await.unwrap()
     })

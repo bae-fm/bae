@@ -59,6 +59,8 @@ struct MacSyncStatus: View {
             }
         }
         else if let shown = status.shown {
+            let now = CurrentMoment.resolve(clockNow)
+            let cause = shown.causeLine(now: now)
             // One row: the state, its cause and its fix are a single box
             // with no line between them, and only Last synced sits under a
             // divider.
@@ -72,14 +74,14 @@ struct MacSyncStatus: View {
                 // The cause and the fix sit 6 under the status row and 8
                 // apart, as the board's cause has 8 under it. With neither,
                 // nothing sits under the row, not even the 6.
-                if shown.causeLine != nil || shown.fix != nil
+                if cause != nil || shown.fix != nil
                     || reconnection.isRunning || reconnection.error != nil
                 {
                     VStack(
                         alignment: .leading,
                         spacing: ThemeSpace.related + ThemeSpace.line
                     ) {
-                        if let cause = shown.causeLine {
+                        if let cause {
                             VStack(
                                 alignment: .leading,
                                 spacing: ThemeSpace.inline
@@ -114,9 +116,7 @@ struct MacSyncStatus: View {
                 }
             }
             .onDisappear { reconnection.cancel() }
-            if let lastSynced = shown.lastSyncedLine(
-                now: CurrentMoment.resolve(clockNow)
-            ) {
+            if let lastSynced = shown.lastSyncedLine(now: now) {
                 MacRow("Last synced", value: lastSynced)
             }
         }
@@ -195,10 +195,10 @@ struct SyncFixButton: View {
             String(localized: "Sign in to \(provider.displayName)…")
         case .enterAccessKey:
             String(localized: "Sign in to S3…")
-        case .openSystemSettings:
+        case .openSystemSettings, .turnOnLocalNetwork:
             String(localized: "Open System Settings…")
-        case .resetDevice:
-            localizedCoreString("core.sync.reset_from_cloud")
+        case .resetDevice(_, let words):
+            words.localizedLine
         case .enterRestoreCode:
             localizedCoreString("core.sync.enter_restore_code")
         case .removeFromThisDevice:
@@ -230,8 +230,10 @@ struct SyncFixButton: View {
         case .enterAccessKey:
             actions.onEnterAccessKey()
         case .openSystemSettings:
-            openSystemSettings()
-        case .resetDevice(let cause):
+            openSystemSettings(.appleAccount)
+        case .turnOnLocalNetwork:
+            openSystemSettings(.localNetwork)
+        case .resetDevice(let cause, _):
             actions.onResetDevice(cause)
         case .enterRestoreCode:
             actions.onRestoreFromCode()
@@ -261,14 +263,20 @@ struct SyncFixButton: View {
         }
     }
 
-    /// Open the Apple Account settings, where the person signs in to iCloud
-    /// and manages its space. coven connects again by itself after a sign-in
-    /// and retries full storage, so bae runs nothing when the person returns.
-    private func openSystemSettings() {
-        let settings = URL(
-            string:
-                "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings"
-        )!
+    /// A page of System Settings that a fix opens.
+    private enum SystemSettingsPage: String {
+        /// Where the person signs in to iCloud and manages its space. coven
+        /// connects again by itself after a sign-in and retries full storage,
+        /// so bae runs nothing when the person returns.
+        case appleAccount =
+            "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings"
+        /// Where the person lets bae use the local network.
+        case localNetwork =
+            "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
+    }
+
+    private func openSystemSettings(_ page: SystemSettingsPage) {
+        let settings = URL(string: page.rawValue)!
         openURL(settings) { opened in
             guard !opened else { return }
             logger.warning("nothing opened System Settings at \(settings)")

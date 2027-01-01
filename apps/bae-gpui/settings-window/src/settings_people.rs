@@ -677,7 +677,8 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         row
     }
 
-    /// An open invite: the address it shares with, marked invited, which opens it. Once approval
+    /// An open invite: the address it shares with, or that it is an open invite when it names
+    /// nobody, marked invited, which opens it. Once approval
     /// has begun the row is the person's name, marked joining, and opens nothing.
     fn invite_row(
         &mut self,
@@ -696,26 +697,35 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             | BridgeInviteShown::WaitingForStorage
             | BridgeInviteShown::Code { .. } => None,
         };
-        let initials = joining.as_ref().map_or(&invite.label_initials, |(_, initials)| initials);
-        let picture = self.picture(
-            ElementId::Name(format!("invite-picture-{id}").into()),
-            "",
-            initials,
-            None,
-            theme,
-            window,
-            cx,
-        );
+        let initials = match &joining {
+            Some((_, initials)) => Some(initials),
+            None => invite.label_initials.as_ref(),
+        };
+        let picture = initials.map(|initials| {
+            self.picture(
+                ElementId::Name(format!("invite-picture-{id}").into()),
+                "",
+                initials,
+                None,
+                theme,
+                window,
+                cx,
+            )
+        });
         let strings = self.parts.strings.read(cx);
         let mut row = match joining {
             Some((name, _)) => {
                 let mut row = GpuiRow::new(name);
                 row.chip = Some(text!(strings, Localizable, "Joining").into_owned().into());
-                row.value = Some(invite.label.clone().into());
+                row.value = invite.label.clone().map(Into::into);
                 row
             }
             None => {
-                let mut row = GpuiRow::new(invite.label.clone());
+                let name = match &invite.label {
+                    Some(label) => label.clone(),
+                    None => text!(strings, Core, "core.invite.open").into_owned(),
+                };
+                let mut row = GpuiRow::new(name);
                 row.chip = Some(text!(strings, Localizable, "Invited").into_owned().into());
                 if matches!(invite.shown, BridgeInviteShown::WaitingForStorage) {
                     let waits = text!(strings, Localizable, "Shares access once online");
@@ -738,7 +748,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                 row
             }
         };
-        row.lead = Some(picture);
+        row.lead = picture;
         row.strong = true;
         row
     }
