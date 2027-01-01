@@ -1,11 +1,10 @@
 //! Which computer keeps the library, where a computer does, and what keeps
 //! this device and the library's other devices from each other.
 
+use super::fragments::CurrentSyncStatus;
+use super::SyncStatus;
 use bae_store::DbError;
 use rusqlite::types::Value;
-
-use crate::sync_status::fragments::CurrentSyncStatus;
-use crate::sync_status::SyncStatus;
 
 /// The computer that keeps the library, as this device knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,7 +104,7 @@ impl SyncStatus {
     /// Whether this computer keeps the library, and under which name: none
     /// while the library is elsewhere, or only on this device.
     pub async fn keeping_here(&self) -> Result<Option<KeepingHere>, DbError> {
-        self.store()
+        self.store
             .read(|sql| {
                 Ok(KeepingHere::of(bae_store::statement_optional(&sql, &LocationAndNameParams {})?))
             })
@@ -114,7 +113,7 @@ impl SyncStatus {
 
     /// Follow [`Self::keeping_here`].
     pub fn follow_keeping_here(&self) -> coven::LiveQuery<Option<KeepingHere>, DbError> {
-        self.store()
+        self.store
             .subscribe_optional(LocationAndNameParams {})
             .process(|row| Ok(KeepingHere::of(row)))
     }
@@ -135,7 +134,7 @@ impl SyncStatus {
     }
 
     async fn record_fact(&self, table: &'static str, holds: bool) -> Result<(), DbError> {
-        self.store()
+        self.store
             .change_host_tables(move |rows| {
                 if holds {
                     rows.put(table, vec![SINGLETON]);

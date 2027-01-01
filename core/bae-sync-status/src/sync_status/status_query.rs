@@ -3,7 +3,6 @@
 
 use super::fragments::{CurrentSyncStatus, StartFailure};
 use super::*;
-use crate::kept_by::Barriers;
 
 coven::read!(
     LibrarySyncStatus,

@@ -98,7 +98,7 @@ coven::fragment!(
     FROM coven_sync_state AS shown
     JOIN coven_sync_status AS status
     JOIN coven_retry_effect AS retry
-    JOIN @crate::kept_by::StandingBarriers AS barriers ON 1
+    JOIN @crate::sync_status::kept_by::StandingBarriers AS barriers ON 1
     LEFT JOIN @crate::sync_status::fragments::OwnFailure AS own ON 1
     LEFT JOIN @crate::sync_status::fragments::StartFailure AS failure ON 1
     JOIN @crate::sync_status::fragments::StorageSetup AS setup ON 1

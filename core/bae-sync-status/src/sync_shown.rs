@@ -3,7 +3,7 @@
 //! finished. coven gives the state, and ranks it when several hold; this
 //! picks the words and the fix.
 
-use crate::kept_by::KeptBy;
+use crate::sync_status::KeptBy;
 use crate::sync_status::{StorageSetupState, SyncStatusSnapshot};
 use bae_diagnostics::UiError;
 use coven::{

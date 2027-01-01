@@ -7,16 +7,17 @@ use bae_diagnostics::UiError;
 use bae_store::ReadContext;
 use bae_store::{DbError, Store};
 
-use crate::kept_by::{Barriers, KeepingComputer, KeptBy};
 use crate::sync_shown::StoredAt;
 
 mod copy_reset_notice;
 pub mod fragments;
+mod kept_by;
 mod setup_calls;
 mod start_failure;
 mod status_query;
 mod storage_setup;
 pub use copy_reset_notice::CopyResetNotice;
+pub use kept_by::{Barriers, KeepingComputer, KeepingHere, KeptBy};
 pub use setup_calls::{
     s3_location, storage_setup_finishing, storage_setup_share, AccessKeyOutcome, S3ConfigData,
     SetupCallError,
@@ -43,10 +44,6 @@ impl std::fmt::Debug for SyncStatus {
 impl SyncStatus {
     pub fn new(store: Store) -> Self {
         SyncStatus { store }
-    }
-
-    pub(crate) fn store(&self) -> &Store {
-        &self.store
     }
 }
 

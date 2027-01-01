@@ -3278,7 +3278,7 @@ homes = [
     "core/bae-sync-status/src/sync_status.sql",
     "core/bae-sync-status/src/sync_status/",
 ]
-tables = ["sync_start_failure"]
+tables = ["sync_start_failure", "sync_unreachable", "sync_local_network_refused"]
 
 [[database.domains]]
 name = "full disk"
@@ -3288,16 +3288,6 @@ homes = [
     "core/bae-sync-status/src/full_disk.sql",
 ]
 tables = ["full_disk"]
-
-[[database.domains]]
-name = "what keeps devices apart"
-owner = "bae_sync_status::SyncStatus"
-homes = [
-    "core/bae-sync-status/src/kept_by.rs",
-    "core/bae-sync-status/src/unreachable.sql",
-    "core/bae-sync-status/src/local_network.sql",
-]
-tables = ["sync_unreachable", "sync_local_network_refused"]
 
 [[database.domains]]
 name = "preferences"
