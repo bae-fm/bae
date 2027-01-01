@@ -339,14 +339,17 @@ private struct MacSettingsSync: View {
         .formStyle(.settings)
     }
 
-    /// The section that says where the library is kept. Where no storage is
-    /// recorded yet, or this Mac keeps the library, core says how this Mac
-    /// serves it.
+    /// The section that says where the library is kept. Where this Mac keeps the
+    /// library, core says how this Mac serves it. Core can say so before a setup's
+    /// storage is recorded. Until then the library may be in no place, so a read
+    /// that failed shows nothing.
     @ViewBuilder
     private var place: some View {
         switch configStore.storage {
-        case nil, .ownComputer(computer: nil):
-            MacKeptHereContainer()
+        case nil:
+            MacKeptHereContainer(isRecorded: false)
+        case .ownComputer(computer: nil):
+            MacKeptHereContainer(isRecorded: true)
         case .ownComputer(computer: .some):
             MacKeptOn()
         case .some(let location):

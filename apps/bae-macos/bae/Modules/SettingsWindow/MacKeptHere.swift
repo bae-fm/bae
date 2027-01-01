@@ -9,10 +9,13 @@ import SwiftUI
 /// What the Sync page shows in place of the cloud home while this Mac keeps
 /// the library: `MacKeptHere` as core last said it. When core could not read
 /// whether the library is kept here, no device can connect, and a notice says
-/// why; core reads again by itself.
+/// why, without Retry: core reads again when the library changes or opens.
 struct MacKeptHereContainer: View {
     @CountsBody(MacKeptHereContainer.self)
     private var countsBody
+
+    /// Whether the library's recorded storage is this Mac.
+    let isRecorded: Bool
 
     @Environment(KeptLibraryStore.self)
     private var store
@@ -25,12 +28,12 @@ struct MacKeptHereContainer: View {
         switch store.kept {
         case .here(let kept):
             MacKeptHere(kept: kept, keeping: keeping)
-        case .unknown(let detail):
+        case .unknown(let detail) where isRecorded:
             MacSection {
                 CannotListenNotice(detail: detail, retry: nil)
                     .aboveBox()
             }
-        case .elsewhere, nil:
+        case .unknown, .elsewhere, nil:
             EmptyView()
         }
     }

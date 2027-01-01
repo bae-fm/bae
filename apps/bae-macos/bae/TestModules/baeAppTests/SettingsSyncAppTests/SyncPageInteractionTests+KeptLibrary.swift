@@ -218,7 +218,8 @@ extension SyncPageInteractionTests {
         }
     }
 
-    /// Core reads again by itself, so the notice offers no Retry.
+    /// Core reads again when the library changes or opens, so the notice offers
+    /// no Retry.
     @Test("A library whose place could not be read says no device can connect")
     func anUnreadablePlaceSaysThatBaeDoesNotListen() async throws {
         try await Self.openKept(.unknown(detail: "the read broke")) {
@@ -228,6 +229,27 @@ extension SyncPageInteractionTests {
             #expect(words.contains("Details"))
             #expect(!words.contains("Retry"))
             #expect(!words.contains("Kept on this Mac"))
+        }
+    }
+
+    @Test(
+        "A library that this Mac does not keep says nothing of listening",
+        arguments: [
+            BridgeRecordedStorage(location: nil, access: nil),
+            .fakeS3(), .kept(on: "Ana’s Mac"),
+        ]
+    )
+    func aLibraryKeptElsewhereHasNoNotice(
+        storage: BridgeRecordedStorage
+    ) async throws {
+        try await Self.open(
+            storage: storage,
+            kept: .unknown(detail: "the read broke")
+        ) { settings in
+            let words = try Self.words(settings)
+            #expect(
+                !words.contains("bae could not start listening for devices")
+            )
         }
     }
 
