@@ -117,67 +117,6 @@ final class AlbumPageTests: HostedTestCase {
         try await checkHeart(adding: false, interaction: .unheartAlbumOnIphone)
     }
 
-    func testCancelPinReturnsThePinActionToTheMenu() async throws {
-        let (library, screen) = try await albumScreen(
-            pages: [AlbumPageFixture.page(storage: AlbumPageFixture.storage(.queued))],
-            change: .storage(AlbumPageFixture.storage(.available, actions: [.pin]))
-        )
-        try await screen.checkWork(.albumPin(.cancel)) {
-            try await screen.tap(.button("Cancel"))
-        }
-        XCTAssertNil(screen.find(.text("Queued to pin")))
-        assertCall("cancelDownload", Self.album.primaryReleaseId, in: library)
-        try await screen.tap(Self.options)
-        _ = try await screen.element(.button("Pin"))
-        try await screen.closeMenu()
-    }
-
-    func testRetryPinReplacesTheFailureWithTheQueuedStatus() async throws {
-        let (library, screen) = try await albumScreen(
-            pages: [
-                AlbumPageFixture.page(
-                    storage: AlbumPageFixture.storage(
-                        .failed(
-                            error: .Diagnostic(category: .network, detail: "The download failed.")
-                        )
-                    )
-                )
-            ],
-            change: .storage(AlbumPageFixture.storage(.queued))
-        )
-        try await screen.checkWork(.albumPin(.retry)) {
-            try await screen.tap(.button("Retry"))
-        }
-        XCTAssertNil(screen.find(.text("Could not pin")))
-        XCTAssertNotNil(screen.find(.text("Queued to pin")))
-        assertCall("retryDownload", Self.album.primaryReleaseId, in: library)
-    }
-
-    func testRetryOnAWaitingPinShowsTheQueuedStatus() async throws {
-        let original = BridgeAwaitedOriginal(
-            fileName: "01 Harbor Lights.flac",
-            problem: .missing,
-            computer: "Studio Mac"
-        )
-        let (library, screen) = try await albumScreen(
-            pages: [
-                AlbumPageFixture.page(
-                    storage: AlbumPageFixture.storage(.waiting(original: original))
-                )
-            ],
-            change: .storage(AlbumPageFixture.storage(.queued))
-        )
-        for shown in ["Waiting to pin", "01 Harbor Lights.flac is missing on Studio Mac."] {
-            XCTAssertNotNil(screen.find(.any(containing: shown)), shown)
-        }
-        try await screen.checkWork(.albumPin(.retry)) {
-            try await screen.tap(.button("Retry"))
-        }
-        XCTAssertNil(screen.find(.any(containing: "Waiting to pin")))
-        XCTAssertNotNil(screen.find(.text("Queued to pin")))
-        assertCall("retryDownload", Self.album.primaryReleaseId, in: library)
-    }
-
     func testReleaseButtonListsBothReleases() async throws {
         let (_, screen) = try await multipleReleases()
         try await screen.checkWork(.openAlbumReleaseChoices) {
@@ -298,7 +237,72 @@ final class AlbumPageTests: HostedTestCase {
         XCTAssertNotNil(screen.find(.button(starting: AlbumPageFixture.part.title)))
         assertCall("workHead.setId", AlbumPageFixture.work.workId, in: library)
     }
+}
 
+extension AlbumPageTests {
+    @objc
+    func testCancelPinReturnsThePinActionToTheMenu() async throws {
+        let (library, screen) = try await albumScreen(
+            pages: [AlbumPageFixture.page(storage: AlbumPageFixture.storage(.queued))],
+            change: .storage(AlbumPageFixture.storage(.available, actions: [.pin]))
+        )
+        try await screen.checkWork(.albumPin(.cancel)) {
+            try await screen.tap(.button("Cancel"))
+        }
+        XCTAssertNil(screen.find(.text("Queued to pin")))
+        assertCall("cancelDownload", Self.album.primaryReleaseId, in: library)
+        try await screen.tap(Self.options)
+        _ = try await screen.element(.button("Pin"))
+        try await screen.closeMenu()
+    }
+
+    @objc
+    func testRetryPinReplacesTheFailureWithTheQueuedStatus() async throws {
+        let (library, screen) = try await albumScreen(
+            pages: [
+                AlbumPageFixture.page(
+                    storage: AlbumPageFixture.storage(
+                        .failed(
+                            error: .Diagnostic(category: .network, detail: "The download failed.")
+                        )
+                    )
+                )
+            ],
+            change: .storage(AlbumPageFixture.storage(.queued))
+        )
+        try await screen.checkWork(.albumPin(.retry)) {
+            try await screen.tap(.button("Retry"))
+        }
+        XCTAssertNil(screen.find(.text("Could not pin")))
+        XCTAssertNotNil(screen.find(.text("Queued to pin")))
+        assertCall("retryDownload", Self.album.primaryReleaseId, in: library)
+    }
+
+    @objc
+    func testRetryOnAWaitingPinShowsTheQueuedStatus() async throws {
+        let original = BridgeAwaitedOriginal(
+            fileName: "01 Harbor Lights.flac",
+            problem: .missing,
+            computer: "Studio Mac"
+        )
+        let (library, screen) = try await albumScreen(
+            pages: [
+                AlbumPageFixture.page(
+                    storage: AlbumPageFixture.storage(.waiting(original: original))
+                )
+            ],
+            change: .storage(AlbumPageFixture.storage(.queued))
+        )
+        for shown in ["Waiting to pin", "01 Harbor Lights.flac is missing on Studio Mac."] {
+            XCTAssertNotNil(screen.find(.any(containing: shown)), shown)
+        }
+        try await screen.checkWork(.albumPin(.retry)) {
+            try await screen.tap(.button("Retry"))
+        }
+        XCTAssertNil(screen.find(.any(containing: "Waiting to pin")))
+        XCTAssertNotNil(screen.find(.text("Queued to pin")))
+        assertCall("retryDownload", Self.album.primaryReleaseId, in: library)
+    }
 }
 
 extension AlbumPageTests {
