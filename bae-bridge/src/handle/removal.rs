@@ -21,7 +21,7 @@ pub struct BridgeUnfinishedRemoval {
     pub files_remain: bool,
     /// Whether finishing the removals again can succeed, so an app offers
     /// *Retry*: files remain, and core says that trying again can get past
-    /// `error`.
+    /// `error`, or the keychain refused to delete the saved restore code.
     pub can_retry: bool,
 }
 
@@ -77,7 +77,17 @@ impl BridgeLibraryRemoval {
 
 impl BridgeUnfinishedRemoval {
     pub(crate) fn new(error: BridgeError, files_remain: bool) -> Self {
-        let can_retry = files_remain && bae_bridge_shared::bridge_error_retry_can_help(&error);
+        // The person can allow what the keychain refused, and no other call
+        // finishes the removal.
+        let keychain_refused = matches!(
+            &error,
+            BridgeError::Diagnostic {
+                category: bae_bridge_shared::BridgeErrorCategory::Keyring,
+                ..
+            }
+        );
+        let can_retry = files_remain
+            && (keychain_refused || bae_bridge_shared::bridge_error_retry_can_help(&error));
         Self { error, files_remain, can_retry }
     }
 }

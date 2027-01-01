@@ -80,6 +80,30 @@ fn an_unfinished_removal_is_reported_and_finished_by_the_host() {
     });
 }
 
+/// A keychain that refuses to delete the saved restore code of a library that
+/// this computer kept leaves a removal that Retry finishes.
+#[test]
+fn a_removal_the_keychain_stopped_can_be_retried() {
+    let refused = || {
+        let refused = coven::KeyError::Unavailable("refused".into());
+        let codes = Box::new(coven::BootstrapError::SecureStorage(refused));
+        bae_app_base::LibraryError::SavedRestoreCode(codes.into())
+    };
+    let stopped = bae_app_base::LibraryRemovalError::Unfinished(refused());
+    let Ok(BridgeLibraryRemoval::Unfinished { removal }) =
+        BridgeLibraryRemoval::from_core(Err(stopped))
+    else {
+        panic!("the store is gone, and the code is left");
+    };
+    assert!(removal.files_remain && removal.can_retry);
+
+    let finishing = BridgeLibraryRemoval::from_finishing(Err(refused().into()));
+    let BridgeLibraryRemoval::Unfinished { removal } = finishing else {
+        panic!("the code is still left");
+    };
+    assert!(removal.can_retry);
+}
+
 /// Retry is offered while files remain and core says trying again can get past
 /// why they do.
 #[test]
