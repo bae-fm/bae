@@ -17,7 +17,10 @@ internal class AwakeWhilePlaying(
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bae:playback")
             .apply { setReferenceCounted(false) }
 
-    /** Keep the phone awake from now on, or let it sleep. A play lasts as long as the person lets it, so no limit ends it. */
+    /**
+     * Keep the phone awake from now on, or let it sleep. A play lasts as long as the person lets it, so no limit ends
+     * it.
+     */
     @SuppressLint("WakelockTimeout")
     fun set(playing: Boolean) {
         if (playing == lock.isHeld) return

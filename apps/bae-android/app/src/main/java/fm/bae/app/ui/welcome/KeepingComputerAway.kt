@@ -33,5 +33,7 @@ internal fun KeepingComputerAway(
 /** The notice while [step]'s call goes on trying to reach the computer; only this runs when that changes. */
 @Composable
 internal fun KeepingComputerAwayWhileTrying(step: OnboardingStep.Running) {
-    if (step.unanswered.value) KeepingComputerAway(keepsTrying = true)
+    if (step.unanswered.value) {
+        KeepingComputerAway(keepsTrying = true, modifier = Modifier.countsLayout("KeepingComputerAwayWhileTrying"))
+    }
 }

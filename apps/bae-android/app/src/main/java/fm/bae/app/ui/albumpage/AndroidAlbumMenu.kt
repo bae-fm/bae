@@ -131,7 +131,10 @@ private fun RatingMenuItems(
     }
 }
 
-/** Asks before an album of the library at [home] is deleted: what goes with it, what stays, and that it can't be undone. */
+/**
+ * Asks before an album of the library at [home] is deleted: what goes with it, what stays, and that it can't be
+ * undone.
+ */
 @Composable
 fun AndroidAlbumDelete(
     home: LibraryHome,

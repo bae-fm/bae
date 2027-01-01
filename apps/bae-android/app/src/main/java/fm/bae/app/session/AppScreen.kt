@@ -163,9 +163,9 @@ sealed interface AppScreen {
     companion object {
         /**
          * The screen the app shows after a failed open of [libraryId], one for each [offer]. When core says a reset
-         * loads the library again [from] where it is kept, it is the reset offer, in place of Retry. When a removal stopped
-         * partway, it is the screen that finishes the removal. Otherwise it is [open], the library still open when
-         * the open was a switch, whose snackbar shows the failure, or else the failure as [shown].
+         * loads the library again [from] where it is kept, it is the reset offer, in place of Retry. When a removal
+         * stopped partway, it is the screen that finishes the removal. Otherwise it is [open], the library still open
+         * when the open was a switch, whose snackbar shows the failure, or else the failure as [shown].
          */
         fun openFailed(
             libraryId: String,

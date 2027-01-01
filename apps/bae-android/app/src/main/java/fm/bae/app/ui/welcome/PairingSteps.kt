@@ -16,8 +16,9 @@ import fm.bae.app.ui.work.countsLayout
 /**
  * This device waiting to be added from another of the person's devices: the
  * [confirmation] number to check against the one that device shows, and the
- * line it waits on, over a [notice] when something holds the wait up. No way to cancel, since the request may be sent: Back
- * leaves the screen, which ends the pairing.
+ * line it waits on, over a [notice] when something holds the wait up. No way
+ * to cancel, since the request may be sent: Back leaves the screen, which ends
+ * the pairing.
  */
 @Composable
 fun AndroidWelcomeAddThisDeviceWaiting(

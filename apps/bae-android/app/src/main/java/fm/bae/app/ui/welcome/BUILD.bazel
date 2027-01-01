@@ -10,6 +10,7 @@ kt_jvm_library(
         "AndroidWelcomeJoinWaiting.kt",
         "AndroidWelcomeLibraryDetails.kt",
         "AndroidWelcomeLibraryList.kt",
+        "AndroidWelcomeSavedCode.kt",
         "BootstrapStatusLines.kt",
         "CodeScreen.kt",
         "DiscardInstallationDialog.kt",

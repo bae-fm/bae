@@ -42,5 +42,9 @@ fun AndroidKeptOn(
 /** The one row that names the [computer] that keeps a library, among the rows of its details. */
 @Composable
 fun KeptOnRow(computer: String) {
-    AndroidRow(title = stringResource(R.string.settings_kept_on), subtitle = computer)
+    AndroidRow(
+        title = stringResource(R.string.settings_kept_on),
+        subtitle = computer,
+        modifier = Modifier.countsLayout("KeptOnRow"),
+    )
 }

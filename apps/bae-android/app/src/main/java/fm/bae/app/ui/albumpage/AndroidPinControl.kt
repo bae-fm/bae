@@ -146,8 +146,8 @@ private fun CancelPinButton(
 }
 
 /**
- * Asks before Unpin removes the release's files from this phone, and says that they stay at [home]. [onConfirm] hears whether "Don't
- * show this again" was ticked; Cancel and dismissing change nothing, ticked or not.
+ * Asks before Unpin removes the release's files from this phone, and says that they stay at [home]. [onConfirm] hears
+ * whether "Don't show this again" was ticked; Cancel and dismissing change nothing, ticked or not.
  */
 @Composable
 fun AndroidAlbumUnpin(

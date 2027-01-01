@@ -261,9 +261,10 @@ fun AndroidSettingsSyncContainer(
 
 /**
  * The Sync page over what it shows: the state of sync with its fix, [notices] of setups and failed actions, then the
- * library's [location] with the access key the library records for the person, [access], and its restore code. A library
- * that a computer keeps has that computer's section in the storage's place, while this device reaches it by a [route].
- * [keyLine] reads the line after an S3 key call, which [onDismissKeyLine] dismisses; Replace key calls [onReplaceKey].
+ * library's [location] with the access key the library records for the person, [access], and its restore code. A
+ * library that a computer keeps has that computer's section in the storage's place, while this device reaches it by a
+ * [route]. [keyLine] reads the line after an S3 key call, which [onDismissKeyLine] dismisses; Replace key calls
+ * [onReplaceKey].
  */
 @Composable
 fun AndroidSettingsSync(

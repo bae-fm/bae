@@ -550,7 +550,7 @@ object AppSessionHolder {
             val failure = ScreenFailure.resetFailed(error, LocaleErrorDisplays(context), run.notice)
             AppScreen.ResetOffered(run.libraryId, run.from, failure ?: run.shownBefore)
         }
-        val result = resetShowing(context, run.libraryId, run.from, onScreen, failed, run.confirm) ?: return
+        val result = resetShowing(context, run, onScreen, failed) ?: return
         openBootstrapped(context, coreWaits, result, run.notice, onScreen)
     }
 
@@ -571,12 +571,8 @@ object AppSessionHolder {
         refused: ScreenFailure? = null,
     ) {
         val libraries = (context.applicationContext as BaeApp).libraries
-        val failed = { error: BridgeException ->
-            val failure = ScreenFailure.resetFailed(error, LocaleErrorDisplays(context), notice = null)
-            AppScreen.ResetUnfinished(libraryId, failure ?: refused)
-        }
-        val result =
-            resetShowing(context, libraryId, from = null, onScreen, failed) { setup ->
+        val run =
+            DeviceResetRun(libraryId, from = null, shownBefore = refused) { setup ->
                 // A reset under way goes on whatever is cancelled, and a cancel would stop only a sign-in that still
                 // waits, which the person stops by closing the provider's page. So nothing cancels this.
                 val cancellation = libraries.newCancellation()
@@ -585,37 +581,39 @@ object AppSessionHolder {
                 } else {
                     libraries.host.finishResetSignedIn(libraryId, setup, cancellation)
                 }
-            } ?: return
-        openBootstrapped(context, coreWaits, result, notice = null, onScreen)
+            }
+        val failed = { error: BridgeException ->
+            val failure = ScreenFailure.resetFailed(error, LocaleErrorDisplays(context), run.notice)
+            AppScreen.ResetUnfinished(run.libraryId, failure ?: run.shownBefore)
+        }
+        val result = resetShowing(context, run, onScreen, failed) ?: return
+        openBootstrapped(context, coreWaits, result, run.notice, onScreen)
     }
 
     /**
-     * Run [reset] on [libraryId], showing where it stands as
-     * [AppScreen.Resetting], and return what it produced for the caller to
-     * open. A reset that fails shows the screen [failed] makes of why, and
-     * returns null.
+     * Do [run], showing where it stands as [AppScreen.Resetting], and return
+     * what it produced for the caller to open. A reset that fails shows the
+     * screen [failed] makes of why, and returns null.
      */
     private suspend fun resetShowing(
         context: Context,
-        libraryId: String,
-        from: LibraryHome?,
+        run: DeviceResetRun,
         onScreen: (AppScreen) -> Unit,
         failed: (BridgeException) -> AppScreen,
-        reset: suspend (BridgeLibrarySetup) -> BridgeBootstrapResult,
     ): BridgeBootstrapResult? {
         val app = context.applicationContext as BaeApp
         val status = mutableStateOf<BridgeBootstrapStatus?>(null)
-        onScreen(AppScreen.Resetting(status, steps = null, from))
+        onScreen(AppScreen.Resetting(status, steps = null, run.from))
         return try {
             LibrarySetupStatus.of(app.libraries.newSetup(), appScope, app.bugs).use { setup ->
-                onScreen(AppScreen.Resetting(status, setup.steps, from))
+                onScreen(AppScreen.Resetting(status, setup.steps, run.from))
                 coroutineScope {
                     val following =
                         launch {
                             setup.followStates { state -> status.value = state.status }
                         }
                     try {
-                        reset(setup.setup)
+                        run.confirm(setup.setup)
                     } finally {
                         following.cancel()
                     }
@@ -624,7 +622,7 @@ object AppSessionHolder {
         } catch (e: CancellationException) {
             throw e
         } catch (e: BridgeException) {
-            logger.error("resetting the device for $libraryId failed", e)
+            logger.error("resetting the device for ${run.libraryId} failed", e)
             onScreen(failed(e))
             null
         }

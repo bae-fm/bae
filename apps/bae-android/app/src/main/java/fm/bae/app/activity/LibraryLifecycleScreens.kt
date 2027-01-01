@@ -342,7 +342,10 @@ private fun LifecycleMessage(
     }
 }
 
-/** The restore a device offers over its library's copy, [from] where the library is kept: going back opens the library again as it was. */
+/**
+ * The restore a device offers over its library's copy, [from] where the library is kept: going back opens the library
+ * again as it was.
+ */
 internal fun offeredRestore(
     context: Context,
     libraryId: String,

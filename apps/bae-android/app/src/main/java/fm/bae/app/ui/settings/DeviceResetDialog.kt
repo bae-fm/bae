@@ -35,7 +35,10 @@ fun DeviceResetDialog(
     )
 }
 
-/** What the confirmation of a reset [from] the library's home says and offers: [warning] is core's line about the edits the reset discards. */
+/**
+ * What the confirmation of a reset [from] the library's home says and offers: [warning] is core's line about the
+ * edits the reset discards.
+ */
 @Composable
 fun deviceResetParts(
     from: LibraryHome?,

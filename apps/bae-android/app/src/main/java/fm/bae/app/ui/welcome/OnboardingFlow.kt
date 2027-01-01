@@ -650,20 +650,13 @@ class OnboardingFlow(
     ) {
         when (from) {
             is OnboardingStep.Restore -> {
-                restore(from, credentials)
+                run(calls.restore(from, credentials))
             }
 
             is OnboardingStep.Pair -> {
                 run(calls.pair(from, credentials))
             }
         }
-    }
-
-    fun restore(
-        from: OnboardingStep.Restore,
-        credentials: BridgeS3Credentials?,
-    ) {
-        run(calls.restore(from, credentials))
     }
 
     /** Restore from a code saved on this phone, with the S3 key typed in when it needs one. */
