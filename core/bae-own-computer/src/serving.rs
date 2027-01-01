@@ -147,9 +147,7 @@ pub(crate) struct Server {
     /// Why the last try to serve failed. A taken port is tried each second, and
     /// the log has each reason once.
     not_running: Option<NotRunning>,
-    /// What the firewall last answered, with the networks that bae served on
-    /// then.
-    firewall_answer: Option<(Vec<NetworkAddress>, Firewall)>,
+    firewall_answer: Option<FirewallAnswer>,
     /// Whether the last read of the firewall failed. The log has the first
     /// failure of a run of them.
     firewall_unread: bool,
@@ -180,6 +178,15 @@ impl Served {
         };
         self.networks.iter().map(address).collect()
     }
+}
+
+/// What the firewall last answered.
+struct FirewallAnswer {
+    firewall: Firewall,
+    /// The networks that bae served on then.
+    networks: Vec<NetworkAddress>,
+    /// Whether it blocked an address on them.
+    blocks: bool,
 }
 
 /// An announcement, with what it was made for.
@@ -256,18 +263,20 @@ impl Server {
     /// says, and say in `status` and in the sync status how that leaves it. The
     /// server and the announcement stay as they are.
     pub(crate) async fn read_firewall(&mut self, status: &mut ServingStatus) {
-        if let Some(firewall) = self.firewall_now().await {
-            let networks = self.served.iter().flat_map(|served| served.networks.clone()).collect();
-            self.firewall_answer = Some((networks, firewall));
-        }
+        let now = self.firewall_now().await;
         if let (ServingStatus::Running { addresses, .. }, Some(served)) =
             (&mut *status, &self.served)
         {
+            if let Some(firewall) = now {
+                let blocks = served.addresses(Some(&firewall)).iter().any(|one| one.blocked);
+                let networks = served.networks.clone();
+                self.firewall_answer = Some(FirewallAnswer { firewall, networks, blocks });
+            }
             // An answer from before the networks changed says nothing of the
             // ones now.
             let answer = self.firewall_answer.as_ref();
-            let firewall = answer.filter(|(networks, _)| *networks == served.networks);
-            *addresses = served.addresses(firewall.map(|(_, firewall)| firewall));
+            let answer = answer.filter(|answer| answer.networks == served.networks);
+            *addresses = served.addresses(answer.map(|answer| &answer.firewall));
         }
         self.tell_unreachable(status.is_unreachable()).await;
     }
@@ -289,6 +298,15 @@ impl Server {
             warn!("whether the firewall lets devices in is unknown: {failure}");
         }
         None
+    }
+
+    /// Whether to look again with nothing to tell bae so. The system says nothing
+    /// when a block of the firewall ends, and the networks may have changed since
+    /// the answer that found one. A sync status that could not be written takes a
+    /// later write.
+    pub(crate) fn looks_again(&self) -> bool {
+        let blocks = self.firewall_answer.as_ref().is_some_and(|answer| answer.blocks);
+        (self.served.is_some() && blocks) || !self.sync_status_agrees()
     }
 
     /// Serve as `wanted` says, or say why no device can connect.
@@ -425,7 +443,7 @@ impl Server {
 
     /// Whether the sync status says what the server last found of whether
     /// devices can connect.
-    pub(crate) fn sync_status_agrees(&self) -> bool {
+    fn sync_status_agrees(&self) -> bool {
         self.recorded_unreachable == self.unreachable
     }
 

@@ -453,9 +453,10 @@ async fn a_read_that_fails_leaves_the_block_that_was_found() {
     kept.close().await;
 }
 
-/// What the firewall answered for other networks says nothing of the ones now.
+/// What the firewall answered for other networks says nothing of the ones now,
+/// and bae goes on looking until it knows.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_read_that_fails_on_a_new_network_says_nothing() {
+async fn a_read_that_fails_on_a_new_network_says_nothing_until_one_answers() {
     let network = TestNetwork::new();
     network.set_firewall(Some(closed_firewall()));
     let mut kept = Kept::serving(&network).await;
@@ -467,6 +468,11 @@ async fn a_read_that_fails_on_a_new_network_says_nothing() {
     kept.keeping.networks_changed();
     kept.shows(|now| open_on(now) == ["utun3"]).await;
     assert!(!kept.unreachable().await);
+
+    network.set_firewall(Some(closed_firewall()));
+    network.pause_over.notify_one();
+    kept.shows(|now| firewall_of(now).is_some()).await;
+    assert!(kept.unreachable().await);
     kept.close().await;
 }
 

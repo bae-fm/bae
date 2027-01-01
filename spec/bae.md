@@ -9729,11 +9729,12 @@ or opens. A library elsewhere, or with no storage recorded, shows no notice.
 - **Windows Firewall.** bae listens also while the firewall blocks it, since a
   blocked program gets no error from Windows. On Windows bae reads the firewall's
   settings and its rules for bae's port each time it looks at the server, when the
-  person opens the Sync page, and every 2 seconds while they block bae, so the
-  notice goes away by itself once the person allows bae. When bae cannot read them,
-  it writes that to its log and goes on showing what it last found for the
-  networks it serves on; before it found anything for them it shows no notice. bae
-  does not read a firewall on macOS or Linux, or one of another maker on Windows.
+  person opens the Sync page, and every 2 seconds after it found a block, until it
+  finds none, so the notice goes away by itself once the person allows bae. When
+  bae cannot read them, it writes that to its log and goes on showing what it last
+  found for the networks it serves on. Before it found anything for them it shows
+  no notice. bae does not read a firewall on macOS or Linux, or one of another
+  maker on Windows.
 - **Sleep.** bae does not keep the computer awake for the other devices. A
   transfer that the computer's sleep cuts off goes on once it wakes, from the
   bytes it has.

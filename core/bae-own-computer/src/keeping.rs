@@ -520,14 +520,13 @@ async fn serve(
                 shared.show(now);
             }
         }
-        let (port_taken, firewall_blocks) = match &*shared.shown.borrow() {
-            Some(KeptLibrary::Here(KeptHere { status, .. })) => (
-                *status == ServingStatus::NotRunning(NotRunning::PortTaken),
-                status.firewall_block().is_some(),
-            ),
-            _ => (false, false),
+        let port_taken = match &*shared.shown.borrow() {
+            Some(KeptLibrary::Here(KeptHere { status, .. })) => {
+                *status == ServingStatus::NotRunning(NotRunning::PortTaken)
+            }
+            _ => false,
         };
-        let looks_again = firewall_blocks || !server.sync_status_agrees();
+        let looks_again = server.looks_again();
         due = tokio::select! {
             biased;
             () = stop.cancelled() => break,
