@@ -52,13 +52,16 @@ impl KeptDevice {
         bae_app_dir::AppDir::under_home(self.dir.path()).unwrap()
     }
 
-    /// Start sync, and wait until a pass has reached the computer.
+    /// Start sync, and wait until coven's state is synced. A device that was
+    /// synced before the start is in that state already, so this can return
+    /// before the device has connected to the computer.
     pub async fn sync(&self) {
         self.library.manager().attach_and_start_sync().await.unwrap();
         self.until_synced().await;
     }
 
-    /// Wait until the device has sent and read what there is.
+    /// Wait until coven's state is synced, which it can be before the device
+    /// has connected.
     pub async fn until_synced(&self) {
         self.until_state(|state| matches!(state, coven::SyncState::Synced)).await;
     }
