@@ -159,8 +159,8 @@ impl Records {
                         .into_iter()
                         .map(|original| (original, coven::Place::Cloud))
                         .collect(),
-                    budget: budget.clone(),
                 },
+                budget,
                 move |batch| {
                     let covers = covers_to_stage
                         .iter()

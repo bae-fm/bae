@@ -463,8 +463,8 @@ impl ImportTables {
                 bae_store::Originals {
                     namespace: bae_records::synced::RELEASE_FILES_NAMESPACE,
                     files: originals,
-                    budget: budget.clone(),
                 },
+                budget,
                 move |w| {
                     let staged_cover = cover_to_stage.as_ref().map(|cover| stage_cover(w, cover));
                     let preview_files = previews_to_stage

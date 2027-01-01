@@ -133,8 +133,8 @@ impl Records {
                 bae_store::Originals {
                     namespace: crate::synced::RELEASE_FILES_NAMESPACE,
                     files: vec![(prepared, coven::Place::Cloud)],
-                    budget,
                 },
+                &budget,
                 {
                     let cover = cover.clone();
                     move |w| Ok(stage_cover(w, &cover))

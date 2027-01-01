@@ -121,7 +121,8 @@ async fn write_with_an_original(
     let (picture, rest) = HeldPicture::new();
 
     let write = store.write_originals(
-        Originals { namespace: "originals", files: vec![(prepared, coven::Place::Cloud)], budget },
+        Originals { namespace: "originals", files: vec![(prepared, coven::Place::Cloud)] },
+        &budget,
         move |batch| Ok::<_, DbError>(picture.stage(batch)),
         |write, picture, originals| insert_scan(&write, picture, Some(originals[0])),
     );

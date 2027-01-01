@@ -17,21 +17,19 @@ pub struct Originals {
     /// The coven namespace they go in.
     pub namespace: &'static str,
     pub files: Vec<(coven::PreparedUserFile, coven::Place)>,
-    /// What a second read of them opens files within.
-    pub budget: coven::FileBudget,
 }
 
 impl Originals {
     /// The same files read again, for a second staging: coven's hashes of an
     /// original go with the staging that took them. A file that changed since
-    /// the first read fails.
+    /// the first read fails. The read opens files within `budget`.
     async fn read_again(
         namespace: &'static str,
         files: Vec<(coven::UserFile, coven::Place)>,
-        budget: coven::FileBudget,
+        budget: &coven::FileBudget,
     ) -> Result<Self, DbError> {
         let mut again = Vec::with_capacity(files.len());
-        let lease = crate::lease_one(&budget).await;
+        let lease = crate::lease_one(budget).await;
         for (read, place) in files {
             let prepared = coven::prepare_user_file(&read.path, &lease, |_| ()).await?;
             if prepared.original != read {
@@ -40,7 +38,7 @@ impl Originals {
             again.push((prepared, place));
         }
         drop(lease);
-        Ok(Self { namespace, files: again, budget })
+        Ok(Self { namespace, files: again })
     }
 }
 
@@ -79,11 +77,12 @@ impl Store {
 
     /// [`Self::write_staged`] with the person's own files `originals`, whose
     /// ids `sql` gets after what `stage` returned, in their order. The files
-    /// are read again when this computer comes to keep the library in
-    /// between.
+    /// are read again, within `budget`, when this computer comes to keep the
+    /// library in between.
     pub async fn write_originals<T, R, E>(
         &self,
         originals: Originals,
+        budget: &coven::FileBudget,
         stage: impl Fn(&mut coven::WriteBatch<'_>) -> Result<T, E> + Send + Sync + 'static,
         sql: impl for<'ctx> FnOnce(WriteContext<'ctx>, T, Vec<coven::FileId>) -> Result<R, E>
             + Send
@@ -95,7 +94,6 @@ impl Store {
         E: coven::WriteFailure + Send + 'static,
     {
         let namespace = originals.namespace;
-        let budget = originals.budget.clone();
         let read = originals
             .files
             .iter()

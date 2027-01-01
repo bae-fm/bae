@@ -429,8 +429,8 @@ impl Records {
                 bae_store::Originals {
                     namespace: crate::synced::RELEASE_FILES_NAMESPACE,
                     files: prepared,
-                    budget,
                 },
+                &budget,
                 |_| Ok(()),
                 move |sql, (), staged| {
                     for (file, id) in rows.iter().zip(&staged) {
