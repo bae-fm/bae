@@ -35,6 +35,6 @@ async fn the_original_or_the_nearest_folder_that_is_there() {
     folder.remove("music/album/a.flac");
     assert_eq!(place("a.flac").await, shown("music/album"));
 
-    std::fs::remove_dir(folder.path().join("music/album")).unwrap();
+    folder.remove("music/album");
     assert_eq!(place("a.flac").await, shown("music"));
 }

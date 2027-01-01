@@ -39,6 +39,10 @@ pub(crate) async fn original_place(
 /// `path` when something is there, or else the nearest folder above it that
 /// is. A place that the system doesn't let bae look at is passed over, since
 /// the file manager may not show it either.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: looks at the person's originals, which coven does not own"
+)]
 async fn nearest_there(path: &Path) -> Option<PathBuf> {
     for place in path.ancestors() {
         match tokio::fs::symlink_metadata(place).await {

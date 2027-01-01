@@ -1571,6 +1571,7 @@ task_types = [
     "bae_bridge_sync::screens::UploadingLineSubscription",
     "bae_bridge_sync::screens::DownloadingMetadataLineSubscription",
     "bae_bridge_sync::screens::SyncStatusSubscription",
+    "bae_bridge_sync::screens::KeptLibrarySubscription",
     "bae_bridge_albums::screens::detail::TrackCreditsSubscription",
     "bae_bridge_sync::screens::UnmeteredOnlySubscription",
     "bae_bridge_sync::screens::UploadsPausedSubscription",
