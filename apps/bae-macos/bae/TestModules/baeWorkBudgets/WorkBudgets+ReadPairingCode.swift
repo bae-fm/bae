@@ -18,7 +18,11 @@ extension WorkBudgets {
                     "MacWelcomeAddCodeRunning": [.body: 3],
                     "MacWelcomeAddThisDeviceWaiting": [.body: 3],
                 ]
-            )
+            ),
+            (
+                "the sheet's button reads whether the keeping computer answers, which core's first report says, while the sheet closes",
+                ["CodePrimaryAction": [.body: 2]]
+            ),
         ]
     )
 }
