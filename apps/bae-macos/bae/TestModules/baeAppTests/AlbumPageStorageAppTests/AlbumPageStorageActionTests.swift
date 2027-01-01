@@ -80,7 +80,7 @@ struct AlbumPageStorageActionTests {
     }
 
     @Test("Retry asks again for a pin that waits for an original")
-    func retryAsksAgainForAWaitingPin() async throws {
+    func retryAsksAgainForAPinThatWaitsForAnOriginal() async throws {
         let original = BridgeAwaitedOriginal(
             fileName: "01 Harbor Lights.flac",
             problem: .missing,

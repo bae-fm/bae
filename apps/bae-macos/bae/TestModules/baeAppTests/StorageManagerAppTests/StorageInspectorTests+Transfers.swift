@@ -81,7 +81,7 @@ extension StorageInspectorTests {
     }
 
     @Test("Retry on a pin that waits for an original asks for it again")
-    func retryRetriesAWaitingPin() async throws {
+    func retryAsksAgainForAPinThatWaitsForAnOriginal() async throws {
         let original = BridgeAwaitedOriginal(
             fileName: "01 Harbor Lights.flac",
             problem: .missing,
