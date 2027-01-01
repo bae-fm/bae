@@ -376,7 +376,10 @@ struct BootstrapCodeFormTests {
                 == FinishedReplacement(libraryId: "library-1", by: .restore)
         )
     }
+}
 
+/// A restore that stopped partway goes on from what core kept.
+extension BootstrapCodeFormTests {
     /// A restore onto this device that stopped after it recorded itself
     /// finishes from what core kept as soon as its screen appears, with no
     /// code.
