@@ -185,6 +185,9 @@ BODY_ONLY = {
     f"{APP}SettingsWindow/MacCloudHome.swift:MacCloudHome": (
         "its body is the provider's rows or the section that holds them"
     ),
+    f"{APP}SettingsWindow/MacKeptHere.swift:MacKeptHereContainer": SECTION,
+    f"{APP}SettingsWindow/MacKeptHere.swift:MacKeptHere": SECTION,
+    f"{APP}SettingsWindow/MacKeptOn.swift:MacKeptOn": SECTION,
     f"{APP}SettingsWindow/MacSettingsAutomation.swift:McpStatusNotice": OWN_ROW,
     f"{APP}SettingsWindow/MacSettingsAutomation.swift:McpStatusRow": OWN_ROW,
     f"{APP}SettingsWindow/MacSyncStatus.swift:MacSyncStatus": OWN_ROW,
@@ -216,6 +219,11 @@ BODY_ONLY = {
         JOINED_ROWS
     ),
     f"{APP}WelcomeScreen/BootstrapCodeView.swift:AttemptDetailsSection": SECTION,
+    f"{APP}WelcomeScreen/MacWelcomeAddCodeEntering.swift:CodePrimaryAction": (
+        ONE_COUNTED_VIEW
+    ),
+    f"{APP}WelcomeScreen/MacWelcomeUnreachedNotice.swift:"
+    "MacWelcomeAttemptFailure": ONE_COUNTED_VIEW,
 }
 
 LAYOUT_COUNT = [".", "countsLayout", "(", "countsBody", ")"]
