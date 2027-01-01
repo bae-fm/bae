@@ -79,52 +79,6 @@ struct AlbumPageStorageActionTests {
         }
     }
 
-    @Test("Retry asks again for a pin that waits for an original")
-    func retryAsksAgainForAPinThatWaitsForAnOriginal() async throws {
-        let original = BridgeAwaitedOriginal(
-            fileName: "01 Harbor Lights.flac",
-            problem: .missing,
-            computer: "Studio Mac"
-        )
-        try await Self.open(
-            band(
-                .inStorage(pinned: false),
-                actions: [.pin],
-                download: .waiting(original: original),
-                change: .waitingToPin(original: original)
-            ),
-            then: band(
-                .inStorage(pinned: false),
-                actions: [.pin],
-                download: .queued,
-                change: .pinning(step: .queued)
-            )
-        ) { run, sheet in
-            let words = try run.layerWords(in: sheet)
-            for line in [
-                "Waiting to pin",
-                "01 Harbor Lights.flac is missing on Studio Mac.",
-            ] {
-                #expect(words.contains(line), "\(line): \(words)")
-            }
-            // The notice alone shows the state, so no chip repeats it.
-            #expect(!words.contains("Waiting"), "\(words)")
-            let retry = try await run.layerControl(named: "Retry", "Retry")
-            let over = try await run.overBudget(
-                .storageAction(.retryWaitingPin),
-                settling: "the pin to queue",
-                until: { !run.calls("retryDownload").isEmpty }
-            ) {
-                try run.press(retry)
-            }
-            #expect(run.calls("retryDownload") == [PageAlbum.releaseId])
-            let after = try run.layerWords(in: sheet)
-            #expect(!after.contains("Waiting to pin"), "\(after)")
-            #expect(after.contains("Queued to pin"), "\(after)")
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
-    }
-
     @Test("Unpin asks before it removes the release's files from this Mac")
     func unpinAsksFirst() async throws {
         try await Self.open(
@@ -267,6 +221,77 @@ struct AlbumPageStorageActionTests {
         }
     }
 
+    @Test("Move to This Mac asks for the folder to move the files into")
+    func moveToThisMacAsksForAFolder() async throws {
+        try await Self.open(
+            band(.inStorage(pinned: false), actions: [.moveToThisDevice])
+        ) { run, _ in
+            let move = try await run.layerControl(
+                named: "Move to This Mac…",
+                "Move to This Mac…"
+            )
+            let over = try await run.overBudget(
+                .storageAction(.askWhereToMoveToThisMac),
+                settling: "the folder panel to show",
+                until: { run.panels.shown != nil }
+            ) {
+                try run.press(move)
+            }
+            #expect(run.panels.shown?.prompt == "Move here")
+            #expect(run.calls("moveReleasesToThisDevice").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+}
+
+/// A pin that waits for an original or failed starts again from the sheet.
+extension AlbumPageStorageActionTests {
+    @Test("Retry asks again for a pin that waits for an original")
+    func retryAsksAgainForAPinThatWaitsForAnOriginal() async throws {
+        let original = BridgeAwaitedOriginal(
+            fileName: "01 Harbor Lights.flac",
+            problem: .missing,
+            computer: "Studio Mac"
+        )
+        try await Self.open(
+            band(
+                .inStorage(pinned: false),
+                actions: [.pin],
+                download: .waiting(original: original),
+                change: .waitingToPin(original: original)
+            ),
+            then: band(
+                .inStorage(pinned: false),
+                actions: [.pin],
+                download: .queued,
+                change: .pinning(step: .queued)
+            )
+        ) { run, sheet in
+            let words = try run.layerWords(in: sheet)
+            for line in [
+                "Waiting to pin",
+                "01 Harbor Lights.flac is missing on Studio Mac.",
+            ] {
+                #expect(words.contains(line), "\(line): \(words)")
+            }
+            // The notice alone shows the state, so no chip repeats it.
+            #expect(!words.contains("Waiting"), "\(words)")
+            let retry = try await run.layerControl(named: "Retry", "Retry")
+            let over = try await run.overBudget(
+                .storageAction(.retryWaitingPin),
+                settling: "the pin to queue",
+                until: { !run.calls("retryDownload").isEmpty }
+            ) {
+                try run.press(retry)
+            }
+            #expect(run.calls("retryDownload") == [PageAlbum.releaseId])
+            let after = try run.layerWords(in: sheet)
+            #expect(!after.contains("Waiting to pin"), "\(after)")
+            #expect(after.contains("Queued to pin"), "\(after)")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("Pin on a release whose pin failed queues the pin again")
     func pinRetriesTheFailedPin() async throws {
         try await Self.open(
@@ -301,28 +326,6 @@ struct AlbumPageStorageActionTests {
                 containing: "Cancel pinning",
                 "Cancel pinning"
             )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
-    }
-
-    @Test("Move to This Mac asks for the folder to move the files into")
-    func moveToThisMacAsksForAFolder() async throws {
-        try await Self.open(
-            band(.inStorage(pinned: false), actions: [.moveToThisDevice])
-        ) { run, _ in
-            let move = try await run.layerControl(
-                named: "Move to This Mac…",
-                "Move to This Mac…"
-            )
-            let over = try await run.overBudget(
-                .storageAction(.askWhereToMoveToThisMac),
-                settling: "the folder panel to show",
-                until: { run.panels.shown != nil }
-            ) {
-                try run.press(move)
-            }
-            #expect(run.panels.shown?.prompt == "Move here")
-            #expect(run.calls("moveReleasesToThisDevice").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
