@@ -185,14 +185,18 @@ async fn reset_names(from: BridgeStoredAt, place: &str) {
     app.finish();
 }
 
-#[gpui::test]
-async fn a_reset_names_the_computer_that_keeps_the_library(_cx: &mut TestAppContext) {
-    reset_names(on_anas_mac(), "Ana’s Mac").await;
-}
+mod a_reset_of_a_kept_library_names_where_it_is_kept {
+    use super::*;
 
-#[gpui::test]
-async fn a_reset_on_the_keeping_computer_names_the_shared_copy(_cx: &mut TestAppContext) {
-    reset_names(BridgeStoredAt::ThisComputer, "shared copy").await;
+    #[gpui::test]
+    async fn on_another_computer(_cx: &mut TestAppContext) {
+        reset_names(on_anas_mac(), "Ana’s Mac").await;
+    }
+
+    #[gpui::test]
+    async fn on_this_computer(_cx: &mut TestAppContext) {
+        reset_names(BridgeStoredAt::ThisComputer, "shared copy").await;
+    }
 }
 
 /// Finish the stopped reset of a library stored at `from` with the menu's `finish`, which fails:
@@ -209,19 +213,19 @@ async fn stopped_reset_names(from: BridgeStoredAt, finish: &'static str, place: 
     app.finish();
 }
 
-#[gpui::test]
-async fn a_stopped_reset_names_the_computer_that_keeps_the_library(_cx: &mut TestAppContext) {
-    stopped_reset_names(on_anas_mac(), "Finish reset from Ana’s Mac", "Ana’s Mac").await;
-}
+mod a_stopped_reset_of_a_kept_library_names_where_it_is_kept {
+    use super::*;
 
-#[gpui::test]
-async fn a_stopped_reset_on_the_keeping_computer_names_the_shared_copy(_cx: &mut TestAppContext) {
-    stopped_reset_names(
-        BridgeStoredAt::ThisComputer,
-        "Finish reset from shared copy",
-        "shared copy",
-    )
-    .await;
+    #[gpui::test]
+    async fn on_another_computer(_cx: &mut TestAppContext) {
+        stopped_reset_names(on_anas_mac(), "Finish reset from Ana’s Mac", "Ana’s Mac").await;
+    }
+
+    #[gpui::test]
+    async fn on_this_computer(_cx: &mut TestAppContext) {
+        let finish = "Finish reset from shared copy";
+        stopped_reset_names(BridgeStoredAt::ThisComputer, finish, "shared copy").await;
+    }
 }
 
 #[gpui::test]

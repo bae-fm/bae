@@ -96,19 +96,24 @@ async fn notice_names(from: BridgeStoredAt, intro: BridgeMessage, place: &str) {
     app.finish();
 }
 
-#[gpui::test]
-async fn the_notice_names_the_computer_that_keeps_the_library(_cx: &mut TestAppContext) {
-    let intro = BridgeMessage {
-        key: "core.sync.copy_reset.notice_from_computer".into(),
-        args: vec![BridgeMessageArg::new("computer", "Ana’s Mac".into())],
-    };
-    notice_names(BridgeStoredAt::Computer { name: "Ana’s Mac".into() }, intro, "Ana’s Mac").await;
-}
+mod the_notice_names_where_a_kept_library_is_kept {
+    use super::*;
 
-#[gpui::test]
-async fn the_notice_on_the_keeping_computer_names_the_shared_copy(_cx: &mut TestAppContext) {
-    let intro = BridgeMessage::plain("core.sync.copy_reset.notice_from_shared_copy");
-    notice_names(BridgeStoredAt::ThisComputer, intro, "the shared copy").await;
+    #[gpui::test]
+    async fn on_another_computer(_cx: &mut TestAppContext) {
+        let intro = BridgeMessage {
+            key: "core.sync.copy_reset.notice_from_computer".into(),
+            args: vec![BridgeMessageArg::new("computer", "Ana’s Mac".into())],
+        };
+        let from = BridgeStoredAt::Computer { name: "Ana’s Mac".into() };
+        notice_names(from, intro, "Ana’s Mac").await;
+    }
+
+    #[gpui::test]
+    async fn on_this_computer(_cx: &mut TestAppContext) {
+        let intro = BridgeMessage::plain("core.sync.copy_reset.notice_from_shared_copy");
+        notice_names(BridgeStoredAt::ThisComputer, intro, "the shared copy").await;
+    }
 }
 
 #[gpui::test]

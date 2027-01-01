@@ -313,22 +313,26 @@ async fn reset_screen_of_damaged_data_says(from: BridgeStoredAt, line: &str) {
     page.finish();
 }
 
-#[gpui::test]
-async fn reset_screen_says_that_data_in_the_cloud_is_damaged(_cx: &mut TestAppContext) {
-    let line = "Some of the library’s data in the cloud is damaged and cannot be used.";
-    reset_screen_of_damaged_data_says(BridgeStoredAt::Cloud, line).await;
-}
+mod reset_screen_says_why_sync_stopped {
+    use super::*;
 
-#[gpui::test]
-async fn reset_screen_says_that_data_on_the_keeping_computer_is_damaged(_cx: &mut TestAppContext) {
-    let line = "Some of the library’s data on Ana’s Mac is damaged and cannot be used.";
-    reset_screen_of_damaged_data_says(on_anas_mac(), line).await;
-}
+    #[gpui::test]
+    async fn damaged_data_in_the_cloud(_cx: &mut TestAppContext) {
+        let line = "Some of the library’s data in the cloud is damaged and cannot be used.";
+        reset_screen_of_damaged_data_says(BridgeStoredAt::Cloud, line).await;
+    }
 
-#[gpui::test]
-async fn reset_screen_says_that_data_in_the_shared_copy_is_damaged(_cx: &mut TestAppContext) {
-    let line = "Some of the library’s data in the shared copy is damaged and cannot be used.";
-    reset_screen_of_damaged_data_says(BridgeStoredAt::ThisComputer, line).await;
+    #[gpui::test]
+    async fn damaged_data_on_another_computer(_cx: &mut TestAppContext) {
+        let line = "Some of the library’s data on Ana’s Mac is damaged and cannot be used.";
+        reset_screen_of_damaged_data_says(on_anas_mac(), line).await;
+    }
+
+    #[gpui::test]
+    async fn damaged_data_on_this_computer(_cx: &mut TestAppContext) {
+        let line = "Some of the library’s data in the shared copy is damaged and cannot be used.";
+        reset_screen_of_damaged_data_says(BridgeStoredAt::ThisComputer, line).await;
+    }
 }
 
 /// Open the restore screen from the Sync page of a library stored at `from`: it says that the
@@ -346,19 +350,23 @@ async fn restore_screen_loads_from(from: BridgeStoredAt, place: &str) {
     page.finish();
 }
 
-#[gpui::test]
-async fn restore_screen_names_the_cloud(_cx: &mut TestAppContext) {
-    restore_screen_loads_from(BridgeStoredAt::Cloud, "the cloud").await;
-}
+mod restore_screen_names_where_the_library_is_stored {
+    use super::*;
 
-#[gpui::test]
-async fn restore_screen_names_the_keeping_computer(_cx: &mut TestAppContext) {
-    restore_screen_loads_from(on_anas_mac(), "Ana’s Mac").await;
-}
+    #[gpui::test]
+    async fn in_the_cloud(_cx: &mut TestAppContext) {
+        restore_screen_loads_from(BridgeStoredAt::Cloud, "the cloud").await;
+    }
 
-#[gpui::test]
-async fn restore_screen_names_the_shared_copy(_cx: &mut TestAppContext) {
-    restore_screen_loads_from(BridgeStoredAt::ThisComputer, "the shared copy").await;
+    #[gpui::test]
+    async fn on_another_computer(_cx: &mut TestAppContext) {
+        restore_screen_loads_from(on_anas_mac(), "Ana’s Mac").await;
+    }
+
+    #[gpui::test]
+    async fn on_this_computer(_cx: &mut TestAppContext) {
+        restore_screen_loads_from(BridgeStoredAt::ThisComputer, "the shared copy").await;
+    }
 }
 
 #[gpui::test]

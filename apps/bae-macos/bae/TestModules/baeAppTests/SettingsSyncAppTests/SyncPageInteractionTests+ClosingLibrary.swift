@@ -62,6 +62,50 @@ extension SyncPageInteractionTests {
         }
     }
 
+    @Test(
+        "The restore screen says where it loads the library from",
+        arguments: [
+            (BridgeMessage.restoreFromCloudWarning, "the cloud"),
+            (
+                BridgeMessage(
+                    key: "core.sync.restore_device.warning_from_computer",
+                    args: [
+                        BridgeMessageArg(name: "computer", value: "Studio Mac")
+                    ]
+                ),
+                "Studio Mac"
+            ),
+            (
+                BridgeMessage(
+                    key: "core.sync.restore_device.warning_from_shared_copy",
+                    args: []
+                ),
+                "the shared copy"
+            ),
+        ]
+    )
+    func restoreScreenNamesWhereTheLibraryIsStored(
+        warning: BridgeMessage,
+        place: String
+    ) async throws {
+        try await Self.open(withMainWindow: true) { settings in
+            let main = try #require(settings.main)
+            let enter = try await Self.offerFix(
+                .enterRestoreCode(warning: warning),
+                named: "Enter restore code…",
+                settings
+            )
+            try settings.click(enter)
+            try await settings.settled("the restore screen to open") {
+                try settings.nodes(in: main)
+                    .contains { $0.textWords == "Restore this library" }
+            }
+            let line =
+                "Restoring loads the library from \(place) again with your current restore code, and discards edits on this device that have not synced."
+            #expect(try settings.says(line, in: main))
+        }
+    }
+
     @Test("Back on the restore screen opens the library again")
     func backFromTheRestoreScreenOpensTheLibraryAgain() async throws {
         try await Self.open(withMainWindow: true) { settings in
