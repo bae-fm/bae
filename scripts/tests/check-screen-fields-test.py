@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the screen field check: its verdicts, its Swift reader over the
-index store of a compiled source and over sources alone, and its Kotlin reader
-over a class file."""
+index store of a compiled source and over sources alone, its Rust reader over
+sources, and its Kotlin reader over a class file."""
 
 from __future__ import annotations
 
@@ -313,12 +313,19 @@ class RustReadTests(unittest.TestCase):
         fields = [field("Row", name) for name in [*read, "unread"]]
         self.assertEqual(self.reads(fields, source), {f"Row.{name}" for name in read})
 
-    def test_a_field_that_a_test_file_alone_names_is_unread(self) -> None:
+    def reads_of_test_file(self, name: str) -> set[str]:
+        """What is read where the file `name` alone names `Row.count`."""
         reads = "fn a(row: Row) { draw(row.count); }"
-        for name in ("row_tests", "tests", "tests__row"):
-            self.assertEqual(
-                self.reads([field("Row", "count")], "fn b() {}", **{name: reads}), set()
-            )
+        return self.reads([field("Row", "count")], "fn b() {}", **{name: reads})
+
+    def test_a_field_that_a_tests_suffixed_file_alone_names_is_unread(self) -> None:
+        self.assertEqual(self.reads_of_test_file("row_tests"), set())
+
+    def test_a_field_that_tests_rs_alone_names_is_unread(self) -> None:
+        self.assertEqual(self.reads_of_test_file("tests"), set())
+
+    def test_a_field_that_a_file_of_a_tests_folder_alone_names_is_unread(self) -> None:
+        self.assertEqual(self.reads_of_test_file("tests__row"), set())
 
     def test_a_value_of_a_case_that_a_dot_names_is_unread(self) -> None:
         fields = [field("Serving", "firewall", "Running")]
