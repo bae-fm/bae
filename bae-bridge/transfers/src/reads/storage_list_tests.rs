@@ -348,14 +348,40 @@ fn window_of_five_from(from: bae_store::list_windows::OrderKey) -> ListWindow {
 /// which take the sort as a choice, show the releases in one order, and
 /// the rows before a key, the jump, a window from a key, a range and the
 /// positions agree with it, whole, filtered and searched.
-#[tokio::test]
-async fn every_storage_read_agrees_on_each_sort_s_order() {
-    let (db, _tmp) = library().await;
-    for field in FIELDS {
-        for (field, direction) in both_ways(field) {
-            agreed_order(&db, field, direction, &[150]).await;
-        }
+mod every_storage_read_agrees {
+    use super::*;
+
+    macro_rules! by {
+        ($($name:ident: $field:ident $direction:ident),+ $(,)?) => {$(
+            #[tokio::test]
+            async fn $name() {
+                let (db, _tmp) = library().await;
+                agreed_order(&db, Fields::$field, Direction::$direction, &[150]).await;
+            }
+        )+};
     }
+
+    by!(
+        title: AlbumTitle Ascending,
+        title_back: AlbumTitle Descending,
+        artist: ArtistNames Ascending,
+        artist_back: ArtistNames Descending,
+        media: Media Ascending,
+        media_back: Media Descending,
+        files: FileCount Ascending,
+        files_back: FileCount Descending,
+        size: TotalSize Ascending,
+        size_back: TotalSize Descending,
+        storage: Storage Ascending,
+        storage_back: Storage Descending,
+        added: DateAdded Ascending,
+        added_back: DateAdded Descending,
+    );
+}
+
+#[tokio::test]
+async fn a_list_with_no_release_has_no_key() {
+    let (db, _tmp) = library().await;
     for (filter, search) in
         [(BridgeStorageFilter::Remote, ""), (BridgeStorageFilter::All, "nothing holds this")]
     {
@@ -434,18 +460,7 @@ async fn agreed_order(
             let between =
                 storage_ids_between(db, &sort, filter, search, &all[to], &all[from]).await.unwrap();
             assert_eq!(between, all[from..=to], "{what}");
-            let held = std::slice::from_ref(&all[middle]);
-            for (upward, next) in [(false, middle + 1), (true, middle - 1)] {
-                let found = storage_release_beside(db, &sort, filter, search, held, 0, upward)
-                    .await
-                    .unwrap()
-                    .expect("the list shows a release past the middle one");
-                assert_eq!(
-                    (&found.release_id, found.position),
-                    (&all[next], next as u64),
-                    "{what}"
-                );
-            }
+            arrow_keys_agree(db, &sort, filter, search, &all, middle).await;
             let shown =
                 storage_release_position(db, &sort, filter, search, &all[middle]).await.unwrap();
             assert_eq!(shown, Some(middle as u64), "{what}");
@@ -455,6 +470,60 @@ async fn agreed_order(
         assert_eq!(last, storage_key_at(db, &sort, filter, search, 299).await.unwrap(), "{what}");
     }
     all
+}
+
+/// The arrow keys, alone and with Shift, move from the release at `middle` of
+/// `all`, the order of the list, to the releases beside it.
+async fn arrow_keys_agree(
+    db: &Store,
+    sort: &BridgeStorageSort,
+    filter: BridgeStorageFilter,
+    search: &str,
+    all: &[String],
+    middle: usize,
+) {
+    let what = format!("{sort:?} {filter:?} {search:?} {middle}");
+    let (from, to) = (middle - 1, (middle + 20).min(299));
+    let held = [all[middle].clone()];
+    let several = [all[middle].clone(), all[from].clone()];
+    // What the key moves from, the top of the window, whether it goes up, and
+    // where it gets to.
+    let presses: [(&[String], usize, bool, usize); 4] = [
+        (&held, 0, false, middle + 1),
+        (&held, 0, true, from),
+        (&several, 0, false, middle + 1),
+        (&[], middle, false, middle),
+    ];
+    for (releases, top, upward, next) in presses {
+        let found = storage_release_beside(db, sort, filter, search, releases, top as u64, upward)
+            .await
+            .unwrap()
+            .expect("the list shows a release there");
+        assert_eq!(
+            (&found.release_id, found.position),
+            (&all[next], next as u64),
+            "{what}: from {releases:?}, top {top}, upward {upward}"
+        );
+    }
+    // Each Shift press starts its range at the release before the middle one.
+    for (start, upward, next, left) in
+        [(middle, false, middle + 1, None), (to, true, to - 1, Some(&all[to]))]
+    {
+        let press = format!("{what}: Shift from row {start}, anchor row {from}, upward {upward}");
+        let releases = std::slice::from_ref(&all[start]);
+        let anchor = Some(all[from].as_str());
+        let found = storage_extend_beside(db, sort, filter, search, releases, anchor, 0, upward)
+            .await
+            .unwrap()
+            .expect("the list shows a release there");
+        assert_eq!(
+            (&found.release.release_id, found.release.position),
+            (&all[next], next as u64),
+            "{press}"
+        );
+        assert_eq!(found.range, all[from..=next], "{press}");
+        assert_eq!(found.left.as_ref(), left, "{press}");
+    }
 }
 
 /// The count, the size and the list of a search under a filter agree: the

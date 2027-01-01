@@ -27,10 +27,61 @@ coven::choice!(StorageLead {
     AddedBack = sort_added_back
 });
 
+// The sorts by storage, each with its column of
+// [`super::reads::StorageOrdered`].
+#[cfg(desktop)]
+coven::choice!(StorageOrder { Storage = storage_order, StorageBack = sort_storage_back });
+
+// The sorts by anything but storage, each with its column of `release_listing`.
+#[cfg(desktop)]
+coven::choice!(ListingOrder {
+    Title = album_title_sort_key,
+    TitleBack = sort_title_back,
+    Artist = sort_artist,
+    ArtistBack = sort_artist_back,
+    Media = sort_media,
+    MediaBack = sort_media_back,
+    Files = file_count,
+    FilesBack = sort_files_back,
+    Size = total_size,
+    SizeBack = sort_size_back,
+    Added = created_at,
+    AddedBack = sort_added_back
+});
+
+/// A sort, by which of the two arrow-key reads has the list in its order.
+#[cfg(desktop)]
+pub(super) enum BesideOrder {
+    Listing(ListingOrder),
+    Storage(StorageOrder),
+}
+
 impl StorageLead {
     /// Whether the sort is by storage, one way or the other.
     pub(crate) fn is_storage(self) -> bool {
         matches!(self, Self::Storage | Self::StorageBack)
+    }
+
+    /// The sort as the arrow-key reads take it.
+    #[cfg(desktop)]
+    pub(super) fn beside(self) -> BesideOrder {
+        use BesideOrder::{Listing, Storage};
+        match self {
+            Self::Storage => Storage(StorageOrder::Storage),
+            Self::StorageBack => Storage(StorageOrder::StorageBack),
+            Self::Title => Listing(ListingOrder::Title),
+            Self::TitleBack => Listing(ListingOrder::TitleBack),
+            Self::Artist => Listing(ListingOrder::Artist),
+            Self::ArtistBack => Listing(ListingOrder::ArtistBack),
+            Self::Media => Listing(ListingOrder::Media),
+            Self::MediaBack => Listing(ListingOrder::MediaBack),
+            Self::Files => Listing(ListingOrder::Files),
+            Self::FilesBack => Listing(ListingOrder::FilesBack),
+            Self::Size => Listing(ListingOrder::Size),
+            Self::SizeBack => Listing(ListingOrder::SizeBack),
+            Self::Added => Listing(ListingOrder::Added),
+            Self::AddedBack => Listing(ListingOrder::AddedBack),
+        }
     }
 
     fn of(sort: &BridgeStorageSort) -> Self {

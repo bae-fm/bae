@@ -171,7 +171,7 @@ impl GrownLibrary {
             // The other end of a range of the import list, and of the Storage
             // Manager's.
             ("ShownRangeBeside", "anchor") => Value::Blob(key(0)),
-            ("StorageBeside", "anchor") | ("StorageBetween", "from") => {
+            ("StorageBeside" | "StorageBesideByStorage", "anchor") | ("StorageBetween", "from") => {
                 text(bulk_library::release_id(0))
             }
             ("PlaceAdminChanges", "place") => text("library"),

@@ -58,6 +58,7 @@ coven::fragment!(
 coven::fragment!(
     StorageOrdered {
         release_id: String,
+        album_id: sql,
         album_title_sort_key: sql,
         created_at: sql,
         stored: sql,
@@ -65,14 +66,15 @@ coven::fragment!(
         sort_storage_back: sql,
     },
     r#"
-    SELECT listing.release_id, listing.album_title_sort_key, listing.created_at, listing.stored,
-           listing.storage_order, listing.sort_storage_back
+    SELECT listing.release_id, listing.album_id, listing.album_title_sort_key,
+           listing.created_at, listing.stored, listing.storage_order, listing.sort_storage_back
     FROM @bae_views::fragments::ReleaseListing AS listing
     WHERE listing.release_id NOT IN (
         SELECT lost.release_id
         FROM @bae_records::unavailable_originals::UnavailableRelease AS lost)
     UNION ALL
-    SELECT listing.release_id, listing.album_title_sort_key, listing.created_at, listing.stored,
+    SELECT listing.release_id, listing.album_id, listing.album_title_sort_key,
+           listing.created_at, listing.stored,
            CAST(0 AS INTEGER) AS storage_order, CAST(0 AS INTEGER) AS sort_storage_back
     FROM @bae_records::unavailable_originals::UnavailableRelease AS lost
     CROSS JOIN @bae_views::fragments::ReleaseListing AS listing
@@ -88,6 +90,20 @@ coven::fragment!(
     r#"
     SELECT listed.*
     FROM @crate::reads::storage_list::reads::SortedRelease AS listed
+    WHERE (:stored IS NULL OR listed.stored = :stored)
+      AND (:search IS NULL OR listed.album_id IN (
+               SELECT found.album_id
+               FROM @bae_views::album_search::AlbumsFound(pattern: :search) AS found))
+"#
+);
+
+// [`ListedReleases`], from the list in its two storage orders.
+#[cfg(desktop)]
+coven::fragment!(
+    ListedByStorage complete (stored: Option<i64>, search: Option<String>),
+    r#"
+    SELECT listed.*
+    FROM @crate::reads::storage_list::reads::StorageOrdered AS listed
     WHERE (:stored IS NULL OR listed.stored = :stored)
       AND (:search IS NULL OR listed.album_id IN (
                SELECT found.album_id

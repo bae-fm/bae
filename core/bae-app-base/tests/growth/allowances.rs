@@ -191,6 +191,7 @@ const GROW: &[Grows] = &[
             "bae_bridge_playlists::reads::playlists::PlaylistAddTargets",
             "bae_bridge_playlists::reads::playlists::PlaylistPageHead",
             "bae_bridge_playlists::reads::playlists::SidebarPlaylists",
+            "bae_bridge_transfers::reads::storage_list::arrow_keys_by_storage::StorageBesideByStorage",
             "bae_import_list::summary::SearchCount",
             "bae_views::history::HistoryTotals",
             "bae_views::history::MemberPlaysBefore",
@@ -324,6 +325,8 @@ const GROW: &[Grows] = &[
         why: KEYS,
         reads: &[
             "bae_bridge_albums::reads::artist_list::list::ArtistKeyAtByName",
+            "bae_bridge_transfers::reads::storage_list::key_reads::AllKeyAtStorage",
+            "bae_bridge_transfers::reads::storage_list::key_reads::AllKeyAtStorageBack",
             "bae_views::history::MemberPlayAt",
         ],
     },
@@ -485,6 +488,9 @@ const GROW: &[Grows] = &[
             "bae_bridge_transfers::reads::storage_list::found_reads::FoundKeyAt",
             "bae_bridge_transfers::reads::storage_list::found_reads::FoundTop",
             "bae_bridge_transfers::reads::storage_list::found_reads::FoundWindow",
+            "bae_bridge_transfers::reads::storage_list::found_storage_reads::FoundStorageKeyAt",
+            "bae_bridge_transfers::reads::storage_list::found_storage_reads::FoundStorageTop",
+            "bae_bridge_transfers::reads::storage_list::found_storage_reads::FoundStorageWindow",
         ],
     },
     Grows {
@@ -499,6 +505,7 @@ const GROW: &[Grows] = &[
         reads: &[
             "bae_bridge_transfers::reads::storage_list::found_reads::FoundBefore",
             "bae_bridge_transfers::reads::storage_list::found_reads::FoundTotals",
+            "bae_bridge_transfers::reads::storage_list::found_storage_reads::FoundStorageBefore",
         ],
     },
     Grows {
@@ -576,7 +583,9 @@ const GROW: &[Grows] = &[
         with: &[TRACKS],
         why: PARTS_OF_ONE,
         reads: &[
+            "bae_bridge_albums::reads::release_storage::ReleaseStorageBandOf",
             "bae_bridge_import::reads::pane::ShownPaneLeftOut",
+            "bae_bridge_transfers::reads::storage_inspector::InspectedRelease",
             "bae_import_tables::import_state::preparation_rows::DraftTrackWithoutUnit",
             "bae_import_tables::import_state::preparation_rows::LeftOutAudioOf",
             "bae_import_tables::release_sheet_decisions::OneReleaseSheetDecisions",
@@ -640,7 +649,10 @@ const GROW: &[Grows] = &[
     Grows {
         with: &[FILTERED_ALBUMS, ALBUMS_OF_ONE_PERSON, FILTERED_ALBUMS_OF_ONE_PERSON],
         why: SEARCHED_STORAGE,
-        reads: &["bae_bridge_transfers::reads::storage_list::arrow_keys::StorageBeside"],
+        reads: &[
+            "bae_bridge_transfers::reads::storage_list::arrow_keys::StorageBeside",
+            "bae_bridge_transfers::reads::storage_list::arrow_keys_by_storage::StorageBesideByStorage",
+        ],
     },
     Grows {
         with: &[TRACKS],

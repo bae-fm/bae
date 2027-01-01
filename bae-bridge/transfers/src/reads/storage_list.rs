@@ -13,6 +13,8 @@ use order::{StorageList, StorageScope};
 
 #[cfg(desktop)]
 mod arrow_keys;
+#[cfg(desktop)]
+mod arrow_keys_by_storage;
 mod found_reads;
 mod found_storage_reads;
 mod kept_window_reads;

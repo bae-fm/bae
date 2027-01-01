@@ -1,7 +1,8 @@
 //! What an arrow key, alone or with Shift, does in the Storage Manager list.
 //! Only the desktop apps have the list, so phone builds leave these reads out.
 
-use super::order::StorageList;
+use super::arrow_keys_by_storage::StorageBesideByStorageParams;
+use super::order::{BesideOrder, StorageList};
 use crate::types::{
     BridgeStorageFilter, BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageSort,
 };
@@ -23,7 +24,7 @@ use bae_store::{statement_rows, DbError, ReadContext, Store};
 // `left_behind`. No rows when there is no release to pick.
 coven::read!(
     StorageBeside(
-        sort: crate::reads::storage_list::order::StorageLead,
+        sort: crate::reads::storage_list::order::ListingOrder,
         stored: Option<i64>,
         search: Option<String>,
         release_ids: String,
@@ -196,15 +197,23 @@ fn storage_extend_beside_on(
     upward: bool,
 ) -> Result<Option<BridgeStorageListExtension>, DbError> {
     let (stored, search) = list.scope.bound();
-    let statement =
-        StorageBesideParams { sort: list.lead, stored, search, release_ids, anchor, top, upward };
-    let rows = statement_rows(sql, &statement)?.into_iter().map(|row| BesideRow {
-        id: row.release_id,
-        position: row.position,
-        is_picked: row.is_picked,
-        left_behind: row.left_behind,
-    });
-    Ok(sort_beside(rows).map(|found| BridgeStorageListExtension {
+    macro_rules! beside {
+        ($params:ident, $sort:expr) => {{
+            let statement =
+                $params { sort: $sort, stored, search, release_ids, anchor, top, upward };
+            sort_beside(statement_rows(sql, &statement)?.into_iter().map(|row| BesideRow {
+                id: row.release_id,
+                position: row.position,
+                is_picked: row.is_picked,
+                left_behind: row.left_behind,
+            }))
+        }};
+    }
+    let found = match list.lead.beside() {
+        BesideOrder::Listing(order) => beside!(StorageBesideParams, order),
+        BesideOrder::Storage(order) => beside!(StorageBesideByStorageParams, order),
+    };
+    Ok(found.map(|found| BridgeStorageListExtension {
         release: BridgeStorageListRelease { release_id: found.picked, position: found.position },
         range: found.range,
         left: found.left,
