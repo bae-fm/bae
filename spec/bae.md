@@ -9685,18 +9685,22 @@ connect to this Mac.", and the row or a notice gives the reason:
 - a notice *bae could not start listening for devices*, with *Details* and
   *Retry*;
 - on Windows, a notice *Windows Firewall blocks bae* / *No device can connect
-  until you allow bae through the firewall.*, with *Open Windows Security…*.
+  until you allow bae through the firewall.*, with *Open Windows Security…*, which
+  opens the firewall's page of Windows Security.
 
 *Sync failed* shows in place of *Not reachable* and of *Waiting for Ana's Mac*, so
 neither hides a full disk or a locked keychain. The row or the notice still gives
 the reason. An entry under *Needs attention* in Activity, *Devices cannot connect to this
 Mac*, opens Sync. The library goes on syncing with the shared copy on this
-computer. Two problems leave the status at *Synced*, since devices that know an
-address still connect. Each has a notice: *Devices may not find this Mac* / *bae
+computer. Three problems leave the status at *Synced*, since devices still connect
+at some address. Each has a notice: *Devices may not find this Mac* / *bae
 could not announce it on your local network. A device that knows its address
 still connects.*, with *Details* and *Retry*; and on a Mac *Local network access
 is off* / *Devices cannot find this Mac if its address changes. Turn on Local
-Network for bae in System Settings.*, with *Open System Settings…*.
+Network for bae in System Settings.*, with *Open System Settings…*; and on
+Windows, where the firewall blocks bae on some of the networks and not on the
+others, *Windows Firewall blocks bae on Wi-Fi* / *No device can connect there
+until you allow bae through the firewall.*, with *Open Windows Security…*.
 
 **How the computer serves.** Serving starts as the library opens, before the
 library shows, and stops as it closes. bae announces the computer on the local
@@ -9718,6 +9722,13 @@ or opens. A library elsewhere, or with no storage recorded, shows no notice.
   A chosen network that is not connected and an announcement that failed or ended
   wait for a change of the computer's addresses, for *Retry*, or for the person to
   come back to bae. The library is served without the announcement.
+- **Windows Firewall.** bae listens also while the firewall blocks it, since a
+  blocked program gets no error from Windows. On Windows bae reads the firewall's
+  settings and its rules for bae's port each time it looks at the server, when the
+  person opens the Sync page, and every 2 seconds while they block bae, so the
+  notice goes away by itself once the person allows bae. When bae cannot read them, it writes that to its log and
+  shows no notice. bae does not read a firewall on macOS or Linux, or one of
+  another maker on Windows.
 - **Sleep.** bae does not keep the computer awake for the other devices. A
   transfer that the computer's sleep cuts off goes on once it wakes, from the
   bytes it has.

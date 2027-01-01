@@ -99,7 +99,8 @@ struct MacKeptHere: View {
     private var networkRow: some View {
         SettingsFieldRow(title: "Available on") {
             switch kept.serving {
-            case .running(let addresses):
+            // No firewall keeps devices from a Mac here: core reads Windows's alone.
+            case .running(let addresses, firewall: _):
                 ConnectAddresses(
                     one: "Devices connect at",
                     several: "Devices connect at:",

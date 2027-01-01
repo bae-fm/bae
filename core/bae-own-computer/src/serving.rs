@@ -8,7 +8,9 @@ use std::sync::Arc;
 
 use bae_diagnostics::Diagnostics;
 use bae_local_discovery::{Announcement, KeyHash};
-use bae_networks::{ChosenNetwork, NetworkAddress, NetworkError, NetworkLister, NoReach};
+use bae_networks::{
+    ChosenNetwork, FirewallReader, NetworkAddress, NetworkError, NetworkLister, NoReach,
+};
 use bae_store::Store;
 use bae_sync_status::{KeepingHere, RelaySwitch, SyncStatus};
 use bae_util::error_text::CauseChain;
@@ -26,8 +28,31 @@ pub enum ServingStatus {
         addresses: Vec<ServedAddress>,
         /// The one from away, with its port, where the person set one.
         external: Option<String>,
+        /// What the system's firewall keeps from it: none when it lets devices
+        /// in on each network, and when bae can't tell.
+        firewall: Option<FirewallBlock>,
     },
     NotRunning(NotRunning),
+}
+
+/// The networks on which the system's firewall lets no device connect to bae,
+/// which goes on serving.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FirewallBlock {
+    /// Each network that bae serves on.
+    EveryNetwork,
+    /// These, by the BSD names of their interfaces, and not the others.
+    SomeNetworks { interfaces: Vec<String> },
+}
+
+impl ServingStatus {
+    /// Whether no device can connect to this computer.
+    fn is_unreachable(&self) -> bool {
+        match self {
+            Self::Running { firewall, .. } => *firewall == Some(FirewallBlock::EveryNetwork),
+            Self::NotRunning(_) => true,
+        }
+    }
 }
 
 /// An address a device on the same network connects to.
@@ -79,6 +104,8 @@ pub(crate) struct Server {
     store: Store,
     sync_status: SyncStatus,
     networks: Arc<NetworkLister>,
+    /// None on a system whose firewall bae doesn't read.
+    firewall: Option<Arc<FirewallReader>>,
     local_network: LocalNetwork,
     /// Whether the library's builder has a relay, which coven refuses to serve
     /// through otherwise.
@@ -110,6 +137,7 @@ impl Server {
         store: Store,
         sync_status: SyncStatus,
         networks: Arc<NetworkLister>,
+        firewall: Option<Arc<FirewallReader>>,
         local_network: LocalNetwork,
         has_relay: bool,
         diagnostics: Diagnostics,
@@ -118,6 +146,7 @@ impl Server {
             store,
             sync_status,
             networks,
+            firewall,
             local_network,
             has_relay,
             diagnostics,
@@ -137,7 +166,7 @@ impl Server {
         let on = wanted.preferences.as_ref().is_ok_and(|preferences| preferences.relay);
         let switch = if on { RelaySwitch::On } else { RelaySwitch::Off };
         self.tell_relay(self.has_relay.then_some(switch)).await;
-        let status = match self.serve(&wanted).await {
+        let mut status = match self.serve(&wanted).await {
             Ok(status) => {
                 self.not_running = None;
                 status
@@ -158,8 +187,51 @@ impl Server {
             }
             _ => self.withdraw().await,
         }
-        self.tell_unreachable(matches!(status, ServingStatus::NotRunning(_))).await;
+        self.read_firewall(&mut status).await;
         (status, self.discovery.clone())
+    }
+
+    /// Read what the firewall keeps from the server that stands as `status`
+    /// says, and say in `status` and in the sync status how that leaves it. The
+    /// server and the announcement stay as they are.
+    pub(crate) async fn read_firewall(&mut self, status: &mut ServingStatus) {
+        if let (ServingStatus::Running { addresses, firewall, .. }, Some(served)) =
+            (&mut *status, &self.served)
+        {
+            *firewall = self.blocked(addresses, served.listen.port()).await;
+        }
+        self.tell_unreachable(status.is_unreachable()).await;
+    }
+
+    /// Which of the networks of `addresses` the firewall lets no device in on,
+    /// at `port`. None when it can't be read: bae then says that it serves.
+    async fn blocked(&self, addresses: &[ServedAddress], port: u16) -> Option<FirewallBlock> {
+        let read = self.firewall.clone()?;
+        let firewall = match self.diagnostics.blocking("read the firewall", move || read()).await {
+            Ok(Ok(firewall)) => firewall,
+            Ok(Err(error)) => {
+                warn!("whether the firewall lets devices in is unknown: {}", CauseChain(&error));
+                return None;
+            }
+            Err(failed) => {
+                warn!("whether the firewall lets devices in is unknown: {failed}");
+                return None;
+            }
+        };
+        let mut interfaces: Vec<String> = Vec::new();
+        let mut lets_in = false;
+        for ServedAddress { interface, .. } in addresses {
+            if firewall.lets_in(interface, port) {
+                lets_in = true;
+            } else if !interfaces.contains(interface) {
+                interfaces.push(interface.clone());
+            }
+        }
+        match (lets_in, interfaces.is_empty()) {
+            (_, true) => None,
+            (true, false) => Some(FirewallBlock::SomeNetworks { interfaces }),
+            (false, false) => Some(FirewallBlock::EveryNetwork),
+        }
     }
 
     /// Serve as `wanted` says, or say why no device can connect.
@@ -207,6 +279,7 @@ impl Server {
         Ok(ServingStatus::Running {
             addresses: local.into_iter().map(|network| served_address(network, port)).collect(),
             external: serving.addresses.external().map(ToString::to_string),
+            firewall: None,
         })
     }
 

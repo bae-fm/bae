@@ -1,5 +1,5 @@
 {
-  "checksum": "45fc4a6c4306c7c565aac92ef080a42c01ca8cbf600400f7f42576e3ecec4b57",
+  "checksum": "a1a18de1e6fc62d9c6b850a22eb408e0c9202f76758e7cddf4607f5714d0593d",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -73082,7 +73082,9 @@
           "Win32_NetworkManagement",
           "Win32_NetworkManagement_IpHelper",
           "Win32_NetworkManagement_Ndis",
+          "Win32_NetworkManagement_WindowsFirewall",
           "Win32_Networking",
+          "Win32_Networking_NetworkListManager",
           "Win32_Networking_WinSock",
           "Win32_Security",
           "Win32_Security_Credentials",
@@ -73097,6 +73099,7 @@
           "Win32_System_DataExchange",
           "Win32_System_Diagnostics",
           "Win32_System_Diagnostics_Debug",
+          "Win32_System_Environment",
           "Win32_System_IO",
           "Win32_System_Kernel",
           "Win32_System_LibraryLoader",

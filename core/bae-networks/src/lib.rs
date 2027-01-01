@@ -5,14 +5,19 @@
 //! [`machine_addresses`] reads the addresses the machine has now, and
 //! [`ChosenNetwork::reach`] says which of them the choice gives. The names the
 //! apps show for the networks are the apps' own, read from the system by each
-//! interface's name.
+//! interface's name. [`Firewall`] says whether the system's firewall lets devices
+//! connect on those networks.
 
 use std::net::Ipv4Addr;
 
 use serde::{Deserialize, Serialize};
 
+#[cfg(desktop)]
+pub mod firewall;
 mod machine;
 
+#[cfg(desktop)]
+pub use firewall::{machine_firewall, Firewall, FirewallReader};
 #[cfg(desktop)]
 pub use machine::AddressChanges;
 pub use machine::{machine_addresses, NetworkAddress, NetworkError, NetworkLister};

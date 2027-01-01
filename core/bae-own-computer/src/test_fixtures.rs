@@ -64,6 +64,7 @@ pub async fn keeping_on_loopback(
         sync_status,
         preferences,
         lister(machine.listed.clone()),
+        None,
         local_network,
         machine.has_relay,
         tokio::runtime::Handle::current(),

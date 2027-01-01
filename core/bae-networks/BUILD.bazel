@@ -213,6 +213,7 @@ rust_library(
             "@crates//:serde-1.0.230",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:windows-0.62.2",
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-diagnostics:bae-diagnostics",
@@ -221,6 +222,7 @@ rust_library(
             "@crates//:serde-1.0.230",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:windows-0.62.2",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-diagnostics:bae-diagnostics",
@@ -229,6 +231,7 @@ rust_library(
             "@crates//:serde-1.0.230",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:windows-0.62.2",
         ],
         "//bazel/config:windows": [
             "//core/bae-diagnostics:bae-diagnostics",
@@ -237,6 +240,7 @@ rust_library(
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:windows-0.62.2",
         ],
         "//bazel/config:windows_baeium": [
             "//core/bae-diagnostics:bae-diagnostics",
@@ -245,6 +249,7 @@ rust_library(
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:windows-0.62.2",
         ],
         "//bazel/config:gpui_linux_release": [
             "//core/bae-diagnostics:bae-diagnostics",
@@ -277,6 +282,7 @@ rust_library(
             "@crates_motion//:serde-1.0.230",
             "@crates_motion//:thiserror-2.0.21",
             "@crates_motion//:tokio-stream-0.1.18",
+            "@crates_motion//:windows-0.62.2",
         ],
         "//bazel/config:macos": [
             "//core/bae-diagnostics:bae-diagnostics",

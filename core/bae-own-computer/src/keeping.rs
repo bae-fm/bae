@@ -5,9 +5,10 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use bae_diagnostics::{Diagnostics, OwnedTasks};
-use bae_networks::{NetworkChoice, NetworkLister};
+use bae_networks::{FirewallReader, NetworkChoice, NetworkLister};
 use bae_records::UnavailableOriginalRows;
 use bae_store::live_query::{
     BugSinkRef, IntoLiveSource, LiveQueryError, LiveSource, LiveValues, NextValue, ReadDelivery,
@@ -63,6 +64,10 @@ pub enum KeepError {
     Setup(#[from] SetupCallError),
 }
 
+/// How often bae reads a firewall that blocks it again. The system may write
+/// the person's answer after they are back in bae, and tells no program of it.
+const FIREWALL_EVERY: Duration = Duration::from_secs(2);
+
 type Read = Result<ServingPreferences, ServingPreferencesError>;
 
 /// Keeps the open library on this computer, where it does. Each open library
@@ -89,6 +94,8 @@ struct Shared {
     shown: watch::Sender<Option<KeptLibrary>>,
     /// Asks the server's task to look at everything again.
     again: Notify,
+    /// Asks the server's task to look at the firewall alone again.
+    firewall_again: Notify,
     /// Cancelled as the server's task ends, whatever ended it.
     ended: CancellationToken,
     tasks: OwnedTasks,
@@ -96,7 +103,8 @@ struct Shared {
 
 impl Keeping {
     /// Serve the library of `store` while this computer keeps it, by the
-    /// preferences in the file at `preferences`. `has_relay` says whether the
+    /// preferences in the file at `preferences`. `firewall` reads the system's
+    /// firewall, where bae can. `has_relay` says whether the
     /// builder that opened the store has a relay. Returns once the server has
     /// settled, so that the library opens with devices able to connect, or
     /// with why they can't.
@@ -106,6 +114,7 @@ impl Keeping {
         sync_status: SyncStatus,
         preferences: PathBuf,
         networks: Arc<NetworkLister>,
+        firewall: Option<Arc<FirewallReader>>,
         local_network: LocalNetwork,
         has_relay: bool,
         runtime: tokio::runtime::Handle,
@@ -118,6 +127,7 @@ impl Keeping {
             sync_status,
             preferences,
             networks,
+            firewall,
             local_network,
             has_relay,
             runtime,
@@ -134,6 +144,7 @@ impl Keeping {
         sync_status: SyncStatus,
         preferences: PathBuf,
         networks: Arc<NetworkLister>,
+        firewall: Option<Arc<FirewallReader>>,
         local_network: LocalNetwork,
         has_relay: bool,
         runtime: tokio::runtime::Handle,
@@ -150,6 +161,7 @@ impl Keeping {
                 here: AtomicBool::new(false),
                 shown: watch::Sender::new(None),
                 again: Notify::new(),
+                firewall_again: Notify::new(),
                 ended: CancellationToken::new(),
                 tasks,
             }),
@@ -185,6 +197,7 @@ impl Keeping {
             store,
             sync_status,
             networks.clone(),
+            firewall,
             local_network,
             has_relay,
             diagnostics.clone(),
@@ -347,6 +360,12 @@ impl Keeping {
         self.shared.again.notify_one();
     }
 
+    /// The person looks at how this computer serves the library, so read again
+    /// whether the firewall lets devices in.
+    pub fn check_firewall(&self) {
+        self.shared.firewall_again.notify_one();
+    }
+
     /// Whether and how the library is kept here, now and as it changes.
     pub fn watch(&self) -> KeptLibraryWatch {
         KeptLibraryWatch { shown: self.shared.shown.subscribe(), told: None }
@@ -403,6 +422,27 @@ impl Shared {
     }
 }
 
+/// What the server's task has to do about what it last heard.
+#[derive(PartialEq)]
+enum Due {
+    Nothing,
+    /// Read the firewall alone.
+    Firewall,
+    /// Bring the server and the announcement in line.
+    Server,
+}
+
+impl Due {
+    /// The server, once the library has said whether it is kept here.
+    fn server(told: bool) -> Self {
+        if told {
+            Self::Server
+        } else {
+            Self::Nothing
+        }
+    }
+}
+
 /// Bring the server in line with each change, until the library closes.
 async fn serve(
     shared: Arc<Shared>,
@@ -419,38 +459,48 @@ async fn serve(
     let mut pulled = Box::pin(here.next());
     // Nothing is settled until the library has said whether it is kept here.
     let mut told = false;
-    let mut due = false;
+    let mut due = Due::Nothing;
     loop {
-        if due {
-            let read = preferences.borrow_and_update().clone();
-            let now = match &kept {
-                None => {
-                    server.stop().await;
-                    KeptLibrary::Elsewhere
+        match due {
+            Due::Nothing => {}
+            Due::Firewall => {
+                let shown = shared.shown.borrow().clone();
+                if let Some(KeptLibrary::Here(mut kept)) = shown {
+                    server.read_firewall(&mut kept.status).await;
+                    shared.show(KeptLibrary::Here(kept));
                 }
-                Some(here) => {
-                    // Read once, so that the status and the choices agree.
-                    let listed = networks();
-                    if let Err(error) = &listed {
-                        warn!("this computer's networks could not be read: {error}");
+            }
+            Due::Server => {
+                let read = preferences.borrow_and_update().clone();
+                let now = match &kept {
+                    None => {
+                        server.stop().await;
+                        KeptLibrary::Elsewhere
                     }
-                    let wanted = Wanted { here, preferences: &read, networks: &listed };
-                    let (status, discovery) = server.bring_in_line(wanted).await;
-                    let preferences = read.unwrap_or_default();
-                    let chosen = preferences.network.chosen();
-                    let networks = listed.ok().map(|listed| chosen.networks_to_choose(&listed));
-                    KeptLibrary::Here(KeptHere { preferences, networks, status, discovery })
-                }
-            };
-            shared.show(now);
+                    Some(here) => {
+                        // Read once, so that the status and the choices agree.
+                        let listed = networks();
+                        if let Err(error) = &listed {
+                            warn!("this computer's networks could not be read: {error}");
+                        }
+                        let wanted = Wanted { here, preferences: &read, networks: &listed };
+                        let (status, discovery) = server.bring_in_line(wanted).await;
+                        let preferences = read.unwrap_or_default();
+                        let chosen = preferences.network.chosen();
+                        let networks = listed.ok().map(|listed| chosen.networks_to_choose(&listed));
+                        KeptLibrary::Here(KeptHere { preferences, networks, status, discovery })
+                    }
+                };
+                shared.show(now);
+            }
         }
-        let port_taken = matches!(
-            &*shared.shown.borrow(),
-            Some(KeptLibrary::Here(KeptHere {
-                status: ServingStatus::NotRunning(NotRunning::PortTaken),
-                ..
-            }))
-        );
+        let (port_taken, firewall_blocks) = match &*shared.shown.borrow() {
+            Some(KeptLibrary::Here(KeptHere { status, .. })) => (
+                *status == ServingStatus::NotRunning(NotRunning::PortTaken),
+                matches!(status, ServingStatus::Running { firewall: Some(_), .. }),
+            ),
+            _ => (false, false),
+        };
         due = tokio::select! {
             biased;
             () = stop.cancelled() => break,
@@ -472,18 +522,20 @@ async fn serve(
                     Err(LiveQueryError::Cancelled) => break,
                 }
                 pulled = Box::pin(here.next());
-                told
+                Due::server(told)
             }
             changed = preferences.changed() => {
                 if changed.is_err() {
                     break;
                 }
-                told
+                Due::server(told)
             }
-            () = shared.again.notified() => told,
-            () = front.next() => told,
+            () = shared.again.notified() => Due::server(told),
+            () = front.next() => Due::server(told),
             // Another library of this process lets the port go as it closes.
-            () = tokio::time::sleep(RETRY_EVERY), if port_taken => told,
+            () = tokio::time::sleep(RETRY_EVERY), if port_taken => Due::server(told),
+            () = shared.firewall_again.notified() => Due::Firewall,
+            () = tokio::time::sleep(FIREWALL_EVERY), if firewall_blocks => Due::Firewall,
             discovery = server.announcement_ended() => {
                 shared.shown.send_modify(|shown| {
                     if let Some(KeptLibrary::Here(kept)) = shown {
@@ -492,7 +544,7 @@ async fn serve(
                 });
                 // Not started again at once, since what ended it could end it
                 // again: the next change or the next request does.
-                false
+                Due::Nothing
             }
         };
     }

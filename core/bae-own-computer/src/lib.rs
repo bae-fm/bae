@@ -30,4 +30,4 @@ pub use phone_key::{AttestError, AttestedKey, PhoneAttester, PhoneKey, SignError
 #[cfg(desktop)]
 pub use preferences::{ServedNetwork, ServingPreferences, ServingPreferencesError, DEFAULT_PORT};
 #[cfg(desktop)]
-pub use serving::{Discovery, NotRunning, ServedAddress, ServingStatus};
+pub use serving::{Discovery, FirewallBlock, NotRunning, ServedAddress, ServingStatus};

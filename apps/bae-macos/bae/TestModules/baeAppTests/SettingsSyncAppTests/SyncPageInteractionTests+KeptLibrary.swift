@@ -333,7 +333,8 @@ extension BridgeKeptLibrary {
                     address: "192.0.2.25:4610",
                     interface: "enp3s0"
                 )
-            ]
+            ],
+            firewall: nil
         ),
         networks: [BridgeNetworkChoice]? = [
             BridgeNetworkChoice(interface: "enp3s0", address: "192.0.2.25")

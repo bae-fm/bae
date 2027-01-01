@@ -17,6 +17,13 @@ impl BridgeSync {
         let kept = self.library.manager().values_until_closed(self.keeping.watch());
         crate::screens::kept_library(kept, self.runtime.clone())
     }
+
+    /// The person opened the page that shows how this computer serves the
+    /// library. Core reads again whether the system's firewall lets devices in,
+    /// where it can, and the kept library's stream has the answer.
+    pub fn check_firewall(&self) {
+        self.keeping.check_firewall();
+    }
 }
 
 forward! { BridgeSync: save this => {

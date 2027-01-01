@@ -303,7 +303,7 @@ extension BridgeServing {
     fileprivate static func running(
         _ addresses: [BridgeConnectAddress]
     ) -> BridgeServing {
-        .running(addresses: addresses)
+        .running(addresses: addresses, firewall: nil)
     }
 }
 

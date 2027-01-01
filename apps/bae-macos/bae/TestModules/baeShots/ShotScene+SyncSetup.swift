@@ -599,7 +599,10 @@ extension ShotScene {
                     at: storage,
                     shown: .fixtureSynced,
                     kept: .keptHere(
-                        .board(.running(addresses: [.wifi]), external: nil)
+                        .board(
+                            .running(addresses: [.wifi], firewall: nil),
+                            external: nil
+                        )
                     )
                 )
             )

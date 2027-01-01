@@ -6,16 +6,17 @@ use std::sync::Arc;
 use bae_app_base::test_libraries::kept_computer::KeepingComputer;
 use bae_bridge_shared::{BridgeStorageLocation, OperationRuntime};
 use bae_own_computer::{
-    Discovery, Keeping, KeptHere, KeptLibrary, NotRunning, ServedNetwork, ServingPreferences,
-    ServingStatus,
+    Discovery, FirewallBlock, Keeping, KeptHere, KeptLibrary, NotRunning, ServedAddress,
+    ServedNetwork, ServingPreferences, ServingStatus,
 };
 use bae_store::live_query::LiveSource as _;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_ports::ReservedPort;
 
 use crate::{
-    BridgeDiscovery, BridgeExternalAddressOutcome, BridgeKeptLibrary, BridgeNotServing,
-    BridgeServedNetwork, BridgeServing, BridgeSync, KeptLibrarySubscription,
+    BridgeConnectAddress, BridgeDiscovery, BridgeExternalAddressOutcome, BridgeFirewallBlock,
+    BridgeKeptLibrary, BridgeNotServing, BridgeServedNetwork, BridgeServing, BridgeSync,
+    KeptLibrarySubscription,
 };
 
 /// How the computer keeps the library, once `wanted` accepts it.
@@ -172,4 +173,37 @@ fn networks_that_could_not_be_read_are_not_an_empty_list() {
     let kept = not_serving(NotRunning::NoNetwork);
     assert_eq!(kept.networks, None);
     assert_eq!(kept.discovery, BridgeDiscovery::NotAllowed);
+}
+
+/// The computer serves behind a firewall that blocks it on one of its networks,
+/// which the page names.
+#[test]
+fn a_firewall_that_blocks_a_network_is_shown_beside_the_addresses() {
+    let interfaces = vec!["Tailscale".to_string()];
+    let here = KeptLibrary::Here(KeptHere {
+        preferences: ServingPreferences::default(),
+        networks: None,
+        status: ServingStatus::Running {
+            addresses: vec![ServedAddress {
+                address: "192.168.1.20:4610".into(),
+                interface: "Wi-Fi".into(),
+            }],
+            external: None,
+            firewall: Some(FirewallBlock::SomeNetworks { interfaces: interfaces.clone() }),
+        },
+        discovery: Discovery::Announced,
+    });
+    let BridgeKeptLibrary::Here { kept } = BridgeKeptLibrary::from_core(here) else {
+        panic!("this computer keeps the library");
+    };
+    assert_eq!(
+        kept.serving,
+        BridgeServing::Running {
+            addresses: vec![BridgeConnectAddress {
+                address: "192.168.1.20:4610".into(),
+                interface: "Wi-Fi".into(),
+            }],
+            firewall: Some(BridgeFirewallBlock::SomeNetworks { interfaces }),
+        }
+    );
 }

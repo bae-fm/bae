@@ -116,6 +116,7 @@ impl DesktopServices {
             library.sync_status().clone(),
             serving_preferences,
             Arc::new(bae_networks::machine_addresses),
+            bae_networks::machine_firewall(),
             local_network,
             has_relay,
             runtime.clone(),

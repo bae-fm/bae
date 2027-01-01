@@ -4,20 +4,25 @@ use std::net::{Ipv4Addr, TcpListener};
 use std::sync::Mutex;
 
 use super::*;
-use crate::serving::ServedAddress;
+use crate::serving::{FirewallBlock, ServedAddress};
 use crate::test_fixtures::{lister, loopback};
 use bae_local_discovery::{Interfaces, MdnsPort, Transport};
-use bae_networks::NetworkAddress;
+use bae_networks::firewall::{
+    FirewallError, FirewallProfile, IncomingRule, LocalPorts, ProfilePolicy, RuleAction,
+};
+use bae_networks::{Firewall, NetworkAddress};
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 use bae_util::test_ports::ReservedPort;
 
 /// The one network of these tests: loopback, as an interface that the test
-/// takes away and brings back, with mDNS on a port of the test's own.
+/// takes away and brings back, with mDNS on a port of the test's own, and with
+/// the firewall that the test sets.
 pub(crate) struct TestNetwork {
     mdns: std::net::UdpSocket,
     listed: Arc<Mutex<Vec<NetworkAddress>>>,
+    firewall: Arc<Mutex<Option<Firewall>>>,
 }
 
 impl TestNetwork {
@@ -31,7 +36,11 @@ impl TestNetwork {
             shared.set_reuse_address(true).unwrap();
             shared.set_reuse_port(true).unwrap();
         }
-        Self { mdns, listed: Arc::new(Mutex::new(vec![loopback()])) }
+        Self {
+            mdns,
+            listed: Arc::new(Mutex::new(vec![loopback()])),
+            firewall: Arc::new(Mutex::new(Some(firewall()))),
+        }
     }
 
     pub(crate) fn local_network(&self) -> LocalNetwork {
@@ -42,6 +51,46 @@ impl TestNetwork {
         let port = MdnsPort(self.mdns.local_addr().unwrap().port());
         Transport { port, interfaces: Interfaces::At(vec![Ipv4Addr::LOCALHOST]) }
     }
+
+    /// Reads the firewall as the test last set it, and fails where it set none.
+    fn firewall_reader(&self) -> Arc<FirewallReader> {
+        let firewall = self.firewall.clone();
+        Arc::new(move || {
+            firewall.lock().unwrap().clone().ok_or_else(|| {
+                FirewallError(std::io::Error::other("the firewall does not answer").into())
+            })
+        })
+    }
+
+    fn set_firewall(&self, firewall: Option<Firewall>) {
+        *self.firewall.lock().unwrap() = firewall;
+    }
+}
+
+/// A firewall that lets devices in on home networks, as loopback is here, and
+/// blocks the public ones.
+fn firewall() -> Firewall {
+    let policy = ProfilePolicy::Rules { default: RuleAction::Block };
+    let home = FirewallProfile::Private;
+    Firewall {
+        program: "/Applications/bae".into(),
+        domain: policy,
+        private: policy,
+        public: policy,
+        networks: [("lo0".to_string(), home)].into(),
+        rules: vec![IncomingRule {
+            action: RuleAction::Allow,
+            profiles: vec![home],
+            program: Some("/Applications/bae".into()),
+            ports: LocalPorts::Every,
+            narrowed: false,
+        }],
+    }
+}
+
+/// [`firewall`] before the person allowed bae through it.
+fn closed_firewall() -> Firewall {
+    Firewall { rules: Vec::new(), ..firewall() }
 }
 
 /// An open library with its [`Keeping`].
@@ -71,6 +120,7 @@ async fn library(network: &TestNetwork) -> (Store, SyncStatus, Keeping, TestFold
         sync_status.clone(),
         path,
         lister(network.listed.clone()),
+        Some(network.firewall_reader()),
         network.local_network(),
         false,
         tokio::runtime::Handle::current(),
@@ -183,6 +233,7 @@ async fn setup_ends_with_the_library_served() {
                 interface: "lo0".into()
             }],
             external: None,
+            firewall: None,
         }
     );
     assert_eq!(kept.discovery, Discovery::Announced);
@@ -265,6 +316,82 @@ async fn an_external_address_without_a_port_has_the_servers() {
     kept.close().await;
 }
 
+fn firewall_of(kept: &KeptHere) -> Option<FirewallBlock> {
+    match &kept.status {
+        ServingStatus::Running { firewall, .. } => firewall.clone(),
+        ServingStatus::NotRunning(reason) => panic!("the library is served: {reason:?}"),
+    }
+}
+
+/// A firewall that lets no device in is a fact beside a server that goes on
+/// listening and announcing. The person's answer ends it, with no window of bae
+/// becoming active.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_firewall_that_blocks_bae_is_read_until_it_lets_devices_in() {
+    let network = TestNetwork::new();
+    network.set_firewall(Some(closed_firewall()));
+    let mut kept = Kept::serving(&network).await;
+    let shown = kept.shows(running).await;
+    assert_eq!(firewall_of(&shown), Some(FirewallBlock::EveryNetwork));
+    assert_eq!(shown.discovery, Discovery::Announced);
+    assert!(kept.unreachable().await);
+    let serving = kept.store.serving().expect("bae listens behind the firewall");
+
+    network.set_firewall(Some(firewall()));
+    let shown = kept.shows(|now| firewall_of(now).is_none()).await;
+    assert_eq!(shown.discovery, Discovery::Announced);
+    assert!(!kept.unreachable().await);
+    assert_eq!(kept.store.serving().map(|now| now.listening), Some(serving.listening));
+    kept.close().await;
+}
+
+/// A new network may be of a kind that the firewall blocks. The computer that
+/// is on one of each says which, and devices can still connect.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_firewall_is_read_for_the_networks_that_the_computer_is_on() {
+    let network = TestNetwork::new();
+    let mut kept = Kept::serving(&network).await;
+    assert_eq!(firewall_of(&kept.shows(running).await), None);
+    let vpn = NetworkAddress { interface: "utun3".into(), ..loopback() };
+
+    *network.listed.lock().unwrap() = vec![loopback(), vpn.clone()];
+    kept.keeping.networks_changed();
+    let shown = kept.shows(|now| firewall_of(now).is_some()).await;
+    let interfaces = vec!["utun3".to_string()];
+    assert_eq!(firewall_of(&shown), Some(FirewallBlock::SomeNetworks { interfaces }));
+    assert!(!kept.unreachable().await);
+
+    *network.listed.lock().unwrap() = vec![vpn];
+    kept.keeping.networks_changed();
+    kept.shows(|now| firewall_of(now) == Some(FirewallBlock::EveryNetwork)).await;
+    assert!(kept.unreachable().await);
+
+    *network.listed.lock().unwrap() = vec![loopback()];
+    kept.keeping.networks_changed();
+    kept.shows(|now| firewall_of(now).is_none()).await;
+    assert!(!kept.unreachable().await);
+    kept.close().await;
+}
+
+/// The Sync page asks as it opens, and a firewall that gives no answer is not
+/// one that blocks.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_firewall_is_read_as_the_person_looks_and_says_nothing_when_it_fails() {
+    let network = TestNetwork::new();
+    let mut kept = Kept::serving(&network).await;
+    assert_eq!(firewall_of(&kept.shows(running).await), None);
+
+    network.set_firewall(Some(closed_firewall()));
+    kept.keeping.check_firewall();
+    kept.shows(|now| firewall_of(now).is_some()).await;
+
+    network.set_firewall(None);
+    kept.keeping.check_firewall();
+    kept.shows(|now| firewall_of(now).is_none()).await;
+    assert!(!kept.unreachable().await);
+    kept.close().await;
+}
+
 /// What the library says of whether it is kept here, as the test sends it.
 struct Reads(tokio::sync::mpsc::UnboundedReceiver<Result<Option<KeepingHere>, DbError>>);
 
@@ -298,6 +425,7 @@ async fn a_library_opens_when_bae_cannot_read_where_it_is_kept() {
         bae_sync_status::test_fixtures::test_sync_status(&store),
         directory.join("serving.json"),
         lister(Arc::new(Mutex::new(vec![loopback()]))),
+        None,
         TestNetwork::new().local_network(),
         false,
         tokio::runtime::Handle::current(),
@@ -327,6 +455,7 @@ async fn a_bug_in_serving_says_that_no_device_can_connect() {
         bae_sync_status::test_fixtures::test_sync_status(&store),
         directory.join("serving.json"),
         Arc::new(|| panic!("the networks broke")),
+        None,
         TestNetwork::new().local_network(),
         false,
         tokio::runtime::Handle::current(),
