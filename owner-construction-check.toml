@@ -2528,6 +2528,7 @@ task_types = [
 "core/bae-preferences/src/row.rs" = ["PreferencesRow::new"]
 "core/bae-preferences/src/secrets.rs" = ["ServerSecrets::new"]
 "core/bae-records/src/release_cover_lists.rs" = ["ReleaseCoverLists::new"]
+"core/bae-records/src/unavailable_originals.rs" = ["UnavailableOriginalRows::new"]
 "core/bae-sync-status/src/full_disk.rs" = ["FullDiskWriter::new"]
 "core/bae-sync-status/src/sync_status.rs" = ["SyncStatus::new"]
 "core/bae-track-audio/src/track_streams.rs" = ["TrackStreams::new"]

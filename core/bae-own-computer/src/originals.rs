@@ -8,18 +8,18 @@ use tokio_util::sync::CancellationToken;
 
 use crate::FrontSignal;
 
-/// Record each change of what coven finds wrong with the originals, until
-/// `stop` or the store's close. coven checks the listed ones again each time
-/// the app comes to the front, since the person may have put a file back or
-/// connected its drive, which nothing tells bae. On a device that doesn't
+/// Record in `rows` each change of what coven finds wrong with the originals,
+/// until `stop` or the store's close. coven checks the listed ones again each
+/// time the app comes to the front, since the person may have put a file back
+/// or connected its drive, which nothing tells bae. On a device that doesn't
 /// keep the library coven finds nothing.
 pub(crate) async fn follow(
     store: Store,
+    mut rows: UnavailableOriginalRows,
     mut front: FrontSignal,
     stop: CancellationToken,
     diagnostics: Diagnostics,
 ) {
-    let mut rows = UnavailableOriginalRows::new(store.clone());
     // Taken before the first read, so that no change falls between the two.
     let mut changes = store.watch_original_problems();
     let mut found = store.original_problems().await;

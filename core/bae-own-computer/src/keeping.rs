@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use bae_diagnostics::{Diagnostics, OwnedTasks};
 use bae_networks::{NetworkChoice, NetworkLister};
+use bae_records::UnavailableOriginalRows;
 use bae_store::live_query::{
     BugSinkRef, IntoLiveSource, LiveQueryError, LiveSource, LiveValues, NextValue, ReadDelivery,
     UndeliveredChanges,
@@ -170,6 +171,7 @@ impl Keeping {
                 "follow the originals that can't be read",
                 crate::originals::follow(
                     store.clone(),
+                    UnavailableOriginalRows::new(store.clone()),
                     local_network.front(),
                     keeping.shared.tasks.stop_token(),
                     diagnostics.clone(),
