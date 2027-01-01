@@ -193,7 +193,7 @@ impl<Extra, Progress> QueuedReleases<Extra, Progress> {
 impl<Extra, Progress> QueuedReleases<Extra, Progress>
 where
     Extra: QueuedPayload,
-    Progress: Clone + PartialEq + computer::Reached + Send + Sync + 'static,
+    Progress: Clone + PartialEq + Send + Sync + 'static,
 {
     pub fn new(store: Store) -> Self {
         Self {
@@ -329,15 +329,6 @@ where
             .collect()
     }
 
-    /// How far `release_id`'s work has got, while it is the running entry.
-    fn reached(&self, release_id: &str) -> Option<u64> {
-        let running = self.shared.running.lock().unwrap();
-        running
-            .as_ref()
-            .filter(|running| running.release_id == release_id)
-            .map(|running| running.progress.reached())
-    }
-
     /// Hear the active entry's progress, by release, and each change to it.
     pub fn watch_transfers(&self) -> crate::ReleaseTransfersWatch<Progress> {
         self.shared.transfers.watch()
@@ -449,8 +440,8 @@ where
     ///   the entry back to queued, in its place, in a queue that waits for the
     ///   computer. The worker first has coven find out whether the computer
     ///   answers. When it doesn't, the next look finds the queue held. When it
-    ///   does, the worker tries the entry again after a wait, and fails it once
-    ///   [`computer::LostAnswers`] has counted enough tries that got nowhere.
+    ///   does, and while sync is stopped, the worker tries the entry again
+    ///   after a wait that grows with each try.
     /// - An entry whose `start`, work or `on_done` panics hands its bug to
     ///   `bug` and fails as any failure does; the worker goes on to the next
     ///   entry.
@@ -559,9 +550,7 @@ where
             let result = caught(label, outcome).await.unwrap_or_else(|panic| Err(failed(panic)));
             let left_id = release_id.clone();
             if let (Err(error), true) = (&result, Extra::WAITS_FOR_COMPUTER) {
-                // A cancelled entry has no progress, and is not requeued.
-                let reached = self.reached(&release_id).unwrap_or_default();
-                if let Some(wait) = lost.wait_after(store, &release_id, reached, error).await {
+                if let Some(wait) = lost.wait_after(store, error).await {
                     let back =
                         store.call(|sql| tables::requeue_active_release_on::<Extra>(sql)).await;
                     self.unregister(&release_id);
@@ -618,7 +607,7 @@ where
 
 impl<Progress> QueuedReleases<DownloadRequest, Progress>
 where
-    Progress: Clone + PartialEq + computer::Reached + Send + Sync + 'static,
+    Progress: Clone + PartialEq + Send + Sync + 'static,
 {
     /// Queue to pin, in the order given, each of `release_ids` not wholly
     /// pinned on this device, in one write that decides which: the write

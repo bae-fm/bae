@@ -280,11 +280,42 @@ async fn an_entry_that_panics_fails_and_the_next_one_runs() {
     assert_eq!(bugs.lock().unwrap().len(), 1, "{:?}", bugs.lock().unwrap());
 }
 
-/// A download that got no answer from the computer that keeps the library
-/// fails while sync is stopped: no pass will find the computer, so an entry
-/// left waiting would wait for good.
+/// A download that got no answer from the computer that keeps the library goes
+/// back to its place and is tried again, although no pass says that the
+/// computer is away.
 #[tokio::test]
-async fn a_download_without_sync_does_not_wait_for_the_computer() {
+async fn a_download_that_loses_the_computer_is_tried_again() {
+    let (queue, _tmp) = queue().await;
+    queue.store.setup_own_computer_storage(&|_| ()).await.unwrap();
+    queue.enqueue_all(vec![entry(RELEASE_A)]).await.unwrap();
+    let wake = queue.shared.clone();
+    let tries = Arc::new(std::sync::atomic::AtomicU32::new(0));
+    let counted = tries.clone();
+    let (task, done) = worker(&queue, move |_entry, ending| {
+        let first = counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0;
+        // Ends the wait before the second try.
+        wake.wake.notify_one();
+        async move {
+            let task = bae_util::test_spawn::task(async {});
+            let work = if first {
+                RunningOp::new(task.abort_handle(), async { Err(not_reached()) }).boxed()
+            } else {
+                ending.spawned(task).boxed()
+            };
+            Ok((0, work))
+        }
+    });
+
+    let outcomes = reported(&done, 1).await;
+    task.abort();
+    assert_eq!(outcomes, [(RELEASE_A.to_string(), Ok(()))]);
+    assert_eq!(tries.load(std::sync::atomic::Ordering::SeqCst), 2);
+}
+
+/// The queue waits for a computer in a library that one keeps. In another, the
+/// same failure stands.
+#[tokio::test]
+async fn a_download_waits_for_no_computer_in_a_library_that_none_keeps() {
     let (queue, _tmp) = queue().await;
     queue.enqueue_all(vec![entry(RELEASE_A)]).await.unwrap();
     let (task, done) = worker(&queue, |_entry, _ending| async move {

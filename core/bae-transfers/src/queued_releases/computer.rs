@@ -10,94 +10,48 @@ use tracing::warn;
 
 use crate::transfers::TransferError;
 
-/// How far an entry's work has got, as a number that grows while it goes on.
-pub trait Reached {
-    fn reached(&self) -> u64;
-}
-
-impl Reached for crate::DownloadTransfer {
-    /// The bytes that are on this device.
-    fn reached(&self) -> u64 {
-        match self {
-            Self::Pin(progress) => progress.bytes_done,
-            Self::MoveToThisDevice(progress) => progress.bytes_done,
-        }
-    }
-}
-
-impl Reached for u8 {
-    /// The percentage of the work that is done.
-    fn reached(&self) -> u64 {
-        u64::from(*self)
-    }
-}
-
-/// How often an entry is tried while the computer answers sync and no try gets
-/// further than the ones before it.
+/// How long the queue leaves an entry that lost the computer, when no pass of
+/// sync holds the queue.
 const TRIES: RetryPolicy =
-    RetryPolicy::exponential(6, Duration::from_secs(1), Duration::from_secs(30));
+    RetryPolicy::exponential(u32::MAX, Duration::from_secs(1), Duration::from_secs(30));
 
-/// The tries in a row that lost their answer although the computer answers.
+/// How many tries in a row lost their answer with no pass to hold the queue.
 #[derive(Default)]
-pub(super) struct LostAnswers {
-    release_id: String,
-    tries: u32,
-    /// The furthest that one of them got. Each try counts the bytes that an
-    /// earlier one left on this device, so it got further only when it passes
-    /// this.
-    furthest: u64,
-}
+pub(super) struct LostAnswers(u32);
 
 impl LostAnswers {
-    /// How long the queue leaves `release_id`'s entry, whose work failed with
-    /// `error`, before it looks at it again, or `None` when the entry fails.
-    /// coven runs a pass first, which says whether the computer answers and
-    /// holds the queue while it doesn't; no wait is needed then. `reached` is
-    /// how far the work got.
+    /// How long the queue leaves an entry whose work failed with `error` before
+    /// it looks at it again, or `None` when the failure is another one and the
+    /// entry fails. coven runs a pass first, which says whether the computer
+    /// answers and holds the queue while it doesn't, so no wait is needed then.
     pub(super) async fn wait_after(
         &mut self,
         store: &Store,
-        release_id: &str,
-        reached: u64,
         error: &TransferError,
     ) -> Option<Duration> {
         if !lost_the_computer(store, error).await {
+            *self = Self::default();
             return None;
         }
-        let outcome = match store.retry_now().await {
-            Ok(answer) => answer.await,
+        let held = match store.retry_now().await {
+            Ok(answer) => bae_store::network::pass_reached_no_computer(&answer.await),
             Err(error) => {
                 warn!("whether the computer answers can't be found out: {error}");
-                return None;
+                false
             }
         };
-        self.after_pass(release_id, reached, &outcome)
+        Some(self.after_pass(held))
     }
 
-    fn after_pass(
-        &mut self,
-        release_id: &str,
-        reached: u64,
-        outcome: &coven::RetryOutcome,
-    ) -> Option<Duration> {
-        if matches!(outcome, coven::RetryOutcome::NotSyncing) {
-            // No pass will say that the computer is back.
-            return None;
-        }
-        if bae_store::network::pass_reached_no_computer(outcome) {
+    /// The wait after a pass that `held` the queue or didn't: the computer
+    /// answered it, or sync is stopped and no pass ran.
+    fn after_pass(&mut self, held: bool) -> Duration {
+        if held {
             *self = Self::default();
-            return Some(Duration::ZERO);
+            return Duration::ZERO;
         }
-        if reached > self.furthest || self.release_id != release_id {
-            *self = Self { release_id: release_id.to_string(), tries: 0, furthest: reached };
-        }
-        self.tries += 1;
-        if self.tries == TRIES.attempts() {
-            // The person's Retry has each try again.
-            *self = Self::default();
-            return None;
-        }
-        Some(TRIES.drawn_wait(self.tries))
+        self.0 = self.0.saturating_add(1);
+        TRIES.drawn_wait(self.0)
     }
 }
 

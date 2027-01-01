@@ -251,16 +251,13 @@ pub async fn finish_deletion(
 }
 
 /// Whether this device could not tell the computer that keeps the library that
-/// it leaves, because the computer does not answer or cannot answer now. It
-/// may be gone for good, so the removal goes on without it.
+/// it leaves, because the computer does not answer. It may be gone for good, so
+/// the removal goes on without it. A computer that answers with a refusal is
+/// there to be told, so that failure reaches the person.
 pub(crate) fn keeping_computer_gone(error: &coven::StoreDeletionError) -> bool {
     matches!(
         bae_diagnostics::deletion_category(error),
-        bae_diagnostics::UiErrorCategory::Storage(
-            coven::StorageFailure::ComputerNotReached
-                | coven::StorageFailure::ComputerUnavailable
-                | coven::StorageFailure::AnotherStore
-        )
+        bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::ComputerNotReached)
     )
 }
 

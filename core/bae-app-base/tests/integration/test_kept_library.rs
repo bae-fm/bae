@@ -125,7 +125,7 @@ fn a_paired_device_plays_an_album_from_the_keeping_computer() {
 
         laptop.close().await;
         household.computer.close().await;
-        assert!(household.music.join(TRACKS[0]).exists(), "the person's own file stays");
+        assert!(household.music.exists(TRACKS[0]), "the person's own file stays");
     });
 }
 
@@ -549,6 +549,6 @@ fn a_delete_on_the_keeping_computer_finishes_after_it_stopped() {
         assert!(!deleting.exists());
         assert!(!copy.exists());
         assert!(!app_dir.serving_preferences(&id.to_string()).exists());
-        assert!(music.join(TRACKS[0]).exists(), "the person's own file stays");
+        assert!(music.exists(TRACKS[0]), "the person's own file stays");
     });
 }

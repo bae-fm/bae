@@ -6614,10 +6614,8 @@ same way, reported as one, and the queue goes on to the next. The queue's
 Retry queues every failed pin again, each in its place; a release's own Retry
 queues only that release's failed pin. A pin that fails because the computer
 that keeps the library stopped answering goes back to its place and waits with
-the rest. When sync still reaches the computer, bae tries the pin again, waiting
-longer after each try, up to 30 seconds, and the pin fails after six tries in a
-row that got no further. While sync is stopped bae has no way to learn that the
-computer is back, so the pin stays failed. The phones' Pinning screen offers Pause
+the rest. When sync still reaches the computer, and while sync is stopped, bae
+tries the pin again, waiting longer after each try, up to 30 seconds. The phones' Pinning screen offers Pause
 while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, each count from 1 up to the
 limit with the chosen one raised, then a quiet heading that sums
 up the queue and what holds it back ("1 pinning · 2 queued to pin · Paused"),
