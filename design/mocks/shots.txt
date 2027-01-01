@@ -1027,6 +1027,7 @@ mac.welcome.delete-never-synced
 mac.welcome.delete.kept-here
 mac.welcome.join.ended
 mac.welcome.join.name
+mac.welcome.join.name-no-answer
 mac.welcome.join.waiting
 mac.welcome.join.waiting-no-answer
 mac.welcome.libraries

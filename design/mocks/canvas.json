@@ -12138,6 +12138,14 @@
    "x": 3080,
    "y": 29474
   },
+  "mac.welcome.join.name-no-answer.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Join: your name, the computer does not answer",
+   "w": 690,
+   "x": 3850,
+   "y": 29474
+  },
   "mac.welcome.library-details.kept-on.dc.html": {
    "h": 680,
    "page": "welcome",
@@ -16701,6 +16709,7 @@
   "gpui.errors.alert.play-no-answer.dc.html",
   "gpui.errors.alert.play-original-missing.dc.html",
   "mac.welcome.join.waiting-no-answer.dc.html",
+  "mac.welcome.join.name-no-answer.dc.html",
   "mac.settings.add-device.no-answer.dc.html",
   "mac.settings.people.invite-listed-kept-here.dc.html",
   "mac.settings.sync-setup.this-computer-failed.dc.html",
