@@ -613,6 +613,19 @@ pub mod worker_moves {
     ) -> Result<bool, DbError> {
         fail_active_release_on::<P>(sql, release_id, failure)
     }
+
+    /// Have `release_id`'s active pin wait for the original of the coven file
+    /// `file`, as the worker does when the computer that keeps the library
+    /// can't read it.
+    pub fn wait_for_original_on(
+        sql: &WriteContext<'_>,
+        release_id: &str,
+        file: coven::FileId,
+        problem: coven::OriginalProblem,
+    ) -> Result<bool, DbError> {
+        let original = UnreadOriginal { file: file.to_string(), problem };
+        DownloadRequest::wait_for_original_on(sql, release_id, &original)
+    }
 }
 
 /// The download queue at the sizes the lists' window costs are measured at.

@@ -3,7 +3,7 @@
 
 use crate::library::{credited_release, GrownLibrary};
 use bae_diagnostics::{UiError, UiErrorCategory};
-use bae_records::test_fixtures::bulk_library;
+use bae_records::test_fixtures::{bulk_library, test_records};
 use bae_store::Store;
 use bae_transfers::queued_releases::QueuedReleases;
 use bae_transfers::tables::{self, worker_moves, QueuedPayload};
@@ -27,6 +27,7 @@ pub(crate) async fn save(library: &GrownLibrary) {
         .await
         .unwrap();
     moved(store, &downloads, DownloadRequest::Pin).await;
+    wait_for_original(store, credited_release(0)).await;
     let exported = OutputRequest { target_dir: "/exports".into(), kind: OutputKind::Export };
     let outputs = Outputs::new(store.clone());
     moved(store, &outputs, exported.clone()).await;
@@ -73,6 +74,19 @@ async fn moved<P: QueuedPayload, Progress: Clone + PartialEq + Send + Sync + 'st
         .unwrap();
     queue.cancel(&second).await.unwrap();
     queue.cancel(&bulk_library::release_id(0)).await.unwrap();
+}
+
+/// The queued pin of `release` starts, and waits for the release's first
+/// original, which is missing on the computer that keeps the library.
+async fn wait_for_original(store: &Store, release: String) {
+    let file = test_records(store).get_files_for_release(&release).await.unwrap()[0].file;
+    activate::<DownloadRequest>(store, &release).await;
+    let waits = store
+        .call(move |sql| {
+            worker_moves::wait_for_original_on(sql, &release, file, coven::OriginalProblem::Missing)
+        })
+        .await;
+    assert!(waits.unwrap());
 }
 
 /// Start the entry of `release`, as the queue's worker does.
