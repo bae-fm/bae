@@ -57,12 +57,14 @@ private fun ColumnScope.JoinSteps(
                 waiting.confirmation,
                 waiting = stringResource(R.string.onboarding_waiting_for_inviter, invite.inviter),
             )
+            KeepingComputerAwayWhileTrying(step)
         }
     } else {
         AndroidStep(title = invite.libraryName, modifier = Modifier.weight(1f)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 RunningLines(step)
             }
+            KeepingComputerAwayWhileTrying(step)
             CancelWhileAllowed(step.cancellable, onCancel)
         }
     }

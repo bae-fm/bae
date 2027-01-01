@@ -8,6 +8,7 @@
     <string name="back_to_library">Zurück zur Mediathek</string>
     <string name="cancel">Abbrechen</string>
     <string name="retry">Erneut versuchen</string>
+    <string name="try_again">Erneut versuchen</string>
     <string name="close">Schließen</string>
     <string name="play">Wiedergabe</string>
     <string name="pause">Pause</string>
@@ -508,6 +509,9 @@
     <string name="onboarding_waiting_for_inviter">Warte darauf, dass %1$s dich hereinlässt…</string>
     <string name="onboarding_invite_ended_title">Diese Einladung ist beendet</string>
     <string name="onboarding_invite_ended_ask">Bitte %1$s um eine neue.</string>
+    <string name="keeping_computer_no_answer">Der Computer, auf dem diese Bibliothek liegt, antwortet nicht</string>
+    <string name="keeping_computer_no_answer_advice">Prüfe, ob er wach ist und die Bibliothek dort in bae geöffnet ist.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae versucht es weiter.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Scanne den Code oder gib ihn auf dem neuen Gerät ein.</string>
     <string name="invite_s3_theirs_note">Der eigene Schlüssel der Person für den S3-Speicher, damit sie beitreten kann.</string>

@@ -62,6 +62,7 @@ private class CodeScreenCallbacks(
     val onShowCodeDialog: () -> Unit,
     val onEnterCode: (String) -> Unit,
     val onDismissCodeDialog: () -> Unit,
+    val onTryAgain: (OnboardingStep.UnansweredCode) -> Unit,
 )
 
 /**
@@ -119,7 +120,8 @@ internal fun CodeScreen(
         savedCodes = {
             if (savedCodes != null) SavedCodesSection(codes = savedCodes, onOpen = flow::openSaved)
         },
-        showCodeDialog = showCodeDialog,
+        showCodeDialog = showCodeDialog || step.unanswered != null,
+        unanswered = step.unanswered,
         callbacks =
             CodeScreenCallbacks(
                 onScan = {
@@ -134,7 +136,11 @@ internal fun CodeScreen(
                     showCodeDialog = false
                     flow.enter(step, codeAsEntered(code), CodeSource.TYPED)
                 },
-                onDismissCodeDialog = { showCodeDialog = false },
+                onDismissCodeDialog = {
+                    showCodeDialog = false
+                    flow.leaveUnanswered(step)
+                },
+                onTryAgain = flow::tryAgain,
             ),
         modifier = modifier.countsLayout("CodeScreen"),
     )
@@ -152,6 +158,7 @@ private fun CodeScreenContent(
     libraries: WelcomeLibrariesView?,
     savedCodes: @Composable () -> Unit,
     showCodeDialog: Boolean,
+    unanswered: OnboardingStep.UnansweredCode?,
     callbacks: CodeScreenCallbacks,
     modifier: Modifier = Modifier,
 ) {
@@ -191,6 +198,7 @@ private fun CodeScreenContent(
                     label = stringResource(R.string.onboarding_code_label),
                     confirmLabel = stringResource(R.string.continue_action),
                 ),
+            unanswered = unanswered?.let { UnansweredEntry(it.code) { callbacks.onTryAgain(it) } },
             onConfirm = callbacks.onEnterCode,
             onDismiss = callbacks.onDismissCodeDialog,
         )
@@ -387,12 +395,14 @@ fun AndroidWelcomeHome(
         libraries = libraries,
         savedCodes = savedCodes,
         showCodeDialog = false,
+        unanswered = null,
         callbacks =
             CodeScreenCallbacks(
                 onScan = {},
                 onShowCodeDialog = {},
                 onEnterCode = {},
                 onDismissCodeDialog = {},
+                onTryAgain = {},
             ),
         modifier = modifier.countsLayout("AndroidWelcomeHome"),
     )

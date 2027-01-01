@@ -9889,14 +9889,16 @@ this release is not pinned to this Mac." once no audio has come for 60 seconds
 A device that a person adds with a code while the computer does not answer keeps
 the code as typed and says *The computer that keeps this library does not
 answer* / *Check that it is awake and that the library is open there in bae.*,
-with *Try again*. A saved code has no screen where it stays typed: on iOS, an
-alert over the welcome says the same with *Cancel* and *Try again*. A device
-that waits for an approval keeps its code and *Waiting for Ana to let you in…*
-and adds the same notice, with *bae keeps trying.* bae waits longer after each
-try, up to a minute, and tries at once when the person comes back to bae. A
-person who opens Add a device or an invite on another device gets the code, with
-the notice *Ana's Mac does not answer* / *The new device cannot connect until it
-does.*
+with *Try again*. On Android the code comes back in the *Enter code* dialog, and
+once the person changes it the notice leaves and the button reads *Continue*. A
+saved code has no screen where it stays typed: on iOS, an alert over the welcome
+says the same with *Cancel* and *Try again*, and on Android the welcome shows
+that the computer could not be reached. A device that waits for an approval
+keeps its code and *Waiting for Ana to let you in…* and adds the same notice,
+with *bae keeps trying.* bae waits longer after each try, up to a minute, and
+tries at once when the person comes back to bae. A person who opens Add a device
+or an invite on another device gets the code, with the notice *Ana's Mac does
+not answer* / *The new device cannot connect until it does.*
 
 **Local network access.** macOS and iOS ask the person before bae may connect to
 a local address, at the first such connection, which can come while the person

@@ -8,6 +8,7 @@
     <string name="back_to_library">返回資料庫</string>
     <string name="cancel">取消</string>
     <string name="retry">重試</string>
+    <string name="try_again">再試一次</string>
     <string name="close">關閉</string>
     <string name="play">播放</string>
     <string name="pause">暫停</string>
@@ -499,6 +500,9 @@
     <string name="onboarding_waiting_for_inviter">正在等待%1$s讓你加入…</string>
     <string name="onboarding_invite_ended_title">此邀請已結束</string>
     <string name="onboarding_invite_ended_ask">請向%1$s索取新的邀請。</string>
+    <string name="keeping_computer_no_answer">保存這個資料庫的電腦沒有回應</string>
+    <string name="keeping_computer_no_answer_advice">請檢查它是否已喚醒，以及資料庫是否在它的 bae 中開啟。</string>
+    <string name="keeping_computer_bae_keeps_trying">bae 會繼續嘗試。</string>
     <string name="onboarding_ok">好</string>
     <string name="add_device_instructions">在新裝置上掃描或輸入此代碼。</string>
     <string name="invite_s3_theirs_note">輸入對方自己的 S3 儲存空間金鑰，對方就能加入。</string>

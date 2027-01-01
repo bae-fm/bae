@@ -8,6 +8,7 @@
     <string name="back_to_library">Vissza a könyvtárba</string>
     <string name="cancel">Mégse</string>
     <string name="retry">Újra</string>
+    <string name="try_again">Próbáld újra</string>
     <string name="close">Bezárás</string>
     <string name="play">Lejátszás</string>
     <string name="pause">Szünet</string>
@@ -506,6 +507,9 @@
     <string name="onboarding_waiting_for_inviter">Várakozás, hogy %1$s beengedjen…</string>
     <string name="onboarding_invite_ended_title">Ez a meghívó véget ért</string>
     <string name="onboarding_invite_ended_ask">Kérj egy újat tőle: %1$s.</string>
+    <string name="keeping_computer_no_answer">A könyvtárat tároló számítógép nem válaszol</string>
+    <string name="keeping_computer_no_answer_advice">Ellenőrizd, hogy ébren van-e, és hogy a könyvtár meg van-e nyitva ott a bae-ben.</string>
+    <string name="keeping_computer_bae_keeps_trying">A bae tovább próbálkozik.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Olvasd be vagy add meg a kódot az új eszközön.</string>
     <string name="invite_s3_theirs_note">Saját kulcsuk az S3-tárhelyhez, hogy csatlakozni tudjanak.</string>

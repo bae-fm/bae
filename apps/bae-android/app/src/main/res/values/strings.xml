@@ -21,6 +21,7 @@
     <string name="back_to_library">Back to library</string>
     <string name="cancel">Cancel</string>
     <string name="retry">Retry</string>
+    <string name="try_again">Try again</string>
     <string name="close">Close</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
@@ -602,6 +603,9 @@
     <string name="onboarding_waiting_for_inviter">Waiting for %1$s to let you in…</string>
     <string name="onboarding_invite_ended_title">This invite has ended</string>
     <string name="onboarding_invite_ended_ask">Ask %1$s for a new one.</string>
+    <string name="keeping_computer_no_answer">The computer that keeps this library does not answer</string>
+    <string name="keeping_computer_no_answer_advice">Check that it is awake and that the library is open there in bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae keeps trying.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Scan or enter the code on the new device.</string>
     <string name="invite_s3_theirs_note">Their own key to the S3 storage, so they can join.</string>

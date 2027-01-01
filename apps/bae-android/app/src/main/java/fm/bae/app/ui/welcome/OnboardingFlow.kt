@@ -62,10 +62,20 @@ sealed interface CodeEntry {
  * running.
  */
 sealed interface OnboardingStep {
-    /** No code yet: the person scans or types one for [entry]. */
+    /**
+     * No code yet: the person scans or types one for [entry]. [unanswered] is the code they gave when the computer
+     * that keeps its library did not answer, which they can try again or change.
+     */
     data class EnterCode(
         val entry: CodeEntry,
+        val unanswered: UnansweredCode? = null,
     ) : OnboardingStep
+
+    /** A [code] whose library is kept on a computer that did not answer, and the [attempt] that asked it. */
+    data class UnansweredCode(
+        val code: String,
+        val attempt: AskedCode,
+    )
 
     /** A step past the code screen for [entry], which Back returns to. */
     sealed interface PastCode {
@@ -86,6 +96,9 @@ sealed interface OnboardingStep {
      */
     sealed interface EnteredCode : Attempt
 
+    /** A code with what its call needs, so the call can ask the computer or cloud that keeps the library. */
+    sealed interface AskedCode : EnteredCode
+
     /**
      * A code of the person's own, read, that adds this device to their library:
      * their restore code or a pairing code. S3 asks for its access key before
@@ -93,7 +106,7 @@ sealed interface OnboardingStep {
      * device does.
      */
     sealed interface OwnCode :
-        EnteredCode,
+        AskedCode,
         OnboardingStep {
         val code: String
         val metadata: BridgeCodeMetadata
@@ -198,7 +211,7 @@ sealed interface OnboardingStep {
         val start: JoinStart,
         val invite: BridgeInviteInfo,
         override val entry: CodeEntry,
-    ) : EnteredCode
+    ) : AskedCode
 
     /**
      * A restore with [from], or a join when [from] is an invite, running;
@@ -225,6 +238,12 @@ sealed interface OnboardingStep {
          */
         val approvalWait: State<BridgeBootstrapStatus.WaitingForApproval?> =
             derivedStateOf { state.value?.status as? BridgeBootstrapStatus.WaitingForApproval }
+
+        /**
+         * Whether the computer that keeps the library does not answer while the call goes on trying. Its reader
+         * runs only when this changes.
+         */
+        val unanswered: State<Boolean> = derivedStateOf { state.value?.unanswered == true }
     }
 }
 
@@ -496,6 +515,7 @@ class OnboardingFlow(
         text: String,
         source: CodeSource,
     ) {
+        leaveUnanswered(from)
         val code = text.trim()
         val info =
             try {
@@ -599,6 +619,21 @@ class OnboardingFlow(
         return true
     }
 
+    /** Run the attempt again that the computer keeping the library did not answer. */
+    fun tryAgain(unanswered: OnboardingStep.UnansweredCode) {
+        when (val attempt = unanswered.attempt) {
+            // A library that a computer keeps has no S3 key.
+            is OnboardingStep.OwnCode -> add(attempt, credentials = null)
+
+            is OnboardingStep.Invite -> run(calls.join(attempt))
+        }
+    }
+
+    /** Forget the code on [from] that got no answer. */
+    fun leaveUnanswered(from: OnboardingStep.EnterCode) {
+        if (from.unanswered != null) step = from.copy(unanswered = null)
+    }
+
     /** Back to the code screen from a step past it. */
     fun back(from: OnboardingStep.PastCode) {
         error = null
@@ -664,8 +699,13 @@ class OnboardingFlow(
                 step = call.from.formStep()
             } catch (e: BridgeException) {
                 logger.error("restoring or joining failed", e)
-                step = call.from.formStep()
-                error = core.errorDisplay(e)
+                val unanswered = if (e.computerNotReached()) call.from.unansweredCode() else null
+                if (unanswered == null) {
+                    step = call.from.formStep()
+                    error = core.errorDisplay(e)
+                } else {
+                    step = OnboardingStep.EnterCode(call.from.entry, unanswered)
+                }
             } finally {
                 calls.ended(running)
             }
@@ -753,5 +793,31 @@ private fun OnboardingStep.Attempt.formStep(): OnboardingStep =
 
         is OnboardingStep.ResumeRestore -> {
             OnboardingStep.EnterCode(entry)
+        }
+    }
+
+/** Whether a call failed because the computer that keeps the library did not answer. */
+private fun BridgeException.computerNotReached(): Boolean =
+    (this as? BridgeException.Diagnostic)?.category ==
+        BridgeErrorCategory.Storage(BridgeStorageFailure.ComputerNotReached)
+
+/** The entered code this attempt runs from, to try again; null for an attempt with no code to show. */
+private fun OnboardingStep.Attempt.unansweredCode(): OnboardingStep.UnansweredCode? =
+    when (this) {
+        is OnboardingStep.OwnCode -> {
+            OnboardingStep.UnansweredCode(code, attempt = this)
+        }
+
+        is OnboardingStep.Invite -> {
+            when (val start = start) {
+                is JoinStart.Code -> OnboardingStep.UnansweredCode(start.code, attempt = this)
+                is JoinStart.Unfinished -> null
+            }
+        }
+
+        is OnboardingStep.JoinName, is OnboardingStep.RestoreSaved, is OnboardingStep.FinishRestore,
+        is OnboardingStep.ResumeRestore,
+        -> {
+            null
         }
     }

@@ -8,6 +8,7 @@
     <string name="back_to_library">Natrag u fonoteku</string>
     <string name="cancel">Odustani</string>
     <string name="retry">Pokušaj ponovno</string>
+    <string name="try_again">Pokušaj ponovno</string>
     <string name="close">Zatvori</string>
     <string name="play">Reproduciraj</string>
     <string name="pause">Pauziraj</string>
@@ -517,6 +518,9 @@
     <string name="onboarding_waiting_for_inviter">Čekanje da vas %1$s pusti unutra…</string>
     <string name="onboarding_invite_ended_title">Ova je pozivnica završila</string>
     <string name="onboarding_invite_ended_ask">Zamolite osobu %1$s za novu.</string>
+    <string name="keeping_computer_no_answer">Računalo na kojem se čuva ova fonoteka ne odgovara</string>
+    <string name="keeping_computer_no_answer_advice">Provjerite je li budno i je li fonoteka ondje otvorena u bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae i dalje pokušava.</string>
     <string name="onboarding_ok">U redu</string>
     <string name="add_device_instructions">Skenirajte ili unesite kôd na novom uređaju.</string>
     <string name="invite_s3_theirs_note">Njihov vlastiti ključ za S3 pohranu kako bi se mogli pridružiti.</string>

@@ -8,6 +8,7 @@
     <string name="back_to_library">Tillbaka till biblioteket</string>
     <string name="cancel">Avbryt</string>
     <string name="retry">Försök igen</string>
+    <string name="try_again">Försök igen</string>
     <string name="close">Stäng</string>
     <string name="play">Spela</string>
     <string name="pause">Paus</string>
@@ -506,6 +507,9 @@
     <string name="onboarding_waiting_for_inviter">Väntar på att %1$s ska släppa in dig…</string>
     <string name="onboarding_invite_ended_title">Den här inbjudan har upphört</string>
     <string name="onboarding_invite_ended_ask">Be %1$s om en ny.</string>
+    <string name="keeping_computer_no_answer">Datorn som har det här biblioteket svarar inte</string>
+    <string name="keeping_computer_no_answer_advice">Kontrollera att den är vaken och att biblioteket är öppet där i bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae fortsätter att försöka.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Skanna eller ange koden på den nya enheten.</string>
     <string name="invite_s3_theirs_note">Deras egen nyckel till S3-lagringen, så att de kan gå med.</string>

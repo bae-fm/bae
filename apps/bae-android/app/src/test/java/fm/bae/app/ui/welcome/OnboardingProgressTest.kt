@@ -93,6 +93,31 @@ class OnboardingProgressTest {
         compose.onNodeWithText("Cancel").assertDoesNotExist()
     }
 
+    /** The number stays while the computer that keeps the library is away, and the notice leaves once it answers. */
+    @Test
+    fun aWaitingJoinSaysThatTheComputerDoesNotAnswerWhileItDoesNot() {
+        val waiting = BridgeBootstrapState(BridgeBootstrapStatus.WaitingForApproval("041 778"), cancellable = false, unanswered = true)
+        val state = mutableStateOf<BridgeBootstrapState?>(waiting)
+        val step = OnboardingStep.Running(invite, state, LatestStream.bootstrapSteps().only)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            TestTheme { OnboardingProgress(step, onCancel = {}, onBack = {}) }
+        }
+
+        val notice = compose.onNodeWithText("The computer that keeps this library does not answer")
+        notice.assertExists()
+        compose
+            .onNodeWithText("Check that it is awake and that the library is open there in bae. bae keeps trying.")
+            .assertExists()
+        compose.onNodeWithText("041 778").assertExists()
+
+        state.value = waiting.copy(unanswered = false)
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        notice.assertDoesNotExist()
+        compose.onNodeWithText("041 778").assertExists()
+    }
+
     /** A join that has not reached approval is headed by the library's name, with Cancel while it can. */
     @Test
     fun aJoinBeforeApprovalIsHeadedByTheLibraryNameWithCancel() {

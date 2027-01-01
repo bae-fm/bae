@@ -8,6 +8,7 @@
     <string name="back_to_library">返回音乐库</string>
     <string name="cancel">取消</string>
     <string name="retry">重试</string>
+    <string name="try_again">重试</string>
     <string name="close">关闭</string>
     <string name="play">播放</string>
     <string name="pause">暂停</string>
@@ -499,6 +500,9 @@
     <string name="onboarding_waiting_for_inviter">正在等待%1$s让你加入…</string>
     <string name="onboarding_invite_ended_title">此邀请已结束</string>
     <string name="onboarding_invite_ended_ask">请向%1$s索取新的邀请。</string>
+    <string name="keeping_computer_no_answer">保存这个资料库的电脑没有应答</string>
+    <string name="keeping_computer_no_answer_advice">请检查它是否处于唤醒状态，以及资料库是否在它的 bae 中打开。</string>
+    <string name="keeping_computer_bae_keeps_trying">bae 会继续尝试。</string>
     <string name="onboarding_ok">好</string>
     <string name="add_device_instructions">在新设备上扫描或输入此代码。</string>
     <string name="invite_s3_theirs_note">输入对方自己的 S3 存储密钥，以便对方加入。</string>

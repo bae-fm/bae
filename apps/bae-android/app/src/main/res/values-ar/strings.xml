@@ -8,6 +8,7 @@
     <string name="back_to_library">العودة إلى المكتبة</string>
     <string name="cancel">إلغاء</string>
     <string name="retry">إعادة المحاولة</string>
+    <string name="try_again">إعادة المحاولة</string>
     <string name="close">إغلاق</string>
     <string name="play">تشغيل</string>
     <string name="pause">إيقاف مؤقت</string>
@@ -544,6 +545,9 @@
     <string name="onboarding_waiting_for_inviter">في انتظار %1$s ليسمح لك بالدخول…</string>
     <string name="onboarding_invite_ended_title">انتهت هذه الدعوة</string>
     <string name="onboarding_invite_ended_ask">اطلب من %1$s دعوة جديدة.</string>
+    <string name="keeping_computer_no_answer">لا يستجيب الكمبيوتر الذي يحفظ هذه المكتبة</string>
+    <string name="keeping_computer_no_answer_advice">تأكد من أنه ليس في وضع السكون وأن المكتبة مفتوحة عليه في bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">يواصل bae المحاولة.</string>
     <string name="onboarding_ok">موافق</string>
     <string name="add_device_instructions">امسح الرمز أو أدخله على الجهاز الجديد.</string>
     <string name="invite_s3_theirs_note">مفتاحهم الخاص للوصول إلى تخزين S3، ليتمكنوا من الانضمام.</string>

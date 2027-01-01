@@ -8,6 +8,7 @@
     <string name="back_to_library">Volver a la biblioteca</string>
     <string name="cancel">Cancelar</string>
     <string name="retry">Reintentar</string>
+    <string name="try_again">Reintentar</string>
     <string name="close">Cerrar</string>
     <string name="play">Reproducir</string>
     <string name="pause">Pausar</string>
@@ -515,6 +516,9 @@
     <string name="onboarding_waiting_for_inviter">Esperando a que %1$s te deje entrar…</string>
     <string name="onboarding_invite_ended_title">Esta invitación ha terminado</string>
     <string name="onboarding_invite_ended_ask">Pídele una nueva a %1$s.</string>
+    <string name="keeping_computer_no_answer">El ordenador que guarda esta biblioteca no responde</string>
+    <string name="keeping_computer_no_answer_advice">Comprueba que esté encendido y que la biblioteca esté abierta allí en bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae sigue intentándolo.</string>
     <string name="onboarding_ok">Aceptar</string>
     <string name="add_device_instructions">Escanea o introduce el código en el nuevo dispositivo.</string>
     <string name="invite_s3_theirs_note">Su propia clave del almacenamiento S3, para que puedan unirse.</string>

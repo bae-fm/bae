@@ -8,6 +8,7 @@
     <string name="back_to_library">Takaisin kirjastoon</string>
     <string name="cancel">Peruuta</string>
     <string name="retry">Yritä uudelleen</string>
+    <string name="try_again">Yritä uudelleen</string>
     <string name="close">Sulje</string>
     <string name="play">Toista</string>
     <string name="pause">Tauko</string>
@@ -506,6 +507,9 @@
     <string name="onboarding_waiting_for_inviter">Odotetaan, että %1$s päästää sinut sisään…</string>
     <string name="onboarding_invite_ended_title">Kutsu on päättynyt</string>
     <string name="onboarding_invite_ended_ask">Pyydä uusi kutsu henkilöltä %1$s.</string>
+    <string name="keeping_computer_no_answer">Tietokone, jolla tätä kirjastoa säilytetään, ei vastaa</string>
+    <string name="keeping_computer_no_answer_advice">Tarkista, että se on hereillä ja että kirjasto on siellä auki baessa.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae yrittää edelleen.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Skannaa tai syötä koodi uudella laitteella.</string>
     <string name="invite_s3_theirs_note">Heidän oma avaimensa S3-tallennustilaan, jotta he voivat liittyä.</string>

@@ -8,6 +8,7 @@
     <string name="back_to_library">חזרה לספרייה</string>
     <string name="cancel">ביטול</string>
     <string name="retry">נסה שוב</string>
+    <string name="try_again">ניסיון חוזר</string>
     <string name="close">סגור</string>
     <string name="play">נגן</string>
     <string name="pause">השהה</string>
@@ -517,6 +518,9 @@
     <string name="onboarding_waiting_for_inviter">ממתין ש-%1$s יכניס אותך…</string>
     <string name="onboarding_invite_ended_title">ההזמנה הזו הסתיימה</string>
     <string name="onboarding_invite_ended_ask">בקש מ-%1$s הזמנה חדשה.</string>
+    <string name="keeping_computer_no_answer">המחשב ששומר את הספרייה הזו לא עונה</string>
+    <string name="keeping_computer_no_answer_advice">בדקו שהוא ער ושהספרייה פתוחה שם ב-bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae ממשיך לנסות.</string>
     <string name="onboarding_ok">אישור</string>
     <string name="add_device_instructions">סרוק או הזן את הקוד במכשיר החדש.</string>
     <string name="invite_s3_theirs_note">המפתח שלהם לאחסון S3, כדי שיוכלו להצטרף.</string>

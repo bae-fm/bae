@@ -274,6 +274,15 @@ enum class Interaction(
     /** Asking to join with an invite shows the join waiting for the other device's approval. */
     JOIN_WITH_INVITE,
 
+    /** Try again on a code whose computer did not answer runs the same join again. */
+    TRY_CODE_AGAIN,
+
+    /** Changing a code whose computer did not answer clears the notice and brings Continue back. */
+    CHANGE_UNANSWERED_CODE,
+
+    /** Cancel on a code whose computer did not answer forgets the code. */
+    CANCEL_UNANSWERED_CODE,
+
     /** Continuing with the restore code of an S3 library on a new phone's welcome asks for the storage's key. */
     ENTER_RESTORE_CODE,
 

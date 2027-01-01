@@ -14,6 +14,7 @@ kt_jvm_library(
         "CodeScreen.kt",
         "DiscardInstallationDialog.kt",
         "EnterCodeStep.kt",
+        "KeepingComputerAway.kt",
         "LibraryRemovalDialogs.kt",
         "LibraryRemovals.kt",
         "OnboardingCalls.kt",

@@ -8,6 +8,7 @@
     <string name="back_to_library">Zpět do knihovny</string>
     <string name="cancel">Zrušit</string>
     <string name="retry">Zopakovat</string>
+    <string name="try_again">Zkusit znovu</string>
     <string name="close">Zavřít</string>
     <string name="play">Přehrát</string>
     <string name="pause">Pozastavit</string>
@@ -526,6 +527,9 @@
     <string name="onboarding_waiting_for_inviter">Čekáme, až vás %1$s pustí dovnitř…</string>
     <string name="onboarding_invite_ended_title">Tato pozvánka skončila</string>
     <string name="onboarding_invite_ended_ask">Požádejte %1$s o novou.</string>
+    <string name="keeping_computer_no_answer">Počítač, na kterém je tato knihovna uložená, neodpovídá</string>
+    <string name="keeping_computer_no_answer_advice">Ověřte, že nespí a že je tam knihovna otevřená v bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae to zkouší dál.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Naskenujte nebo zadejte kód na novém zařízení.</string>
     <string name="invite_s3_theirs_note">Jejich vlastní klíč k úložišti S3, aby se mohli připojit.</string>

@@ -21,6 +21,7 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeReplacedBy
+import uniffi.bae_bridge_shared.BridgeStorageFailure
 import java.util.concurrent.ConcurrentLinkedQueue
 
 internal sealed interface WelcomeCall {
@@ -83,6 +84,10 @@ internal class FakeWelcomeHost(
         return super.listLibraries()
     }
 
+    /** The computer that keeps the library of each code does not answer. */
+    @Volatile
+    var computerAway = false
+
     private val savedCodes = saved.associateByTo(linkedMapOf(), BridgeSavedRestoreCodeInfo::libraryId)
     private val joinOutcome = CompletableDeferred<JoinOutcome>()
 
@@ -134,6 +139,12 @@ internal class FakeWelcomeHost(
         control: BridgeJoinControl,
     ): BridgeBootstrapResult {
         recorded += WelcomeCall.Join(code, name, deviceName)
+        if (computerAway) {
+            throw BridgeException.Diagnostic(
+                BridgeErrorCategory.Storage(BridgeStorageFailure.ComputerNotReached),
+                "no address of the computer answered",
+            )
+        }
         (setup as FakeLibrarySetup).states.deliver(
             BridgeBootstrapState(BridgeBootstrapStatus.WaitingForApproval("041 778"), cancellable = false),
         )

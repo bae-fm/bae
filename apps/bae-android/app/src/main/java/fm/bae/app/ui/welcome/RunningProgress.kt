@@ -53,6 +53,7 @@ fun OnboardingProgress(
         AndroidWelcomeAddThisDeviceWaiting(
             confirmation = waiting.confirmation,
             onBack = onBack,
+            notice = { KeepingComputerAwayWhileTrying(step) },
             modifier = modifier.countsLayout("OnboardingProgress"),
         )
         return
@@ -60,6 +61,7 @@ fun OnboardingProgress(
     val title = runningTitle(step.from)
     OnboardingContainer(modifier = modifier.countsLayout("OnboardingProgress")) {
         RunningLines(step, title = title)
+        KeepingComputerAwayWhileTrying(step)
         CancelWhileAllowed(step.cancellable, onCancel, gap = ThemeSpace.section + ThemeSpace.edge)
     }
 }

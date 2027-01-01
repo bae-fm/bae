@@ -8,6 +8,7 @@
     <string name="back_to_library">Tilbake til biblioteket</string>
     <string name="cancel">Avbryt</string>
     <string name="retry">Prøv på nytt</string>
+    <string name="try_again">Prøv på nytt</string>
     <string name="close">Lukk</string>
     <string name="play">Spill av</string>
     <string name="pause">Pause</string>
@@ -506,6 +507,9 @@
     <string name="onboarding_waiting_for_inviter">Venter på at %1$s skal slippe deg inn…</string>
     <string name="onboarding_invite_ended_title">Denne invitasjonen er avsluttet</string>
     <string name="onboarding_invite_ended_ask">Be %1$s om en ny.</string>
+    <string name="keeping_computer_no_answer">Datamaskinen som oppbevarer dette biblioteket, svarer ikke</string>
+    <string name="keeping_computer_no_answer_advice">Sjekk at den er våken, og at biblioteket er åpent der i bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae fortsetter å prøve.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Skann eller skriv inn koden på den nye enheten.</string>
     <string name="invite_s3_theirs_note">Deres egen nøkkel til S3-lagringen, så de kan bli med.</string>

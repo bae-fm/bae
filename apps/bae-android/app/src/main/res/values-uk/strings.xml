@@ -8,6 +8,7 @@
     <string name="back_to_library">Назад до фонотеки</string>
     <string name="cancel">Скасувати</string>
     <string name="retry">Повторити</string>
+    <string name="try_again">Спробувати ще раз</string>
     <string name="close">Закрити</string>
     <string name="play">Відтворити</string>
     <string name="pause">Пауза</string>
@@ -526,6 +527,9 @@
     <string name="onboarding_waiting_for_inviter">Очікуємо, поки %1$s пустить вас…</string>
     <string name="onboarding_invite_ended_title">Це запрошення закінчилося</string>
     <string name="onboarding_invite_ended_ask">Попросіть користувача %1$s надіслати нове.</string>
+    <string name="keeping_computer_no_answer">Комп’ютер, на якому зберігається ця бібліотека, не відповідає</string>
+    <string name="keeping_computer_no_answer_advice">Перевірте, чи він не спить і чи бібліотеку відкрито там у bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae продовжує спроби.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Скануйте або введіть код на новому пристрої.</string>
     <string name="invite_s3_theirs_note">Їхній власний ключ до сховища S3, щоб вони могли приєднатися.</string>

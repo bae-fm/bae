@@ -8,6 +8,7 @@
     <string name="back_to_library">Înapoi la bibliotecă</string>
     <string name="cancel">Anulează</string>
     <string name="retry">Reîncearcă</string>
+    <string name="try_again">Încearcă din nou</string>
     <string name="close">Închide</string>
     <string name="play">Redă</string>
     <string name="pause">Pauză</string>
@@ -515,6 +516,9 @@
     <string name="onboarding_waiting_for_inviter">Se așteaptă ca %1$s să te lase înăuntru…</string>
     <string name="onboarding_invite_ended_title">Această invitație s-a încheiat</string>
     <string name="onboarding_invite_ended_ask">Cere-i una nouă persoanei %1$s.</string>
+    <string name="keeping_computer_no_answer">Computerul care păstrează această bibliotecă nu răspunde</string>
+    <string name="keeping_computer_no_answer_advice">Verifică dacă este activ și dacă biblioteca este deschisă acolo în bae.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae încearcă în continuare.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Scanează sau introdu codul pe noul dispozitiv.</string>
     <string name="invite_s3_theirs_note">Cheia lor proprie pentru stocarea S3, ca să se poată alătura.</string>

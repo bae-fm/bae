@@ -160,6 +160,7 @@ android.storage.pinning.failed
 android.storage.pinning.none
 android.welcome.add-code.adding
 android.welcome.add-code.entering
+android.welcome.add-code.no-answer
 android.welcome.add-code.s3-key-needed
 android.welcome.add-code.scanning
 android.welcome.add-library
@@ -168,6 +169,7 @@ android.welcome.add-this-device.waiting
 android.welcome.join.ended
 android.welcome.join.name
 android.welcome.join.waiting
+android.welcome.join.waiting-no-answer
 android.welcome.libraries
 android.welcome.libraries.discard-join
 android.welcome.libraries.none

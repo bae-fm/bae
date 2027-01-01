@@ -8,6 +8,7 @@
     <string name="back_to_library">Terug naar bibliotheek</string>
     <string name="cancel">Annuleren</string>
     <string name="retry">Opnieuw proberen</string>
+    <string name="try_again">Opnieuw proberen</string>
     <string name="close">Sluiten</string>
     <string name="play">Afspelen</string>
     <string name="pause">Pauze</string>
@@ -508,6 +509,9 @@
     <string name="onboarding_waiting_for_inviter">Wachten tot %1$s je binnenlaat…</string>
     <string name="onboarding_invite_ended_title">Deze uitnodiging is afgelopen</string>
     <string name="onboarding_invite_ended_ask">Vraag %1$s om een nieuwe.</string>
+    <string name="keeping_computer_no_answer">De computer die deze bibliotheek bewaart, antwoordt niet</string>
+    <string name="keeping_computer_no_answer_advice">Controleer of hij wakker is en of de bibliotheek daar in bae open is.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae blijft het proberen.</string>
     <string name="onboarding_ok">OK</string>
     <string name="add_device_instructions">Scan de code of voer hem in op het nieuwe apparaat.</string>
     <string name="invite_s3_theirs_note">Hun eigen sleutel voor de S3-opslag, zodat ze kunnen meedoen.</string>

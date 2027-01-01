@@ -8,6 +8,7 @@
     <string name="back_to_library">보관함으로 돌아가기</string>
     <string name="cancel">취소</string>
     <string name="retry">다시 시도</string>
+    <string name="try_again">다시 시도</string>
     <string name="close">닫기</string>
     <string name="play">재생</string>
     <string name="pause">일시 정지</string>
@@ -499,6 +500,9 @@
     <string name="onboarding_waiting_for_inviter">%1$s님이 허용하기를 기다리는 중…</string>
     <string name="onboarding_invite_ended_title">이 초대가 종료되었습니다</string>
     <string name="onboarding_invite_ended_ask">%1$s님에게 새 초대를 요청하세요.</string>
+    <string name="keeping_computer_no_answer">이 라이브러리를 보관하는 컴퓨터가 응답하지 않습니다</string>
+    <string name="keeping_computer_no_answer_advice">켜져 있는지, 그곳의 bae에서 라이브러리가 열려 있는지 확인하세요.</string>
+    <string name="keeping_computer_bae_keeps_trying">bae가 계속 시도합니다.</string>
     <string name="onboarding_ok">확인</string>
     <string name="add_device_instructions">새 기기에서 코드를 스캔하거나 입력하세요.</string>
     <string name="invite_s3_theirs_note">참여할 수 있도록 상대방 본인의 S3 스토리지 키를 입력하세요.</string>

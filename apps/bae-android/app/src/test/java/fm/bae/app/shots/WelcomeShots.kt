@@ -285,21 +285,15 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeAddCodeEntering() =
         shot("android.welcome.add-code.entering") {
             InPlaceDialogScene(behind = { AndroidWelcomeHome() }, keyboardUp = true) {
-                pasteCodeParts(
-                    text =
-                        PasteDialogText(
-                            title = stringResource(R.string.onboarding_enter_code),
-                            instructions = stringResource(R.string.onboarding_enter_code_instructions),
-                            label = stringResource(R.string.onboarding_code_label),
-                            confirmLabel = stringResource(R.string.continue_action),
-                        ),
-                    code = { "CVR1UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XT" },
-                    onCodeChange = {},
-                    canConfirm = { true },
-                    onConfirm = {},
-                    onDismiss = {},
-                )
+                enteredCodeParts(unanswered = false)
             }
+        }
+
+    /** The Enter code dialog after the computer that keeps the code's library gave no answer. */
+    @Test
+    fun androidWelcomeAddCodeNoAnswer() =
+        shot("android.welcome.add-code.no-answer") {
+            InPlaceDialogScene(behind = { AndroidWelcomeHome() }) { enteredCodeParts(unanswered = true) }
         }
 
     /** The QR scanner before the camera gives a frame: the black picture under the instructions. */
@@ -523,47 +517,65 @@ class WelcomeShots : BaeBoardShot() {
     @Test
     fun androidWelcomeJoinWaiting() =
         shot("android.welcome.join.waiting", enterMillis = SPINNER_ARC_MILLIS) {
-            ScreenScene {
-                OnboardingProgress(
-                    step =
-                        OnboardingStep.Running(
-                            from =
-                                OnboardingStep.Invite(
-                                    start = JoinStart.Code("invite-code", "Dan"),
-                                    invite =
-                                        BridgeInviteInfo(
-                                            metadata =
-                                                BridgeCodeMetadata(
-                                                    libraryId = "home",
-                                                    memberId = "ana",
-                                                    provider = BridgeCloudProvider.DROPBOX,
-                                                    location = sceneDropbox,
-                                                    oauthAccess = null,
-                                                    s3Key = BridgeCodeS3Key.UNUSED,
-                                                ),
-                                            libraryName = "Home music",
-                                            inviter = "Ana",
-                                        ),
-                                    entry = CodeEntry.NewDevice,
-                                ),
-                            state =
-                                mutableStateOf(
-                                    BridgeBootstrapState(
-                                        status =
-                                            BridgeBootstrapStatus.WaitingForApproval(
-                                                confirmation = "412 778",
-                                            ),
-                                        cancellable = false,
-                                    ),
-                                ),
-                            steps = LatestStream.bootstrapSteps().only,
-                        ),
-                    onCancel = {},
-                    onBack = {},
-                )
-            }
+            ScreenScene { JoinWaiting(unanswered = false) }
+        }
+
+    /** The same wait while the computer that keeps the library does not answer. */
+    @Test
+    fun androidWelcomeJoinWaitingNoAnswer() =
+        shot("android.welcome.join.waiting-no-answer", enterMillis = SPINNER_ARC_MILLIS) {
+            ScreenScene { JoinWaiting(unanswered = true) }
         }
 }
+
+/** Dan's join of Ana's library, waiting for her to let him in, while the computer that keeps it is [unanswered] or not. */
+@Composable
+private fun JoinWaiting(unanswered: Boolean) {
+    val invite =
+        BridgeInviteInfo(
+            metadata =
+                BridgeCodeMetadata(
+                    libraryId = "home",
+                    memberId = "ana",
+                    provider = BridgeCloudProvider.DROPBOX,
+                    location = sceneDropbox,
+                    oauthAccess = null,
+                    s3Key = BridgeCodeS3Key.UNUSED,
+                ),
+            libraryName = "Home music",
+            inviter = "Ana",
+        )
+    val status = BridgeBootstrapStatus.WaitingForApproval(confirmation = "412 778")
+    OnboardingProgress(
+        step =
+            OnboardingStep.Running(
+                from = OnboardingStep.Invite(JoinStart.Code("invite-code", "Dan"), invite, CodeEntry.NewDevice),
+                state = mutableStateOf(BridgeBootstrapState(status, cancellable = false, unanswered = unanswered)),
+                steps = LatestStream.bootstrapSteps().only,
+            ),
+        onCancel = {},
+        onBack = {},
+    )
+}
+
+/** The Enter code dialog with a restore code in its field, which the computer left [unanswered] or not. */
+@Composable
+private fun enteredCodeParts(unanswered: Boolean) =
+    pasteCodeParts(
+        text =
+            PasteDialogText(
+                title = stringResource(R.string.onboarding_enter_code),
+                instructions = stringResource(R.string.onboarding_enter_code_instructions),
+                label = stringResource(R.string.onboarding_code_label),
+                confirmLabel = stringResource(R.string.continue_action),
+            ),
+        code = { "CVR1UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XT" },
+        onCodeChange = {},
+        canConfirm = { true },
+        onConfirm = {},
+        onDismiss = {},
+        unanswered = unanswered,
+    )
 
 private fun loadingSteps(
     done: ULong = 3uL,
