@@ -15,7 +15,7 @@ import java.time.ZoneId
  * Why the state is what it is, in core's words but for the causes that name the device, which this app words. [now]
  * settles whether the line names a time of today or a day.
  */
-internal fun syncCauseText(
+fun syncCauseText(
     context: Context,
     cause: BridgeSyncCause,
     now: Instant,
@@ -114,18 +114,23 @@ private fun computerNotReachedText(
     ).joinToString(" ")
 }
 
-/** [moment] as the time of day when it is on [now]'s day ("2:14 PM"), or as its date ("Dec 30"). */
+/**
+ * [moment] as the time of day when it is on [now]'s day ("2:14 PM"), or as its date ("Dec 30"), with the year when it
+ * is not [now]'s.
+ */
 private fun momentText(
     context: Context,
     moment: Instant,
     now: Instant,
 ): String {
-    val day = { at: Instant -> at.atZone(ZoneId.systemDefault()).toLocalDate() }
+    val day = moment.atZone(ZoneId.systemDefault()).toLocalDate()
+    val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
+    val date = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
     val shown =
-        if (day(moment) == day(now)) {
-            DateUtils.FORMAT_SHOW_TIME
-        } else {
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+        when {
+            day == today -> DateUtils.FORMAT_SHOW_TIME
+            day.year == today.year -> date or DateUtils.FORMAT_NO_YEAR
+            else -> date or DateUtils.FORMAT_SHOW_YEAR
         }
     return DateUtils.formatDateTime(context, moment.toEpochMilli(), shown)
 }
