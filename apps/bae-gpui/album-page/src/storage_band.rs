@@ -30,6 +30,9 @@ use crate::GpuiStorageState;
 /// Runs one of the storage actions that core offers on the release.
 pub(crate) type RunStorageAction = Rc<dyn Fn(BridgeReleaseStorageAction, &mut Window, &mut App)>;
 
+/// Shows the original of the file of this name in the file manager.
+pub(crate) type ShowFileOriginal = Rc<dyn Fn(String, &mut Window, &mut App)>;
+
 /// What the band's buttons do with its release.
 #[derive(Clone)]
 pub struct StorageBandActions {
@@ -39,8 +42,7 @@ pub struct StorageBandActions {
     pub retry_pin: WindowAction,
     /// End the release's failed move to the library's home.
     pub cancel_upload: WindowAction,
-    /// Show the original of the file of this name in the file manager.
-    pub show_original: Rc<dyn Fn(String, &mut Window, &mut App)>,
+    pub show_original: ShowFileOriginal,
     pub export: WindowAction,
     pub save_as: WindowAction,
 }

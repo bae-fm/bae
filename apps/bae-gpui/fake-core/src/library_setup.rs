@@ -160,9 +160,8 @@ impl LibraryRemovalHost for FakeBridgeHost {
         self.line
             .call("before_removal", &id, || {
                 let before = self.removals.0.lock().unwrap().before.pop_front();
-                before.unwrap_or_else(|| {
-                    Ok(BridgeBeforeRemoval { holds_unsent: false, computer_away: None })
-                })
+                before
+                    .unwrap_or(Ok(BridgeBeforeRemoval { holds_unsent: false, computer_away: None }))
             })
             .await
     }
