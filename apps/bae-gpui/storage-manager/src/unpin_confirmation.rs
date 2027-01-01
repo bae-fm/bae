@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{strings::Strings, text};
+use bae_gpui_bae_kit::{strings::Strings, text, LibraryHome};
 use bae_gpui_bae_kit_services::UnpinAnswer;
 use bae_gpui_bae_kit_views::{
     AlertAnswer, AlertButtonRole, AlertRequest, AlertSuppression, WindowAction,
@@ -21,9 +21,10 @@ pub enum PendingUnpin {
 /// What hears how an Unpin alert closed.
 pub type UnpinAnswered = Rc<dyn Fn(UnpinAnswer, &mut Window, &mut App)>;
 
-/// The alert for `pending`, with a box that stops it asking. `on_answer` hears how it closed.
+/// The alert for `pending` in a library kept at `home`, with a box that stops it asking. `on_answer` hears how it closed.
 pub fn unpin_confirmation(
     pending: &PendingUnpin,
+    home: &Entity<LibraryHome>,
     strings: &Entity<Strings>,
     on_answer: UnpinAnswered,
     cx: &mut App,
@@ -33,11 +34,25 @@ pub fn unpin_confirmation(
     let (title, message) = match pending {
         PendingUnpin::Release { title } => (
             text!(strings, Localizable, "Unpin %@?", title),
-            text!(strings, Core, "ui.gpui.storage.unpin_release"),
+            match home.read(cx) {
+                LibraryHome::Computer(computer) => {
+                    text!(strings, Core, "ui.gpui.storage.unpin_release_kept_on", computer)
+                }
+                LibraryHome::Cloud | LibraryHome::ThisComputer => {
+                    text!(strings, Core, "ui.gpui.storage.unpin_release")
+                }
+            },
         ),
         &PendingUnpin::Releases { count } => (
             text!(strings, Localizable, "Unpin %lld releases?", count),
-            text!(strings, Core, "ui.gpui.storage.unpin_releases"),
+            match home.read(cx) {
+                LibraryHome::Computer(computer) => {
+                    text!(strings, Core, "ui.gpui.storage.unpin_releases_kept_on", computer)
+                }
+                LibraryHome::Cloud | LibraryHome::ThisComputer => {
+                    text!(strings, Core, "ui.gpui.storage.unpin_releases")
+                }
+            },
         ),
     };
     let unpin = on_answer.clone();

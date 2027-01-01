@@ -11474,6 +11474,14 @@
    "x": 5390,
    "y": 8160
   },
+  "gpui.settings.sync.kept-here-firewall-wifi.dc.html": {
+   "h": 640,
+   "page": "gpui-sync",
+   "title": "Windows: Sync, kept on this computer, Windows Firewall blocks bae on Wi-Fi",
+   "w": 690,
+   "x": 6160,
+   "y": 8160
+  },
   "gpui.settings.sync.kept-here-network-gone.dc.html": {
    "h": 600,
    "page": "gpui-sync",
@@ -11491,7 +11499,7 @@
    "y": 8160
   },
   "gpui.settings.sync.kept-here-not-announced.dc.html": {
-   "h": 600,
+   "h": 640,
    "page": "gpui-sync",
    "title": "Windows and Linux: Sync, kept on this computer, could not announce it on the network",
    "w": 690,
@@ -16666,6 +16674,7 @@
   "gpui.settings.sync.kept-here-failed.dc.html",
   "gpui.settings.sync.kept-here-not-announced.dc.html",
   "gpui.settings.sync.kept-here-firewall.dc.html",
+  "gpui.settings.sync.kept-here-firewall-wifi.dc.html",
   "gpui.settings.sync.kept-on.dc.html",
   "gpui.settings.sync.kept-on-no-answer.dc.html",
   "gpui.settings.sync.relay-switch.dc.html",

@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeCatalogApplyStep, BridgeCoverImageSource, BridgeDraftAlbum, BridgeFolderCheck,
     BridgeImportDestination, BridgeLeftOutAudio, BridgeMappingFileRow, BridgePressingOffers,
     BridgeRawReleaseEdit, BridgeReleaseRecord, BridgeSourceAudioSummary, BridgeTrackTableSide,
+    LibraryHome,
 };
 use bae_gpui_bae_kit_store::LatestSource;
 use bae_gpui_bae_kit_views::{PopUpChoose, WindowAction};
@@ -123,6 +124,8 @@ pub struct ImportCommitControls {
 
 /// Where the import goes, and what sends the destination the person picks.
 pub struct ImportDestinationChoice {
+    /// Where the library is kept.
+    pub home: LibraryHome,
     pub destination: BridgeImportDestination,
     pub select: PopUpChoose<BridgeImportDestination>,
 }

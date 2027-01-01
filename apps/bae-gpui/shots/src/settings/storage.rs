@@ -10,8 +10,11 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::{system, window, Draw};
 use crate::shot;
 
-pub(super) const SCENES: [Scene<Draw>; 4] = [
+pub(super) const SCENES: [Scene<Draw>; 5] = [
     shot("gpui.settings.storage", storage),
+    shot("gpui.settings.storage.kept-here", |renderer, name, board| {
+        window(renderer, name, board, fixture::storage::kept_here(), &[OPEN])
+    }),
     shot("gpui.settings.storage.from-before-reset", from_before_reset),
     shot("gpui.settings.storage.delete-from-before-reset", delete_from_before_reset),
     shot("gpui.settings.storage.deleting-before-reset", deleting_before_reset),

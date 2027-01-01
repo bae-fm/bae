@@ -15,7 +15,10 @@ use bae_bridge_transfers::{
 };
 
 use super::{BridgeText, FactList, ShownBytesProgress, ShownFileSize};
-use crate::strings::{Argument, DesktopTimeZone, Strings};
+use crate::{
+    strings::{Argument, DesktopTimeZone, Strings},
+    LibraryHome,
+};
 
 pub struct StorageWords;
 
@@ -60,14 +63,15 @@ impl StorageWords {
 }
 
 pub trait StorageActionWords {
-    fn label(&self, strings: &Strings) -> Cow<'static, str>;
+    /// The action's name, in a library kept at `home`.
+    fn label(&self, home: &LibraryHome, strings: &Strings) -> Cow<'static, str>;
     fn transfer_label(&self, strings: &Strings) -> Cow<'static, str>;
 }
 
 impl StorageActionWords for BridgeReleaseStorageAction {
-    fn label(&self, strings: &Strings) -> Cow<'static, str> {
+    fn label(&self, home: &LibraryHome, strings: &Strings) -> Cow<'static, str> {
         match self {
-            Self::Upload => text!(strings, Localizable, "Move to cloud"),
+            Self::Upload => home.move_label(strings),
             Self::Pin => text!(strings, Localizable, "Pin"),
             Self::Unpin => text!(strings, Localizable, "Unpin"),
             Self::MoveToThisDevice => text!(strings, Core, "ui.gpui.storage.move"),

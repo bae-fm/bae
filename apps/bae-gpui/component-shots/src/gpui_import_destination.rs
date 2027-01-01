@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::BridgeImportDestination;
+use bae_gpui_bae_kit::{BridgeImportDestination, LibraryHome};
 use bae_gpui_release_editing::GpuiImportDestination;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, AnyElement, App, IntoElement, ParentElement, Styled, Window};
@@ -33,6 +33,7 @@ fn destination(
     let button = GpuiImportDestination {
         control: GpuiImportDestination::control("import-to", &cx.focus_handle(), &strings)
             .enabled(enabled),
+        home: LibraryHome::Cloud,
         destination,
         stack,
         select: Rc::new(|_, _, _| {}),

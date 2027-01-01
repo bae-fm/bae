@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeError, BridgeRestoreCodeSha
 use bae_gpui_bae_kit_services::{RestoreCodeCalls, RestoreCodeReveal};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_components::GpuiRestoreCode;
-use bae_gpui_fixtures::settings::sync_page::drawn_restore_code;
+use bae_gpui_fixtures::settings::sync_page::{drawn_restore_code, s3_location};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{AnyElement, App, AppContext, IntoElement, Window};
 
@@ -36,7 +36,7 @@ fn draw(shown: bool, s3: bool, window: &mut Window, cx: &mut App) -> AnyElement 
         let view = cx.new(|cx| {
             let mut view =
                 GpuiRestoreCode::new(shared, strings, theme, |_, _, _| (), |_, _, _| (), cx);
-            view.needs_s3_key = s3;
+            view.location = s3.then(s3_location);
             view
         });
         (reveal, view)

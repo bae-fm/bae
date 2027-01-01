@@ -57,7 +57,7 @@ fn synced_shown() -> BridgeSyncShown {
     sync_shown("core.sync.synced", BridgeSyncTone::Success)
 }
 
-fn s3_location() -> BridgeStorageLocation {
+pub fn s3_location() -> BridgeStorageLocation {
     BridgeStorageLocation::S3 {
         bucket: "my-bucket".into(),
         region: "us-east-1".into(),

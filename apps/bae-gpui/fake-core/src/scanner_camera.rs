@@ -50,6 +50,7 @@ impl FakeScannerCamera {
                 let names = names.map(|(interface, name)| (interface.into(), name.into()));
                 Task::ready(NetworkNames(names.into()))
             }),
+            open_windows_security: Rc::new(|_, _| panic!("this test opens no Windows Security")),
             open_folder: Rc::new(|_, _, _| panic!("this test opens no folder")),
             pick_path: crate::FakeFilePicker::default().pick_path(),
         }

@@ -14,12 +14,13 @@ use bae_gpui_bae_kit::{
     text,
     theme::GpuiWindowTheme,
     BridgeConfig, BridgeError, BridgeRefusedUpload, BridgeReleaseStorageAction, BridgeSavePreset,
-    BridgeUploadReleasesOutcome,
+    BridgeUploadReleasesOutcome, LibraryHome,
 };
 use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor, Sync, UnpinAnswer, UnpinAsk, UnpinStep};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
 use bae_gpui_services::{
+    file_manager::ShowInFileManager,
     file_panels::{FilePanel, FilePanelError, FilePanelResult, PathAnswer},
     outputs::{OutputCalls, Outputs},
     settings_navigation::{SettingsNavigation, SettingsPage},
@@ -43,16 +44,22 @@ pub type ChooseFolder = Rc<
     ) -> Option<Result<(), FilePanelError>>,
 >;
 
+/// Shows the original of a release's file, by the release's id and the file's name, in the file
+/// manager.
+pub type ShowOriginal = Rc<dyn Fn(String, String, &mut Window, &mut App)>;
+
 /// What the actions call, ask with and show their failures with.
 struct Services<E, S, D, C: OutputCalls> {
     release_editor: Arc<E>,
     sync: Arc<S>,
     downloads: Arc<D>,
     outputs: Entity<Outputs<C>>,
+    home: Entity<LibraryHome>,
     config: Entity<BridgeConfig>,
     last_save_preset: Entity<BridgeSavePreset>,
     output_folder: OutputFolderFile,
     choose_folder: ChooseFolder,
+    show_in_file_manager: ShowInFileManager,
     settings: Entity<SettingsNavigation>,
     open_settings: WindowAction,
     stack: Entity<Presentations>,
@@ -130,6 +137,13 @@ impl Failures {
         self.ui.update(cx, |ui, cx| ui.show_error(self.window, error, None, cx));
     }
 
+    /// Shows that the library no longer has the release whose original the person asked for.
+    fn show_release_gone(&self, cx: &mut App) {
+        let strings = self.strings.read(cx);
+        let line = text!(strings, Localizable, "This release is no longer in the library.");
+        self.report(DisplayError::new(line.into_owned()), cx);
+    }
+
     fn report(&self, error: DisplayError, cx: &mut App) {
         self.ui.update(cx, |ui, cx| ui.show_error(self.window, error, self.title.clone(), cx));
     }
@@ -142,6 +156,7 @@ where
     D: Downloads,
     C: OutputCalls,
 {
+    /// `home` is where the library is kept, which the alerts name.
     /// `last_save_preset` is the format the last save used, which the Save as sheet starts
     /// with. *Edit formats…* selects Save as in `settings`, then `open_settings` shows Settings.
     /// `stack` is the window's, which shows the alerts and the sheet.
@@ -150,10 +165,12 @@ where
         sync: Arc<S>,
         downloads: Arc<D>,
         outputs: Entity<Outputs<C>>,
+        home: Entity<LibraryHome>,
         config: Entity<BridgeConfig>,
         last_save_preset: Entity<BridgeSavePreset>,
         output_folder: OutputFolderFile,
         choose_folder: ChooseFolder,
+        show_in_file_manager: ShowInFileManager,
         settings: Entity<SettingsNavigation>,
         open_settings: WindowAction,
         stack: Entity<Presentations>,
@@ -167,10 +184,12 @@ where
             sync,
             downloads,
             outputs,
+            home,
             config,
             last_save_preset,
             output_folder,
             choose_folder,
+            show_in_file_manager,
             settings,
             open_settings,
             stack,
@@ -182,7 +201,7 @@ where
         Self { services: Rc::new(services), titles_failures: false }
     }
 
-    /// Run `action` on the targets. Moving to the cloud asks first, moving to this computer
+    /// Run `action` on the targets. Moving to the library's home asks first, moving to this computer
     /// asks for a folder, and unpinning asks while the setting says to.
     pub fn run(
         &self,
@@ -253,6 +272,43 @@ where
         self.queue(release_ids, self.transfer_failures(window, cx), cx, move |release, _| {
             sync.clone().cancel_release_transition(release)
         });
+    }
+
+    /// Show the original of the file `file_name` of the release in the file manager, or the nearest
+    /// folder above it that is there.
+    pub fn show_original(
+        &self,
+        release_id: String,
+        file_name: String,
+        window: &Window,
+        cx: &mut App,
+    ) {
+        let place = self.services.release_editor.clone().original_place(release_id, file_name);
+        let (shown_in, show) = (window.window_handle(), self.services.show_in_file_manager.clone());
+        let take = move |place: Option<Vec<u8>>, failures: &Failures, cx: &mut App| {
+            let Some(place) = place else { return failures.show_release_gone(cx) };
+            let failures = failures.clone();
+            // A closed window shows no file manager.
+            let _ = shown_in.update(cx, |_, window, cx| {
+                let showing = show(place, window, cx);
+                cx.spawn(async move |cx| {
+                    if let Err(error) = showing.await {
+                        cx.update(|cx| {
+                            let line = error.message(failures.strings.read(cx)).into_owned();
+                            failures.report(DisplayError::new(line), cx);
+                        });
+                    }
+                })
+                .detach();
+            });
+        };
+        self.call_then(place, self.failures(window), take, cx);
+    }
+
+    /// [`Self::show_original`], for a view that has no runner.
+    pub fn original_shower(&self) -> ShowOriginal {
+        let runner = self.clone();
+        Rc::new(move |release, file, window, cx| runner.show_original(release, file, window, cx))
     }
 
     fn failures(&self, window: &Window) -> Failures {
@@ -367,7 +423,11 @@ where
             };
             runner.call_then(moving, failures.clone(), take, cx);
         });
-        let alert = move_to_cloud_confirmation(self.services.strings.read(cx), confirm);
+        let alert = move_to_cloud_confirmation(
+            self.services.home.read(cx),
+            self.services.strings.read(cx),
+            confirm,
+        );
         self.services.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
     }
 
@@ -382,7 +442,8 @@ where
             }
             runner.unpin(asked.clone().into_release_ids(), steps, failures.clone(), cx);
         });
-        let alert = unpin_confirmation(&pending, &self.services.strings, answered, cx);
+        let alert =
+            unpin_confirmation(&pending, &self.services.home, &self.services.strings, answered, cx);
         self.services.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
     }
 

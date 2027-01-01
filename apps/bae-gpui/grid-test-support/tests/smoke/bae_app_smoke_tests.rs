@@ -103,6 +103,9 @@ async fn open_app(
                 now: std::rc::Rc::new(std::time::SystemTime::now),
                 time_zone: std::rc::Rc::new(bae_gpui_bae_kit_services::read_device_zone),
                 network_names: std::rc::Rc::new(|_, _| gpui::Task::ready(Default::default())),
+                open_windows_security: std::rc::Rc::new(|_, _| {
+                    panic!("this test opens no Windows Security")
+                }),
                 open_folder: std::rc::Rc::new(|_, _, _| {
                     panic!("no test of a real library opens a folder")
                 }),

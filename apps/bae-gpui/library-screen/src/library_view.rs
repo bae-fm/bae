@@ -4,7 +4,9 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_album_page::{AlbumPageParts, GpuiLackedAlbum, LackedAlbumParts};
-use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeComposerSummary, BridgeConfig, BridgeError};
+use bae_gpui_bae_kit::{
+    BridgeArtistSummary, BridgeComposerSummary, BridgeConfig, BridgeError, LibraryHome,
+};
 use bae_gpui_bae_kit_services::{
     Downloads, ImageCore, Library, LibraryCalls, LibraryProjectionStore, LibrarySessionHandle,
     ReleaseEditor, Sync, WorkPageReads,
@@ -43,6 +45,7 @@ use crate::{
 /// The stores of the open library that the view shows and changes.
 pub struct LibraryViewStores {
     session: Entity<LibraryBrowseSession>,
+    home: Entity<LibraryHome>,
     config: Entity<BridgeConfig>,
     stack: Entity<Presentations>,
     drag: Rc<DragSession>,
@@ -51,17 +54,19 @@ pub struct LibraryViewStores {
 }
 
 impl LibraryViewStores {
-    /// `stack` presents the window's menus, sheets and alerts, and `side_pane` is the clock of
+    /// `home` is where the library is kept, which the question before a delete names, `stack`
+    /// presents the window's menus, sheets and alerts, and `side_pane` is the clock of
     /// the window's side pane, which the albums move on.
     pub fn new(
         session: Entity<LibraryBrowseSession>,
+        home: Entity<LibraryHome>,
         config: Entity<BridgeConfig>,
         stack: Entity<Presentations>,
         drag: Rc<DragSession>,
         unanswered: UnansweredCount,
         side_pane: Rc<SidePaneMotion>,
     ) -> Self {
-        Self { session, config, stack, drag, unanswered, side_pane }
+        Self { session, home, config, stack, drag, unanswered, side_pane }
     }
 }
 
@@ -199,7 +204,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
         D: Downloads,
         P: PersonPageCore + WorkPageReads,
     {
-        let LibraryViewStores { session, config, stack, drag, unanswered, side_pane } = stores;
+        let LibraryViewStores { session, home, config, stack, drag, unanswered, side_pane } =
+            stores;
         let LibraryViewParts { library, queue, album_page, projections, track_actions, pictures } =
             parts;
         let LibraryViewHost {
@@ -281,6 +287,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
             let stores = LibraryAlbumsStores::new(
                 session.clone(),
                 ui.clone(),
+                home,
                 config.clone(),
                 stack.clone(),
                 drag,

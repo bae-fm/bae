@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::theme::ThemeSpace;
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
-use bae_gpui_components::{BoxRow, GpuiBox, GpuiServedAddresses, ServedAddress};
+use bae_gpui_components::{AddressUser, BoxRow, GpuiBox, GpuiServedAddresses, ServedAddress};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
     div, point, px, AnyElement, AnyWindowHandle, App, AppContext, HeadlessAppContext, IntoElement,
@@ -40,7 +40,8 @@ fn draw(several: bool, window: &mut Window, cx: &mut App) -> AnyElement {
     if several {
         addresses.push(address("http://100.64.0.3:4533", "Tailscale"));
     }
-    let details = GpuiServedAddresses(addresses).element(theme, &strings, window, cx);
+    let details = GpuiServedAddresses { user: AddressUser::Apps, addresses }
+        .element(theme, &strings, window, cx);
     let row = div()
         .flex()
         .flex_col()

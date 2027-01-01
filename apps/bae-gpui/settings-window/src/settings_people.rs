@@ -10,7 +10,8 @@ use std::{
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{
-        FactList, Label, LocalizedFailure, MemberAccessWords, PendingReasonFailure, StatusTone,
+        FactList, InviteWords, Label, LocalizedFailure, MemberAccessWords, PendingReasonFailure,
+        StatusTone,
     },
     strings::Strings,
     text,
@@ -20,8 +21,8 @@ use bae_gpui_bae_kit::{
     BridgeMessage, BridgePictureTurn, BridgeRefusedInvite, BridgeStorageLocation, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::{
-    ConfigStore, ImageCore, ImageStore, InviteStorage, Library, LibraryCalls, LibrarySessionHandle,
-    MembershipStore, Sync,
+    ConfigStore, DeviceTimeZone, ImageCore, ImageStore, InviteStorage, Library, LibraryCalls,
+    LibrarySessionHandle, MembershipStore, Sync, SyncStatusStore,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, view_work_counter::ViewWorkCounter, AlertButtonRole,
@@ -58,6 +59,8 @@ const PICTURE_SIDE: f32 = 28.;
 /// window to do.
 pub struct PeoplePageStores<H: LibrarySessionHandle> {
     membership: Entity<MembershipStore<H::MembershipReads>>,
+    sync_status: SyncStatusStore,
+    zone: Entity<DeviceTimeZone>,
     config: ConfigStore,
     images: ImageStore<H>,
     choose_picture: ChoosePicture,
@@ -66,11 +69,13 @@ pub struct PeoplePageStores<H: LibrarySessionHandle> {
 impl<H: LibrarySessionHandle> PeoplePageStores<H> {
     pub fn new(
         membership: Entity<MembershipStore<H::MembershipReads>>,
+        sync_status: SyncStatusStore,
+        zone: Entity<DeviceTimeZone>,
         config: ConfigStore,
         images: ImageStore<H>,
         choose_picture: ChoosePicture,
     ) -> Self {
-        Self { membership, config, images, choose_picture }
+        Self { membership, sync_status, zone, config, images, choose_picture }
     }
 }
 
@@ -78,6 +83,8 @@ impl<H: LibrarySessionHandle> Clone for PeoplePageStores<H> {
     fn clone(&self) -> Self {
         Self {
             membership: self.membership.clone(),
+            sync_status: self.sync_status.clone(),
+            zone: self.zone.clone(),
             config: self.config.clone(),
             images: self.images.clone(),
             choose_picture: self.choose_picture.clone(),
@@ -162,6 +169,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             cx.observe(&self_is_admin, |_, _, cx| cx.notify()),
             cx.observe(&invites, |_, _, cx| cx.notify()),
             cx.observe(&read_error, |_, _, cx| cx.notify()),
+            cx.observe(&stores.zone, |_, _, cx| cx.notify()),
             cx.observe_in(&person, window, |page, _, window, cx| page.follow_person(window, cx)),
             cx.observe_in(&waiting, window, |page, _, window, cx| {
                 page.open_waiting_request(window, cx)
@@ -232,15 +240,17 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
 
     fn open_person(&mut self, member_id: String, window: &mut Window, cx: &mut Context<Self>) {
         let (membership, library) = (&self.stores.membership, &self.library);
-        let person = GpuiSettingsPerson::new(member_id, &self.parts, membership, library, cx);
+        let status = &self.stores.sync_status;
+        let person =
+            GpuiSettingsPerson::new(member_id, &self.parts, membership, status, library, cx);
         self.changes.show_failure(None);
         self.show(Subpage::Person(person), window, cx);
     }
 
     fn open_devices(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (parts, membership) = (self.parts.clone(), self.stores.membership.clone());
-        let library = self.library.clone();
-        let devices = cx.new(|cx| GpuiSettingsDevices::new(parts, membership, library, cx));
+        let (status, library) = (self.stores.sync_status.clone(), self.library.clone());
+        let devices = cx.new(|cx| GpuiSettingsDevices::new(parts, membership, status, library, cx));
         self.changes.show_failure(None);
         self.show(Subpage::Devices(devices), window, cx);
     }
@@ -281,6 +291,8 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         let parts = GpuiInviteParts::new(
             self.library.sync(),
             self.stores.membership.clone(),
+            self.stores.sync_status.clone(),
+            self.stores.zone.clone(),
             self.parts.ui.clone(),
             self.parts.unanswered().clone(),
             self.library.reporter().clone(),
@@ -677,9 +689,10 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         row
     }
 
-    /// An open invite: the address it shares with, or that it is an open invite when it names
-    /// nobody, marked invited, which opens it. Once approval
-    /// has begun the row is the person's name, marked joining, and opens nothing.
+    /// An open invite: the address it shares with, marked invited, which opens it. One that names
+    /// nobody, as in a library that a computer keeps, says the role it gives, when the person made
+    /// it and when it ends. Once approval has begun the row is the person's name, marked joining,
+    /// and opens nothing.
     fn invite_row(
         &mut self,
         invite: &BridgeInvite,
@@ -721,20 +734,30 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                 row
             }
             None => {
-                let name = match &invite.label {
-                    Some(label) => label.clone(),
-                    None => text!(strings, Core, "core.invite.open").into_owned(),
+                let mut row = match &invite.label {
+                    Some(label) => {
+                        let mut row = GpuiRow::new(label.clone());
+                        row.chip = Some(text!(strings, Localizable, "Invited").into_owned().into());
+                        row
+                    }
+                    None => {
+                        let mut row = GpuiRow::new(invite.role_line(strings).into_owned());
+                        let zone = self.stores.zone.read(cx).snapshot();
+                        let times = invite.lifetime_line(zone.as_ref(), strings);
+                        row.note = times.map(|line| RowText { text: line.into(), tone: None });
+                        row
+                    }
                 };
-                let mut row = GpuiRow::new(name);
-                row.chip = Some(text!(strings, Localizable, "Invited").into_owned().into());
                 if matches!(invite.shown, BridgeInviteShown::WaitingForStorage) {
                     let waits = text!(strings, Localizable, "Shares access once online");
                     row.value = Some(waits.into_owned().into());
                 }
-                row.note = invite.held.as_ref().map(|held| RowText {
-                    text: held.reason.display_error(strings).line.into(),
-                    tone: Some(StatusTone::Danger),
-                });
+                if let Some(held) = &invite.held {
+                    row.note = Some(RowText {
+                        text: held.reason.display_error(strings).line.into(),
+                        tone: Some(StatusTone::Danger),
+                    });
+                }
                 let focus = kept_focus(ElementId::Name(format!("invite-{id}").into()), window, cx);
                 row.press = Some(RowPress {
                     kind: RowPressKind::OpensPage,

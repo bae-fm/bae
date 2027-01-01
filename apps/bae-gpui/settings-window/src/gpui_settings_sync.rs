@@ -1,14 +1,15 @@
 //! The Sync page: the state sync is in, with its cause, its fix and when it last finished, then
-//! where the library is stored and its restore code. On an S3 library the page replaces the
-//! library's key.
+//! where the library is kept and its restore code. On an S3 library the page replaces the library's
+//! key.
 
 use std::{rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LastSyncedWords, StatusTone, StatusWords, SyncWords},
     text,
-    theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeCountdown, BridgeError, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    BridgeCloudHome, BridgeCountdown, BridgeError, BridgeKeptLibrary, BridgeMemberAccess,
+    BridgeStorageLocation, BridgeSyncFix,
 };
 use bae_gpui_bae_kit::{
     diagnostics::{AppBug, BugReports},
@@ -24,7 +25,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::GpuiRestoreCode;
 use bae_gpui_services::{
-    cloud_sync_setup::CloudSyncSetup, ui_store::show_error, web_links::open_website,
+    cloud_sync_setup::CloudSyncSetup, kept_library_store::KeptLibraryStore,
+    library_keeping::LibraryKeeping, ui_store::show_error, web_links::open_website,
 };
 use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
@@ -33,6 +35,8 @@ use gpui::{
 
 use crate::{
     cloud_home::{CloudHomeKey, GpuiCloudHome},
+    gpui_kept_here::{cannot_listen, GpuiKeptHere, KeptHereCalls},
+    gpui_kept_on::GpuiKeptOn,
     gpui_settings_sync_s3_replace_key::GpuiSettingsSyncS3ReplaceKey,
     gpui_settings_sync_setup::{open_error_details, print_restore_code, PrintRestoreCode},
     gpui_sync_status::GpuiSyncStatus,
@@ -44,12 +48,15 @@ use crate::{
 };
 
 /// What the Sync page takes from the window and the Library pane.
-pub(crate) struct SyncPageParts<S, C> {
+pub(crate) struct SyncPageParts<S, C, K> {
     parts: SettingsPaneParts,
     pub(crate) sync: Arc<S>,
     pub(crate) cloud: Arc<C>,
     pub(crate) status: SyncStatusStore,
     pub(crate) config: ConfigStore,
+    /// Whether this computer keeps the library, and how it serves it.
+    pub(crate) kept: Entity<KeptLibraryStore>,
+    pub(crate) keeping: KeptHereCalls<K>,
     /// The restore code, which the Library pane keeps and the setup sheet shows too.
     pub(crate) reveal: Entity<RestoreCodeReveal>,
     pub(crate) print: PrintRestoreCode,
@@ -62,13 +69,15 @@ pub(crate) struct SyncPageParts<S, C> {
     pub(crate) set_up: WindowAction,
 }
 
-impl<S, C> SyncPageParts<S, C> {
+impl<S, C, K> SyncPageParts<S, C, K> {
     pub(crate) fn new(
         parts: SettingsPaneParts,
         sync: Arc<S>,
         cloud: Arc<C>,
         status: SyncStatusStore,
         config: ConfigStore,
+        kept: Entity<KeptLibraryStore>,
+        keeping: KeptHereCalls<K>,
         reveal: Entity<RestoreCodeReveal>,
         print: PrintRestoreCode,
         reporter: BugReports,
@@ -83,6 +92,8 @@ impl<S, C> SyncPageParts<S, C> {
             cloud,
             status,
             config,
+            kept,
+            keeping,
             reveal,
             print,
             reporter,
@@ -94,8 +105,10 @@ impl<S, C> SyncPageParts<S, C> {
     }
 }
 
-pub(crate) struct GpuiSettingsSync<S: LibrarySync, C> {
-    of: SyncPageParts<S, C>,
+pub(crate) struct GpuiSettingsSync<S: LibrarySync, C, K> {
+    of: SyncPageParts<S, C, K>,
+    /// How this computer serves the library, while it keeps it.
+    kept_here: Option<Entity<GpuiKeptHere<K>>>,
     restore_code: Entity<GpuiRestoreCode>,
     /// The S3 key sheet and the line after a save, which go as the page closes.
     key: Entity<S3KeyReplacement>,
@@ -108,16 +121,17 @@ pub(crate) struct GpuiSettingsSync<S: LibrarySync, C> {
     set_up: FocusHandle,
     /// The print dialog's request, which closing the page or its window drops.
     printing: Task<()>,
-    _subscriptions: [Subscription; 7],
+    _subscriptions: [Subscription; 8],
 }
 
-impl<S, C> GpuiSettingsSync<S, C>
+impl<S, C, K> GpuiSettingsSync<S, C, K>
 where
     S: LibrarySync,
     C: CloudSyncSetup<Run = S::Run>,
+    K: LibraryKeeping,
 {
     pub(crate) fn new(
-        of: SyncPageParts<S, C>,
+        of: SyncPageParts<S, C, K>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -137,9 +151,12 @@ where
             cx.observe(of.status.read_error(), |page, _, cx| page.status_changed(cx)),
             cx.observe(&sign_in, |_, _, cx| cx.notify()),
             cx.observe(of.config.recorded(), |page, _, cx| page.storage_changed(cx)),
+            cx.observe_in(&of.kept, window, |page, _, window, cx| page.kept_changed(window, cx)),
             cx.observe_in(&key, window, Self::key_changed),
         ];
+        of.keeping.keeping.check_firewall();
         let mut page = Self {
+            kept_here: None,
             restore_code,
             key,
             key_sheet_open: false,
@@ -154,10 +171,96 @@ where
         };
         page.storage_changed(cx);
         page.status_changed(cx);
+        page.kept_changed(window, cx);
         page
     }
 
-    fn restore_code(of: &SyncPageParts<S, C>, cx: &mut Context<Self>) -> Entity<GpuiRestoreCode> {
+    /// Gives the section of a library kept here what core says now, and drops it once the library
+    /// is kept elsewhere.
+    fn kept_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let kept = match self.of.kept.read(cx).kept() {
+            Some(BridgeKeptLibrary::Here { kept }) => Some(kept.clone()),
+            Some(BridgeKeptLibrary::Elsewhere | BridgeKeptLibrary::Unknown { .. }) | None => None,
+        };
+        match (kept, &self.kept_here) {
+            (Some(kept), Some(view)) => {
+                view.update(cx, |view, cx| view.take(kept, window, cx));
+            }
+            (Some(kept), None) => {
+                let (parts, calls) = (self.of.parts.clone(), self.of.keeping.clone());
+                self.kept_here =
+                    Some(cx.new(|cx| GpuiKeptHere::new(parts, calls, kept, window, cx)));
+            }
+            (None, _) => self.kept_here = None,
+        }
+        cx.notify();
+    }
+
+    /// What says where the library is kept.
+    fn place(
+        &self,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<GpuiSection> {
+        let strings_entity = self.of.parts.strings.clone();
+        match self.of.config.storage(cx).cloned() {
+            None => self.kept_here_section(false, theme, window, cx),
+            Some(BridgeStorageLocation::OwnComputer { computer: None }) => {
+                self.kept_here_section(true, theme, window, cx)
+            }
+            // While the computer that keeps the library is not connected, the status says so.
+            Some(BridgeStorageLocation::OwnComputer { computer: Some(_) }) => {
+                let status = self.of.status.snapshot().read(cx).as_ref()?;
+                let BridgeCloudHome::KeptOn { computer, route: Some(route) } = &status.cloud_home
+                else {
+                    return None;
+                };
+                let kept_on = GpuiKeptOn { computer: computer.clone(), route: *route };
+                Some(
+                    strings_entity
+                        .update(cx, |strings, cx| kept_on.section(theme, strings, window, cx)),
+                )
+            }
+            Some(location) => {
+                let home = GpuiCloudHome {
+                    id: "sync-cloud-home".into(),
+                    key: self.access_key(&location, cx),
+                    location,
+                    bugs: self.of.reporter.clone(),
+                    open_page: Rc::new(open_website),
+                };
+                Some(
+                    strings_entity
+                        .update(cx, |strings, cx| home.section(theme, strings, window, cx)),
+                )
+            }
+        }
+    }
+
+    /// How this computer serves the library. When core could not read whether the library is kept
+    /// here, no device can connect, and for a library `recorded` here a notice says why, without
+    /// Retry: core reads again when the library changes or opens.
+    fn kept_here_section(
+        &self,
+        recorded: bool,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<GpuiSection> {
+        if let Some(view) = &self.kept_here {
+            return Some(bare(view.clone().into_any_element()));
+        }
+        let kept = self.of.kept.read(cx).kept().filter(|_| recorded)?;
+        let BridgeKeptLibrary::Unknown { detail } = kept else { return None };
+        let detail = detail.clone();
+        Some(bare(cannot_listen(&self.of.parts, &detail, None, theme, window, cx)))
+    }
+
+    fn restore_code(
+        of: &SyncPageParts<S, C, K>,
+        cx: &mut Context<Self>,
+    ) -> Entity<GpuiRestoreCode> {
         let page = cx.weak_entity();
         let (stack, strings) = (of.parts.presentations.downgrade(), of.parts.strings.clone());
         let reporter = of.reporter.clone();
@@ -197,15 +300,14 @@ where
         self.name_restore_code(cx);
     }
 
-    /// The restore code's heading, and whether an S3 key has to come with the code.
+    /// The restore code's heading, and the storage that the notes under the code go by.
     fn name_restore_code(&mut self, cx: &mut Context<Self>) {
         let strings = self.of.parts.strings.read(cx);
         let title: SharedString = text!(strings, Localizable, "Restore code").into_owned().into();
-        let needs_s3_key =
-            matches!(self.of.config.storage(cx), Some(BridgeStorageLocation::S3 { .. }));
+        let location = self.of.config.storage(cx).cloned();
         self.restore_code.update(cx, |code, cx| {
             code.title = Some(title);
-            code.needs_s3_key = needs_s3_key;
+            code.location = location;
             cx.notify();
         });
         cx.notify();
@@ -411,18 +513,18 @@ where
     }
 }
 
-impl<S, C> Render for GpuiSettingsSync<S, C>
+impl<S, C, K> Render for GpuiSettingsSync<S, C, K>
 where
     S: LibrarySync,
     C: CloudSyncSetup<Run = S::Run>,
+    K: LibraryKeeping,
 {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.of.parts.theme.read(cx).theme();
         let status = self.status(cx);
         let strings_entity = self.of.parts.strings.clone();
-        let location = self.of.config.storage(cx).cloned();
-        let key = location.as_ref().and_then(|location| self.access_key(location, cx));
+        let place = self.place(theme, window, cx);
         let undone = self
             .of
             .status
@@ -433,22 +535,17 @@ where
         let status = status.map(|status| {
             strings_entity.update(cx, |strings, cx| status.element(theme, strings, window, cx))
         });
-        let bare = |content| GpuiSection { eyebrow: None, title: None, content, footer: None };
         let undone = undone.then(|| self.undone.clone().into_any_element());
         let mut sections: Vec<_> = [undone, status].into_iter().flatten().map(bare).collect();
-        if let Some(location) = location {
-            let home = GpuiCloudHome {
-                id: "sync-cloud-home".into(),
-                location,
-                key,
-                bugs: self.of.reporter.clone(),
-                open_page: Rc::new(open_website),
-            };
-            sections.push(
-                strings_entity.update(cx, |strings, cx| home.section(theme, strings, window, cx)),
-            );
+        sections.extend(place);
+        if self.of.config.syncs(cx) {
             sections.push(bare(self.restore_code.clone().into_any_element()));
         }
         pane_column("settings-pane-sync", sections, theme, cx)
     }
+}
+
+/// A section of `content` alone.
+fn bare(content: AnyElement) -> GpuiSection {
+    GpuiSection { eyebrow: None, title: None, content, footer: None }
 }

@@ -78,7 +78,7 @@ fn picture(qr: &PageShape) -> CameraFrame {
 /// The words of a made-up code's page, printed at noon on 3 March 2026.
 fn words(strings: &Strings, zone: Option<&DesktopTimeZone>) -> PageWords {
     let printed = SystemTime::UNIX_EPOCH + Duration::from_secs(1_772_539_200);
-    PageWords::new(&code(), &location().account_line(strings), printed, zone, strings)
+    PageWords::new(&code(), &location(), printed, zone, strings)
 }
 
 /// The page of a made-up code in `language`, checked for what every language's page holds: the
@@ -128,6 +128,19 @@ fn restore_page_reads_right_to_left() {
 #[test]
 fn restore_page_without_a_time_zone_has_no_date() {
     assert_eq!(words(&strings_in("en-US"), None).date, None);
+}
+
+/// The page names the computer that keeps the library, and says that the code is no way back once
+/// that computer is lost.
+#[test]
+fn restore_page_of_a_kept_library_says_what_the_code_cannot_do() {
+    let strings = strings_in("en-US");
+    let location = BridgeStorageLocation::OwnComputer { computer: Some("Ana’s Mac".into()) };
+    let words = PageWords::new(&code(), &location, SystemTime::UNIX_EPOCH, None, &strings);
+
+    assert_eq!(words.location, "Ana’s Mac");
+    let limit = "It cannot bring the library back if you lose that computer.";
+    assert!(words.advice.contains(limit), "{}", words.advice);
 }
 
 /// What the person or the portal does with the dialog.

@@ -20,6 +20,7 @@ mod gpui_welcome_name_step;
 mod gpui_welcome_reset;
 mod gpui_welcome_window;
 mod library_removal_alerts;
+mod unreached_notice;
 mod welcome_choice;
 
 pub use gpui_welcome::{

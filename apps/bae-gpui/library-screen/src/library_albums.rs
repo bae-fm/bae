@@ -7,7 +7,9 @@ use bae_gpui_album_grid::{
 };
 use bae_gpui_album_page::{AlbumPageParts, GpuiAlbumPanelContainer};
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme, BridgeConfig, BridgeError};
+use bae_gpui_bae_kit::{
+    strings::Strings, text, theme::GpuiWindowTheme, BridgeConfig, BridgeError, LibraryHome,
+};
 use bae_gpui_bae_kit_services::{
     AlbumWrites, Downloads, ImageCore, Library, LibraryCalls, LibrarySessionHandle, ReleaseEditor,
     Sync,
@@ -37,6 +39,7 @@ use crate::library_heading_container::GpuiLibraryHeadingContainer;
 pub(crate) struct LibraryAlbumsStores {
     session: Entity<LibraryBrowseSession>,
     ui: Entity<UiStore>,
+    home: Entity<LibraryHome>,
     config: Entity<BridgeConfig>,
     stack: Entity<Presentations>,
     drag: Rc<DragSession>,
@@ -48,13 +51,14 @@ impl LibraryAlbumsStores {
     pub(crate) fn new(
         session: Entity<LibraryBrowseSession>,
         ui: Entity<UiStore>,
+        home: Entity<LibraryHome>,
         config: Entity<BridgeConfig>,
         stack: Entity<Presentations>,
         drag: Rc<DragSession>,
         unanswered: UnansweredCount,
         side_pane: Rc<SidePaneMotion>,
     ) -> Self {
-        Self { session, ui, config, stack, drag, unanswered, side_pane }
+        Self { session, ui, home, config, stack, drag, unanswered, side_pane }
     }
 }
 
@@ -63,6 +67,7 @@ impl LibraryAlbumsStores {
 pub(crate) struct GpuiLibraryAlbums<H: LibrarySessionHandle, I: ImageCore> {
     session: Entity<LibraryBrowseSession>,
     ui: Entity<UiStore>,
+    home: Entity<LibraryHome>,
     stack: Entity<Presentations>,
     library: Rc<Library<H>>,
     queue: Rc<QueueActions<H>>,
@@ -101,7 +106,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
         S: Sync,
         D: Downloads,
     {
-        let LibraryAlbumsStores { session, ui, config, stack, drag, unanswered, side_pane } =
+        let LibraryAlbumsStores { session, ui, home, config, stack, drag, unanswered, side_pane } =
             stores;
         let (strings, theme) = (pictures.strings().clone(), pictures.theme().clone());
         let (slot, list, selection) = {
@@ -170,6 +175,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
         Self {
             session,
             ui,
+            home,
             stack,
             library,
             queue,
@@ -207,7 +213,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
         let library = self.library.clone();
         let (ui, words, unanswered) =
             (self.ui.clone(), self.strings.clone(), self.unanswered.clone());
-        let request = delete_album_confirmation(strings, move |window, cx| {
+        let request = delete_album_confirmation(self.home.read(cx), strings, move |window, cx| {
             delete_album(&library, album.clone(), &ui, &words, &unanswered, window, cx);
         });
         self.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));

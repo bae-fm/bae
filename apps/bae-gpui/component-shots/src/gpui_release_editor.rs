@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
     BridgeReleaseArea, BridgeReleaseRecord, BridgeReleaseStatus, BridgeSourceAudioDescriptor,
     BridgeSourceAudioLayout, BridgeSourceAudioSummary, BridgeTrackArtistDisplay,
     BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
-    BridgeTrackTableRun, BridgeTrackTableSide, RecordingBugReporter, ShareChange,
+    BridgeTrackTableRun, BridgeTrackTableSide, LibraryHome, RecordingBugReporter, ShareChange,
 };
 use bae_gpui_bae_kit_services::{album_search_rows, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::{LatestSource, LatestStream, PulledValues, UnansweredCount};
@@ -357,6 +357,7 @@ fn actions(row: Row, measured: Option<LatestSource<f64>>) -> ReleaseEditorAction
             error: bae_gpui_bae_kit::BridgeError::internal("The import failed".to_string()),
         }),
         destination: row.cloud.then(|| ImportDestinationChoice {
+            home: LibraryHome::Cloud,
             destination: BridgeImportDestination::Cloud,
             select: Rc::new(|_, _, _| {}),
         }),

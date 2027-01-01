@@ -5,9 +5,12 @@ use std::sync::Arc;
 
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::WindowStep;
-use bae_gpui_bae_kit::{BridgeCloudProvider, BridgeStorageFailure, BridgeStorageSetupStep};
+use bae_gpui_bae_kit::{
+    BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeKeptHere, BridgeKeptLibrary,
+    BridgeStorageFailure, BridgeStorageSetupStep,
+};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeSetupReport};
-use bae_gpui_fixtures::settings::{sync_page, sync_setup as fixture};
+use bae_gpui_fixtures::settings::{kept_library, sync_page, sync_setup as fixture};
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use super::{system, window, Draw};
@@ -54,9 +57,9 @@ fn choose(provider: BridgeCloudProvider) -> Vec<WindowStep> {
             vec![WindowStep::ClickAndLeave("S3-compatible S3 storage you manage.")]
         }
         BridgeCloudProvider::CloudKit => unreachable!("these desktops offer no iCloud"),
-        BridgeCloudProvider::OwnComputer => {
-            unreachable!("the list of what this build sets up leaves it out")
-        }
+        BridgeCloudProvider::OwnComputer => vec![WindowStep::ClickAndLeave(
+            "This computer Your devices connect to this computer, with no cloud account.",
+        )],
     }
 }
 
@@ -96,6 +99,38 @@ fn choose_home(
     provider: BridgeCloudProvider,
 ) -> gpui::Result<CapturedShot> {
     sheet(renderer, name, board, fixture::folders(), &choose(provider))
+}
+
+/// The list of baeium, which has no app keys for Dropbox and OneDrive.
+fn choose_home_in_baeium(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let host = fixture::over(|replies| {
+        replies.providers.retain(|place| !matches!(place, Dropbox | OneDrive));
+    });
+    sheet(renderer, name, board, host, &[])
+}
+
+fn this_computer_setup(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    host: FakeBridgeHost,
+) -> gpui::Result<CapturedShot> {
+    let steps = [WindowStep::ClickAndLeave("Set up")];
+    on_provider(renderer, name, board, host, OwnComputer, &steps)
+}
+
+fn this_computer_failed(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let full = BridgeError::diagnostic(BridgeErrorCategory::DiskFull, "The fixture's disk is full");
+    let host = fixture::over(|replies| replies.setup = Err(full));
+    this_computer_setup(renderer, name, board, host)
 }
 
 fn signing_in(
@@ -235,6 +270,7 @@ fn running(step: BridgeStorageSetupStep, past_cancel: bool) -> FakeBridgeHost {
     });
     host.line.hold("save_sync_config");
     host.line.hold("setup_oauth_storage");
+    host.line.hold("keep_library_here");
     host
 }
 
@@ -314,6 +350,7 @@ fn set_up(
         _ => None,
     };
     match provider {
+        BridgeCloudProvider::OwnComputer => steps.push(WindowStep::ClickAndLeave("Set up")),
         BridgeCloudProvider::S3 => {
             steps.extend(FILL_S3);
             steps.push(WindowStep::ClickAndLeave("Set up"));
@@ -331,6 +368,14 @@ fn set_up(
     }
     let host = Arc::new(fixture::folders());
     *host.libraries[0].restore_code.lock().unwrap() = sync_page::drawn_restore_code();
+    let status = match provider {
+        BridgeCloudProvider::OwnComputer => {
+            let kept = BridgeKeptHere { external: None, ..kept_library::served() };
+            host.libraries[0].kept.publish(BridgeKeptLibrary::Here { kept });
+            kept_library::synced(None)
+        }
+        _ => sync_page::syncing(),
+    };
     let core = host.clone();
     FakeApp::capture_settings_after(renderer, name, board, host, system(), |scene| {
         steps.iter().try_for_each(|step| scene.step(*step))?;
@@ -339,7 +384,7 @@ fn set_up(
         if let Some(location) = recorded {
             sync.set_connected(location, None);
         }
-        sync.set_status(sync_page::syncing());
+        sync.set_status(status);
         scene.settle()?;
         if done {
             scene.step(WindowStep::ClickAndLeave("Done"))?;
@@ -348,10 +393,22 @@ fn set_up(
     })
 }
 
-use BridgeCloudProvider::{Dropbox, OneDrive};
+use BridgeCloudProvider::{Dropbox, OneDrive, OwnComputer};
 use BridgeStorageSetupStep::{CheckingLocation, Connecting, CreatingStore, ReadingAccount};
 
-pub(super) const SCENES: [Scene<Draw>; 44] = [
+pub(super) const SCENES: [Scene<Draw>; 50] = [
+    shot("gpui.settings.sync-setup.choose-cloud", |r, n, b| choose_home(r, n, b, Dropbox)),
+    shot("gpui.settings.sync-setup.choose-cloud-baeium", choose_home_in_baeium),
+    shot("gpui.settings.sync-setup.this-computer", |r, n, b| {
+        on_provider(r, n, b, fixture::folders(), OwnComputer, &[])
+    }),
+    shot("gpui.settings.sync-setup.this-computer-step", |r, n, b| {
+        this_computer_setup(r, n, b, running(CreatingStore, false))
+    }),
+    shot("gpui.settings.sync-setup.this-computer-failed", this_computer_failed),
+    shot("gpui.settings.sync-setup.this-computer-restore-code", |r, n, b| {
+        set_up(r, n, b, OwnComputer, false)
+    }),
     shot("gpui.settings.sync-setup.dropbox-choose-home", |r, n, b| choose_home(r, n, b, Dropbox)),
     shot("gpui.settings.sync-setup.dropbox-signing-in", |r, n, b| signing_in(r, n, b, Dropbox)),
     shot("gpui.settings.sync-setup.dropbox-reading-folders", |r, n, b| {

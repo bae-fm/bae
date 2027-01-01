@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeMediaCount, BridgeMedium, BridgeReleaseQueueRun, BridgeReleaseUploadTransfer,
     BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSortField,
     BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar,
-    BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadStep,
+    BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadStep, LibraryHome,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::{storage_manager_arrow, WorkBudget};
@@ -69,6 +69,36 @@ async fn shows_cloud_releases(_cx: &mut TestAppContext) {
     stage.ask("Choose the Cloud segment", |input| input.click("cloud"));
 
     assert_eq!(stage.shown_titles(), ["Album 02", "Album 03"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_library_that_this_computer_starts_to_keep_shows_each_release(_cx: &mut TestAppContext) {
+    let mut stage = open(|request| match request.filter {
+        BridgeStorageFilter::Remote => releases(&[2, 3]),
+        _ => releases(&[1, 2, 3, 4]),
+    })
+    .await;
+    let keep = |stage: &mut WindowStage, home: LibraryHome| {
+        let place = stage.home.clone();
+        stage.ask("Keep the library on a computer", |input| {
+            input.visual.update(|_, cx| {
+                place.update(cx, |place, cx| {
+                    *place = home;
+                    cx.notify();
+                })
+            })
+        });
+    };
+    keep(&mut stage, LibraryHome::Computer("Ana’s Mac".into()));
+    let words = stage.window.input.painted_words();
+    assert!(words.iter().any(|word| word == "Ana’s Mac"), "{words:?}");
+    stage.ask("Choose the computer's segment", |input| input.click("cloud"));
+    assert_eq!(stage.shown_titles(), ["Album 02", "Album 03"]);
+
+    keep(&mut stage, LibraryHome::ThisComputer);
+    assert_eq!(stage.shown_titles(), ["Album 01", "Album 02", "Album 03", "Album 04"]);
+    assert!(stage.window.input.visual.debug_bounds("cloud").is_none());
     stage.finish();
 }
 

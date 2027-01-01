@@ -53,11 +53,13 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         };
         let add_device: WindowAction = {
             let (library, membership) = (self.library.clone(), membership.clone());
+            let sync_status = self.shared.sync_status_store().clone();
             let reporter = self.reporter.clone();
             Rc::new(move |window, cx| {
                 GpuiSettingsAddDevice::open(
                     library.sync(),
                     membership.clone(),
+                    sync_status.clone(),
                     parts.clone(),
                     reporter.clone(),
                     window,
@@ -73,12 +75,18 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                     self.unanswered.clone(),
                     self.reporter.clone(),
                 );
+                let (status, zone) = (
+                    self.shared.sync_status_store().clone(),
+                    self.shared.device_time_zone().clone(),
+                );
                 let (stack, theme, strings) =
                     (host.presentations.downgrade(), host.theme.clone(), host.strings.clone());
                 Rc::new(move || {
                     GpuiInviteParts::new(
                         library.sync(),
                         membership.clone(),
+                        status.clone(),
+                        zone.clone(),
                         ui.clone(),
                         unanswered.clone(),
                         reporter.clone(),

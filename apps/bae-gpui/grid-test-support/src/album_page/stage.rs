@@ -24,7 +24,7 @@ use bae_gpui_bae_kit::{
     BridgeAlbumReleaseChoices, BridgeAlbumTrackList, BridgeCreditLine, BridgeCreditedName,
     BridgeDurationClock, BridgeError, BridgeFile, BridgePersonLink, BridgeReleaseChoice,
     BridgeReleaseName, BridgeReleasePlayability, BridgeReleaseStorageBand, BridgeSavePreset,
-    BridgeTrack, BridgeTrackGroup, BridgeTrackRating,
+    BridgeTrack, BridgeTrackGroup, BridgeTrackRating, LibraryHome,
 };
 use bae_gpui_bae_kit_services::{KeyedDetailDelivery, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::{AlbumDetail, DownloadStore, OutboxStore, ReleaseDetail};
@@ -222,14 +222,17 @@ pub(crate) fn page_parts(
         track_actions.playback_store.clone(),
         unanswered.clone(),
     );
+    let home = cx.new(|_| LibraryHome::Cloud);
     let config = cx.new(|_| fake_config("album-page"));
     let files = storage_action_stage::runner(
         RunnerParts {
             release_editor: Arc::new(FakeReleaseEditor::new(hosted.core.line.clone())),
             handle: hosted.handle.clone(),
+            home: home.clone(),
             config: config.clone(),
             preferences: &wiring.preferences,
             choose_folder: storage_action_stage::panels_into(&wiring.panels),
+            show_in_file_manager: Rc::new(|_, _, _| panic!("no sheet shows a file")),
             settings: cx.new(|_| SettingsNavigation::default()),
             open_settings: Rc::new(|_, _| panic!("no sheet opens Settings")),
             stack: stack.clone(),
@@ -244,11 +247,12 @@ pub(crate) fn page_parts(
         let outbox = cx.new(|_| OutboxStore::new(false));
         let downloads = cx.new(|_| DownloadStore::default());
         let (storage, stack, theme) = (storage.clone(), stack.clone(), theme.clone());
-        let unanswered = unanswered.clone();
+        let (home, unanswered) = (home.clone(), unanswered.clone());
         Rc::new(move || {
             let chips = StorageChipParts {
                 outbox: outbox.clone(),
                 downloads: downloads.clone(),
+                home: home.clone(),
                 strings: strings.clone(),
                 theme: theme.clone(),
             };
@@ -294,6 +298,7 @@ pub(crate) fn page_parts(
         files,
         services,
         hosted.images.clone(),
+        home,
         config,
         refresh_covers,
         open_web_page,

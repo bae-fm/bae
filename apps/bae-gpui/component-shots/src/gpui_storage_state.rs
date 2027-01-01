@@ -1,5 +1,5 @@
 use bae_gpui_album_page::GpuiStorageState;
-use bae_gpui_bae_kit::{BridgeOtherDevice, BridgeReleaseStorageState};
+use bae_gpui_bae_kit::{BridgeOtherDevice, BridgeReleaseStorageState, LibraryHome};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{AnyElement, App, Window};
 
@@ -22,5 +22,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
 ];
 
 fn draw(state: BridgeReleaseStorageState, _: &mut Window, cx: &mut App) -> AnyElement {
-    preview(GpuiStorageState(state).element(BaeShotLook::theme(), &BaeShotLook::strings(), cx))
+    preview(GpuiStorageState(state).element(
+        &LibraryHome::Cloud,
+        BaeShotLook::theme(),
+        &BaeShotLook::strings(),
+        cx,
+    ))
 }

@@ -10,8 +10,8 @@ use std::{
 use bae_gpui::RootView;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeCloudProvider, BridgeStorageFailure, BridgeStorageSetupStep,
-    RecordingBugReporter,
+    diagnostics::BugReports, BridgeCloudProvider, BridgeError, BridgeErrorCategory,
+    BridgeStorageFailure, BridgeStorageSetupStep, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary, RestoreCodeReveal};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -36,15 +36,18 @@ const LIST_TITLE: &str = "Set up sync";
 const S3_TITLE: &str = "Set up sync: S3-compatible";
 const S3_SUMMARY: &str = "S3 storage you manage.";
 const DROPBOX_SUMMARY: &str = "A shared folder in your Dropbox.";
+const THIS_COMPUTER_TITLE: &str = "Set up sync: This computer";
+const THIS_COMPUTER_SUMMARY: &str = "Your devices connect to this computer, with no cloud account.";
 
 /// The calls of core that setting up makes.
-const SETUP_CALLS: [&str; 8] = [
+const SETUP_CALLS: [&str; 9] = [
     "sign_in",
     "dropbox_shared_folders",
     "create_dropbox_shared_folder",
     "new_storage_setup_run",
     "save_sync_config",
     "setup_oauth_storage",
+    "keep_library_here",
     "cancel_storage_setup",
     "generate_restore_code",
 ];
@@ -128,6 +131,11 @@ impl Setup {
 
     fn continue_to_s3(&mut self) {
         self.click("sync-setup-s3");
+        self.click("sync-setup-continue");
+    }
+
+    fn continue_to_this_computer(&mut self) {
+        self.click("sync-setup-this-computer");
         self.click("sync-setup-continue");
     }
 
@@ -238,6 +246,7 @@ async fn clicking_a_provider_selects_it(_cx: &mut TestAppContext) {
             "Dropbox A shared folder in your Dropbox.",
             "OneDrive A folder in your OneDrive.",
             "S3-compatible S3 storage you manage.",
+            "This computer Your devices connect to this computer, with no cloud account.",
             "Cancel",
             "Continue",
         ]
@@ -344,9 +353,9 @@ mod done_closes_the_sheet {
     }
 
     #[gpui::test]
-    async fn for_the_caller_of_one_provider(_cx: &mut TestAppContext) {
+    async fn for_a_caller_outside_the_sync_page(_cx: &mut TestAppContext) {
         let done = Rc::new(Cell::new(0));
-        let mut window = open_s3_alone(no_print(), done.clone()).await;
+        let mut window = open_alone(no_print(), done.clone()).await;
         set_up_s3(&mut window);
 
         window.input("Press Done", 3, "the press, the release and the closed sheet", |window| {
@@ -614,9 +623,8 @@ async fn escape_on_the_restore_code_does_nothing(_cx: &mut TestAppContext) {
     setup.finish();
 }
 
-/// The sheet of a build that offers S3 alone, as baeium does, over its own window. `print`
-/// answers Print, and `done` counts Done.
-async fn open_s3_alone(print: PrintRestoreCode, done: Rc<Cell<usize>>) -> LayerWindow<Stack> {
+/// The sheet over its own window. `print` answers Print, and `done` counts Done.
+async fn open_alone(print: PrintRestoreCode, done: Rc<Cell<usize>>) -> LayerWindow<Stack> {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let library = Arc::new(FakeLibrary::new("library-1"));
     let handle = app.host.prepared(library).open(false).unwrap();
@@ -629,7 +637,6 @@ async fn open_s3_alone(print: PrintRestoreCode, done: Rc<Cell<usize>>) -> LayerW
         let setup = SyncSetupParts::new(
             LibrarySessionHandle::sync(handle.as_ref()),
             handle.cloud_sync_setup(),
-            vec![BridgeCloudProvider::S3],
             print,
             parts.stack.downgrade(),
             cx.new(|cx| UiStore::new(alert, cx)),
@@ -646,8 +653,12 @@ async fn open_s3_alone(print: PrintRestoreCode, done: Rc<Cell<usize>>) -> LayerW
     .await
 }
 
-/// Fills S3's form in `window` and sets it up, which ends on the restore code.
+/// Chooses S3 in `window`, fills its form and sets it up, which ends on the restore code.
 fn set_up_s3(window: &mut LayerWindow<Stack>) {
+    for id in ["sync-setup-s3", "sync-setup-continue"] {
+        window.component.input.click(id);
+        window.component.app.settle().expect("S3's form opens");
+    }
     for (id, text) in [
         ("s3-region", "eu-west-1"),
         ("s3-bucket", "household-music"),
@@ -666,17 +677,86 @@ fn no_print() -> PrintRestoreCode {
 }
 
 #[gpui::test]
-async fn one_provider_opens_on_its_screen_and_cancel_closes(_cx: &mut TestAppContext) {
-    let mut window = open_s3_alone(no_print(), Rc::default()).await;
+async fn this_computers_step_says_what_to_know_and_cancel_goes_back(_cx: &mut TestAppContext) {
+    let mut setup = Setup::open().await;
+    setup.click("sync-setup-this-computer");
 
-    let shown = window.component.input.painted_words();
-    assert!(shown.iter().any(|words| words == S3_TITLE), "{shown:?}");
-    assert!(!shown.iter().any(|words| words == DROPBOX_SUMMARY), "{shown:?}");
-    window.input("Press Cancel", 3, "the press, the release and the closed sheet", |window| {
-        window.click("s3-cancel")
-    });
-    assert!(window.component.input.visual.debug_bounds("sheet").is_none());
-    window.close();
+    let budget = budgets::person_press("continue_opens_this_computers_step");
+    let calls = setup.press(budget, "sync-setup-continue");
+
+    assert_eq!(calls, []);
+    setup.window.activate_accessibility();
+    assert!(setup.says(THIS_COMPUTER_TITLE));
+    let words = setup.window.painted_words().join(" ");
+    for known in ["this computer is awake", "on this computer alone", "If you lose this computer"] {
+        assert!(words.contains(known), "{known:?} in {words}");
+    }
+    assert_eq!(setup.focused(), "Set up");
+
+    let budget = budgets::person_press("cancel_on_this_computers_step_goes_back");
+    let calls = setup.press(budget, "sync-setup-cancel");
+    assert_eq!(calls, []);
+    assert!(setup.says(LIST_TITLE));
+    setup.assert_selected(THIS_COMPUTER_SUMMARY);
+    setup.finish();
+}
+
+#[gpui::test]
+async fn set_up_on_this_computer_shows_the_restore_code(_cx: &mut TestAppContext) {
+    let mut setup = Setup::open_reporting(BridgeStorageSetupStep::CreatingStore).await;
+    setup.continue_to_this_computer();
+    setup.app.host.line.hold("keep_library_here");
+    setup.app.host.line.hold("generate_restore_code");
+
+    let budget = budgets::person_press("set_up_on_this_computer_shows_the_restore_code");
+    let started = setup.press(budget, "sync-setup-set-up");
+    assert!(setup.says("Creating the shared copy on this computer…"));
+    let connected = setup.answer(budgets::cloud_home_setup_connected(), "keep_library_here");
+    let shown = setup.answer(budgets::cloud_home_setup_restore_code(), "generate_restore_code");
+
+    let calls = ["new_storage_setup_run", "keep_library_here"];
+    assert_eq!(started, calls.map(|name| RecordedCall::new(name, "")));
+    assert_eq!(connected, [RecordedCall::new("generate_restore_code", "")]);
+    assert_eq!(shown, []);
+    assert!(setup.says("Done"));
+    setup.finish();
+}
+
+#[gpui::test]
+async fn cancel_while_this_computer_sets_up_brings_its_step_back(_cx: &mut TestAppContext) {
+    let mut setup = Setup::open_reporting(BridgeStorageSetupStep::CreatingStore).await;
+    setup.continue_to_this_computer();
+    setup.app.host.line.hold("keep_library_here");
+    setup.click("sync-setup-set-up");
+
+    let budget = budgets::person_press("cancel_while_this_computer_sets_up");
+    let cancelled = setup.press(budget, "sync-setup-cancel");
+    setup.answer(budgets::cloud_home_setup_cancelled(), "keep_library_here");
+
+    assert_eq!(cancelled, [RecordedCall::new("cancel_storage_setup", "")]);
+    assert!(setup.says(THIS_COMPUTER_TITLE));
+    assert!(setup.says("Set up"));
+    setup.finish();
+}
+
+#[gpui::test]
+async fn a_full_disk_says_that_this_computer_has_no_space(_cx: &mut TestAppContext) {
+    let full = BridgeError::diagnostic(BridgeErrorCategory::DiskFull, "disk full");
+    let host = fixture::over(|replies| replies.setup = Err(full));
+    let mut setup = Setup::over(host).await;
+    setup.continue_to_this_computer();
+
+    let budget = budgets::person_press("a_full_disk_says_that_this_computer_has_no_space");
+    setup.press(budget, "sync-setup-set-up");
+
+    assert!(setup.says("Could not create the shared copy"));
+    assert!(setup.says("There is no space left on this computer."));
+    assert!(setup.says("Details"));
+    setup.replies(|replies| replies.setup = Ok(()));
+    setup.click("sync-setup-set-up");
+    assert!(!setup.says("Could not create the shared copy"));
+    assert!(setup.says("Done"));
+    setup.finish();
 }
 
 #[gpui::test]
@@ -687,7 +767,7 @@ async fn a_print_that_fails_says_so_in_the_alert(_cx: &mut TestAppContext) {
         asked.borrow_mut().push(code.to_owned());
         Task::ready(Err(RestoreCodePrintError::NoPrintService("no portal".into())))
     });
-    let mut window = open_s3_alone(print, Rc::default()).await;
+    let mut window = open_alone(print, Rc::default()).await;
     set_up_s3(&mut window);
 
     window.input("Press Print", 3, "the press, the release and the alert", |window| {

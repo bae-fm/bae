@@ -287,6 +287,8 @@ pub struct FakeLibrary {
     pub playlists: FakePlaylists,
     pub history: Arc<crate::FakeHistory>,
     pub servers: Arc<crate::FakeServers>,
+    /// Whether this computer keeps the library, and how it serves it.
+    pub kept: Arc<crate::FakeKeptLibrary>,
     pub track_lists: FakeTrackLists,
     pub tracks_of_choices: Option<Result<Vec<String>, BridgeError>>,
     /// What each start of playback answers.
@@ -390,6 +392,7 @@ impl FakeLibrary {
         };
         let people = fake_alone(person);
         Self {
+            kept: Arc::default(),
             library: fake_library(id),
             standing: Ok(crate::library_setup::local_standing()),
             sync_shown: crate::sync::not_synced(),
@@ -556,6 +559,15 @@ impl FakeLibrary {
 
     pub fn set_members(&self, answer: Result<BridgeMembersView, BridgeError>) {
         self.members.lock().unwrap().publish(answer);
+    }
+
+    /// Changes the people that [`Self::set_members`] set.
+    pub fn edit_members(&self, edit: impl FnOnce(&mut BridgeMembersView)) {
+        let mut members = self.members.lock().unwrap();
+        let current = members.current.clone().expect("the library has people");
+        let mut view = current.expect("the people were read");
+        edit(&mut view);
+        members.publish(Ok(view));
     }
 
     fn start(

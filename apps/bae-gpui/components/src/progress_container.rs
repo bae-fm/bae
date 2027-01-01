@@ -45,6 +45,8 @@ pub enum StepLabel {
     },
     /// A storage setup checking that the folder the person chose holds nothing else.
     CheckingFolder(String),
+    /// A setup that makes this computer the one that keeps the library.
+    CreatingSharedCopy,
 }
 
 impl StepLabel {
@@ -57,6 +59,9 @@ impl StepLabel {
             Self::SelectionAction { action, total: None } => action.label(strings),
             Self::CheckingFolder(folder) => {
                 text!(strings, Localizable, "Checking the folder %@…", folder).into_owned()
+            }
+            Self::CreatingSharedCopy => {
+                text!(strings, Core, "ui.gpui.sync_setup.creating_shared_copy").into_owned()
             }
         }
     }

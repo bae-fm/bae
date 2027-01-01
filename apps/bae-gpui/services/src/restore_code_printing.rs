@@ -5,7 +5,6 @@
 use std::{borrow::Cow, future::Future, rc::Rc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
-    bridge_words::StorageAccountWords,
     diagnostics::{warn_restore_code_print, AppBug, BugReports},
     strings::{DesktopTimeZone, Strings},
     text, BridgeStorageLocation,
@@ -147,8 +146,7 @@ impl<P: PrintSystem> RestoreCodePrinting<P> {
         window: &mut Window,
         cx: &mut App,
     ) -> Task<Result<RestoreCodePrintAnswer, RestoreCodePrintError>> {
-        let location = location.account_line(strings);
-        let words = PageWords::new(code, &location, SystemTime::now(), zone, strings);
+        let words = PageWords::new(code, location, SystemTime::now(), zone, strings);
         let page = match RestoreCodePage::new(&words, strings) {
             Ok(page) => page,
             Err(reason) => {

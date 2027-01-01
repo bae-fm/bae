@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, ThemeOpacity},
-    BridgeStorageFilter,
+    BridgeStorageFilter, LibraryHome,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{GpuiWindow, WindowFrame};
@@ -82,7 +82,7 @@ fn show(
 ) {
     let host = window.root::<ToolbarHost>().flatten().expect("the host is the window's root");
     let (toolbar, state) = host.update(cx, |host, _| {
-        let StorageToolbarState::Active { filter, search, inspector } = &mut host.state else {
+        let StorageToolbarState::Active { filter, search, inspector, .. } = &mut host.state else {
             panic!("A toolbar with no library asks nothing");
         };
         change(filter, search, inspector);
@@ -92,7 +92,8 @@ fn show(
 }
 
 fn active(filter: BridgeStorageFilter) -> StorageToolbarState {
-    StorageToolbarState::Active { filter, search: String::new(), inspector: false }
+    let home = LibraryHome::Cloud;
+    StorageToolbarState::Active { home, filter, search: String::new(), inspector: false }
 }
 
 async fn open(
@@ -182,6 +183,7 @@ async fn the_inspector_button_asks_to_show_the_inspector_and_turns_on(_cx: &mut 
 async fn the_inspector_button_asks_to_hide_the_inspector_and_turns_off(_cx: &mut TestAppContext) {
     let asked = Asked::default();
     let state = StorageToolbarState::Active {
+        home: LibraryHome::Cloud,
         filter: BridgeStorageFilter::All,
         search: String::new(),
         inspector: true,
@@ -248,6 +250,7 @@ async fn toolbar_controls_have_names_and_roles_in_tab_order(_cx: &mut TestAppCon
 async fn a_language_change_keeps_what_the_filter_field_shows(_cx: &mut TestAppContext) {
     let asked = Asked::default();
     let state = StorageToolbarState::Active {
+        home: LibraryHome::Cloud,
         filter: BridgeStorageFilter::All,
         search: "harbor".into(),
         inspector: false,

@@ -4,22 +4,31 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{strings::Strings, text};
+use bae_gpui_bae_kit::{strings::Strings, text, LibraryHome};
 use bae_gpui_bae_kit_views::{AlertButtonRole, AlertRequest};
 use gpui::{App, SharedString, Window};
 
-/// The alert before an album is deleted; Delete runs `delete`.
+/// The alert before an album is deleted from a library kept at `home`; Delete runs `delete`. Where a
+/// computer keeps the library, another of the person's computers may have imported the files.
 pub fn delete_album_confirmation(
+    home: &LibraryHome,
     strings: &Strings,
     delete: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AlertRequest {
     confirmation(
         text!(strings, Localizable, "Delete album").into_owned().into(),
-        text!(
-            strings,
-            Localizable,
-            "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
-        )
+        match home {
+            LibraryHome::Cloud => text!(
+                strings,
+                Localizable,
+                "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
+            ),
+            LibraryHome::ThisComputer | LibraryHome::Computer(_) => text!(
+                strings,
+                Localizable,
+                "bae will permanently delete every release of this album from your devices, and keep the original files in the folders they were imported from."
+            ),
+        }
         .into_owned()
         .into(),
         strings,
@@ -27,18 +36,27 @@ pub fn delete_album_confirmation(
     )
 }
 
-/// The alert before one release of an album is deleted; Delete runs `delete`.
+/// The alert before one release of an album is deleted from a library kept at `home`; Delete runs
+/// `delete`.
 pub fn delete_release_confirmation(
+    home: &LibraryHome,
     strings: &Strings,
     delete: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AlertRequest {
     confirmation(
         text!(strings, Localizable, "Delete release").into_owned().into(),
-        text!(
-            strings,
-            Localizable,
-            "bae will permanently delete this release from your devices and the cloud, and keep the original files in your folders."
-        )
+        match home {
+            LibraryHome::Cloud => text!(
+                strings,
+                Localizable,
+                "bae will permanently delete this release from your devices and the cloud, and keep the original files in your folders."
+            ),
+            LibraryHome::ThisComputer | LibraryHome::Computer(_) => text!(
+                strings,
+                Localizable,
+                "bae will permanently delete this release from your devices, and keep the original files in the folders they were imported from."
+            ),
+        }
         .into_owned()
         .into(),
         strings,

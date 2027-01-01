@@ -10,9 +10,15 @@ use bae_gpui_storage_cells::{StorageTableColumn, StorageTableLayout};
 use super::Draw;
 use crate::shot;
 
-pub(super) const SCENES: [Scene<Draw>; 28] = [
+pub(super) const SCENES: [Scene<Draw>; 33] = [
     shot("gpui.storage.move-to-cloud", move_to_cloud),
     shot("gpui.storage.release-menu", release_menu),
+    shot("gpui.storage.release-menu.kept-here", |renderer, name, board| {
+        shown(renderer, name, board, StorageBoard::kept_here(), &FIRST_RELEASE_MENU)
+    }),
+    shot("gpui.storage.release-menu.kept-on", |renderer, name, board| {
+        shown(renderer, name, board, StorageBoard::kept_on(), &FIRST_RELEASE_MENU)
+    }),
     shot("gpui.storage.release-menu.move-failed", release_menu_move_failed),
     shot("gpui.storage.unpin-several", unpin_several),
     shot("gpui.storage.window", window),
@@ -26,12 +32,21 @@ pub(super) const SCENES: [Scene<Draw>; 28] = [
     shot("gpui.storage.window.filter-no-match", filter_no_match),
     shot("gpui.storage.window.inspector-empty", inspector_empty),
     shot("gpui.storage.window.inspector-failed", inspector_failed),
+    shot("gpui.storage.window.kept-here", |renderer, name, board| {
+        shown(renderer, name, board, StorageBoard::kept_here(), &[])
+    }),
+    shot("gpui.storage.window.kept-on", |renderer, name, board| {
+        shown(renderer, name, board, StorageBoard::kept_on(), &[])
+    }),
     shot("gpui.storage.window.loading", loading),
     shot("gpui.storage.window.move-failed", move_failed),
     shot("gpui.storage.window.move-to-this-device-failed", move_to_this_device_failed),
     shot("gpui.storage.window.move-to-this-device-queued", move_to_this_device_queued),
     shot("gpui.storage.window.moving-to-mac", moving_to_this_device),
     shot("gpui.storage.window.no-library", no_library),
+    shot("gpui.storage.window.original-missing", |renderer, name, board| {
+        shown(renderer, name, board, StorageBoard::original_missing(), &[GLASS_HARBOR])
+    }),
     shot("gpui.storage.window.pin-failed", pin_failed),
     shot("gpui.storage.window.pin-queued", pin_queued),
     shot("gpui.storage.window.pinning", pinning),
@@ -50,6 +65,10 @@ const RIP_LOG: [WindowStep; 3] = [
 
 /// Opens the inspector on Glass Harbor.
 const GLASS_HARBOR: WindowStep = WindowStep::DoublePress("Glass Harbor");
+
+/// Opens the inspector on the first release, and its menu.
+const FIRST_RELEASE_MENU: [WindowStep; 2] =
+    [WindowStep::DoublePress("Blue Room Sessions"), WindowStep::MenuPressAt(300., 90.)];
 
 /// The columns of a table the person narrowed: the artist, the media and the date added
 /// hidden.

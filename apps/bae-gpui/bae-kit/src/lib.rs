@@ -12,6 +12,7 @@ pub mod fonts;
 mod held_while_writing;
 mod image_decode_queue;
 mod image_loader;
+mod library_home;
 mod library_track;
 pub mod line_clock;
 mod person_sections;
@@ -52,6 +53,7 @@ pub use cancellable_task_slot::CancellableTaskSlot;
 pub use held_while_writing::HeldWhileWriting;
 pub use image_decode_queue::{DecodeAdmission, ImageDecodeQueue};
 pub use image_loader::ImageLoader;
+pub use library_home::LibraryHome;
 pub use library_track::LibraryTrack;
 pub use site_mark_kind::SiteMarkKind;
 
@@ -69,13 +71,13 @@ pub use bae_bridge::{capture_warn_logs, RecordingBugReporter};
 pub use bae_bridge::{
     configure_local_logging, configure_rust_diagnostics, stack_addresses, AppHandle,
     ArtworkAnalyzerCallback, BridgeAppDiagnosticMetadata, BridgeAppDir, BridgeArtworkAnalysis,
-    BridgeArtworkUnreadable, BridgeAskedLibrary, BridgeAskedLibraryListing, BridgeClosingProgress,
-    BridgeClosingStep, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics, BridgeDiagnosticsConfig,
-    BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing,
-    BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibraryRemoval,
-    BridgeLibrarySetup, BridgeLibraryState, BridgeScreen, BridgeTelemetryEvent,
-    BridgeUnfinishedRemoval, BugReporter, CauseChain, ErrorFields, FastValueStream, OpenedLibrary,
-    PanicDetails, TypedError,
+    BridgeArtworkUnreadable, BridgeAskedLibrary, BridgeAskedLibraryListing, BridgeBeforeRemoval,
+    BridgeClosingProgress, BridgeClosingStep, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics,
+    BridgeDiagnosticsConfig, BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary,
+    BridgeLibraryClosing, BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening,
+    BridgeLibraryRemoval, BridgeLibrarySetup, BridgeLibraryState, BridgeScreen,
+    BridgeTelemetryEvent, BridgeUnfinishedRemoval, BugReporter, CauseChain, ErrorFields,
+    FastValueStream, OpenedLibrary, PanicDetails, TypedError,
 };
 pub use bae_bridge::{error_kind, BridgeErrorField};
 pub use bae_bridge::{
@@ -267,8 +269,9 @@ pub use bae_bridge_shared::{
 
 pub use bae_bridge_sync::{
     bridge_activity_mark, BridgeActivityMark, BridgeActivityRing, BridgeCloudHome,
-    BridgeDownloadQueueActivity, BridgeMetadataActivity, BridgeRingLine, BridgeSyncIndicator,
-    BridgeSyncStatusSnapshot, BridgeSyncing, BridgeTransferBatch, BridgeUploadQueueActivity,
+    BridgeComputerRoute, BridgeDownloadQueueActivity, BridgeMetadataActivity, BridgeRingLine,
+    BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing, BridgeTransferBatch,
+    BridgeUploadQueueActivity,
 };
 
 pub use bae_bridge_albums::bridge_release_playability_line;
@@ -379,6 +382,10 @@ pub use bae_bridge_shared::{BridgeCancellation, BridgeFormerDeviceState};
 pub use bae_bridge_shared::{BridgeSyncCause, BridgeSyncFix, BridgeSyncResetCause};
 pub use bae_bridge_shared::{BridgeSyncShown, BridgeSyncTone};
 pub use bae_bridge_sync::{BridgeAccessKeyOutcome, BridgeSaveSyncConfig, BridgeSyncRetryOutcome};
+pub use bae_bridge_sync::{
+    BridgeConnectAddress, BridgeDiscovery, BridgeExternalAddressOutcome, BridgeFirewallBlock,
+    BridgeKeptHere, BridgeKeptLibrary, BridgeNotServing, BridgeServedNetwork, BridgeServing,
+};
 
 pub use bae_bridge_settings::{
     bridge_save_format_default_codec, bridge_save_format_groups, BridgeActiveDevice,

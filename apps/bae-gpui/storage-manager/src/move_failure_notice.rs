@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
     strings::Strings,
-    text, BridgeMoveFailure,
+    text, BridgeMoveFailure, LibraryHome,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, GpuiNotice, NoticeAction, NoticeButtons, NoticeHeading, NoticeLook,
@@ -11,13 +11,15 @@ use gpui::{App, Entity, FocusHandle, SharedString};
 
 use crate::notice_details;
 
-/// The notice of a failed move to the cloud, as the Storage Manager's inspector and a release's
+/// The notice of a failed move to the library's home, the cloud or the computer that keeps it, as the Storage Manager's inspector and a release's
 /// Storage sheet show it: the file whose original changed since import, Details when coven kept
 /// the error, and Cancel upload, which ends the move.
 pub struct MoveFailureNotice<'a> {
     /// What the notice and its button are named by.
     pub id: &'static str,
     pub failure: &'a BridgeMoveFailure,
+    /// Where the library is kept.
+    pub home: &'a LibraryHome,
     /// The focus of Cancel upload.
     pub cancel: &'a FocusHandle,
     pub details: &'a FocusHandle,
@@ -35,8 +37,7 @@ impl MoveFailureNotice<'_> {
         cx: &App,
     ) -> GpuiNotice {
         let strings = entity.read(cx);
-        let title: SharedString =
-            text!(strings, Localizable, "Could not move to the cloud").into_owned().into();
+        let title: SharedString = self.home.move_failed_label(strings).into_owned().into();
         let changed = self.failure.changed.as_str();
         let advice = SharedString::from(
             text!(strings, Localizable, "%@ changed since import.", changed).into_owned(),

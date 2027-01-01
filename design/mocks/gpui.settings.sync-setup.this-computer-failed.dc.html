@@ -43,7 +43,7 @@ body{margin:0;background:var(--elevated)}
     <x-import component-from-global-scope="Bae.GpuiNote">Applies to everyone in this library</x-import>
   </x-import>
   <x-import component-from-global-scope="Bae.GpuiSheet" title="Set up sync: This computer" overlay="{{yes}}" message="Your other devices can connect while this library is open in bae and this computer is awake. The library’s shared copy will be on this computer alone. If you lose this computer, your other devices keep only what they already have.">
-    <x-import component-from-global-scope="Bae.GpuiNotice" tone="danger" title="Could not create the shared copy" subtitle="There is no space left on this computer." secondary="Details"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiNotice" quiet="{{yes}}" tone="danger" title="Could not create the shared copy" subtitle="There is no space left on this computer." secondary="Details"></x-import>
     <x-import component-from-global-scope="Bae.GpuiSheetFooter">
       <x-import component-from-global-scope="Bae.GpuiButton">Cancel</x-import>
       <x-import component-from-global-scope="Bae.GpuiButton" kind="primary">Set up</x-import>

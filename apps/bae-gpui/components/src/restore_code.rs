@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
     },
-    BridgeRestoreCodeShare,
+    BridgeRestoreCodeShare, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_services::{RestoreCodeReveal, RestoreCodeState};
 use bae_gpui_bae_kit_views::{
@@ -36,9 +36,8 @@ pub struct GpuiRestoreCode {
     theme: Entity<GpuiWindowTheme>,
     /// The screen's heading over the section.
     pub title: Option<SharedString>,
-    /// An S3 library opens only with an access key, which the code does not
-    /// carry.
-    pub needs_s3_key: bool,
+    /// Where the library is stored, which the notes under the code go by.
+    pub location: Option<BridgeStorageLocation>,
     /// Prints the code, given in groups of four.
     print: PrintCode,
     /// Opens the causes of a failure.
@@ -82,7 +81,7 @@ impl GpuiRestoreCode {
             strings,
             theme,
             title: None,
-            needs_s3_key: false,
+            location: None,
             print: Rc::new(print),
             open_details: Rc::new(open_details),
             copied: false,
@@ -121,6 +120,28 @@ impl GpuiRestoreCode {
         );
         notice.details = details;
         notice.element(theme, strings, cx)
+    }
+
+    /// What the code is for. A library that a computer keeps is lost with that computer, and no
+    /// code brings it back.
+    fn code_use(&self, strings: &Strings) -> Cow<'static, str> {
+        match &self.location {
+            Some(BridgeStorageLocation::OwnComputer { computer: None }) => {
+                text!(strings, Core, "ui.gpui.restore_code.kept_here")
+            }
+            Some(BridgeStorageLocation::OwnComputer { computer: Some(computer) }) => text!(
+                strings,
+                Localizable,
+                "Print this code or save it in a password manager. It adds a new device while %@ keeps this library. It cannot bring the library back if you lose %@.",
+                computer,
+                computer
+            ),
+            _ => text!(
+                strings,
+                Localizable,
+                "Print this code or save it in a password manager. It gets you back into your library if you lose all your devices."
+            ),
+        }
     }
 
     fn code_row(
@@ -265,18 +286,17 @@ impl Render for GpuiRestoreCode {
             .child(content)
             .when(has_code, |column| {
                 column
-                    .child(note(text!(
-                        strings,
-                        Localizable,
-                        "Print this code or save it in a password manager. It gets you back into your library if you lose all your devices."
-                    )))
-                    .children(self.needs_s3_key.then(|| {
-                        note(text!(
-                            strings,
-                            Localizable,
-                            "You will also need your S3 access key and secret."
-                        ))
-                    }))
+                    .child(note(self.code_use(strings)))
+                    // The code does not carry the access key that opens an S3 library.
+                    .children(matches!(self.location, Some(BridgeStorageLocation::S3 { .. })).then(
+                        || {
+                            note(text!(
+                                strings,
+                                Localizable,
+                                "You will also need your S3 access key and secret."
+                            ))
+                        },
+                    ))
             })
             .into_any_element();
         // GPUI measures text unwrapped, so without a zero minimum the whole code

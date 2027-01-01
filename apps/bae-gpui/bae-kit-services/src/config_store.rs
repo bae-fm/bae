@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
     BridgeConfig, BridgeMemberAccess, BridgeRecordedStorage, BridgeSaveExtras,
     BridgeSaveFilenamePattern, BridgeSaveFolderPattern, BridgeSavePreset, BridgeSaving,
-    BridgeStorageLocation,
+    BridgeStorageLocation, LibraryHome,
 };
 use gpui::{App, AppContext, Entity};
 
@@ -19,6 +19,7 @@ pub struct ConfigStore {
     filename_pattern: Entity<BridgeSaveFilenamePattern>,
     folder_pattern: Entity<BridgeSaveFolderPattern>,
     recorded: Entity<BridgeRecordedStorage>,
+    home: Entity<LibraryHome>,
 }
 
 impl ConfigStore {
@@ -36,6 +37,7 @@ impl ConfigStore {
             last_save_preset: cx.new(|_| saving.last_save_preset),
             filename_pattern: cx.new(|_| saving.filename_pattern),
             folder_pattern: cx.new(|_| saving.folder_pattern),
+            home: cx.new(|_| LibraryHome::of(recorded.location.as_ref())),
             recorded: cx.new(|_| recorded),
         }
     }
@@ -82,6 +84,17 @@ impl ConfigStore {
         self.recorded.read(cx).access.clone()
     }
 
+    /// Where the library is kept.
+    pub fn home(&self) -> &Entity<LibraryHome> {
+        &self.home
+    }
+
+    /// Whether the person chooses where each import goes. The computer that keeps the library has
+    /// each release where the person imported it from.
+    pub fn chooses_import_destination(&self, cx: &App) -> bool {
+        self.syncs(cx) && *self.home.read(cx) != LibraryHome::ThisComputer
+    }
+
     pub fn syncs(&self, cx: &App) -> bool {
         self.storage(cx).is_some()
     }
@@ -100,6 +113,7 @@ impl ConfigStore {
     }
 
     pub fn apply_recorded_storage_snapshot(&self, recorded: BridgeRecordedStorage, cx: &mut App) {
+        write(&self.home, LibraryHome::of(recorded.location.as_ref()), cx);
         write(&self.recorded, recorded, cx);
     }
 }

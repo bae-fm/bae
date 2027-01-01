@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, ThemeSpace},
     BridgeError, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
-    BridgeStorageRowStatus, BridgeUploadStep,
+    BridgeReleaseStorageState, BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
@@ -19,7 +19,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_storage_cells::{
     transfer_chip_box, GpuiStorageChip, StorageChipParts, StorageChipRelease,
 };
-use bae_gpui_storage_manager::{notice_details, MoveFailureNotice};
+use bae_gpui_storage_manager::{notice_details, MoveFailureNotice, OriginalNotice};
 use gpui::{
     div, AnyElement, App, AppContext, AvailableSpace, Context, Entity, FocusHandle, IntoElement,
     ParentElement, Pixels, Render, SharedString, Size, Styled, Subscription, Window,
@@ -37,8 +37,10 @@ pub struct StorageBandActions {
     pub cancel_pin: WindowAction,
     /// Ask again for the pin that waits for an original.
     pub retry_pin: WindowAction,
-    /// End the release's failed move to the cloud.
+    /// End the release's failed move to the library's home.
     pub cancel_upload: WindowAction,
+    /// Show the original of the file of this name in the file manager.
+    pub show_original: Rc<dyn Fn(String, &mut Window, &mut App)>,
     pub export: WindowAction,
     pub save_as: WindowAction,
 }
@@ -55,6 +57,7 @@ struct BandFocus {
     move_failure: FocusHandle,
     cancel_upload: FocusHandle,
     upload_failure: FocusHandle,
+    original: FocusHandle,
 }
 
 /// The state a release rests in and at most one chip for the change on its way, a notice for
@@ -71,7 +74,7 @@ pub struct GpuiStorageBand {
     focus: BandFocus,
     /// The band's laid out height, until its storage, its words or its look change.
     height: KeptMeasure<Pixels>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl GpuiStorageBand {
@@ -85,6 +88,7 @@ impl GpuiStorageBand {
     ) -> Self {
         let language = cx.observe(&chips.strings, |band: &mut Self, _, cx| band.lay_out_again(cx));
         let appearance = cx.observe(&chips.theme, |band: &mut Self, _, cx| band.lay_out_again(cx));
+        let home = cx.observe(&chips.home, |band: &mut Self, _, cx| band.lay_out_again(cx));
         let focus = BandFocus {
             upload: cx.focus_handle(),
             pin: cx.focus_handle(),
@@ -97,6 +101,7 @@ impl GpuiStorageBand {
             move_failure: cx.focus_handle(),
             cancel_upload: cx.focus_handle(),
             upload_failure: cx.focus_handle(),
+            original: cx.focus_handle(),
         };
         let mut band = Self {
             release_id,
@@ -107,7 +112,7 @@ impl GpuiStorageBand {
             actions,
             focus,
             height: KeptMeasure::default(),
-            _subscriptions: [language, appearance],
+            _subscriptions: [language, appearance, home],
         };
         band.follow_transfer(cx);
         band
@@ -184,10 +189,23 @@ impl GpuiStorageBand {
 
     fn notices(&self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Vec<AnyElement> {
         let mut notices = Vec::new();
+        if let BridgeReleaseStorageState::OnThisComputer { unavailable: Some(originals) } =
+            &self.storage.storage_state
+        {
+            let (show, file) = (self.actions.show_original.clone(), originals.file_name.clone());
+            let notice = OriginalNotice {
+                id: "storage-original",
+                originals,
+                focus: &self.focus.original,
+                on_show: Rc::new(move |window, cx| show(file.clone(), window, cx)),
+            };
+            notices.push(notice.notice(NoticeLook::Filled, strings).element(theme, strings, cx));
+        }
         if let Some(failure) = &self.storage.move_failure {
             let notice = MoveFailureNotice {
                 id: "storage-upload-failed",
                 failure,
+                home: self.chips.home.read(cx),
                 cancel: &self.focus.cancel_upload,
                 details: &self.focus.upload_failure,
                 on_cancel: self.actions.cancel_upload.clone(),
@@ -315,7 +333,14 @@ impl GpuiStorageBand {
         };
         let run = self.actions.run.clone();
         let press: WindowAction = Rc::new(move |window, cx| run(action, window, cx));
-        Self::button(id, action.label(strings).into_owned().into(), focus, press, theme, cx)
+        Self::button(
+            id,
+            action.label(self.chips.home.read(cx), strings).into_owned().into(),
+            focus,
+            press,
+            theme,
+            cx,
+        )
     }
 
     /// The actions core offers, then Export and Save as, which change nothing and so go with
@@ -354,8 +379,9 @@ impl GpuiStorageBand {
     fn content(&self, chip: Option<AnyElement>, cx: &App) -> gpui::Div {
         let theme = self.chips.theme.read(cx).theme();
         let strings = self.chips.strings.read(cx);
+        let home = self.chips.home.read(cx);
         let state =
-            GpuiStorageState(self.storage.storage_state.clone()).element(theme, strings, cx);
+            GpuiStorageState(self.storage.storage_state.clone()).element(home, theme, strings, cx);
         let notices = self.notices(theme, strings, cx);
         let buttons = (!self.storage.transitioning).then(|| self.buttons(theme, strings, cx));
         div()

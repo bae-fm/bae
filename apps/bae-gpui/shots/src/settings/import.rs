@@ -8,11 +8,14 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::{window, Draw};
 use crate::shot;
 
-pub(super) const SCENES: [Scene<Draw>; 8] = [
+pub(super) const SCENES: [Scene<Draw>; 9] = [
     shot("gpui.settings.import", mirrors_picked),
     shot("gpui.settings.import.baeium", baeium),
     shot("gpui.settings.import.checking-key", checking_key),
     shot("gpui.settings.import.discogs-connected", connected),
+    shot("gpui.settings.import.kept-here", |renderer, name, board| {
+        pane(renderer, name, board, fixture::kept_here())
+    }),
     shot("gpui.settings.import.key-rejected", key_rejected),
     shot("gpui.settings.import.key-unvalidated", key_unvalidated),
     shot("gpui.settings.import.no-key", no_key),

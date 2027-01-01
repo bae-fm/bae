@@ -18,6 +18,7 @@ impl DesktopServices for FakeAppHandle {
     type Outputs = crate::outputs::FakeOutputs;
     type Automation = FakeSettings;
     type SubsonicServer = FakeSettings;
+    type LibraryKeeping = crate::FakeSync;
     type Export = FakeAlbumCommands;
     type CloudSyncSetup = crate::FakeSync;
     type RatingSystems = crate::FakeRatingSystems;
@@ -35,7 +36,10 @@ impl DesktopServices for FakeAppHandle {
         Self::ImportPercents,
         Self::TrackSaveShares,
     > {
-        let sources = self.desktop.sources(self.settings.config.subscribe_subsonic());
+        let sources = self.desktop.sources(
+            self.settings.config.subscribe_subsonic(),
+            self.settings.library.kept.subscribe(&self.settings.line),
+        );
         self.storage.transfers.start_desktop(&sources);
         sources
     }
@@ -84,6 +88,10 @@ impl DesktopServices for FakeAppHandle {
 
     fn subsonic(&self) -> Arc<FakeSettings> {
         self.settings.clone()
+    }
+
+    fn library_keeping(&self) -> Arc<crate::FakeSync> {
+        self.sync()
     }
 
     fn export(&self) -> Arc<FakeAlbumCommands> {

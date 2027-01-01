@@ -31,7 +31,9 @@ pub mod import_list_slot;
 pub mod import_selection;
 pub mod import_store;
 pub mod importer;
+pub mod kept_library_store;
 pub mod kept_scroll;
+pub mod library_keeping;
 pub mod library_name_store;
 pub mod library_removal_confirmation;
 pub mod lightbox_place;
@@ -70,3 +72,4 @@ pub mod user_defaults_codable;
 pub mod web_links;
 #[cfg(target_os = "windows")]
 pub mod window_owner;
+pub mod windows_security;

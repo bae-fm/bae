@@ -28,7 +28,6 @@ use bae_gpui_release_editing::{
     ImportFolderImportedParts, ImportFolderImportingParts, ImportFolderParts, ImportFolderPlaces,
     ImportFolderSkippedParts, ImportMappingServices, OpenDocumentOfCandidate,
     OpenImagesOfCandidate, PeoplePickerServices, ReportFileManagerError, SavedReleaseEditorParts,
-    ShowFolder,
 };
 use bae_gpui_services::{
     app_error_alert::ShowWordedError,
@@ -36,6 +35,7 @@ use bae_gpui_services::{
     candidate_picks::CandidatePicks,
     commit_fields::{CommitFields, SendFieldTexts},
     desktop_subscriptions::{ImportSelectionObservation, InvalidCandidateSelectionObservation},
+    file_manager::ShowInFileManager,
     import_folder_entry::ImportFolderEntry,
     import_list_slot::{ImportListSlot, ImportRows},
     import_selection::ImportSelection,
@@ -63,7 +63,7 @@ pub const IMPORT_PANE_FLOOR: f32 = 489.;
 /// What the section asks of the window around it.
 pub struct ImportWindowHost {
     pub file_panels: ImportFilePanels,
-    pub show_folder: ShowFolder,
+    pub show_folder: ShowInFileManager,
     pub reveal: RevealFolder,
     pub report_file_manager: ReportFileManagerError,
     pub view_in_library: ViewInLibrary,

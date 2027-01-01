@@ -6,7 +6,7 @@ use bae_bridge_shared::{
 use std::sync::Arc;
 
 /// The places this build offers a person who sets up sync, in the order that
-/// its list shows them. iCloud takes an Apple device. A Mac can keep the
+/// its list shows them. iCloud takes an Apple device. A desktop can keep the
 /// library itself.
 #[uniffi::export]
 pub fn available_cloud_providers() -> Vec<BridgeCloudProvider> {
@@ -18,7 +18,7 @@ pub fn available_cloud_providers() -> Vec<BridgeCloudProvider> {
         #[cfg(feature = "oauth-providers")]
         BridgeCloudProvider::OneDrive,
         BridgeCloudProvider::S3,
-        #[cfg(target_os = "macos")]
+        #[cfg(desktop)]
         BridgeCloudProvider::OwnComputer,
     ]
 }

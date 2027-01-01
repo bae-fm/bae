@@ -3,6 +3,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeError,
     BridgeErrorCategory, BridgeInspectedRelease, BridgeMoveFailure, BridgeQueuedRelease,
+    LibraryHome,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -74,15 +75,12 @@ pub(super) fn row(transfer: FailedTransfer, window: &mut Window, cx: &mut App) -
         let strings = cx.new(|_| BaeShotLook::strings());
         let root = cx.focus_handle();
         let stack = cx.new(|cx| Presentations::new(root, theme, strings.clone(), true, window, cx));
-        (FailedTransferFocus::new(cx), stack, strings)
+        let home = cx.new(|_| LibraryHome::Cloud);
+        (FailedTransferFocus::new(cx), home, stack, strings)
     });
-    let (focus, presentations, strings) = state.read(cx).clone();
-    GpuiFailedTransferRow { transfer, focus, on_cancel: Rc::new(|_, _| ()), presentations }.element(
-        BaeShotLook::theme(),
-        &strings,
-        window,
-        cx,
-    )
+    let (focus, home, presentations, strings) = state.read(cx).clone();
+    GpuiFailedTransferRow { transfer, focus, home, on_cancel: Rc::new(|_, _| ()), presentations }
+        .element(BaeShotLook::theme(), &strings, window, cx)
 }
 
 fn draw(transfer: FailedTransfer, window: &mut Window, cx: &mut App) -> AnyElement {

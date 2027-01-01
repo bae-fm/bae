@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::{BridgeLibraryState, BridgeStorageLocation};
+use bae_gpui_bae_kit::{BridgeBeforeRemoval, BridgeLibraryState, BridgeStorageLocation};
 use bae_gpui_bae_kit_services::RemovalLoss;
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_services::library_removal_confirmation::LibraryRemovalConfirmation;
@@ -12,7 +12,7 @@ fn variants_differ() {
         library.state = BridgeLibraryState::Openable { storage };
         LibraryRemovalConfirmation::message(
             &library,
-            RemovalLoss::Counted { holds_unsent: false },
+            &RemovalLoss::Counted(BridgeBeforeRemoval { holds_unsent: false, computer_away: None }),
             &english(),
         )
     };

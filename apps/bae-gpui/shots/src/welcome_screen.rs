@@ -8,7 +8,7 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRe
 
 use super::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 36] = [
+pub(super) const SCENES: [Scene<Draw>; 40] = [
     shot("gpui.welcome.libraries", libraries),
     shot("gpui.welcome.libraries.none", none),
     shot("gpui.welcome.libraries.unreadable", unreadable),
@@ -16,16 +16,21 @@ pub(super) const SCENES: [Scene<Draw>; 36] = [
     shot("gpui.welcome.libraries.discard-join", discard_join),
     shot("gpui.welcome.library-menu", library_menu),
     shot("gpui.welcome.library-details", library_details),
+    shot("gpui.welcome.library-details.kept-on", |r, name, board| {
+        after(r, name, board, fixture::libraries_with_one_kept_on_another_computer(), details)
+    }),
     shot("gpui.welcome.library-details.unsent-changes", unsent_details),
     shot("gpui.welcome.add-library", add_library),
     shot("gpui.welcome.create.name", create_name),
     shot("gpui.welcome.add-code.entering", entering),
     shot("gpui.welcome.add-code.half-typed", half_typed),
+    shot("gpui.welcome.add-code.no-answer", code_not_answered),
     shot("gpui.welcome.add-code.s3-key-needed", s3_key_needed),
     shot("gpui.welcome.add-code.adding", adding),
     shot("gpui.welcome.add-code.scanning", scanning),
     shot("gpui.welcome.join.name", join_name),
     shot("gpui.welcome.join.waiting", join_waiting),
+    shot("gpui.welcome.join.waiting-no-answer", join_not_answered),
     shot("gpui.welcome.join.ended", join_ended),
     shot("gpui.welcome.add-this-device.waiting", pairing_waiting),
     shot("gpui.welcome.add-this-device.ended", pairing_ended),
@@ -34,6 +39,12 @@ pub(super) const SCENES: [Scene<Draw>; 36] = [
     shot("gpui.welcome.remove.removing", removing),
     shot("gpui.welcome.remove.failed", remove_failed),
     shot("gpui.welcome.delete-never-synced", delete_never_synced),
+    shot("gpui.welcome.delete.kept-here", |r, name, board| {
+        after(r, name, board, fixture::libraries_with_one_kept_here(), |hands| {
+            hands.press("More")?;
+            hands.press("Delete…")
+        })
+    }),
     shot("gpui.welcome.reset.offered", reset_after_sync_stopped),
     shot("gpui.welcome.reset.open-failed", reset_after_failed_open),
     shot("gpui.welcome.reset.confirm", reset_confirm),
@@ -156,24 +167,42 @@ fn join(hands: &mut SceneHands<'_>) -> gpui::Result<()> {
     hands.press("Join")
 }
 
-/// The setup says it waits for the other device's approval.
-fn await_approval(hands: &mut SceneHands<'_>) -> gpui::Result<()> {
+/// The setup says it waits for the other device's approval, and whether the computer that keeps the
+/// library is `unanswered`.
+fn await_approval(hands: &mut SceneHands<'_>, unanswered: bool) -> gpui::Result<()> {
     let status = BridgeBootstrapStatus::WaitingForApproval { confirmation: "412 778".into() };
-    hands.host.bootstrap.state(BridgeBootstrapState {
-        status,
-        cancellable: false,
-        unanswered: false,
-    });
+    hands.host.bootstrap.state(BridgeBootstrapState { status, cancellable: false, unanswered });
     hands.settle()
 }
 
-fn join_waiting(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+/// A join that waits, where the computer that keeps the library is `unanswered`.
+fn joining(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    unanswered: bool,
+) -> gpui::Result<CapturedShot> {
     let host = fixture::new_computer();
     host.line.hold("join_with_invite");
     after(r, name, board, host, |hands| {
         join(hands)?;
-        await_approval(hands)
+        await_approval(hands, unanswered)
     })
+}
+
+fn join_waiting(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    joining(r, name, board, false)
+}
+
+fn join_not_answered(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    joining(r, name, board, true)
+}
+
+/// A restore that did not reach the computer that keeps the library.
+fn code_not_answered(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let host = fixture::new_computer();
+    host.bootstrap.answer(Err(fixture::computer_not_reached()));
+    after(r, name, board, host, |hands| submit(hands, fixture::LONG_RESTORE_CODE))
 }
 
 fn join_ended(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
@@ -187,7 +216,7 @@ fn pairing_waiting(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Resu
     host.line.hold("join_with_pairing");
     after(r, name, board, host, |hands| {
         submit(hands, fixture::PAIRING_CODE)?;
-        await_approval(hands)
+        await_approval(hands, false)
     })
 }
 

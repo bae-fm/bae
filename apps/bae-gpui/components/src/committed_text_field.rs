@@ -100,6 +100,12 @@ impl CommittedTextField {
         &self.editor
     }
 
+    /// Whether the last text that the field sent was refused, until the field sends another or
+    /// shows the stored one again. The field notifies as the answer changes.
+    pub fn is_refused(&self) -> bool {
+        self.text.is_refused()
+    }
+
     /// Has the field send what was typed only on Return and when it is left, for a value that is
     /// wrong until it is whole.
     pub fn save_only_when_finished(&mut self) {
@@ -229,8 +235,12 @@ impl CommittedTextField {
         cx: &mut Context<Self>,
     ) {
         self.timer = None;
+        let refused = self.is_refused();
         let write = event(&mut self.text);
         self.show(window, cx);
+        if self.is_refused() != refused {
+            cx.notify();
+        }
         if let Some(write) = write {
             self.send(write, window, cx);
         }
@@ -251,8 +261,12 @@ impl CommittedTextField {
         let answer = cx.spawn_in(window, async move |field, cx| {
             let stored = saved.await;
             if let Err(error) = field.update_in(cx, |field, window, cx| {
+                let refused = field.is_refused();
                 field.text.answered(id, stored);
                 field.show(window, cx);
+                if field.is_refused() != refused {
+                    cx.notify();
+                }
             }) {
                 debug_answered_field_gone(&error);
             }

@@ -19,7 +19,7 @@ use bae_gpui_services::{
     candidate_picks::{follow_picks, CandidatePicks},
     commit_fields::CommitFields,
     desktop_services::DesktopServices,
-    file_manager::{show_in_file_manager, FileManagerError},
+    file_manager::{file_manager_shower, FileManagerError},
     ui_store,
 };
 use gpui::{AnyView, App, AppContext, Subscription, Window};
@@ -138,12 +138,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
         };
         let section_host = ImportWindowHost {
             file_panels: host.import_file_panels.clone(),
-            show_folder: {
-                let reporter = self.reporter.clone();
-                Rc::new(move |folder, window, cx| {
-                    show_in_file_manager(folder, &reporter, window, cx)
-                })
-            },
+            show_folder: file_manager_shower(&self.reporter),
             reveal: Rc::new(|folder: &Path, cx: &mut App| cx.reveal_path(folder)),
             report_file_manager,
             view_in_library: {

@@ -154,7 +154,7 @@ pub use search_section::GpuiSearchSection;
 pub use seek_bar::{GpuiSeekBar, SeekBarKind};
 pub use segmented_control::{GpuiSegmentedControl, Segment};
 pub use selectable_text::SelectableText;
-pub use served_addresses::{GpuiServedAddresses, ServedAddress};
+pub use served_addresses::{AddressUser, GpuiServedAddresses, ServedAddress};
 pub use settings_box::{BoxRow, GpuiBox};
 pub use sheet::{GpuiSheet, SheetHeading, SheetLayout};
 pub use sheet_footer::GpuiSheetFooter;

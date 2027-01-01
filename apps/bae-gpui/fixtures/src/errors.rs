@@ -17,7 +17,8 @@ fn unreachable_cloud() -> BridgeError {
     BridgeError::diagnostic(BridgeErrorCategory::Network, "dns error: failed to lookup address")
 }
 
-fn grid() -> FakeLibrary {
+/// The library over which the error boards draw.
+pub fn grid() -> FakeLibrary {
     listing(Listing { albums: albums(), ..Listing::default() })
 }
 

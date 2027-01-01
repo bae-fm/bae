@@ -4,11 +4,13 @@
 use std::{sync::Arc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
+    bridge_words::StorageAccountWords,
     code_as_entered,
     fonts::{bundled_font_files, fallback_families, MONOSPACE_FAMILY, TEXT_FAMILY},
     strings::{DesktopTimeZone, Strings},
     text,
     text_direction::TextDirection,
+    BridgeStorageLocation,
 };
 use cosmic_text::{
     fontdb, Align, Attrs, Buffer, CacheKeyFlags, Command, Fallback, Family, FontSystem, Metrics,
@@ -62,9 +64,11 @@ pub struct PageWords {
 }
 
 impl PageWords {
+    /// The words of the page of `code`, of a library stored at `location`. A library that a
+    /// computer keeps is lost with that computer, and no code brings it back.
     pub fn new(
         code: &str,
-        location: &str,
+        location: &BridgeStorageLocation,
         printed: SystemTime,
         zone: Option<&DesktopTimeZone>,
         strings: &Strings,
@@ -72,14 +76,21 @@ impl PageWords {
         let date = zone.and_then(|zone| strings.long_date(printed, zone));
         Self {
             title: text!(strings, RestoreCode, "bae restore code").into_owned(),
-            location: location.to_owned(),
+            location: location.account_line(strings).into_owned(),
             date: date.map(|date| text!(strings, RestoreCode, "Printed %@", date).into_owned()),
             code: code.to_owned(),
-            advice: text!(
-                strings,
-                RestoreCode,
-                "If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private."
-            )
+            advice: match location {
+                BridgeStorageLocation::OwnComputer { .. } => text!(
+                    strings,
+                    RestoreCode,
+                    "To add a device, open bae on it and choose Scan code to scan this, or Enter code to type the code. The code works while your computer keeps this library. It cannot bring the library back if you lose that computer. Anyone who has this page and can connect to the computer can open your library: keep it somewhere private."
+                ),
+                _ => text!(
+                    strings,
+                    RestoreCode,
+                    "If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private."
+                ),
+            }
             .into_owned(),
         }
     }

@@ -57,6 +57,11 @@ impl CommittedText {
         self.write().is_some_and(|write| write.answer == Answer::Waiting)
     }
 
+    /// Whether core stored nothing of the last text that the field sent, or of the one it shows.
+    pub(crate) fn is_refused(&self) -> bool {
+        self.write().is_some_and(|write| write.answer == Answer::Refused)
+    }
+
     /// The write of the draft's text.
     fn write(&self) -> Option<&TextWrite> {
         match &self.draft.as_ref()?.stage {

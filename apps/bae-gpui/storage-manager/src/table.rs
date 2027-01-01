@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
         ThemeSpace,
     },
     BridgeError, BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageRow,
-    BridgeStorageSort,
+    BridgeStorageSort, LibraryHome,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ListAnchor, StorageManagerStore};
 use bae_gpui_bae_kit_views::{
@@ -63,6 +63,8 @@ pub struct TableHandlers {
 
 /// What the table draws with and calls.
 pub struct TableParts {
+    /// Where the library is kept, which a menu's move goes to.
+    pub home: Entity<LibraryHome>,
     pub strings: Entity<Strings>,
     pub theme: Entity<GpuiWindowTheme>,
     /// The window's, which shows the menus.
@@ -118,6 +120,7 @@ struct DrawnRelease {
 pub struct GpuiTable<H: ImageCore> {
     manager: Entity<StorageManagerStore>,
     cells: StorageCellParts<H>,
+    home: Entity<LibraryHome>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     stack: Entity<Presentations>,
@@ -158,7 +161,7 @@ impl<H: ImageCore> GpuiTable<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let TableParts { strings, theme, stack, actions, layout_file } = parts;
+        let TableParts { home, strings, theme, stack, actions, layout_file } = parts;
         let handlers = Rc::new(handlers);
         let layout = match layout_file.read() {
             Ok(layout) => layout,
@@ -179,6 +182,7 @@ impl<H: ImageCore> GpuiTable<H> {
         Self {
             manager,
             cells,
+            home,
             strings,
             theme,
             stack,
@@ -570,7 +574,7 @@ impl<H: ImageCore> GpuiTable<H> {
             window.defer(cx, move |window, cx| (handlers.inspect)(clicked, window, cx));
         });
         let strings = self.strings.read(cx);
-        row_menu_lines(inspect, offer, self.actions.clone(), strings)
+        row_menu_lines(inspect, offer, self.actions.clone(), self.home.read(cx), strings)
     }
 
     /// Draw the selection, and give an open menu that waits for core's answer its lines.

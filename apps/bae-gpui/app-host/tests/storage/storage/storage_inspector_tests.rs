@@ -3,8 +3,9 @@ use std::any::type_name;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeDownloadState, BridgeError, BridgeErrorCategory, BridgeFileProblem, BridgeFileUpload,
-    BridgeOutputState, BridgePendingReason, BridgePendingWait, BridgeStorageInspectorFile,
-    BridgeStorageInspectorTransfer, BridgeUploadFileState,
+    BridgeOriginalProblem, BridgeOutputState, BridgePendingReason, BridgePendingWait,
+    BridgeStorageInspector, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
+    BridgeUnavailableOriginals, BridgeUploadFileState,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_components::GpuiProgressRing;
@@ -460,5 +461,23 @@ async fn arrows_at_the_ends_and_past_the_shown_rows_keep_the_keys(_cx: &mut Test
         .collect();
     assert_eq!(selected_rows, ["f39.flac, 34.1 MB"], "{tree}");
     drop(selected);
+    test.finish();
+}
+
+#[gpui::test]
+async fn the_notice_of_a_missing_original_shows_it(_cx: &mut TestAppContext) {
+    let missing = BridgeUnavailableOriginals {
+        problem: BridgeOriginalProblem::Missing,
+        file_name: "one.flac".into(),
+        files: 1,
+    };
+    let release = inspector(Vec::new(), vec![file("one")]);
+    let release = BridgeStorageInspector { unavailable: Some(missing), ..release };
+    let mut test = InspectorTest::open(release).await;
+    let words = test.view.input.painted_words();
+    assert!(words.iter().any(|word| word.contains("one.flac")), "{words:?}");
+
+    test.view.input("Show the original", |window| window.click("storage-original-action"));
+    assert_eq!(*test.shown_originals.borrow(), [(RELEASE.to_owned(), "one.flac".to_owned())]);
     test.finish();
 }

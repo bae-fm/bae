@@ -11,7 +11,8 @@ use bae_gpui_bae_kit::{
     RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    InviteStorage, LibrarySessionHandle, MembershipStore, PreparedLibrary,
+    DeviceTimeZone, InviteStorage, LibrarySessionHandle, MembershipStore, PreparedLibrary,
+    SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
@@ -58,6 +59,8 @@ impl Given {
         Parts::new(
             self.sync.clone(),
             self.membership.clone(),
+            SyncStatusStore::new(cx),
+            cx.new(|_| DeviceTimeZone::default()),
             self.ui.clone(),
             self.unanswered.clone(),
             BugReports::new(Arc::new(RecordingBugReporter::default())),

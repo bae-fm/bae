@@ -177,6 +177,8 @@ mod discogs_key_focus_tests;
 
 mod find_online_source_switch_tests;
 
+mod kept_library_interaction_tests;
+
 mod library_settings_interaction_tests;
 
 mod mac_settings_import_tests;

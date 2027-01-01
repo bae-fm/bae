@@ -25,6 +25,7 @@ use bae_gpui_playlists::{GpuiPlaylistSheets, PlaylistParts};
 use bae_gpui_release_editing::ReleaseCoverWrites;
 use bae_gpui_services::{
     desktop_services::DesktopServices,
+    file_manager::file_manager_shower,
     importer::Importer,
     now_playing_navigation_action::NowPlayingNavigationAction,
     settings_navigation::{SettingsNavigation, SettingsPage},
@@ -95,6 +96,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         let images = self.images.clone();
         let playback_store = self.shared.playback_store().clone();
         let projections = self.shared.library_projection_store().clone();
+        let home = self.shared.config_store().home().clone();
         let config = self.shared.config_store().config().clone();
         let last_save_preset = self.shared.config_store().last_save_preset().clone();
         let outputs = self.outputs(cx);
@@ -164,10 +166,12 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             library.sync(),
             library.downloads(),
             outputs.clone(),
+            home.clone(),
             config.clone(),
             last_save_preset,
             OutputFolderFile::new(&self.preferences),
             host.choose_folder.clone(),
+            file_manager_shower(&reporter),
             navigation.clone(),
             host.open_settings.clone(),
             stack.clone(),
@@ -180,10 +184,11 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             let chips = {
                 let outbox = self.shared.outbox_store().clone();
                 let downloads = self.shared.download_store().clone();
-                let (strings, theme) = (strings.clone(), theme.clone());
+                let (home, strings, theme) = (home.clone(), strings.clone(), theme.clone());
                 move || StorageChipParts {
                     outbox: outbox.clone(),
                     downloads: downloads.clone(),
+                    home: home.clone(),
                     strings: strings.clone(),
                     theme: theme.clone(),
                 }
@@ -264,6 +269,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             files,
             album_storage,
             images.clone(),
+            home.clone(),
             config.clone(),
             refresh_covers,
             open_web_page,
@@ -277,6 +283,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         let library_view = cx.new(|cx| {
             let stores = LibraryViewStores::new(
                 self.browse.clone(),
+                home,
                 config.clone(),
                 stack.clone(),
                 drag.clone(),

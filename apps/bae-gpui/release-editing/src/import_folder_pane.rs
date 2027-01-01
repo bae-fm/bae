@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeCandidatePanePlacement, BridgeImportCandidateHead, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_services::PreviewAudio;
-use bae_gpui_services::importer::Importer;
+use bae_gpui_services::{file_manager::ShowInFileManager, importer::Importer};
 use gpui::{
     div, AnyElement, App, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window,
@@ -16,7 +16,7 @@ use gpui::{
 
 use crate::{
     FolderPaths, GpuiImportFolderLine, ImportMappingFlow, ImportMappingServices,
-    ReportFileManagerError, ShowFolder,
+    ReportFileManagerError,
 };
 
 /// What the window does with the folder that has this key.
@@ -27,7 +27,7 @@ pub(crate) type FolderKeyAction = Rc<dyn Fn(Vec<u8>, &mut Window, &mut App)>;
 pub struct ImportFolderPlaces {
     /// Shows the folder with this key in the import list.
     pub show_in_queue: FolderKeyAction,
-    pub show_folder: ShowFolder,
+    pub show_folder: ShowInFileManager,
     pub report: ReportFileManagerError,
 }
 

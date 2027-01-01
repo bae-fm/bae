@@ -1,7 +1,9 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{diagnostics::AppBug, theme::GpuiWindowTheme, BridgeRestoreCodeShare};
+use bae_gpui_bae_kit::{
+    diagnostics::AppBug, theme::GpuiWindowTheme, BridgeRestoreCodeShare, BridgeStorageLocation,
+};
 use bae_gpui_bae_kit_services::RestoreCodeReveal;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
@@ -358,7 +360,8 @@ async fn scan_code_shows_the_notice(_cx: &mut TestAppContext) {
 #[test]
 fn restore_code_page_shows_the_line() {
     let strings = english();
-    let words = || PageWords::new("CVR1 UJZD", "Dropbox", SystemTime::UNIX_EPOCH, None, &strings);
+    let location = BridgeStorageLocation::OwnComputer { computer: Some("Ana’s Mac".into()) };
+    let words = || PageWords::new("CVR1 UJZD", &location, SystemTime::UNIX_EPOCH, None, &strings);
     let too_long = PageWords { code: too_long(), ..words() };
     let said = PageWords {
         advice: "bae could not draw the QR code. You can still type the code.".into(),

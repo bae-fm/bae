@@ -4,10 +4,13 @@ use std::any::type_name;
 
 use bae_gpui_album_page::{GpuiReleaseFileTable, GpuiStorageBand};
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeReleaseFileColumn, BridgeReleaseStorageAction,
-    BridgeReleaseStorageBand, BridgeReleaseStorageState,
+    BridgeError, BridgeErrorCategory, BridgeOriginalProblem, BridgeReleaseFileColumn,
+    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
+    BridgeUnavailableOriginals, LibraryHome,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
+use bae_gpui_fake_core::FakeReleaseEditor;
+use bae_gpui_services::file_manager::FileManagerError;
 use bae_gpui_storage_cells::GpuiStorageChip;
 use bae_gpui_work_budgets::{storage_sheet_answer, WorkBudget};
 use gpui::{point, TestAppContext};
@@ -260,5 +263,70 @@ async fn a_screen_reader_reads_the_storage_sheet_in_order(_cx: &mut TestAppConte
         reached.push(focused(&mut window.input));
     }
     assert_eq!(reached, ["Done", "Move to cloud", "Export…", "Save as…", "Name", "Size", "Kind"]);
+    sheet.finish();
+}
+
+const ORIGINAL: &str = "01 Harbor Lights.flac";
+
+/// The sheet of a release that this computer keeps, whose first original is missing, where core
+/// answers `original` for the place of its file.
+async fn missing_original(original: Result<Option<Vec<u8>>, BridgeError>) -> Sheet {
+    let unavailable = BridgeUnavailableOriginals {
+        problem: BridgeOriginalProblem::Missing,
+        file_name: ORIGINAL.into(),
+        files: 1,
+    };
+    let state = BridgeReleaseStorageState::OnThisComputer { unavailable: Some(unavailable) };
+    let script = |editor: &mut FakeReleaseEditor| editor.original = original;
+    Sheet::open_with(band(state, &[]), Vec::new(), script).await
+}
+
+#[gpui::test]
+async fn a_missing_original_shows_its_place_in_the_file_manager(_cx: &mut TestAppContext) {
+    let mut sheet = missing_original(Ok(Some(b"/music/Low Tide Hours".to_vec()))).await;
+    let words = sheet.words();
+    assert!(words.iter().any(|word| word == "On this computer"), "{words:?}");
+    assert!(words.iter().any(|word| word.contains(ORIGINAL)), "{words:?}");
+
+    sheet.click("Show the original", "storage-original-action");
+    assert_eq!(sheet.arguments("original_place"), [format!("{RELEASE}, {ORIGINAL}")]);
+    assert_eq!(*sheet.actions.file_manager.shown.borrow(), [b"/music/Low Tide Hours".to_vec()]);
+    assert_eq!(sheet.actions.error(), None);
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn a_file_manager_that_does_not_open_says_so(_cx: &mut TestAppContext) {
+    let mut sheet = missing_original(Ok(Some(b"/music".to_vec()))).await;
+    *sheet.actions.file_manager.answer.borrow_mut() = Err(FileManagerError::Failed);
+    sheet.click("Show the original", "storage-original-action");
+    assert!(sheet.actions.error().is_some());
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn an_original_of_a_release_that_left_says_so(_cx: &mut TestAppContext) {
+    let mut sheet = missing_original(Ok(None)).await;
+    sheet.click("Show the original", "storage-original-action");
+    let line = "This release is no longer in the library.";
+    assert_eq!(sheet.actions.error().as_deref(), Some(line));
+    assert!(sheet.actions.file_manager.shown.borrow().is_empty());
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn the_sheet_names_the_computer_that_keeps_the_library(_cx: &mut TestAppContext) {
+    let state = BridgeReleaseStorageState::InStorage { pinned: false };
+    let mut sheet = Sheet::open(band(state, &[BridgeReleaseStorageAction::Pin])).await;
+    let home = sheet.actions.home.clone();
+    sheet.actions.stage.update("Keep the library on Ana's Mac", move |_, _, cx| {
+        home.update(cx, |home, cx| {
+            *home = LibraryHome::Computer("Ana’s Mac".into());
+            cx.notify();
+        });
+    });
+    let words = sheet.words();
+    assert!(words.iter().any(|word| word == "On Ana’s Mac"), "{words:?}");
+    assert!(!words.iter().any(|word| word == "In cloud"), "{words:?}");
     sheet.finish();
 }

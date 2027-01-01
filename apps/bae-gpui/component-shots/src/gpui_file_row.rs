@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem,
-    BridgeFileUpload, BridgeStorageInspectorFile, BridgeUploadFileState,
+    BridgeFileUpload, BridgeStorageInspectorFile, BridgeUploadFileState, LibraryHome,
 };
 use bae_gpui_bae_kit_store::RingShare;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -112,7 +112,8 @@ fn made(
                 ring.update(cx, |ring, cx| ring.show(RingShare::Fixed(share), cx));
             }
         });
-        cx.new(|cx| GpuiFileRow::new(file, selected, theme, strings, shares, |_, _| (), cx))
+        let home = cx.new(|_| LibraryHome::Cloud);
+        cx.new(|cx| GpuiFileRow::new(file, selected, home, theme, strings, shares, |_, _| (), cx))
     });
     row.read(cx).clone()
 }

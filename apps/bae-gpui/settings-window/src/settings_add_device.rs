@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     AddDeviceCalls, AddDeviceFace, AddDeviceFaceChanged, AddDevicePairing, AddDevicePhase,
-    MembershipReads, MembershipStore,
+    MembershipReads, MembershipStore, SyncStatusStore,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
@@ -32,7 +32,7 @@ use gpui::{
     SharedString, Styled, Subscription, Window,
 };
 
-use crate::settings_pane_parts::SettingsPaneParts;
+use crate::{computer_away_notice::computer_away_notice, settings_pane_parts::SettingsPaneParts};
 
 /// What the sheet shows, by where the pairing is.
 enum Shows {
@@ -62,6 +62,8 @@ enum Step {
 
 pub struct GpuiSettingsAddDevice<C: AddDeviceCalls, R: MembershipReads + 'static> {
     pairing: Entity<AddDevicePairing<C, R>>,
+    /// Says whether the computer that keeps the library answers.
+    sync_status: SyncStatusStore,
     parts: SettingsPaneParts,
     reporter: BugReports,
     presented: Option<PresentationId>,
@@ -71,7 +73,7 @@ pub struct GpuiSettingsAddDevice<C: AddDeviceCalls, R: MembershipReads + 'static
     decline: FocusHandle,
     add: FocusHandle,
     details: FocusHandle,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 4],
 }
 
 impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R> {
@@ -79,6 +81,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
     pub fn open(
         calls: Arc<C>,
         membership: Entity<MembershipStore<R>>,
+        sync_status: SyncStatusStore,
         parts: SettingsPaneParts,
         reporter: BugReports,
         window: &mut Window,
@@ -90,6 +93,8 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
         let sheet = cx.new(|cx: &mut Context<Self>| {
             let subscriptions = [
                 cx.observe(&pairing, |_, _, cx| cx.notify()),
+                cx.observe(sync_status.snapshot(), |_, _, cx| cx.notify()),
+                cx.observe(sync_status.read_error(), |_, _, cx| cx.notify()),
                 cx.subscribe_in(
                     &pairing,
                     window,
@@ -98,6 +103,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
             ];
             Self {
                 pairing: pairing.clone(),
+                sync_status,
                 parts,
                 reporter,
                 presented: None,
@@ -326,6 +332,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
     ) -> AnyElement {
         let this = sheet.read(cx);
         let strings = this.parts.strings.clone();
+        let sync_status = this.sync_status.clone();
         let (reporter, ui) = (this.reporter.clone(), this.parts.ui.clone());
         let details = this.details.clone();
         let presentations = this.parts.presentations.downgrade();
@@ -352,7 +359,19 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
                     reporter.report("Draw a pairing QR code", detail);
                 });
                 let scan = GpuiScanCode { instruction, qr, code, share, report_bug: report };
-                strings.update(cx, |strings, cx| scan.element(theme, strings, window, cx))
+                let scan =
+                    strings.update(cx, |strings, cx| scan.element(theme, strings, window, cx));
+                let away = sync_status
+                    .computer_away(cx)
+                    .map(|computer| computer_away_notice(computer, theme, strings.read(cx), cx));
+                div()
+                    .w_full()
+                    .flex()
+                    .flex_col()
+                    .gap(ThemeSpace::GROUP)
+                    .child(scan)
+                    .children(away)
+                    .into_any_element()
             }
             Step::Failed(error) => div()
                 .children(error.map(|error| {

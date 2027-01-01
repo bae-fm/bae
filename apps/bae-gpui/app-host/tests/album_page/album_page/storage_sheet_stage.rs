@@ -78,6 +78,7 @@ impl Sheet {
         let runner = actions.runner.clone();
         let (window, count) = (actions.stage.window, actions.count.clone());
         let fake = storage.clone();
+        let home = actions.home.clone();
         let budget = WorkBudget::discrete("Open the storage sheet")
             .allow_draws(3, "GPUI draws the sheet, then the band and the files as each answers");
         actions.stage.app.counted(budget, |app| {
@@ -87,6 +88,7 @@ impl Sheet {
                         let chips = StorageChipParts {
                             outbox: store,
                             downloads: cx.new(|_| DownloadStore::default()),
+                            home,
                             strings: stage.strings.clone(),
                             theme: stage.theme.clone(),
                         };

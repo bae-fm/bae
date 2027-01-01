@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageFolder, BridgeStorageLocation, BridgeStorageSetup, BridgeStorageSetupRun,
     BridgeSync,
 };
-use bae_gpui_bae_kit_services::{StorageFolderBrowser, StorageSetupRun};
+use bae_gpui_bae_kit_services::{app_cloud_providers, StorageFolderBrowser, StorageSetupRun};
 #[cfg(feature = "oauth-providers")]
 use bae_gpui_bae_kit_services::{
     StorageFolderListing, StorageFolderOperations, StorageFolderProvider,
@@ -15,13 +15,16 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 
 /// Storage setup with a provider: sign-in, folder choice and connecting the chosen location. coven
-/// presents the sign-in and keeps the tokens.
+/// presents the sign-in and keeps the tokens. Or setup on this computer, which then keeps the
+/// library.
 ///
 /// A build without OAuth providers answers each call that needs one with the error for a provider
 /// it cannot connect to.
 pub trait CloudSyncSetup: Send + Sync + 'static {
     type Run: StorageSetupRun;
 
+    /// Where the app offers to keep a library, in the order shown.
+    fn providers(&self) -> Vec<BridgeCloudProvider>;
     fn sign_in(
         self: Arc<Self>,
         provider: BridgeCloudProvider,
@@ -38,6 +41,11 @@ pub trait CloudSyncSetup: Send + Sync + 'static {
         location: BridgeStorageLocation,
         run: Arc<Self::Run>,
     ) -> impl Future<Output = Result<BridgeStorageSetup, BridgeError>> + Send + 'static;
+    /// Make this computer the one that keeps the library, and answer where the library then is.
+    fn keep_library_here(
+        self: Arc<Self>,
+        run: Arc<Self::Run>,
+    ) -> impl Future<Output = Result<BridgeStorageLocation, BridgeError>> + Send + 'static;
     fn one_drive_root(
         self: Arc<Self>,
     ) -> impl Future<Output = Result<BridgeStorageFolder, BridgeError>> + Send + 'static;
@@ -137,6 +145,10 @@ fn one_drive_operations(calls: Arc<impl CloudSyncSetup>) -> StorageFolderOperati
 impl CloudSyncSetup for BridgeSync {
     type Run = BridgeStorageSetupRun;
 
+    fn providers(&self) -> Vec<BridgeCloudProvider> {
+        app_cloud_providers()
+    }
+
     #[cfg(feature = "oauth-providers")]
     async fn sign_in(self: Arc<Self>, provider: BridgeCloudProvider) -> Result<(), BridgeError> {
         BridgeSync::sign_in(self, provider).await
@@ -179,6 +191,13 @@ impl CloudSyncSetup for BridgeSync {
         _run: Arc<BridgeStorageSetupRun>,
     ) -> Result<BridgeStorageSetup, BridgeError> {
         Err(unavailable(provider_of(&location)))
+    }
+
+    async fn keep_library_here(
+        self: Arc<Self>,
+        run: Arc<BridgeStorageSetupRun>,
+    ) -> Result<BridgeStorageLocation, BridgeError> {
+        BridgeSync::keep_library_here(self, Some(run)).await
     }
 
     #[cfg(feature = "oauth-providers")]

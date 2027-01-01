@@ -26,7 +26,7 @@ use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeFilePicker, FakeLibrary, FakeScannerCamera};
 use bae_gpui_services::{
     file_manager::FileManagerError, settings_navigation::SettingsPage,
-    user_defaults_codable::BrowseSortPreferences,
+    user_defaults_codable::BrowseSortPreferences, windows_security::WindowsSecurityNotOpened,
 };
 use bae_gpui_settings_window::{BuildStamp, ChoosePicture, GpuiSettingsWindow};
 use bae_gpui_shots_harness::{
@@ -154,6 +154,10 @@ pub struct FakeApp {
     pub folders: Rc<RefCell<Vec<PathBuf>>>,
     /// What the file manager answers when the app asks it to open a folder.
     pub folder_answer: Rc<Cell<Result<(), FileManagerError>>>,
+    /// How many times the app opened Windows Security.
+    pub security_openings: Rc<Cell<usize>>,
+    /// What Windows answers when the app opens Windows Security.
+    pub security_answer: Rc<Cell<Result<(), WindowsSecurityNotOpened>>>,
     settling: Settling,
     counter: ViewWorkCounter,
     _settings: tempfile::TempDir,
@@ -275,6 +279,13 @@ impl FakeApp {
             opened.borrow_mut().push(folder);
             Task::ready(answer.get())
         });
+        let security_openings = Rc::new(Cell::new(0));
+        let security_answer = Rc::new(Cell::new(Ok(())));
+        let (openings, answer) = (security_openings.clone(), security_answer.clone());
+        computer.open_windows_security = Rc::new(move |_, _| {
+            openings.set(openings.get() + 1);
+            Task::ready(answer.get())
+        });
         let (counter, settling, opening) = cx.update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
@@ -318,6 +329,8 @@ impl FakeApp {
             camera,
             folders,
             folder_answer,
+            security_openings,
+            security_answer,
             settling,
             counter,
             _settings: settings,

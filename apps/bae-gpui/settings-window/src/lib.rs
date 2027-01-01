@@ -3,12 +3,15 @@
 mod admin_changes_section;
 mod cloud_home;
 mod cloud_home_setup;
+mod computer_away_notice;
 mod device_change;
 mod discogs_key;
 mod gpui_folder_picker;
 mod gpui_invite;
 mod gpui_invite_fields;
 mod gpui_invite_parts;
+mod gpui_kept_here;
+mod gpui_kept_on;
 mod gpui_library_avatar_menu_no_cloud_home;
 mod gpui_qr_scanner;
 mod gpui_s3_form;
@@ -66,6 +69,8 @@ pub use cloud_home_setup::{cloud_home_setup, restore_code_printer};
 pub use gpui_folder_picker::GpuiFolderPicker;
 pub use gpui_invite_fields::{GpuiInviteFields, InviteAccessFields, InviteChoice};
 pub use gpui_invite_parts::GpuiInviteParts;
+pub use gpui_kept_here::{GpuiKeptHere, KeptHereCalls};
+pub use gpui_kept_on::GpuiKeptOn;
 pub use gpui_library_avatar_menu_no_cloud_home::{
     GpuiLibraryAvatarMenuNoCloudHome, NoCloudHomeReason,
 };

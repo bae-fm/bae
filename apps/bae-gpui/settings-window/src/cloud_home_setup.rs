@@ -4,7 +4,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{diagnostics::BugReports, strings::Strings};
-use bae_gpui_bae_kit_services::{app_cloud_providers, DeviceTimeZone, Library, LibraryCalls};
+use bae_gpui_bae_kit_services::{DeviceTimeZone, Library, LibraryCalls};
 use bae_gpui_services::{
     desktop_services::DesktopServices, restore_code_printing::RestoreCodePrinting,
 };
@@ -43,7 +43,6 @@ pub fn cloud_home_setup<H: DesktopServices + LibraryCalls>(
         let setup = SyncSetupParts::new(
             library.sync(),
             calls.clone(),
-            app_cloud_providers(),
             print.clone(),
             parts.presentations.downgrade(),
             parts.ui.clone(),

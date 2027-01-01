@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::StorageActionWords, strings::Strings, text, BridgeReleaseStorageAction,
+    LibraryHome,
 };
 use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor, Sync};
 use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry, WindowAction};
@@ -93,6 +94,7 @@ pub(super) fn row_menu_lines(
     inspect: WindowAction,
     offer: MenuOffer,
     actions: Rc<dyn RowActions>,
+    home: &LibraryHome,
     strings: &Strings,
 ) -> Vec<MenuEntry> {
     let inspect = MenuEntry::Item(GpuiMenuItem::new(
@@ -116,7 +118,7 @@ pub(super) fn row_menu_lines(
     for action in allowed {
         let (actions, targets) = (actions.clone(), targets.clone());
         lines.push(MenuEntry::Item(GpuiMenuItem::new(
-            action.label(strings).into_owned(),
+            action.label(home, strings).into_owned(),
             move |window, cx| actions.run(action, targets.clone(), window, cx),
         )));
     }

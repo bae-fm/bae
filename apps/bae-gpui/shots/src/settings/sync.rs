@@ -4,16 +4,20 @@ use std::sync::Arc;
 
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::WindowStep;
-use bae_gpui_bae_kit::BridgeAccessKeyOutcome;
+use bae_gpui_bae_kit::{
+    BridgeAccessKeyOutcome, BridgeDiscovery, BridgeFirewallBlock, BridgeKeptHere, BridgeNotServing,
+    BridgeServing,
+};
 use bae_gpui_fake_core::FakeBridgeHost;
-use bae_gpui_fixtures::settings::{library, sync_page as fixture};
+use bae_gpui_fixtures::settings::{kept_library as kept, library, sync_page as fixture};
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use super::{system, window, Draw};
 use crate::shot;
 
 /// Opens the Sync page from the Library pane.
-const OPEN: [WindowStep; 2] = [WindowStep::Click("Library"), WindowStep::Click("Sync")];
+const OPEN: [WindowStep; 3] =
+    [WindowStep::Click("Library"), WindowStep::Click("Sync"), WindowStep::Leave];
 
 /// Opens the S3 key sheet and fills both fields.
 const TYPE_KEY: [WindowStep; 4] = [
@@ -128,7 +132,62 @@ fn key_checking(
     page(renderer, name, board, host, &steps)
 }
 
-pub(super) const SCENES: [Scene<Draw>; 14] = [
+/// The page on the computer that keeps the library, as `kept` says, after `steps`.
+fn kept_here(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    kept: BridgeKeptHere,
+    steps: &[WindowStep],
+) -> gpui::Result<CapturedShot> {
+    page(renderer, name, board, kept::kept_here(kept), steps)
+}
+
+fn every_address(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let addresses = vec![kept::wifi(), kept::tailscale()];
+    let serving = BridgeServing::Running { addresses, firewall: None };
+    kept_here(renderer, name, board, BridgeKeptHere { serving, ..kept::served() }, &[])
+}
+
+fn bad_address(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let steps = [
+        WindowStep::ClickAndLeave("External address"),
+        WindowStep::Type("my house"),
+        WindowStep::Key("enter"),
+        // A click on a button takes the keys from the field.
+        WindowStep::Click("Show"),
+        WindowStep::ClickAndLeave("Hide"),
+    ];
+    kept_here(renderer, name, board, BridgeKeptHere { external: None, ..kept::served() }, &steps)
+}
+
+fn listen_failed(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let reason = BridgeNotServing::Failed { detail: "Too many open files (os error 24)".into() };
+    kept_here(renderer, name, board, kept::not_serving(reason), &[])
+}
+
+fn not_announced(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let discovery = BridgeDiscovery::Failed { detail: "the service could not register".into() };
+    kept_here(renderer, name, board, BridgeKeptHere { discovery, ..kept::served() }, &[])
+}
+
+pub(super) const SCENES: [Scene<Draw>; 25] = [
     shot("gpui.settings.sync.s3", s3),
     shot("gpui.settings.sync.dropbox", dropbox),
     shot("gpui.settings.sync.onedrive", onedrive),
@@ -147,5 +206,33 @@ pub(super) const SCENES: [Scene<Draw>; 14] = [
     shot("gpui.settings.sync.s3-key-replaced", |renderer, name, board| {
         let replaced = Some("a1b2c3d4e5f6".to_owned());
         saved_key(renderer, name, board, BridgeAccessKeyOutcome::Saved { replaced })
+    }),
+    shot("gpui.settings.sync.kept-here", every_address),
+    shot("gpui.settings.sync.kept-here-no-address", |renderer, name, board| {
+        let kept = BridgeKeptHere { external: None, ..kept::served() };
+        kept_here(renderer, name, board, kept, &[])
+    }),
+    shot("gpui.settings.sync.kept-here-bad-address", bad_address),
+    shot("gpui.settings.sync.kept-here-port-taken", |renderer, name, board| {
+        kept_here(renderer, name, board, kept::not_serving(BridgeNotServing::PortTaken), &[])
+    }),
+    shot("gpui.settings.sync.kept-here-network-gone", |renderer, name, board| {
+        let open = [WindowStep::ClickAndLeave("Available on")];
+        kept_here(renderer, name, board, kept::wifi_gone(), &open)
+    }),
+    shot("gpui.settings.sync.kept-here-failed", listen_failed),
+    shot("gpui.settings.sync.kept-here-not-announced", not_announced),
+    shot("gpui.settings.sync.kept-here-firewall", |renderer, name, board| {
+        let kept = kept::blocked(BridgeFirewallBlock::EveryNetwork);
+        kept_here(renderer, name, board, kept, &[])
+    }),
+    shot("gpui.settings.sync.kept-here-firewall-wifi", |renderer, name, board| {
+        kept_here(renderer, name, board, kept::blocked(kept::wifi_blocked()), &[])
+    }),
+    shot("gpui.settings.sync.kept-on", |renderer, name, board| {
+        page(renderer, name, board, kept::kept_on(), &[])
+    }),
+    shot("gpui.settings.sync.kept-on-no-answer", |renderer, name, board| {
+        page(renderer, name, board, kept::kept_on_no_answer(), &[])
     }),
 ];

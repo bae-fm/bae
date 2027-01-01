@@ -1,5 +1,10 @@
-//! The sheet that sets up a library's cloud home: the person chooses a provider, signs in and
-//! chooses a folder or fills S3's form, watches the setup run, and takes the restore code.
+//! The sheet that sets up sync: the person chooses where to keep the library, signs in and
+//! chooses a folder, fills S3's form, or reads what this computer's setup means, watches the
+//! setup run, and takes the restore code.
+
+mod folder_step;
+mod setup_place;
+mod this_computer_step;
 
 use std::{
     future::Future,
@@ -10,20 +15,20 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, DisplayName, LocalizedFailure},
+    bridge_words::DisplayError,
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
     BridgeCloudProvider, BridgeError, BridgeSaveSyncConfig, BridgeStorageLocation,
-    BridgeStorageSetup, BridgeStorageSetupProgress, BridgeStorageSetupStep,
+    BridgeStorageSetupProgress, BridgeStorageSetupStep,
 };
 use bae_gpui_bae_kit::{
     diagnostics::{AppBug, BugReports},
     unless_released::UpdateUnlessReleased,
 };
 use bae_gpui_bae_kit_services::{
-    RestoreCodeReveal, S3SetupFields, StorageFolderBrowser, StorageFolderWork, StorageSetupEnd,
-    StorageSetupRunner, Sync as LibrarySync,
+    RestoreCodeReveal, S3SetupFields, StorageFolderBrowser, StorageSetupEnd, StorageSetupRunner,
+    Sync as LibrarySync,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
@@ -32,9 +37,8 @@ use bae_gpui_bae_kit_views::{
     MotionSettings, Presentations, WindowAction,
 };
 use bae_gpui_components::{
-    BoxRow, GpuiBox, GpuiNote, GpuiProgress, GpuiProgressContainer, GpuiProgressTrack, GpuiRadio,
-    GpuiRestoreCode, GpuiSheet, GpuiSheetFooter, ProgressFill, ProgressLook, ProgressStep,
-    SheetHeading, SheetLayout, StepLabel,
+    BoxRow, GpuiBox, GpuiProgressContainer, GpuiRadio, GpuiRestoreCode, GpuiSheet, GpuiSheetFooter,
+    ProgressLook, ProgressStep, SheetHeading, SheetLayout, StepLabel,
 };
 use bae_gpui_services::{
     cloud_sync_setup::CloudSyncSetup,
@@ -42,12 +46,13 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use gpui::{
-    div, px, AnyElement, AnyView, App, AppContext, Context, ElementId, Entity, FocusHandle,
-    Focusable, InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString,
-    StyleRefinement, Styled, Subscription, Task, WeakEntity, Window,
+    div, px, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, Focusable,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString, StyleRefinement,
+    Styled, Subscription, Task, WeakEntity, Window,
 };
 
-use crate::{gpui_invite_parts::sheet_failure, GpuiFolderPicker, GpuiS3Form};
+use self::{setup_place::SetupPlace, this_computer_step::ThisComputerStep};
+use crate::{GpuiFolderPicker, GpuiS3Form};
 
 const WIDTH: Pixels = px(460.);
 /// How long a change of step takes to fade from the old step to the new one.
@@ -112,7 +117,7 @@ pub struct SyncSetupParts<S, C> {
     sync: Arc<S>,
     /// Signs in to a provider, lists its folders and connects the chosen one.
     calls: Arc<C>,
-    /// The providers the person chooses from, in the order shown.
+    /// The places the person chooses from, in the order shown.
     providers: Vec<BridgeCloudProvider>,
     print: PrintRestoreCode,
     /// The window's stack, which keeps the sheets it shows.
@@ -128,11 +133,10 @@ pub struct SyncSetupParts<S, C> {
     strings: Entity<Strings>,
 }
 
-impl<S, C> SyncSetupParts<S, C> {
+impl<S, C: CloudSyncSetup> SyncSetupParts<S, C> {
     pub fn new(
         sync: Arc<S>,
         calls: Arc<C>,
-        providers: Vec<BridgeCloudProvider>,
         print: PrintRestoreCode,
         stack: WeakEntity<Presentations>,
         ui: Entity<UiStore>,
@@ -142,6 +146,7 @@ impl<S, C> SyncSetupParts<S, C> {
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
     ) -> Self {
+        let providers = calls.providers();
         Self {
             sync,
             calls,
@@ -161,7 +166,9 @@ impl<S, C> SyncSetupParts<S, C> {
 /// What a step of the sheet shows.
 enum Step {
     /// The providers, one of which the person chose.
-    Providers { radios: Vec<FocusHandle> },
+    Providers {
+        radios: Vec<FocusHandle>,
+    },
     /// Dropbox's or OneDrive's sign-in and folder choice.
     Folder {
         picker: Entity<GpuiFolderPicker>,
@@ -171,9 +178,15 @@ enum Step {
         _changes: [Subscription; 2],
     },
     /// S3's form.
-    S3 { form: Entity<GpuiS3Form> },
+    S3 {
+        form: Entity<GpuiS3Form>,
+    },
+    ThisComputer(ThisComputerStep),
     /// The storage is connected: the restore code.
-    RestoreCode { code: Entity<GpuiRestoreCode>, stored: BridgeStorageLocation },
+    RestoreCode {
+        code: Entity<GpuiRestoreCode>,
+        stored: BridgeStorageLocation,
+    },
 }
 
 /// The focus of each control a page draws itself.
@@ -215,7 +228,7 @@ struct Leaving {
     began: Instant,
 }
 
-/// The sheet where a person sets up their library's cloud home.
+/// The sheet where a person sets up sync.
 pub struct GpuiSettingsSyncSetup<S: LibrarySync, C> {
     parts: SyncSetupParts<S, C>,
     /// Hears Done on the restore code.
@@ -287,12 +300,7 @@ where
             printing: Task::ready(()),
             _subscriptions: subscriptions,
         };
-        // A build with one provider has no list and starts on the provider's own step.
-        sheet.page.step = if sheet.parts.providers.len() == 1 {
-            sheet.provider_step(window, cx)
-        } else {
-            Self::providers_step(&sheet.parts.providers, cx)
-        };
+        sheet.page.step = Self::providers_step(&sheet.parts.providers, cx);
         sheet
     }
 
@@ -311,9 +319,12 @@ where
         Step::Providers { radios }
     }
 
-    /// The chosen provider's own step: S3's form, or the folder choice, which signs in as it
-    /// opens.
+    /// The chosen provider's own step: S3's form, this computer's, or the folder choice, which
+    /// signs in as it opens.
     fn provider_step(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Step {
+        if self.choice == BridgeCloudProvider::OwnComputer {
+            return Step::ThisComputer(ThisComputerStep::default());
+        }
         let sheet = cx.weak_entity();
         let SyncSetupParts { theme, strings, stack, unanswered, calls, .. } = &self.parts;
         if self.choice == BridgeCloudProvider::S3 {
@@ -391,7 +402,7 @@ where
             }
             Step::Folder { .. } => self.page.focus.cancel.clone(),
             Step::S3 { form } => form.focus_handle(cx),
-            Step::RestoreCode { .. } => self.page.focus.primary.clone(),
+            Step::ThisComputer(_) | Step::RestoreCode { .. } => self.page.focus.primary.clone(),
         }
     }
 
@@ -421,13 +432,11 @@ where
     }
 
     /// The step's Cancel: stop the setup that runs, or go back to the providers, or close the
-    /// sheet where the build has no list of them.
+    /// sheet from them.
     fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.page.connecting.is_some() {
             self.run.update(cx, |run, cx| run.cancel(cx));
-        } else if matches!(self.page.step, Step::Providers { .. })
-            || self.parts.providers.len() == 1
-        {
+        } else if matches!(self.page.step, Step::Providers { .. }) {
             self.close(window, cx);
         } else {
             let step = Self::providers_step(&self.parts.providers, cx);
@@ -464,8 +473,15 @@ where
         *failure = None;
         browser.update(cx, |browser, cx| browser.clear_problem(cx));
         let calls = self.parts.calls.clone();
-        let operation = move |run| calls.connect(target.location, run);
-        self.start(Some(target.name), operation, window, cx);
+        let operation =
+            move |run| async move { Ok(calls.connect(target.location, run).await?.location) };
+        let words = move |step: &BridgeStorageSetupProgress| match step.step {
+            BridgeStorageSetupStep::CheckingLocation => {
+                Some(StepLabel::CheckingFolder(target.name.clone()))
+            }
+            _ => None,
+        };
+        self.start(words, operation, window, cx);
     }
 
     fn set_up_s3(
@@ -475,19 +491,29 @@ where
         cx: &mut Context<Self>,
     ) {
         let sync = self.parts.sync.clone();
-        self.start(None, move |run| sync.save_sync_config(config, run), window, cx);
+        let operation =
+            move |run| async move { Ok(sync.save_sync_config(config, run).await?.location) };
+        self.start(|_| None, operation, window, cx);
     }
 
-    /// Run `operation` as the sheet's setup and show its steps. `folder` is the chosen folder,
-    /// which the check of it names.
+    fn keep_here(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Step::ThisComputer(step) = &mut self.page.step else { return };
+        step.failure = None;
+        let calls = self.parts.calls.clone();
+        let operation = move |run| calls.keep_library_here(run);
+        self.start(|_| Some(StepLabel::CreatingSharedCopy), operation, window, cx);
+    }
+
+    /// Run `operation` as the sheet's setup and show its steps, in `words` where it has any for
+    /// the step and in core's for the others.
     fn start<Operation>(
         &mut self,
-        folder: Option<String>,
+        words: impl Fn(&BridgeStorageSetupProgress) -> Option<StepLabel> + Clone + 'static,
         operation: impl FnOnce(Arc<S::Run>) -> Operation,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) where
-        Operation: Future<Output = Result<BridgeStorageSetup, BridgeError>> + 'static,
+        Operation: Future<Output = Result<BridgeStorageLocation, BridgeError>> + 'static,
     {
         let (sync, cancel) = (self.parts.sync.clone(), self.parts.sync.clone());
         let unanswered = self.parts.unanswered.clone();
@@ -514,7 +540,13 @@ where
             GpuiProgressContainer::new(strings, theme, ProgressLook::Line, idle, cx)
         });
         let step = move |step: Option<&BridgeStorageSetupProgress>| {
-            step.map(|step| setup_step(step, folder.as_deref()))
+            step.map(|step| {
+                let mut shown = ProgressStep::setup(step);
+                if let Some(words) = words(step) {
+                    shown.label = words;
+                }
+                shown
+            })
         };
         GpuiProgressContainer::follow_values(&progress, &steps, step, cx);
         self.page.connecting = Some(Connecting { progress, cancel: RunCancel::Offered });
@@ -547,8 +579,8 @@ where
     fn run_ended(&mut self, end: &StorageSetupEnd, window: &mut Window, cx: &mut Context<Self>) {
         match end {
             // The setup's step stays as it is while it fades out.
-            StorageSetupEnd::Connected(setup) => {
-                let step = self.restore_code_step(setup.location.clone(), cx);
+            StorageSetupEnd::Connected(location) => {
+                let step = self.restore_code_step(location.clone(), cx);
                 self.show(step, window, cx);
             }
             StorageSetupEnd::Failed(error) => {
@@ -560,6 +592,7 @@ where
                             *failure = Some(error.clone());
                         }
                     }
+                    Step::ThisComputer(step) => step.failure = Some(error.clone()),
                     Step::Providers { .. } | Step::RestoreCode { .. } => {
                         unreachable!("only a provider's step runs a setup")
                     }
@@ -574,7 +607,7 @@ where
         let SyncSetupParts { sync, unanswered, theme, strings, stack, reveal, .. } = &self.parts;
         reveal.update(cx, |reveal, cx| reveal.open(sync.clone(), unanswered, cx));
         let title = text!(strings.read(cx), Localizable, "Restore code").into_owned();
-        let needs_s3_key = matches!(stored, BridgeStorageLocation::S3 { .. });
+        let location = stored.clone();
         let (stack, words) = (stack.clone(), strings.clone());
         let reporter = self.parts.reporter.clone();
         let sheet = cx.weak_entity();
@@ -602,7 +635,7 @@ where
                 cx,
             );
             code.title = Some(title.into());
-            code.needs_s3_key = needs_s3_key;
+            code.location = Some(location);
             code
         });
         Step::RestoreCode { code, stored }
@@ -620,8 +653,8 @@ where
         let title = match page.step {
             Step::Providers { .. } => text!(strings, Localizable, "Set up sync"),
             _ => {
-                let provider = self.choice.display_name(strings).into_owned();
-                text!(strings, Localizable, "Set up sync: %@", provider)
+                let place = SetupPlace::of(&self.choice, strings).name;
+                text!(strings, Localizable, "Set up sync: %@", place)
             }
         };
         title.into_owned().into()
@@ -646,8 +679,13 @@ where
     fn page_element(&self, page: &Page, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = self.parts.theme.read(cx).theme();
         let strings = self.parts.strings.read(cx);
-        let message = matches!(page.step, Step::Providers { .. })
-            .then(|| text!(strings, Core, "ui.gpui.sync_setup.choose_home").into_owned().into());
+        let message = match page.step {
+            Step::Providers { .. } => {
+                Some(text!(strings, Core, "ui.gpui.sync_setup.choose_home").into_owned().into())
+            }
+            Step::ThisComputer(_) => Some(ThisComputerStep::message(strings)),
+            Step::Folder { .. } | Step::S3 { .. } | Step::RestoreCode { .. } => None,
+        };
         let heading = SheetHeading { title: self.title(page, strings), message };
         let heading = heading.element(theme, cx);
         let body = match (&page.connecting, &page.step) {
@@ -658,6 +696,17 @@ where
             (None, Step::S3 { form }) => vec![form.clone().into_any_element()],
             (None, Step::Folder { picker, browser, failure, .. }) => {
                 self.folder_step(page, picker, browser, failure.as_ref(), theme, window, cx)
+            }
+            (None, Step::ThisComputer(step)) => {
+                let SyncSetupParts { stack, strings, .. } = &self.parts;
+                let notice = step.notice(&page.focus.details, stack, theme, strings, cx);
+                let label = text!(strings.read(cx), Localizable, "Set up").into_owned().into();
+                let buttons = vec![
+                    self.cancel_button(page, true, theme, cx),
+                    self.primary(page, "sync-setup-set-up", label, true, Self::keep_here, cx),
+                ];
+                let footer = footer(Vec::new(), buttons).into_any_element();
+                notice.into_iter().chain([footer]).collect()
             }
             (None, Step::RestoreCode { code, .. }) => {
                 let strings = self.parts.strings.read(cx);
@@ -695,8 +744,7 @@ where
             .iter()
             .zip(radios)
             .map(|(provider, focus)| {
-                let (id, summary) = provider_row(provider, strings);
-                let name = provider.display_name(strings).into_owned();
+                let SetupPlace { id, name, summary } = SetupPlace::of(provider, strings);
                 let (sheet, chosen) = (sheet.clone(), provider.clone());
                 BoxRow::Control(GpuiRadio::element(
                     Control::new(id, name, focus),
@@ -725,113 +773,6 @@ where
             ),
         ];
         vec![providers.into_any_element(), footer(Vec::new(), buttons).into_any_element()]
-    }
-
-    fn folder_step(
-        &self,
-        page: &Page,
-        picker: &Entity<GpuiFolderPicker>,
-        browser: &Entity<StorageFolderBrowser>,
-        failure: Option<&BridgeError>,
-        theme: GpuiTheme,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Vec<AnyElement> {
-        let strings = self.parts.strings.read(cx);
-        let state = browser.read(cx);
-        if let Some(work) = state.working() {
-            let title: SharedString = work.title(state.provider(), strings).into();
-            let note = matches!(work, StorageFolderWork::SigningIn).then(|| {
-                text!(strings, Core, "ui.gpui.sync_setup.finish_signing_in").into_owned().into()
-            });
-            let number = ElementId::from(("sync-setup-working", page.number));
-            let key = ElementId::NamedChild(Arc::new(number), title.clone());
-            let track = GpuiProgressTrack::kept(
-                key,
-                "sync-setup-working",
-                &title,
-                ProgressFill::Indeterminate,
-                theme,
-                window,
-                cx,
-            );
-            let mut body = vec![GpuiProgress::labelled(title, track, theme, cx).into_any_element()];
-            body.extend(note.map(|note| GpuiNote(note).element(theme, cx).into_any_element()));
-            let cancel = self.cancel_button(page, true, theme, cx);
-            body.push(footer(Vec::new(), vec![cancel]).into_any_element());
-            return body;
-        }
-        let listed = state.listing().is_some();
-        let ready = state.target().is_some() && !picker.read(cx).is_naming();
-        let naming = picker.read(cx).is_naming();
-        let notice = failure.and_then(|failure| failure.display_error(strings)).map(|failure| {
-            sheet_failure(
-                "sync-setup-failure",
-                &failure,
-                &page.focus.details,
-                &self.parts.stack,
-                theme,
-                &self.parts.strings,
-                cx,
-            )
-        });
-        let mut body: Vec<AnyElement> = notice.into_iter().collect();
-        body.push(picker.clone().into_any_element());
-        let strings = self.parts.strings.read(cx);
-        let mut leading = Vec::new();
-        let trailing = if listed {
-            let new_folder = text!(strings, Localizable, "New folder…").into_owned();
-            let look_again = text!(strings, Localizable, "Look again").into_owned();
-            let set_up = text!(strings, Localizable, "Set up").into_owned().into();
-            let named = picker.clone();
-            leading.push(
-                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
-                    .element(
-                        Control::new("sync-setup-new-folder", new_folder, &page.focus.new_folder)
-                            .enabled(!naming),
-                        theme,
-                        ButtonAction::Press,
-                        move |window, cx| {
-                            named.update(cx, |picker, cx| picker.start_naming(window, cx))
-                        },
-                        cx,
-                    )
-                    .into_any_element(),
-            );
-            let listing = browser.clone();
-            leading.push(
-                GpuiButton::new(ButtonKind::Secondary, ButtonSize::Regular, ButtonTone::Inherited)
-                    .element(
-                        Control::new("sync-setup-look-again", look_again, &page.focus.look_again)
-                            .enabled(!naming),
-                        theme,
-                        ButtonAction::Press,
-                        move |_, cx| listing.update(cx, |browser, cx| browser.look_again(cx)),
-                        cx,
-                    )
-                    .into_any_element(),
-            );
-            vec![
-                self.cancel_button(page, true, theme, cx),
-                self.primary(page, "sync-setup-set-up", set_up, ready, Self::connect, cx),
-            ]
-        } else {
-            let sign_in = text!(strings, Localizable, "Sign in…").into_owned().into();
-            let browser = browser.clone();
-            vec![
-                self.cancel_button(page, true, theme, cx),
-                self.primary(
-                    page,
-                    "sync-setup-sign-in",
-                    sign_in,
-                    true,
-                    move |_, _, cx| browser.update(cx, |browser, cx| browser.sign_in(cx)),
-                    cx,
-                ),
-            ]
-        };
-        body.push(footer(leading, trailing).into_any_element());
-        body
     }
 
     /// The running setup: its steps, or its cancel under way, over Cancel.
@@ -951,33 +892,4 @@ where
 
 fn footer(leading: Vec<AnyElement>, trailing: Vec<AnyElement>) -> GpuiSheetFooter {
     GpuiSheetFooter { leading, trailing }
-}
-
-/// The row of `provider` in the list: its control's id and what the provider is.
-fn provider_row(provider: &BridgeCloudProvider, strings: &Strings) -> (&'static str, String) {
-    let (id, summary) = match provider {
-        BridgeCloudProvider::Dropbox => {
-            ("sync-setup-dropbox", text!(strings, Localizable, "A shared folder in your Dropbox."))
-        }
-        BridgeCloudProvider::OneDrive => {
-            ("sync-setup-onedrive", text!(strings, Localizable, "A folder in your OneDrive."))
-        }
-        BridgeCloudProvider::S3 => {
-            ("sync-setup-s3", text!(strings, Localizable, "S3 storage you manage."))
-        }
-        BridgeCloudProvider::CloudKit => unreachable!("these desktops offer no iCloud"),
-        BridgeCloudProvider::OwnComputer => {
-            unreachable!("the list of what this build sets up leaves it out")
-        }
-    };
-    (id, summary.into_owned())
-}
-
-/// What the sheet shows of `step`: core's words for it, or that the chosen `folder` is checked.
-fn setup_step(step: &BridgeStorageSetupProgress, folder: Option<&str>) -> ProgressStep {
-    let mut shown = ProgressStep::setup(step);
-    if let (BridgeStorageSetupStep::CheckingLocation, Some(folder)) = (&step.step, folder) {
-        shown.label = StepLabel::CheckingFolder(folder.to_owned());
-    }
-    shown
 }

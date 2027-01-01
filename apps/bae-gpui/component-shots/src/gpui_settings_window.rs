@@ -54,7 +54,9 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         }],
         State::Pane | State::PageInPane => Vec::new(),
     };
-    let sidebar = GpuiSettingsSidebar { navigation, statuses, theme }.element(&strings, window, cx);
+    let sidebar =
+        GpuiSettingsSidebar { navigation, pages: SettingsPage::ORDER.to_vec(), statuses, theme }
+            .element(&strings, window, cx);
     let heading = match state {
         State::PageInPane => GpuiPageHeading {
             title: "Sync".into(),

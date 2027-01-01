@@ -3,12 +3,10 @@ use bae_gpui_bae_kit::{
     BridgeCodeInfo, BridgeError,
 };
 
-/// The cloud providers this app sets up a library on, in the order shown: this build's, without
-/// iCloud. A build for macOS also offers the Mac itself, which this app has no setup for.
+/// Where this app offers to keep a library, in the order shown: this build's places, without
+/// iCloud.
 pub fn app_cloud_providers() -> Vec<BridgeCloudProvider> {
-    let mut providers = without_icloud(available_cloud_providers());
-    providers.retain(|provider| *provider != BridgeCloudProvider::OwnComputer);
-    providers
+    without_icloud(available_cloud_providers())
 }
 
 /// `providers` without iCloud, which the app has no way to reach.
@@ -26,13 +24,13 @@ pub fn decode_app_code(code: String) -> Result<BridgeCodeInfo, BridgeError> {
 mod tests {
     use super::*;
 
-    /// The app sets up no library on the computer it runs on, and uses one that another computer
-    /// keeps.
+    /// The person can choose between two places or more in each edition, the last of which is this
+    /// computer.
     #[test]
-    fn the_app_uses_a_library_on_a_computer_and_offers_none() {
+    fn the_app_offers_this_computer_after_the_cloud_providers() {
         let offered = app_cloud_providers();
-        assert!(!offered.contains(&BridgeCloudProvider::OwnComputer), "{offered:?}");
-        let usable = without_icloud(usable_cloud_providers());
-        assert!(usable.contains(&BridgeCloudProvider::OwnComputer), "{usable:?}");
+        assert!(offered.len() > 1, "{offered:?}");
+        assert_eq!(offered.last(), Some(&BridgeCloudProvider::OwnComputer));
+        assert!(!offered.contains(&BridgeCloudProvider::CloudKit), "{offered:?}");
     }
 }

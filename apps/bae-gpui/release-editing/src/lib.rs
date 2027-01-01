@@ -129,9 +129,7 @@ pub use identify_bar::{
     ReleaseMetadataCommand, ReleaseSave,
 };
 pub use import_destination::GpuiImportDestination;
-pub use import_folder_line::{
-    FolderPaths, GpuiImportFolderLine, ReportFileManagerError, ShowFolder,
-};
+pub use import_folder_line::{FolderPaths, GpuiImportFolderLine, ReportFileManagerError};
 pub use import_folder_pane::ImportFolderPlaces;
 pub use import_images::{GpuiImportImages, ImportImageList, OpenCover, PictureDrag, PictureOrigin};
 pub use import_mapping_actions::{

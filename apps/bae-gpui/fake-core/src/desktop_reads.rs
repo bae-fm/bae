@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use bae_gpui_bae_kit::{
-    BridgeFolderScans, BridgeImportCounts, BridgeImportFastValueChange, BridgeScanningFolder,
-    BridgeSubsonicView, BridgeTransfersFastValueChange, ShareChange,
+    BridgeFolderScans, BridgeImportCounts, BridgeImportFastValueChange, BridgeKeptLibrary,
+    BridgeScanningFolder, BridgeSubsonicView, BridgeTransfersFastValueChange, ShareChange,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_services::desktop_subscriptions::DesktopSources;
@@ -76,6 +76,7 @@ impl FakeDesktopReads {
     pub(super) fn sources(
         self: &Arc<Self>,
         subsonic: Arc<PulledValues<BridgeSubsonicView>>,
+        kept_library: Arc<PulledValues<BridgeKeptLibrary>>,
     ) -> DesktopSources<Transfers, Percents, Shares> {
         let line = &self.line;
         DesktopSources {
@@ -87,6 +88,7 @@ impl FakeDesktopReads {
                 .subscribe(line, "subscribe_scanning_folders"),
             import_counts: self.counts.lock().unwrap().subscribe(line, "subscribe_import_counts"),
             subsonic,
+            kept_library,
             import_percents: stream(&self.import_percents, line, "feed_import_percents"),
             scan_shares: stream(&self.scan_shares, line, "feed_folder_scan_counts.shares"),
             scan_counts: stream(&self.scan_counts, line, "feed_folder_scan_counts.counts"),

@@ -16,6 +16,14 @@ pub trait ReleaseEditor: Send + Sync + 'static {
         release_ids: Vec<String>,
         folder: PathBuf,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + Send + 'static;
+    /// What the file manager shows for the original of the file `file_name` of the release, as
+    /// coven's bytes for its path: the original, or the nearest folder above it that is there.
+    /// `None` when this device has no such original.
+    fn original_place(
+        self: Arc<Self>,
+        release_id: String,
+        file_name: String,
+    ) -> impl Future<Output = Result<Option<Vec<u8>>, BridgeError>> + Send + 'static;
 }
 
 impl ReleaseEditor for BridgeTransfers {
@@ -32,5 +40,12 @@ impl ReleaseEditor for BridgeTransfers {
         folder: PathBuf,
     ) -> Result<Vec<String>, BridgeError> {
         BridgeTransfers::move_releases_to_this_device(self, release_ids, path_bytes(&folder)).await
+    }
+    async fn original_place(
+        self: Arc<Self>,
+        release_id: String,
+        file_name: String,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
+        BridgeTransfers::original_place(self, release_id, file_name).await
     }
 }

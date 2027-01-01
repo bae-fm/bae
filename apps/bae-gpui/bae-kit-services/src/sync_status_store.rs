@@ -1,4 +1,6 @@
-use bae_gpui_bae_kit::{BridgeCloudHome, BridgeError, BridgeSyncShown, BridgeSyncStatusSnapshot};
+use bae_gpui_bae_kit::{
+    BridgeCloudHome, BridgeError, BridgeSyncCause, BridgeSyncShown, BridgeSyncStatusSnapshot,
+};
 use gpui::{App, AppContext, Entity};
 
 use crate::playback_store::write;
@@ -31,6 +33,14 @@ impl SyncStatusStore {
             return None;
         }
         self.snapshot.read(cx).as_ref().map(|snapshot| &snapshot.shown)
+    }
+
+    /// The computer that keeps the library, while it does not answer.
+    pub fn computer_away<'a>(&self, cx: &'a App) -> Option<&'a str> {
+        match &self.shown(cx)?.cause {
+            Some(BridgeSyncCause::ComputerNotReached { computer, .. }) => Some(computer),
+            _ => None,
+        }
     }
 
     /// Whether the library has storage recorded or a setup of it runs, false until the status

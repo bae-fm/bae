@@ -5,7 +5,7 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{FactList, StatusTone, SubsonicNotRunningWords},
+    bridge_words::{StatusTone, SubsonicNotRunningWords},
     strings::Strings,
     text,
     theme::GpuiTheme,
@@ -17,8 +17,8 @@ use bae_gpui_bae_kit_views::{
     PopUpEntry, PopUpOption, RowText, WindowAction,
 };
 use bae_gpui_components::{
-    BoxRow, CommittedTextField, GpuiBox, GpuiNested, GpuiNote, GpuiPortField, GpuiServedAddresses,
-    NestedPart, ServedAddress,
+    AddressUser, BoxRow, CommittedTextField, GpuiBox, GpuiNested, GpuiNote, GpuiPortField,
+    GpuiServedAddresses, NestedPart, ServedAddress,
 };
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::{
@@ -33,6 +33,7 @@ use gpui::{
 };
 
 use crate::{
+    gpui_kept_here::network_title,
     pane_column::pane_column,
     setting_toggle_row::SettingToggleRow,
     setting_write::{held_or, SettingWrite},
@@ -353,7 +354,7 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
                 })
                 .collect();
             if !addresses.is_empty() {
-                let addresses = GpuiServedAddresses(addresses);
+                let addresses = GpuiServedAddresses { user: AddressUser::Apps, addresses };
                 row.note_view = Some(addresses.element(theme, &self.parts.strings, window, cx));
             }
         }
@@ -390,12 +391,7 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
             .iter()
             .map(|network| {
                 let name = self.names.read(cx).name(&network.interface);
-                let title = match &network.address {
-                    Some(address) => {
-                        FactList::joined([Some(name), Some(address.as_str())], strings)
-                    }
-                    None => text!(strings, Localizable, "%@ · not connected", name).into_owned(),
-                };
+                let title = network_title(network, name, strings);
                 let interface = network.interface.clone();
                 (BridgeSubsonicNetwork::Interface { interface }, title.into())
             })

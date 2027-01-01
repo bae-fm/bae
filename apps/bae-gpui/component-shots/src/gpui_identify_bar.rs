@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeImportDestination};
+use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeImportDestination, LibraryHome};
 use bae_gpui_bae_kit_store::RingShare;
 use bae_gpui_components::GpuiProgressRing;
 use bae_gpui_release_editing::{
@@ -59,6 +59,7 @@ fn import(
         untitled_tracks,
         destination: destination.map(|destination| GpuiImportDestination {
             control: GpuiImportDestination::control("import-to", &cx.focus_handle(), &strings),
+            home: LibraryHome::Cloud,
             destination,
             stack: stack(window, cx),
             select: Rc::new(|_, _, _| {}),

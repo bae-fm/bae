@@ -5,6 +5,7 @@ mod credits;
 mod errors;
 mod files;
 mod import;
+mod invite;
 mod lookup;
 mod measurements;
 mod metadata;
@@ -28,6 +29,7 @@ pub use errors::{
 };
 pub use files::DamageWords;
 pub use import::{bridge_import_step_line, FolderCheckWords, InvalidReasonNotice, NeedsYouWords};
+pub use invite::InviteWords;
 pub use lookup::{CatalogFailureWords, LookupFailureWords};
 pub use measurements::{
     percent_points, transfer_throughput, ShownBytesProgress, ShownFileSize, ShownText,
@@ -78,6 +80,8 @@ mod fact_list_tests;
 #[cfg(test)]
 mod file_size_text_tests;
 #[cfg(test)]
+mod invite_words_tests;
+#[cfg(test)]
 mod locale_number_format_tests;
 #[cfg(test)]
 mod lookup_words_tests;
@@ -93,7 +97,7 @@ mod pressing_text_tests;
 mod sync_words_tests;
 
 #[cfg(test)]
-fn strings(language: &str) -> Strings {
+pub(crate) fn strings(language: &str) -> Strings {
     use crate::strings::{LocalePreferences, MessageBugs};
 
     let locales = LocalePreferences { languages: vec![language.into()], ..Default::default() };

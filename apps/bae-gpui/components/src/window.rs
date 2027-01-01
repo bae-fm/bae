@@ -46,7 +46,8 @@ pub struct WindowToolbar {
 /// controls before the window's buttons, which keep their width.
 pub struct TitledToolbar {
     pub title: AnyElement,
-    pub center: AnyElement,
+    /// None in a window with no such control.
+    pub center: Option<AnyElement>,
     pub controls: AnyElement,
 }
 
@@ -321,7 +322,7 @@ fn title_row(
         TitleBar::Titled(TitledToolbar { title, center, controls }) => row
             .gap(ThemeSpace::RELATED)
             .child(drag_region(frame).flex().items_center().child(title))
-            .child(div().flex_none().flex().items_center().child(center))
+            .children(center.map(|center| div().flex_none().flex().items_center().child(center)))
             .child(
                 div()
                     .flex_1()

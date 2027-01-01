@@ -6,7 +6,7 @@ use bae_gpui_bae_kit_services::ReadDeviceZone;
 
 use crate::{
     file_manager::OpenFolder, file_panels::PickPath, network_names::ReadNetworkNames,
-    scanner_camera::ScannerCamera,
+    scanner_camera::ScannerCamera, windows_security::OpenWindowsSecurity,
 };
 
 #[derive(Clone)]
@@ -19,6 +19,8 @@ pub struct ThisComputer {
     pub network_names: ReadNetworkNames,
     /// Opens a folder in the desktop's file manager.
     pub open_folder: OpenFolder,
+    /// Opens the firewall's page of Windows Security.
+    pub open_windows_security: OpenWindowsSecurity,
     /// Asks the person for a file or a folder.
     pub pick_path: PickPath,
     /// The time by the computer's clock.

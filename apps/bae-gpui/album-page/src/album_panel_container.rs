@@ -10,6 +10,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumReleaseChoices, BridgeConfig,
     BridgeCoverImageSource, BridgeError, BridgePictureTurn, BridgeRatingTarget, BridgeStars,
+    LibraryHome,
 };
 use bae_gpui_bae_kit_services::{
     AlbumGone, AlbumPageReader, AlbumWrites, Downloads, ImageContent, ImageCore, ImageStore,
@@ -80,6 +81,7 @@ where
     files: StorageActionRunner<R, S, D, C>,
     storage: Rc<dyn Fn() -> AlbumStorageServices>,
     images: ImageStore<I>,
+    home: Entity<LibraryHome>,
     config: Entity<BridgeConfig>,
     refresh_covers: RefreshCovers,
     open_web_page: OpenWebPage,
@@ -99,7 +101,8 @@ where
     /// counts what it asks in `unanswered` and gives `on_cancel_error` the failure to end a
     /// read. `files` runs Export…, Save as… and the Storage sheet's actions, whose failures the
     /// page titles, and `storage`
-    /// makes what each Storage sheet reads and draws with. The Detail setting of `config` says how much of a
+    /// makes what each Storage sheet reads and draws with. `home` is where the library is kept,
+    /// which the questions before a delete name. The Detail setting of `config` says how much of a
     /// release the header shows. `open_web_page` opens a web page from the panel and from Details,
     /// `text_reader` reads the text of a picture the lightbox shows, and `edit` opens the
     /// release editor.
@@ -113,6 +116,7 @@ where
         files: StorageActionRunner<R, S, D, C>,
         storage: Rc<dyn Fn() -> AlbumStorageServices>,
         images: ImageStore<I>,
+        home: Entity<LibraryHome>,
         config: Entity<BridgeConfig>,
         refresh_covers: RefreshCovers,
         open_web_page: OpenWebPage,
@@ -128,6 +132,7 @@ where
             files: files.titling_failures(),
             storage,
             images,
+            home,
             config,
             refresh_covers,
             open_web_page,
@@ -379,19 +384,20 @@ where
 
     fn ask_to_delete(&mut self, deleted: Deleted, window: &mut Window, cx: &mut Context<Self>) {
         let strings = self.parts.actions.strings().read(cx);
+        let home = self.parts.home.read(cx);
         let page = cx.weak_entity();
         let request: AlertRequest = match deleted {
             Deleted::Album => {
                 let delete = Self::action(page, |page, window, cx| {
                     page.delete(Deleted::Album, window, cx);
                 });
-                delete_album_confirmation(strings, move |window, cx| delete(window, cx))
+                delete_album_confirmation(home, strings, move |window, cx| delete(window, cx))
             }
             Deleted::Release(release) => {
                 let delete = Self::action(page, move |page, window, cx| {
                     page.delete(Deleted::Release(release.clone()), window, cx);
                 });
-                delete_release_confirmation(strings, move |window, cx| delete(window, cx))
+                delete_release_confirmation(home, strings, move |window, cx| delete(window, cx))
             }
         };
         let stack = self.parts.actions.stack().clone();

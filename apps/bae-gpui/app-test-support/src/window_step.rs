@@ -17,6 +17,8 @@ pub enum WindowStep {
     /// Clicks the control whose painted label is this, then moves the pointer out
     /// of the window, so that no control draws as hovered.
     ClickAndLeave(&'static str),
+    /// Moves the pointer out of the window, so that no control draws as hovered.
+    Leave,
     /// Clicks the control whose painted label starts with this that comes after as many others
     /// in the order of the paint.
     ClickNth(&'static str, usize),
@@ -51,8 +53,9 @@ impl WindowStep {
                     .find(|(role, painted, _)| *role != Role::Text && painted == label)
                     .unwrap_or_else(|| panic!("The window paints no control {label}"));
                 click(bounds.center(), MouseButton::Left, Modifiers::none(), 1, window, cx);
-                window.simulate_mouse_move(point(px(-1.), px(-1.)), cx);
+                leave(window, cx);
             }
+            Self::Leave => leave(window, cx),
             Self::Press(text) => {
                 let at = text_at(text, window, cx);
                 click(at, MouseButton::Left, Modifiers::none(), 1, window, cx);
@@ -117,6 +120,11 @@ fn click_control(label: &str, nth: usize, window: &mut Window, cx: &mut App) {
         .nth(nth)
         .unwrap_or_else(|| panic!("The window paints no control {label}"));
     click(bounds.center(), MouseButton::Left, Modifiers::none(), 1, window, cx);
+}
+
+/// Moves the pointer out of `window`.
+fn leave(window: &mut Window, cx: &mut App) {
+    window.simulate_mouse_move(point(px(-1.), px(-1.)), cx);
 }
 
 /// The middle of the first painted text that says `text`.

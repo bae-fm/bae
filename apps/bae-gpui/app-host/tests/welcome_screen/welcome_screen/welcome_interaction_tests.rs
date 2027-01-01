@@ -451,7 +451,7 @@ async fn remove_asks_before_removing(_cx: &mut TestAppContext) {
         alert_message(&mut app).as_deref(),
         Some("The library will remain in the cloud and on your other devices.")
     );
-    assert_eq!(app.host.line.arguments("unsent_before_removal"), ["library-2"]);
+    assert_eq!(app.host.line.arguments("before_removal"), ["library-2"]);
     assert!(app.host.line.arguments("remove_library").is_empty());
     app.finish();
 }
@@ -474,7 +474,7 @@ async fn a_join_that_resumes_closes_the_removals_question(_cx: &mut TestAppConte
 #[gpui::test]
 async fn leaving_the_screen_stops_the_removal_read(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(synced_library())).await;
-    app.host.line.hold("unsent_before_removal");
+    app.host.line.hold("before_removal");
     open_row_menu(&mut app);
     choose_line(&mut app.window, "Remove…");
     app.cx.run_until_parked();
@@ -487,7 +487,7 @@ async fn leaving_the_screen_stops_the_removal_read(_cx: &mut TestAppContext) {
         |window| choose_line(window, "Create new library…"),
     );
 
-    app.host.line.release("unsent_before_removal");
+    app.host.line.release("before_removal");
     assert!(!app.host.line.hand_on_next(), "the count has nothing to answer");
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
     assert!(app.window.visual.debug_bounds("welcome-create-title").is_some());
@@ -496,7 +496,7 @@ async fn leaving_the_screen_stops_the_removal_read(_cx: &mut TestAppContext) {
 
 /// Choose Remove… on the home library, whose count the test holds.
 fn ask_and_hold_the_count(app: &mut FakeApp) {
-    app.host.line.hold("unsent_before_removal");
+    app.host.line.hold("before_removal");
     open_row_menu(app);
     choose_line(&mut app.window, "Remove…");
     app.cx.run_until_parked();
@@ -519,7 +519,7 @@ async fn finishing_a_removal_drops_another_librarys_count(_cx: &mut TestAppConte
     choose_line(&mut app.window, "Finish removing");
     app.cx.run_until_parked();
 
-    app.host.line.release("unsent_before_removal");
+    app.host.line.release("before_removal");
     assert!(!app.host.line.hand_on_next(), "the count has nothing to answer");
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
     app.host.line.release("finish_deletion");
@@ -540,7 +540,7 @@ async fn discarding_an_installation_drops_a_librarys_count(_cx: &mut TestAppCont
     app.window.click("welcome-discard");
     app.cx.run_until_parked();
 
-    app.host.line.release("unsent_before_removal");
+    app.host.line.release("before_removal");
     assert!(!app.host.line.hand_on_next(), "the count has nothing to answer");
     app.settle().unwrap();
     // The Discard question is the one alert: its Cancel leaves none.
@@ -630,7 +630,7 @@ async fn delete_asks_before_deleting(_cx: &mut TestAppContext) {
              stay in their folders."
         )
     );
-    assert_eq!(app.host.line.arguments("unsent_before_removal"), ["library-2"]);
+    assert_eq!(app.host.line.arguments("before_removal"), ["library-2"]);
     assert!(app.host.line.arguments("remove_library").is_empty());
     app.finish();
 }
@@ -672,7 +672,7 @@ async fn remove_unopenable_library_warns_of_uncounted_loss(_cx: &mut TestAppCont
              cloud stays there."
         )
     );
-    assert!(app.host.line.arguments("unsent_before_removal").is_empty());
+    assert!(app.host.line.arguments("before_removal").is_empty());
     assert!(app.host.line.arguments("remove_unopenable_library").is_empty());
     app.finish();
 }

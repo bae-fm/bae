@@ -33,6 +33,11 @@ use windows as platform;
 pub type OpenFolder =
     Rc<dyn Fn(PathBuf, &mut Window, &mut App) -> Task<Result<(), FileManagerError>>>;
 
+/// What shows a file or a folder, by coven's bytes for its path, selected in the folder that contains
+/// it: [`show_in_file_manager`] with the app's bug reporter, outside tests.
+pub type ShowInFileManager =
+    Rc<dyn Fn(Vec<u8>, &mut Window, &mut App) -> Task<Result<(), FileManagerError>>>;
+
 /// Why a folder did not show or open in the file manager.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileManagerError {
@@ -75,6 +80,12 @@ pub fn show_in_file_manager(
         return Task::ready(Err(error));
     }
     platform::show(folder, window, cx)
+}
+
+/// [`show_in_file_manager`], whose bugs `bugs` hears.
+pub fn file_manager_shower(bugs: &BugReports) -> ShowInFileManager {
+    let bugs = bugs.clone();
+    Rc::new(move |path, window, cx| show_in_file_manager(path, &bugs, window, cx))
 }
 
 /// Open the file manager on what `folder` contains. The caller shows a failure in its own window.

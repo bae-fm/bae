@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::BridgeImportDestination;
+use bae_gpui_bae_kit::{BridgeImportDestination, LibraryHome};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_release_editing::{
@@ -49,6 +49,7 @@ async fn bar(app: &FakeApp, asked: &Asked) -> HarnessWindow {
                 untitled_tracks: 0,
                 destination: Some(GpuiImportDestination {
                     control: GpuiImportDestination::control("import-to", &destination, &strings),
+                    home: LibraryHome::Cloud,
                     destination: BridgeImportDestination::ThisDevice,
                     stack: stack.clone(),
                     select: Rc::new(|_, _, _| {}),

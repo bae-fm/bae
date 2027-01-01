@@ -9700,7 +9700,10 @@ is off* / *Devices cannot find this Mac if its address changes. Turn on Local
 Network for bae in System Settings.*, with *Open System Settings…*; and on
 Windows, where the firewall blocks bae on some of the networks and not on the
 others, *Windows Firewall blocks bae on Wi-Fi* / *No device can connect there
-until you allow bae through the firewall.*, with *Open Windows Security…*.
+until you allow bae through the firewall.*, with *Open Windows Security…*. The
+addresses under *Available on* leave out the ones on a network where the firewall
+blocks bae. When Windows does not open Windows Security, the Settings window says
+*Windows Security did not open.*
 
 **How the computer serves.** Serving starts as the library opens, before the
 library shows, and stops as it closes. bae announces the computer on the local

@@ -20,6 +20,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
     file_manager::{FileManagerError, OpenFolder},
+    kept_library_store::KeptLibraryStore,
     library_name_store::LibraryNameStore,
     rating_systems_store::RatingSystemsStore,
     ui_store::UiStore,
@@ -517,6 +518,7 @@ impl PaneRoot {
             cx.new(|_| LibraryNameStore::new(handle.library_name_calls())),
             cx.new(|_| RatingSystemsStore::default()),
             handle.rating_systems_calls(),
+            cx.new(|_| KeptLibraryStore::default()),
         );
         let stores = LibraryPaneStores::new(
             desktop,

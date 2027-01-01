@@ -18,7 +18,7 @@ body{margin:0}
 <x-import component-from-global-scope="Bae.GpuiWelcomeWindow">
   <x-import component-from-global-scope="Bae.GpuiWelcomeHome" empty="{{yes}}"></x-import>
   <x-import component-from-global-scope="Bae.GpuiSheet" title="Enter code" overlay="{{yes}}" width="400" message="Enter your restore code, or an invite to a library.">
-    <x-import component-from-global-scope="Bae.GpuiTextField" label="Restore code or invite" label-hidden="{{yes}}" code="{{yes}}" value="CVR1UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XT"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiTextField" label="Restore code or invite" label-hidden="{{yes}}" code="{{yes}}" value="CVR1UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XT" state="focused"></x-import>
     <x-import component-from-global-scope="Bae.GpuiNotice" quiet="{{yes}}" tone="warning" title="The computer that keeps this library does not answer" subtitle="Check that it is awake and that the library is open there in bae."></x-import>
     <x-import component-from-global-scope="Bae.GpuiSheetFooter">
       <x-import component-from-global-scope="Bae.GpuiButton">Cancel</x-import>

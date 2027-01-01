@@ -4,7 +4,8 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports,
     theme::{GpuiWindowTheme, ThemeOpacity},
     BridgeReleaseUploadTransfer, BridgeStorageRowStatus, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadStep, RecordingBugReporter,
+    BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadStep, LibraryHome,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -103,6 +104,7 @@ async fn check_follows(frame: Duration, draws: usize, cx: &mut TestAppContext) {
     let parts = cx.update(|cx| StorageChipParts {
         outbox: outbox.clone(),
         downloads: cx.new(|_| DownloadStore::default()),
+        home: cx.new(|_| LibraryHome::Cloud),
         strings: english().into_entity(cx),
         theme: GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
     });

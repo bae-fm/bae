@@ -19,9 +19,21 @@ pub struct ServedAddress {
     pub network: Option<SharedString>,
 }
 
-/// Where apps connect to a server, each address with a button that copies it: one after the words,
-/// or a list of several, each with its network's name.
-pub struct GpuiServedAddresses(pub Vec<ServedAddress>);
+/// What connects to this computer, as the words before its addresses name it.
+#[derive(Clone, Copy)]
+pub enum AddressUser {
+    /// Apps, which connect to a server.
+    Apps,
+    /// The person's other devices, which connect to a library that this computer keeps.
+    Devices,
+}
+
+/// Where a server is reached, each address with a button that copies it: one after the words, or a
+/// list of several, each with its network's name.
+pub struct GpuiServedAddresses {
+    pub user: AddressUser,
+    pub addresses: Vec<ServedAddress>,
+}
 
 impl GpuiServedAddresses {
     pub fn element(
@@ -31,7 +43,7 @@ impl GpuiServedAddresses {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self(mut addresses) = self;
+        let Self { user, mut addresses } = self;
         let details = GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY));
@@ -45,7 +57,12 @@ impl GpuiServedAddresses {
         if addresses.len() == 1 {
             let address = addresses.remove(0);
             let address = copy(address, None);
-            let words = text!(strings.read(cx), Localizable, "Apps connect at").into_owned();
+            let strings = strings.read(cx);
+            let words = match user {
+                AddressUser::Apps => text!(strings, Localizable, "Apps connect at"),
+                AddressUser::Devices => text!(strings, Localizable, "Devices connect at"),
+            }
+            .into_owned();
             return details
                 .flex()
                 .items_baseline()
@@ -72,7 +89,12 @@ impl GpuiServedAddresses {
                     .child(address)
             })
             .collect();
-        let words = text!(strings.read(cx), Localizable, "Apps connect at:").into_owned();
+        let strings = strings.read(cx);
+        let words = match user {
+            AddressUser::Apps => text!(strings, Localizable, "Apps connect at:"),
+            AddressUser::Devices => text!(strings, Localizable, "Devices connect at:"),
+        }
+        .into_owned();
         details
             .flex()
             .flex_col()

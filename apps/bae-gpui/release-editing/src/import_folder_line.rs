@@ -19,16 +19,11 @@ use bae_gpui_bae_kit_views::{
     ButtonAction, StatusChip, WindowAction,
 };
 use bae_gpui_components::{GpuiIconButton, IconButtonLook, LineCut, SelectableText};
-use bae_gpui_services::file_manager::FileManagerError;
+use bae_gpui_services::file_manager::{FileManagerError, ShowInFileManager};
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, ElementId, IntoElement, ParentElement, Role,
     SharedString, Styled, Task, Window,
 };
-
-/// What shows a folder in the file manager: `show_in_file_manager` with the app's bug reporter,
-/// outside tests.
-pub type ShowFolder =
-    Rc<dyn Fn(Vec<u8>, &mut Window, &mut App) -> Task<Result<(), FileManagerError>>>;
 
 /// Asks which folders a line's button shows, as coven's bytes for each path; `None` when they
 /// can't be listed, which the asker has told the person.
@@ -47,7 +42,7 @@ pub struct GpuiImportFolderLine {
     /// The folders the button shows, asked for as it is pressed.
     pub folder_paths: FolderPaths,
     pub navigate: WindowAction,
-    pub show_folder: ShowFolder,
+    pub show_folder: ShowInFileManager,
     pub report: ReportFileManagerError,
     pub theme: GpuiTheme,
 }

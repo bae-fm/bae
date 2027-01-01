@@ -6,6 +6,7 @@ pub(crate) mod rating;
 pub(crate) mod save_as;
 
 use bae_gpui_app_host::SceneHands;
+use bae_gpui_bae_kit::BridgeOriginalProblem;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_fixtures::{
     album::{self as fixture, lightbox, storage},
@@ -17,7 +18,7 @@ use gpui::{point, px};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 15] = [
+pub(super) const SCENES: [Scene<Draw>; 20] = [
     shot("gpui.album.delete-album", delete_album),
     shot("gpui.album.delete-release", delete_release),
     shot("gpui.album.lightbox", lightbox_on_the_cover),
@@ -29,8 +30,25 @@ pub(super) const SCENES: [Scene<Draw>; 15] = [
     shot("gpui.album.play-picked-tracks", play_picked_tracks),
     shot("gpui.album.record-sides", record_sides),
     shot("gpui.album.storage", storage_in_the_cloud),
+    shot("gpui.album.storage.kept-here", |renderer, name, board| {
+        open_storage(renderer, name, board, storage::kept_here(None))
+    }),
+    shot("gpui.album.storage.kept-on", |renderer, name, board| {
+        open_storage(renderer, name, board, storage::kept_on())
+    }),
+    shot("gpui.album.storage.kept-on-original-missing", |renderer, name, board| {
+        open_storage(renderer, name, board, storage::pin_waits_for_original())
+    }),
     shot("gpui.album.storage.move-failed", storage_move_failed),
     shot("gpui.album.storage.on-another-mac", storage_on_another_device),
+    shot("gpui.album.storage.original-changed", |renderer, name, board| {
+        let host = storage::kept_here(Some(BridgeOriginalProblem::Changed));
+        open_storage(renderer, name, board, host)
+    }),
+    shot("gpui.album.storage.original-missing", |renderer, name, board| {
+        let host = storage::kept_here(Some(BridgeOriginalProblem::Missing));
+        open_storage(renderer, name, board, host)
+    }),
     shot("gpui.album.storage.unpin", storage_unpin),
     shot("gpui.album.storage.uploading", storage_uploading),
 ];

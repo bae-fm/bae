@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle},
-    BridgeStorageFilter,
+    BridgeStorageFilter, LibraryHome,
 };
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
@@ -29,9 +29,9 @@ use crate::StorageBarLook;
 pub enum StorageToolbarState {
     /// No library is open: each control shows its off state and does nothing.
     Unavailable,
-    /// The open library's list: which storage it shows, what narrows it and whether the inspector
+    /// The open library's list: where the library is kept, which storage it shows, what narrows it and whether the inspector
     /// shows beside it.
-    Active { filter: BridgeStorageFilter, search: String, inspector: bool },
+    Active { home: LibraryHome, filter: BridgeStorageFilter, search: String, inspector: bool },
 }
 
 type ChooseFilter = Box<dyn Fn(BridgeStorageFilter, &mut Window, &mut App)>;
@@ -65,8 +65,10 @@ impl StorageToolbarHandlers {
     }
 }
 
-/// The Storage Manager window's toolbar: its title, the All / Local / Cloud control, the Filter
-/// field and the Inspector button.
+/// The Storage Manager window's toolbar: its title, the All / Local / Cloud control, whose last
+/// segment is the name of the computer that keeps the library where one does, the Filter field
+/// and the Inspector button. The computer that keeps the library has each release in one place,
+/// so its toolbar has no such control.
 pub struct GpuiStorageToolbar {
     state: StorageToolbarState,
     handlers: Rc<StorageToolbarHandlers>,
@@ -140,9 +142,13 @@ impl GpuiStorageToolbar {
         let strings = self.look.strings.read(cx);
         let theme = self.look.theme.read(cx).theme();
         let direction = TextDirection::translated(strings);
-        let (enabled, filter, inspector) = match &self.state {
-            StorageToolbarState::Unavailable => (false, BridgeStorageFilter::All, false),
-            StorageToolbarState::Active { filter, inspector, .. } => (true, *filter, *inspector),
+        let (enabled, home, filter, inspector) = match &self.state {
+            StorageToolbarState::Unavailable => {
+                (false, &LibraryHome::Cloud, BridgeStorageFilter::All, false)
+            }
+            StorageToolbarState::Active { home, filter, inspector, .. } => {
+                (true, home, *filter, *inspector)
+            }
         };
         let selected = SEGMENTS
             .iter()
@@ -151,8 +157,9 @@ impl GpuiStorageToolbar {
         let labels: [SharedString; 3] = [
             text!(strings, Localizable, "All").into(),
             text!(strings, Localizable, "Local").into(),
-            text!(strings, Localizable, "Cloud").into(),
+            home.name(strings).into(),
         ];
+        let chooses_storage = *home != LibraryHome::ThisComputer;
         let title: SharedString = text!(strings, Localizable, "Storage Manager").into();
         let inspector_label = text!(strings, Localizable, "Inspector");
 
@@ -166,7 +173,7 @@ impl GpuiStorageToolbar {
             .child(shown_text(title, cx))
             .into_any_element();
         let handlers = self.handlers.clone();
-        let center = GpuiSegmentedControl {
+        let control = GpuiSegmentedControl {
             group: ChoiceGroup {
                 id: "storage-filter".into(),
                 label: "".into(),
@@ -181,12 +188,13 @@ impl GpuiStorageToolbar {
                 .map(|(&(name, _), label)| Segment { choice: Choice::new(name, label), icon: None })
                 .collect(),
             fills_width: false,
-        }
-        .element(
-            move |segment, window, cx| handlers.choose_segment(segment, window, cx),
-            window,
-            cx,
-        );
+        };
+        let center = chooses_storage.then(|| {
+            let choose = move |segment: &SharedString, window: &mut Window, cx: &mut App| {
+                handlers.choose_segment(segment, window, cx)
+            };
+            control.element(choose, window, cx)
+        });
         let handlers = self.handlers.clone();
         let button = GpuiIconButton {
             control: Control::new("storage-inspector", inspector_label, &self.inspector)

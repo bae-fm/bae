@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_fixtures::welcome_screen::computer_not_reached;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
@@ -304,5 +305,21 @@ async fn a_stopped_restore_finishes_from_the_menu(_cx: &mut TestAppContext) {
     press(&mut app, "welcome-code-cancel");
     assert!(has(&mut app, "library-more-library-2"));
     assert!(!shows(&mut app, "Finish restoring this library"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn try_again_goes_on_with_a_restore_that_did_not_reach_the_computer(
+    _cx: &mut TestAppContext,
+) {
+    let host = stopped(BridgeReplacedBy::Restore);
+    host.bootstrap.answer(Err(computer_not_reached()));
+    host.bootstrap.answer(Err(computer_not_reached()));
+    let mut app = welcome(host).await;
+    finish_from_menu(&mut app, "Finish restoring");
+    assert!(shows(&mut app, "The computer that keeps this library does not answer"));
+    assert_eq!(app.host.line.call_count("resume_replacement"), 1);
+    press(&mut app, "welcome-code-try-again");
+    assert_eq!(app.host.line.call_count("resume_replacement"), 2);
     app.finish();
 }

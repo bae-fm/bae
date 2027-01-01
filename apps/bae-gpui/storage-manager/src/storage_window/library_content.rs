@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeError, BridgeErrorCategory, BridgeSortDirection, BridgeStorageFilter, BridgeStorageSort,
-    BridgeStorageSortField, BridgeTransfersListCountExtra,
+    BridgeStorageSortField, BridgeTransfersListCountExtra, LibraryHome,
 };
 use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{
@@ -74,6 +74,8 @@ pub(super) struct LibraryContent {
     report_bug: Rc<dyn Fn(AppBug)>,
     retry: FocusHandle,
     details: FocusHandle,
+    home: Entity<LibraryHome>,
+    _home: Subscription,
     _list: Option<Subscription>,
 }
 
@@ -100,6 +102,7 @@ impl LibraryContent {
             sync,
             downloads,
             outputs,
+            home,
             config,
             last_save_preset,
             time_zone,
@@ -110,6 +113,7 @@ impl LibraryContent {
             settings,
             open_settings,
             choose_folder,
+            show_in_file_manager,
             preferences,
             clock,
         } = library;
@@ -138,10 +142,12 @@ impl LibraryContent {
             sync.clone(),
             downloads.clone(),
             outputs.clone(),
+            home.clone(),
             config,
             last_save_preset,
             OutputFolderFile::new(&preferences),
             choose_folder,
+            show_in_file_manager,
             settings,
             open_settings,
             presentations.clone(),
@@ -150,14 +156,17 @@ impl LibraryContent {
             theme.clone(),
             strings.clone(),
         );
+        let show_original = runner.original_shower();
         let chips = StorageChipParts {
             outbox: outbox.clone(),
             downloads: download_store.clone(),
+            home: home.clone(),
             strings: strings.clone(),
             theme: theme.clone(),
         };
         let cells = StorageCellParts::new(images, chips, time_zone.clone());
         let table_parts = TableParts {
+            home: home.clone(),
             strings: strings.clone(),
             theme: theme.clone(),
             stack: presentations.clone(),
@@ -200,12 +209,14 @@ impl LibraryContent {
         });
 
         let services = StorageInspectorServices::new(
+            home.clone(),
             theme,
             strings.clone(),
             presentations.clone(),
             ui.clone(),
             unanswered.clone(),
             StorageInspectorCommands::new(sync, downloads, outputs),
+            show_original,
             outbox,
             download_store,
             output_store,
@@ -230,6 +241,8 @@ impl LibraryContent {
         });
 
         let list = StorageManagerStore::observe_list(&manager, GpuiStorageWindow::list_changed, cx);
+        let home_changes =
+            cx.observe_in(&home, window, |view, _, window, cx| view.home_changed(window, cx));
         let mut content = Self {
             manager,
             table: table.into(),
@@ -245,14 +258,22 @@ impl LibraryContent {
             report_bug,
             retry: cx.focus_handle(),
             details: cx.focus_handle(),
+            home,
+            _home: home_changes,
             _list: list,
         };
         content.list_changed(cx);
         content
     }
 
-    pub(super) fn toolbar_state(&self) -> StorageToolbarState {
+    /// Whether this computer keeps the library.
+    pub(super) fn is_kept_here(&self, cx: &App) -> bool {
+        *self.home.read(cx) == LibraryHome::ThisComputer
+    }
+
+    pub(super) fn toolbar_state(&self, cx: &App) -> StorageToolbarState {
         StorageToolbarState::Active {
+            home: self.home.read(cx).clone(),
             filter: self.request.filter,
             search: self.request.search.clone(),
             inspector: self.inspector.is_some(),

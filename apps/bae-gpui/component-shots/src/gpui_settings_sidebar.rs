@@ -52,7 +52,9 @@ fn draw(
         })
         .into_iter()
         .collect();
-    let sidebar = GpuiSettingsSidebar { navigation, statuses, theme }.element(&strings, window, cx);
+    let sidebar =
+        GpuiSettingsSidebar { navigation, pages: SettingsPage::ORDER.to_vec(), statuses, theme }
+            .element(&strings, window, cx);
     preview(
         div()
             .flex()

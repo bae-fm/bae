@@ -15,7 +15,7 @@ use gpui::{
     div, px, App, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
 };
 
-use crate::failure_notice::FailureNotice;
+use crate::{failure_notice::FailureNotice, unreached_notice::unreached_notice};
 
 /// What the sheet asks for a code for.
 pub(crate) enum CodeRequest {
@@ -37,6 +37,9 @@ pub(crate) struct GpuiWelcomeAddCodeEntering {
     /// is kept, so Join resumes it.
     pub resumed_join: Option<SharedString>,
     pub error: Option<BridgeError>,
+    /// Whether the last setup did not reach the computer that keeps the library, so that the
+    /// button starts it again.
+    pub unreached: bool,
     pub can_continue: bool,
     /// Whether an alert covers the sheet.
     pub covered: bool,
@@ -79,7 +82,9 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
         let confirm_words = confirm_words.into_owned();
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
         let library_label = text!(strings, Localizable, "Library").into_owned();
-        let (confirm_id, confirm_label, can_confirm) = if self.resumed_join.is_some() {
+        let (confirm_id, confirm_label, can_confirm) = if self.unreached {
+            ("welcome-code-try-again", text!(strings, Localizable, "Try again").into_owned(), true)
+        } else if self.resumed_join.is_some() {
             ("welcome-code-join", text!(strings, Localizable, "Join").into_owned(), true)
         } else {
             ("welcome-code-continue", confirm_words, self.can_continue)
@@ -92,6 +97,9 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
             row.element(theme, self.strings.read(cx), cx)
         });
         let error = self.error.and_then(|error| {
+            if self.unreached {
+                return Some(unreached_notice(false, theme, self.strings.read(cx), cx));
+            }
             FailureNotice {
                 id: "welcome-code-failure",
                 title: None,

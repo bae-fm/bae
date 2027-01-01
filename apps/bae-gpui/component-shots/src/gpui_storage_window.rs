@@ -127,6 +127,7 @@ fn draw(board: Option<fn() -> StorageBoard>, window: &mut Window, cx: &mut App) 
             sync: LibrarySessionHandle::sync(handle.as_ref()),
             downloads: handle.downloads(),
             outputs: cx.new(|_| Outputs::new(handle.outputs(), panicking_bug_reports())),
+            home: library.chips.home.clone(),
             config: cx.new(|_| fake_config("storage")),
             last_save_preset: cx.new(|_| save_preset),
             time_zone,
@@ -137,6 +138,7 @@ fn draw(board: Option<fn() -> StorageBoard>, window: &mut Window, cx: &mut App) 
             settings: cx.new(|_| SettingsNavigation::default()),
             open_settings: Rc::new(|_, _| {}),
             choose_folder,
+            show_in_file_manager: Rc::new(|_, _, _| panic!("a shot shows no file")),
             preferences: PathBuf::from("no-saved-columns"),
             clock: Rc::new(|| SystemTime::UNIX_EPOCH),
         };

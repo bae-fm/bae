@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeClosingProgress, BridgeClosingStep, BridgeError,
-    BridgeErrorCategory, BridgeLibrary, BridgeLibraryRemoval, BridgeLibraryState, BridgeReplacedBy,
-    BridgeSetupStep, BridgeStorageLocation, BridgeUnfinishedRemoval, RecordingBugReporter,
-    SetupLine,
+    diagnostics::BugReports, BridgeBeforeRemoval, BridgeClosingProgress, BridgeClosingStep,
+    BridgeError, BridgeErrorCategory, BridgeLibrary, BridgeLibraryRemoval, BridgeLibraryState,
+    BridgeReplacedBy, BridgeSetupStep, BridgeStorageLocation, BridgeUnfinishedRemoval,
+    RecordingBugReporter, SetupLine,
 };
 use bae_gpui_bae_kit_services::{HostWiring, LibraryRemovalProgress, LibraryRemovals, RemovalLoss};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -23,6 +23,11 @@ fn deleting_files() -> BridgeClosingProgress {
         key: "core.library.closing_step.deleting_files".into(),
         fraction: None,
     }
+}
+
+/// What core finds before a removal while no other computer fails to answer.
+fn before(holds_unsent: bool) -> BridgeBeforeRemoval {
+    BridgeBeforeRemoval { holds_unsent, computer_away: None }
 }
 
 struct RemovalTest {
@@ -72,7 +77,7 @@ impl RemovalTest {
             .filter(|call| {
                 matches!(
                     call.name.as_str(),
-                    "unsent_before_removal"
+                    "before_removal"
                         | "open_library"
                         | "remove_library"
                         | "remove_unopenable_library"
@@ -88,8 +93,8 @@ impl RemovalTest {
 #[gpui::test]
 fn failed_count_asks_again(cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
-    test.host.removals.answer_count(Err(BridgeError::config("Count failed")));
-    test.host.removals.answer_count(Ok(true));
+    test.host.removals.answer_before(Err(BridgeError::config("Count failed")));
+    test.host.removals.answer_before(Ok(before(true)));
 
     test.ask(cx);
     test.settle(cx);
@@ -101,7 +106,7 @@ fn failed_count_asks_again(cx: &mut TestAppContext) {
     test.model.update(cx, |model, cx| model.retry(cx));
     test.settle(cx);
     test.model.read_with(cx, |model, _| {
-        assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Counted { holds_unsent: true });
+        assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Counted(before(true)));
         assert!(model.failure().is_none());
     });
     test.model.update(cx, |model, cx| model.confirm(cx));
@@ -110,8 +115,8 @@ fn failed_count_asks_again(cx: &mut TestAppContext) {
     assert_eq!(
         test.calls(),
         [
-            RecordedCall::new("unsent_before_removal", "library-1"),
-            RecordedCall::new("unsent_before_removal", "library-1"),
+            RecordedCall::new("before_removal", "library-1"),
+            RecordedCall::new("before_removal", "library-1"),
             RecordedCall::new("open_library", "library-1, false"),
             RecordedCall::new("remove_library", "library-1"),
         ]
@@ -121,8 +126,8 @@ fn failed_count_asks_again(cx: &mut TestAppContext) {
 #[gpui::test]
 fn an_earlier_read_keeps_the_newer_progress(cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
-    test.host.removals.answer_count(Ok(false));
-    test.host.line.hold("unsent_before_removal");
+    test.host.removals.answer_before(Ok(before(false)));
+    test.host.line.hold("before_removal");
     test.ask(cx);
     test.settling.wait(cx, |_| 0).unwrap();
 
@@ -131,7 +136,7 @@ fn an_earlier_read_keeps_the_newer_progress(cx: &mut TestAppContext) {
 
     // Asking again stops the first count, and the progress is the second's until it ends.
     test.model.read_with(cx, |model, _| assert!(model.progress().is_some()));
-    test.host.line.release("unsent_before_removal");
+    test.host.line.release("before_removal");
     assert!(test.host.line.hand_on_next(), "the second count answers");
     test.settle(cx);
     assert!(!test.host.line.hand_on_next(), "the first count has nothing to answer");
@@ -215,14 +220,14 @@ fn files_remaining() -> BridgeUnfinishedRemoval {
 #[gpui::test]
 fn reading_loses_nothing(cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
-    test.host.removals.answer_count(Ok(true));
+    test.host.removals.answer_before(Ok(before(true)));
     test.ask(cx);
     test.settle(cx);
     test.model.read_with(cx, |model, _| {
-        assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Counted { holds_unsent: true });
+        assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Counted(before(true)));
         assert!(model.failure().is_none());
     });
-    assert_eq!(test.calls(), [RecordedCall::new("unsent_before_removal", "library-1")]);
+    assert_eq!(test.calls(), [RecordedCall::new("before_removal", "library-1")]);
 }
 
 fn unopenable_is_uncounted(state: BridgeLibraryState, cx: &mut TestAppContext) {
@@ -252,7 +257,7 @@ fn confirmed_removal_removes(cx: &mut TestAppContext) {
     assert_eq!(
         test.calls(),
         [
-            RecordedCall::new("unsent_before_removal", "library-1"),
+            RecordedCall::new("before_removal", "library-1"),
             RecordedCall::new("open_library", "library-1, false"),
             RecordedCall::new("remove_library", "library-1"),
         ]
@@ -361,9 +366,10 @@ for_each_case!(unopenable_ending:
 
 #[gpui::test]
 fn warns_of_unsent() {
-    let warns = LibraryRemovalConfirmation::warns_of_unsent;
-    assert!(warns(RemovalLoss::Counted { holds_unsent: true }));
-    assert!(!warns(RemovalLoss::Counted { holds_unsent: false }));
+    let synced = library(BridgeLibraryState::Openable { storage: None });
+    let warns = |loss| LibraryRemovalConfirmation::warns_of_unsent(&synced, &loss);
+    assert!(warns(RemovalLoss::Counted(before(true))));
+    assert!(!warns(RemovalLoss::Counted(before(false))));
     assert!(!warns(RemovalLoss::Uncounted));
 }
 
@@ -373,7 +379,7 @@ fn counted_loss() {
     assert_eq!(
         LibraryRemovalConfirmation::message(
             &local,
-            RemovalLoss::Counted { holds_unsent: true },
+            &RemovalLoss::Counted(before(true)),
             &english()
         ),
         "You have not synced this library. bae will delete it for good. Your audio files stay in \
@@ -383,7 +389,7 @@ fn counted_loss() {
 
 fn uncounted_loss(state: BridgeLibraryState) {
     assert_eq!(
-        LibraryRemovalConfirmation::message(&library(state), RemovalLoss::Uncounted, &english()),
+        LibraryRemovalConfirmation::message(&library(state), &RemovalLoss::Uncounted, &english()),
         "bae cannot open this library, so you will lose any changes on this computer that it has \
          not sent. bae deletes the copy on this computer. A library kept in the cloud stays there."
     );
@@ -462,3 +468,45 @@ fn nothing_left(cx: &mut TestAppContext) {
     test.model.read_with(cx, |model, _| assert!(model.leftover().is_none()));
     assert_eq!(test.calls(), []);
 }
+
+/// A library that Ana's Mac keeps.
+fn kept_on() -> BridgeLibrary {
+    let computer = Some("Ana’s Mac".into());
+    let storage = Some(BridgeStorageLocation::OwnComputer { computer });
+    library(BridgeLibraryState::Openable { storage })
+}
+
+#[gpui::test]
+fn a_library_on_another_computer_stays_there() {
+    let message = |loss| LibraryRemovalConfirmation::message(&kept_on(), &loss, &english());
+    assert_eq!(
+        message(RemovalLoss::Counted(before(false))),
+        "The library will remain on Ana’s Mac and on your other devices."
+    );
+    let away =
+        BridgeBeforeRemoval { holds_unsent: true, computer_away: Some("Ana’s Mac".into()) };
+    assert_eq!(
+        message(RemovalLoss::Counted(away)),
+        "Ana’s Mac does not answer. bae will remove the library from this computer, which stays in \
+         the library’s list of devices."
+    );
+}
+
+fn deleting_a_library_kept_here((state, loss): (BridgeLibraryState, RemovalLoss)) {
+    let library = BridgeLibrary { kept_here: true, ..library(state) };
+    assert_eq!(RemovalEnding::of(&library), RemovalEnding::Delete);
+    assert!(!LibraryRemovalConfirmation::warns_of_unsent(&library, &loss));
+    assert_eq!(
+        LibraryRemovalConfirmation::message(&library, &loss, &english()),
+        "Sync will end for your other devices, which keep what they have. Your audio files stay in \
+         their folders. bae will delete the files other computers sent to this computer."
+    );
+}
+
+for_each_case!(deleting_a_library_kept_here:
+    an_openable_library => {
+        let storage = Some(BridgeStorageLocation::OwnComputer { computer: None });
+        (BridgeLibraryState::Openable { storage }, RemovalLoss::Counted(before(true)))
+    },
+    a_library_that_does_not_open => (unreadable(), RemovalLoss::Uncounted),
+);

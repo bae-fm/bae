@@ -40,6 +40,8 @@ pub(crate) struct GpuiInvite<'a> {
     pub storage: &'a BridgeStorageLocation,
     /// Why coven holds the invite's work, when it does.
     pub held: Option<AnyElement>,
+    /// That the computer keeping the library does not answer, which shows under a code.
+    pub away: Option<AnyElement>,
     pub failure: Option<AnyElement>,
     pub share: Option<ShareCode>,
     /// Takes a code that no QR symbol holds.
@@ -67,12 +69,15 @@ impl GpuiInvite<'_> {
                 self.code(code.clone(), theme, strings, window, cx)
             }
         };
+        let shows_code = matches!(self.invite.shown, BridgeInviteShown::Code { .. });
+        let away = self.away.take().filter(|_| shows_code);
         div()
             .w_full()
             .flex()
             .flex_col()
             .gap(ThemeSpace::GROUP)
             .child(body)
+            .children(away)
             .children(self.failure.take())
             .into_any_element()
     }

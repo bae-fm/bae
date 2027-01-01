@@ -7,7 +7,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeError,
 };
-use bae_gpui_bae_kit_services::{MembershipReads, MembershipStore, Shown, ShownInvite};
+use bae_gpui_bae_kit_services::{
+    DeviceTimeZone, MembershipReads, MembershipStore, Shown, ShownInvite, SyncStatusStore,
+};
 use bae_gpui_bae_kit_store::{UnansweredCommand, UnansweredCount};
 use bae_gpui_bae_kit_views::{FailureNotice, NoticeLook, Presentations};
 use bae_gpui_services::ui_store::UiStore;
@@ -17,6 +19,10 @@ use gpui::{AnyElement, App, Entity, EntityId, FocusHandle, WeakEntity};
 pub struct GpuiInviteParts<S, R: MembershipReads> {
     pub(crate) sync: Arc<S>,
     membership: Entity<MembershipStore<R>>,
+    /// Says whether the computer that keeps the library answers.
+    pub(crate) sync_status: SyncStatusStore,
+    /// The zone of an invite's times.
+    pub(crate) zone: Entity<DeviceTimeZone>,
     /// Shows a call that failed after its sheet closed.
     pub(crate) ui: Entity<UiStore>,
     unanswered: UnansweredCount,
@@ -31,6 +37,8 @@ impl<S, R: MembershipReads + 'static> GpuiInviteParts<S, R> {
     pub fn new(
         sync: Arc<S>,
         membership: Entity<MembershipStore<R>>,
+        sync_status: SyncStatusStore,
+        zone: Entity<DeviceTimeZone>,
         ui: Entity<UiStore>,
         unanswered: UnansweredCount,
         bug_reporter: BugReports,
@@ -38,7 +46,18 @@ impl<S, R: MembershipReads + 'static> GpuiInviteParts<S, R> {
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
     ) -> Self {
-        Self { sync, membership, ui, unanswered, bug_reporter, stack, theme, strings }
+        Self {
+            sync,
+            membership,
+            sync_status,
+            zone,
+            ui,
+            unanswered,
+            bug_reporter,
+            stack,
+            theme,
+            strings,
+        }
     }
 
     /// Counts a call that a sheet sends the library, until the call ends.

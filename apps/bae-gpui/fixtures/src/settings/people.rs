@@ -1,11 +1,11 @@
 //! Libraries whose People and devices pages shots and tests draw.
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    BridgeActiveDevice, BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace,
-    BridgeAdminChangeState, BridgeAdminChanges, BridgeDropboxLocation, BridgeError,
-    BridgeErrorCategory, BridgeHistorySharing, BridgeInvite, BridgeInviteProgress,
+    BridgeActiveDevice, BridgeAddDevice, BridgeAdminChange, BridgeAdminChangeKind,
+    BridgeAdminChangePlace, BridgeAdminChangeState, BridgeAdminChanges, BridgeDropboxLocation,
+    BridgeError, BridgeErrorCategory, BridgeHistorySharing, BridgeInvite, BridgeInviteProgress,
     BridgeInviteShown, BridgeJoinRequest, BridgeLibraryMember, BridgeMember, BridgeMemberAccess,
     BridgeMemberRole, BridgeMemberRoleChange, BridgeMembersView, BridgePictureFit, BridgeProfile,
     BridgeRecordedStorage, BridgeStorageLocation, BridgeSyncTone,
@@ -13,6 +13,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_fake_core::{sync_shown, with_storage, FakeLibrary, FakeMemberSettings};
 
+use super::kept_library::COMPUTER;
 use crate::board_picture_bytes;
 
 /// The member ID of this computer's person.
@@ -81,17 +82,30 @@ pub fn library() -> FakeLibrary {
     library
 }
 
-/// [`library`] as the boards draw it, where Ben has a picture, after `edit` changes the people.
-fn drawn(edit: impl FnOnce(&mut BridgeMembersView)) -> FakeLibrary {
+/// [`library`], after `edit` changes the people.
+fn edited(edit: impl FnOnce(&mut BridgeMembersView)) -> FakeLibrary {
     let mut view = household();
-    let version = "picture";
-    let ben = view.others[0].profile.as_mut().expect("Ben has a profile");
-    ben.avatar_version = Some(version.into());
     edit(&mut view);
     let library = library();
     library.set_members(Ok(view));
+    library
+}
+
+/// `library` as the boards draw it, where the person beside this computer's has a picture. Its
+/// file is a board picture, which a shot has and a test does not.
+pub fn with_picture(library: FakeLibrary) -> FakeLibrary {
+    let version = "picture";
+    library.edit_members(|view| {
+        let other = view.others[0].profile.as_mut().expect("the other person has a profile");
+        other.avatar_version = Some(version.into());
+    });
     answer_picture(&library, BEN, version, "Oren Lusk");
     library
+}
+
+/// [`edited`] with its [picture](with_picture).
+fn drawn(edit: impl FnOnce(&mut BridgeMembersView)) -> FakeLibrary {
+    with_picture(edited(edit))
 }
 
 /// Has `library` answer the picture of `member` at `version` with the board picture `name`.
@@ -101,7 +115,7 @@ fn answer_picture(library: &FakeLibrary, member: &str, version: &str, name: &str
     library.images.answer_image(&picture, 28, BridgePictureFit::Cover, bytes);
 }
 
-/// [`drawn`] on the storage at `location`.
+/// `library` on the storage at `location`.
 fn kept_at(mut library: FakeLibrary, location: BridgeStorageLocation) -> FakeLibrary {
     library.seed =
         Ok(with_storage(BridgeRecordedStorage { location: Some(location), access: None }));
@@ -211,6 +225,85 @@ pub fn own_picture() -> FakeLibrary {
 /// [`on_dropbox`], where this computer's person shares their new plays as `sharing` says.
 pub fn sharing(sharing: BridgeHistorySharing) -> FakeLibrary {
     dropbox(|view| own_profile(view).history_sharing = sharing)
+}
+
+/// The household's library kept on `computer`, or on this one with no name, after `edit`.
+fn on_computer(computer: Option<&str>, edit: impl FnOnce(&mut BridgeMembersView)) -> FakeLibrary {
+    let computer = computer.map(Into::into);
+    kept_at(edited(edit), BridgeStorageLocation::OwnComputer { computer })
+}
+
+/// Has the device at `index` of `member` keep the library, which nobody can remove then.
+fn keep_on(member: &mut BridgeMember, index: usize) {
+    let device = &mut member.active_devices[index];
+    device.keeps_library = true;
+    device.can_remove = false;
+    member.keeping_computer = Some(device.name.clone());
+    member.can_remove = false;
+}
+
+/// The household's library, which Ana's laptop, this computer, keeps.
+pub fn kept_here() -> FakeLibrary {
+    on_computer(None, |view| keep_on(&mut own(view).membership, 0))
+}
+
+/// [`kept_here`], where Ana has removed an old phone and replaced an old laptop.
+pub fn kept_here_with_removed_devices() -> FakeLibrary {
+    on_computer(None, |view| {
+        keep_on(&mut own(view).membership, 0);
+        super::devices::add_former(&mut own(view).membership);
+    })
+}
+
+/// The household's library, which another computer of this computer's person keeps and which does
+/// not answer.
+pub fn kept_on_a_silent_computer() -> FakeLibrary {
+    let mut library = on_computer(Some(COMPUTER), |view| {
+        let own = &mut own(view).membership;
+        own.active_devices.insert(1, device(4, COMPUTER));
+        own.active_device_count += 1;
+        keep_on(own, 1);
+        view.devices += 1;
+    });
+    library.sync_shown = super::kept_library::no_answer();
+    let code = "CVP1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    library.pairing = BridgeAddDevice { id: "1".into(), code: code.into(), qr_text: code.into() };
+    library
+}
+
+/// The library on Ben's computer, which Ana's computer keeps. Ben and Ana are both admins.
+pub fn kept_on_anas_computer() -> FakeLibrary {
+    on_computer(Some(COMPUTER), |view| {
+        own_profile(view).name = "Ben".into();
+        make_admin(view, true);
+        let ana = &mut view.others[0];
+        ana.profile.as_mut().expect("Ana has a profile").name = "Ana".into();
+        ana.membership.active_devices.insert(0, device(4, COMPUTER));
+        ana.membership.active_device_count += 1;
+        keep_on(&mut ana.membership, 0);
+        view.devices += 1;
+    })
+}
+
+/// An invite for a member of a library that a computer keeps, made at 2:14 PM on Dec 31 in UTC
+/// for a week.
+pub fn invite_for_nobody() -> BridgeInvite {
+    let made_at = std::time::UNIX_EPOCH + Duration::from_secs(1_798_726_440);
+    BridgeInvite {
+        label: None,
+        label_initials: None,
+        made_at,
+        ends_at: made_at + Duration::from_secs(7 * 24 * 60 * 60),
+        access: BridgeMemberAccess::KeepingComputer,
+        ..invite(
+            "",
+            "",
+            BridgeInviteShown::Code {
+                code: "CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".into(),
+                progress: BridgeInviteProgress::Waiting,
+            },
+        )
+    }
 }
 
 /// An invite to `address`, whose picture shows `initials` and whose sheet shows `shown`.

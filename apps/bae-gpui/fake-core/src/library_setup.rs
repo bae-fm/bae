@@ -4,7 +4,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeBootstrapState, BridgeError, BridgeFastValue, BridgeLibraryRemoval,
+    BridgeBeforeRemoval, BridgeBootstrapState, BridgeError, BridgeFastValue, BridgeLibraryRemoval,
     BridgeLibraryStanding, BridgeSetupProgress, BridgeSetupStep, BridgeStandingState,
 };
 use bae_gpui_bae_kit_services::{
@@ -26,7 +26,7 @@ pub(super) fn local_standing() -> BridgeLibraryStanding {
 
 #[derive(Default)]
 struct RemovalAnswers {
-    counts: VecDeque<Result<bool, BridgeError>>,
+    before: VecDeque<Result<BridgeBeforeRemoval, BridgeError>>,
     removals: VecDeque<Result<BridgeLibraryRemoval, BridgeError>>,
     finishes: VecDeque<BridgeLibraryRemoval>,
     removed: BTreeSet<String>,
@@ -36,8 +36,9 @@ struct RemovalAnswers {
 pub struct FakeLibraryRemovals(Mutex<RemovalAnswers>);
 
 impl FakeLibraryRemovals {
-    pub fn answer_count(&self, answer: Result<bool, BridgeError>) {
-        self.0.lock().unwrap().counts.push_back(answer);
+    /// What core finds before the next removal, in place of nothing lost.
+    pub fn answer_before(&self, answer: Result<BridgeBeforeRemoval, BridgeError>) {
+        self.0.lock().unwrap().before.push_back(answer);
     }
 
     pub fn answer_removal(&self, answer: Result<BridgeLibraryRemoval, BridgeError>) {
@@ -151,14 +152,17 @@ impl FakeLibrarySetup {
 }
 
 impl LibraryRemovalHost for FakeBridgeHost {
-    async fn unsent_before_removal(
+    async fn before_removal(
         self: Arc<Self>,
         id: String,
         _opening: Arc<FakeOpening>,
-    ) -> Result<bool, BridgeError> {
+    ) -> Result<BridgeBeforeRemoval, BridgeError> {
         self.line
-            .call("unsent_before_removal", &id, || {
-                self.removals.0.lock().unwrap().counts.pop_front().unwrap_or(Ok(false))
+            .call("before_removal", &id, || {
+                let before = self.removals.0.lock().unwrap().before.pop_front();
+                before.unwrap_or_else(|| {
+                    Ok(BridgeBeforeRemoval { holds_unsent: false, computer_away: None })
+                })
             })
             .await
     }

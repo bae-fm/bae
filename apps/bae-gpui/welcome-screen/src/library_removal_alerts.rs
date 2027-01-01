@@ -20,15 +20,15 @@ pub(crate) fn confirmation(
 ) -> AlertRequest {
     let PendingRemoval { library, loss } = pending;
     let ending = RemovalEnding::of(library);
-    let message = LibraryRemovalConfirmation::message(library, *loss, strings);
-    let message = if LibraryRemovalConfirmation::warns_of_unsent(*loss) {
+    let message = LibraryRemovalConfirmation::message(library, loss, strings);
+    let message = if LibraryRemovalConfirmation::warns_of_unsent(library, loss) {
         text!(strings, Localizable, "Unsent changes will be lost. %@", message.as_str())
             .into_owned()
     } else {
         message
     };
-    // Removing loses nothing (the library stays in the cloud), so only a never-synced library's
-    // Delete is red.
+    // Removing loses nothing (the library stays in its storage), so only Delete, which deletes
+    // the last copy or the one other devices sync with, is red.
     let role = match ending {
         RemovalEnding::Remove => AlertButtonRole::Action,
         RemovalEnding::Delete => AlertButtonRole::Destructive,

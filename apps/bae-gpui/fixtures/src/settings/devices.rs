@@ -1,7 +1,7 @@
 //! Libraries whose Your devices page shots and tests draw.
 
 use bae_gpui_bae_kit::{
-    BridgeActiveDevice, BridgeAddDevice, BridgeFormerDevice, BridgeFormerDeviceState,
+    BridgeActiveDevice, BridgeAddDevice, BridgeFormerDevice, BridgeFormerDeviceState, BridgeMember,
     BridgeMemberRef, BridgeMembersView,
 };
 use bae_gpui_fake_core::{fake_alone, FakeLibrary};
@@ -45,11 +45,9 @@ pub fn library() -> FakeLibrary {
     library
 }
 
-/// [`library`], whose person has removed an old phone and replaced an old laptop.
-pub fn library_with_removed_devices() -> FakeLibrary {
-    let mut view = people(&[]);
-    let own = &mut view.own.as_mut().expect("the people include this computer's").membership;
-    own.former_devices = vec![
+/// Has `member` have removed an old phone and replaced an old laptop.
+pub(super) fn add_former(member: &mut BridgeMember) {
+    member.former_devices = vec![
         BridgeFormerDevice {
             id: 3,
             name: "Old phone".into(),
@@ -61,7 +59,13 @@ pub fn library_with_removed_devices() -> FakeLibrary {
             state: BridgeFormerDeviceState::Replaced,
         },
     ];
-    own.former_device_count = 2;
+    member.former_device_count = 2;
+}
+
+/// [`library`], whose person has removed an old phone and replaced an old laptop.
+pub fn library_with_removed_devices() -> FakeLibrary {
+    let mut view = people(&[]);
+    add_former(&mut view.own.as_mut().expect("the people include this computer's").membership);
     let library = library();
     library.set_members(Ok(view));
     library

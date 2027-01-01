@@ -133,15 +133,16 @@
           provider === 's3' && props.oldKey ? h(P.Notice, { tone: 'info', dismiss: true, title: 'Saved the new S3 key.', subtitle: deleteOldKey(props.oldKey) }) : null));
     }
 
-    // What the Sync settings of a library kept on this computer show in place of the cloud home: the networks its devices reach it on (`network`, with the `addresses` they connect at), its `port` and the `external` address for devices away from home. With no external address, its row says what to set up on the router first. `items`, `chosen` and `open` are the network pop-up's.
-    // `problem` is why no device can connect: 'network-gone' (the chosen network is not connected) and 'port-taken' stand at their rows; 'failed' (bae could not listen) and 'firewall' (Windows Firewall blocks bae) are a notice under the box. Two more leave devices connecting at the addresses they have, and stop them finding this computer by themselves: 'not-announced' (announcing it on the local network failed) and 'local-network-off' (macOS refuses bae the local network). `externalInvalid`: the external address is no address.
+    // What the Sync settings of a library kept on this computer show in place of the cloud home: the networks its devices reach it on (`network`, with the `addresses` they connect at), its `port` and the `external` address for devices away from home. With no external address, its row says what to set up on the router first. `items`, `chosen`, `open` and `menuRight` are the network pop-up's.
+    // `problem` is why no device can connect: 'network-gone' (the chosen network is not connected) and 'port-taken' stand at their rows; 'failed' (bae could not listen) and 'firewall' (Windows Firewall blocks bae) are a notice under the box. 'firewall-wifi' (Windows Firewall blocks bae on Wi-Fi alone) leaves devices connecting on the other networks. Two more leave devices connecting at the addresses they have, and stop them finding this computer by themselves: 'not-announced' (announcing it on the local network failed) and 'local-network-off' (macOS refuses bae the local network). `externalInvalid`: the external address is no address.
     // `relay`: 'off' or 'on' adds the switch for bae's relay. With no `relay` there is no switch, as in the baeium edition.
     function KeptHere(props) {
       var problem = props.problem, port = props.port || '4610';
-      var reached = !problem || problem === 'not-announced' || problem === 'local-network-off';
+      var reached = !problem || problem === 'firewall-wifi' || problem === 'not-announced' || problem === 'local-network-off';
       var notice = {
         failed: { tone: 'danger', title: 'bae could not start listening for devices', secondary: 'Details', action: 'Retry' },
         firewall: { tone: 'danger', title: 'Windows Firewall blocks bae', subtitle: 'No device can connect until you allow bae through the firewall.', action: 'Open Windows Security…', buttons: 'below' },
+        'firewall-wifi': { tone: 'warning', title: 'Windows Firewall blocks bae on Wi-Fi', subtitle: 'No device can connect there until you allow bae through the firewall.', action: 'Open Windows Security…', buttons: 'below' },
         'not-announced': { tone: 'warning', title: 'Devices may not find ' + P.deviceName, subtitle: 'bae could not announce it on your local network. A device that knows its address still connects.', secondary: 'Details', action: 'Retry', buttons: 'below' },
         'local-network-off': { tone: 'warning', title: 'Local network access is off', subtitle: 'Devices cannot find ' + P.deviceName + ' if its address changes. Turn on Local Network for bae in System Settings.', action: 'Open System Settings…', buttons: 'below' }
       }[problem];
@@ -150,7 +151,7 @@
       return h(P.Section, { title: 'Kept on ' + P.deviceName },
         h(P.Box, null,
           h(P.Row, reached ? { label: 'Available on', note: 'Devices connect at', copy: props.addresses } : problem === 'network-gone' ? { label: 'Available on', note: props.network ? network + ' is not connected' : 'No network is connected', noteTone: 'warning' } : { label: 'Available on' },
-            h(P.PopUpButton, { label: 'Available on', menuInside: true, open: props.open, items: props.items, chosen: props.chosen }, network)),
+            h(P.PopUpButton, { label: 'Available on', menuInside: true, menuRight: props.menuRight, open: props.open, items: props.items, chosen: props.chosen }, network)),
           h(P.Row, problem === 'port-taken' ? { label: 'Port', note: 'Another app is using this port', noteTone: 'danger' } : { label: 'Port' },
             h(P.PortField, { value: port, state: problem === 'port-taken' ? 'error' : null })),
           h(P.Row, props.externalInvalid ? { label: 'External address', note: 'Enter an address such as music.example.com or 203.0.113.5:' + port + '.', noteTone: 'danger' }

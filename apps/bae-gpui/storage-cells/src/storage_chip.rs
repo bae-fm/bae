@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
     },
     BridgeAwaitedOriginal, BridgeDownloadEntryStep, BridgeDownloadKind, BridgeError,
     BridgeOtherDevice, BridgeReleaseStorageAction, BridgeStorageRowStatus,
-    BridgeUnavailableOriginals, BridgeUploadStep,
+    BridgeUnavailableOriginals, BridgeUploadStep, LibraryHome,
 };
 use bae_gpui_bae_kit_store::{
     DownloadStore, FastValueArrival, FastValueGlide, LatestSource, OutboxStore,
@@ -34,6 +34,8 @@ use gpui::{
 pub struct StorageChipParts {
     pub outbox: Entity<OutboxStore>,
     pub downloads: Entity<DownloadStore>,
+    /// Where the library is kept, which a release there is named by.
+    pub home: Entity<LibraryHome>,
     pub strings: Entity<Strings>,
     pub theme: Entity<GpuiWindowTheme>,
 }
@@ -65,7 +67,8 @@ enum Word {
     OtherDevice(BridgeOtherDevice),
     Local,
     Pinned,
-    Cloud,
+    /// Where the library is kept.
+    Home,
     Queued,
     QueuedToUpload,
     QueuedDownload(BridgeDownloadKind),
@@ -149,7 +152,7 @@ impl Face {
             }
             BridgeStorageRowStatus::OnOneDevice => Self::Word(Word::Local),
             BridgeStorageRowStatus::Pinned => Self::Word(Word::Pinned),
-            BridgeStorageRowStatus::InStorage => Self::Word(Word::Cloud),
+            BridgeStorageRowStatus::InStorage => Self::Word(Word::Home),
         }
     }
 
@@ -170,20 +173,21 @@ pub struct GpuiStorageChip {
     following: Option<Box<dyn Any>>,
     glide: FastValueGlide,
     frames: GlideFrames,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl GpuiStorageChip {
     pub fn new(parts: StorageChipParts, cx: &mut Context<Self>) -> Self {
         let language = cx.observe(&parts.strings, |_, _, cx| cx.notify());
         let appearance = cx.observe(&parts.theme, |_, _, cx| cx.notify());
+        let home = cx.observe(&parts.home, |_, _, cx| cx.notify());
         Self {
             parts,
             face: None,
             following: None,
             glide: FastValueGlide::default(),
             frames: GlideFrames::default(),
-            _subscriptions: [language, appearance],
+            _subscriptions: [language, appearance, home],
         }
     }
 
@@ -252,14 +256,14 @@ impl GpuiStorageChip {
 }
 
 impl Word {
-    fn text(&self, strings: &Strings) -> SharedString {
+    fn text(&self, home: &LibraryHome, strings: &Strings) -> SharedString {
         match self {
             Self::ThisComputer => StorageWords::destination(strings),
             Self::Unavailable(unavailable) => unavailable.problem.text(strings).into(),
             Self::OtherDevice(device) => strings.message(&device.line()),
             Self::Local => text!(strings, Localizable, "Local"),
             Self::Pinned => text!(strings, Localizable, "Pinned"),
-            Self::Cloud => text!(strings, Localizable, "Cloud"),
+            Self::Home => home.name(strings),
             Self::Queued => text!(strings, Localizable, "Queued"),
             Self::QueuedToUpload => BridgeUploadStep::Queued.text(strings).into(),
             Self::QueuedDownload(kind) => StorageWords::queued_download(*kind, strings),
@@ -335,7 +339,11 @@ impl GpuiStorageChip {
         let Some(face) = &self.face else { return Pixels::ZERO };
         let strings = self.parts.strings.read(cx);
         let (words, style, padding) = match face {
-            Face::Word(word) => (word.text(strings), GpuiThemeTextStyle::CELL, Pixels::ZERO),
+            Face::Word(word) => (
+                word.text(self.parts.home.read(cx), strings),
+                GpuiThemeTextStyle::CELL,
+                Pixels::ZERO,
+            ),
             Face::Transfer { transfer, long, .. } => {
                 let words = transfer.label(*long, strings);
                 (words, GpuiThemeTextStyle::CHIP, ThemeSpace::COMPACT * 2.)
@@ -354,7 +362,7 @@ impl Render for GpuiStorageChip {
         let strings = self.parts.strings.read(cx);
         let content = match face {
             Face::Word(word) => {
-                let words = word.text(strings);
+                let words = word.text(self.parts.home.read(cx), strings);
                 let help = word.help(strings);
                 GpuiThemeTextStyle::CELL
                     .styled_div(true)

@@ -49,6 +49,8 @@ impl FakeOutbox {
 pub struct FakeReleaseEditor {
     line: OwedAnswers,
     pub upload: Option<Result<BridgeUploadReleasesOutcome, BridgeError>>,
+    /// What `original_place` answers.
+    pub original: Result<Option<Vec<u8>>, BridgeError>,
     /// Whether each release a command names stopped offering its action before core's write,
     /// so the command runs on none.
     pub runs_on_nothing: bool,
@@ -56,7 +58,7 @@ pub struct FakeReleaseEditor {
 
 impl FakeReleaseEditor {
     pub fn new(line: OwedAnswers) -> Self {
-        Self { line, upload: None, runs_on_nothing: false }
+        Self { line, upload: None, original: Ok(None), runs_on_nothing: false }
     }
 
     /// The releases of `release_ids` that a command runs on.
@@ -93,6 +95,15 @@ impl ReleaseEditor for FakeReleaseEditor {
         let asked = format!("{release_ids:?}, {folder:?}");
         let ran_on = self.ran_on(release_ids);
         self.line.write("move_releases_to_this_device", &asked, || Ok(ran_on)).await
+    }
+
+    async fn original_place(
+        self: Arc<Self>,
+        release_id: String,
+        file_name: String,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
+        let asked = format!("{release_id}, {file_name}");
+        self.line.call("original_place", &asked, || self.original.clone()).await
     }
 }
 

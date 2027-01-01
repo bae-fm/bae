@@ -5,6 +5,7 @@ pub mod appearance;
 pub mod automation;
 pub mod devices;
 pub mod import;
+pub mod kept_library;
 pub mod library;
 pub mod people;
 pub mod playback;

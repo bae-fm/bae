@@ -1,7 +1,7 @@
 //! The window that shows the storage inspector over the fake core, with the selection of one
 //! release.
 
-use std::{collections::BTreeSet, rc::Rc, sync::Arc, time::SystemTime};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeOutputState, BridgeQueuedRelease, BridgeReleaseUpload, BridgeStorageFilter,
     BridgeStorageInspector, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
     BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadFileState,
-    BridgeUploadStep, RecordingBugReporter,
+    BridgeUploadStep, LibraryHome, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary, StorageInspector,
@@ -27,7 +27,7 @@ use bae_gpui_services::{
     outputs::Outputs, ui_store::UiStore,
 };
 use bae_gpui_storage_manager::{
-    GpuiStorageInspector, StorageInspectorCommands, StorageInspectorServices,
+    GpuiStorageInspector, ShowOriginal, StorageInspectorCommands, StorageInspectorServices,
 };
 use bae_gpui_test_support::panicking_bug_reports;
 use bae_gpui_work_budgets::WorkBudget;
@@ -80,6 +80,8 @@ pub(super) struct InspectorTest {
     pub(super) inspector: Entity<StorageInspector>,
     /// The shares of the files being sent.
     pub(super) shares: Arc<FakeStream<BridgeTransfersFastValueChange>>,
+    /// Each original the window asked to show, by its release and its file's name.
+    pub(super) shown_originals: Rc<RefCell<Vec<(String, String)>>>,
     _share_feed: LatestFeed<f64>,
 }
 
@@ -126,6 +128,11 @@ impl InspectorTest {
             LibrarySessionHandle::downloads(handle.as_ref()),
             output_calls,
         );
+        let shown_originals: Rc<RefCell<Vec<(String, String)>>> = Rc::default();
+        let show_original: ShowOriginal = {
+            let shown = shown_originals.clone();
+            Rc::new(move |release, file, _, _| shown.borrow_mut().push((release, file)))
+        };
         let shown = inspector.clone();
         let view = ComponentWindow::open_in(app, move |window, cx| {
             let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx);
@@ -138,13 +145,16 @@ impl InspectorTest {
             let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
             let error_alert =
                 cx.new(|cx| ErrorAlert::new(alert, stack.clone(), strings.clone(), window, cx));
+            let home = cx.new(|_| LibraryHome::Cloud);
             let services = StorageInspectorServices::new(
+                home,
                 theme,
                 strings,
                 stack.clone(),
                 ui,
                 count,
                 commands,
+                show_original,
                 outbox,
                 downloads,
                 outputs,
@@ -155,8 +165,16 @@ impl InspectorTest {
             InspectorWindow { root, stack, _error_alert: error_alert, pane }
         })
         .await;
-        let mut test =
-            Self { view, handle, library, storage, inspector, shares, _share_feed: share_feed };
+        let mut test = Self {
+            view,
+            handle,
+            library,
+            storage,
+            inspector,
+            shares,
+            shown_originals,
+            _share_feed: share_feed,
+        };
         test.view.app.counted(
             WorkBudget::discrete("Select a release")
                 .allow_draws(4, "The pane draws as the selection and then the release answer"),

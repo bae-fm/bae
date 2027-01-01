@@ -3,7 +3,9 @@
 use std::rc::Rc;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeImportDestination};
+use bae_gpui_bae_kit::{
+    strings::Strings, theme::GpuiWindowTheme, BridgeImportDestination, LibraryHome,
+};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_release_editing::{
@@ -32,6 +34,7 @@ impl Render for Pane {
                 &self.destination,
                 &self.strings,
             ),
+            home: LibraryHome::Cloud,
             destination: BridgeImportDestination::ThisDevice,
             stack: self.stack.clone(),
             select: Rc::new(|_, _, _| {}),

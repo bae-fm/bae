@@ -2,9 +2,9 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeErrorDetails, AppHandle, BridgeError, BridgeHost, BridgeLibrary,
-    BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibraryRemoval, BridgeLibraryState,
-    BridgeOpenError, BridgeUnfinishedRemoval,
+    bridge_words::BridgeErrorDetails, AppHandle, BridgeBeforeRemoval, BridgeError, BridgeHost,
+    BridgeLibrary, BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibraryRemoval,
+    BridgeLibraryState, BridgeOpenError, BridgeUnfinishedRemoval,
 };
 use gpui::{App, Context, EventEmitter, Task};
 
@@ -16,11 +16,12 @@ use crate::{
 type Closing<H> = <<H as LibraryHost>::Handle as LibrarySessionHandle>::Closing;
 
 pub trait LibraryRemovalHost: LibraryHost {
-    fn unsent_before_removal(
+    /// What the person should know before the library `id` is removed, which opening it finds.
+    fn before_removal(
         self: Arc<Self>,
         id: String,
         opening: Arc<Self::Opening>,
-    ) -> impl Future<Output = Result<bool, BridgeError>> + Send;
+    ) -> impl Future<Output = Result<BridgeBeforeRemoval, BridgeError>> + Send;
     fn remove_library(
         &self,
         handle: Arc<Self::Handle>,
@@ -39,12 +40,12 @@ pub trait LibraryRemovalHost: LibraryHost {
 }
 
 impl LibraryRemovalHost for BridgeHost {
-    async fn unsent_before_removal(
+    async fn before_removal(
         self: Arc<Self>,
         id: String,
         opening: Arc<BridgeLibraryOpening>,
-    ) -> Result<bool, BridgeError> {
-        Ok(BridgeHost::before_removal(self, id, opening).await?.holds_unsent)
+    ) -> Result<BridgeBeforeRemoval, BridgeError> {
+        BridgeHost::before_removal(self, id, opening).await
     }
 
     async fn remove_library(
@@ -72,9 +73,14 @@ impl LibraryRemovalHost for BridgeHost {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What removing a library that is not open loses, which also decides how the confirmed removal
+/// runs.
+#[derive(Clone, Debug, PartialEq)]
 pub enum RemovalLoss {
-    Counted { holds_unsent: bool },
+    /// The library opens, and opening it found this.
+    Counted(BridgeBeforeRemoval),
+    /// The library does not open, so bae cannot count what this computer has not sent, and the
+    /// removal loses all of it.
     Uncounted,
 }
 
@@ -84,13 +90,13 @@ pub struct PendingRemoval {
     pub loss: RemovalLoss,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum RemovalAction {
     Remove(RemovalLoss),
     FinishDeletion,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum Retry {
     Ask,
     Run(RemovalAction),
@@ -104,8 +110,8 @@ pub struct FailedRemoval {
 
 impl FailedRemoval {
     pub fn confirmed_loss(&self) -> Option<RemovalLoss> {
-        match self.retry {
-            Retry::Run(RemovalAction::Remove(loss)) => Some(loss),
+        match &self.retry {
+            Retry::Run(RemovalAction::Remove(loss)) => Some(loss.clone()),
             _ => None,
         }
     }
@@ -218,7 +224,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         }
         let host = self.wiring.host.clone();
         let (opening, steps) = self.wiring.open_progress(self.progress_error(), cx);
-        let count = host.unsent_before_removal(library.id.clone(), opening);
+        let count = host.before_removal(library.id.clone(), opening);
         let progress =
             LibraryRemovalProgress::Counting { library: library.clone(), opening: steps };
         self.run(
@@ -226,9 +232,9 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
             count,
             move |model, answer, _| {
                 model.state = match answer {
-                    Ok(holds_unsent) => RemovalState::Confirming(PendingRemoval {
+                    Ok(before) => RemovalState::Confirming(PendingRemoval {
                         library,
-                        loss: RemovalLoss::Counted { holds_unsent },
+                        loss: RemovalLoss::Counted(before),
                     }),
                     Err(error) if error.is_silent() => RemovalState::Idle,
                     Err(error) => {
@@ -243,13 +249,14 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
 
     pub fn confirm(&mut self, cx: &mut Context<Self>) {
         if let Some(confirmation) = self.confirmation() {
-            self.remove(confirmation.library.clone(), RemovalAction::Remove(confirmation.loss), cx);
+            let action = RemovalAction::Remove(confirmation.loss.clone());
+            self.remove(confirmation.library.clone(), action, cx);
         }
     }
 
     pub fn retry(&mut self, cx: &mut Context<Self>) {
         if let Some(failed) = self.failure() {
-            match failed.retry {
+            match failed.retry.clone() {
                 Retry::Ask => self.ask(failed.library.clone(), cx),
                 Retry::Run(action) => self.remove(failed.library.clone(), action, cx),
             }
@@ -294,11 +301,12 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         let host = wiring.host.clone();
         let (closing, closing_progress) = wiring.closing_steps(self.progress_error(), cx);
         let (opening, opening_progress) =
-            matches!(action, RemovalAction::Remove(RemovalLoss::Counted { .. }))
+            matches!(action, RemovalAction::Remove(RemovalLoss::Counted(_)))
                 .then(|| wiring.open_progress(self.progress_error(), cx))
                 .unzip();
         let background = cx.background_executor().clone();
         let id = library.id.clone();
+        let confirmed = action.clone();
         self.run(
             LibraryRemovalProgress::Removing {
                 library: library.clone(),
@@ -306,12 +314,12 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                 closing: closing_progress,
             },
             async move {
-                match action {
+                match confirmed {
                     RemovalAction::FinishDeletion => host.finish_deletion(id, closing).await,
                     RemovalAction::Remove(RemovalLoss::Uncounted) => {
                         host.remove_unopenable_library(id, closing).await
                     }
-                    RemovalAction::Remove(RemovalLoss::Counted { .. }) => {
+                    RemovalAction::Remove(RemovalLoss::Counted(_)) => {
                         let opening = opening.expect("A counted removal opens the library");
                         let handle = wiring
                             .open_handle(id, false, opening, &background)

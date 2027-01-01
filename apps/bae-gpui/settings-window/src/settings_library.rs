@@ -26,6 +26,7 @@ use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::{
     desktop_services::DesktopServices,
     file_manager::OpenFolder,
+    kept_library_store::KeptLibraryStore,
     library_name_store::{LibraryNameCalls, LibraryNameFollower, LibraryNameStore},
     rating_systems_store::RatingSystemsStore,
     ui_store::UiStore,
@@ -112,6 +113,8 @@ pub struct LibrarySettingsStores<H: DesktopServices> {
     name: Entity<LibraryNameStore<H::LibraryName>>,
     ratings: Entity<RatingSystemsStore>,
     rating_calls: Arc<H::RatingSystems>,
+    /// Whether this computer keeps the library, and how it serves it, which the Sync page shows.
+    pub(crate) kept: Entity<KeptLibraryStore>,
 }
 
 impl<H: DesktopServices> LibrarySettingsStores<H> {
@@ -119,8 +122,9 @@ impl<H: DesktopServices> LibrarySettingsStores<H> {
         name: Entity<LibraryNameStore<H::LibraryName>>,
         ratings: Entity<RatingSystemsStore>,
         rating_calls: Arc<H::RatingSystems>,
+        kept: Entity<KeptLibraryStore>,
     ) -> Self {
-        Self { name, ratings, rating_calls }
+        Self { name, ratings, rating_calls, kept }
     }
 }
 
@@ -130,6 +134,7 @@ impl<H: DesktopServices> Clone for LibrarySettingsStores<H> {
             name: self.name.clone(),
             ratings: self.ratings.clone(),
             rating_calls: self.rating_calls.clone(),
+            kept: self.kept.clone(),
         }
     }
 }

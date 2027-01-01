@@ -10,12 +10,14 @@ use bae_gpui_bae_kit::{
     BridgeFileProblem, BridgeFileUpload, BridgeHeldStorageSelection, BridgeImageRef,
     BridgeInspectedRelease, BridgeLibraryImageType, BridgeMediaCount, BridgeMedium,
     BridgeMoveFailure, BridgeMoveToThisDeviceFileProgress, BridgeMoveToThisDeviceProgress,
-    BridgePictureFit, BridgeQueuedRelease, BridgeReleaseQueueRun, BridgeReleaseStorageAction,
-    BridgeReleaseUpload, BridgeReleaseUploadTransfer, BridgeStorageInspector,
-    BridgeStorageInspectorFile, BridgeStorageInspectorTransfer, BridgeStorageRow,
-    BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease, BridgeTransferCount,
-    BridgeTransferStage, BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar,
-    BridgeUploadFileState, BridgeUploadQueueRun, BridgeUploadStep, BridgeUploadTransfer,
+    BridgeOriginalProblem, BridgeOtherDevice, BridgePictureFit, BridgeQueuedRelease,
+    BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeReleaseUpload,
+    BridgeReleaseUploadTransfer, BridgeStorageInspector, BridgeStorageInspectorFile,
+    BridgeStorageInspectorTransfer, BridgeStorageRow, BridgeStorageRowStatus,
+    BridgeStorageSelection, BridgeStorageSoleRelease, BridgeTransferCount, BridgeTransferStage,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUnavailableOriginals,
+    BridgeUploadBar, BridgeUploadFileState, BridgeUploadQueueRun, BridgeUploadStep,
+    BridgeUploadTransfer,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{
@@ -23,7 +25,10 @@ use bae_gpui_fake_core::{
 };
 use bae_gpui_shots_harness::BaeShotLook;
 
-use crate::board_picture_bytes;
+use crate::{
+    board_picture_bytes,
+    settings::kept_library::{self, COMPUTER},
+};
 
 /// Where a board's row says its release's files are.
 #[derive(Clone, Copy)]
@@ -42,6 +47,12 @@ enum At {
     MoveToDeviceFailed,
     /// The move to the cloud failed.
     MoveFailed,
+    /// This computer keeps the library.
+    ThisComputer,
+    /// This computer keeps the library, and its first original has this problem.
+    Unavailable(BridgeOriginalProblem),
+    /// A device of the household's has the files, and has not sent them yet.
+    OtherDevice,
 }
 
 /// One release as a board lists it: its title, artist, medium, files' place, file count, size in
@@ -123,6 +134,11 @@ fn refused() -> BridgeError {
     )
 }
 
+/// The original of the first file of `title`, which has `problem`.
+fn unavailable(title: &str, problem: BridgeOriginalProblem) -> BridgeUnavailableOriginals {
+    BridgeUnavailableOriginals { problem, file_name: format!("01 {title}.flac"), files: 1 }
+}
+
 fn row(release: &Listed) -> BridgeStorageRow {
     use BridgeReleaseStorageAction::{MoveToThisDevice, Pin, Unpin, Upload};
     let first_file = || format!("01 {}.flac", release.title);
@@ -163,13 +179,25 @@ fn row(release: &Listed) -> BridgeStorageRow {
         At::MoveFailed => {
             (BridgeStorageRowStatus::MoveFailed { file_name: first_file() }, Vec::new())
         }
+        At::ThisComputer => {
+            (BridgeStorageRowStatus::OnThisComputer { unavailable: None }, Vec::new())
+        }
+        At::Unavailable(problem) => {
+            let unavailable = Some(unavailable(release.title, problem));
+            (BridgeStorageRowStatus::OnThisComputer { unavailable }, Vec::new())
+        }
+        At::OtherDevice => {
+            let device = BridgeOtherDevice::Active { name: "Ben’s MacBook".into() };
+            (BridgeStorageRowStatus::OnOtherDevice { device }, Vec::new())
+        }
     };
     let id = release_id(release.title);
     let mut row = fake_storage_row(&id, release.title, release.artist, status);
     row.release.cover = Some(cover(release));
     let (medium, count) = release.medium;
     row.release.media_terms = Some(bridge_media_terms(vec![BridgeMediaCount { medium, count }]));
-    row.cancel_only = actions.is_empty();
+    let rests = matches!(release.at, At::ThisComputer | At::Unavailable(_) | At::OtherDevice);
+    row.cancel_only = actions.is_empty() && !rests;
     row.release.storage_actions = actions;
     row.release.file_count = release.files;
     row.release.total_size = release.megabytes * 1_000_000;
@@ -238,6 +266,8 @@ enum FileAt {
     MoveQueued,
     Changed,
     Missing,
+    /// This computer keeps the library and cannot read the original.
+    Unavailable(BridgeOriginalProblem),
 }
 
 /// A file's name and its size in bytes.
@@ -369,6 +399,9 @@ fn files(files: &[Named], at: impl Fn(usize) -> FileAt) -> Vec<BridgeStorageInsp
                 FileAt::MoveQueued => (None, waiting(BridgeDownloadKind::MoveToThisDevice), None),
                 FileAt::Changed => (None, None, Some(BridgeFileProblem::OriginalChanged)),
                 FileAt::Missing => (None, None, Some(BridgeFileProblem::OriginalMissing)),
+                FileAt::Unavailable(problem) => {
+                    (None, None, Some(BridgeFileProblem::Unavailable { problem }))
+                }
             };
             BridgeStorageInspectorFile {
                 id: id.clone(),
@@ -475,6 +508,9 @@ pub struct StorageBoard {
     moving: bool,
     /// Whether the footer shows the queues' rates.
     queues: bool,
+    /// The computer that keeps the library, or this one with no name; none keeps a library in
+    /// the cloud.
+    kept_on: Option<Option<&'static str>>,
 }
 
 impl StorageBoard {
@@ -487,6 +523,7 @@ impl StorageBoard {
             transfers: FakeTransferValues::default(),
             moving: false,
             queues: true,
+            kept_on: None,
         }
     }
 
@@ -545,6 +582,46 @@ impl StorageBoard {
     /// The releases with Long Weekend pinned, so that three pinned releases can be selected.
     pub fn unpin_several() -> Self {
         Self::with("Long Weekend", At::Pinned)
+    }
+
+    /// The releases on this computer, which keeps the library: one that Ben's MacBook has not sent
+    /// yet, one whose original is missing and one whose original changed.
+    pub fn kept_here() -> Self {
+        let mut board = Self::at_rest("Blue Room Sessions");
+        for release in &mut board.releases {
+            release.at = match release.title {
+                "Field Recordings" => At::OtherDevice,
+                "Glass Harbor" => At::Unavailable(BridgeOriginalProblem::Missing),
+                "Paper Lanterns" => At::Unavailable(BridgeOriginalProblem::Changed),
+                _ => At::ThisComputer,
+            };
+        }
+        board.queues = false;
+        board.kept_on = Some(None);
+        board
+    }
+
+    /// [`Self::kept_here`], where the inspector reads Glass Harbor, whose first original is
+    /// missing.
+    pub fn original_missing() -> Self {
+        let problem = BridgeOriginalProblem::Missing;
+        let files = files(&GLASS_HARBOR, |place| match place {
+            0 => FileAt::Unavailable(problem),
+            _ => FileAt::Rest,
+        });
+        let missing =
+            BridgeUnavailableOriginals { problem, file_name: GLASS_HARBOR[0].0.into(), files: 1 };
+        let inspected = inspector(Vec::new(), files);
+        Self::kept_here()
+            .inspecting(BridgeStorageInspector { unavailable: Some(missing), ..inspected })
+    }
+
+    /// The releases of a library on Ana's Mac, one of them on Ben's MacBook alone.
+    pub fn kept_on() -> Self {
+        let mut board = Self::at_rest("Blue Room Sessions");
+        board.release("Northbound").at = At::OtherDevice;
+        board.kept_on = Some(Some(COMPUTER));
+        board
     }
 
     /// The list whose first five rows core has answered.
@@ -792,7 +869,14 @@ impl StorageBoard {
 
     /// Give `storage` the board's releases, its queues and the answers to each read.
     pub fn stock(&self, storage: &mut FakeStorage) {
-        let rows: Vec<BridgeStorageRow> = self.releases.iter().map(row).collect();
+        let mut rows: Vec<BridgeStorageRow> = self.releases.iter().map(row).collect();
+        if self.kept_on.is_some() {
+            // The one copy beside the keeping computer's is a pin.
+            for row in &mut rows {
+                let actions = &mut row.release.storage_actions;
+                actions.retain(|action| *action != BridgeReleaseStorageAction::MoveToThisDevice);
+            }
+        }
         storage.total_size = rows.iter().map(|row| row.release.total_size).sum();
         storage.rows = rows[..rows.len() - self.unread].to_vec();
         storage.count = (self.unread > 0).then_some(rows.len());
@@ -856,6 +940,9 @@ impl StorageBoard {
                 BridgePictureFit::Cover,
                 Ok(Some(board_picture_bytes(release.title))),
             );
+        }
+        if let Some(computer) = self.kept_on {
+            kept_library::keep_on(computer, &mut library);
         }
         library.storage = Some(Arc::new(move |storage| self.stock(storage)));
         FakeBridgeHost::with_library(library)

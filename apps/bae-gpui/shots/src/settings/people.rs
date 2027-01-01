@@ -1,5 +1,6 @@
 //! People and devices in the Settings window: its first page, a person's page, the sheet of
-//! the person's name, the listening history menu and the invite's sheets.
+//! the person's name, the listening history menu and the invite's sheets, and Your devices of a
+//! library that a computer keeps.
 
 use std::sync::Arc;
 
@@ -17,7 +18,7 @@ use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 use super::{system, Draw};
 use crate::shot;
 
-pub(super) const SCENES: [Scene<Draw>; 27] = [
+pub(super) const SCENES: [Scene<Draw>; 32] = [
     shot("gpui.settings.people", people),
     shot("gpui.settings.people.invite-failed", invite_failed),
     shot("gpui.settings.people.invite-listed", invite_listed),
@@ -45,6 +46,27 @@ pub(super) const SCENES: [Scene<Draw>; 27] = [
     shot("gpui.settings.invite.s3", invite_s3),
     shot("gpui.settings.invite.s3-own-key", invite_s3_own_key),
     shot("gpui.settings.invite.sharing", invite_sharing),
+    shot("gpui.settings.invite.kept-here", |renderer, name, board| {
+        stepped(renderer, name, board, fixture::with_picture(fixture::kept_here()), &[INVITE])
+    }),
+    shot("gpui.settings.people.invite-listed-kept-here", |renderer, name, board| {
+        let publish = |members: &FakeMemberSettings| list(members, fixture::invite_for_nobody());
+        let library = fixture::with_picture(fixture::kept_here());
+        invited(renderer, name, board, library, publish, &[])
+    }),
+    shot("gpui.settings.person.kept-on", |renderer, name, board| {
+        let library = fixture::with_picture(fixture::kept_on_anas_computer());
+        stepped(renderer, name, board, library, &[WindowStep::Click("Ana")])
+    }),
+    shot("gpui.settings.devices.kept-here", |renderer, name, board| {
+        let library = fixture::with_picture(fixture::kept_here_with_removed_devices());
+        stepped(renderer, name, board, library, &[DEVICES])
+    }),
+    shot("gpui.settings.add-device.no-answer", |renderer, name, board| {
+        let steps = [DEVICES, WindowStep::Click("Add device…")];
+        let library = fixture::with_picture(fixture::kept_on_a_silent_computer());
+        stepped(renderer, name, board, library, &steps)
+    }),
 ];
 
 /// The Settings window of a scene.
@@ -182,6 +204,9 @@ fn invite_failed(
 fn member(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     stepped(renderer, name, board, fixture::as_member(), &[])
 }
+
+/// Your devices.
+const DEVICES: WindowStep = WindowStep::Click("Devices");
 
 /// Ben's page.
 const BEN: WindowStep = WindowStep::Click("Ben");

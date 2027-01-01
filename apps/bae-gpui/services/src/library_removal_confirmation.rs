@@ -1,10 +1,12 @@
 use bae_gpui_bae_kit::{
-    bridge_words::Title, strings::Strings, text, BridgeLibrary, BridgeLibraryState,
+    bridge_words::Title, strings::Strings, text, BridgeBeforeRemoval, BridgeLibrary,
+    BridgeLibraryState, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_services::RemovalLoss;
 
-/// What ends a library on this computer: a synced library is removed, and a never-synced one,
-/// which exists only here, is deleted.
+/// What ends a library on this computer: a synced library is removed. A never-synced one, which
+/// exists only here, is deleted, and so is one that this computer keeps, whose other devices sync
+/// with the copy here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RemovalEnding {
     Remove,
@@ -12,8 +14,12 @@ pub enum RemovalEnding {
 }
 
 impl RemovalEnding {
-    /// A library that can't open is removed: whether it has a cloud copy can't be read.
+    /// A library that can't open is removed, unless this computer keeps it: whether it has a
+    /// cloud copy can't be read.
     pub fn of(library: &BridgeLibrary) -> Self {
+        if library.kept_here {
+            return Self::Delete;
+        }
         match library.state {
             BridgeLibraryState::Openable { storage: None } => Self::Delete,
             _ => Self::Remove,
@@ -55,26 +61,44 @@ impl LibraryRemovalConfirmation {
     }
 
     /// Whether the confirmation leads with a warning that changes this computer hasn't sent will
-    /// be lost.
-    pub fn warns_of_unsent(loss: RemovalLoss) -> bool {
-        loss == RemovalLoss::Counted { holds_unsent: true }
+    /// be lost. One that this computer keeps is deleted whole.
+    pub fn warns_of_unsent(library: &BridgeLibrary, loss: &RemovalLoss) -> bool {
+        match loss {
+            RemovalLoss::Counted(before) => before.holds_unsent && !library.kept_here,
+            RemovalLoss::Uncounted => false,
+        }
     }
 
-    /// The confirmation's text under its title, for removing `library` and losing `loss`.
-    pub fn message(library: &BridgeLibrary, loss: RemovalLoss, strings: &Strings) -> String {
+    /// The confirmation's text under its title, for removing `library` and losing `loss`. While
+    /// the computer that keeps the library does not answer, this one leaves without telling it.
+    pub fn message(library: &BridgeLibrary, loss: &RemovalLoss, strings: &Strings) -> String {
+        if library.kept_here {
+            return text!(strings, Core, "ui.gpui.library_remove.kept_here").into_owned();
+        }
         match loss {
             RemovalLoss::Uncounted => {
                 text!(strings, Core, "ui.gpui.library_remove.uncounted")
             }
-            RemovalLoss::Counted { .. } => match RemovalEnding::of(library) {
-                RemovalEnding::Remove => text!(
+            RemovalLoss::Counted(BridgeBeforeRemoval { computer_away: Some(computer), .. }) => {
+                text!(strings, Core, "ui.gpui.library_remove.computer_not_reached", computer)
+            }
+            RemovalLoss::Counted(_) => match &library.state {
+                BridgeLibraryState::Openable { storage: None } => {
+                    text!(strings, Core, "ui.gpui.library_remove.never_synced")
+                }
+                BridgeLibraryState::Openable {
+                    storage: Some(BridgeStorageLocation::OwnComputer { computer: Some(computer) }),
+                } => text!(
+                    strings,
+                    Localizable,
+                    "The library will remain on %@ and on your other devices.",
+                    computer.as_str()
+                ),
+                _ => text!(
                     strings,
                     Localizable,
                     "The library will remain in the cloud and on your other devices."
                 ),
-                RemovalEnding::Delete => {
-                    text!(strings, Core, "ui.gpui.library_remove.never_synced")
-                }
             },
         }
         .into_owned()

@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeAdminChangePlace, BridgeLibraryMember,
 };
 use bae_gpui_bae_kit_services::{
-    ImageCore, Library, LibraryCalls, LibrarySessionHandle, MembershipStore,
+    ImageCore, Library, LibraryCalls, LibrarySessionHandle, MembershipStore, SyncStatusStore,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiRow,
@@ -45,6 +45,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPerson<H> {
         member_id: String,
         parts: &SettingsPaneParts,
         membership: &Entity<MembershipStore<H::MembershipReads>>,
+        sync_status: &SyncStatusStore,
         library: &Rc<Library<H>>,
         cx: &mut Context<GpuiSettingsPeople<H>>,
     ) -> Self {
@@ -57,7 +58,8 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPerson<H> {
         let devices = cx.new(|cx| {
             let of = DevicesOf::Person(member_id.clone());
             let (parts, membership) = (parts.clone(), membership.clone());
-            GpuiSettingsDevices::of(of, parts, membership, library.clone(), cx)
+            let sync_status = sync_status.clone();
+            GpuiSettingsDevices::of(of, parts, membership, sync_status, library.clone(), cx)
         });
         let subscriptions = [
             cx.observe(&admin_changes, |_, _, cx| cx.notify()),
@@ -148,10 +150,20 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPerson<H> {
             });
             rows.push(BoxRow::Row(Box::new(remove)));
         }
-        // Every member of a library reaches it the same way, so every person has this line, or
-        // none does.
+        // Each member of a library reaches it the same way: with a key on S3, and through the
+        // computer that keeps it where one does.
         let key = member.access.as_ref().and_then(|access| access.key_line(strings));
-        let footer = key.map(|line| GpuiNote(line.into_owned().into()));
+        let keeping = member.keeping_computer.as_ref().map(|computer| {
+            let person = display_name(&person, strings);
+            text!(
+                strings,
+                Localizable,
+                "%@ keeps this library, so you cannot remove %@.",
+                computer,
+                &*person
+            )
+        });
+        let footer = key.or(keeping).map(|line| GpuiNote(line.into_owned().into()));
         let footer = footer.map(|note| note.element(theme, cx).into_any_element());
         let content = GpuiBox { rows, empty: None }
             .element(theme, parts.strings.read(cx), window, cx)

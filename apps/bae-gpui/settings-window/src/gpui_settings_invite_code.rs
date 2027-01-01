@@ -3,8 +3,8 @@ use std::{future::Future, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{
-        BridgeErrorDetails, DisplayError, InviteProgress, LocalizedFailure, MemberAccessWords,
-        PendingReasonFailure,
+        BridgeErrorDetails, DisplayError, InviteProgress, InviteWords, LocalizedFailure,
+        MemberAccessWords, PendingReasonFailure,
     },
     strings::Strings,
     text,
@@ -27,6 +27,7 @@ use gpui::{
 };
 
 use crate::{
+    computer_away_notice::computer_away_notice,
     gpui_invite::{button, done_button, GpuiInvite, ShareCode, SheetButton, INVITE_WIDTH},
     gpui_invite_parts::sheet_failure,
     gpui_settings_invite_request::{
@@ -100,7 +101,7 @@ pub struct GpuiSettingsInviteCode<S, R: MembershipReads> {
     details: FocusHandle,
     /// *Details* of why the invite couldn't be read, or of why coven holds it.
     state_details: FocusHandle,
-    _invite: Subscription,
+    _subscriptions: [Subscription; 3],
 }
 
 impl<S, R> GpuiSettingsInviteCode<S, R>
@@ -129,6 +130,12 @@ where
             let invite = parts.show_invite(id, invite_id.clone(), cx);
             let invite =
                 cx.observe_in(&invite, window, |sheet, _, window, cx| sheet.follow(window, cx));
+            let status = &parts.sync_status;
+            let subscriptions = [
+                invite,
+                cx.observe(status.snapshot(), |_, _, cx| cx.notify()),
+                cx.observe(status.read_error(), |_, _, cx| cx.notify()),
+            ];
             // A window that closes releases its sheets without closing them.
             cx.on_release(|sheet, cx| sheet.stop(cx)).detach();
             Self {
@@ -147,7 +154,7 @@ where
                 approve: cx.focus_handle().tab_stop(true),
                 details: cx.focus_handle(),
                 state_details: cx.focus_handle(),
-                _invite: invite,
+                _subscriptions: subscriptions,
             }
         });
         let presented =
@@ -298,7 +305,10 @@ where
                 "%@ will not be able to use this invite.",
                 label.as_str()
             ),
-            None => text!(strings, Core, "core.invite.cancel_confirm.nobody"),
+            None => {
+                let zone = self.parts.zone.read(cx).snapshot();
+                invite.cancel_line(zone.as_ref(), strings)
+            }
         }
         .into_owned();
         if let Some(forget) = invite.access.forget_line(strings) {
@@ -529,12 +539,17 @@ where
                     let error = held.reason.display_error(strings.read(cx));
                     self.state_failure("invite-held", &error, theme, cx)
                 });
+                let away =
+                    self.parts.sync_status.computer_away(cx).map(|computer| {
+                        computer_away_notice(computer, theme, strings.read(cx), cx)
+                    });
                 let invite = invite.clone();
                 let reporter = self.parts.bug_reporter.clone();
                 let content = GpuiInvite {
                     invite: &invite,
                     storage: &self.storage,
                     held,
+                    away,
                     failure: failed,
                     share,
                     report_bug: Rc::new(move |detail| {

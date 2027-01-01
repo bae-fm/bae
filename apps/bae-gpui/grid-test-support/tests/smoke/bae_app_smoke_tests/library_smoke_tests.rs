@@ -14,7 +14,7 @@ use bae_gpui_app_host::settings_directory;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, test_waits::arrived, AppHandle, BridgeError, BridgeSaveBitDepth,
-    BridgeSaveCodec, BridgeSavePreset, BridgeTransfers, RecordingBugReporter,
+    BridgeSaveCodec, BridgeSavePreset, BridgeTransfers, LibraryHome, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     AppHandleDownloads, AppHandleSync, ImageStore, Library, LibraryHost, LibraryProjectionStore,
@@ -161,16 +161,19 @@ impl SmokePage {
             cx,
         );
         let commands = Commands::new(ui.clone(), strings.clone(), playback, unanswered.clone());
+        let home = cx.new(|_| LibraryHome::Cloud);
         let config = cx.new(|_| fake_config("smoke"));
         let files = StorageActionRunner::new(
             handle.release_editor(),
             LibrarySessionHandle::sync(handle.as_ref()),
             handle.downloads(),
             cx.new(|_| Outputs::new(outputs, panicking_bug_reports())),
+            home.clone(),
             config.clone(),
             last_save_preset,
             OutputFolderFile::new(&self.preferences),
             Rc::new(|_, _, _, _| panic!("no folder is chosen")),
+            Rc::new(|_, _, _| panic!("no file is shown")),
             cx.new(|_| SettingsNavigation::default()),
             Rc::new(|_, _| panic!("no sheet opens Settings")),
             stack.clone(),
@@ -188,6 +191,7 @@ impl SmokePage {
             files,
             Rc::new(|| panic!("no Storage sheet opens")),
             self.images.clone(),
+            home,
             config,
             Rc::new(|_| panic!("no pictures open")),
             Rc::new(|_, _, _| panic!("no web page opens")),

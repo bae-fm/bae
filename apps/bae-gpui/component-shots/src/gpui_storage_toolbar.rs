@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::BridgeStorageFilter;
+use bae_gpui_bae_kit::{BridgeStorageFilter, LibraryHome};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_shots_harness::Scene;
@@ -30,7 +30,12 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
 ];
 
 fn active(filter: BridgeStorageFilter, search: &str, inspector: bool) -> StorageToolbarState {
-    StorageToolbarState::Active { filter, search: search.into(), inspector }
+    StorageToolbarState::Active {
+        home: LibraryHome::Cloud,
+        filter,
+        search: search.into(),
+        inspector,
+    }
 }
 
 /// The window the board draws the toolbar in, with nothing under it.

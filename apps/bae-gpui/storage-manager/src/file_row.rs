@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
         ThemeOpacity, ThemeSize, ThemeSpace,
     },
     BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem, BridgeFileUpload, BridgeMessage,
-    BridgeStorageInspectorFile, BridgeUploadFileState, BridgeUploadStep,
+    BridgeStorageInspectorFile, BridgeUploadFileState, BridgeUploadStep, LibraryHome,
 };
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
@@ -72,10 +72,10 @@ impl FilePlace {
     }
 
     /// What the row's mark says, which leads the row's name.
-    fn words(&self, strings: &Strings) -> Option<SharedString> {
+    fn words(&self, home: &LibraryHome, strings: &Strings) -> Option<SharedString> {
         Some(match self {
             Self::Stored => return None,
-            Self::Stopped(problem) => problem_words(*problem, strings),
+            Self::Stopped(problem) => problem_words(*problem, home, strings),
             Self::QueuedUpload => BridgeUploadStep::Queued.text(strings).into(),
             Self::QueuedDownload(kind) => kind.queued_label(strings).into_owned().into(),
             Self::Sending { .. } => StorageTransferKind::Upload.progress_name(strings),
@@ -86,15 +86,18 @@ impl FilePlace {
     }
 }
 
-/// What a stopped file's mark says: the words of the inspector's notice for the same file.
-fn problem_words(problem: BridgeFileProblem, strings: &Strings) -> SharedString {
+/// What a stopped file's mark says: the words of the inspector's notice for the same file, in a
+/// library kept at `home`, which a move goes to.
+fn problem_words(
+    problem: BridgeFileProblem,
+    home: &LibraryHome,
+    strings: &Strings,
+) -> SharedString {
     match problem {
         BridgeFileProblem::OriginalMissing => {
             text!(strings, Localizable, "Waiting for a file")
         }
-        BridgeFileProblem::OriginalChanged => {
-            text!(strings, Localizable, "Could not move to the cloud")
-        }
+        BridgeFileProblem::OriginalChanged => home.move_failed_label(strings),
         BridgeFileProblem::Unavailable { problem } => return problem.text(strings).into(),
     }
     .into_owned()
@@ -111,21 +114,24 @@ pub struct GpuiFileRow {
     shares: FileShares,
     focus: FocusHandle,
     press: WindowAction,
+    home: Entity<LibraryHome>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
 }
 
 impl GpuiFileRow {
-    /// `press` selects the file.
+    /// `home` is where the library is kept, and `press` selects the file.
     pub fn new(
         file: BridgeStorageInspectorFile,
         selected: bool,
+        home: Entity<LibraryHome>,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
         shares: FileShares,
         press: impl Fn(&mut Window, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
+        cx.observe(&home, |_, _, cx| cx.notify()).detach();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         let mut row = Self {
@@ -135,6 +141,7 @@ impl GpuiFileRow {
             shares,
             focus: cx.focus_handle(),
             press: Rc::new(press),
+            home,
             theme,
             strings,
         };
@@ -213,7 +220,8 @@ impl Render for GpuiFileRow {
         let strings = self.strings.read(cx);
         let size = ShownFileSize::new(self.file.file_size).text(strings);
         let name: SharedString = self.file.original_filename.clone().into();
-        let words = place.words(strings);
+        let home = self.home.read(cx);
+        let words = place.words(home, strings);
         let separator = text!(strings, Core, "core.label.list_separator");
         let spoken: SharedString = [words.as_deref(), Some(name.as_ref()), Some(size.as_str())]
             .into_iter()
@@ -222,7 +230,7 @@ impl Render for GpuiFileRow {
             .join(&separator)
             .into();
         let help: SharedString = match (self.file.problem, &self.file.upload) {
-            (Some(problem), _) => problem_words(problem, strings),
+            (Some(problem), _) => problem_words(problem, home, strings),
             (None, Some(BridgeFileUpload { pending: Some(pending), .. })) => {
                 let reason = BridgeMessage { key: pending.reason.key.clone(), args: Vec::new() };
                 strings.message(&reason).into_owned().into()

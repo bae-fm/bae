@@ -10,13 +10,14 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSpace},
     BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeError, BridgeErrorCategory,
     BridgeOutputState, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
-    BridgeUploadStep,
+    BridgeUnavailableOriginals, BridgeUploadStep, LibraryHome,
 };
 use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{SelectedFile, StorageInspector};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, RingShare, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, FailedReadNotice, Presentations, WindowAction,
+    view_work_counter::ViewWorkCounter, FailedReadNotice, GpuiDivider, NoticeLook, Presentations,
+    WindowAction,
 };
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_services::{
@@ -35,19 +36,21 @@ use selected_file_details::SelectedFileDetails;
 use crate::{
     file_row::file_row_height, ExportPercentLabel, FailedTransfer, FailedTransferFocus, FilePlace,
     FileShares, GpuiFailedTransferRow, GpuiFileRow, GpuiOutputRow, GpuiTransferReadout,
-    GpuiTransferSummary, ReleaseCommand, ReleaseTransferSource, StorageInspectorCommands,
-    StorageTransferKind,
+    GpuiTransferSummary, OriginalNotice, ReleaseCommand, ReleaseTransferSource, ShowOriginal,
+    StorageInspectorCommands, StorageTransferKind,
 };
 
 /// What the storage inspector reads, calls and draws with.
 #[derive(Clone)]
 pub struct StorageInspectorServices {
+    home: Entity<LibraryHome>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     presentations: Entity<Presentations>,
     ui: Entity<UiStore>,
     unanswered: UnansweredCount,
     commands: StorageInspectorCommands,
+    show_original: ShowOriginal,
     outbox: Entity<OutboxStore>,
     downloads: Entity<DownloadStore>,
     outputs: Entity<OutputStore>,
@@ -56,16 +59,19 @@ pub struct StorageInspectorServices {
 }
 
 impl StorageInspectorServices {
+    /// `home` is where the library is kept, which a failed move names,
     /// `presentations` is the window's stack, which the restore sheet and Details open over,
     /// `ui` its alert, which shows a command's failure, and `clock` the moment a queued entry's
     /// time is worded against.
     pub fn new(
+        home: Entity<LibraryHome>,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
         presentations: Entity<Presentations>,
         ui: Entity<UiStore>,
         unanswered: UnansweredCount,
         commands: StorageInspectorCommands,
+        show_original: ShowOriginal,
         outbox: Entity<OutboxStore>,
         downloads: Entity<DownloadStore>,
         outputs: Entity<OutputStore>,
@@ -73,12 +79,14 @@ impl StorageInspectorServices {
         report_bug: Rc<dyn Fn(AppBug)>,
     ) -> Self {
         Self {
+            home,
             theme,
             strings,
             presentations,
             ui,
             unanswered,
             commands,
+            show_original,
             outbox,
             downloads,
             outputs,
@@ -111,6 +119,7 @@ impl StorageInspectorServices {
 
 /// The controls of the transfer rows, which keep their focus from one draw to the next.
 struct TransferFocus {
+    original: FocusHandle,
     download: FailedTransferFocus,
     output_cancel: FocusHandle,
     output_details: FocusHandle,
@@ -175,6 +184,7 @@ impl GpuiStorageInspector {
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe_in(&inspector, window, |pane, _, window, cx| pane.show(window, cx)).detach();
+        cx.observe(&services.home, |_, _, cx| cx.notify()).detach();
         cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
         let details = cx.new(|cx| SelectedFileDetails::new(inspector.clone(), &services, cx));
@@ -184,6 +194,7 @@ impl GpuiStorageInspector {
             shown: None,
             details,
             focus: TransferFocus {
+                original: cx.focus_handle(),
                 download: FailedTransferFocus::new(cx),
                 output_cancel: cx.focus_handle(),
                 output_details: cx.focus_handle(),
@@ -457,6 +468,37 @@ impl GpuiStorageInspector {
         }
     }
 
+    /// What is wrong with the originals of the release `release_id`, which this computer keeps.
+    fn originals(
+        &self,
+        release_id: &str,
+        originals: &BridgeUnavailableOriginals,
+        window: &Window,
+        cx: &App,
+    ) -> AnyElement {
+        let theme = self.services.theme.read(cx).theme();
+        let strings = self.services.strings.read(cx);
+        let show = self.services.show_original.clone();
+        let (release, file) = (release_id.to_owned(), originals.file_name.clone());
+        let notice = OriginalNotice {
+            id: "storage-original",
+            originals,
+            focus: &self.focus.original,
+            on_show: Rc::new(move |window, cx| show(release.clone(), file.clone(), window, cx)),
+        };
+        div()
+            .w_full()
+            .flex_none()
+            .child(
+                div()
+                    .px(ThemeSpace::EDGE)
+                    .py(ThemeSpace::RELATED)
+                    .child(notice.notice(NoticeLook::Quiet, strings).element(theme, strings, cx)),
+            )
+            .child(GpuiDivider::horizontal().element(theme, window))
+            .into_any_element()
+    }
+
     /// Why the release's read failed, in place of its transfers and files.
     fn release_failure(
         &self,
@@ -489,6 +531,7 @@ impl GpuiStorageInspector {
         GpuiFailedTransferRow {
             transfer,
             focus: focus.clone(),
+            home: self.services.home.clone(),
             on_cancel,
             presentations: self.services.presentations.clone(),
         }
@@ -529,6 +572,7 @@ impl GpuiStorageInspector {
     ) -> Option<Entity<GpuiFileRow>> {
         let shares = self.shares();
         let (theme, strings) = (self.services.theme.clone(), self.services.strings.clone());
+        let home = self.services.home.clone();
         let inspector = self.inspector.clone();
         let rows = &mut self.shown.as_mut()?.rows;
         let row = rows.entry(file.id.clone()).or_insert_with(|| {
@@ -537,7 +581,7 @@ impl GpuiStorageInspector {
                 inspector
                     .update(cx, |inspector, cx| inspector.select_file(Some(pressed.clone()), cx));
             };
-            cx.new(|cx| GpuiFileRow::new(file, selected, theme, strings, shares, press, cx))
+            cx.new(|cx| GpuiFileRow::new(file, selected, home, theme, strings, shares, press, cx))
         });
         Some(row.clone())
     }
@@ -615,6 +659,10 @@ impl Render for GpuiStorageInspector {
         let Some(release) = self.inspector.read(cx).release() else { return pane };
         let Some(shown) = &self.shown else { return pane };
         let transfers = release.transfers.clone();
+        let originals = release
+            .unavailable
+            .as_ref()
+            .map(|originals| self.originals(&release.release_id, originals, window, cx));
         let (has_files, count) = (release.has_files, release.files.len());
         let transfers: Vec<_> =
             transfers.iter().map(|transfer| self.transfer(shown, transfer, window, cx)).collect();
@@ -636,6 +684,6 @@ impl Render for GpuiStorageInspector {
             let empty = GpuiContentUnavailable { title, description: None, actions: Vec::new() };
             div().flex_1().min_h_0().child(empty.element(theme, cx)).into_any_element()
         };
-        pane.children(transfers).child(files).child(self.details.clone())
+        pane.children(originals).children(transfers).child(files).child(self.details.clone())
     }
 }

@@ -97,6 +97,7 @@ fn draw(
         let time_zone = cx.new(|_| time_zone);
         let images = library.images();
         let parts = TableParts {
+            home: chips.home.clone(),
             strings: chips.strings.clone(),
             theme: chips.theme.clone(),
             stack: {

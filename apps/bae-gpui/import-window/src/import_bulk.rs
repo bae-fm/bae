@@ -233,8 +233,8 @@ impl GpuiImportBulkCard {
         let line =
             text!(strings, Localizable, "Each action applies only to eligible selected folders.")
                 .into_owned();
-        let syncs = self.config.syncs(cx);
-        let destination = syncs.then_some(self.destination);
+        let chosen = self.config.chooses_import_destination(cx);
+        let destination = chosen.then_some(self.destination);
         let mut list = Vec::new();
         for (index, group) in offers.chunk_by(|a, b| a.group == b.group).enumerate() {
             if index > 0 {
@@ -300,7 +300,7 @@ impl GpuiImportBulkCard {
         Some(card.into_any_element())
     }
 
-    /// One offer's row. `destination` is where an import goes, while the library syncs.
+    /// One offer's row. `destination` is where an import goes, while the person chooses it.
     fn row(
         &self,
         offer: ImportCandidateActionOffer,
@@ -322,6 +322,7 @@ impl GpuiImportBulkCard {
                 .held(running);
                 Some(GpuiImportDestination {
                     control,
+                    home: self.config.home().read(cx).clone(),
                     destination,
                     stack: self.stack.clone(),
                     select: self.select_destination.clone(),

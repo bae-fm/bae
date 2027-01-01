@@ -423,10 +423,12 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         let commit = self.summary(cx).filter(|summary| !summary.metadata_draft_is_blank);
         ReleaseEditorActionRow::Importing(commit.zip(self.head(cx)).map(|(summary, head)| {
             let config = &self.parts.config;
-            let destination = config.syncs(cx).then(|| ImportDestinationChoice {
-                destination: config.config().read(cx).import_destination,
-                select: self.parts.host.select_destination.clone(),
-            });
+            let destination =
+                config.chooses_import_destination(cx).then(|| ImportDestinationChoice {
+                    home: config.home().read(cx).clone(),
+                    destination: config.config().read(cx).import_destination,
+                    select: self.parts.host.select_destination.clone(),
+                });
             let folder_check = match head.placement {
                 BridgeCandidatePanePlacement::Pending { folder_check } => folder_check,
                 BridgeCandidatePanePlacement::Skipped | BridgeCandidatePanePlacement::Done => None,

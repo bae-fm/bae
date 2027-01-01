@@ -220,7 +220,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let settings = service.settings_window(
             self.strings.clone(),
             services.restore.clone(),
-            SyncPageApp { actions: self.sync_fix_actions(cx), now: services.computer.now.clone() },
+            SyncPageApp {
+                actions: self.sync_fix_actions(cx),
+                now: services.computer.now.clone(),
+                open_windows_security: services.computer.open_windows_security.clone(),
+            },
             theme,
             self.alert.clone(),
             self.bundled_fonts,

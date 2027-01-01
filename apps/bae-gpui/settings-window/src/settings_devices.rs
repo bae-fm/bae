@@ -5,13 +5,15 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{Label, LocalizedFailure},
+    bridge_words::{FactList, Label, LocalizedFailure},
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeActiveDevice, BridgeFormerDevice, BridgeMember,
 };
-use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle, MembershipStore};
+use bae_gpui_bae_kit_services::{
+    Library, LibraryCalls, LibrarySessionHandle, MembershipStore, SyncStatusStore,
+};
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest, ButtonAction, ButtonKind,
@@ -48,6 +50,7 @@ pub struct GpuiSettingsDevices<H: LibrarySessionHandle> {
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
     membership: Entity<MembershipStore<H::MembershipReads>>,
+    sync_status: SyncStatusStore,
     /// The removals and confirmations that this page asked for.
     changes: Changes,
     /// Whether the list of removed devices is open.
@@ -64,16 +67,18 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
     pub fn new(
         parts: SettingsPaneParts,
         membership: Entity<MembershipStore<H::MembershipReads>>,
+        sync_status: SyncStatusStore,
         library: Rc<Library<H>>,
         cx: &mut Context<Self>,
     ) -> Self {
-        Self::of(DevicesOf::Own, parts, membership, library, cx)
+        Self::of(DevicesOf::Own, parts, membership, sync_status, library, cx)
     }
 
     pub(crate) fn of(
         of: DevicesOf,
         parts: SettingsPaneParts,
         membership: Entity<MembershipStore<H::MembershipReads>>,
+        sync_status: SyncStatusStore,
         library: Rc<Library<H>>,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -96,6 +101,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
             parts,
             library,
             membership,
+            sync_status,
             changes: Changes::default(),
             removed_open: false,
             add: cx.focus_handle(),
@@ -143,6 +149,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         GpuiSettingsAddDevice::open(
             self.library.sync(),
             self.membership.clone(),
+            self.sync_status.clone(),
             self.parts.clone(),
             self.library.reporter().clone(),
             window,
@@ -208,10 +215,10 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         let strings = self.parts.strings.read(cx);
         let name: SharedString = device.name.clone().into();
         let mut row = GpuiRow::new(name.clone());
-        if device.is_self {
-            let note = text!(strings, Core, "ui.gpui.storage.destination").into_owned();
-            row.note = Some(RowText { text: note.into(), tone: None });
-        }
+        let here = device.is_self.then(|| text!(strings, Core, "ui.gpui.storage.destination"));
+        let keeps = device.keeps_library.then(|| text!(strings, Localizable, "Keeps this library"));
+        let note = FactList::joined([here, keeps], strings);
+        row.note = (!note.is_empty()).then(|| RowText { text: note.into(), tone: None });
         if let Some((id, focus)) = removal {
             let more = text!(strings, Localizable, "More").into_owned();
             let remove: SharedString = text!(strings, Localizable, "Remove…").into_owned().into();

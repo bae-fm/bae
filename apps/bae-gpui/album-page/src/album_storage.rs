@@ -118,6 +118,10 @@ impl GpuiAlbumStorage {
                     runner.cancel_transitions(vec![release_id.clone()], window, cx);
                 }
             }),
+            show_original: Rc::new({
+                let (runner, release_id) = (runner.clone(), release_id.clone());
+                move |file, window, cx| runner.show_original(release_id.clone(), file, window, cx)
+            }),
             export: Rc::new({
                 let (runner, targets) = (runner.clone(), targets.clone());
                 move |window, cx| runner.export(targets(), window, cx)

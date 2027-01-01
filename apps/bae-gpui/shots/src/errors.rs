@@ -1,16 +1,29 @@
 //! The window's error alert, over the library.
 
 use bae_gpui_app_host::SceneHands;
+use bae_gpui_bae_kit::{BridgeOriginalProblem, BridgePlaybackErrorReason};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
-use bae_gpui_fixtures::{errors as fixture, main_window::ALBUM};
+use bae_gpui_fixtures::{errors as fixture, main_window::ALBUM, settings::kept_library::COMPUTER};
 use bae_gpui_shot_staging::MainWindowStage;
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 3] = [
+pub(super) const SCENES: [Scene<Draw>; 5] = [
     shot("gpui.errors.alert", alert),
     shot("gpui.errors.alert.own-titles", own_titles),
+    shot("gpui.errors.alert.play-no-answer", |renderer, name, board| {
+        let reason = BridgePlaybackErrorReason::ComputerNotReached { computer: COMPUTER.into() };
+        playback_failed(renderer, name, board, reason)
+    }),
+    shot("gpui.errors.alert.play-original-missing", |renderer, name, board| {
+        let reason = BridgePlaybackErrorReason::OriginalUnavailable {
+            track: "Harbor Lights".into(),
+            computer: COMPUTER.into(),
+            problem: BridgeOriginalProblem::Missing,
+        };
+        playback_failed(renderer, name, board, reason)
+    }),
     shot("gpui.errors.alert.play-outcome", play_outcome),
 ];
 
@@ -28,6 +41,19 @@ fn over(
     let host = FakeBridgeHost::with_library(library);
     let stage = MainWindowStage { host, open_album: None, active: true };
     stage.capture(renderer, name, board, act)
+}
+
+/// The window over a library whose playback stopped for `reason`.
+fn playback_failed(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    reason: BridgePlaybackErrorReason,
+) -> gpui::Result<CapturedShot> {
+    over(renderer, name, board, fixture::grid(), |hands| {
+        hands.host.libraries[0].publish_playback_failure(Some(reason));
+        hands.settle()
+    })
 }
 
 /// Chooses *Shuffle library* in the menu bar.

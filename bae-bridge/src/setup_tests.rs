@@ -1,16 +1,16 @@
 use super::*;
 
 /// Each build uses a library that a computer keeps, and accepts its codes. A
-/// Mac offers itself as the place to keep one, last in the list; the builds for
-/// other systems don't.
+/// desktop offers itself as the place to keep one, last in the list; the phone
+/// builds don't.
 #[test]
-fn a_build_uses_a_library_on_a_computer_and_a_mac_offers_itself() {
+fn a_build_uses_a_library_on_a_computer_and_a_desktop_offers_itself() {
     let offered = available_cloud_providers();
     let computers = |providers: &[BridgeCloudProvider]| {
         providers.iter().filter(|provider| **provider == BridgeCloudProvider::OwnComputer).count()
     };
-    assert_eq!(computers(&offered), usize::from(cfg!(target_os = "macos")), "{offered:?}");
-    if cfg!(target_os = "macos") {
+    assert_eq!(computers(&offered), usize::from(cfg!(desktop)), "{offered:?}");
+    if cfg!(desktop) {
         assert_eq!(offered.last(), Some(&BridgeCloudProvider::OwnComputer), "{offered:?}");
     }
     let usable = usable_cloud_providers();

@@ -33,6 +33,8 @@ pub struct PaneStatus {
 /// before and after, stopping at the ends.
 pub struct GpuiSettingsSidebar {
     pub navigation: Entity<SettingsNavigation>,
+    /// The pages that the library has, in order.
+    pub pages: Vec<SettingsPage>,
     pub statuses: Vec<PaneStatus>,
     pub theme: GpuiTheme,
 }
@@ -67,7 +69,7 @@ impl GpuiSettingsSidebar {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self { navigation, statuses, theme } = self;
+        let Self { navigation, pages, statuses, theme } = self;
         let focus = window.use_keyed_state("settings-panes-focus", cx, |_, cx| {
             SettingsPage::ORDER.map(|_| cx.focus_handle())
         });
@@ -78,6 +80,7 @@ impl GpuiSettingsSidebar {
             .into_iter()
             .zip(&stops)
             .enumerate()
+            .filter(|(_, (page, _))| pages.contains(page))
             .map(|(index, (page, focus))| {
                 let chosen = page == selected;
                 let status = statuses.iter().find(|status| status.page == page);
@@ -153,7 +156,7 @@ impl GpuiSettingsSidebar {
                     _ => return,
                 };
                 let page = navigation.update(cx, |navigation, cx| {
-                    navigation.step(step);
+                    navigation.step(step, &pages);
                     cx.notify();
                     navigation.selected_page()
                 });

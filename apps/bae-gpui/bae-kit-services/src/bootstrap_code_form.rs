@@ -2,8 +2,8 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups, BridgeCodeInfo,
-    BridgeCodeMetadata, BridgeCodeS3Key, BridgeError, BridgeInviteInfo, BridgeS3Credentials,
-    CancellableTaskSlot,
+    BridgeCodeMetadata, BridgeCodeS3Key, BridgeError, BridgeErrorCategory, BridgeInviteInfo,
+    BridgeS3Credentials, BridgeStorageFailure, CancellableTaskSlot,
 };
 use bae_gpui_bae_kit::{
     diagnostics::{AppBug, BugReports},
@@ -48,6 +48,21 @@ pub enum RunningCode {
     Restore,
 }
 
+/// What the last setup went on from, which starts it again.
+#[derive(Clone)]
+enum Attempt {
+    /// The typed code.
+    Code,
+    /// The typed invite, with the person's name.
+    Invite { invite: BridgeInviteInfo, name: String },
+    /// A join that this computer has under way, of this library.
+    Join(String),
+    /// A restore that this computer has under way.
+    Restore,
+    /// A restore over this computer's copy that stopped partway.
+    Replacement,
+}
+
 /// The library a finished setup made, which the form emits once.
 pub struct PreparedSetup<P> {
     pub library: Arc<P>,
@@ -67,6 +82,7 @@ pub struct BootstrapCodeForm<H: LibraryBootstrapHost> {
     code: String,
     step: CodeStep,
     error: Option<BridgeError>,
+    attempt: Option<Attempt>,
     /// The invite of the join this device had under way, until a code is typed over it.
     resumed_join: Option<BridgeInviteInfo>,
 }
@@ -102,6 +118,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             code: String::new(),
             step: CodeStep::Entering,
             error: None,
+            attempt: None,
             resumed_join: None,
         }
     }
@@ -116,6 +133,16 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
 
     pub fn error(&self) -> Option<&BridgeError> {
         self.error.as_ref()
+    }
+
+    /// Whether the last setup stopped because the computer that keeps the library did not answer.
+    pub fn unreached(&self) -> bool {
+        let category = match &self.error {
+            Some(BridgeError::Diagnostic { category, .. }) => category,
+            Some(_) | None => return false,
+        };
+        let failure = BridgeStorageFailure::ComputerNotReached;
+        *category == BridgeErrorCategory::Storage { failure }
     }
 
     /// The invite of a join this device resumed, which failed or was stopped.
@@ -178,12 +205,17 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         if name.is_empty() {
             return;
         }
+        self.start_invite(invite.clone(), name.to_owned(), cx);
+    }
+
+    fn start_invite(&mut self, invite: BridgeInviteInfo, name: String, cx: &mut Context<Self>) {
         let run = BootstrapRun::Join(JoinLibrary::Invite {
             code: code_as_entered(self.code.clone()),
-            name: name.to_owned(),
+            name: name.clone(),
             device_name: self.device_name.clone(),
         });
-        self.start(run, RunningCode::Invite(invite.clone()), cx);
+        let attempt = Attempt::Invite { invite: invite.clone(), name };
+        self.start(run, RunningCode::Invite(invite), attempt, cx);
     }
 
     pub fn resume_replacement(&mut self, cx: &mut Context<Self>) {
@@ -191,7 +223,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         let run = BootstrapRun::Restore(RestoreLibrary::ResumeReplacement {
             library_id: library_id.clone(),
         });
-        self.start(run, RunningCode::Restore, cx);
+        self.start(run, RunningCode::Restore, Attempt::Replacement, cx);
     }
 
     /// Go on with whatever this computer has unfinished, as bae starts.
@@ -201,22 +233,44 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         }
     }
 
-    /// Continue on Enter code: go on with the resumed join while nothing is typed over it, and
-    /// submit the code otherwise.
+    /// The button on Enter code: start the setup that did not reach the library's computer again,
+    /// go on with the resumed join while nothing is typed over it, and submit the code otherwise.
     pub fn confirm(&mut self, cx: &mut Context<Self>) {
+        if self.unreached() {
+            self.try_again(cx);
+            return;
+        }
         match &self.resumed_join {
             Some(invite) if self.code.is_empty() => {
                 let library_id = invite.metadata.library_id.clone();
-                if !self.is_under_way() {
-                    let gone = |form: &mut Self, _: &mut Context<Self>| {
-                        tracing::warn!("The resumed join is no longer on this computer");
-                        form.resumed_join = None;
-                        form.step = CodeStep::Entering;
-                    };
-                    self.go_on_with_join(library_id, gone, cx);
-                }
+                self.resume_join(library_id, cx);
             }
             Some(_) | None => {
+                self.submit(cx);
+            }
+        }
+    }
+
+    fn resume_join(&mut self, library_id: String, cx: &mut Context<Self>) {
+        if self.is_under_way() {
+            return;
+        }
+        let gone = |form: &mut Self, _: &mut Context<Self>| {
+            tracing::warn!("The resumed join is no longer on this computer");
+            form.resumed_join = None;
+            form.step = CodeStep::Entering;
+        };
+        self.go_on_with_join(library_id, gone, cx);
+    }
+
+    /// Start the last setup again, from what it went on from.
+    fn try_again(&mut self, cx: &mut Context<Self>) {
+        match self.attempt.clone() {
+            Some(Attempt::Invite { invite, name }) => self.start_invite(invite, name, cx),
+            Some(Attempt::Join(library_id)) => self.resume_join(library_id, cx),
+            Some(Attempt::Restore) => self.resume_unfinished(cx),
+            Some(Attempt::Replacement) => self.resume_replacement(cx),
+            Some(Attempt::Code) | None => {
                 self.submit(cx);
             }
         }
@@ -338,7 +392,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                 RunningCode::Restore,
             ),
         };
-        self.start(run, running, cx);
+        self.start(run, running, Attempt::Code, cx);
     }
 
     /// Go on with the setup core answers is unfinished, of the library `library_id` when one is
@@ -358,6 +412,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                     form.start(
                         BootstrapRun::Restore(RestoreLibrary::Resume(restore)),
                         RunningCode::Restore,
+                        Attempt::Restore,
                         cx,
                     );
                 }
@@ -388,14 +443,23 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     fn start_join(&mut self, join: H::Join, cx: &mut Context<Self>) {
         let invite = H::join_info(&join);
         self.resumed_join = Some(invite.clone());
-        self.start(BootstrapRun::Join(JoinLibrary::Resume(join)), RunningCode::Invite(invite), cx);
+        let attempt = Attempt::Join(invite.metadata.library_id.clone());
+        let run = BootstrapRun::Join(JoinLibrary::Resume(join));
+        self.start(run, RunningCode::Invite(invite), attempt, cx);
     }
 
-    fn start(&mut self, run: BootstrapRun<H>, running: RunningCode, cx: &mut Context<Self>) {
+    fn start(
+        &mut self,
+        run: BootstrapRun<H>,
+        running: RunningCode,
+        attempt: Attempt,
+        cx: &mut Context<Self>,
+    ) {
         if self.is_under_way() {
             return;
         }
         self.error = None;
+        self.attempt = Some(attempt);
         self.step = CodeStep::Running(running);
         let report = self.report_error.clone();
         self.bootstrap.update(cx, |bootstrap, cx| {

@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
     BridgeCandidateDraftSummary, BridgeCandidateImages, BridgeCandidateTracks,
     BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeFolderScanCount,
     BridgeFolderScans, BridgeImportCandidateHead, BridgeImportCounts, BridgeImportFastValueChange,
-    BridgeImportListOrder, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio,
-    BridgeMoveToThisDeviceProgress, BridgeScanningFolder, BridgeSheetLineId,
+    BridgeImportListOrder, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeKeptLibrary,
+    BridgeLeftOutAudio, BridgeMoveToThisDeviceProgress, BridgeScanningFolder, BridgeSheetLineId,
     BridgeSheetLineOptions, BridgeSingleSelection, BridgeSubsonicView,
     BridgeTransfersFastValueChange, ShareChange,
 };
@@ -30,6 +30,7 @@ use crate::{
     import_list_slot::{ImportListSlot, ImportRows},
     import_selection::ImportSelection,
     import_store::ImportStore,
+    kept_library_store::KeptLibraryStore,
     output_store::OutputStore,
     subsonic_store::SubsonicStore,
     ui_store::UiStore,
@@ -405,6 +406,7 @@ pub struct DesktopSources<
     pub scanning_folders: Arc<PulledValues<Vec<BridgeScanningFolder>>>,
     pub import_counts: Arc<PulledValues<BridgeImportCounts>>,
     pub subsonic: Arc<PulledValues<BridgeSubsonicView>>,
+    pub kept_library: Arc<PulledValues<BridgeKeptLibrary>>,
     pub import_percents: Arc<I>,
     pub scan_shares: Arc<I>,
     pub scan_counts: Arc<I>,
@@ -461,6 +463,7 @@ pub struct DesktopSubscriptions<H: DesktopServices> {
     outbox_store: Entity<OutboxStore>,
     download_store: Entity<DownloadStore>,
     subsonic_store: Entity<SubsonicStore>,
+    kept_library_store: Entity<KeptLibraryStore>,
     bug_reporter: BugReports,
     report: Rc<ReadError>,
     log: Rc<CancelError>,
@@ -487,6 +490,7 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
         outbox_store: Entity<OutboxStore>,
         download_store: Entity<DownloadStore>,
         subsonic_store: Entity<SubsonicStore>,
+        kept_library_store: Entity<KeptLibraryStore>,
         sort_preferences: BrowseSortPreferences,
         ui_store: Entity<UiStore>,
         strings: Entity<Strings>,
@@ -572,6 +576,7 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
                 outbox_store,
                 download_store,
                 subsonic_store,
+                kept_library_store,
                 bug_reporter,
                 report,
                 log,
@@ -601,6 +606,11 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
     /// The Subsonic server's settings and status.
     pub fn subsonic_store(&self) -> &Entity<SubsonicStore> {
         &self.subsonic_store
+    }
+
+    /// Whether this computer keeps the library, and how it serves it.
+    pub fn kept_library_store(&self) -> &Entity<KeptLibraryStore> {
+        &self.kept_library_store
     }
 
     pub fn import_store(&self) -> &Entity<ImportStore> {
@@ -664,6 +674,18 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
                 |this, answer, cx| {
                     if let Ok(view) = answer {
                         this.subsonic_store.update(cx, |store, cx| store.apply(view, cx));
+                    }
+                },
+            ),
+            read(
+                sources.kept_library,
+                unanswered,
+                "Follow the library that this computer keeps",
+                &failures,
+                cx,
+                |this, answer, cx| {
+                    if let Ok(kept) = answer {
+                        this.kept_library_store.update(cx, |store, cx| store.apply(kept, cx));
                     }
                 },
             ),

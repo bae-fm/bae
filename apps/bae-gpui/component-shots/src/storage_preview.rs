@@ -6,7 +6,7 @@ use std::{io, sync::Arc};
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, theme::GpuiWindowTheme, BridgeDownloadTransferProgress,
     BridgeMoveToThisDeviceProgress, BridgeReleaseUploadTransfer, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadBar, RecordingBugReporter,
+    BridgeTransfersFastValueChange, BridgeUploadBar, LibraryHome, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, PreparedLibrary, StorageManagerStore};
 use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore, UnansweredCount};
@@ -123,6 +123,7 @@ fn chip_parts_on(
         StorageChipParts {
             outbox: outbox_store,
             downloads: download_store,
+            home: cx.new(|_| LibraryHome::Cloud),
             strings: cx.new(|_| BaeShotLook::strings()),
             theme: GpuiWindowTheme::fixed(BaeShotLook::theme(), cx),
         }

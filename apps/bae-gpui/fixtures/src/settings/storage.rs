@@ -7,12 +7,14 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 
+use super::kept_library;
+
 const PINNED: (BridgeStorageKind, u64) = (Pinned, 6_100_000_000);
 const CACHED: (BridgeStorageKind, u64) = (Cache, 1_800_000_000);
 const RECORDS: (BridgeStorageKind, u64) = (Library, 420_000_000);
 const OLD: (BridgeStorageKind, u64) = (BeforeReset, 960_000_000);
 
-/// What a computer keeps of `parts`, whose cache holds up to 20 GB.
+/// What a computer keeps of `parts`, one of them the cache, which keeps up to 20 GB.
 fn device_storage(parts: &[(BridgeStorageKind, u64)]) -> BridgeDeviceStorage {
     let limits = [
         (BridgeCacheLimitChoice::Gb1, 1),
@@ -25,7 +27,11 @@ fn device_storage(parts: &[(BridgeStorageKind, u64)]) -> BridgeDeviceStorage {
     BridgeDeviceStorage {
         total: parts.iter().map(|(_, bytes)| bytes).sum(),
         parts: parts.iter().map(|&(kind, bytes)| BridgeStoragePart { kind, bytes }).collect(),
-        cache: CACHED.1,
+        cache: parts
+            .iter()
+            .find(|(kind, _)| *kind == Cache)
+            .map(|&(_, bytes)| bytes)
+            .expect("a part is the cache"),
         can_clear_cache: true,
         cache_limit: limits[3],
         cache_limits: limits.to_vec(),
@@ -46,6 +52,13 @@ fn fake_library_keeping(parts: &[(BridgeStorageKind, u64)]) -> FakeLibrary {
 /// A library whose pins, cache and records this computer keeps.
 pub fn measured() -> FakeBridgeHost {
     library_keeping(&[PINNED, CACHED, RECORDS])
+}
+
+/// A library that this computer keeps, with its covers and records.
+pub fn kept_here() -> FakeBridgeHost {
+    let mut library = fake_library_keeping(&[(Cache, 280_000_000), (Library, 1_820_000_000)]);
+    kept_library::keep_on(None, &mut library);
+    FakeBridgeHost::with_library(library)
 }
 
 /// [`measured`] with the data that a reset left behind.

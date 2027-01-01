@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme,
     BridgeSubsonicStatus,
 };
-use bae_gpui_bae_kit_services::{AppService, LibrarySessionHandle, SyncStatusStore};
+use bae_gpui_bae_kit_services::{AppService, ConfigStore, LibrarySessionHandle, SyncStatusStore};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_services::{
@@ -25,11 +25,12 @@ pub(crate) struct SettingsSidebarView {
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     navigation: Entity<SettingsNavigation>,
+    config: ConfigStore,
     sync_status: SyncStatusStore,
     outbox: Entity<OutboxStore>,
     downloads: Entity<DownloadStore>,
     subsonic: Entity<SubsonicStore>,
-    _subscriptions: [Subscription; 7],
+    _subscriptions: [Subscription; 8],
 }
 
 impl SettingsSidebarView {
@@ -41,6 +42,7 @@ impl SettingsSidebarView {
         subsonic: Entity<SubsonicStore>,
         cx: &mut Context<Self>,
     ) -> Self {
+        let config = stores.config_store().clone();
         let sync_status = stores.sync_status_store().clone();
         let outbox = stores.outbox_store().clone();
         let downloads = stores.download_store().clone();
@@ -48,6 +50,7 @@ impl SettingsSidebarView {
             cx.observe(&strings, |_, _, cx| cx.notify()),
             cx.observe(&theme, |_, _, cx| cx.notify()),
             cx.observe(&navigation, |_, _, cx| cx.notify()),
+            cx.observe(config.recorded(), |_, _, cx| cx.notify()),
             cx.observe(sync_status.snapshot(), |_, _, cx| cx.notify()),
             cx.observe(&outbox, |_, _, cx| cx.notify()),
             cx.observe(&downloads, |_, _, cx| cx.notify()),
@@ -57,6 +60,7 @@ impl SettingsSidebarView {
             strings,
             theme,
             navigation,
+            config,
             sync_status,
             outbox,
             downloads,
@@ -115,6 +119,7 @@ impl Render for SettingsSidebarView {
         ViewWorkCounter::render(window, cx);
         let sidebar = GpuiSettingsSidebar {
             navigation: self.navigation.clone(),
+            pages: SettingsPage::pages(self.config.home().read(cx)),
             statuses: self.statuses(cx),
             theme: self.theme.read(cx).theme(),
         }

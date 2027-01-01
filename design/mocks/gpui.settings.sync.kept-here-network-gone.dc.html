@@ -17,7 +17,7 @@ body{margin:0}
 </helmet>
 <x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Library" title="Sync" back="Library" kept-here="{{yes}}" status-pane="Library" status="Not reachable" status-tone="warning">
   <x-import component-from-global-scope="Bae.GpuiSyncStatus" status="Not reachable" tone="warning" cause="Devices cannot connect to this computer."></x-import>
-  <x-import component-from-global-scope="Bae.GpuiKeptHere" external="music.example.com" network="Wi-Fi" problem="network-gone" open="{{yes}}" items="Every network,-,Wi-Fi · not connected,Tailscale · 100.64.0.3" chosen="Wi-Fi · not connected"></x-import>
+  <x-import component-from-global-scope="Bae.GpuiKeptHere" external="music.example.com" network="Wi-Fi" problem="network-gone" menu-right="{{ -27.5 }}" open="{{yes}}" items="Every network,-,Wi-Fi · not connected,Tailscale · 100.64.0.3" chosen="Wi-Fi · not connected"></x-import>
   <x-import component-from-global-scope="Bae.GpuiSection" title="Restore code">
     <x-import component-from-global-scope="Bae.GpuiRestoreCode" kept-on="this computer"></x-import>
   </x-import>

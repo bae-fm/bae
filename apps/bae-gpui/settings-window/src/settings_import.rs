@@ -582,7 +582,8 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
     /// Import automatically when identified, and where the imports go.
     fn importing(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
-        let syncs = self.config_store.syncs(cx);
+        let home = self.config_store.home().read(cx).clone();
+        let chooses_destination = self.config_store.chooses_import_destination(cx);
         let automatic = self.shown(Setting::ImportWhenIdentified, cx);
         let destination =
             held_or(&self.holds.destination, self.parts.config.read(cx).import_destination);
@@ -603,7 +604,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         );
         let mut rows =
             vec![self.toggle_row(control, Setting::ImportWhenIdentified, Some(note), theme, cx)];
-        if syncs {
+        if chooses_destination {
             let pane = cx.weak_entity();
             let select: PopUpChoose<BridgeImportDestination> =
                 Rc::new(move |&destination, _, cx| {
@@ -620,6 +621,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
                     strings,
                 )
                 .enabled(automatic),
+                home,
                 destination,
                 stack: self.parts.presentations.clone(),
                 select,

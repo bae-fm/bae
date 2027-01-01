@@ -16,13 +16,14 @@ use bae_gpui_services::{
     desktop_services::DesktopServices,
     desktop_subscriptions::DesktopSubscriptions,
     drag_payload::DragSession,
-    file_manager::OpenFolder,
+    file_manager::{file_manager_shower, OpenFolder},
     file_panels::{
         FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels, PickPath,
     },
     import_folder_entry::{ImportFolderEntry, OpenTarget},
     import_store::ImportStore,
     importer::ImporterWrites,
+    kept_library_store::KeptLibraryStore,
     library_name_store::{LibraryNameFollower, LibraryNameStore},
     network_names::ReadNetworkNames,
     output_store::OutputStore,
@@ -181,6 +182,7 @@ impl<H: DesktopServices> AppService<H> {
             shared.outbox_store().clone(),
             shared.download_store().clone(),
             cx.new(|_| SubsonicStore::default()),
+            cx.new(|_| KeptLibraryStore::default()),
             sorts,
             ui_store.clone(),
             root.strings.clone(),
@@ -631,6 +633,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             self.library_name.clone(),
             self.rating_systems.clone(),
             self.rating_calls.clone(),
+            self.desktop_subscriptions.read(cx).kept_library_store().clone(),
         );
         let servers = ServerPaneStores::new(
             self.automation_calls.clone(),
@@ -690,6 +693,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             sync: self.library.sync(),
             downloads: self.library.downloads(),
             outputs,
+            home: config_store.home().clone(),
             config: config_store.config().clone(),
             last_save_preset: config_store.last_save_preset().clone(),
             time_zone: self.shared.device_time_zone().clone(),
@@ -700,6 +704,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             settings: self.settings_navigation.clone(),
             open_settings,
             choose_folder,
+            show_in_file_manager: file_manager_shower(&self.reporter),
             preferences: self.preferences.clone(),
             clock: Rc::new(SystemTime::now),
         };

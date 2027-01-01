@@ -3,7 +3,7 @@ use std::time::SystemTime;
 use bae_bridge::{BridgeDay, BridgeHistoryShown};
 use icu_calendar::Iso;
 use icu_datetime::{
-    fieldsets::{MD, T, YMD, YMDE, YMDT},
+    fieldsets::{MD, MDT, T, YMD, YMDE, YMDT},
     input::{Date, DateTime, Time},
     DateTimeFormatter, NoCalendarFormatter,
 };
@@ -21,6 +21,7 @@ pub(super) struct DateFormats {
     heading: DateTimeFormatter<YMDE>,
     day: DateTimeFormatter<YMD>,
     day_of_this_year: DateTimeFormatter<MD>,
+    time_of_this_year: DateTimeFormatter<MDT>,
     long: DateTimeFormatter<YMD>,
     retry: DateTimeFormatter<YMDT>,
     relative: RelativeFormats,
@@ -46,6 +47,11 @@ impl DateFormats {
                 .expect("ICU compiled data covers dates"),
             day_of_this_year: DateTimeFormatter::try_new(locale.clone().into(), MD::medium())
                 .expect("ICU compiled data covers days of a year"),
+            time_of_this_year: DateTimeFormatter::try_new(
+                locale.clone().into(),
+                MD::medium().with_time_hm(),
+            )
+            .expect("ICU compiled data covers times of a year"),
             long: DateTimeFormatter::try_new(locale.clone().into(), YMD::long())
                 .expect("ICU compiled data covers long dates"),
             retry: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium().with_time_hm())
@@ -162,6 +168,24 @@ impl Strings {
             } else {
                 self.dates.day.format(&date).to_string()
             })
+        })
+    }
+
+    /// The day of `instant` in `zone` with no year, such as "Jan 7".
+    pub fn day_of_year(&self, instant: SystemTime, zone: &DesktopTimeZone) -> Option<String> {
+        self.show_date("The day of the year", || {
+            let local = Timestamp::try_from(instant).ok()?.to_zoned(zone.clone());
+            Some(self.dates.day_of_this_year.format(&local_date(local.date())?).to_string())
+        })
+    }
+
+    /// [`Self::day_of_year`] with the clock time, such as "Dec 31, 2:14 PM".
+    pub fn time_of_year(&self, instant: SystemTime, zone: &DesktopTimeZone) -> Option<String> {
+        self.show_date("The time of the year", || {
+            let local = Timestamp::try_from(instant).ok()?.to_zoned(zone.clone());
+            let datetime =
+                DateTime { date: local_date(local.date())?, time: civil_time(local.time())? };
+            Some(self.dates.time_of_this_year.format(&datetime).to_string())
         })
     }
 

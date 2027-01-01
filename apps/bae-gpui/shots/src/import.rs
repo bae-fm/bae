@@ -7,13 +7,14 @@ use bae_gpui_fake_core::{FakeBridgeHost, FakeCandidate, FakeLibrary};
 use bae_gpui_fixtures::{
     import::{self as fixture, Folder, FoundList, Matches, Northbound},
     main_window,
+    settings::kept_library,
 };
 use bae_gpui_shot_staging::MainWindowStage;
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 29] = [
+pub(super) const SCENES: [Scene<Draw>; 30] = [
     shot("gpui.import.folder.found", found),
     shot("gpui.import.folder.identified", identified),
     shot("gpui.import.folder.audio-left-out", audio_left_out),
@@ -29,6 +30,7 @@ pub(super) const SCENES: [Scene<Draw>; 29] = [
     shot("gpui.import.narrow.several", several),
     shot("gpui.import.several", several),
     shot("gpui.import.several.identifying", several_identifying),
+    shot("gpui.import.several.kept-here", several_kept_here),
     shot("gpui.import.identify.search", search),
     shot("gpui.import.identify.search-musicbrainz-busy", search_musicbrainz_busy),
     shot("gpui.import.identify.automatic", automatic),
@@ -213,6 +215,22 @@ fn select(hands: &mut SceneHands<'_>, rows: [&str; 5]) -> gpui::Result<()> {
 }
 
 fn several(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    several_of(renderer, name, board, several_matches())
+}
+
+/// [`several`] in a library that this computer keeps.
+fn several_kept_here(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let mut library = several_matches();
+    kept_library::keep_on(None, &mut library);
+    several_of(renderer, name, board, library)
+}
+
+/// A library whose import list offers what it can do with several folders.
+fn several_matches() -> FakeLibrary {
     use BridgeCandidateAction as Action;
     let offers = fixture::selection_offers(&[
         (Action::Import, 3),
@@ -224,7 +242,16 @@ fn several(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Resul
         (Action::Skip, 4),
         (Action::RevealFolder, 5),
     ]);
-    let library = fixture::several(FoundList::Matches, offers, None);
+    fixture::several(FoundList::Matches, offers, None)
+}
+
+/// The Import section of `library` with several folders selected.
+fn several_of(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    library: FakeLibrary,
+) -> gpui::Result<CapturedShot> {
     section(renderer, name, board, library, |hands| {
         progress(hands)?;
         select(

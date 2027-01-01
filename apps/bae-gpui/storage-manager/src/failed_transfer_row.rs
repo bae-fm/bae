@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeAwaitedOriginal, BridgeDownloadKind, BridgeDownloadOp, BridgeError,
-    BridgeInspectedRelease, BridgeMoveFailure,
+    BridgeInspectedRelease, BridgeMoveFailure, LibraryHome,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, GpuiDivider, GpuiNotice, NoticeAction, NoticeButtons,
@@ -31,7 +31,7 @@ pub enum FailedTransfer {
     /// An upload of `release` that waits for the file `missing`, whose original is gone, and
     /// what Restore source file does.
     UploadWaiting { release: BridgeInspectedRelease, missing: String, restore: WindowAction },
-    /// A move of `release` to the cloud that failed.
+    /// A move of `release` to the library's home that failed.
     MoveFailed { release: BridgeInspectedRelease, failure: BridgeMoveFailure },
 }
 
@@ -54,6 +54,8 @@ impl FailedTransferFocus {
 pub struct GpuiFailedTransferRow {
     pub transfer: FailedTransfer,
     pub focus: FailedTransferFocus,
+    /// Where the library is kept.
+    pub home: Entity<LibraryHome>,
     /// What the row's cancel button does, and the notice's Cancel upload.
     pub on_cancel: WindowAction,
     /// The window's stack, which Details opens its alert in.
@@ -179,6 +181,7 @@ impl GpuiFailedTransferRow {
                 let notice = MoveFailureNotice {
                     id,
                     failure,
+                    home: self.home.read(cx),
                     cancel: &self.focus.action,
                     details: &self.focus.details,
                     on_cancel: self.on_cancel.clone(),

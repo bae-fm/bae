@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeError, BridgeHeldStorageSelection, BridgeReleaseStorageAction, BridgeStorageInspector,
     BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
-    BridgeTransfersFastValueChange, RecordingBugReporter,
+    BridgeTransfersFastValueChange, LibraryHome, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageStore, LibrarySessionHandle, PreparedLibrary, StorageManagerStore,
@@ -124,6 +124,8 @@ pub(super) struct WindowStage {
     _feeds: Box<dyn std::any::Any>,
     /// The library that the window reaches, through which a test answers its commands.
     pub library: Arc<FakeLibrary>,
+    /// Where the library is kept.
+    pub home: Entity<LibraryHome>,
     /// Where the window keeps its columns, deleted with the test.
     preferences: tempfile::TempDir,
 }
@@ -279,6 +281,8 @@ impl WindowStage {
         let folder: PathBuf = preferences.path().to_owned();
         let alerted = alert.clone();
         let view = window.window;
+        let home = window.app.cx.new(|_| LibraryHome::Cloud);
+        let kept = home.clone();
         let manager = window
             .app
             .cx
@@ -308,6 +312,7 @@ impl WindowStage {
                         downloads: handle.downloads(),
                         outputs: cx
                             .new(|_| Outputs::new(handle.outputs(), panicking_bug_reports())),
+                        home: kept,
                         config: cx.new(|_| fake_config("storage")),
                         last_save_preset: cx.new(|_| save_preset),
                         time_zone,
@@ -318,6 +323,7 @@ impl WindowStage {
                         settings: cx.new(|_| SettingsNavigation::default()),
                         open_settings: Rc::new(|_, _| {}),
                         choose_folder,
+                        show_in_file_manager: Rc::new(|_, _, _| panic!("no file is shown")),
                         preferences: folder,
                         clock: Rc::new(|| SystemTime::UNIX_EPOCH),
                     };
@@ -341,6 +347,7 @@ impl WindowStage {
             errors,
             _feeds,
             library,
+            home,
             preferences,
         }
     }

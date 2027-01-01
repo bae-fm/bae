@@ -128,6 +128,7 @@ fn draw(storage: BridgeReleaseStorageBand, window: &mut Window, cx: &mut App) ->
             cancel_upload: Rc::new(|_, _| ()),
             export: Rc::new(|_, _| ()),
             save_as: Rc::new(|_, _| ()),
+            show_original: Rc::new(|_, _, _| ()),
         };
         GpuiStorageBand::new(RELEASE.to_owned(), storage, parts, stack, actions, cx)
     });

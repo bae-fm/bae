@@ -4,12 +4,13 @@ use crate::session_read::SessionRead;
 use crate::{FakeAnswers, FakeStorageSetupRun};
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    AddDeviceCalls, RestoreCodeCalls, S3KeyCalls, Sync, SyncNudges, SyncSources,
+    app_cloud_providers, AddDeviceCalls, RestoreCodeCalls, S3KeyCalls, Sync, SyncNudges,
+    SyncSources,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_services::cloud_sync_setup::CloudSyncSetup;
 
-use crate::{FakeSettings, FakeStream, OwedAnswers, PullQueue};
+use crate::{FakeKeptLibrary, FakeSettings, FakeStream, OwedAnswers, PullQueue};
 
 /// A sync state worded by core's `status_key`, long and short, drawn in `tone`, with no cause,
 /// fix or last sync.
@@ -29,16 +30,32 @@ pub(crate) fn not_synced() -> BridgeSyncShown {
     sync_shown("core.sync.status.not_synced", BridgeSyncTone::Neutral)
 }
 
+/// What the status says of a library recorded at `location`, while sync is stopped by `cause`. A
+/// computer that keeps it answers on the local network, unless that is the cause.
+fn cloud_home(location: BridgeStorageLocation, cause: Option<&BridgeSyncCause>) -> BridgeCloudHome {
+    match location {
+        BridgeStorageLocation::OwnComputer { computer: None } => BridgeCloudHome::KeptHere,
+        BridgeStorageLocation::OwnComputer { computer: Some(computer) } => {
+            let silent = matches!(cause, Some(BridgeSyncCause::ComputerNotReached { .. }));
+            let route = (!silent).then_some(BridgeComputerRoute::LocalNetwork);
+            BridgeCloudHome::KeptOn { computer, route }
+        }
+        location => BridgeCloudHome::Recorded { location },
+    }
+}
+
 type CopyResetSender = async_channel::Sender<Result<BridgeCopyReset, BridgeError>>;
 
 pub struct FakeSync {
-    line: OwedAnswers,
+    pub(crate) line: OwedAnswers,
     recorded: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
     uploads_paused: Mutex<SessionRead<bool>>,
     /// What the status read says now: a library whose recorded storage can't be read has none.
     current_status: Mutex<Result<BridgeSyncStatusSnapshot, BridgeError>>,
     pub replies: Mutex<FakeSyncReplies>,
     setup_run: Mutex<Weak<FakeStorageSetupRun>>,
+    /// Whether this computer keeps the library, which setting it up here makes it do.
+    pub(crate) kept: Arc<FakeKeptLibrary>,
     /// Core's decision that this copy is behind, which [`Self::decide_copy_reset`] sends.
     copy_reset: (CopyResetSender, async_channel::Receiver<Result<BridgeCopyReset, BridgeError>>),
     pub status: Arc<PullQueue<BridgeSyncStatusSnapshot>>,
@@ -59,6 +76,7 @@ impl FakeSync {
             Ok(false),
             not_synced(),
             FakeSyncReplies::default(),
+            Arc::default(),
         )
     }
 
@@ -68,12 +86,13 @@ impl FakeSync {
         uploads_paused: Result<bool, BridgeError>,
         shown: BridgeSyncShown,
         replies: FakeSyncReplies,
+        kept: Arc<FakeKeptLibrary>,
     ) -> Self {
         let status = PullQueue::new(line, "subscribe_sync_status");
         let current_status = recorded.lock().unwrap().get().map(|recorded| {
-            let cloud_home = recorded
-                .location
-                .map_or(BridgeCloudHome::Absent, |location| BridgeCloudHome::Recorded { location });
+            let cloud_home = recorded.location.map_or(BridgeCloudHome::Absent, |location| {
+                cloud_home(location, shown.cause.as_ref())
+            });
             BridgeSyncStatusSnapshot { shown, setup_running: false, cloud_home, undone_setup: None }
         });
         status.owe(current_status.clone());
@@ -97,6 +116,7 @@ impl FakeSync {
         metadata.owe(Ok(None));
         let bars = FakeStream::new(line, "feed_activity_bars");
         Self {
+            kept,
             line: line.clone(),
             recorded,
             uploads_paused: Mutex::new(SessionRead::new(uploads_paused)),
@@ -150,6 +170,8 @@ pub struct FakeSetupReport {
 }
 
 pub struct FakeSyncReplies {
+    /// Where the setup offers to keep a library.
+    pub providers: Vec<BridgeCloudProvider>,
     pub setup: Result<(), BridgeError>,
     /// What each setup run reports as it starts, for a run that the test keeps waiting.
     pub setup_report: Option<FakeSetupReport>,
@@ -171,6 +193,7 @@ pub struct FakeSyncReplies {
 impl Default for FakeSyncReplies {
     fn default() -> Self {
         Self {
+            providers: app_cloud_providers(),
             setup: Ok(()),
             setup_report: None,
             retry: Ok(BridgeSyncRetryOutcome::Synced),
@@ -345,13 +368,23 @@ impl FakeSync {
             .publish(BridgeRecordedStorage { location: Some(location.clone()), access });
         let mut current = self.current_status.lock().unwrap();
         let status = current.as_mut().expect("a storage setup runs on a library with a status");
-        status.cloud_home = BridgeCloudHome::Recorded { location };
+        status.cloud_home = cloud_home(location, None);
         status.setup_running = false;
         status.shown.status = BridgeMessage::plain("core.sync.synced");
         status.shown.short_status = BridgeMessage::plain("core.sync.synced");
         status.shown.cause = None;
         status.shown.fix = None;
         self.status.owe(Ok(status.clone()));
+    }
+
+    pub async fn keep_library_here(
+        &self,
+        run: Arc<FakeStorageSetupRun>,
+    ) -> Result<BridgeStorageLocation, BridgeError> {
+        let kept_here = BridgeStorageLocation::OwnComputer { computer: None };
+        let setup = self.setup("keep_library_here", "", &run, || Ok((kept_here, None))).await?;
+        self.kept.begin();
+        Ok(setup.location)
     }
 
     async fn setup(
@@ -668,6 +701,10 @@ impl S3KeyCalls for FakeSync {
 impl CloudSyncSetup for FakeSync {
     type Run = FakeStorageSetupRun;
 
+    fn providers(&self) -> Vec<BridgeCloudProvider> {
+        self.replies.lock().unwrap().providers.clone()
+    }
+
     async fn sign_in(self: Arc<Self>, provider: BridgeCloudProvider) -> Result<(), BridgeError> {
         FakeSync::sign_in(&self, provider).await
     }
@@ -685,6 +722,13 @@ impl CloudSyncSetup for FakeSync {
         run: Arc<FakeStorageSetupRun>,
     ) -> Result<BridgeStorageSetup, BridgeError> {
         FakeSync::setup_oauth_storage(&self, location, run).await
+    }
+
+    async fn keep_library_here(
+        self: Arc<Self>,
+        run: Arc<FakeStorageSetupRun>,
+    ) -> Result<BridgeStorageLocation, BridgeError> {
+        FakeSync::keep_library_here(&self, run).await
     }
 
     async fn dropbox_shared_folders(

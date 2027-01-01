@@ -46,6 +46,8 @@ mod import_list;
 #[cfg(any(test, feature = "test-utils"))]
 mod importer;
 #[cfg(any(test, feature = "test-utils"))]
+mod kept_library;
+#[cfg(any(test, feature = "test-utils"))]
 mod keyed_readers;
 #[cfg(any(test, feature = "test-utils"))]
 mod library_bootstrap;
@@ -194,6 +196,7 @@ mod sync_tests;
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
     config_settings::{FakeConfigSettings, FakeDiscogs},
+    kept_library::FakeKeptLibrary,
     servers::FakeServers,
     stored_settings::FakeStoredSettings,
 };

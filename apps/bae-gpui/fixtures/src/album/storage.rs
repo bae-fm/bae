@@ -4,10 +4,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeFile, BridgeFileKind, BridgeMoveFailure, BridgeOtherDevice, BridgeReleasePlayability,
+    BridgeAwaitedOriginal, BridgeFile, BridgeFileKind, BridgeMoveFailure, BridgeOriginalProblem,
+    BridgeOtherDevice, BridgeReleaseDownloadStatus, BridgeReleasePlayability,
     BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
     BridgeReleaseUploadTransfer, BridgeStorageRowStatus, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadStep,
+    BridgeTransfersFastValueChange, BridgeUnavailableOriginals, BridgeUploadBar, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -16,6 +17,7 @@ use super::{library_showing, page, showing_in};
 use crate::{
     cd_flac,
     main_window::{self, RELEASE_ID},
+    settings::kept_library::{keep_on, COMPUTER},
 };
 
 /// The device that has the files of [`on_another_device`].
@@ -75,6 +77,51 @@ pub fn on_another_device() -> FakeBridgeHost {
     let device = BridgeOtherDevice::Active { name: OTHER_DEVICE.into() };
     let mut band = resting(BridgeReleaseStorageState::OnOtherDevice { device });
     band.storage_actions = Vec::new();
+    stocked(library, band, None)
+}
+
+/// The open album in a library that this computer keeps, where the original of the release's first
+/// file has `problem`.
+pub fn kept_here(problem: Option<BridgeOriginalProblem>) -> FakeBridgeHost {
+    let unavailable = problem.map(|problem| BridgeUnavailableOriginals {
+        problem,
+        file_name: files().remove(0).name,
+        files: 1,
+    });
+    let mut band = resting(BridgeReleaseStorageState::OnThisComputer { unavailable });
+    band.storage_actions = Vec::new();
+    let mut library = library_showing(page());
+    keep_on(None, &mut library);
+    stocked(library, band, None)
+}
+
+/// The release's band in a library that another computer keeps.
+fn band_kept_on() -> BridgeReleaseStorageBand {
+    BridgeReleaseStorageBand {
+        storage_actions: vec![BridgeReleaseStorageAction::Pin],
+        ..resting(BridgeReleaseStorageState::InStorage { pinned: false })
+    }
+}
+
+/// The open album in a library that Ana's Mac keeps.
+pub fn kept_on() -> FakeBridgeHost {
+    let mut library = library_showing(page());
+    keep_on(Some(COMPUTER), &mut library);
+    stocked(library, band_kept_on(), None)
+}
+
+/// [`kept_on`], where a pin of the release waits for its first original, which is missing there.
+pub fn pin_waits_for_original() -> FakeBridgeHost {
+    let original = BridgeAwaitedOriginal {
+        file_name: files().remove(0).name,
+        problem: BridgeOriginalProblem::Missing,
+        computer: COMPUTER.into(),
+    };
+    let mut band = band_kept_on();
+    band.change = Some(BridgeStorageRowStatus::WaitingToPin { original: original.clone() });
+    band.download_status = Some(BridgeReleaseDownloadStatus::Waiting { original });
+    let mut library = library_showing(page());
+    keep_on(Some(COMPUTER), &mut library);
     stocked(library, band, None)
 }
 

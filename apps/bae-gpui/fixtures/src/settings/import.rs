@@ -121,6 +121,13 @@ pub fn mirrors_picked() -> FakeBridgeHost {
     FakeBridgeHost::with_library(mirrored_library())
 }
 
+/// [`mirrors_picked`] in a library that this computer keeps.
+pub fn kept_here() -> FakeBridgeHost {
+    let mut library = mirrored_library();
+    super::kept_library::keep_on(None, &mut library);
+    FakeBridgeHost::with_library(library)
+}
+
 /// discogs.com picked with no key.
 pub fn no_key() -> FakeBridgeHost {
     asking_discogs_com(synced_library())

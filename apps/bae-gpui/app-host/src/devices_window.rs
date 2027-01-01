@@ -10,7 +10,9 @@ use bae_gpui_bae_kit::{
     RecordingBugReporter,
 };
 use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessReleased};
-use bae_gpui_bae_kit_services::{Library, LibrarySessionHandle, MembershipStore, PreparedLibrary};
+use bae_gpui_bae_kit_services::{
+    Library, LibrarySessionHandle, MembershipStore, PreparedLibrary, SyncStatusStore,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus, shot_elements, view_work_counter::ViewWorkCounter, Presentations,
@@ -95,7 +97,9 @@ impl DevicesWindow {
             Rc::new(|operation, error, _| panic!("{operation}: {error}")),
         );
         let library = Rc::new(Library::new(handle, reporter));
-        let page = cx.new(|cx| GpuiSettingsDevices::new(parts, membership, library, cx));
+        let page = cx.new(|cx| {
+            GpuiSettingsDevices::new(parts, membership, SyncStatusStore::new(cx), library, cx)
+        });
         let navigation = cx.new(|_| {
             let mut navigation = SettingsNavigation::default();
             navigation.select(SettingsPage::Library);
@@ -156,7 +160,12 @@ impl Render for DevicesWindow {
         let title = if back.is_some() { devices } else { people };
         let heading = GpuiPageHeading { title, back };
         let navigation = self.navigation.clone();
-        let sidebar = GpuiSettingsSidebar { navigation, statuses: Vec::new(), theme };
+        let sidebar = GpuiSettingsSidebar {
+            navigation,
+            pages: SettingsPage::ORDER.to_vec(),
+            statuses: Vec::new(),
+            theme,
+        };
         // The page renders only for its own changes, as it does under People and devices.
         let pane = self
             .page

@@ -84,6 +84,12 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         Some(self.running.as_ref()?.opening.as_ref()?.steps())
     }
 
+    /// Whether the computer that keeps the library does not answer now, while the call goes on
+    /// trying to reach it.
+    pub fn unanswered(&self) -> bool {
+        self.state().is_some_and(|state| state.unanswered)
+    }
+
     pub fn cancellable(&self) -> bool {
         self.state().is_some_and(|state| state.cancellable)
     }

@@ -8,7 +8,8 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, LocalizedFailure, ShownFileSize},
     text,
     theme::{GpuiTheme, ThemeSpace},
-    BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError, HeldWhileWriting, StorageUsage,
+    BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError, HeldWhileWriting, LibraryHome,
+    StorageUsage,
 };
 use bae_gpui_bae_kit_services::{
     DeviceStorageStore, Downloads, Library, LibrarySessionHandle, SectionLoad,
@@ -37,6 +38,9 @@ pub(crate) struct GpuiSettingsStorage<H: LibrarySessionHandle> {
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
     storage: Entity<DeviceStorageStore>,
+    /// Where the library is kept. The computer that keeps it plays tracks from their own files, so
+    /// its cache has none, and it pins nothing and has no local releases.
+    home: Entity<LibraryHome>,
     clear_focus: FocusHandle,
     limit_focus: FocusHandle,
     ask_focus: FocusHandle,
@@ -46,7 +50,7 @@ pub(crate) struct GpuiSettingsStorage<H: LibrarySessionHandle> {
     /// Holds `Some` alone: only the pop-up of a measurement can be chosen from.
     chosen_limit: Option<HeldWhileWriting<Option<BridgeCacheLimitChoice>>>,
     chosen_ask: Option<HeldWhileWriting<bool>>,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 5],
 }
 
 impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
@@ -55,6 +59,7 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
         parts: SettingsPaneParts,
         library: Rc<Library<H>>,
         storage: Entity<DeviceStorageStore>,
+        home: Entity<LibraryHome>,
         cx: &mut Context<Self>,
     ) -> Self {
         storage.update(cx, |storage, cx| storage.follow(cx));
@@ -73,11 +78,13 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
             cx.observe(&parts.config, |_, _, cx| cx.notify()),
             cx.observe(&storage, |_, _, cx| cx.notify()),
+            cx.observe(&home, |_, _, cx| cx.notify()),
         ];
         Self {
             parts,
             library,
             storage,
+            home,
             clear_focus: cx.focus_handle(),
             limit_focus: cx.focus_handle(),
             ask_focus: cx.focus_handle(),
@@ -87,6 +94,10 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
             chosen_ask: None,
             _subscriptions: subscriptions,
         }
+    }
+
+    fn kept_here(&self, cx: &App) -> bool {
+        *self.home.read(cx) == LibraryHome::ThisComputer
     }
 
     fn set_cache_limit(&mut self, choice: BridgeCacheLimitChoice, cx: &mut Context<Self>) {
@@ -173,8 +184,15 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
                     cx,
                 );
         let mut cached = GpuiRow::new(words(text!(strings, Localizable, "Cached files")));
-        cached.note =
-            Some(words(text!(strings, Core, "ui.gpui.settings.storage.cached_files_note")).into());
+        let note = match self.kept_here(cx) {
+            true => text!(
+                strings,
+                Localizable,
+                "bae keeps covers and pictures here, and downloads them again when you open them."
+            ),
+            false => text!(strings, Core, "ui.gpui.settings.storage.cached_files_note"),
+        };
+        cached.note = Some(words(note).into());
         cached.controls.push(clear);
 
         let keep_up_to = words(text!(strings, Localizable, "Keep up to"));
@@ -334,7 +352,9 @@ impl<H: LibrarySessionHandle> Render for GpuiSettingsStorage<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
-        // Before the first measurement the pane shows Pinned alone.
+        let kept_here = self.kept_here(cx);
+        // Before the first measurement the pane shows Pinned alone, or nothing on the computer that
+        // keeps the library.
         let (storage, failure) = match self.storage.read(cx).measurement(cx) {
             SectionLoad::Loading => (None, None),
             SectionLoad::Loaded(storage) => (Some(storage.clone()), None),
@@ -358,7 +378,9 @@ impl<H: LibrarySessionHandle> Render for GpuiSettingsStorage<H> {
             });
             sections.push(self.cache_section(storage, theme, window, cx));
         }
-        sections.push(self.pinned_section(theme, window, cx));
+        if !kept_here {
+            sections.push(self.pinned_section(theme, window, cx));
+        }
         // The section stays while a deletion runs, whose start takes the old library off the
         // measurement.
         let before_reset = self
@@ -369,24 +391,26 @@ impl<H: LibrarySessionHandle> Render for GpuiSettingsStorage<H> {
         if let Some(bytes) = before_reset {
             sections.push(self.before_reset_section(bytes, theme, window, cx));
         }
-        // Local releases' note closes the pane, under its last section.
-        let strings = self.parts.strings.read(cx);
-        let local = words(text!(
-            strings,
-            Localizable,
-            "Local releases stay in your folders, and bae does not count them here."
-        ));
-        let local = GpuiNote(local).element(theme, cx);
-        let last = sections.last_mut().expect("the pane always shows Pinned");
-        last.footer = Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(ThemeSpace::COMPACT)
-                .children(last.footer.take())
-                .child(local)
-                .into_any_element(),
-        );
+        if !kept_here {
+            // Local releases' note closes the pane, under its last section.
+            let strings = self.parts.strings.read(cx);
+            let local = words(text!(
+                strings,
+                Localizable,
+                "Local releases stay in your folders, and bae does not count them here."
+            ));
+            let local = GpuiNote(local).element(theme, cx);
+            let last = sections.last_mut().expect("the pane shows Pinned here");
+            last.footer = Some(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(ThemeSpace::COMPACT)
+                    .children(last.footer.take())
+                    .child(local)
+                    .into_any_element(),
+            );
+        }
         pane_column("settings-pane-storage", sections, theme, cx)
     }
 }

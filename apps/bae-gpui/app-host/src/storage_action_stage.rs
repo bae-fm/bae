@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeConfig, BridgeReleaseStorageAction, BridgeSaveBitDepth, BridgeSaveCodec,
-    BridgeSavePreset, BridgeStorageFilter,
+    BridgeSavePreset, BridgeStorageFilter, LibraryHome,
 };
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary, StorageManagerStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -26,6 +26,7 @@ use bae_gpui_fake_core::{
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
+    file_manager::{FileManagerError, ShowInFileManager},
     file_panels::{FilePanel, FilePanelError, FilePanelResult, PathAnswer},
     outputs::Outputs,
     settings_navigation::SettingsNavigation,
@@ -37,7 +38,7 @@ use bae_gpui_storage_manager::{
 use bae_gpui_test_support::{panicking_bug_reports, test_strings::english};
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Window,
+    Task, Window,
 };
 
 use crate::component_window::{dark_theme, ComponentWindow};
@@ -82,14 +83,40 @@ pub fn panels_into(panels: &OpenPanels) -> ChooseFolder {
     })
 }
 
+/// The paths a window asked the file manager to show, with what the file manager answers.
+#[derive(Clone)]
+pub struct FileManagerAsks {
+    pub shown: Rc<RefCell<Vec<Vec<u8>>>>,
+    pub answer: Rc<RefCell<Result<(), FileManagerError>>>,
+}
+
+impl Default for FileManagerAsks {
+    fn default() -> Self {
+        Self { shown: Rc::default(), answer: Rc::new(RefCell::new(Ok(()))) }
+    }
+}
+
+impl FileManagerAsks {
+    /// A file manager that keeps each path it is asked to show.
+    pub fn show(&self) -> ShowInFileManager {
+        let Self { shown, answer } = self.clone();
+        Rc::new(move |path, _, _| {
+            shown.borrow_mut().push(path);
+            Task::ready(*answer.borrow())
+        })
+    }
+}
+
 /// What [`runner`] is made of in a window.
 pub struct RunnerParts<'a> {
     pub release_editor: Arc<FakeReleaseEditor>,
     pub handle: Arc<FakeAppHandle>,
+    pub home: Entity<LibraryHome>,
     pub config: Entity<BridgeConfig>,
     /// Where the runner keeps the output folder.
     pub preferences: &'a Path,
     pub choose_folder: ChooseFolder,
+    pub show_in_file_manager: ShowInFileManager,
     pub settings: Entity<SettingsNavigation>,
     pub open_settings: WindowAction,
     pub stack: Entity<Presentations>,
@@ -107,10 +134,12 @@ pub fn runner(parts: RunnerParts, cx: &mut App) -> Runner {
         LibrarySessionHandle::sync(parts.handle.as_ref()),
         parts.handle.downloads(),
         cx.new(|_| Outputs::new(outputs, panicking_bug_reports())),
+        parts.home,
         parts.config,
         cx.new(|_| format("b", "Car")),
         OutputFolderFile::new(parts.preferences),
         parts.choose_folder,
+        parts.show_in_file_manager,
         parts.settings,
         parts.open_settings,
         parts.stack,
@@ -126,6 +155,9 @@ pub fn runner(parts: RunnerParts, cx: &mut App) -> Runner {
 pub struct Actions {
     pub stage: ComponentWindow<Stage>,
     pub runner: Runner,
+    /// Where the library is kept.
+    pub home: Entity<LibraryHome>,
+    pub file_manager: FileManagerAsks,
     pub config: Entity<BridgeConfig>,
     panels: OpenPanels,
     alert: Entity<AppErrorAlert>,
@@ -173,7 +205,9 @@ impl Actions {
         let unanswered = count.clone();
         stage.app.also_await(move |_| awaited.value());
         let window = stage.window;
-        let (runner, config, alert) = stage
+        let file_manager = FileManagerAsks::default();
+        let show_in_file_manager = file_manager.show();
+        let (runner, home, config, alert) = stage
             .app
             .cx
             .update(|cx| {
@@ -181,14 +215,17 @@ impl Actions {
                     let alert = cx.new(AppErrorAlert::new);
                     let id = window.window_handle().window_id();
                     alert.update(cx, |alert, cx| alert.place_pending(id, cx));
+                    let home = cx.new(|_| LibraryHome::Cloud);
                     let config = cx.new(|_| fake_config("actions"));
                     let settings = cx.new(|_| SettingsNavigation::default());
                     let parts = RunnerParts {
                         release_editor: Arc::new(release_editor),
                         handle,
+                        home: home.clone(),
                         config: config.clone(),
                         preferences: preferences.path(),
                         choose_folder,
+                        show_in_file_manager,
                         settings,
                         open_settings: Rc::new(|_, _| {}),
                         stack: stage.stack.clone(),
@@ -197,12 +234,23 @@ impl Actions {
                         theme: stage.theme.clone(),
                         strings: stage.strings.clone(),
                     };
-                    (runner(parts, cx), config, alert)
+                    (runner(parts, cx), home, config, alert)
                 })
             })
             .unwrap();
         stage.app.settle().unwrap();
-        Self { stage, runner, config, panels, alert, count: unanswered, library, preferences }
+        Self {
+            stage,
+            runner,
+            home,
+            file_manager,
+            config,
+            panels,
+            alert,
+            count: unanswered,
+            library,
+            preferences,
+        }
     }
 
     /// The Storage Manager's store over the stage's fake core, and the fake that answers it.

@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
-    BridgeConfig, BridgeError, BridgeSavePreset, BridgeStorageFilter,
+    BridgeConfig, BridgeError, BridgeSavePreset, BridgeStorageFilter, LibraryHome,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, Downloads, ImageCore, ImageStore, ReleaseEditor, StorageManagerStore,
@@ -24,6 +24,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{ErrorAlert, GpuiContentUnavailable, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
+    file_manager::ShowInFileManager,
     output_store::OutputStore,
     outputs::{OutputCalls, Outputs},
     settings_navigation::SettingsNavigation,
@@ -61,6 +62,8 @@ pub struct StorageWindowLibrary<E, S, D, C: OutputCalls> {
     /// The library's, which every window shares, so that a format added in one is the choice
     /// of each open Save as panel.
     pub outputs: Entity<Outputs<C>>,
+    /// Where the library is kept, which the window's words name.
+    pub home: Entity<LibraryHome>,
     pub config: Entity<BridgeConfig>,
     pub last_save_preset: Entity<BridgeSavePreset>,
     /// The device's, in which dates and times are worded.
@@ -73,6 +76,7 @@ pub struct StorageWindowLibrary<E, S, D, C: OutputCalls> {
     /// Shows Settings.
     pub open_settings: WindowAction,
     pub choose_folder: ChooseFolder,
+    pub show_in_file_manager: ShowInFileManager,
     /// The edition's preferences folder, which keeps the output folder and the table's columns.
     pub preferences: PathBuf,
     /// The moment a queued entry's time is worded against.
@@ -185,9 +189,20 @@ impl GpuiStorageWindow {
         cx.notify();
     }
 
+    /// Name the library's home as it is now. The computer that keeps the library has no filter to
+    /// choose another storage with, so the window shows each release.
+    fn home_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(library) = &mut self.library {
+            if library.is_kept_here(cx) {
+                library.choose_filter(BridgeStorageFilter::All, cx);
+            }
+            self.show_toolbar(window, cx);
+        }
+    }
+
     fn show_toolbar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let state = match &self.library {
-            Some(library) => library.toolbar_state(),
+            Some(library) => library.toolbar_state(cx),
             None => StorageToolbarState::Unavailable,
         };
         self.toolbar.update(cx, |toolbar, cx| toolbar.show(state, window, cx));

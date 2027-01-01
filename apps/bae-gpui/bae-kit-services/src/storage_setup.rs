@@ -2,7 +2,7 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeErrorDetails, BridgeError, BridgeSetupCancellation, BridgeStorageSetup,
+    bridge_words::BridgeErrorDetails, BridgeError, BridgeSetupCancellation, BridgeStorageLocation,
     BridgeStorageSetupChange, BridgeStorageSetupProgress, BridgeStorageSetupRun,
     BridgeStorageSetupStream,
 };
@@ -93,7 +93,8 @@ impl Running {
 /// How a storage setup that a view ran ended. A run that the person cancelled or left ends with
 /// neither.
 pub enum StorageSetupEnd {
-    Connected(BridgeStorageSetup),
+    /// Where the library is now.
+    Connected(BridgeStorageLocation),
     Failed(BridgeError),
 }
 
@@ -138,7 +139,7 @@ impl StorageSetupRunner {
         cx: &mut Context<Self>,
     ) where
         R: StorageSetupRun,
-        Operation: Future<Output = Result<BridgeStorageSetup, BridgeError>> + 'static,
+        Operation: Future<Output = Result<BridgeStorageLocation, BridgeError>> + 'static,
     {
         if self.running.is_some() {
             return;
@@ -164,10 +165,14 @@ impl StorageSetupRunner {
         cx.notify();
     }
 
-    fn ended(&mut self, answer: Result<BridgeStorageSetup, BridgeError>, cx: &mut Context<Self>) {
+    fn ended(
+        &mut self,
+        answer: Result<BridgeStorageLocation, BridgeError>,
+        cx: &mut Context<Self>,
+    ) {
         let cancelling = self.running.take().is_some_and(|running| running.cancelling);
         match answer {
-            Ok(setup) => cx.emit(StorageSetupEnd::Connected(setup)),
+            Ok(location) => cx.emit(StorageSetupEnd::Connected(location)),
             Err(error) if error.is_silent() => {}
             // The person cancelled, so nothing says how the call ended.
             Err(error) if cancelling => {

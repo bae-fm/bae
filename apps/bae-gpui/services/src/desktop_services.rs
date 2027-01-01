@@ -18,6 +18,7 @@ use crate::{
     cloud_sync_setup::CloudSyncSetup,
     desktop_subscriptions::DesktopSources,
     importer::{AppHandleImporter, Importer},
+    library_keeping::LibraryKeeping,
     library_name_store::LibraryNameCalls,
     outputs::{AppHandleOutputs, OutputCalls},
     rating_systems_store::RatingSystemsCalls,
@@ -35,6 +36,7 @@ pub trait DesktopServices: LibrarySessionHandle + ImageCore {
     type Outputs: OutputCalls;
     type Automation: Automation;
     type SubsonicServer: SubsonicServer;
+    type LibraryKeeping: LibraryKeeping;
     type Export: TrackSave;
     type CloudSyncSetup: CloudSyncSetup<Run = <Self::Sync as Sync>::Run>;
     type RatingSystems: RatingSystemsCalls;
@@ -62,6 +64,7 @@ pub trait DesktopServices: LibrarySessionHandle + ImageCore {
     fn outputs(&self) -> Arc<Self::Outputs>;
     fn automation(&self) -> Arc<Self::Automation>;
     fn subsonic(&self) -> Arc<Self::SubsonicServer>;
+    fn library_keeping(&self) -> Arc<Self::LibraryKeeping>;
     fn export(&self) -> Arc<Self::Export>;
     fn cloud_sync_setup(&self) -> Arc<Self::CloudSyncSetup>;
     fn rating_systems_calls(&self) -> Arc<Self::RatingSystems>;
@@ -85,6 +88,7 @@ impl DesktopServices for AppHandle {
     type Outputs = AppHandleOutputs;
     type Automation = BridgeSettings;
     type SubsonicServer = BridgeSettings;
+    type LibraryKeeping = BridgeSync;
     type Export = BridgeTransfers;
     type CloudSyncSetup = BridgeSync;
     type RatingSystems = BridgeSettings;
@@ -107,6 +111,7 @@ impl DesktopServices for AppHandle {
             scanning_folders: pulled!(import.subscribe_scanning_folders()),
             import_counts: pulled!(import.subscribe_import_counts()),
             subsonic: pulled!(AppHandle::settings(self).subscribe_subsonic()),
+            kept_library: pulled!(AppHandle::sync(self).subscribe_kept_library()),
             import_percents: import.feed_import_percents(),
             scan_shares: import.feed_folder_scan_counts(),
             scan_counts: import.feed_folder_scan_counts(),
@@ -153,6 +158,10 @@ impl DesktopServices for AppHandle {
 
     fn subsonic(&self) -> Arc<BridgeSettings> {
         AppHandle::settings(self)
+    }
+
+    fn library_keeping(&self) -> Arc<BridgeSync> {
+        AppHandle::sync(self)
     }
 
     fn export(&self) -> Arc<BridgeTransfers> {

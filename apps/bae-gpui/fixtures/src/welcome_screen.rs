@@ -3,16 +3,21 @@
 use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeClosingProgress,
-    BridgeClosingStep, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeCodeS3Key,
-    BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeFolderLabel, BridgeInviteInfo,
-    BridgeLibraryStanding, BridgeLibraryState, BridgeLoadProgress, BridgeLoadStep, BridgeOpenError,
-    BridgeReplacedBy, BridgeStandingState, BridgeStorageLocation, BridgeSyncTone,
+    BridgeBeforeRemoval, BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep,
+    BridgeClosingProgress, BridgeClosingStep, BridgeCloudProvider, BridgeCodeInfo,
+    BridgeCodeMetadata, BridgeCodeS3Key, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
+    BridgeFolderLabel, BridgeInviteInfo, BridgeLibraryStanding, BridgeLibraryState,
+    BridgeLoadProgress, BridgeLoadStep, BridgeOpenError, BridgeReplacedBy, BridgeStandingState,
+    BridgeStorageFailure, BridgeStorageLocation, BridgeSyncTone,
 };
 use bae_gpui_fake_core::{fake_now, sync_shown, FakeBridgeHost, FakeLibrary};
 
+use crate::settings::kept_library::COMPUTER;
+
 /// A restore code that carries its S3 key.
 pub const RESTORE_CODE: &str = "CVR1-RESTORE";
+/// A restore code as long as a code is, with no S3 key to type.
+pub const LONG_RESTORE_CODE: &str = "CVR1-UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XT";
 /// A restore code whose S3 key the person types.
 pub const RESTORE_CODE_WITHOUT_KEY: &str = "CVR1-NOKEY";
 pub const INVITE_CODE: &str = "CVI1-INVITE";
@@ -127,8 +132,26 @@ pub fn removal_that_fails() -> FakeBridgeHost {
 /// The libraries, the first of which holds changes this computer has not sent.
 pub fn removal_with_unsent_changes() -> FakeBridgeHost {
     let host = libraries();
-    host.removals.answer_count(Ok(true));
+    let before = BridgeBeforeRemoval { holds_unsent: true, computer_away: None };
+    host.removals.answer_before(Ok(before));
     host
+}
+
+/// The two libraries, the first of which this computer keeps.
+pub fn libraries_with_one_kept_here() -> FakeBridgeHost {
+    let mut library = home_music_left_closed();
+    let storage = Some(BridgeStorageLocation::OwnComputer { computer: None });
+    library.library.state = BridgeLibraryState::Openable { storage };
+    library.library.kept_here = true;
+    listed(library, [odiles_records()])
+}
+
+/// The two libraries, the first of which Ana's Mac keeps.
+pub fn libraries_with_one_kept_on_another_computer() -> FakeBridgeHost {
+    let mut library = home_music_left_closed();
+    let storage = Some(BridgeStorageLocation::OwnComputer { computer: Some(COMPUTER.into()) });
+    library.library.state = BridgeLibraryState::Openable { storage };
+    listed(library, [odiles_records()])
 }
 
 /// The libraries, the first of which failed to open with core's offer of a reset.
@@ -157,6 +180,11 @@ pub fn signed_out() -> BridgeError {
 /// Cloud storage that cannot be reached.
 pub fn unreachable() -> BridgeError {
     error(BridgeErrorCategory::Network)
+}
+
+/// A computer that keeps the library and does not answer.
+pub fn computer_not_reached() -> BridgeError {
+    error(BridgeErrorCategory::Storage { failure: BridgeStorageFailure::ComputerNotReached })
 }
 
 /// A reset that ended without saying why.
@@ -200,6 +228,7 @@ pub fn invite() -> BridgeInviteInfo {
 fn codes(host: &FakeBridgeHost) {
     let restore = |key_in_code| BridgeCodeInfo::Restore { metadata: metadata(key_in_code) };
     host.bootstrap.code(RESTORE_CODE.into(), Ok(restore(true)));
+    host.bootstrap.code(LONG_RESTORE_CODE.into(), Ok(restore(true)));
     host.bootstrap.code(RESTORE_CODE_WITHOUT_KEY.into(), Ok(restore(false)));
     host.bootstrap.code(INVITE_CODE.into(), Ok(BridgeCodeInfo::Invite { invite: invite() }));
     let pairing = BridgeCodeInfo::Pairing { metadata: metadata(true) };

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeCandidateActionGroup, BridgeImportDestination,
+    BridgeCandidateAction, BridgeCandidateActionGroup, BridgeImportDestination, LibraryHome,
 };
 use bae_gpui_import_window::GpuiBulkActionRow;
 use bae_gpui_release_editing::GpuiImportDestination;
@@ -45,6 +45,7 @@ fn row(
     let strings = BaeShotLook::strings();
     let destination = destination.then(|| GpuiImportDestination {
         control: GpuiImportDestination::control("import-to", &cx.focus_handle(), &strings),
+        home: LibraryHome::Cloud,
         destination: BridgeImportDestination::ThisDevice,
         stack: stack(window, cx),
         select: Rc::new(|_, _, _| {}),

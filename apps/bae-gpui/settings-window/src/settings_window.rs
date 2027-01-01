@@ -23,11 +23,13 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
     file_manager::OpenFolder,
+    kept_library_store::KeptLibraryStore,
     network_names::ReadNetworkNames,
     outputs::Outputs,
     settings_navigation::{SettingsNavigation, SettingsPage},
     subsonic_store::SubsonicStore,
     ui_store::UiStore,
+    windows_security::OpenWindowsSecurity,
 };
 use gpui::{
     div, px, size, AnyElement, AnyView, App, AppContext, Context, Div, Entity, FocusHandle,
@@ -37,6 +39,7 @@ use gpui::{
 
 use crate::{
     cloud_home_setup::{cloud_home_setup, restore_code_printer},
+    gpui_kept_here::KeptHereCalls,
     gpui_settings_sync::{GpuiSettingsSync, SyncPageParts},
     gpui_settings_sync_setup::PrintRestoreCode,
     save_preset_editor::SavePresetEditors,
@@ -83,11 +86,12 @@ impl<H: DesktopServices> ServerPaneStores<H> {
     }
 }
 
-/// What the Sync page takes from the app: the fixes the app carries out, and the time that
-/// *Last synced* and a countdown are told from.
+/// What the Sync page takes from the app: the fixes the app carries out, the time that *Last
+/// synced* and a countdown are told from, and the system's own pages.
 pub struct SyncPageApp {
     pub actions: SyncFixActions,
     pub now: Rc<dyn Fn() -> SystemTime>,
+    pub open_windows_security: OpenWindowsSecurity,
 }
 
 /// What each Sync page is made of.
@@ -97,6 +101,8 @@ struct SyncPageSources<H: DesktopServices + LibraryCalls> {
     cloud: Arc<H::CloudSyncSetup>,
     status: SyncStatusStore,
     config: ConfigStore,
+    kept: Entity<KeptLibraryStore>,
+    keeping: KeptHereCalls<H::LibraryKeeping>,
     print: PrintRestoreCode,
     reporter: BugReports,
     zone: Entity<DeviceTimeZone>,
@@ -111,6 +117,8 @@ fn sync_page_maker<H: DesktopServices + LibraryCalls>(from: SyncPageSources<H>) 
             from.cloud.clone(),
             from.status.clone(),
             from.config.clone(),
+            from.kept.clone(),
+            from.keeping.clone(),
             reveal,
             from.print.clone(),
             from.reporter.clone(),
@@ -237,7 +245,8 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
         }
         SettingsPage::Storage => {
             let pane = cx.new(|cx| {
-                GpuiSettingsStorage::new(parts.clone(), library.clone(), storage.clone(), cx)
+                let home = config.home().clone();
+                GpuiSettingsStorage::new(parts.clone(), library.clone(), storage.clone(), home, cx)
             });
             Some(Pane::Titled(pane.into()))
         }
@@ -294,6 +303,23 @@ impl GpuiSettingsLayout {
     }
 }
 
+/// Goes to Library from a page that the library stops having, as Transfers does once this computer
+/// keeps it: Library says why.
+fn keep_to_listed_pages(
+    navigation: &Entity<SettingsNavigation>,
+    config: &ConfigStore,
+    cx: &mut App,
+) {
+    let listed =
+        SettingsPage::pages(config.home().read(cx)).contains(&navigation.read(cx).selected_page());
+    if !listed {
+        navigation.update(cx, |navigation, cx| {
+            navigation.select(SettingsPage::Library);
+            cx.notify();
+        });
+    }
+}
+
 pub struct GpuiSettingsWindow {
     focus: FocusHandle,
     frame: GpuiWindow,
@@ -309,7 +335,7 @@ pub struct GpuiSettingsWindow {
     /// another one is.
     pane: Option<Pane>,
     _error_alert: Entity<ErrorAlert>,
-    _subscriptions: [Subscription; 3],
+    _subscriptions: [Subscription; 4],
 }
 
 impl GpuiSettingsWindow {
@@ -380,6 +406,7 @@ impl GpuiSettingsWindow {
             ui,
             report,
         );
+        let kept = library_stores.kept.clone();
         let library_stores = LibraryPaneStores::new(
             library_stores,
             stores.membership_store().clone(),
@@ -388,6 +415,8 @@ impl GpuiSettingsWindow {
         );
         let people_stores = PeoplePageStores::new(
             stores.membership_store().clone(),
+            stores.sync_status_store().clone(),
+            stores.device_time_zone().clone(),
             stores.config_store().clone(),
             images,
             choose_picture,
@@ -410,6 +439,11 @@ impl GpuiSettingsWindow {
             servers.reporter.clone(),
             print.clone(),
         );
+        let keeping = KeptHereCalls {
+            keeping: stores.handle().library_keeping(),
+            network_names: servers.network_names.clone(),
+            open_windows_security: sync_page.open_windows_security.clone(),
+        };
         let check_for_updates = sync_page.actions.check_for_updates.clone();
         let sync_page = sync_page_maker(SyncPageSources {
             parts: parts.clone(),
@@ -417,6 +451,8 @@ impl GpuiSettingsWindow {
             cloud: stores.handle().cloud_sync_setup(),
             status: stores.sync_status_store().clone(),
             config: stores.config_store().clone(),
+            kept,
+            keeping,
             print,
             reporter: servers.reporter.clone(),
             zone: stores.device_time_zone().clone(),
@@ -442,6 +478,9 @@ impl GpuiSettingsWindow {
             outputs,
             editors,
         );
+        let home = stores.config_store().clone();
+        keep_to_listed_pages(&navigation, &home, cx);
+        let recorded = home.recorded().clone();
         let page = navigation.read(cx).selected_page();
         // The window takes the keys before the pane is made, so that a pane can take them.
         window.focus(&focus, cx);
@@ -451,6 +490,9 @@ impl GpuiSettingsWindow {
             cx.observe(&theme, |_, _, cx| cx.notify()),
             cx.observe_in(&navigation, window, |settings, _, window, cx| {
                 settings.show_selected_page(window, cx)
+            }),
+            cx.observe(&recorded, move |settings, _, cx| {
+                keep_to_listed_pages(&settings.navigation, &home, cx)
             }),
         ];
         Self {

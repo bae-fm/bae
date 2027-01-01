@@ -101,7 +101,7 @@ where
         self.runner.update(cx, |runner, cx| {
             runner.run(
                 move || sync.follow_storage_setup(),
-                move |run| cloud.sign_in_again(run),
+                move |run| async move { Ok(cloud.sign_in_again(run).await?.location) },
                 move || cancel.cancel_storage_setup(),
                 &unanswered,
                 read_failed,

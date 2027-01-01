@@ -321,6 +321,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
                 strings,
             )
             .enabled(self.editable),
+            home: choice.home.clone(),
             destination: choice.destination,
             stack: self.setup.fields.stack.clone(),
             select: choice.select.clone(),

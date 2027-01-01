@@ -1,7 +1,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeImportDestination};
+use bae_gpui_bae_kit::{
+    strings::Strings, theme::GpuiWindowTheme, BridgeImportDestination, LibraryHome,
+};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_release_editing::GpuiImportDestination;
 use gpui::{
@@ -33,6 +35,7 @@ impl Render for Settings {
         let destination = GpuiImportDestination {
             control: GpuiImportDestination::control("import-to", &self.focus, strings)
                 .enabled(self.enabled),
+            home: LibraryHome::Cloud,
             destination: BridgeImportDestination::ThisDevice,
             stack: self.stack.clone(),
             select: Rc::new(move |destination, _, _| calls.borrow_mut().push(*destination)),

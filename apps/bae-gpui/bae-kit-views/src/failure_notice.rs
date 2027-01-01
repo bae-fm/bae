@@ -188,6 +188,18 @@ impl FailureNotice<'_> {
         self.built(None, words, presentations, strings)
     }
 
+    /// The notice that [`Self::element_advised`] draws, for a caller that changes its tone before
+    /// drawing it.
+    pub fn notice_advised(
+        self,
+        advice: SharedString,
+        presentations: WeakEntity<Presentations>,
+        strings: &Entity<Strings>,
+        cx: &App,
+    ) -> GpuiNotice {
+        self.built(Some(advice), strings.read(cx), presentations, strings)
+    }
+
     fn drawn(
         self,
         advice: Option<SharedString>,

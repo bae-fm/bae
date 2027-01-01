@@ -2,8 +2,8 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeSetupCancellation,
-    BridgeStorageLocation, BridgeStorageSetup, BridgeStorageSetupChange,
-    BridgeStorageSetupProgress, BridgeStorageSetupStep,
+    BridgeStorageLocation, BridgeStorageSetupChange, BridgeStorageSetupProgress,
+    BridgeStorageSetupStep,
 };
 use bae_gpui_bae_kit_services::{StorageSetupEnd, StorageSetupRunner};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -46,7 +46,7 @@ impl RunTest {
 
     fn run(
         &self,
-        answer: Result<BridgeStorageSetup, BridgeError>,
+        answer: Result<BridgeStorageLocation, BridgeError>,
         cx: &mut TestAppContext,
     ) -> Arc<FakeStorageSetupRun> {
         self.run_cancelled_by(|| BridgeSetupCancellation::NoSetup, answer, cx)
@@ -56,7 +56,7 @@ impl RunTest {
     fn run_cancelled_by(
         &self,
         cancel: impl Fn() -> BridgeSetupCancellation + 'static,
-        answer: Result<BridgeStorageSetup, BridgeError>,
+        answer: Result<BridgeStorageLocation, BridgeError>,
         cx: &mut TestAppContext,
     ) -> Arc<FakeStorageSetupRun> {
         self.line.hold("sign_in_again");
@@ -107,13 +107,10 @@ fn connecting() -> BridgeStorageSetupProgress {
 fn steps_while_running(cx: &mut TestAppContext) {
     let test = RunTest::new(cx);
     let setup = test.run(
-        Ok(BridgeStorageSetup {
-            location: BridgeStorageLocation::Dropbox {
-                location: BridgeDropboxLocation::AppFolder,
-                account_label: None,
-                folder_label: None,
-            },
-            restore_code: "CVR1".into(),
+        Ok(BridgeStorageLocation::Dropbox {
+            location: BridgeDropboxLocation::AppFolder,
+            account_label: None,
+            folder_label: None,
         }),
         cx,
     );

@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
     BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSortField, BridgeArtistSummary,
     BridgeComposerSortCriterion, BridgeComposerSortField, BridgeComposerSummary,
     BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeLackedAlbum, BridgeReleaseDetails,
-    BridgeSortCriterion, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
+    BridgeSortCriterion, BridgeSortDirection, BridgeSortField, LibraryHome, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -738,6 +738,7 @@ impl Parts {
             LibraryView::new(
                 LibraryViewStores::new(
                     session,
+                    cx.new(|_| LibraryHome::Cloud),
                     config,
                     stack.clone(),
                     drag,

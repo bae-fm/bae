@@ -1,9 +1,11 @@
-//! Where an import goes, as one pop-up of two choices: this computer or the cloud.
+//! Where an import goes, as one pop-up of two choices: this computer, or the cloud or the computer
+//! that keeps the library.
 
 use std::{borrow::Cow, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::StorageWords, strings::Strings, text, theme::GpuiTheme, BridgeImportDestination,
+    LibraryHome,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, pop_up_entries, GpuiPopUpButton, PopUpChoose, PopUpEntry, PopUpOption,
@@ -12,11 +14,14 @@ use bae_gpui_bae_kit_views::{
 use gpui::{ElementId, Entity, FocusHandle};
 
 /// The one stored choice of where an import goes, shown wherever Import is and in the Import
-/// settings. A caller whose library has no cloud storage leaves it out.
+/// settings. A caller leaves it out of a library that does not sync, and of one that this computer
+/// keeps.
 pub struct GpuiImportDestination {
     /// Made by [`GpuiImportDestination::control`]. A disabled one dims the button and opens no
     /// menu.
     pub control: Control,
+    /// Where the library is kept.
+    pub home: LibraryHome,
     pub destination: BridgeImportDestination,
     pub stack: Entity<Presentations>,
     /// Sends the destination the person picks.
@@ -31,14 +36,14 @@ impl GpuiImportDestination {
 
     /// Where the import goes, as the pop-up shows it.
     pub fn value(&self, strings: &Strings) -> Cow<'static, str> {
-        words(self.destination, strings)
+        words(self.destination, &self.home, strings)
     }
 
     pub fn element(self, theme: GpuiTheme, strings: &Strings) -> GpuiPopUpButton {
         let destination = self.destination;
         let value = self.value(strings);
         let choices = [BridgeImportDestination::ThisDevice, BridgeImportDestination::Cloud]
-            .map(|choice| (choice, words(choice, strings)));
+            .map(|choice| (choice, words(choice, &self.home, strings)));
         let select = self.select;
         GpuiPopUpButton {
             control: self.control,
@@ -61,9 +66,13 @@ impl GpuiImportDestination {
     }
 }
 
-fn words(destination: BridgeImportDestination, strings: &Strings) -> Cow<'static, str> {
+fn words(
+    destination: BridgeImportDestination,
+    home: &LibraryHome,
+    strings: &Strings,
+) -> Cow<'static, str> {
     match destination {
         BridgeImportDestination::ThisDevice => StorageWords::destination(strings),
-        BridgeImportDestination::Cloud => text!(strings, Localizable, "Cloud"),
+        BridgeImportDestination::Cloud => home.name(strings),
     }
 }
