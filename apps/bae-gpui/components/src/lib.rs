@@ -97,7 +97,7 @@ pub use bae_gpui_services::web_links::OpenWebPage;
 pub use balanced_text::GpuiBalancedText;
 pub use clock_label::{clock_color, clock_label, clock_words, measure_clock};
 pub use close_button::GpuiCloseButton;
-pub use committed_text_field::CommittedTextField;
+pub use committed_text_field::{CommittedTextField, RefusalChanged};
 pub use content_unavailable::GpuiContentUnavailable;
 pub use copy_text::GpuiCopyText;
 pub use disclosure::GpuiDisclosure;

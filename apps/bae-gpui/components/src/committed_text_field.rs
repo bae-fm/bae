@@ -7,7 +7,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::{commit_fields::Stored, serial_commands::SerialCommands};
 use futures_util::future::{FutureExt, Shared};
-use gpui::{App, Context, Entity, Focusable, IntoElement, Render, Subscription, Task, Window};
+use gpui::{
+    App, Context, Entity, EventEmitter, Focusable, IntoElement, Render, Subscription, Task, Window,
+};
 
 use crate::committed_text::{CommittedText, TextWrite};
 use crate::EditingCommitCommands;
@@ -30,6 +32,11 @@ pub struct CommittedTextField {
     save: Rc<Save>,
     _subscriptions: [Subscription; 2],
 }
+
+/// Core refused the last text that a field sent, or the field left a refused text.
+pub struct RefusalChanged;
+
+impl EventEmitter<RefusalChanged> for CommittedTextField {}
 
 impl CommittedTextField {
     pub const DELAY: Duration = Duration::from_millis(400);
@@ -101,7 +108,7 @@ impl CommittedTextField {
     }
 
     /// Whether the last text that the field sent was refused, until the field sends another or
-    /// shows the stored one again. The field notifies as the answer changes.
+    /// shows the stored one again. The field emits [`RefusalChanged`] as the answer changes.
     pub fn is_refused(&self) -> bool {
         self.text.is_refused()
     }
@@ -239,7 +246,7 @@ impl CommittedTextField {
         let write = event(&mut self.text);
         self.show(window, cx);
         if self.is_refused() != refused {
-            cx.notify();
+            cx.emit(RefusalChanged);
         }
         if let Some(write) = write {
             self.send(write, window, cx);
@@ -265,7 +272,7 @@ impl CommittedTextField {
                 field.text.answered(id, stored);
                 field.show(window, cx);
                 if field.is_refused() != refused {
-                    cx.notify();
+                    cx.emit(RefusalChanged);
                 }
             }) {
                 debug_answered_field_gone(&error);

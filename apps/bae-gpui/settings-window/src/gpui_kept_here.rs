@@ -20,7 +20,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{
     AddressUser, BoxRow, CommittedTextField, GpuiBox, GpuiNote, GpuiPortField, GpuiServedAddresses,
-    ServedAddress,
+    RefusalChanged, ServedAddress,
 };
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_services::{
@@ -103,8 +103,8 @@ impl<K: LibraryKeeping> GpuiKeptHere<K> {
             cx.observe(&parts.strings, |view, _, cx| view.show(cx)),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
             cx.observe(&names, |_, _, cx| cx.notify()),
-            cx.observe(&port, |view, _, cx| view.show(cx)),
-            cx.observe(&address, |view, _, cx| view.show(cx)),
+            cx.subscribe(&port, |view, _, _: &RefusalChanged, cx| view.show(cx)),
+            cx.subscribe(&address, |view, _, _: &RefusalChanged, cx| view.show(cx)),
         ];
         let mut view = Self {
             parts,
