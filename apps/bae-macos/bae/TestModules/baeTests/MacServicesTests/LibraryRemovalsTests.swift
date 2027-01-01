@@ -402,24 +402,20 @@ struct LibraryRemovalConfirmationTests {
 
     @Test(
         "the library that this Mac keeps is deleted, and its message says what ends",
-        arguments: [openable] + unopenable
+        arguments: [openable] + unopenable,
+        [RemovalLoss.counted(holdsUnsent: true), .uncounted]
     )
-    func keptHere(library: BridgeLibrary) {
+    func keptHere(library: BridgeLibrary, loss: RemovalLoss) {
         var library = library
         library.keptHere = true
         #expect(LibraryRemovalConfirmation.Ending(of: library) == .delete)
-        for loss in [RemovalLoss.counted(holdsUnsent: true), .uncounted] {
-            #expect(
-                LibraryRemovalConfirmation.message(for: library, losing: loss)
-                    .hasPrefix("Sync will end for your other devices")
-            )
-            #expect(
-                !LibraryRemovalConfirmation.warnsOfUnsent(
-                    loss,
-                    removing: library
-                )
-            )
-        }
+        #expect(
+            LibraryRemovalConfirmation.message(for: library, losing: loss)
+                .hasPrefix("Sync will end for your other devices")
+        )
+        #expect(
+            !LibraryRemovalConfirmation.warnsOfUnsent(loss, removing: library)
+        )
     }
 
     @Test(

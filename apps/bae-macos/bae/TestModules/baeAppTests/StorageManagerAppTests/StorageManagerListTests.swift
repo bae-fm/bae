@@ -80,10 +80,14 @@ struct StorageManagerListTests {
             try await Self.keep(on: "Studio Mac", in: run)
             #expect(try run.element(named: "Cloud", as: .tab) == nil)
 
-            try run.press("Studio Mac", as: .tab)
-            try await run.settled("the list to keep Studio Mac's releases") {
-                table.numberOfRows == 2
+            let over = try await run.overBudget(
+                .storageManager(.showCloudReleases),
+                settling: "the list to keep Studio Mac's releases",
+                until: { table.numberOfRows == 2 }
+            ) {
+                try run.press("Studio Mac", as: .tab)
             }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             #expect(
                 try StorageManagerFixture.shownTitles(in: run) == [
                     "Album 02", "Album 03",

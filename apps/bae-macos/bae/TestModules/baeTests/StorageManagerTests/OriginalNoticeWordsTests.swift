@@ -17,22 +17,17 @@ struct OriginalNoticeWordsTests {
         )
     }
 
-    @Test("one file is named")
-    func oneFile() {
-        #expect(
-            originals(.missing, 1).noticeTitle
-                == "01 Harbor Lights.flac is missing"
-        )
-        #expect(
-            originals(.changed, 1).noticeTitle
-                == "01 Harbor Lights.flac has changed"
-        )
-        for problem in [BridgeOriginalProblem.permissionDenied, .unreadable] {
-            #expect(
-                originals(problem, 1).noticeTitle
-                    == "bae cannot open 01 Harbor Lights.flac"
-            )
-        }
+    @Test(
+        "one file is named",
+        arguments: [
+            (.missing, "01 Harbor Lights.flac is missing"),
+            (.changed, "01 Harbor Lights.flac has changed"),
+            (.permissionDenied, "bae cannot open 01 Harbor Lights.flac"),
+            (.unreadable, "bae cannot open 01 Harbor Lights.flac"),
+        ] as [(BridgeOriginalProblem, String)]
+    )
+    func oneFile(problem: BridgeOriginalProblem, title: String) {
+        #expect(originals(problem, 1).noticeTitle == title)
     }
 
     @Test("several files are counted")

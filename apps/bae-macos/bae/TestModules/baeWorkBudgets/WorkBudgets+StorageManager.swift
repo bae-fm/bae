@@ -86,6 +86,8 @@ enum StorageManagerInteraction: Hashable, Sendable {
     /// Reveal in Finder on the notice of a release's missing original shows
     /// where it was.
     case revealOriginal
+    /// Reveal in Finder for a release that is gone says so in an alert.
+    case revealGoneOriginal
     /// Pin in a row's menu queues the release's files to download.
     case pinRelease
     /// Unpin in a row's menu asks before it removes the release's files.

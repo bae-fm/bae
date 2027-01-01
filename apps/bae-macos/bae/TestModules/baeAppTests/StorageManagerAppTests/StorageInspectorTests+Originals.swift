@@ -54,12 +54,18 @@ extension StorageInspectorTests {
     func saysThatTheReleaseIsGone() async throws {
         // The alert is a sheet, which takes the key focus.
         try await Self.revealing(nil, takesKey: true) { run in
-            try run.press("Reveal in Finder")
-            try await run.settled("the alert to say why") {
-                run.target.uiStore.lastError?.line
-                    == "This release is no longer in the library."
+            let over = try await run.overBudget(
+                .storageManager(.revealGoneOriginal),
+                settling: "the alert to open",
+                until: { run.questionPanel != nil }
+            ) {
+                try run.press("Reveal in Finder")
             }
             #expect(run.panels.revealed.isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try await run.closeAlert(
+                saying: "This release is no longer in the library."
+            )
         }
     }
 
