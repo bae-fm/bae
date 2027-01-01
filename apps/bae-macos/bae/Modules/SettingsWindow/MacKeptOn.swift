@@ -1,7 +1,6 @@
 import BaeKit
 import BaeKitServices
 import BaeKitViews
-import MacComponents
 import SwiftUI
 
 /// What the Sync page shows in place of the cloud home while another computer
