@@ -542,6 +542,9 @@ every_build = [
 ]
 
 [crates.bae_bridge_sync.cfg]
+'desktop' = [
+    "BridgeSync.keep_library_here",
+]
 'feature = "oauth-providers"' = [
     "BridgeSync.create_dropbox_shared_folder",
     "BridgeSync.create_onedrive_folder",
