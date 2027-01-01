@@ -292,6 +292,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_baeium": [
@@ -309,6 +310,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_linux": [
@@ -326,6 +328,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_windows": [
@@ -343,6 +346,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_windows": [
@@ -360,6 +364,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -377,6 +382,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:windows": [
@@ -394,6 +400,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:windows_baeium": [
@@ -411,6 +418,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_linux_release": [
@@ -428,6 +436,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
@@ -445,6 +454,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_motion_linux": [
@@ -462,6 +472,7 @@ rust_library(
             "@crates_motion//:coven-0.1.0",
             "@crates_motion//:serde_json-1.0.157",
             "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:tracing-0.1.44",
             "@crates_motion//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_motion_windows": [
@@ -479,6 +490,7 @@ rust_library(
             "@crates_motion//:coven-0.1.0",
             "@crates_motion//:serde_json-1.0.157",
             "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:tracing-0.1.44",
             "@crates_motion//:uniffi-0.32.2",
         ],
         "//bazel/config:macos": [
@@ -496,6 +508,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_opt": [
@@ -513,6 +526,7 @@ rust_library(
             "@crates_mac//:coven-0.1.0",
             "@crates_mac//:serde_json-1.0.157",
             "@crates_mac//:tokio-1.53.3",
+            "@crates_mac//:tracing-0.1.44",
             "@crates_mac//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_release": [
@@ -530,6 +544,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_baeium_release": [
@@ -547,6 +562,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_release_exports": [
@@ -564,6 +580,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_baeium_release_exports": [
@@ -581,6 +598,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:ios": [
@@ -598,6 +616,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:ios_opt": [
@@ -615,6 +634,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:android": [
@@ -632,6 +652,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:android_opt": [
@@ -649,6 +670,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:android_baeium_opt": [
@@ -666,6 +688,7 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:phone_host": [
@@ -683,6 +706,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:phone_host_linux": [
@@ -700,6 +724,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:app_lint": [
@@ -717,6 +742,7 @@ rust_library(
             "@crates//:coven-0.1.0",
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
             "@crates//:uniffi-0.32.2",
         ],
         "//conditions:default": [],
@@ -842,6 +868,7 @@ rust_test(
         "@crates//:serde_json-1.0.157",
         "@crates//:time-0.3.55",
         "@crates//:tokio-1.53.3",
+        "@crates//:tracing-0.1.44",
         "@crates//:uniffi-0.32.2",
     ],
     proc_macro_deps = [],

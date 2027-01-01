@@ -3,6 +3,7 @@
 //! keeps the library, can't read.
 
 use bae_store::{statement_optional, DbError, Store};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 // Where the release's file of this name was imported from on this device.
@@ -36,11 +37,17 @@ pub(crate) async fn original_place(
 }
 
 /// `path` when something is there, or else the nearest folder above it that
-/// is.
+/// is. A place that the system doesn't let bae look at is passed over, since
+/// the file manager may not show it either.
 async fn nearest_there(path: &Path) -> Option<PathBuf> {
     for place in path.ancestors() {
-        if tokio::fs::symlink_metadata(place).await.is_ok() {
-            return Some(place.to_path_buf());
+        match tokio::fs::symlink_metadata(place).await {
+            Ok(_) => return Some(place.to_path_buf()),
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
+            Err(error) => {
+                tracing::warn!(place = %place.display(), %error, "can't look at where an original was");
+            }
         }
     }
     None
