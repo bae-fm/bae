@@ -3,7 +3,7 @@
 
 use crate::extras::{
     embedded_hash, embedded_picture, image_file, sheet, sheet_line, trackless_release,
-    unplayed_file, uploading_release, LANGUAGE, OTHER_NAME, TILED,
+    unplayed_file, uploading_release, LANGUAGE, OTHER_NAME, TILED, UNPLAYED,
 };
 use crate::folders::{
     artist_folder, folder_image, grouping, imported_release, other_folder, run, BOX, CHECK_OWED,
@@ -190,6 +190,7 @@ impl GrownLibrary {
                 text(self.minted.person_picture.clone())
             }
             ("TilePyramid", "name") => text(bae_util::fs::hash_bytes(TILED.as_bytes())),
+            ("OriginalPathOf", "file_name") => text(UNPLAYED),
             ("EmbeddedPictureFiles", "picture") => text(embedded_picture()),
             ("EmbeddedPictureOfHash", "hash") => text(embedded_hash()),
             ("PreviewOfFile", "file") => text(image_file(0)),

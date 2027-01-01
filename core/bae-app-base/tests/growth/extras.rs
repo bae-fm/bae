@@ -57,7 +57,7 @@ pub(crate) fn sheet_line(number: usize) -> String {
 }
 
 /// The name of the audio file of the named release that no track plays from.
-const UNPLAYED: &str = "unplayed.flac";
+pub(crate) const UNPLAYED: &str = "unplayed.flac";
 
 /// The audio file of the named release that no track plays from.
 pub(crate) fn unplayed_file() -> String {

@@ -6,7 +6,9 @@ use bae_store::{statement_optional, DbError, Store};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-// Where the release's file of this name was imported from on this device.
+// Where the release's file of this name was imported from on this device. The
+// index of a release's files has their names in natural order, so the read
+// compares the name in that order, in which two different names never tie.
 coven::read!(
     OriginalPathOf(release: String, file_name: String) { original_path: Vec<u8> },
     r#"
@@ -14,7 +16,8 @@ coven::read!(
     FROM @bae_records::records::file_fragments::ReleaseFileName AS file
     JOIN @bae_records::records::file_fragments::DeviceOriginal AS original
       ON original.original_file = file.file
-    WHERE file.release_id = :release AND file.original_filename = :file_name
+    WHERE file.release_id = :release
+      AND file.original_filename COLLATE natural_order = :file_name
 "#
 );
 
