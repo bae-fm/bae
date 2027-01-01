@@ -13630,6 +13630,11 @@ replace the previous list or the change ends without replacing the list. The
 settle wait can hand on fake answers while the change waits its turn or reads
 the new rows and count.
 
+The Mac album grid counts a change to another list, such as another sort, from
+the start of the task that opens the next list until the grid can draw that
+list, or the task ends without it. The settle wait can hand on the answers of
+the list's reads while the task waits for them.
+
 An iOS hosted test on the real core waits for its result on screen. A Mac hosted test that counts an
 interaction fails when bae's activation changes while it counts, since the
 windows then lay out again as those of an active or an inactive app. Each Mac hosted test bundle asks the

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
@@ -14,6 +15,8 @@ struct AlbumGridListSwitch: ViewModifier {
     private var uiStore
     @Environment(Library.self)
     private var library
+    @Environment(\.commandCount)
+    private var commandCount
 
     /// What the grid keeps, whose slot on top the next list keeps.
     let held: AlbumGridState
@@ -70,10 +73,17 @@ struct AlbumGridListSwitch: ViewModifier {
             .readOnAppear { lists.start(first) }
             .readTask(id: opening) {
                 guard let change, let opening else { return }
-                opening.screen.fit(change.next.list)
-                await lists.open(change.next, at: opening)
-                guard !Task.isCancelled else { return }
-                opened = opening
+                // Counted until `opened` is set, so that the app has not
+                // settled between the reads' answers and the next list's draw.
+                await UnansweredCommand.run(counting: commandCount) {
+                    // `run` suspends before this starts, so a newer opening can
+                    // have replaced this one.
+                    guard !Task.isCancelled else { return }
+                    opening.screen.fit(change.next.list)
+                    await lists.open(change.next, at: opening)
+                    guard !Task.isCancelled else { return }
+                    opened = opening
+                }
             }
             .readTask(id: carried, reads: carried != nil) {
                 if carried != nil { draw() }
