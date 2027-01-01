@@ -37,6 +37,7 @@ baekit_swift_library(
         "CommandAnswer.swift",
         "CommandContinuation.swift",
         "CommonSubscriptions.swift",
+        "ComputerUnreached+Words.swift",
         "ConfigStore.swift",
         "CreateLibraryForm.swift",
         "DetailReader.swift",

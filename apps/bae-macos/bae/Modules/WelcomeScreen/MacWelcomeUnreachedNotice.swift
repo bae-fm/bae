@@ -39,62 +39,37 @@ struct MacWelcomeUnreachedNotice: View {
 
     private var notices: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
-            switch unreached {
-            case .noAnswer:
-                notice(
-                    String(
+            MacNotice(
+                title: unreached.title,
+                advice: unreached.advice(
+                    keepsTrying: keepsTrying,
+                    turnOn: String(
                         localized:
-                            "The computer that keeps this library does not answer"
-                    ),
-                    advice: [
-                        String(
-                            localized:
-                                "Check that it is awake and that the library is open there in bae."
-                        ),
-                        keepsTrying
-                            ? String(localized: "bae keeps trying.") : nil,
-                    ]
-                )
-            case .localNetworkOff:
-                notice(
-                    String(localized: "bae cannot use your local network"),
-                    advice: [
-                        String(
-                            localized:
-                                "The computer that keeps this library may be on it."
-                        ),
-                        String(
-                            localized:
-                                "Turn on Local Network for bae in System Settings."
-                        ),
-                    ],
-                    action: ErrorAction("Open System Settings…") {
-                        SystemSettingsPage.localNetwork.open(openURL) {
-                            openingFailure = $0
-                        }
-                    }
-                )
-            }
+                            "Turn on Local Network for bae in System Settings."
+                    )
+                ),
+                error: nil,
+                tone: .warning,
+                look: .quiet,
+                action: action,
+                buttons: .below
+            )
             if let openingFailure {
                 MacNotice(error: openingFailure)
             }
         }
     }
 
-    private func notice(
-        _ title: String,
-        advice: [String?],
-        action: ErrorAction? = nil
-    ) -> some View {
-        MacNotice(
-            title: title,
-            advice: advice.compactMap { $0 }.joined(separator: " "),
-            error: nil,
-            tone: .warning,
-            look: .quiet,
-            action: action,
-            buttons: .below
-        )
+    private var action: ErrorAction? {
+        switch unreached {
+        case .noAnswer: nil
+        case .localNetworkOff:
+            ErrorAction("Open System Settings…") {
+                SystemSettingsPage.localNetwork.open(openURL) {
+                    openingFailure = $0
+                }
+            }
+        }
     }
 }
 

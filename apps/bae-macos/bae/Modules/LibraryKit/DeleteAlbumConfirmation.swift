@@ -34,10 +34,7 @@ struct DeleteAlbumConfirmation: ViewModifier {
                         localized:
                             "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
                     )
-                    : String(
-                        localized:
-                            "bae will permanently delete every release of this album from your devices, and keep the original files in the folders they were imported from."
-                    )
+                    : KeptLibraryWords.albumDeletion
             ),
             [
                 MacAlertButton(

@@ -1,15 +1,23 @@
-import BaeKit
-import BaeKitViews
 import Foundation
 
 /// The words of an invite that names nobody, as each invite does in a library
 /// that a computer keeps.
 extension BridgeInvite {
     /// The invite by the role it gives: "Member invite".
-    var roleLine: String {
+    public var roleLine: String {
         switch role {
-        case .member: String(localized: "Member invite")
-        case .admin: String(localized: "Admin invite")
+        case .member:
+            String(
+                localized: "Member invite",
+                table: "KeptLibrary",
+                bundle: .baeKit
+            )
+        case .admin:
+            String(
+                localized: "Admin invite",
+                table: "KeptLibrary",
+                bundle: .baeKit
+            )
         // An invite for a member's new keys gives no role.
         case nil: localizedCoreString("core.invite.open")
         }
@@ -17,29 +25,41 @@ extension BridgeInvite {
 
     /// When the person made it and when it ends: "Made Dec 31 at 2:14 PM · Ends
     /// Jan 7".
-    var lifetimeLine: String {
+    public var lifetimeLine: String {
         let made = madeAt.formatted(
             .dateTime.month(.abbreviated).day().hour().minute()
         )
         return FactList.joined([
-            String(localized: "Made \(made)"),
-            String(localized: "Ends \(endDay)"),
+            String(
+                localized: "Made \(made)",
+                table: "KeptLibrary",
+                bundle: .baeKit
+            ),
+            String(
+                localized: "Ends \(endDay)",
+                table: "KeptLibrary",
+                bundle: .baeKit
+            ),
         ])
     }
 
     /// What the question before a cancel says: "The member invite that ends Jan
     /// 7 will stop working."
-    var cancelLine: String {
+    public var cancelLine: String {
         switch role {
         case .member:
             String(
                 localized:
-                    "The member invite that ends \(endDay) will stop working."
+                    "The member invite that ends \(endDay) will stop working.",
+                table: "KeptLibrary",
+                bundle: .baeKit
             )
         case .admin:
             String(
                 localized:
-                    "The admin invite that ends \(endDay) will stop working."
+                    "The admin invite that ends \(endDay) will stop working.",
+                table: "KeptLibrary",
+                bundle: .baeKit
             )
         case nil: localizedCoreString("core.invite.cancel_confirm.nobody")
         }

@@ -119,10 +119,7 @@ public enum LibraryRemovalConfirmation {
                 )
             }
             if case .ownComputer(let computer?) = storage {
-                return String(
-                    localized:
-                        "The library will remain on \(computer) and on your other devices."
-                )
+                return KeptLibraryWords.remains(on: computer)
             }
             return message(syncs: storage != nil)
         case .uncounted:

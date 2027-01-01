@@ -21,19 +21,15 @@ struct MacKeptOn: View {
             .cloudHome
         {
             MacSection {
-                MacRow("Connection", value: route.words)
+                MacRow {
+                    EmptyView()
+                } label: {
+                    Text(verbatim: KeptLibraryWords.connection)
+                }
+                .value(route.words)
             } header: {
-                Text("Kept on \(computer)")
+                Text(verbatim: KeptLibraryWords.keptOn(computer))
             }
-        }
-    }
-}
-
-extension BridgeComputerRoute {
-    fileprivate var words: String {
-        switch self {
-        case .localNetwork: String(localized: "On your local network")
-        case .internet: String(localized: "Over the internet")
         }
     }
 }

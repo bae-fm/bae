@@ -475,7 +475,10 @@ extension MacSettingsPeople {
             }
             if store.selfIsAdmin, let computer = member.keepingComputer {
                 Text(
-                    "\(computer) keeps this library, so you cannot remove \(displayName(person))."
+                    verbatim: KeptLibraryWords.cannotRemove(
+                        displayName(person),
+                        computer: computer
+                    )
                 )
             }
         }

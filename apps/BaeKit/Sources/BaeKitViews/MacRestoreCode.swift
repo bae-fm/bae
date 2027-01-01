@@ -148,8 +148,7 @@ import SwiftUI
             }
         }
 
-        /// What the code is for. A library that a computer keeps is lost with
-        /// that computer, and no code brings it back.
+        /// What the code is for.
         private var use: Text {
             switch location {
             case .ownComputer(nil):
@@ -157,9 +156,7 @@ import SwiftUI
                     "Print this code or save it in a password manager. It adds a new device while this Mac keeps this library. It cannot bring the library back if you lose this Mac."
                 )
             case .ownComputer(let computer?):
-                Text(
-                    "Print this code or save it in a password manager. It adds a new device while \(computer) keeps this library. It cannot bring the library back if you lose \(computer)."
-                )
+                Text(verbatim: KeptLibraryWords.restoreCodeUse(computer))
             case .s3, .dropbox, .oneDrive, .cloudKit:
                 Text(
                     "Print this code or save it in a password manager. It gets you back into your library if you lose all your devices."

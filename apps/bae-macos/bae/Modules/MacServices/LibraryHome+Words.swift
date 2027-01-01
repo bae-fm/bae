@@ -17,7 +17,7 @@ extension LibraryHome {
         switch self {
         case .cloud: String(localized: "In cloud")
         case .thisComputer: String(localized: "On this Mac")
-        case .computer(let name): String(localized: "On \(name)")
+        case .computer(let name): KeptLibraryWords.on(name)
         }
     }
 

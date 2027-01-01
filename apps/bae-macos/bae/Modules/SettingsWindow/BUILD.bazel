@@ -4,9 +4,7 @@ bae_swift_library(
     name = "SettingsWindow",
     srcs = [
         "AdminChangesSection.swift",
-        "BridgeActiveDevice+Words.swift",
         "BridgeHistorySharing+MacPopUp.swift",
-        "BridgeInvite+Words.swift",
         "BridgeSaveBitDepth+Label.swift",
         "BridgeSaveFormat+Label.swift",
         "BridgeServerError+Detail.swift",

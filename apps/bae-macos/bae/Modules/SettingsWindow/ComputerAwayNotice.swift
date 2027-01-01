@@ -13,24 +13,12 @@ struct ComputerAwayNotice: View {
 
     var body: some View {
         MacNotice(
-            title: String(localized: "\(computer) does not answer"),
-            advice: String(
-                localized: "The new device cannot connect until it does."
-            ),
+            title: KeptLibraryWords.noAnswer(computer),
+            advice: KeptLibraryWords.newDeviceWaits,
             error: nil,
             tone: .warning,
             look: .quiet
         )
         .countsLayout(countsBody)
-    }
-}
-
-extension BridgeSyncShown {
-    /// The computer that keeps the library, while it does not answer.
-    var computerAway: String? {
-        guard case .computerNotReached(let computer, _, _) = cause else {
-            return nil
-        }
-        return computer
     }
 }
