@@ -1,5 +1,6 @@
 import BaeKit
 import FakeCore
+import Foundation
 
 /// The people, devices and invite the People and devices flows run on: this
 /// iPhone's person, an admin with two devices and one removed device, and
@@ -34,6 +35,7 @@ enum PeopleFlowFixture {
                 access: nil,
                 isSelf: true,
                 canRemove: false,
+                keepingComputer: nil,
                 roleChange: nil,
                 activeDevices: [
                     BridgeActiveDevice(
@@ -75,6 +77,7 @@ enum PeopleFlowFixture {
                 access: nil,
                 isSelf: false,
                 canRemove: true,
+                keepingComputer: nil,
                 roleChange: BridgeMemberRoleChange(role: .admin, enabled: true),
                 activeDevices: [
                     BridgeActiveDevice(

@@ -51,6 +51,7 @@ fn member(
             access: None,
             is_self: false,
             can_remove: false,
+            keeping_computer: None,
             role_change: None,
             active_device_count: u32::try_from(devices.len()).expect("a few devices"),
             active_devices: devices,

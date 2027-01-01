@@ -60,6 +60,7 @@ extension PeoplePageInteractionTests {
             var people = PreviewData.members(
                 reaching: .ownComputer(computer: "Phone")
             )
+            people.own?.membership.keepingComputer = "Phone"
             people.own?.membership.activeDevices[1].keepsLibrary = true
             people.own?.membership.activeDevices[1].canRemove = false
             settings.app.handle.fakeSettings.owePeople(people)
@@ -80,6 +81,7 @@ extension PeoplePageInteractionTests {
                 reaching: .ownComputer(computer: "Ben’s MacBook")
             )
             people.others[0].membership.canRemove = false
+            people.others[0].membership.keepingComputer = "Ben’s MacBook"
             people.others[0].membership.activeDevices[0].name = "Ben’s MacBook"
             people.others[0].membership.activeDevices[0].keepsLibrary = true
             people.others[0].membership.activeDevices[0].canRemove = false

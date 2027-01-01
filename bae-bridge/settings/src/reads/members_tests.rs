@@ -181,6 +181,7 @@ fn nobody_can_remove_the_computer_that_keeps_the_library() {
                 // device.
                 assert_eq!(keeps, member.active_devices.len() - 1, "{member:?}");
                 assert_eq!(member.can_remove, !member.is_self && keeps == 0, "{member:?}");
+                assert_eq!(member.keeping_computer.is_some(), keeps == 1, "{member:?}");
                 for device in &member.active_devices {
                     assert_eq!(
                         device.can_remove,

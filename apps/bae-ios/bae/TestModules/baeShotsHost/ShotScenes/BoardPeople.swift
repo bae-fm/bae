@@ -31,6 +31,7 @@ enum BoardPeople {
                 access: nil,
                 isSelf: true,
                 canRemove: false,
+                keepingComputer: nil,
                 roleChange: nil,
                 activeDevices: [
                     BridgeActiveDevice(
@@ -80,6 +81,7 @@ enum BoardPeople {
                 access: keyId.map { .s3AccessKey(accessKeyId: $0) },
                 isSelf: false,
                 canRemove: true,
+                keepingComputer: nil,
                 roleChange: roleChange,
                 activeDevices: [
                     BridgeActiveDevice(

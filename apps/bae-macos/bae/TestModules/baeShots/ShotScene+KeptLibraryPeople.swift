@@ -129,10 +129,13 @@ extension BridgeMembersView {
     /// This Mac keeps the library.
     fileprivate mutating func keepThisLibrary() {
         own?.membership.activeDevices[0].keepsLibrary = true
+        let computer = own?.membership.activeDevices[0].name
+        own?.membership.keepingComputer = computer
     }
 
     /// This person's other Mac keeps the library.
     fileprivate mutating func keepThisLibraryOnAnasMac() {
+        own?.membership.keepingComputer = BridgeActiveDevice.anasMac.name
         own?.membership.activeDevices
             .insert(
                 .anasMac,
@@ -145,6 +148,7 @@ extension BridgeMembersView {
         own?.profile?.name = "Ben"
         others[0].profile?.name = "Ana"
         others[0].membership.canRemove = false
+        others[0].membership.keepingComputer = BridgeActiveDevice.anasMac.name
         others[0].membership.activeDevices.insert(.anasMac, at: 0)
     }
 }

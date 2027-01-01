@@ -22,6 +22,7 @@
                         access: nil,
                         isSelf: true,
                         canRemove: false,
+                        keepingComputer: nil,
                         roleChange: nil,
                         activeDevices: [],
                         formerDevices: [],

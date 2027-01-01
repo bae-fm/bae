@@ -266,6 +266,7 @@ object PreviewData {
             access = BridgeMemberAccess.S3AccessKey(accessKeyId = "AKIAPREVIEWKEY"),
             isSelf = isSelf,
             canRemove = !isSelf,
+            keepingComputer = null,
             roleChange = null,
             activeDevices =
                 listOf(

@@ -181,6 +181,7 @@ pub fn fake_alone(person: BridgeMemberRef) -> BridgeMembersView {
                 access: None,
                 is_self: true,
                 can_remove: false,
+                keeping_computer: None,
                 role_change: None,
                 active_devices: vec![],
                 former_devices: vec![],

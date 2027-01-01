@@ -199,6 +199,7 @@ internal fun otherMembership(
     access = access,
     isSelf = false,
     canRemove = true,
+    keepingComputer = null,
     roleChange = role.availableChange(),
     activeDevices = listOf(device),
     formerDevices = emptyList(),

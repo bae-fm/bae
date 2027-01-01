@@ -18,7 +18,8 @@ coven::fragment!(
 // only an admin may set. An admin may remove any member's device and a
 // member their own, and never this device, which leaves by removing the library
 // from it instead. Nobody removes the computer that keeps the library, or its
-// person: the other devices would lose the place they sync with.
+// person: the other devices would lose the place they sync with, so
+// `keeping_computer`, its name when it is this member's, is why they stay.
 coven::fragment!(
     Member complete {
         member_id: coven::MemberId,
@@ -26,6 +27,7 @@ coven::fragment!(
         role: coven::MemberRole,
         is_self: bool,
         can_remove: bool,
+        keeping_computer: Option<String>,
         role_change_target: Option<coven::MemberRole>,
         viewer_is_admin: bool,
         account: Option<String>,
@@ -42,9 +44,8 @@ coven::fragment!(
     r#"
     SELECT m.member AS member_id, m.removed, m.role, m.is_self,
            viewer.self_is_admin AND NOT m.is_self
-               AND NOT EXISTS (SELECT 1 FROM coven_devices AS keeper
-                               WHERE keeper.member = m.member AND keeper.state = 'active'
-                                 AND keeper.keeps_store) AS can_remove,
+               AND keeper.device IS NULL AS can_remove,
+           keeper.name AS keeping_computer,
            CASE WHEN NOT m.is_self AND NOT m.removed
                 THEN CASE m.role WHEN 'admin' THEN 'member' WHEN 'member' THEN 'admin' END
            END AS role_change_target,
@@ -71,6 +72,8 @@ coven::fragment!(
             WHERE d.member = m.member AND d.state <> 'active') AS former_device_count
     FROM coven_members AS m
     JOIN @crate::membership::fragments::SelfIsAdmin AS viewer ON 1
+    LEFT JOIN coven_devices AS keeper
+           ON keeper.member = m.member AND keeper.state = 'active' AND keeper.keeps_store
 "#
 );
 

@@ -22,6 +22,7 @@ coven::fragment!(
         role: coven::MemberRole,
         is_self: bool,
         can_remove: bool,
+        keeping_computer: Option<String>,
         role_change_target: Option<coven::MemberRole>,
         viewer_is_admin: bool,
         account: Option<String>,
@@ -38,6 +39,7 @@ coven::fragment!(
             crate::reads::members::member_access(account, access_key_id)?,
         is_self,
         can_remove,
+        keeping_computer,
         role_change: Option<crate::types::BridgeMemberRoleChange> =
             crate::reads::members::shown_role_change(role_change_target, viewer_is_admin),
         active_devices: Vec<crate::types::BridgeActiveDevice> =
@@ -49,6 +51,7 @@ coven::fragment!(
     },
     r#"
     SELECT member.member_id, member.removed, member.role, member.is_self, member.can_remove,
+           member.keeping_computer,
            member.role_change_target, member.viewer_is_admin, member.account, member.access_key_id,
            member.active_devices, member.former_devices,
            member.active_device_count, member.former_device_count
