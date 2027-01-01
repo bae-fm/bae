@@ -20,6 +20,7 @@ import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_settings.BridgeMemberRole
 import uniffi.bae_bridge_settings.BridgeProfile
 import uniffi.bae_bridge_shared.BridgeAlbum
+import uniffi.bae_bridge_shared.BridgeCountLabel
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeEditionLabel
@@ -27,7 +28,6 @@ import uniffi.bae_bridge_shared.BridgeFactTerm
 import uniffi.bae_bridge_shared.BridgeFormerDeviceState
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLibraryImageType
-import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeSideHeading
 import uniffi.bae_bridge_shared.BridgeStorageLocation
@@ -37,7 +37,6 @@ import uniffi.bae_bridge_shared.BridgeWorkSummary
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 import uniffi.bae_bridge_transfers.BridgeDownloadKind
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
-import uniffi.bae_bridge_transfers.BridgeDownloadProgress
 import uniffi.bae_bridge_transfers.BridgeDownloadState
 import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
 import uniffi.bae_bridge_transfers.BridgeQueuedRelease
@@ -174,18 +173,18 @@ object PreviewData {
             state = state,
         )
 
-    fun downloadCounts(
-        queued: UInt = 1u,
-        active: UInt = 1u,
-        failed: UInt = 0u,
-        wait: BridgeQueueWait? = null,
-    ): BridgeDownloadCounts =
+    /** A pin that downloads and one that is queued. */
+    private fun downloadCounts(): BridgeDownloadCounts =
         BridgeDownloadCounts(
-            total = BridgeDownloadProgress(queued = queued, active = active, waiting = 0u, failed = failed),
-            hasEntries = queued + active + failed > 0u,
-            hasFailures = failed > 0u,
-            wait = wait,
-            paused = wait == BridgeQueueWait.Paused,
+            pinSummary =
+                listOf(
+                    BridgeCountLabel(key = "core.queue.pinning", count = 1uL),
+                    BridgeCountLabel(key = "core.queue.queued_to_pin", count = 1uL),
+                ),
+            hasEntries = true,
+            hasFailures = false,
+            wait = null,
+            paused = false,
         )
 
     fun library(

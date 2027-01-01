@@ -171,6 +171,15 @@ final class PinningTests: HostedTestCase {
         case queued
         case waiting
         case failed
+
+        /// Core's words for the pin's part of the summary line.
+        var summaryKey: String {
+            switch self {
+            case .queued: "core.queue.queued_to_pin"
+            case .waiting: "core.queue.waiting_to_pin"
+            case .failed: "core.queue.failed"
+            }
+        }
     }
 
     private func openPinning(_ pin: Pin = .queued, wait: BridgeQueueWait? = nil)
@@ -233,12 +242,7 @@ final class PinningTests: HostedTestCase {
         -> BridgeDownloadCounts
     {
         BridgeDownloadCounts(
-            total: BridgeDownloadProgress(
-                queued: pin == .queued ? 1 : 0,
-                active: 0,
-                waiting: pin == .waiting ? 1 : 0,
-                failed: pin == .failed ? 1 : 0
-            ),
+            pinSummary: pin.map { [BridgeCountLabel(key: $0.summaryKey, count: 1)] } ?? [],
             hasEntries: pin != nil,
             hasFailures: pin == .failed,
             wait: wait,

@@ -3,11 +3,13 @@
 
 use super::*;
 use crate::types::{BridgeDownloadState, BridgeQueueWait};
+use bae_app_base::test_libraries::insert_local_release_with_files;
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::query_plan::query_plan;
 use bae_store::test_fixtures::*;
 use bae_transfers::tables::worker_moves;
 use bae_transfers::{DownloadRequest, Downloads, ReleaseQueueEntry};
+use bae_util::test_files::TestFolder;
 
 /// A failure with `detail` as its causes.
 fn internal_failure(detail: &str) -> bae_diagnostics::UiError {
@@ -51,6 +53,11 @@ async fn queue(db: &Store, releases: &[String]) {
         })
         .collect();
     Downloads::new(db.clone()).enqueue_all(entries).await.unwrap();
+}
+
+/// A part of the Pinning screen's summary line.
+fn part(key: &str, count: u64) -> BridgeCountLabel {
+    BridgeCountLabel { key: key.to_string(), count }
 }
 
 /// A window holds its limit of entries from its key on, in the order the
@@ -129,15 +136,47 @@ async fn the_counts_follow_the_pause() {
     db.call(move |sql| worker_moves::activate_on::<DownloadRequest>(sql, &started)).await.unwrap();
     let mut counts = subscribe_download_counts(&db);
     let running = counts.next_inline().await.expect("open").unwrap();
-    assert_eq!((running.total.queued, running.total.active), (1, 1));
+    assert_eq!(
+        running.pin_summary,
+        [part("core.queue.pinning", 1), part("core.queue.queued_to_pin", 1)]
+    );
     assert_eq!(running.wait, None);
     assert!(!running.paused);
 
     Downloads::new(db.clone()).set_paused(true).await.unwrap();
     let paused = counts.next_inline().await.expect("open").unwrap();
-    assert_eq!((paused.total.queued, paused.total.active), (2, 0));
+    assert_eq!(paused.pin_summary, [part("core.queue.queued_to_pin", 2)]);
     assert_eq!(paused.wait, Some(BridgeQueueWait::Paused));
     assert!(paused.paused);
+}
+
+/// A pin that waits for an original counts as waiting in the summary, and as an
+/// entry of the queue that didn't fail.
+#[tokio::test]
+async fn the_counts_give_a_waiting_pin_as_waiting() {
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    let folder = TestFolder::new();
+    let records = test_records(&db);
+    let files: [(&str, &[u8]); 1] = [("a.flac", b"a")];
+    let release =
+        insert_local_release_with_files(&records, &folder, "waiting", "Album Title", &files)
+            .await
+            .id;
+    let file = records.get_files_for_release(&release).await.unwrap()[0].file;
+    queue(&db, std::slice::from_ref(&release)).await;
+    let waits = db
+        .call(move |sql| {
+            worker_moves::activate_on::<DownloadRequest>(sql, &release)?;
+            worker_moves::wait_for_original_on(sql, &release, file, coven::OriginalProblem::Missing)
+        })
+        .await
+        .unwrap();
+    assert!(waits, "the pin waits for its original");
+
+    let counts = subscribe_download_counts(&db).next_inline().await.expect("open").unwrap();
+    assert_eq!(counts.pin_summary, [part("core.queue.waiting_to_pin", 1)]);
+    assert!(counts.has_entries);
+    assert!(!counts.has_failures);
 }
 
 /// The controls' read says whether the queue holds any entry and whether any

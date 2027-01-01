@@ -45,7 +45,6 @@ import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
-import uniffi.bae_bridge_transfers.bridgePinSummaryParts
 
 /**
  * The Pinning screen: each pin's progress, pause and retry for the queue, and cancel per item. It reads none of
@@ -226,7 +225,7 @@ private fun queueSummaryText(
     counts: BridgeDownloadCounts,
 ): String =
     listOfNotNull(
-        context.countLabelsText(bridgePinSummaryParts(counts.total)).ifEmpty { null },
+        context.countLabelsText(counts.pinSummary).ifEmpty { null },
         counts.wait?.let(context::queueWaitText),
     ).joinToString(context.factSeparator())
 

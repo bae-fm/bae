@@ -99,7 +99,7 @@ public struct IosStoragePinning: View {
     /// pin · Paused".
     private static func summary(_ counts: BridgeDownloadCounts) -> String {
         FactList.joined(
-            bridgePinSummaryParts(total: counts.total).map(\.localizedLine) + [counts.wait?.text]
+            counts.pinSummary.map(\.localizedLine) + [counts.wait?.text]
         )
     }
 }

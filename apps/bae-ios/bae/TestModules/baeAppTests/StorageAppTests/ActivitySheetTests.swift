@@ -79,7 +79,10 @@ final class ActivitySheetTests: HostedTestCase {
 
     func testPinningOpensThePinQueue() async throws {
         let counts = BridgeDownloadCounts(
-            total: BridgeDownloadProgress(queued: 1, active: 1, waiting: 0, failed: 0),
+            pinSummary: [
+                BridgeCountLabel(key: "core.queue.pinning", count: 1),
+                BridgeCountLabel(key: "core.queue.queued_to_pin", count: 1),
+            ],
             hasEntries: true,
             hasFailures: false,
             wait: nil,

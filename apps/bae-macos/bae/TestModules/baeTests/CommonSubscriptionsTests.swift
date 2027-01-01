@@ -199,12 +199,7 @@ struct CommonSubscriptionsTests {
         appService.startCommonSubscriptions()
         func counts(_ wait: BridgeQueueWait) -> BridgeDownloadCounts {
             BridgeDownloadCounts(
-                total: BridgeDownloadProgress(
-                    queued: 1,
-                    active: 0,
-                    waiting: 0,
-                    failed: 0
-                ),
+                pinSummary: [],
                 hasEntries: true,
                 hasFailures: false,
                 wait: wait,

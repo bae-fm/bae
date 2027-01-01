@@ -174,7 +174,7 @@ final class ListTopRowTests: HostedTestCase {
             transfers: .init(
                 downloads: pins,
                 downloadCounts: BridgeDownloadCounts(
-                    total: BridgeDownloadProgress(queued: 100, active: 0, waiting: 0, failed: 0),
+                    pinSummary: [BridgeCountLabel(key: "core.queue.queued_to_pin", count: 100)],
                     hasEntries: true,
                     hasFailures: false,
                     wait: nil,

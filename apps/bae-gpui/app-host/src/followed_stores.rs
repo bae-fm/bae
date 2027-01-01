@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeDownloadCounts, BridgeDownloadProgress, BridgeError,
-    BridgeFastValueChange, BridgeMediaControlPlayback, BridgePlaybackTimeline,
-    BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgeQueueStatus,
-    BridgeRemotePlayback, BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange,
-    BridgeTrackSpan, BridgeTransfersFastValueChange, RecordingBugReporter,
+    diagnostics::BugReports, BridgeDownloadCounts, BridgeError, BridgeFastValueChange,
+    BridgeMediaControlPlayback, BridgePlaybackTimeline, BridgePlaybackValueState,
+    BridgePlaybackValues, BridgePreviewState, BridgeQueueStatus, BridgeRemotePlayback,
+    BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackSpan,
+    BridgeTransfersFastValueChange, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     fixed_value, CastStore, CommonSources, CommonSubscriptions, ConfigStore, PlaybackSources,
@@ -102,7 +102,7 @@ pub fn idle_sources<A: FastStream<Change = BridgeFastValueChange>>(
         transfers: TransferSources {
             uploads_paused: fixed_value(false),
             download_counts: fixed_value(BridgeDownloadCounts {
-                total: BridgeDownloadProgress { queued: 0, active: 0, waiting: 0, failed: 0 },
+                pin_summary: Vec::new(),
                 has_entries: false,
                 has_failures: false,
                 wait: None,

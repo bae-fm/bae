@@ -1,8 +1,6 @@
 //! The records of uploads, downloads, moves and saves.
 
 use crate::screens::TransfersFastValueStream;
-#[cfg(not(desktop))]
-use bae_bridge_shared::BridgeCountLabel;
 use bae_bridge_shared::BridgeError;
 
 /// A release one upload command refused to move, and why. Mirrors
@@ -166,28 +164,6 @@ mirror_enum! {
     BridgeDownloadKind = bae_transfers::DownloadKind,
     from_core: pub(crate) fn,
     variants: { Pin, MoveToThisDevice },
-}
-
-/// The Pinning screen's summary line for the download queue's counts
-/// `total`: its parts in core's order, which the UI resolves and joins. Only
-/// a phone has the Pinning screen, and a phone's download queue holds only
-/// pins; a desktop's holds moves-to-this-device too, which these words would call
-/// pinning, so it has no such line.
-#[cfg(not(desktop))]
-#[uniffi::export]
-pub fn bridge_pin_summary_parts(total: BridgeDownloadProgress) -> Vec<BridgeCountLabel> {
-    let BridgeDownloadProgress { queued, active, waiting, failed } = total;
-    bae_transfers::ReleaseQueueProgress { queued, active, failed }.pin_summary_parts(waiting)
-}
-
-/// Per-state counts for the download queue, per release or overall.
-#[derive(Debug, Clone, Default, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeDownloadProgress {
-    pub queued: u32,
-    pub active: u32,
-    /// Pins that wait for an original on the computer that keeps the library.
-    pub waiting: u32,
-    pub failed: u32,
 }
 
 /// A queued export's phase. Mirrors `OutputPhase`; how far an active one

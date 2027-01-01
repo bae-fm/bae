@@ -3,13 +3,15 @@
 //! many entries are in each phase. The list's order is the order queued, and
 //! an entry's key is its place in it.
 
-use crate::types::{BridgeDownloadOp, BridgeDownloadProgress, BridgeQueueWait};
+use crate::types::{BridgeDownloadOp, BridgeQueueWait};
+use bae_bridge_shared::BridgeCountLabel;
 use bae_store::list_windows::{
     sql_bound, window_with_start, ListWindow, OrderKey, RowsWithStart, SortValue, WindowRead,
     WindowWithStart,
 };
 use bae_store::{statement_optional, DbError, ReadContext, Store};
 use bae_transfers::queue_counts::DownloadQueueHold;
+use bae_transfers::ReleaseQueueProgress;
 
 // The entries at or after the place `from`, at most `limit` of them. A window
 // read returns its order's column ahead of any `*`, which coven needs to
@@ -71,8 +73,9 @@ coven::read!(
 "#
 );
 
-// How many entries of the queue are in each phase, what holds it back and
-// whether the person paused it.
+// How many entries of the queue are in each phase, as the parts of the Pinning
+// screen's summary line, what holds the queue back and whether the person
+// paused it.
 coven::read!(
     DownloadCountsShown {
         queued: u32,
@@ -84,8 +87,8 @@ coven::read!(
         paused: bool,
     }
     record Option<BridgeDownloadCounts> {
-        total: crate::types::BridgeDownloadProgress =
-            crate::reads::download_queue::progress(queued, active, waiting, failed),
+        pin_summary: Vec<bae_bridge_shared::BridgeCountLabel> =
+            crate::reads::download_queue::pin_summary(queued, active, waiting, failed),
         has_entries,
         has_failures,
         wait: Option<crate::types::BridgeQueueWait> = crate::reads::download_queue::wait(hold)?,
@@ -99,13 +102,18 @@ coven::read!(
 "#
 );
 
-pub(crate) fn progress(
+/// The Pinning screen's summary line for the queue's counts: its parts in
+/// core's order, which the UI resolves and joins. Only a phone has the Pinning
+/// screen, and a phone's download queue holds only pins; a desktop's holds
+/// moves-to-this-device too, which these words would call pinning, so no
+/// desktop shows the line.
+pub(crate) fn pin_summary(
     queued: u32,
     active: u32,
     waiting: u32,
     failed: u32,
-) -> BridgeDownloadProgress {
-    BridgeDownloadProgress { queued, active, waiting, failed }
+) -> Vec<BridgeCountLabel> {
+    ReleaseQueueProgress { queued, active, failed }.pin_summary_parts(waiting)
 }
 
 pub(crate) fn wait(hold: DownloadQueueHold) -> Result<Option<BridgeQueueWait>, DbError> {
@@ -195,8 +203,8 @@ pub(crate) async fn download_key_at(
     store.read(move |sql| download_key_at_on(&sql, position)).await
 }
 
-/// Follow how many downloads are in each phase, and whether the queue is
-/// paused.
+/// Follow how many downloads are in each phase, as the Pinning screen's
+/// summary, and whether the queue is paused.
 pub(crate) fn subscribe_download_counts(
     store: &Store,
 ) -> coven::LiveQuery<BridgeDownloadCounts, DbError> {

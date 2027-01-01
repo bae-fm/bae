@@ -72,7 +72,6 @@ import uniffi.bae_bridge_shared.BridgeWorkSummary
 import uniffi.bae_bridge_sync.BridgeCloudHome
 import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
-import uniffi.bae_bridge_transfers.BridgeDownloadProgress
 
 /**
  * Plain `Bridge*` data-class constructors for the JVM unit tests. These build
@@ -375,6 +374,7 @@ object BridgeFixtures {
         undoneSetup = null,
     )
 
+    /** The counts of a queue of pins, whose summary has a part for each count above zero, in core's order. */
     fun downloadCounts(
         queued: UInt = 0u,
         active: UInt = 0u,
@@ -383,13 +383,14 @@ object BridgeFixtures {
         wait: BridgeQueueWait? = null,
     ): BridgeDownloadCounts =
         BridgeDownloadCounts(
-            total =
-                BridgeDownloadProgress(
-                    queued = queued,
-                    active = active,
-                    waiting = waiting,
-                    failed = failed,
-                ),
+            pinSummary =
+                listOf(
+                    "core.queue.pinning" to active,
+                    "core.queue.failed" to failed,
+                    "core.queue.waiting_to_pin" to waiting,
+                    "core.queue.queued_to_pin" to queued,
+                ).filter { (_, count) -> count > 0u }
+                    .map { (key, count) -> BridgeCountLabel(key = key, count = count.toULong()) },
             hasEntries = queued + active + waiting + failed > 0u,
             hasFailures = failed > 0u,
             wait = wait,

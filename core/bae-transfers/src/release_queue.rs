@@ -140,7 +140,6 @@ impl ReleaseQueueProgress {
     /// wait for an original on the computer that keeps the library: the pins
     /// that run, failed, wait and are queued, each part dropped when its count
     /// is zero.
-    #[cfg(any(not(desktop), test, feature = "test-utils"))]
     pub fn pin_summary_parts(&self, waiting: u32) -> Vec<CountLabel> {
         [
             ("core.queue.pinning", self.active),

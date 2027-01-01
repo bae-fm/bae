@@ -333,11 +333,10 @@ pub use bae_bridge_transfers::{
 };
 
 pub use bae_bridge_transfers::{
-    BridgeDownloadCounts, BridgeDownloadProgress, BridgeDownloadTransferProgress,
-    BridgeMoveToThisDeviceFeeds, BridgeMoveToThisDeviceFileProgress,
-    BridgeMoveToThisDeviceProgress, BridgeOutboxFeeds, BridgeReleaseUploadTransfer,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar,
-    BridgeUploadTransfer, TransfersFastValueStream,
+    BridgeDownloadCounts, BridgeDownloadTransferProgress, BridgeMoveToThisDeviceFeeds,
+    BridgeMoveToThisDeviceFileProgress, BridgeMoveToThisDeviceProgress, BridgeOutboxFeeds,
+    BridgeReleaseUploadTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadBar, BridgeUploadTransfer, TransfersFastValueStream,
 };
 
 mod storage_usage;

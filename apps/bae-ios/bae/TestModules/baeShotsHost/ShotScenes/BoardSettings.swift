@@ -121,7 +121,10 @@ enum BoardSettings {
         pin("glass-harbor", "Glass Harbor", files: 9, megabytes: 356, state: .queued),
     ]
 
-    static let pinCounts = counts(queued: 2, active: 1, failed: 0)
+    static let pinCounts = counts([
+        BridgeCountLabel(key: "core.queue.pinning", count: 1),
+        BridgeCountLabel(key: "core.queue.queued_to_pin", count: 2),
+    ])
 
     /// The pin queue's latest progress: Late Arrivals 120 MB in.
     static let pinProgress: LatestStream<BridgeDownloadTransferProgress> = .downloads(
@@ -153,9 +156,15 @@ enum BoardSettings {
         pin("dropped", nil, files: 4, megabytes: 120, state: .queued),
     ]
 
-    static let failedPinCounts = counts(queued: 1, active: 0, failed: 1)
+    static let failedPinCounts = counts(
+        [
+            BridgeCountLabel(key: "core.queue.failed", count: 1),
+            BridgeCountLabel(key: "core.queue.queued_to_pin", count: 1),
+        ],
+        hasFailures: true
+    )
 
-    static let noPinCounts = counts(queued: 0, active: 0, failed: 0)
+    static let noPinCounts = counts([])
 
     private static func pin(
         _ id: String,
@@ -175,18 +184,13 @@ enum BoardSettings {
         )
     }
 
-    private static func counts(queued: UInt32, active: UInt32, failed: UInt32)
+    private static func counts(_ pinSummary: [BridgeCountLabel], hasFailures: Bool = false)
         -> BridgeDownloadCounts
     {
         BridgeDownloadCounts(
-            total: BridgeDownloadProgress(
-                queued: queued,
-                active: active,
-                waiting: 0,
-                failed: failed
-            ),
-            hasEntries: queued + active + failed > 0,
-            hasFailures: failed > 0,
+            pinSummary: pinSummary,
+            hasEntries: !pinSummary.isEmpty,
+            hasFailures: hasFailures,
             wait: nil,
             paused: false
         )
