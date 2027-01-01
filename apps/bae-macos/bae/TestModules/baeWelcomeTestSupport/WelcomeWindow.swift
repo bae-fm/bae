@@ -147,9 +147,11 @@ final class WelcomeWindow {
     /// `firstScreen` is what the window says first when something else takes
     /// that screen's place, such as a join that goes on. `launch` starts the
     /// app: on the welcome screen, unless a test launches it as the app does.
+    /// `links` records the addresses that the window opens.
     static func with(
         libraries: [BridgeLibrary] = [],
         scannerCamera: @escaping ScannerCamera = { _ in .unavailable },
+        links: OpenedLinks = OpenedLinks(),
         prepare: (WelcomeHost) -> Void = { _ in },
         firstScreen: String? = nil,
         launch: (AppDelegate) -> Void = { $0.screen = .home },
@@ -171,6 +173,7 @@ final class WelcomeWindow {
             host: host,
             wiring: host.welcomeWiring(),
             scannerCamera: scannerCamera,
+            links: links,
             openLocalHandle: openLocal,
             launch: launch
         ) { app in

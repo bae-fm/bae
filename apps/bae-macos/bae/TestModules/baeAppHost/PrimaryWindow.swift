@@ -38,14 +38,19 @@ enum PrimaryWindow {
 
     /// Makes a delegate's primary windows as `controller` does, on the test's
     /// display: for a test whose delegate opens its windows itself, and so
-    /// opens another one after the person closed the last.
-    static func maker(recorder: MotionRecorder) -> AppDelegate.MakeMainWindow {
+    /// opens another one after the person closed the last. `links` records the
+    /// addresses that the windows open.
+    static func maker(
+        recorder: MotionRecorder,
+        links: OpenedLinks = OpenedLinks()
+    ) -> AppDelegate.MakeMainWindow {
         { delegate, onClose in
             weak var made: NSWindow?
             let controller = controller(
                 over: delegate,
                 recorder: recorder,
                 panels: SystemPanel.Asked(),
+                links: links,
                 onClose: {
                     onClose()
                     // The app lets a closed window go. The test still holds
@@ -112,12 +117,14 @@ enum PrimaryWindow {
     }
 
     /// Builds the test's primary window with the clock and animations fixed,
-    /// reading the app's preferences from `defaults`.
+    /// reading the app's preferences from `defaults`. `links` records the
+    /// addresses that it opens.
     static func controller(
         over delegate: AppDelegate,
         recorder: MotionRecorder,
         panels: SystemPanel.Asked,
         defaults: UserDefaults = .standard,
+        links: OpenedLinks = OpenedLinks(),
         onClose: @escaping () -> Void = {}
     ) -> MainWindowController {
         let controller = MainWindowController(
@@ -135,6 +142,7 @@ enum PrimaryWindow {
                     }
                     .environment(\.albumGridAnimates, false)
                     .defaultAppStorage(defaults)
+                    .recordingOpenedLinks(in: links)
             },
             onClose: onClose
         )

@@ -8,6 +8,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 @testable import baeWelcomeTestSupport
+@testable import baeWorkBudgets
 
 /// Spec, §6.5: the welcome window over a library that another computer keeps,
 /// while that computer does not answer.
@@ -19,6 +20,10 @@ struct WelcomeKeptLibraryTests {
     private static let notReached =
         "The computer that keeps this library does not answer"
     private static let localNetworkOff = "bae cannot use your local network"
+    private static let computerNotReached = BridgeError.Diagnostic(
+        category: .storage(failure: .computerNotReached),
+        detail: "no address answered"
+    )
     private static let computer = "Ana’s Mac"
     private static let library = BridgeLibrary.fake(
         name: "Home library",
@@ -31,11 +36,17 @@ struct WelcomeKeptLibraryTests {
             prepare: { host in
                 host.codes.change { $0 = Codes.codes }
                 host.bootstrapStates.change { $0 = [Codes.waiting] }
-                host.line.hold(call: "joinWithPairing")
+                host.line.hold(call: "joinWithInvite")
             }
         ) { welcome in
             try await welcome.withKeyFocus {
-                try await Self.enter(Codes.pairingCode, into: welcome)
+                try await Self.enter(Codes.inviteCode, into: welcome)
+                try await welcome.settle { try welcome.control("Join") != nil }
+                try await welcome.fill("Your name", "Ines")
+                try await welcome.settle {
+                    try welcome.control("Join")?.enabled == true
+                }
+                try welcome.press("Join")
                 try await welcome.settle {
                     try welcome.words().contains(Codes.confirmation)
                 }
@@ -68,12 +79,7 @@ struct WelcomeKeptLibraryTests {
             prepare: { host in
                 host.codes.change { $0 = Codes.codes }
                 host.localNetworkRefused.change { $0 = localNetworkRefused }
-                host.bootstrapError.change {
-                    $0 = .Diagnostic(
-                        category: .storage(failure: .computerNotReached),
-                        detail: "no address answered"
-                    )
-                }
+                host.bootstrapError.change { $0 = Self.computerNotReached }
             }
         ) { welcome in
             try await welcome.withKeyFocus {
@@ -96,19 +102,138 @@ struct WelcomeKeptLibraryTests {
 
             welcome.host.line.hold(call: "restoreFromCode")
             try await welcome.withKeyFocus {
-                try welcome.window.closeSheet {
-                    try welcome.press("Try again")
+                try await welcome.countPress(
+                    .welcomeCode(.tryUnreachedCodeAgain),
+                    "Try again",
+                    closesSheet: true
+                ) {
+                    try welcome.control("Try again") == nil
                 }
                 try await welcome.held("restoreFromCode")
-                try await welcome.settle()
             }
             #expect(
                 welcome.calls("restoreFromCode")
-                    == Array(
-                        repeating: "\(Codes.restoreCode), no key",
-                        count: 2
-                    )
+                    == ["\(Codes.restoreCode), no key"]
             )
+        }
+    }
+
+    @Test(
+        "Open System Settings… opens the local network's page, or says that it did not open",
+        arguments: [true, false]
+    )
+    func openSystemSettingsOpensTheLocalNetworksPage(opens: Bool) async throws {
+        let links = OpenedLinks(opens: opens)
+        try await WelcomeWindow.with(
+            links: links,
+            prepare: { host in
+                host.codes.change { $0 = Codes.codes }
+                host.localNetworkRefused.change { $0 = true }
+                host.bootstrapError.change { $0 = Self.computerNotReached }
+            }
+        ) { welcome in
+            try await welcome.withKeyFocus {
+                try await Self.enter(Codes.restoreCode, into: welcome)
+                try await welcome.settle {
+                    try welcome.control("Open System Settings…") != nil
+                }
+                try welcome.press("Open System Settings…")
+                try await welcome.settle {
+                    try !links.addresses.isEmpty
+                        && welcome.shows("System Settings did not open.")
+                            != opens
+                }
+            }
+            #expect(
+                links.addresses.map(\.absoluteString) == [
+                    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
+                ]
+            )
+        }
+    }
+
+    @Test(
+        "Try again goes on with a stopped restore that did not reach the computer"
+    )
+    func tryAgainGoesOnWithAStoppedRestore() async throws {
+        let stopped = BridgeLibrary.fake(
+            name: "Home library",
+            state: .replacementUnfinished(
+                by: .restore,
+                lineKey: "core.error.replacement_unfinished.restore"
+            ),
+            offersOpen: false
+        )
+        try await WelcomeWindow.with(
+            libraries: [stopped],
+            prepare: { host in
+                host.bootstrapError.change { $0 = Self.computerNotReached }
+            }
+        ) { welcome in
+            try await welcome.withKeyFocus {
+                try await welcome.openLibraryMenu()
+                try OpenMenu.press("Finish restoring")
+                try await welcome.settle {
+                    try welcome.control("Try again") != nil
+                }
+                #expect(try welcome.shows(Self.notReached))
+                #expect(try welcome.control("Finish restoring") == nil)
+                #expect(welcome.calls("resumeReplacement") == [stopped.id])
+
+                try welcome.press("Try again")
+                try await welcome.settle {
+                    welcome.calls("resumeReplacement")
+                        == [stopped.id, stopped.id]
+                }
+            }
+        }
+    }
+
+    @Test(
+        "Delete on the Mac that keeps the library says that sync ends, and deletes it",
+        arguments: [
+            (
+                .openable(storage: .ownComputer(computer: nil)),
+                "removeLibrary"
+            ),
+            (
+                .unreadable(
+                    error: .Diagnostic(
+                        category: .databaseDamaged,
+                        detail: "damaged"
+                    )
+                ),
+                "removeUnopenableLibrary"
+            ),
+        ] as [(BridgeLibraryState, String)]
+    )
+    func deletingTheKeptLibraryEndsSync(
+        state: BridgeLibraryState,
+        call: String
+    ) async throws {
+        var library = BridgeLibrary.fake(
+            name: "Home library",
+            state: state,
+            offersOpen: call == "removeLibrary"
+        )
+        library.keptHere = true
+        try await WelcomeWindow.with(libraries: [library]) { welcome in
+            try await welcome.withKeyFocus {
+                try await welcome.askToRemove("Delete…")
+                let words = try welcome.words()
+                #expect(
+                    words.contains {
+                        $0.hasPrefix("Sync will end for your other devices")
+                    },
+                    "\(words)"
+                )
+                #expect(welcome.calls(call).isEmpty)
+                try welcome.press("Delete")
+                try await welcome.settle {
+                    try welcome.control("Create new library…") != nil
+                }
+            }
+            #expect(welcome.calls(call) == [library.id])
         }
     }
 
@@ -147,6 +272,39 @@ struct WelcomeKeptLibraryTests {
                 #expect(try welcome.control("Remove")?.enabled == true)
             }
             #expect(welcome.calls("removeLibrary").isEmpty)
+        }
+    }
+
+    @Test(
+        "Deleting a saved code says that nothing goes from the computer that keeps the library"
+    )
+    func deletingASavedCodeNamesTheComputer() async throws {
+        let code = BridgeSavedRestoreCodeInfo(
+            name: "Studio",
+            libraryId: "library-9",
+            location: .ownComputer(computer: Self.computer),
+            oauthAccess: nil,
+            s3Key: .unused
+        )
+        try await WelcomeWindow.with(
+            prepare: { host in
+                host.savedCodes.change {
+                    $0 = [.readable(code: PreviewSavedRestoreCode(code))]
+                }
+            }
+        ) { welcome in
+            try await welcome.withKeyFocus {
+                try await welcome.askToRemove("Delete…")
+                let words = try welcome.words()
+                #expect(
+                    words.contains {
+                        $0.hasSuffix(
+                            "or anything on this Mac or on the computer that keeps the library."
+                        )
+                    },
+                    "\(words)"
+                )
+            }
         }
     }
 

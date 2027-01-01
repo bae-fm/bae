@@ -79,11 +79,13 @@ struct FakeWelcomeApp {
     }
 
     /// Runs `body` over the app after `launch` has started it, which shows
-    /// the welcome screen unless a test launches the app another way.
+    /// the welcome screen unless a test launches the app another way. `links`
+    /// records the addresses that its window opens.
     static func with<Result>(
         host: FakeBridgeHost,
         wiring: HostWiring,
         scannerCamera: @escaping ScannerCamera,
+        links: OpenedLinks = OpenedLinks(),
         openLocalHandle: @escaping OpenHandle,
         launch: (AppDelegate) -> Void = { $0.screen = .home },
         _ body: (FakeWelcomeApp) async throws -> Result
@@ -97,7 +99,10 @@ struct FakeWelcomeApp {
                 restoresPlaybackOnLaunch: true,
                 scannerCamera: scannerCamera,
                 openLocalHandle: openLocalHandle,
-                makeMainWindow: PrimaryWindow.maker(recorder: recorder)
+                makeMainWindow: PrimaryWindow.maker(
+                    recorder: recorder,
+                    links: links
+                )
             )
             launch(delegate)
             return try await PrimaryWindow.opened(

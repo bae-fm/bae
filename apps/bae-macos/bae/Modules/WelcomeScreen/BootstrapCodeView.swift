@@ -109,9 +109,15 @@ public struct BootstrapCodeView: View {
                         onBack()
                     }
                 }
-                MacButton(primaryTitle, kind: .primary) { form.submit() }
-                    .disabled(!form.canContinue)
-                    .keyboardShortcut(.defaultAction)
+                if form.unreached != nil, !form.isRunning {
+                    MacButton("Try again", kind: .primary) { form.tryAgain() }
+                        .keyboardShortcut(.defaultAction)
+                }
+                else {
+                    MacButton(primaryTitle, kind: .primary) { form.submit() }
+                        .disabled(!form.canContinue)
+                        .keyboardShortcut(.defaultAction)
+                }
             }
             .padding(.bottom, ThemeSpace.section)
         }

@@ -24,6 +24,9 @@ enum WelcomeCodeInteraction: Hashable, Sendable {
     case leaveEndedResumedJoin
     /// Join on a resumed join that failed starts it again.
     case resumeFailedJoin
+    /// Try again runs the attempt that did not reach the computer that keeps
+    /// the library once more.
+    case tryUnreachedCodeAgain
 }
 
 extension WorkBudgets {
@@ -63,6 +66,22 @@ extension WorkBudgets {
                 (
                     "the sheet's button reads why the attempt failed, which the new attempt clears, and then whether the keeping computer answers, which core's first report says, while the sheet closes",
                     ["CodePrimaryAction": [.body: 3]]
+                ),
+            ]
+        ),
+        exceptions(
+            of: .welcomeCode(.tryUnreachedCodeAgain),
+            [
+                (
+                    "the sheet closes and the restore takes the window, then core's first report shows the step it is on",
+                    [
+                        "MacWelcomeAddCodeAdding": [.body: 2],
+                        "MacWelcomeAddCodeRunning": [.body: 2],
+                    ]
+                ),
+                (
+                    "the sheet's button reads that the computer did not answer, which the new attempt clears, and then core's first report, while the sheet closes",
+                    ["CodePrimaryAction": [.body: 2]]
                 ),
             ]
         ),

@@ -6,11 +6,18 @@ import SwiftUI
 @MainActor
 final class OpenedLinks {
     private(set) var addresses: [URL] = []
+    /// Whether something opens each address. False is a Mac on which nothing
+    /// does.
+    private let opens: Bool
+
+    init(opens: Bool = true) {
+        self.opens = opens
+    }
 
     fileprivate var action: OpenURLAction {
         OpenURLAction { url in
             self.addresses.append(url)
-            return .handled
+            return self.opens ? .handled : .discarded
         }
     }
 }

@@ -126,10 +126,18 @@ enum SavedCodeDeletion {
     static func message(for entry: SavedRestoreEntry) -> String {
         switch entry {
         case .readable(let saved):
-            String(
-                localized:
-                    "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or in the cloud."
-            )
+            if case .ownComputer = saved.info.location {
+                String(
+                    localized:
+                        "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or on the computer that keeps the library."
+                )
+            }
+            else {
+                String(
+                    localized:
+                        "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or in the cloud."
+                )
+            }
         case .unreadable:
             String(
                 localized:

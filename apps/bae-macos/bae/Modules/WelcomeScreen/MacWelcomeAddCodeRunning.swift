@@ -36,7 +36,6 @@ struct MacWelcomeAddCodeRunning: View {
                 MacWelcomeAddThisDeviceWaiting(
                     status: form.status,
                     steps: form.steps,
-                    unreached: form.unreached,
                     cancellable: form.cancellable,
                     onCancel: form.cancel
                 )
