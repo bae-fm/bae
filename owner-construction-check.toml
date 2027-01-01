@@ -1747,8 +1747,8 @@ task_types = [
     "bae_bridge_shared::fast_value_stream::StreamWriter",
     "bae_bridge_shared::setup_state::SetupStateWatch",
     "bae_bridge_shared::setup_state::SetupStateWriter",
-    # One subscriber's pulls of what a watch channel holds.
-    "bae_bridge_shared::watched_values::WatchedValues",
+    # One subscriber's pulls of where a setup call stands.
+    "bae_bridge_shared::setup_state::SetupStates",
     # One subscriber's pulls of whether the system refuses bae the local network.
     "bae_bridge::screens::local_network::RefusalPulls",
     # An outside answer's pulls, with a live read of the library to answer with.

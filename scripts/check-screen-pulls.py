@@ -15,8 +15,8 @@ each is refused:
   `fast_value_stream!` in `fast_value_stream.rs` declares each fast value
   stream beside its writer, so its object is exempt from the definition
   check, and so are the values of the apps'
-  library service (`app_services`, `live_reads`, `lists`, `watched_values`),
-  which the screens' pull objects wrap and no app pulls from. clippy.toml
+  library service (`app_services`, `live_reads`, `lists`), which the screens'
+  pull objects wrap and no app pulls from. clippy.toml
   refuses building a stream outside `fast_value_stream.rs`.
 - An app reading a subscription other than through its helper. Each app pulls
   through one helper file (`APPS`); any other `.next(` member call in the
@@ -99,7 +99,6 @@ LIBRARY_SERVICE_FILES = (
     "bae-bridge/src/lists.rs",
     "bae-bridge/shared/src/live_reads.rs",
     "bae-bridge/shared/src/lists.rs",
-    "bae-bridge/shared/src/watched_values.rs",
     "bae-bridge/albums/src/app_services.rs",
     "bae-bridge/transfers/src/app_services.rs",
     "bae-bridge/albums/src/live_reads.rs",

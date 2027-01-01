@@ -30,7 +30,6 @@ pub mod share_stream;
 mod test_queries;
 pub mod track_lists;
 mod types;
-mod watched_values;
 
 pub use cancellation::{BridgeCancellation, CancelOnDrop};
 #[cfg(desktop)]
@@ -41,4 +40,3 @@ pub use operation_runtime::{OperationRuntime, PullRuntime};
 pub use screens::PulledRead;
 pub use setup_state::{SetupStateWatch, SetupStateWriter, SetupStates};
 pub use types::*;
-pub use watched_values::{WatchEnded, WatchedValues};

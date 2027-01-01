@@ -59,28 +59,6 @@ impl<T: Clone + PartialEq + Send + Sync + 'static> PulledRead for LiveValues<T> 
     }
 }
 
-impl<W, V> PulledRead for crate::WatchedValues<W, V>
-where
-    W: Send + Sync + 'static,
-    V: Send + 'static,
-{
-    type Value = V;
-
-    async fn next(&self) -> Result<V, BridgeError> {
-        crate::WatchedValues::next(self).await.map_err(|_ended| BridgeError::Cancelled)
-    }
-
-    async fn cancel(&self) -> Result<(), BridgeError> {
-        crate::WatchedValues::cancel(self);
-        Ok(())
-    }
-
-    /// A watch channel's values, which no live query reads.
-    fn delivery(&self) -> Option<&ReadDelivery> {
-        None
-    }
-}
-
 impl<Request, Value, E> PulledRead for bae_store::live_query::LiveRead<Request, Value, E>
 where
     Request: Send + Sync + 'static,
