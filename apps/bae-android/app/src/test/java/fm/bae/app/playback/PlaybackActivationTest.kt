@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,7 +19,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowPowerManager
 import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgePlaybackValueState
 
 /**
  * When playback activates, the player must project a non-empty timeline in
@@ -182,4 +185,35 @@ class PlaybackActivationTest {
 
         assertNull(shadowOf(context).nextStartedService)
     }
+
+    /**
+     * The phone stays awake through a load, which can wait for bytes with the screen off, and sleeps once playback
+     * pauses, stops or is torn down. A value that arrives after the teardown does not wake it again.
+     */
+    @Test
+    fun thePhoneStaysAwakeOnlyWhileATrackLoadsOrPlays() {
+        val player = player(RuntimeEnvironment.getApplication(), foreground = true)
+        assertFalse(phoneIsKeptAwake())
+
+        player.applyPlaybackState(loadingState("t1"))
+        assertTrue("loading", phoneIsKeptAwake())
+        player.applyPlaybackState(playingState("t1"))
+        assertTrue("playing", phoneIsKeptAwake())
+        player.applyPlaybackState(loadingState("t2"))
+        assertTrue("loading the next track", phoneIsKeptAwake())
+        player.applyPlaybackState(pausedState("t2"))
+        assertFalse("paused", phoneIsKeptAwake())
+
+        player.applyPlaybackState(playingState("t2"))
+        player.applyPlaybackState(BridgePlaybackValueState.Stopped)
+        assertFalse("stopped", phoneIsKeptAwake())
+
+        player.applyPlaybackState(playingState("t3"))
+        player.systemHooks.detach()
+        assertFalse("torn down", phoneIsKeptAwake())
+        player.applyPlaybackState(playingState("t4"))
+        assertFalse("a value after the teardown", phoneIsKeptAwake())
+    }
+
+    private fun phoneIsKeptAwake() = ShadowPowerManager.getLatestWakeLock()?.isHeld == true
 }

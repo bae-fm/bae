@@ -5,6 +5,7 @@ kt_jvm_library(
     srcs = [
         "ArtworkReadGrants.kt",
         "AudioFocus.kt",
+        "AwakeWhilePlaying.kt",
         "BaeCorePlayer.kt",
         "BaeLibrarySessionCallback.kt",
         "BrowseId.kt",

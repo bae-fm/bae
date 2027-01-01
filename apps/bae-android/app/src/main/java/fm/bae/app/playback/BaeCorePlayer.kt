@@ -541,6 +541,7 @@ class BaeCorePlayer(
             meta?.let { NowPlaying(it.trackId, it.display, sidePausePrompt, positionModel.durationMs) }
         _isPlaying.value = transport == Transport.READY && playWhenReady
         _isPlayingOrLoading.value = playWhenReady
+        systemHooks.followPlaying(playWhenReady)
         _waitsOnStorage.value = loadWaitsOnStorage
         _queue.value =
             QueueProjection(

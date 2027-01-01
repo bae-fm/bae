@@ -10168,6 +10168,10 @@ the tracks after the current one in the order of what's playing from, at most
 tracks, the queue screen shows its error in place of the rows until it can
 read them again.
 
+An Android phone stays awake while a track loads or plays, so that a track that
+waits for its bytes starts with the screen off too. bae lets the phone sleep when
+playback pauses or stops.
+
 Dragging a row in the queue sends nothing until it is dropped: the drop is the
 one reorder, however many rows the held row passed. On a Mac, Windows and
 Linux, the dropped row shows once, where the person dropped it, while bae

@@ -11,6 +11,8 @@
          computer that keeps the library, is what lets bae see the answers; the
          permission is what lets it hold the lock. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Keeps the processor awake while a track loads or plays with the screen off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 

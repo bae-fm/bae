@@ -34,7 +34,8 @@ class PlaybackSystem(
 /**
  * What the system does to the open library's playback: the focus changes
  * [AudioFocus] reports pause and resume it, headphones coming out pause it, and
- * a start brings up the playback service. Core asks for focus before it starts
+ * a start brings up the playback service. The phone stays awake while a track
+ * loads or plays. Core asks for focus before it starts
  * playback and gives it back once it stops; these hooks only follow what the
  * system does afterwards.
  */
@@ -71,6 +72,7 @@ class PlaybackSystemHooks(
             }
         }
     private var noisyReceiverRegistered = false
+    private val awake = AwakeWhilePlaying(context)
 
     fun attach() {
         context.registerReceiver(
@@ -97,10 +99,16 @@ class PlaybackSystemHooks(
         }
         focusChanges?.cancel()
         focusChanges = null
+        awake.set(playing = false)
     }
 
     fun onPlaybackActivated() {
         ensurePlaybackService()
+    }
+
+    /** Keep the phone awake while a track loads or plays ([playing]), until [detach]. */
+    fun followPlaying(playing: Boolean) {
+        awake.set(playing && focusChanges != null)
     }
 
     fun disarmResumeOnFocusGain() {
