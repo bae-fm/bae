@@ -101,11 +101,8 @@ struct StorageContentsInspector: View {
                         MacOriginalNotice(
                             releaseId: inspector.releaseId,
                             originals: originals,
-                            look: .quiet
+                            place: .inspector
                         )
-                        .padding(.horizontal)
-                        .padding(.vertical, ThemeSpace.related)
-                        MacDivider()
                     }
                     StorageTransferControls(
                         items: inspector.transfers,

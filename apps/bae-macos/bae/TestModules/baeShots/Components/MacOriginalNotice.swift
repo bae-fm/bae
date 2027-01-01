@@ -12,22 +12,28 @@ extension ShotScene {
     /// that changed and several that did, as the Storage sheet shows them, and
     /// one in the inspector.
     public static let macOriginalNoticeScenes: [ShotScene] = [
-        originalNotice("mac.component.original-notice.missing", .missing),
+        originalNotice(
+            "mac.component.original-notice.one-file-missing",
+            .missing
+        ),
         originalNotice(
             "mac.component.original-notice.several-missing",
             .missing,
             files: 10
         ),
-        originalNotice("mac.component.original-notice.changed", .changed),
+        originalNotice(
+            "mac.component.original-notice.one-file-changed",
+            .changed
+        ),
         originalNotice(
             "mac.component.original-notice.several-changed",
             .changed,
             files: 10
         ),
         originalNotice(
-            "mac.component.original-notice.inspector",
+            "mac.component.original-notice.in-the-inspector",
             .missing,
-            look: .quiet
+            place: .inspector
         ),
     ]
 
@@ -35,7 +41,7 @@ extension ShotScene {
         _ id: String,
         _ problem: BridgeOriginalProblem,
         files: UInt32 = 1,
-        look: NoticeLook = .filled
+        place: MacOriginalNotice.Place = .storageSheet
     ) -> ShotScene {
         component(id, height: 130) {
             MacOriginalNotice(
@@ -45,7 +51,7 @@ extension ShotScene {
                     fileName: "01 Harbor Lights.flac",
                     files: files
                 ),
-                look: look
+                place: place
             )
             .environment(StorageReads())
             .environment(UiStore())

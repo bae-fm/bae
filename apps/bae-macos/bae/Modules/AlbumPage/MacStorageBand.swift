@@ -61,7 +61,11 @@ struct MacStorageBand: View {
             if case .onThisComputer(unavailable: let originals?) =
                 storage.storageState
             {
-                MacOriginalNotice(releaseId: releaseId, originals: originals)
+                MacOriginalNotice(
+                    releaseId: releaseId,
+                    originals: originals,
+                    place: .storageSheet
+                )
             }
             if case .uploading(.waitingForFile(let missing)) = storage.change {
                 MacNotice(

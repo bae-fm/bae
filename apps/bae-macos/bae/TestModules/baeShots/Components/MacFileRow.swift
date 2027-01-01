@@ -99,7 +99,7 @@ extension ShotScene {
             )
         ),
         fileRow(
-            "mac.component.file-row.missing",
+            "mac.component.file-row.original-missing",
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
@@ -107,7 +107,7 @@ extension ShotScene {
             )
         ),
         fileRow(
-            "mac.component.file-row.changed",
+            "mac.component.file-row.original-changed",
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,

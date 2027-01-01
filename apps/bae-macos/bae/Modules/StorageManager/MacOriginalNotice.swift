@@ -14,6 +14,15 @@ public struct MacOriginalNotice: View {
     @CountsBody(MacOriginalNotice.self)
     private var countsBody
 
+    /// Where the notice shows, which decides how it looks.
+    public enum Place: Sendable {
+        /// A filled notice in the release's Storage sheet.
+        case storageSheet
+        /// A row at the top of the Storage Manager's inspector: a quiet
+        /// notice with the row's padding and the line under it.
+        case inspector
+    }
+
     @Environment(StorageReads.self)
     private var storageReads
     @Environment(UiStore.self)
@@ -25,19 +34,36 @@ public struct MacOriginalNotice: View {
 
     let releaseId: String
     let originals: BridgeUnavailableOriginals
-    let look: NoticeLook
+    let place: Place
 
     public init(
         releaseId: String,
         originals: BridgeUnavailableOriginals,
-        look: NoticeLook = .filled
+        place: Place
     ) {
         self.releaseId = releaseId
         self.originals = originals
-        self.look = look
+        self.place = place
     }
 
     public var body: some View {
+        Group {
+            switch place {
+            case .storageSheet:
+                notice(.filled)
+            case .inspector:
+                VStack(spacing: 0) {
+                    notice(.quiet)
+                        .padding(.horizontal, ThemeSpace.edge)
+                        .padding(.vertical, ThemeSpace.related)
+                    MacDivider()
+                }
+            }
+        }
+        .countsLayout(countsBody)
+    }
+
+    private func notice(_ look: NoticeLook) -> some View {
         MacNotice(
             title: originals.noticeTitle,
             advice: originals.noticeAdvice,
@@ -47,7 +73,6 @@ public struct MacOriginalNotice: View {
             action: ErrorAction("Reveal in Finder", perform: reveal),
             buttons: .below
         )
-        .countsLayout(countsBody)
     }
 
     private func reveal() {
