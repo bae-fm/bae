@@ -52,6 +52,26 @@ final class SyncInteractionTests: HostedTestCase {
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
 
+    func testOpenSettingsOpensBaesSettings() async throws {
+        var opened: [URL] = []
+        let sync = try await SyncFixture.open(
+            for: self,
+            shown: SyncFixture.offline(fix: .turnOnLocalNetwork),
+            openURL: { opened.append($0) }
+        )
+        let screen = sync.screen
+        let fix = try await screen.element(.button("Open Settings"))
+        let over = try await screen.performing(
+            .openSettingsFromSync,
+            settling: "the settings to open",
+            until: { !opened.isEmpty }
+        ) {
+            try await screen.activate(fix)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertEqual(opened.map(\.absoluteString), [UIApplication.openSettingsURLString])
+    }
+
     func testAReconnectThatFailsAfterLeavingTheSyncPageShowsAnAlert() async throws {
         let sync = try await SyncFixture.open(
             for: self,
@@ -238,6 +258,7 @@ struct SyncFixture {
         for test: HostedTestCase,
         shown: BridgeSyncShown = .fixtureSynced,
         onSyncPage: Bool = true,
+        openURL: (@MainActor (URL) -> Void)? = nil,
         clock: ShownClock? = nil
     ) async throws -> SyncFixture {
         let library = FakeLibrary(recordedStorage: .fakeS3(keyId: keyId), restoreCode: .fake)
@@ -247,6 +268,7 @@ struct SyncFixture {
         let screen = try await HostedScreen.fakeLibrary(
             library,
             showing: "Twelve Discs, Wilder Fenn",
+            openURL: openURL,
             clock: clock,
             for: test
         )

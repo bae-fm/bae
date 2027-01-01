@@ -235,6 +235,10 @@ impl AppDir {
     /// serving preferences of one that keeps it. `storage` is the library's
     /// storage as its settings give it. With settings that can't be read, or
     /// that a removal has deleted already, the preferences alone say so.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "file system: bae's own file beside the library, which coven does not own"
+    )]
     fn keeps_library(
         &self,
         library_id: &str,

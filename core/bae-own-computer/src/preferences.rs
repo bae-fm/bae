@@ -144,6 +144,10 @@ pub(crate) struct PreferencesFile {
     diagnostics: Diagnostics,
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: bae's own file beside the library, which coven does not own"
+)]
 impl PreferencesFile {
     pub(crate) fn new(path: PathBuf, diagnostics: Diagnostics) -> Self {
         Self { path, diagnostics }
@@ -172,6 +176,23 @@ impl PreferencesFile {
                 .map_err(|error| ServingPreferencesError::NotSaved(error.into()))
         })
         .await
+    }
+
+    /// The preferences to change: the file's, or the defaults when the file is
+    /// gone or what it had can't be made out, so that no read would bring it
+    /// back. A file that can't be read now is a failure.
+    pub(crate) async fn read_unless_lost(
+        &self,
+    ) -> Result<ServingPreferences, ServingPreferencesError> {
+        match self.read().await {
+            Err(ServingPreferencesError::Unreadable { .. }) => Ok(ServingPreferences::default()),
+            Err(ServingPreferencesError::File { error, .. })
+                if error.kind() == std::io::ErrorKind::NotFound =>
+            {
+                Ok(ServingPreferences::default())
+            }
+            read => read,
+        }
     }
 
     /// Write the defaults where there is no file yet. Returns whether it did.

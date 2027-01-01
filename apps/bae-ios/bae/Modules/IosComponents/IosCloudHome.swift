@@ -38,7 +38,7 @@ public struct IosCloudHome<Notice: View>: View {
     public var body: some View {
         IosSection(Text("Cloud home")) {
             IosList {
-                StorageProviderRow(location: location)
+                IosRow(storageProvider: location)
                 rows
             }
             Group(subviews: notice) { notices in
@@ -82,30 +82,18 @@ public struct IosCloudHome<Notice: View>: View {
     }
 }
 
-/// The row that says where a library is stored: its provider, or the name of
-/// the computer that keeps it.
-public struct StorageProviderRow: View {
-    @CountsBody(StorageProviderRow.self)
-    private var countsBody
-
-    private let location: BridgeStorageLocation
-
-    public init(location: BridgeStorageLocation) {
-        self.location = location
-    }
-
-    public var body: some View {
-        IosRow(label, value: Text(verbatim: location.displayName))
-            .countsLayout(countsBody)
-    }
-
-    private var label: Text {
-        if case .ownComputer(_?) = location {
-            Text("Kept on")
-        }
-        else {
-            Text("Provider")
-        }
+extension IosRow where Trailing == EmptyView {
+    /// The row that says where a library is stored: its provider, or the name
+    /// of the computer that keeps it.
+    public init(storageProvider location: BridgeStorageLocation) {
+        let label =
+            if case .ownComputer(_?) = location {
+                Text("Kept on")
+            }
+            else {
+                Text("Provider")
+            }
+        self.init(label, value: Text(verbatim: location.displayName))
     }
 }
 

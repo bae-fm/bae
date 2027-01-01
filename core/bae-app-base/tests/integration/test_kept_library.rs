@@ -7,11 +7,13 @@ use bae_app_base::test_libraries::{loaded, on_app_runtime, start_capture_playbac
 use bae_app_base::BootstrapStatus;
 use bae_diagnostics::Diagnostics;
 use bae_members::membership::{InviteProgress, InviteShown};
-use bae_own_computer::test_fixtures::{free_port, served_at, Finds};
+use bae_own_computer::test_fixtures::{served_at, Finds};
+use bae_own_computer::LocalNetwork;
 use bae_store::test_devices::SYNC_OFTEN;
 use bae_transfers::QueueWait;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
+use bae_util::test_ports::ReservedPort;
 use coven::Clock;
 use std::sync::Arc;
 
@@ -162,6 +164,52 @@ fn a_pin_waits_while_the_computer_is_away_and_goes_on_when_it_is_back() {
     });
 }
 
+/// The computer stops serving while it sends a pin's files to another device.
+/// The pin goes back to its place in the queue, where it waits for the
+/// computer, and goes on once the library is open again.
+#[test]
+fn a_pin_that_loses_the_computer_while_it_downloads_goes_on_when_it_is_back() {
+    on_app_runtime(async {
+        let household = Household::new().await;
+        let laptop = household.other_device().await;
+        let name = computer_name(&household.computer).await;
+        // The computer can open none of the files that the laptop asks for.
+        let files = household.computer.device.library.files().clone();
+        let places = files.lease(files.size()).await.unwrap();
+        let asked = files.watch().lease_waits_from_now(1);
+
+        let pins = laptop.library.transfers();
+        pins.enqueue_pins(vec![household.release.clone()]).await.unwrap();
+        let mut queue = pins.subscribe_download_snapshot();
+        query_matching(&mut queue, |queue| {
+            matches!(
+                queue.rows.as_slice(),
+                [row] if matches!(row.op.state, bae_transfers::DownloadPhase::Active { .. })
+            )
+        })
+        .await;
+        asked.await;
+        household.computer.keeping.shutdown().await;
+        drop(places);
+        let closed = household.computer.closed().await;
+
+        download_wait(&laptop, Some(&QueueWait::Computer(name))).await;
+        query_matching(&mut queue, |queue| {
+            matches!(
+                queue.rows.as_slice(),
+                [row] if matches!(row.op.state, bae_transfers::DownloadPhase::Queued)
+            )
+        })
+        .await;
+
+        let computer = closed.opened().await;
+        laptop.library.store().computer_needed();
+        pinned(&laptop, &household.release).await;
+        laptop.close().await;
+        computer.close().await;
+    });
+}
+
 /// Ana plays a track that only the computer has while it is away. After a
 /// minute without audio the track stays paused, and the reason names the
 /// computer.
@@ -172,6 +220,7 @@ fn a_play_that_gets_no_answer_names_the_computer() {
         let laptop = household.other_device().await;
         let name = computer_name(&household.computer).await;
         let computer = household.computer.closed().await;
+        laptop.library.store().sync_now();
         laptop
             .until_state(|state| matches!(state, coven::SyncState::ComputerNotReached { .. }))
             .await;
@@ -234,11 +283,10 @@ fn a_reset_on_the_keeping_computer_keeps_how_it_serves() {
         household.computer.keeping.set_external("music.example.com").await.unwrap();
         let laptop = household.other_device().await;
         let closed = household.computer.closed().await;
-        let preferences = closed.app_dir().serving_preferences(&closed.store().to_string());
-        let before = std::fs::read(&preferences).unwrap();
+        let before = closed.serving_preferences();
 
         let closed = closed.reset().await;
-        assert_eq!(std::fs::read(&preferences).unwrap(), before);
+        assert_eq!(closed.serving_preferences(), before);
 
         let computer = closed.opened().await;
         laptop.library.store().computer_needed();
@@ -256,9 +304,9 @@ fn a_restore_with_a_dead_address_reaches_the_computer_it_finds() {
     on_app_runtime(async {
         let computer = KeepingComputer::new().await;
         let code = computer.restore_code().await;
-        let port = free_port();
-        computer.keeping.set_port(port).await.unwrap();
-        let address = served_at(&computer.keeping, port).await;
+        let port = ReservedPort::reserve();
+        computer.keeping.set_port(port.number()).await.unwrap();
+        let address = served_at(&computer.keeping, port.number()).await;
 
         let phone = NewDevice::new();
         let error = phone.restore(&code, None).await.map(drop).expect_err("no address answers");
@@ -274,8 +322,8 @@ fn a_restore_with_a_dead_address_reaches_the_computer_it_finds() {
 }
 
 /// Rowan's request waits for its answer while the computer closes the library
-/// and opens it again. The phone says that the computer does not answer and
-/// keeps trying, and the approval lets Rowan in.
+/// and opens it again. The phone says that the computer does not answer. It
+/// tries again as the app comes to the front, and the approval lets Rowan in.
 #[test]
 fn a_join_goes_on_when_the_computer_comes_back() {
     on_app_runtime(async {
@@ -284,7 +332,8 @@ fn a_join_goes_on_when_the_computer_comes_back() {
         let phone = NewDevice::new();
         let (told, mut tells) =
             tokio::sync::watch::channel(BootstrapStatus::Coven(coven::BootstrapStatus::Connecting));
-        let joining = phone.join(&code, |status| {
+        let local_network = LocalNetwork::empty(Diagnostics::noop());
+        let joining = phone.join(&code, local_network.clone(), |status| {
             told.send_replace(status);
         });
         let approving = async {
@@ -310,6 +359,7 @@ fn a_join_goes_on_when_the_computer_comes_back() {
                 .await
                 .unwrap();
             let computer = closed.opened().await;
+            local_network.came_to_front();
             approve(&computer).await;
             computer
         };
@@ -414,12 +464,43 @@ fn a_removal_leaves_without_the_computer() {
     });
 }
 
+/// Sync on the device last heard that the computer does not answer, and the
+/// computer is back by the time the person removes the library. The device tells
+/// it, and is gone from the library's device list.
+#[test]
+fn a_removal_tells_a_computer_that_is_back() {
+    on_app_runtime(async {
+        let household = Household::new().await;
+        let laptop = household.other_device().await;
+        let closed = household.computer.closed().await;
+        laptop.library.store().sync_now();
+        laptop
+            .until_state(|state| matches!(state, coven::SyncState::ComputerNotReached { .. }))
+            .await;
+        let computer = closed.opened().await;
+
+        let removing = laptop.library.manager().remove_library(laptop.installation(), &|_| ());
+        tokio::time::timeout(2 * HANG_GUARD, removing).await.expect("the removal ends").unwrap();
+        assert!(laptop.installation().stores().await.unwrap().is_empty());
+
+        let pass = computer.device.library.store().retry_now().await.unwrap().await;
+        assert!(matches!(pass, coven::RetryOutcome::Synced { .. }), "{pass:?}");
+        let devices = computer.device.library.membership().registered_devices().await.unwrap();
+        assert!(matches!(devices.as_slice(), [device] if device.is_self), "{devices:?}");
+        computer.close().await;
+    });
+}
+
 /// Deleting the library on the computer that keeps it stops as the shared copy
 /// goes. The library is listed as one whose deletion did not finish, and
 /// finishing it takes the rest of the shared copy and leaves the person's own
 /// files.
 #[cfg(unix)]
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: the test makes the shared copy refuse its deletion, and looks for what the deletion left"
+)]
 fn a_delete_on_the_keeping_computer_finishes_after_it_stopped() {
     use std::os::unix::fs::PermissionsExt;
     on_app_runtime(async {

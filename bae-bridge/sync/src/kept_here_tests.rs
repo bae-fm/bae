@@ -3,10 +3,10 @@
 
 use bae_app_base::test_libraries::kept_computer::KeepingComputer;
 use bae_bridge_shared::{BridgeStorageLocation, OperationRuntime};
-use bae_own_computer::test_fixtures::free_port;
-use bae_own_computer::{Keeping, KeptHere, ServedNetwork, ServingStatus};
+use bae_own_computer::{Keeping, KeptHere, KeptLibrary, ServedNetwork, ServingStatus};
 use bae_store::live_query::LiveSource as _;
 use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_ports::ReservedPort;
 
 use crate::{BridgeExternalAddressOutcome, BridgeServedNetwork, BridgeSync};
 
@@ -16,8 +16,10 @@ async fn kept(keeping: &Keeping, wanted: impl Fn(&KeptHere) -> bool) -> KeptHere
     let next = async {
         loop {
             let now = shown.next().await.expect("the library is open").unwrap();
-            if let Some(now) = now.filter(&wanted) {
-                return now;
+            if let KeptLibrary::Here(now) = now {
+                if wanted(&now) {
+                    return now;
+                }
             }
         }
     };
@@ -44,13 +46,14 @@ async fn a_computer_keeps_the_library_and_serves_it_as_the_person_sets() {
     let sync = BridgeSync::new(services.clone(), computer.keeping.clone(), operations);
 
     let run = sync.new_storage_setup_run();
-    let setup = sync.clone().keep_library_here(Some(run.clone())).await.unwrap();
-    assert_eq!(setup.location, BridgeStorageLocation::OwnComputer { computer: None });
+    let location = sync.clone().keep_library_here(Some(run.clone())).await.unwrap();
+    assert_eq!(location, BridgeStorageLocation::OwnComputer { computer: None });
     assert!(run.written().len() > 1, "{:?}", run.written());
     let here = kept(&computer.keeping, |_| true).await;
     assert!(matches!(here.status, ServingStatus::Running { external: None, .. }), "{here:?}");
 
-    let port = free_port();
+    let reserved = ReservedPort::reserve();
+    let port = reserved.number();
     sync.clone().set_serving_port(port).await.unwrap();
     let saved = sync.clone().set_external_address(" music.example.com ".into()).await.unwrap();
     assert_eq!(saved, BridgeExternalAddressOutcome::Saved);

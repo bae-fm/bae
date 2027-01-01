@@ -61,7 +61,7 @@ public struct IosWelcomeLibraryDetails: View {
 
     @ViewBuilder
     private func storageRows(_ storage: BridgeStorageLocation) -> some View {
-        StorageProviderRow(location: storage)
+        IosRow(storageProvider: storage)
         switch storage {
         case .s3(let bucket, let region, let endpoint, _):
             if let endpoint {

@@ -116,15 +116,30 @@ struct SyncPageInteractionTests {
         }
     }
 
-    @Test("Open System Settings… opens the settings and sets no storage up")
-    func openSystemSettingsSetsNothingUp() async throws {
+    @Test(
+        "Open System Settings… opens the settings and sets no storage up",
+        arguments: [
+            (
+                BridgeSyncFix.openSystemSettings,
+                "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings"
+            ),
+            (
+                BridgeSyncFix.turnOnLocalNetwork,
+                "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
+            ),
+        ]
+    )
+    func openSystemSettingsSetsNothingUp(
+        fix: BridgeSyncFix,
+        page: String
+    ) async throws {
         var opened: [URL] = []
         let record: @MainActor (URL) -> OpenURLAction.Result = {
             opened.append($0)
             return .handled
         }
         try await Self.open(
-            shown: Self.offline(fix: .openSystemSettings),
+            shown: Self.offline(fix: fix),
             openURL: record
         ) { settings in
             let button = try settings.control(
@@ -134,11 +149,7 @@ struct SyncPageInteractionTests {
             try await settings.interact(.syncPage(.openSystemSettings)) {
                 try settings.click(button)
             } check: {
-                #expect(
-                    opened.map(\.absoluteString) == [
-                        "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings"
-                    ]
-                )
+                #expect(opened.map(\.absoluteString) == [page])
                 let shown = try settings.control(
                     "Open System Settings…",
                     role: kAXButtonRole

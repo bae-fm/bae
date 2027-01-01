@@ -91,20 +91,32 @@ pub struct KeepingHere {
     pub name: String,
 }
 
+impl KeepingHere {
+    fn of(row: Option<LocationAndNameRow>) -> Option<Self> {
+        let LocationAndNameRow { location, route, name } = row?;
+        match (location, route) {
+            (Some(coven::StorageConfig::OwnComputer { key, .. }), None) => Some(Self { key, name }),
+            _ => None,
+        }
+    }
+}
+
 impl SyncStatus {
-    /// Follow whether this computer keeps the library, and under which name:
-    /// none while the library is elsewhere, or only on this device.
+    /// Whether this computer keeps the library, and under which name: none
+    /// while the library is elsewhere, or only on this device.
+    pub async fn keeping_here(&self) -> Result<Option<KeepingHere>, DbError> {
+        self.store()
+            .read(|sql| {
+                Ok(KeepingHere::of(bae_store::statement_optional(&sql, &LocationAndNameParams {})?))
+            })
+            .await
+    }
+
+    /// Follow [`Self::keeping_here`].
     pub fn follow_keeping_here(&self) -> coven::LiveQuery<Option<KeepingHere>, DbError> {
-        self.store().subscribe_optional(LocationAndNameParams {}).process(|row| {
-            Ok(row.and_then(|LocationAndNameRow { location, route, name }| {
-                match (location, route) {
-                    (Some(coven::StorageConfig::OwnComputer { key, .. }), None) => {
-                        Some(KeepingHere { key, name })
-                    }
-                    _ => None,
-                }
-            }))
-        })
+        self.store()
+            .subscribe_optional(LocationAndNameParams {})
+            .process(|row| Ok(KeepingHere::of(row)))
     }
 }
 

@@ -3,21 +3,19 @@
 
 use std::sync::Arc;
 
-use bae_bridge_shared::BridgeError;
+use bae_bridge_shared::{BridgeError, BridgeStorageLocation};
 use bae_own_computer::{KeepError, ServingPreferencesError};
 
 use crate::screens::StorageSetupFeed;
-use crate::{
-    BridgeExternalAddressOutcome, BridgeServedNetwork, BridgeStorageSetup, BridgeStorageSetupRun,
-    BridgeSync,
-};
+use crate::{BridgeExternalAddressOutcome, BridgeServedNetwork, BridgeStorageSetupRun, BridgeSync};
 
 forward! { BridgeSync: save this => {
     /// Make this computer the one that keeps the library, each step coven runs
     /// written into `setup`'s stream when the app shows the setup. The setup
     /// stands when the computer then can't serve the library, such as when
-    /// another app uses its port.
-    fn keep_library_here(setup: Option<Arc<BridgeStorageSetupRun>>) -> BridgeStorageSetup {
+    /// another app uses its port. Returns where the library then is; the app
+    /// makes the restore code it shows with a call of its own.
+    fn keep_library_here(setup: Option<Arc<BridgeStorageSetupRun>>) -> BridgeStorageLocation {
         let steps = StorageSetupFeed::new(setup).steps();
         let kept = this
             .keeping
@@ -28,7 +26,7 @@ forward! { BridgeSync: save this => {
                 KeepError::Preferences(error) => refused(&error),
             })?;
         this.connected(coven::CloudProvider::OwnComputer);
-        Ok(BridgeStorageSetup::from_core(kept))
+        Ok(BridgeStorageLocation::from_core(kept))
     }
 
     /// Serve the library on `network`.

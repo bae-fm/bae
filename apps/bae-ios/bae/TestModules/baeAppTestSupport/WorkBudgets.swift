@@ -128,6 +128,8 @@ enum Interaction: Hashable {
     case openSyncPage
     /// A tap on the sync status's fix Retry now asks sync to run now.
     case retrySyncNow
+    /// A tap on the sync status's fix Open Settings opens bae's settings.
+    case openSettingsFromSync
     /// A tap on Reconnect whose reconnect fails on the open Sync page shows why
     /// there.
     case failReconnectOnSyncPage

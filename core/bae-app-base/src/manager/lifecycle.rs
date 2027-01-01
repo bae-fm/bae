@@ -47,55 +47,49 @@ impl LibraryManager {
         coven: &coven::Coven,
         count: crate::local_lifecycle::RemovalCount<'_>,
     ) -> Result<(), coven::StoreDeletionError> {
-        if self.keeping_computer_answers().await {
-            let leaving = self.store.delete_store(|progress| count.hear(progress));
-            tokio::select! {
-                biased;
-                () = self.keeping_computer_gone() => {}
-                left = leaving => match left {
-                    Err(error) if crate::local_lifecycle::keeping_computer_gone(&error) => {}
-                    left => return left,
-                }
+        let leaving = self.store.delete_store(|progress| count.hear(progress));
+        tokio::select! {
+            biased;
+            () = self.keeping_computer_gone() => {}
+            left = leaving => match left {
+                Err(error) if crate::local_lifecycle::keeping_computer_gone(&error) => {}
+                left => return left,
             }
         }
         warn!("leaving without telling the computer that keeps the library, which does not answer");
-        // Ends a deletion that waits for the computer, too.
+        // Ends the deletion that waits for the computer, too.
         self.store.close().await.map_err(coven::StoreDeletionError::Closing)?;
         let directory = coven.store_dir(&self.store.store_id());
         coven.discard_store(&directory, |progress| count.hear(progress)).await
     }
 
-    /// `false` when the computer that keeps the library did not answer sync's
-    /// last pass and does not answer one now either. A library whose storage
-    /// is elsewhere has no such computer.
-    async fn keeping_computer_answers(&self) -> bool {
+    /// Returns once sync says that the computer that keeps the library does not
+    /// answer and one more pass does not reach it either, and never for a
+    /// library whose storage is elsewhere, nor once the store has closed: the
+    /// deletion answers then.
+    async fn keeping_computer_gone(&self) {
         let mut states = self.store.results(self.store.subscribe_coven_sync_status());
-        let Some(Ok(coven::SyncStatus {
-            state: coven::SyncState::ComputerNotReached { .. }, ..
-        })) = states.next().await
-        else {
-            return true;
-        };
+        while let Some(Ok(status)) = states.next().await {
+            if matches!(status.state, coven::SyncState::ComputerNotReached { .. })
+                && self.next_pass_reaches_no_computer().await
+            {
+                return;
+            }
+        }
+        std::future::pending().await
+    }
+
+    /// Whether a pass made now gets no answer from the computer that keeps the
+    /// library. One that fails for another reason had its answer, and with
+    /// sync stopped no pass says.
+    async fn next_pass_reaches_no_computer(&self) -> bool {
         match self.store.retry_now().await {
-            Ok(answer) => matches!(answer.await, coven::RetryOutcome::Synced { .. }),
+            Ok(answer) => bae_store::network::pass_reached_no_computer(&answer.await),
             Err(error) => {
                 warn!("whether the computer answers can't be found out: {error}");
                 false
             }
         }
-    }
-
-    /// Returns once sync says that the computer that keeps the library does not
-    /// answer, and never for a library whose storage is elsewhere, nor once the
-    /// store has closed: the deletion answers then.
-    async fn keeping_computer_gone(&self) {
-        let mut states = self.store.results(self.store.subscribe_coven_sync_status());
-        while let Some(Ok(status)) = states.next().await {
-            if matches!(status.state, coven::SyncState::ComputerNotReached { .. }) {
-                return;
-            }
-        }
-        std::future::pending().await
     }
 }
 

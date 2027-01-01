@@ -6614,8 +6614,10 @@ same way, reported as one, and the queue goes on to the next. The queue's
 Retry queues every failed pin again, each in its place; a release's own Retry
 queues only that release's failed pin. A pin that fails because the computer
 that keeps the library stopped answering goes back to its place and waits with
-the rest. While sync is stopped bae has no way to learn that the computer is
-back, so the pin stays failed. The phones' Pinning screen offers Pause
+the rest. When sync still reaches the computer, bae tries the pin again, waiting
+longer after each try, up to 30 seconds, and the pin fails after six tries in a
+row that got no further. While sync is stopped bae has no way to learn that the
+computer is back, so the pin stays failed. The phones' Pinning screen offers Pause
 while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, each count from 1 up to the
 limit with the chosen one raised, then a quiet heading that sums
 up the queue and what holds it back ("1 pinning · 2 queued to pin · Paused"),
@@ -9619,7 +9621,9 @@ library shows, and stops as it closes. bae announces the computer on the local
 network once it listens, and takes the announcement back before it stops. The
 announcement names neither the computer nor the library: it has the port and a
 hash of the computer's key (§11.1). bae follows the computer's addresses as they
-change and tells the other devices the new ones.
+change and tells the other devices the new ones. When bae cannot read whether
+this computer keeps the library, the library opens and no device can connect
+until a read succeeds.
 
 - **One library at a time.** A computer may keep several libraries and serves the
   one that is open. At a switch the next library opens before the open one closes
@@ -9639,8 +9643,10 @@ change and tells the other devices the new ones.
   computer. bae writes the file before the setup, and deletes it when the setup
   fails. When bae cannot read the file, no device can connect, and the notice *bae
   could not start listening for devices* says why. The page then shows the
-  choices that a new library starts with, and a change to one of them saves the
-  three.
+  choices that a new library starts with. When the person changes one, bae reads
+  the file again. It saves the three choices when the file is gone or damaged,
+  and leaves the file and says why when it still cannot be read, since the file
+  may have the person's choices.
 - **The external address** can have a port. Without one it takes the port that
   bae listens on, also after the person changes that port. An IPv6 address with a
   port is in brackets, as in `[2001:db8::5]:4610`. An empty field takes the address

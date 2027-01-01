@@ -145,8 +145,10 @@ impl GpuiInviteFields {
         let direction = TextDirection::translated(strings);
         // The labels' column: the S3 labels are the shorter.
         let label_width = match self.access {
-            InviteAccessFields::S3 { .. } | InviteAccessFields::OwnComputer => px(120.),
-            InviteAccessFields::Dropbox(_) | InviteAccessFields::OneDrive(_) => px(150.),
+            InviteAccessFields::S3 { .. } => px(120.),
+            InviteAccessFields::Dropbox(_)
+            | InviteAccessFields::OneDrive(_)
+            | InviteAccessFields::OwnComputer => px(150.),
         };
         let access = self.access_element(label_width, direction, strings, theme, window, cx);
         let choices = self.choices(choose, label_width, direction, strings, theme, window, cx);

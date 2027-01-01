@@ -2,6 +2,7 @@
 //! library.
 
 use crate::{DbError, Originals, Schema, SchemaPart, Store};
+use bae_util::test_files::TestFolder;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use tokio::io::DuplexStream;
@@ -21,6 +22,9 @@ const SCANS: SchemaPart = crate::SCANS_TABLE.synced(
         ]
     },
 );
+
+/// The one scan that a test writes.
+const SCAN: &str = "00000000-0000-4000-8000-000000000001";
 
 static LIBRARY: Schema = Schema::new(&[&[SCANS]]);
 
@@ -56,10 +60,9 @@ fn insert_scan(
     picture: coven::FileId,
     original: Option<coven::FileId>,
 ) -> Result<(), DbError> {
-    let id = uuid::Uuid::new_v4().to_string();
     write.sql.execute(
         "INSERT INTO scans (id, picture, original) VALUES (?1, ?2, ?3)",
-        (id, picture, original),
+        (SCAN, picture, original),
     )?;
     Ok(())
 }
@@ -103,51 +106,57 @@ async fn bytes_staged_before_the_setup_are_staged_again() {
     store.close().await.unwrap();
 }
 
-/// The person's own file is read and staged again, and the row names it. One
-/// that changed in between fails the write.
+/// Write a scan with the person's own file, staged before the setup that the
+/// write waits for. `before_setup` changes the folder that has the file first.
+async fn write_with_an_original(
+    store: &Store,
+    dir: &TestFolder,
+    before_setup: impl FnOnce(&TestFolder),
+) -> Result<(), DbError> {
+    let path = dir.write("scan.tiff", "the scan");
+    let budget = store.test_sources().files().clone();
+    let lease = crate::lease_one(&budget).await;
+    let prepared = coven::prepare_user_file(&path, &lease, |_| ()).await.unwrap();
+    drop(lease);
+    let (picture, rest) = HeldPicture::new();
+
+    let write = store.write_originals(
+        Originals { namespace: "originals", files: vec![(prepared, coven::Place::Cloud)], budget },
+        move |batch| Ok::<_, DbError>(picture.stage(batch)),
+        |write, picture, originals| insert_scan(&write, picture, Some(originals[0])),
+    );
+    let setup = async {
+        before_setup(dir);
+        keep_then_go_on(store, rest).await;
+    };
+    let (written, ()) = tokio::join!(write, setup);
+    written
+}
+
+/// The person's own file is read and staged again, and the row names it.
 #[tokio::test]
 async fn an_original_staged_before_the_setup_is_read_again() {
-    for changes in [false, true] {
-        let (store, dir) = crate::test_fixtures::temp_db(&LIBRARY).await;
-        let path = dir.join("scan.tiff");
-        dir.write("scan.tiff", "the scan");
-        let budget = store.test_sources().files().clone();
-        let lease = crate::lease_one(&budget).await;
-        let prepared = coven::prepare_user_file(&path, &lease, |_| ()).await.unwrap();
-        drop(lease);
-        let (picture, rest) = HeldPicture::new();
+    let (store, dir) = crate::test_fixtures::temp_db(&LIBRARY).await;
+    write_with_an_original(&store, &dir, |_| ())
+        .await
+        .expect("the second staging's write succeeds");
+    assert_eq!(scans(&store).await, (1, 1));
+    store.close().await.unwrap();
+}
 
-        let write = store.write_originals(
-            Originals {
-                namespace: "originals",
-                files: vec![(prepared, coven::Place::Cloud)],
-                budget,
-            },
-            move |batch| Ok::<_, DbError>(picture.stage(batch)),
-            |write, picture, originals| insert_scan(&write, picture, Some(originals[0])),
-        );
-        let setup = async {
-            if changes {
-                dir.write("scan.tiff", "another scan");
-            }
-            keep_then_go_on(&store, rest).await;
-        };
-        let (written, ()) = tokio::join!(write, setup);
-
-        if changes {
-            let Err(DbError::Coven(error)) = &written else { panic!("{written:?}") };
-            assert!(
-                matches!(
-                    **error,
-                    coven::CovenError::Database(coven::DbError::UserFileChanged { .. })
-                ),
-                "{error:?}"
-            );
-            assert_eq!(scans(&store).await, (0, 0));
-        } else {
-            written.expect("the second staging's write succeeds");
-            assert_eq!(scans(&store).await, (1, 1));
-        }
-        store.close().await.unwrap();
-    }
+/// A file that changed before it was read again fails the write.
+#[tokio::test]
+async fn an_original_that_changed_before_the_setup_fails_the_write() {
+    let (store, dir) = crate::test_fixtures::temp_db(&LIBRARY).await;
+    let changed = |dir: &TestFolder| {
+        dir.write("scan.tiff", "another scan");
+    };
+    let written = write_with_an_original(&store, &dir, changed).await;
+    let Err(DbError::Coven(error)) = &written else { panic!("{written:?}") };
+    assert!(
+        matches!(**error, coven::CovenError::Database(coven::DbError::UserFileChanged { .. })),
+        "{error:?}"
+    );
+    assert_eq!(scans(&store).await, (0, 0));
+    store.close().await.unwrap();
 }

@@ -8,7 +8,8 @@ enum SyncPageInteraction: Hashable, Sendable {
     case showRestoreCode
     /// Retry now under a waiting status asks core to sync again.
     case retrySyncNow
-    /// Open System Settings… under a status opens the Apple Account settings.
+    /// Open System Settings… under a status opens the page of System
+    /// Settings with what is off.
     case openSystemSettings
     /// Open System Settings… when the settings do not open says so under the
     /// button.

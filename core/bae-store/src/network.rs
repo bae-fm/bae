@@ -133,6 +133,36 @@ pub async fn computer_away(store: &Store) -> Result<Option<String>, DbError> {
     }
 }
 
+/// Whether a request to the computer that keeps the library that failed with
+/// `failure` got no answer to what it asked, so that the same request may
+/// succeed once the computer is back. A computer that goes to sleep or closes
+/// the library in the middle of an exchange leaves the request with a network
+/// failure, as a device that is offline does.
+pub fn computer_gave_no_answer(failure: coven::StorageFailure) -> bool {
+    matches!(
+        failure,
+        coven::StorageFailure::ComputerNotReached
+            | coven::StorageFailure::ComputerUnavailable
+            | coven::StorageFailure::Network
+    )
+}
+
+/// Whether the pass that a retry ran got no answer at any address of the
+/// computer that keeps the library.
+pub fn pass_reached_no_computer(outcome: &coven::RetryOutcome) -> bool {
+    matches!(
+        outcome,
+        coven::RetryOutcome::Failed(coven::PassFailure::Offline { error })
+            if error.failure() == coven::StorageFailure::ComputerNotReached
+    )
+}
+
+/// Whether a computer keeps the library, and not the cloud.
+pub async fn kept_by_a_computer(store: &Store) -> Result<bool, DbError> {
+    let way = store.read_row(ComputerAwayParams {}).await?;
+    Ok(matches!(way.storage_location, Some(coven::StorageConfig::OwnComputer { .. })))
+}
+
 /// The name of the computer that keeps a library at `location`, as this device
 /// last heard it.
 pub fn keeping_computer_name(location: &coven::StorageConfig) -> Result<&str, DbError> {

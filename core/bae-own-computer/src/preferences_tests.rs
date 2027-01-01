@@ -1,35 +1,47 @@
 //! The file the serving preferences are in.
 
 use super::*;
+use bae_util::test_files::TestFolder;
 
-fn file(directory: &tempfile::TempDir) -> PreferencesFile {
-    PreferencesFile::new(directory.path().join("library/serving.json"), Diagnostics::noop())
+const FILE: &str = "library/serving.json";
+
+fn file(directory: &TestFolder) -> PreferencesFile {
+    PreferencesFile::new(directory.join(FILE), Diagnostics::noop())
 }
 
-fn on_disk(directory: &tempfile::TempDir, text: &str) {
-    std::fs::create_dir_all(directory.path().join("library")).unwrap();
-    std::fs::write(directory.path().join("library/serving.json"), text).unwrap();
+/// Check that preferences with the external address `external` read back as
+/// they were written.
+async fn reads_back(external: Option<&str>) {
+    let directory = TestFolder::new();
+    let chosen = ServingPreferences {
+        network: ServedNetwork::Interface("en0".into()),
+        port: 4700,
+        external: external.map(|text| text.parse().unwrap()),
+    };
+    file(&directory).write(chosen.clone()).await.unwrap();
+    assert_eq!(file(&directory).read().await.unwrap(), chosen);
 }
 
 #[tokio::test]
-async fn what_a_person_chose_reads_back() {
-    let directory = tempfile::tempdir().unwrap();
-    for external in [None, Some("music.example.com"), Some("[2001:db8::5]:4700")] {
-        let chosen = ServingPreferences {
-            network: ServedNetwork::Interface("en0".into()),
-            port: 4700,
-            external: external.map(|text| text.parse().unwrap()),
-        };
-        file(&directory).write(chosen.clone()).await.unwrap();
-        assert_eq!(file(&directory).read().await.unwrap(), chosen);
-    }
+async fn no_external_address_reads_back() {
+    reads_back(None).await;
+}
+
+#[tokio::test]
+async fn a_host_name_reads_back() {
+    reads_back(Some("music.example.com")).await;
+}
+
+#[tokio::test]
+async fn an_address_with_a_port_reads_back() {
+    reads_back(Some("[2001:db8::5]:4700")).await;
 }
 
 /// The first write gives the defaults, and a second leaves what the person
 /// chose since.
 #[tokio::test]
 async fn the_defaults_are_written_once() {
-    let directory = tempfile::tempdir().unwrap();
+    let directory = TestFolder::new();
     let file = file(&directory);
     assert!(file.write_first().await.unwrap());
     assert_eq!(file.read().await.unwrap(), ServingPreferences::default());
@@ -39,23 +51,53 @@ async fn the_defaults_are_written_once() {
     assert_eq!(file.read().await.unwrap(), chosen);
 }
 
-/// A file that lost what it had is a failure, never the defaults.
+/// A file that is gone is a failure to read, and a change starts from the
+/// defaults.
 #[tokio::test]
-async fn preferences_that_cannot_be_read_say_so() {
-    let directory = tempfile::tempdir().unwrap();
+async fn a_file_that_is_gone_says_so() {
+    let directory = TestFolder::new();
     let file = file(&directory);
     assert!(matches!(
         file.read().await,
         Err(ServingPreferencesError::File { error, .. })
             if error.kind() == std::io::ErrorKind::NotFound
     ));
-    for damaged in [
-        "{",
-        r#"{"network":"Every","port":0,"external":null}"#,
-        r#"{"network":"Every","port":4610,"external":"no address"}"#,
-    ] {
-        on_disk(&directory, damaged);
-        assert!(matches!(file.read().await, Err(ServingPreferencesError::Unreadable { .. })));
-        file.write_first().await.unwrap_err();
-    }
+    assert_eq!(file.read_unless_lost().await.unwrap(), ServingPreferences::default());
+}
+
+/// Check that a file with `text` is a failure to read, which a setup leaves as
+/// it is and a change replaces.
+async fn says_it_is_damaged(text: &str) {
+    let directory = TestFolder::new();
+    directory.write(FILE, text);
+    let file = file(&directory);
+    assert!(matches!(file.read().await, Err(ServingPreferencesError::Unreadable { .. })));
+    file.write_first().await.unwrap_err();
+    assert_eq!(directory.read_text(FILE), text);
+    assert_eq!(file.read_unless_lost().await.unwrap(), ServingPreferences::default());
+}
+
+#[tokio::test]
+async fn a_file_cut_short_says_so() {
+    says_it_is_damaged("{").await;
+}
+
+#[tokio::test]
+async fn port_0_says_so() {
+    says_it_is_damaged(r#"{"network":"Every","port":0,"external":null}"#).await;
+}
+
+#[tokio::test]
+async fn an_external_address_that_is_none_says_so() {
+    says_it_is_damaged(r#"{"network":"Every","port":4610,"external":"no address"}"#).await;
+}
+
+/// A file that can't be read now may still have what the person chose, so a
+/// change fails and leaves it.
+#[tokio::test]
+async fn a_file_that_cannot_be_read_now_is_not_replaced() {
+    let directory = TestFolder::new();
+    directory.create_folder(FILE);
+    let error = file(&directory).read_unless_lost().await.unwrap_err();
+    assert!(matches!(error, ServingPreferencesError::File { .. }), "{error:?}");
 }

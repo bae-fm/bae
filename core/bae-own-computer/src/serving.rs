@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use bae_diagnostics::Diagnostics;
 use bae_local_discovery::{Announcement, KeyHash};
-use bae_networks::{ChosenNetwork, NetworkAddress, NetworkLister, NoReach};
+use bae_networks::{ChosenNetwork, NetworkAddress, NetworkError, NetworkLister, NoReach};
 use bae_store::Store;
 use bae_sync_status::{KeepingHere, SyncStatus};
 use bae_util::error_text::CauseChain;
@@ -71,6 +71,7 @@ pub enum Discovery {
 pub(crate) struct Wanted<'a> {
     pub(crate) here: &'a KeepingHere,
     pub(crate) preferences: &'a Result<ServingPreferences, ServingPreferencesError>,
+    pub(crate) networks: &'a Result<Vec<NetworkAddress>, NetworkError>,
 }
 
 /// The library's server and its announcement.
@@ -84,6 +85,9 @@ pub(crate) struct Server {
     served: Option<coven::ServingOptions>,
     announced: Option<Announced>,
     discovery: Discovery,
+    /// Why the last try to serve failed. A taken port is tried each second, and
+    /// the log has each reason once.
+    not_running: Option<NotRunning>,
     /// Whether the sync status was last told that no device can connect.
     unreachable: bool,
 }
@@ -113,6 +117,7 @@ impl Server {
             served: None,
             announced: None,
             discovery: Discovery::Nowhere,
+            not_running: None,
             unreachable: false,
         }
     }
@@ -121,8 +126,15 @@ impl Server {
     /// both stand.
     pub(crate) async fn bring_in_line(&mut self, wanted: Wanted<'_>) -> (ServingStatus, Discovery) {
         let status = match self.serve(&wanted).await {
-            Ok(status) => status,
+            Ok(status) => {
+                self.not_running = None;
+                status
+            }
             Err(not_running) => {
+                if self.not_running.as_ref() != Some(&not_running) {
+                    warn!("this computer does not serve the library: {not_running:?}");
+                    self.not_running = Some(not_running.clone());
+                }
                 self.stop_serving().await;
                 ServingStatus::NotRunning(not_running)
             }
@@ -143,11 +155,12 @@ impl Server {
         let failed =
             |error: &dyn std::fmt::Display| NotRunning::Failed { detail: error.to_string() };
         let preferences = wanted.preferences.as_ref().map_err(|error| failed(error))?;
-        let reach =
-            preferences.network.chosen().reach((self.networks)()).map_err(|none| match none {
+        let reach = preferences.network.chosen().reach(wanted.networks.as_ref()).map_err(
+            |none| match none {
                 NoReach::NotConnected { interface } => NotRunning::NetworkGone { interface },
-                NoReach::Unread(error) => failed(&error),
-            })?;
+                NoReach::Unread(error) => failed(error),
+            },
+        )?;
         let mut local = reach.network_addresses().to_vec();
         if local.is_empty() {
             return Err(NotRunning::NoNetwork);
@@ -168,14 +181,11 @@ impl Server {
             (Some(serving), Some(served)) if *served == options => serving,
             _ => {
                 self.served = None;
-                self.store.start_serving(options.clone()).await.map_err(|error| {
-                    warn!("this computer does not serve the library: {}", CauseChain(&error));
-                    match error {
-                        coven::ServingError::NotServing(coven::NotServing::PortInUse) => {
-                            NotRunning::PortTaken
-                        }
-                        error => failed(&CauseChain(&error)),
+                self.store.start_serving(options.clone()).await.map_err(|error| match error {
+                    coven::ServingError::NotServing(coven::NotServing::PortInUse) => {
+                        NotRunning::PortTaken
                     }
+                    error => failed(&CauseChain(&error)),
                 })?
             }
         };

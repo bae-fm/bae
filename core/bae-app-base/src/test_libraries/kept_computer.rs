@@ -10,6 +10,7 @@ use bae_own_computer::test_fixtures::keeping_on_loopback;
 use bae_own_computer::{Keeping, LocalNetwork};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
+use bae_util::test_ports::ReservedPort;
 
 /// A device of a library that a computer keeps, with the library open.
 pub struct KeptDevice {
@@ -92,6 +93,8 @@ impl KeptDevice {
 pub struct KeepingComputer {
     pub device: KeptDevice,
     pub keeping: Keeping,
+    /// The port the computer serves on, which stays this test's.
+    port: ReservedPort,
 }
 
 impl KeepingComputer {
@@ -117,7 +120,10 @@ impl KeepingComputer {
             |builder| builder,
         )
         .await;
-        Self::serving(KeptDevice::over(handle, installation, sources, dir, providers).await).await
+        let device = KeptDevice::over(handle, installation, sources, dir, providers).await;
+        let computer = Self::serving(device, ReservedPort::reserve()).await;
+        computer.keeping.set_port(computer.port.number()).await.unwrap();
+        computer
     }
 
     /// Have this computer keep the library, and sync it.
@@ -126,13 +132,13 @@ impl KeepingComputer {
         self.device.sync().await;
     }
 
-    async fn serving(device: KeptDevice) -> Self {
+    async fn serving(device: KeptDevice, port: ReservedPort) -> Self {
         let preferences =
             device.app_dir().serving_preferences(&device.library.store().store_id().to_string());
         let store = device.library.store().clone();
         let sync_status = device.library.sync_status().clone();
         let keeping = keeping_on_loopback(store, sync_status, preferences).await;
-        Self { device, keeping }
+        Self { device, keeping, port }
     }
 
     /// The code that restores the library on another of the person's devices.
@@ -143,12 +149,12 @@ impl KeepingComputer {
     /// Stop serving and close the library, as the app does when it quits. The
     /// other devices get no answer until [`Self::opened`].
     pub async fn closed(self) -> ClosedComputer {
-        let Self { device, keeping } = self;
+        let Self { device, keeping, port } = self;
         keeping.shutdown().await;
         let KeptDevice { library, installation, sources, dir, providers } = device;
         let store = library.store().store_id();
         library.manager().close().await.unwrap();
-        ClosedComputer { installation, sources, dir, providers, store }
+        ClosedComputer { installation, sources, dir, providers, store, port }
     }
 
     pub async fn close(self) {
@@ -163,18 +169,19 @@ pub struct ClosedComputer {
     dir: TestFolder,
     providers: Providers,
     store: coven::StoreId,
+    port: ReservedPort,
 }
 
 impl ClosedComputer {
     /// Open the library again: it serves where it did and syncs.
     pub async fn opened(self) -> KeepingComputer {
-        let Self { installation, sources, dir, providers, store } = self;
+        let Self { installation, sources, dir, providers, store, port } = self;
         let handle = bae_store::configure_store(sources.builder(&installation), crate::SCHEMA)
             .open(store, |_| ())
             .await
             .expect("open the library again");
         let device = KeptDevice::over(handle, installation, sources, dir, providers).await;
-        let computer = KeepingComputer::serving(device).await;
+        let computer = KeepingComputer::serving(device, port).await;
         computer.device.sync().await;
         computer
     }
@@ -207,9 +214,10 @@ impl ClosedComputer {
         &self.installation
     }
 
-    /// The computer's app directory.
-    pub fn app_dir(&self) -> bae_app_dir::AppDir {
-        bae_app_dir::AppDir::under_home(self.dir.path()).unwrap()
+    /// The file that says how the computer serves the library.
+    pub fn serving_preferences(&self) -> String {
+        let app_dir = bae_app_dir::AppDir::under_home(self.dir.path()).unwrap();
+        self.dir.read_text(app_dir.serving_preferences(&self.store.to_string()))
     }
 
     pub fn store(&self) -> coven::StoreId {
@@ -281,11 +289,12 @@ impl NewDevice {
         self.opened(handle).await
     }
 
-    /// Join the library as Rowan with the invite `code`, telling `on_status`
-    /// each step.
+    /// Join the library as Rowan with the invite `code`, on `local_network`,
+    /// telling `on_status` each step.
     pub async fn join(
         &self,
         code: &str,
+        local_network: LocalNetwork,
         on_status: impl Fn(crate::BootstrapStatus),
     ) -> Result<Option<crate::JoinedLibrary>, crate::RestoreFromCodeError> {
         crate::join_with_invite(
@@ -296,7 +305,7 @@ impl NewDevice {
             self.clock(),
             on_status,
             &crate::JoinControl::checking_often(),
-            LocalNetwork::empty(Diagnostics::noop()),
+            local_network,
             &Diagnostics::noop(),
         )
         .await

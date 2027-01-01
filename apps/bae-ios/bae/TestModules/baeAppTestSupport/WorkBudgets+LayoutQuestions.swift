@@ -283,6 +283,7 @@ extension WorkBudgets {
         .storage(.confirmDeleteBeforeReset): 5,
         .openSyncPage: 128,
         .retrySyncNow: 0,
+        .openSettingsFromSync: 0,
         .failReconnectOnSyncPage: 31,
         .leaveSyncPageWhileReconnecting: 16,
         .openS3KeySheetFromSignIn: 71,

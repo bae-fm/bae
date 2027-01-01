@@ -3,6 +3,7 @@
 //! library's other devices connect to.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use bae_diagnostics::{Diagnostics, OwnedTasks};
@@ -24,6 +25,19 @@ use crate::preferences::{
 };
 use crate::serving::{Discovery, NotRunning, Server, ServingStatus, Wanted};
 
+/// Whether this computer keeps the library, and how.
+#[derive(Debug, Clone, PartialEq)]
+pub enum KeptLibrary {
+    /// It doesn't: the library is in the cloud, on another computer or only on
+    /// this device.
+    Elsewhere,
+    Here(KeptHere),
+    /// bae could not find out, with what was said of it.
+    Unknown {
+        detail: String,
+    },
+}
+
 /// The library as the computer that keeps it shows it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KeptHere {
@@ -31,8 +45,9 @@ pub struct KeptHere {
     /// the defaults, and the status says why no device can connect.
     pub preferences: ServingPreferences,
     /// The networks to choose from, by interface: those with an address, and
-    /// the one chosen even when it has none.
-    pub networks: Vec<NetworkChoice>,
+    /// the one chosen even when it has none. None when this computer's
+    /// networks could not be read.
+    pub networks: Option<Vec<NetworkChoice>>,
     pub status: ServingStatus,
     pub discovery: Discovery,
 }
@@ -58,7 +73,6 @@ pub struct Keeping {
 }
 
 struct Shared {
-    store: Store,
     sync_status: SyncStatus,
     file: PreferencesFile,
     /// Held while a setting changes, so that two changes don't undo each
@@ -66,9 +80,11 @@ struct Shared {
     changing: tokio::sync::Mutex<()>,
     /// The preferences as their file was last read or written.
     preferences: watch::Sender<Read>,
-    /// How the library is kept here, once the server has first settled: none
-    /// while it is elsewhere.
-    shown: watch::Sender<Option<Option<KeptHere>>>,
+    /// Whether the library was last read as kept here, which the server may
+    /// not be in line with yet.
+    here: AtomicBool,
+    /// What the page shows, once the server has first settled.
+    shown: watch::Sender<Option<KeptLibrary>>,
     /// Asks the server's task to look at everything again.
     again: Notify,
     /// Cancelled as the server's task ends, whatever ended it.
@@ -90,15 +106,41 @@ impl Keeping {
         runtime: tokio::runtime::Handle,
         diagnostics: Diagnostics,
     ) -> Self {
+        let here = sync_status.follow_keeping_here();
+        Self::start_following(
+            here,
+            store,
+            sync_status,
+            preferences,
+            networks,
+            local_network,
+            runtime,
+            diagnostics,
+        )
+        .await
+    }
+
+    /// [`Self::start`], told by `here` whether this computer keeps the library.
+    #[expect(clippy::too_many_arguments, reason = "what `start` takes, and its query")]
+    async fn start_following(
+        here: impl IntoLiveSource<Option<KeepingHere>>,
+        store: Store,
+        sync_status: SyncStatus,
+        preferences: PathBuf,
+        networks: Arc<NetworkLister>,
+        local_network: LocalNetwork,
+        runtime: tokio::runtime::Handle,
+        diagnostics: Diagnostics,
+    ) -> Self {
         let file = PreferencesFile::new(preferences, diagnostics.clone());
         let tasks = OwnedTasks::new(diagnostics.clone(), runtime, CancellationToken::new());
         let keeping = Self {
             shared: Arc::new(Shared {
                 preferences: watch::Sender::new(file.read().await),
-                store: store.clone(),
                 sync_status: sync_status.clone(),
                 file,
                 changing: tokio::sync::Mutex::new(()),
+                here: AtomicBool::new(false),
                 shown: watch::Sender::new(None),
                 again: Notify::new(),
                 ended: CancellationToken::new(),
@@ -106,7 +148,7 @@ impl Keeping {
             }),
         };
         let here = LiveValues::new(
-            sync_status.follow_keeping_here(),
+            here,
             keeping.shared.tasks.stop_token(),
             diagnostics.bug_sink(),
             store.undelivered_changes(),
@@ -124,17 +166,7 @@ impl Keeping {
                 serve(served, here, front, server, networks),
                 // The panic hook reported it. Nothing brings the server in line
                 // from here on, so the page says that it failed.
-                move |bug| {
-                    failed.shown.send_modify(|shown| {
-                        if let Some(Some(kept)) = shown {
-                            let detail = bug.to_string();
-                            kept.status = ServingStatus::NotRunning(NotRunning::Failed { detail });
-                            kept.discovery = Discovery::Nowhere;
-                        } else {
-                            *shown = Some(None);
-                        }
-                    });
-                },
+                move |bug| failed.show_end(bug.to_string()),
             )
             .expect("a set just made takes tasks");
         keeping.settled(|_| true).await;
@@ -142,28 +174,23 @@ impl Keeping {
     }
 
     /// Make this computer the one that keeps the library, telling `steps` each
-    /// step coven runs, and serve it. Returns once the server has settled, so
-    /// that a code made from now on has the computer's addresses; the setup
-    /// stands when it can't serve, and the page says why.
+    /// step coven runs, and serve it. Returns where the library then is, once
+    /// the server has settled: a restore code made from now on has the
+    /// computer's addresses, which the setup's own, made before, has not. The
+    /// setup stands when the computer can't serve, and the page says why.
     pub async fn keep_library(
         &self,
         steps: StorageSetupSteps<'_>,
-    ) -> Result<coven::StorageSetup, KeepError> {
+    ) -> Result<coven::StorageConfig, KeepError> {
         // Before the setup, whose end makes this computer the keeping one: one
         // that stops partway leaves a file that says nothing alone.
         let _changing = self.shared.changing.lock().await;
         let first = self.shared.file.write_first().await?;
         self.read_preferences().await;
         match self.shared.sync_status.keep_on_this_computer(steps).await {
-            Ok(mut setup) => {
-                self.settled(Option::is_some).await;
-                // The setup's own code was made before the server told coven
-                // where it is.
-                match self.shared.store.generate_restore_code().await {
-                    Ok(code) => setup.restore_code = coven::SecretText::new(code),
-                    Err(error) => warn!("the setup's code has no address: {error}"),
-                }
-                Ok(setup)
+            Ok(setup) => {
+                self.settled(|kept| *kept != KeptLibrary::Elsewhere).await;
+                Ok(setup.connection.storage)
             }
             Err(error) => {
                 if first && !self.setup_goes_on().await {
@@ -177,14 +204,19 @@ impl Keeping {
     }
 
     /// Whether the library may still come to be kept here after a setup call
-    /// that failed: coven finishes one past its point of no return.
+    /// that failed: coven finishes one past its point of no return. It can't
+    /// where another place keeps the library, which coven refuses to change.
     async fn setup_goes_on(&self) -> bool {
         let running = self.shared.sync_status.storage_setup_running().await;
-        let set_up = self.shared.store.storage_config().await;
-        match (running, set_up) {
-            (Ok(running), Ok(storage)) => running || storage.is_some(),
-            // Unknown, so the file stays for one that does.
-            _ => true,
+        let here = self.shared.sync_status.keeping_here().await;
+        match (running, here) {
+            (Ok(running), Ok(here)) => running || here.is_some(),
+            (running, here) => {
+                for error in [running.err(), here.err()].into_iter().flatten() {
+                    warn!("the serving preferences of a failed setup stay, in case it goes on, which could not be read: {error}");
+                }
+                true
+            }
         }
     }
 
@@ -211,15 +243,20 @@ impl Keeping {
         self.change(|preferences| preferences.external = external).await
     }
 
-    /// Save a change to the preferences, which the server then follows. Over
-    /// ones bae can't read, the change starts from the defaults, which is what
-    /// the page shows.
+    /// Save a change to the preferences, which the server then follows. Ones
+    /// that bae could not read are read again first. The change starts from
+    /// the defaults, which the page shows, when what the file had is lost, and
+    /// fails when the file may still have it.
     async fn change(
         &self,
         change: impl FnOnce(&mut ServingPreferences),
     ) -> Result<(), ServingPreferencesError> {
         let _changing = self.shared.changing.lock().await;
-        let mut preferences = self.shared.preferences.borrow().clone().unwrap_or_default();
+        let read = self.shared.preferences.borrow().clone();
+        let mut preferences = match read {
+            Ok(preferences) => preferences,
+            Err(_) => self.shared.file.read_unless_lost().await?,
+        };
         change(&mut preferences);
         self.shared.file.write(preferences.clone()).await?;
         self.shared.preferences.send_modify(|read| *read = Ok(preferences));
@@ -245,10 +282,9 @@ impl Keeping {
         self.shared.again.notify_one();
     }
 
-    /// How the library is kept here, now and as it changes: none while it is
-    /// elsewhere.
-    pub fn watch(&self) -> KeptHereWatch {
-        KeptHereWatch { shown: self.shared.shown.subscribe(), told: None }
+    /// Whether and how the library is kept here, now and as it changes.
+    pub fn watch(&self) -> KeptLibraryWatch {
+        KeptLibraryWatch { shown: self.shared.shown.subscribe(), told: None }
     }
 
     /// Stop serving for good: the library is closing.
@@ -258,12 +294,45 @@ impl Keeping {
 
     /// Wait until the server settles in a state that `wanted` accepts, or its
     /// task ends, as the library closes.
-    async fn settled(&self, wanted: impl Fn(&Option<KeptHere>) -> bool) {
+    async fn settled(&self, wanted: impl Fn(&KeptLibrary) -> bool) {
         let mut shown = self.shared.shown.subscribe();
         let settled = shown.wait_for(|shown| shown.as_ref().is_some_and(&wanted));
         // The sender is this object's own, so the wait fails only as its task's
         // end cuts it short.
         let _ = self.shared.ended.run_until_cancelled(settled).await.is_some();
+    }
+}
+
+impl Shared {
+    fn show(&self, now: KeptLibrary) {
+        self.shown.send_if_modified(|shown| {
+            let changed = shown.as_ref() != Some(&now);
+            if changed {
+                *shown = Some(now);
+            }
+            changed
+        });
+    }
+
+    /// The server's task ended with a bug, so nothing brings the server in line
+    /// from here on.
+    fn show_end(&self, detail: String) {
+        let status = ServingStatus::NotRunning(NotRunning::Failed { detail: detail.clone() });
+        self.shown.send_modify(|shown| {
+            *shown = Some(match shown.take() {
+                Some(KeptLibrary::Here(kept)) => {
+                    let discovery = Discovery::Nowhere;
+                    KeptLibrary::Here(KeptHere { status, discovery, ..kept })
+                }
+                _ if self.here.load(Ordering::SeqCst) => KeptLibrary::Here(KeptHere {
+                    preferences: self.preferences.borrow().clone().unwrap_or_default(),
+                    networks: None,
+                    status,
+                    discovery: Discovery::Nowhere,
+                }),
+                _ => KeptLibrary::Unknown { detail },
+            });
+        });
     }
 }
 
@@ -290,22 +359,30 @@ async fn serve(
             let now = match &kept {
                 None => {
                     server.stop().await;
-                    None
+                    KeptLibrary::Elsewhere
                 }
                 Some(here) => {
-                    let wanted = Wanted { here, preferences: &read };
+                    // Read once, so that the status and the choices agree.
+                    let listed = networks();
+                    if let Err(error) = &listed {
+                        warn!("this computer's networks could not be read: {error}");
+                    }
+                    let wanted = Wanted { here, preferences: &read, networks: &listed };
                     let (status, discovery) = server.bring_in_line(wanted).await;
                     let preferences = read.unwrap_or_default();
                     let chosen = preferences.network.chosen();
-                    let networks = chosen.networks_to_choose(&networks().unwrap_or_default());
-                    Some(KeptHere { preferences, networks, status, discovery })
+                    let networks = listed.ok().map(|listed| chosen.networks_to_choose(&listed));
+                    KeptLibrary::Here(KeptHere { preferences, networks, status, discovery })
                 }
             };
-            show(&shared, now);
+            shared.show(now);
         }
         let port_taken = matches!(
             &*shared.shown.borrow(),
-            Some(Some(KeptHere { status: ServingStatus::NotRunning(NotRunning::PortTaken), .. }))
+            Some(KeptLibrary::Here(KeptHere {
+                status: ServingStatus::NotRunning(NotRunning::PortTaken),
+                ..
+            }))
         );
         due = tokio::select! {
             biased;
@@ -313,12 +390,17 @@ async fn serve(
             value = &mut pulled => {
                 match value {
                     Ok(now) => {
+                        shared.here.store(now.is_some(), Ordering::SeqCst);
                         kept = now;
                         told = true;
                     }
-                    // The server goes on as it was told last.
                     Err(LiveQueryError::Query(error)) => {
                         warn!("whether this computer keeps the library could not be read: {error}");
+                        // A server that runs goes on as it was told last.
+                        if kept.is_none() {
+                            told = false;
+                            shared.show(KeptLibrary::Unknown { detail: error.to_string() });
+                        }
                     }
                     Err(LiveQueryError::Cancelled) => break,
                 }
@@ -337,7 +419,7 @@ async fn serve(
             () = tokio::time::sleep(RETRY_EVERY), if port_taken => told,
             discovery = server.announcement_ended() => {
                 shared.shown.send_modify(|shown| {
-                    if let Some(Some(kept)) = shown {
+                    if let Some(KeptLibrary::Here(kept)) = shown {
                         kept.discovery = discovery;
                     }
                 });
@@ -351,24 +433,14 @@ async fn serve(
     server.stop().await;
 }
 
-fn show(shared: &Shared, now: Option<KeptHere>) {
-    shared.shown.send_if_modified(|shown| {
-        let changed = shown.as_ref() != Some(&now);
-        if changed {
-            *shown = Some(now);
-        }
-        changed
-    });
+/// Whether and how the library is kept here, as it changes.
+pub struct KeptLibraryWatch {
+    shown: watch::Receiver<Option<KeptLibrary>>,
+    told: Option<KeptLibrary>,
 }
 
-/// How the library is kept here, as it changes.
-pub struct KeptHereWatch {
-    shown: watch::Receiver<Option<Option<KeptHere>>>,
-    told: Option<Option<KeptHere>>,
-}
-
-impl LiveSource<Option<KeptHere>> for KeptHereWatch {
-    fn next(&mut self) -> NextValue<'_, Option<KeptHere>> {
+impl LiveSource<KeptLibrary> for KeptLibraryWatch {
+    fn next(&mut self) -> NextValue<'_, KeptLibrary> {
         Box::pin(async move {
             loop {
                 let shown = self.shown.borrow_and_update().clone();
@@ -382,12 +454,12 @@ impl LiveSource<Option<KeptHere>> for KeptHereWatch {
     }
 }
 
-impl IntoLiveSource<Option<KeptHere>> for KeptHereWatch {
+impl IntoLiveSource<KeptLibrary> for KeptLibraryWatch {
     fn into_live_source(
         self,
         _bugs: BugSinkRef,
         _undelivered: UndeliveredChanges,
-    ) -> (Box<dyn LiveSource<Option<KeptHere>>>, Option<ReadDelivery>) {
+    ) -> (Box<dyn LiveSource<KeptLibrary>>, Option<ReadDelivery>) {
         (Box::new(self), None)
     }
 }

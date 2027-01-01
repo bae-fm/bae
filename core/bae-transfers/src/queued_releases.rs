@@ -3,6 +3,7 @@
 //! queued, active or failed, in order, and whether the queue is paused. The
 //! task and its progress live here, since neither outlives the process.
 
+mod computer;
 pub mod rows;
 pub mod tables;
 mod writes;
@@ -112,26 +113,6 @@ async fn way_changed_from(store: &Store, seen: bae_store::network::StorageInReac
     }
 }
 
-/// Whether work that failed with `error` can wait in the queue for the
-/// computer that keeps the library, which did not answer it. coven's next pass
-/// then knows whether the computer answers, and holds the queue while it
-/// doesn't. `false` while no pass will say so, since sync is stopped.
-async fn computer_awaited(store: &Store, error: &TransferError) -> bool {
-    if !matches!(
-        error.category(),
-        bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::ComputerNotReached)
-    ) {
-        return false;
-    }
-    match store.retry_now().await {
-        Ok(answer) => !matches!(answer.await, coven::RetryOutcome::NotSyncing),
-        Err(error) => {
-            tracing::warn!("whether the computer answers can't be found out: {error}");
-            false
-        }
-    }
-}
-
 /// The task running the active entry. It is registered before the entry
 /// starts in the table and dropped only after the entry has left `active`
 /// there, so an entry the table reads as active always has one, with its
@@ -212,7 +193,7 @@ impl<Extra, Progress> QueuedReleases<Extra, Progress> {
 impl<Extra, Progress> QueuedReleases<Extra, Progress>
 where
     Extra: QueuedPayload,
-    Progress: Clone + PartialEq + Send + Sync + 'static,
+    Progress: Clone + PartialEq + computer::Reached + Send + Sync + 'static,
 {
     pub fn new(store: Store) -> Self {
         Self {
@@ -348,6 +329,15 @@ where
             .collect()
     }
 
+    /// How far `release_id`'s work has got, while it is the running entry.
+    fn reached(&self, release_id: &str) -> Option<u64> {
+        let running = self.shared.running.lock().unwrap();
+        running
+            .as_ref()
+            .filter(|running| running.release_id == release_id)
+            .map(|running| running.progress.reached())
+    }
+
     /// Hear the active entry's progress, by release, and each change to it.
     pub fn watch_transfers(&self) -> crate::ReleaseTransfersWatch<Progress> {
         self.shared.transfers.watch()
@@ -458,8 +448,9 @@ where
     /// - Work that got no answer from the computer that keeps the library puts
     ///   the entry back to queued, in its place, in a queue that waits for the
     ///   computer. The worker first has coven find out whether the computer
-    ///   answers, so that its next look either finds the queue held or tries
-    ///   the entry again.
+    ///   answers. When it doesn't, the next look finds the queue held. When it
+    ///   does, the worker tries the entry again after a wait, and fails it once
+    ///   [`computer::LostAnswers`] has counted enough tries that got nowhere.
     /// - An entry whose `start`, work or `on_done` panics hands its bug to
     ///   `bug` and fails as any failure does; the worker goes on to the next
     ///   entry.
@@ -485,6 +476,7 @@ where
             }
         };
         let store = &self.store;
+        let mut lost = computer::LostAnswers::default();
         loop {
             #[cfg(any(test, feature = "test-utils"))]
             let wakes_heard = self.shared.wakes_sent.load(std::sync::atomic::Ordering::SeqCst);
@@ -567,12 +559,22 @@ where
             let result = caught(label, outcome).await.unwrap_or_else(|panic| Err(failed(panic)));
             let left_id = release_id.clone();
             if let (Err(error), true) = (&result, Extra::WAITS_FOR_COMPUTER) {
-                if computer_awaited(store, error).await {
+                // A cancelled entry has no progress, and is not requeued.
+                let reached = self.reached(&release_id).unwrap_or_default();
+                if let Some(wait) = lost.wait_after(store, &release_id, reached, error).await {
                     let back =
                         store.call(|sql| tables::requeue_active_release_on::<Extra>(sql)).await;
                     self.unregister(&release_id);
                     match back {
-                        Ok(true) => info!("{label} for {release_id} waits for the computer"),
+                        Ok(true) => {
+                            info!("{label} for {release_id} waits for the computer");
+                            // A change to the queue ends the wait: the next
+                            // look finds what it came to.
+                            tokio::select! {
+                                () = store.clock().wait_out(wait) => {}
+                                () = self.shared.wake.notified() => {}
+                            }
+                        }
                         Ok(false) => debug!("{label} for {release_id} ended after cancel"),
                         Err(store) => {
                             store_failed(label, &store);
@@ -616,7 +618,7 @@ where
 
 impl<Progress> QueuedReleases<DownloadRequest, Progress>
 where
-    Progress: Clone + PartialEq + Send + Sync + 'static,
+    Progress: Clone + PartialEq + computer::Reached + Send + Sync + 'static,
 {
     /// Queue to pin, in the order given, each of `release_ids` not wholly
     /// pinned on this device, in one write that decides which: the write

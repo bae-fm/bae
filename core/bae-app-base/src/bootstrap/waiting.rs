@@ -90,8 +90,8 @@ impl<S: Fn(BootstrapStatus)> Told<S> {
 /// Go on with a join whose request was sent, from `joined`, the end of its
 /// last call, until the computer that keeps the library answers it or the
 /// person cancels. `resume` makes each further call, and `storage` is where the
-/// library is. The app coming to the
-/// front starts the next one at once, since the person is there to see it.
+/// library is. The app coming to the front starts the next one at once, since
+/// the person is there to see it.
 pub(super) async fn until_answered<S: Fn(BootstrapStatus), F: Future<Output = Joined>>(
     mut joined: Joined,
     told: &Told<S>,
@@ -140,15 +140,19 @@ pub(super) async fn first_until_answered<S: Fn(BootstrapStatus), F: Future<Outpu
 }
 
 /// Whether a call with the computer that keeps the library ended with no answer
-/// from it. A computer that closes the library in the middle of an exchange
-/// leaves the call with a network failure, as a device that is offline does.
+/// from it, and the join still waits for one. Once coven has published the
+/// library the join is over, however the load that followed went.
 fn unanswered(error: &coven::BootstrapError) -> bool {
+    if matches!(error, coven::BootstrapError::Published { .. }) {
+        return false;
+    }
     matches!(
         bae_diagnostics::bootstrap_category(error),
-        bae_diagnostics::UiErrorCategory::Storage(
-            coven::StorageFailure::ComputerNotReached
-                | coven::StorageFailure::ComputerUnavailable
-                | coven::StorageFailure::Network
-        )
+        bae_diagnostics::UiErrorCategory::Storage(failure)
+            if bae_store::network::computer_gave_no_answer(failure)
     )
 }
+
+#[cfg(test)]
+#[path = "waiting_tests.rs"]
+mod tests;
