@@ -36,6 +36,8 @@ extension WorkBudgets {
         // The words about forwarding a port leave once there is an address.
         .syncPage(.changeExternalAddress): 22,
         .syncPage(.refuseExternalAddress): 8,
+        .syncPage(.leaveRefusedExternalAddress): 8,
+        .syncPage(.failServingPort): 0,
         .syncPage(.retryServing): 0,
         .peoplePage(.openPeopleAndDevices): 193,
         // The case runs in a launch of its own (PersonRenameSheetTests).

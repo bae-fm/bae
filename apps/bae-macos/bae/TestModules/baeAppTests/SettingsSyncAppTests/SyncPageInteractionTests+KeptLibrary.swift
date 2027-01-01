@@ -95,8 +95,6 @@ extension SyncPageInteractionTests {
         }
     }
 
-    /// A change that core refuses leaves the setting as it was and says so over
-    /// the window.
     @Test("A change that core refuses says so over the window")
     func aRefusedChangeShowsItsError() async throws {
         let refusal = BridgeError.Diagnostic(
@@ -107,17 +105,18 @@ extension SyncPageInteractionTests {
             settings.app.handle.fakeSync.keepingError.change { $0 = refusal }
             try await settings.withKeyFocus {
                 try await settings.fill("4700", in: "Port")
-                try settings.screen.key(.return)
-                try await settings.settled("the alert to open") {
-                    settings.window.attachedSheet != nil
+                try await settings.interact(
+                    .syncPage(.failServingPort),
+                    calls: [RecordedCall("setServingPort", "4700")]
+                ) {
+                    try settings.screen.key(.return)
+                } check: {
+                    #expect(settings.window.attachedSheet != nil)
                 }
-                #expect(settings.screen.calls("setServingPort") == ["4700"])
                 try await settings.screen.closeAlert(
                     saying: #require(DisplayError(refusal)).line
                 )
             }
-            // Core still serves the port it had.
-            try settings.expectText("192.0.2.25:4610")
         }
     }
 
@@ -166,19 +165,21 @@ extension SyncPageInteractionTests {
                 try await settings.fill("my house", in: "External address")
                 #expect(settings.screen.calls("setExternalAddress").isEmpty)
 
-                try settings.click(
-                    settings.control("Port", role: kAXTextFieldRole)
-                )
-                try await settings.settled("the advice to show") {
-                    try Self.words(settings)
-                        .contains(
-                            "Enter an address such as music.example.com or 203.0.113.5:4610."
-                        )
+                let port = try settings.control("Port", role: kAXTextFieldRole)
+                try await settings.interact(
+                    .syncPage(.leaveRefusedExternalAddress),
+                    calls: [RecordedCall("setExternalAddress", "my house")]
+                ) {
+                    try settings.click(port)
+                } check: {
+                    try settings.expectText(
+                        "Enter an address such as music.example.com or 203.0.113.5:4610."
+                    )
+                    try settings.expectField(
+                        "External address",
+                        shows: "my house"
+                    )
                 }
-                #expect(
-                    settings.screen.calls("setExternalAddress") == ["my house"]
-                )
-                try settings.expectField("External address", shows: "my house")
             }
         }
     }

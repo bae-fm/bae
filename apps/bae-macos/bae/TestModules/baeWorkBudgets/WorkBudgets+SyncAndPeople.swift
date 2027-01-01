@@ -59,10 +59,15 @@ enum SyncPageInteraction: Hashable, Sendable {
     case changeServingPort
     /// Return on a number that is no port says which ones are.
     case refuseServingPort
+    /// Return on a port that core fails to save says so over the window.
+    case failServingPort
     /// Return in the external address field saves the address.
     case changeExternalAddress
     /// Return on text that is no address says what one looks like.
     case refuseExternalAddress
+    /// A click out of the external address field, whose text is no address,
+    /// says what one looks like.
+    case leaveRefusedExternalAddress
     /// Retry under a failure to listen for devices asks core to try again.
     case retryServing
 }
@@ -164,6 +169,15 @@ enum PeoplePageInteraction: Hashable, Sendable {
 
 extension WorkBudgets {
     static let syncPageExceptions: [[Exception]] = [
+        exceptions(
+            of: .syncPage(.leaveRefusedExternalAddress),
+            [
+                (
+                    "the address field runs as it loses the focus and as core's answer marks it, and the port field as it takes the focus",
+                    ["CommittedTextField": [.body: 4]]
+                )
+            ]
+        ),
         exceptions(
             of: .syncPage(.leaveSyncPage),
             [

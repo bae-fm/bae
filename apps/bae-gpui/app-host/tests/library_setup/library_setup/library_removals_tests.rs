@@ -476,26 +476,28 @@ fn kept_on() -> BridgeLibrary {
     library(BridgeLibraryState::Openable { storage })
 }
 
-#[gpui::test]
-fn a_library_on_another_computer_stays_there() {
+fn a_library_on_another_computer_stays_there(holds_unsent: bool) {
     let library = kept_on();
     assert_eq!(RemovalEnding::of(&library), RemovalEnding::Remove);
-    for holds_unsent in [false, true] {
-        let loss = RemovalLoss::Counted(before(holds_unsent));
-        assert_eq!(
-            LibraryRemovalConfirmation::message(&library, &loss, &english()),
-            "The library will remain on Ana’s Mac and on your other devices."
-        );
-        let computer_away = Some("Ana’s Mac".into());
-        let away = RemovalLoss::Counted(BridgeBeforeRemoval { holds_unsent, computer_away });
-        assert_eq!(
-            LibraryRemovalConfirmation::message(&library, &away, &english()),
-            "Ana’s Mac does not answer. bae will remove the library from this computer, which \
-             stays in the library’s list of devices."
-        );
-        assert_eq!(LibraryRemovalConfirmation::warns_of_unsent(&library, &away), holds_unsent);
-    }
+    let loss = RemovalLoss::Counted(before(holds_unsent));
+    assert_eq!(
+        LibraryRemovalConfirmation::message(&library, &loss, &english()),
+        "The library will remain on Ana’s Mac and on your other devices."
+    );
+    let computer_away = Some("Ana’s Mac".into());
+    let away = RemovalLoss::Counted(BridgeBeforeRemoval { holds_unsent, computer_away });
+    assert_eq!(
+        LibraryRemovalConfirmation::message(&library, &away, &english()),
+        "Ana’s Mac does not answer. bae will remove the library from this computer, which stays \
+         in the library’s list of devices."
+    );
+    assert_eq!(LibraryRemovalConfirmation::warns_of_unsent(&library, &away), holds_unsent);
 }
+
+for_each_case!(a_library_on_another_computer_stays_there:
+    with_each_change_sent => false,
+    with_unsent_changes => true,
+);
 
 fn deleting_a_library_kept_here((state, loss): (BridgeLibraryState, RemovalLoss)) {
     let library = BridgeLibrary { kept_here: true, ..library(state) };

@@ -5,6 +5,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{BridgeOriginalProblem, BridgeUnavailableOriginals};
 use bae_gpui_bae_kit_views::{NoticeHeading, NoticeLook};
 use bae_gpui_storage_manager::OriginalNotice;
+use bae_gpui_test_support::for_each_case;
 use gpui::TestAppContext;
 
 use crate::test_strings::english;
@@ -28,18 +29,18 @@ fn notice(problem: BridgeOriginalProblem, files: u32, cx: &mut TestAppContext) -
     [title.to_string(), advice.expect("the notice says what to do").to_string()]
 }
 
-#[gpui::test]
-fn one_file(cx: &mut TestAppContext) {
-    use BridgeOriginalProblem::{Changed, Missing, PermissionDenied, Unreadable};
-    for (problem, title) in [
-        (Missing, "01 Harbor Lights.flac is missing"),
-        (Changed, "01 Harbor Lights.flac has changed"),
-        (PermissionDenied, "bae cannot open 01 Harbor Lights.flac"),
-        (Unreadable, "bae cannot open 01 Harbor Lights.flac"),
-    ] {
-        assert_eq!(notice(problem, 1, cx)[0], title);
-    }
+fn one_file((problem, title): (BridgeOriginalProblem, &str), cx: &mut TestAppContext) {
+    assert_eq!(notice(problem, 1, cx)[0], title);
 }
+
+for_each_case!(gpui one_file:
+    missing => (BridgeOriginalProblem::Missing, "01 Harbor Lights.flac is missing"),
+    changed => (BridgeOriginalProblem::Changed, "01 Harbor Lights.flac has changed"),
+    permission_denied => {
+        (BridgeOriginalProblem::PermissionDenied, "bae cannot open 01 Harbor Lights.flac")
+    },
+    unreadable => (BridgeOriginalProblem::Unreadable, "bae cannot open 01 Harbor Lights.flac"),
+);
 
 #[gpui::test]
 fn several_files(cx: &mut TestAppContext) {
