@@ -373,6 +373,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         Ok(())
     }
 
+    /// Tells core that a window of the app became active, once the library host has started.
+    pub(super) fn came_to_front(&self) {
+        if let Some(services) = &self.lifecycle.services {
+            services.host.came_to_front();
+        }
+    }
+
     pub(super) fn refresh_device_time_zone(&mut self, cx: &App) {
         if let Some(service) = &mut self.lifecycle.service {
             service.shared_mut().refresh_device_time_zone(cx);

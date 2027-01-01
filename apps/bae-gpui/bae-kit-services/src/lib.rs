@@ -223,6 +223,9 @@ pub trait LibraryHost: Send + std::marker::Sync + 'static {
         self: Arc<Self>,
         setup: Arc<Self::Setup>,
     ) -> impl Future<Output = BridgeLibraryRemoval> + Send;
+    /// A window of the app became active, with a library open or with none: the person may have
+    /// changed what bae can reach, which the system tells nobody.
+    fn came_to_front(&self);
     fn setup(self: Arc<Self>) -> Arc<Self::Setup>;
     fn opening(self: Arc<Self>) -> Arc<Self::Opening>;
     fn closing(self: Arc<Self>) -> Arc<<Self::Handle as LibrarySessionHandle>::Closing>;
@@ -384,6 +387,10 @@ impl LibraryHost for BridgeHost {
         setup: Arc<Self::Setup>,
     ) -> impl Future<Output = BridgeLibraryRemoval> + Send {
         BridgeHost::finish_removals(self, setup)
+    }
+
+    fn came_to_front(&self) {
+        BridgeHost::came_to_front(self);
     }
 
     fn setup(self: Arc<Self>) -> Arc<Self::Setup> {

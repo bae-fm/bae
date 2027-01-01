@@ -9721,7 +9721,8 @@ or opens. A library elsewhere, or with no storage recorded, shows no notice.
 - **What bae tries again.** bae tries a port that another app uses every second.
   A chosen network that is not connected and an announcement that failed or ended
   wait for a change of the computer's addresses, for *Retry*, or for the person to
-  come back to bae. The library is served without the announcement.
+  come back to bae. The library is served without the announcement. On Windows and
+  Linux the person comes back to bae when a window of bae becomes the active one.
 - **Windows Firewall.** bae listens also while the firewall blocks it, since a
   blocked program gets no error from Windows. On Windows bae reads the firewall's
   settings and its rules for bae's port each time it looks at the server, when the

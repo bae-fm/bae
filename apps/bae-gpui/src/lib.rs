@@ -522,6 +522,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             let library_reporter = reporter.clone();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
+                    view.came_to_front();
                     view.retry_locked_open(cx);
                     view.refresh_device_time_zone(cx);
                     match preferences() {

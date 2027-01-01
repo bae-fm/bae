@@ -68,6 +68,7 @@ pub(crate) struct CompanionRoot<H: LibraryBootstrapHost<Handle: DesktopServices>
     root: WeakEntity<RootView<H>>,
     _library: Subscription,
     _main_window: Subscription,
+    _activation: Subscription,
 }
 
 impl<H> CompanionRoot<H>
@@ -111,6 +112,12 @@ where
             // bae quits with its main window, so this window closes as that window's view goes.
             _main_window: cx.observe_release_in(root, window, |view: &mut Self, _, window, cx| {
                 view.close(window, cx)
+            }),
+            _activation: cx.observe_window_activation(window, |view: &mut Self, window, cx| {
+                if window.is_window_active() {
+                    // A released root has closed the app.
+                    view.root.update_unless_released(cx, |root, _| root.came_to_front());
+                }
             }),
             _library: cx.subscribe_in(
                 root,

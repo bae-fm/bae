@@ -1,3 +1,4 @@
+use bae_gpui::RootView;
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
@@ -80,5 +81,35 @@ async fn leaving_finishing_returns_to_welcome(_cx: &mut TestAppContext) {
     app.interaction(budget, |window| window.click("welcome-code-cancel"));
     assert!(has(&mut app, "open-library-lib-01"));
     assert!(!has(&mut app, "welcome-code-scan"));
+    app.finish();
+}
+
+/// How many times the app told core that a window of it became active.
+fn came_to_front(app: &FakeApp) -> usize {
+    app.host.line.call_count("came_to_front")
+}
+
+#[gpui::test]
+async fn core_hears_each_window_become_active(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().unwrap();
+    let mut settings = app.open_companion(RootView::show_settings);
+    settings.visual.deactivate_window();
+    app.settle().unwrap();
+    let activation = |interaction| {
+        WorkBudget::discrete(interaction).allow_draws(2, "A window draws its title bar as active")
+    };
+
+    let before = came_to_front(&app);
+    app.counted(activation("Activate the main window"), |app| {
+        app.window.visual.update(|window, _| window.activate_window())
+    });
+    assert_eq!(came_to_front(&app), before + 1);
+
+    app.counted(activation("Activate the Settings window"), |_| {
+        settings.visual.update(|window, _| window.activate_window())
+    });
+    assert_eq!(came_to_front(&app), before + 2);
+    app.close_windows_beside_the_main_one();
     app.finish();
 }

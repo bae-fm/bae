@@ -126,6 +126,10 @@ impl LibraryHost for FakeBridgeHost {
             .await
     }
 
+    fn came_to_front(&self) {
+        self.line.record_infallible("came_to_front");
+    }
+
     async fn unfinished_removal(
         self: Arc<Self>,
     ) -> Result<Option<BridgeUnfinishedRemoval>, BridgeError> {
