@@ -58,6 +58,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS download_queue_active
 -- the kind's batch goes on.
 CREATE INDEX IF NOT EXISTS download_queue_pending
     ON download_queue (kind) WHERE state IN ('queued', 'active');
+-- The entries the worker may take, in the order that it takes them.
+CREATE INDEX IF NOT EXISTS download_queue_takeable
+    ON download_queue (state = 'active' DESC, position)
+    WHERE state IN ('active', 'queued') OR try_again;
+-- The pins that wait for an original, which the worker looks for before each
+-- entry.
+CREATE INDEX IF NOT EXISTS download_queue_waiting
+    ON download_queue (state) WHERE state = 'waiting';
 
 -- The releases the download queue has held of each kind since that kind last
 -- had none queued or downloading: what the Activity panel's Pinning and
