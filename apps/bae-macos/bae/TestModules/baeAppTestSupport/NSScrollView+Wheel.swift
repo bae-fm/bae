@@ -37,12 +37,28 @@ extension NSScrollView {
     @discardableResult
     func sendScroll(
         _ distance: CGFloat,
-        phase: CGScrollPhase? = nil,
+        phase: CGScrollPhase,
         time: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) throws -> NSEvent {
+        try sendScroll(
+            CGSize(width: 0, height: distance),
+            phase: phase,
+            time: time
+        )
+    }
+
+    /// Sends a step of a scroll with the pointer over the middle of this view,
+    /// which moves the content by `distance` (`HostedInput.sendScroll`).
+    @MainActor
+    @discardableResult
+    private func sendScroll(
+        _ distance: CGSize,
+        phase: CGScrollPhase,
+        time: TimeInterval
     ) throws -> NSEvent {
         let box = convert(bounds, to: nil)
         return try HostedInput.sendScroll(
-            CGSize(width: 0, height: distance),
+            distance,
             at: CGPoint(x: box.midX, y: box.midY),
             in: try #require(window),
             phase: phase,
@@ -53,11 +69,6 @@ extension NSScrollView {
     /// Two fingers on a trackpad move the content up by `distance`, rest, and
     /// lift once `moved` returns, which waits until the step it is given has
     /// moved the view.
-    ///
-    /// AppKit coasts on when the fingers lift soon after they moved, however
-    /// far that takes the view. By the steps' times the fingers rest for a
-    /// second and then send a step of no distance, so nothing coasts. Without
-    /// that step AppKit sometimes doesn't end the scroll.
     @MainActor
     func gesture(
         by distance: CGFloat,
@@ -68,6 +79,41 @@ extension NSScrollView {
         try await moved(
             try sendScroll(distance, phase: .changed, time: start)
         )
+        try restAndLift(from: start)
+    }
+
+    /// Two fingers on a trackpad move the content sideways by `distance`, to
+    /// the left when it is negative, rest, and lift once `moved` returns,
+    /// which waits until the view has moved. Returns once AppKit has ended the
+    /// scroll.
+    ///
+    /// AppKit takes the way a gesture scrolls from its first step, and one of
+    /// no distance scrolls up and down, so the first step has the distance.
+    @MainActor
+    func gesture(
+        sidewaysBy distance: CGFloat,
+        moved: @MainActor () async throws -> Void
+    ) async throws {
+        let end = LiveScrollEnd(of: self)
+        let start = ProcessInfo.processInfo.systemUptime - 1
+        try sendScroll(
+            CGSize(width: distance, height: 0),
+            phase: .began,
+            time: start
+        )
+        try await moved()
+        try restAndLift(from: start)
+        try await end.wait()
+    }
+
+    /// Ends a gesture whose fingers moved at `start`.
+    ///
+    /// AppKit coasts on when the fingers lift soon after they moved, however
+    /// far that takes the view. By the steps' times the fingers rest for a
+    /// second and then send a step of no distance, so nothing coasts. Without
+    /// that step AppKit sometimes doesn't end the scroll.
+    @MainActor
+    private func restAndLift(from start: TimeInterval) throws {
         try sendScroll(0, phase: .changed, time: start + 1)
         try sendScroll(0, phase: .ended, time: start + 1)
     }

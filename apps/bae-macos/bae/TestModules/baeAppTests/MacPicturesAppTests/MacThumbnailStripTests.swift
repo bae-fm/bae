@@ -476,14 +476,15 @@ extension MacThumbnailStripTests {
             }
             try await SnapshotTestSupport.settle(host)
 
-            counter.startInteraction()
-            try HostedInput.sendScroll(
-                CGSize(width: -50, height: 0),
-                at: try point(of: "Shown", in: window),
-                in: window
+            let strip = try #require(
+                host.firstDescendant(ofType: NSScrollView.self)
             )
-            try await Wait.untilLaidOut(host) {
-                try centre(of: "Shown", in: window) != size.width / 2
+
+            counter.startInteraction()
+            try await strip.gesture(sidewaysBy: -50) {
+                try await Wait.untilLaidOut(host) {
+                    try centre(of: "Shown", in: window) != size.width / 2
+                }
             }
             try await SnapshotTestSupport.settle(host)
             let scrolled = try #require(try centre(of: "Shown", in: window))

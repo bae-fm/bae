@@ -133,10 +133,7 @@ struct MacPickListTests {
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
             let found = try foundRows(in: host)
-            try found.sendScroll(100)
-            try await Wait.untilLaidOut(host) {
-                found.contentView.bounds.minY > 0
-            }
+            try await found.wheel(to: 100)
             try await SnapshotTestSupport.settle(host)
 
             // The results of a new search replace the rows.
