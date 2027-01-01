@@ -17,8 +17,7 @@ forward! { BridgeSync: save this => {
     /// makes the restore code it shows with a call of its own.
     fn keep_library_here(setup: Option<Arc<BridgeStorageSetupRun>>) -> BridgeStorageLocation {
         let steps = StorageSetupFeed::new(setup).steps();
-        let kept = this
-            .keeping
+        this.keeping
             .keep_library(&|progress| steps.storage(progress))
             .await
             .map_err(|error| match error {
@@ -26,7 +25,7 @@ forward! { BridgeSync: save this => {
                 KeepError::Preferences(error) => refused(&error),
             })?;
         this.connected(coven::CloudProvider::OwnComputer);
-        Ok(BridgeStorageLocation::from_core(kept))
+        Ok(BridgeStorageLocation::KEPT_HERE)
     }
 
     /// Serve the library on `network`.

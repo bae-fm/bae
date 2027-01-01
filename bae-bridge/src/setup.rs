@@ -64,7 +64,11 @@ impl BridgeLibrary {
             state: match state {
                 bae_app_dir::LibraryState::Openable(storage) => {
                     crate::types::BridgeLibraryState::Openable {
-                        storage: storage.map(BridgeStorageLocation::from_core),
+                        storage: if kept_here {
+                            Some(BridgeStorageLocation::KEPT_HERE)
+                        } else {
+                            storage.map(BridgeStorageLocation::from_core)
+                        },
                     }
                 }
                 bae_app_dir::LibraryState::Unreadable(error) => {

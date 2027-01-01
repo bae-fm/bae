@@ -378,11 +378,9 @@ private struct LibraryRestoreCodeSection: View {
         let _ = countsBody
         MacRestoreCode(
             reveal: reveal,
+            location: location,
             onPrint: { code in
-                RestoreCodePrinting.print(
-                    code: code,
-                    location: location.accountLine
-                )
+                RestoreCodePrinting.print(code: code, location: location)
             },
             header: { Text("Restore code") }
         )

@@ -6,7 +6,7 @@ import SwiftUI
 /// Prints a `RestoreCodePage` through the system's print panel.
 @MainActor
 enum RestoreCodePrinting {
-    static func print(code: String, location: String) {
+    static func print(code: String, location: BridgeStorageLocation) {
         let page = RestoreCodePage(code: code, location: location, date: .now)
         let view = NSHostingView(rootView: page)
         view.frame = NSRect(origin: .zero, size: RestoreCodePage.size)

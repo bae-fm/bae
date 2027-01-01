@@ -193342,6 +193342,354 @@
           }
         }
       }
+    },
+    "Print this code or save it in a password manager. It adds a new device while this Mac keeps this library. It cannot bring the library back if you lose this Mac." : {
+      "comment" : "Under the restore code of a library that this Mac keeps, on the Sync page and at the end of setup.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطبع هذا الرمز أو احفظه في مدير كلمات مرور. يضيف جهازًا جديدًا ما دام هذا الـ Mac يحتفظ بهذه المكتبة. لا يمكنه استرجاع المكتبة إذا فقدت هذا الـ Mac."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отпечатайте този код или го запазете в мениджър на пароли. Той добавя ново устройство, докато този Mac пази тази библиотека. Не може да върне библиотеката, ако загубите този Mac."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytiskněte si tento kód nebo si ho uložte do správce hesel. Přidá nové zařízení, dokud tuto knihovnu uchovává tento Mac. Nedokáže knihovnu vrátit, když o tento Mac přijdete."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udskriv denne kode, eller gem den i en adgangskodeadministrator. Den tilføjer en ny enhed, så længe denne Mac opbevarer dette bibliotek. Den kan ikke bringe biblioteket tilbage, hvis du mister denne Mac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drucke diesen Code aus oder speichere ihn in einem Passwortmanager. Er fügt ein neues Gerät hinzu, solange dieser Mac diese Bibliothek aufbewahrt. Er kann die Bibliothek nicht zurückbringen, wenn du diesen Mac verlierst."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εκτυπώστε αυτόν τον κωδικό ή αποθηκεύστε τον σε έναν διαχειριστή κωδικών. Προσθέτει μια νέα συσκευή όσο αυτό το Mac κρατά αυτή τη βιβλιοθήκη. Δεν μπορεί να επαναφέρει τη βιβλιοθήκη αν χάσετε αυτό το Mac."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Print this code or save it in a password manager. It adds a new device while this Mac keeps this library. It cannot bring the library back if you lose this Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprime este código o guárdalo en un gestor de contraseñas. Añade un dispositivo nuevo mientras este Mac guarde esta biblioteca. No puede recuperar la biblioteca si pierdes este Mac."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tulosta tämä koodi tai tallenna se salasanahallintaan. Se lisää uuden laitteen niin kauan kuin tämä Mac säilyttää tätä kirjastoa. Se ei voi palauttaa kirjastoa, jos menetät tämän Macin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprimez ce code ou enregistrez-le dans un gestionnaire de mots de passe. Il ajoute un nouvel appareil tant que ce Mac conserve cette bibliothèque. Il ne peut pas restituer la bibliothèque si vous perdez ce Mac."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הדפס את הקוד הזה או שמור אותו במנהל סיסמאות. הוא מוסיף מכשיר חדש כל עוד ה-Mac הזה שומר את הספרייה הזו. הוא לא יכול להחזיר את הספרייה אם תאבד את ה-Mac הזה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ispišite ovaj kod ili ga spremite u upravitelj lozinki. Dodaje novi uređaj dok ovaj Mac čuva ovu fonoteku. Ne može vratiti fonoteku ako izgubite ovaj Mac."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyomtasd ki ezt a kódot, vagy mentsd jelszókezelőbe. Új eszközt ad hozzá, amíg ez a Mac őrzi ezt a könyvtárat. Nem tudja visszahozni a könyvtárat, ha elveszíted ezt a Macet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stampa questo codice o salvalo in un gestore di password. Aggiunge un nuovo dispositivo finché questo Mac conserva questa libreria. Non può recuperare la libreria se perdi questo Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコードをプリントするか、パスワードマネージャに保存してください。この Mac がこのライブラリを保管している間、新しいデバイスを追加できます。この Mac を失うと、このコードでライブラリを取り戻すことはできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 코드를 인쇄하거나 비밀번호 관리자에 저장하세요. 이 Mac이 이 라이브러리를 보관하는 동안 새 기기를 추가합니다. 이 Mac을 잃어버리면 이 코드로 라이브러리를 되찾을 수 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv ut denne koden eller lagre den i en passordbehandler. Den legger til en ny enhet så lenge denne Macen oppbevarer dette biblioteket. Den kan ikke bringe biblioteket tilbake hvis du mister denne Macen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Print deze code of bewaar hem in een wachtwoordmanager. Hij voegt een nieuw apparaat toe zolang deze Mac deze bibliotheek bewaart. Hij kan de bibliotheek niet terughalen als je deze Mac kwijtraakt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wydrukuj ten kod lub zapisz go w menedżerze haseł. Dodaje nowe urządzenie, dopóki ten Mac przechowuje tę bibliotekę. Nie przywróci biblioteki, jeśli stracisz tego Maca."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprima este código ou salve-o em um gerenciador de senhas. Ele adiciona um novo dispositivo enquanto este Mac guardar esta biblioteca. Ele não pode trazer a biblioteca de volta se você perder este Mac."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprima este código ou guarde-o num gestor de palavras-passe. Adiciona um novo dispositivo enquanto este Mac guardar esta biblioteca. Não pode recuperar a biblioteca se perder este Mac."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprimă acest cod sau salvează-l într-un manager de parole. Adaugă un dispozitiv nou cât timp acest Mac păstrează această bibliotecă. Nu poate readuce biblioteca dacă pierzi acest Mac."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytlačte si tento kód alebo ho uložte do správcu hesiel. Pridá nové zariadenie, kým túto knižnicu uchováva tento Mac. Nedokáže knižnicu vrátiť, ak o tento Mac prídete."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv ut koden eller spara den i en lösenordshanterare. Den lägger till en ny enhet så länge den här Macen förvarar det här biblioteket. Den kan inte återställa biblioteket om du förlorar den här Macen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kodu yazdırın veya bir parola yöneticisine kaydedin. Bu Mac bu kitaplığı sakladığı sürece yeni bir aygıt ekler. Bu Mac’i kaybederseniz kitaplığı geri getiremez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роздрукуйте цей код або збережіть його в менеджері паролів. Він додає новий пристрій, доки цей Mac зберігає цю бібліотеку. Він не поверне бібліотеку, якщо ви втратите цей Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打印此恢复码，或将其保存到密码管理器。只要这台 Mac 保存着此库，它就能添加新设备。如果你丢失了这台 Mac，它无法找回此库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列印此復原碼，或將其儲存到密碼管理器。只要這台 Mac 保存著此資料庫，它就能加入新裝置。如果你遺失了這台 Mac，它無法找回此資料庫。"
+          }
+        }
+      }
+    },
+    "Print this code or save it in a password manager. It adds a new device while %@ keeps this library. It cannot bring the library back if you lose %@." : {
+      "comment" : "Under the restore code of a library that another computer keeps, on the Sync page. Both arguments are that computer's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطبع هذا الرمز أو احفظه في مدير كلمات مرور. يضيف جهازًا جديدًا ما دام %1$@ يحتفظ بهذه المكتبة. لا يمكنه استرجاع المكتبة إذا فقدت %2$@."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отпечатайте този код или го запазете в мениджър на пароли. Той добавя ново устройство, докато %1$@ пази тази библиотека. Не може да върне библиотеката, ако загубите %2$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytiskněte si tento kód nebo si ho uložte do správce hesel. Přidá nové zařízení, dokud tuto knihovnu uchovává %1$@. Nedokáže knihovnu vrátit, když přijdete o %2$@."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udskriv denne kode, eller gem den i en adgangskodeadministrator. Den tilføjer en ny enhed, så længe %1$@ opbevarer dette bibliotek. Den kan ikke bringe biblioteket tilbage, hvis du mister %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drucke diesen Code aus oder speichere ihn in einem Passwortmanager. Er fügt ein neues Gerät hinzu, solange %1$@ diese Bibliothek aufbewahrt. Er kann die Bibliothek nicht zurückbringen, wenn du %2$@ verlierst."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εκτυπώστε αυτόν τον κωδικό ή αποθηκεύστε τον σε έναν διαχειριστή κωδικών. Προσθέτει μια νέα συσκευή όσο το %1$@ κρατά αυτή τη βιβλιοθήκη. Δεν μπορεί να επαναφέρει τη βιβλιοθήκη αν χάσετε το %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Print this code or save it in a password manager. It adds a new device while %@ keeps this library. It cannot bring the library back if you lose %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprime este código o guárdalo en un gestor de contraseñas. Añade un dispositivo nuevo mientras %1$@ guarde esta biblioteca. No puede recuperar la biblioteca si pierdes %2$@."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tulosta tämä koodi tai tallenna se salasanahallintaan. Se lisää uuden laitteen niin kauan kuin %1$@ säilyttää tätä kirjastoa. Se ei voi palauttaa kirjastoa, jos %2$@ katoaa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprimez ce code ou enregistrez-le dans un gestionnaire de mots de passe. Il ajoute un nouvel appareil tant que %1$@ conserve cette bibliothèque. Il ne peut pas restituer la bibliothèque si vous perdez %2$@."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הדפס את הקוד הזה או שמור אותו במנהל סיסמאות. הוא מוסיף מכשיר חדש כל עוד %1$@ שומר את הספרייה הזו. הוא לא יכול להחזיר את הספרייה אם תאבד את %2$@."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ispišite ovaj kod ili ga spremite u upravitelj lozinki. Dodaje novi uređaj dok %1$@ čuva ovu fonoteku. Ne može vratiti fonoteku ako izgubite %2$@."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyomtasd ki ezt a kódot, vagy mentsd jelszókezelőbe. Új eszközt ad hozzá, amíg %1$@ őrzi ezt a könyvtárat. Nem tudja visszahozni a könyvtárat, ha %2$@ elvész."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stampa questo codice o salvalo in un gestore di password. Aggiunge un nuovo dispositivo finché %1$@ conserva questa libreria. Non può recuperare la libreria se perdi %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコードをプリントするか、パスワードマネージャに保存してください。%1$@ がこのライブラリを保管している間、新しいデバイスを追加できます。%2$@ を失うと、このコードでライブラリを取り戻すことはできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 코드를 인쇄하거나 비밀번호 관리자에 저장하세요. %1$@이(가) 이 라이브러리를 보관하는 동안 새 기기를 추가합니다. %2$@을(를) 잃어버리면 이 코드로 라이브러리를 되찾을 수 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv ut denne koden eller lagre den i en passordbehandler. Den legger til en ny enhet så lenge %1$@ oppbevarer dette biblioteket. Den kan ikke bringe biblioteket tilbake hvis du mister %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Print deze code of bewaar hem in een wachtwoordmanager. Hij voegt een nieuw apparaat toe zolang %1$@ deze bibliotheek bewaart. Hij kan de bibliotheek niet terughalen als je %2$@ kwijtraakt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wydrukuj ten kod lub zapisz go w menedżerze haseł. Dodaje nowe urządzenie, dopóki %1$@ przechowuje tę bibliotekę. Nie przywróci biblioteki, jeśli stracisz %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprima este código ou salve-o em um gerenciador de senhas. Ele adiciona um novo dispositivo enquanto %1$@ guardar esta biblioteca. Ele não pode trazer a biblioteca de volta se você perder %2$@."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprima este código ou guarde-o num gestor de palavras-passe. Adiciona um novo dispositivo enquanto %1$@ guardar esta biblioteca. Não pode recuperar a biblioteca se perder %2$@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprimă acest cod sau salvează-l într-un manager de parole. Adaugă un dispozitiv nou cât timp %1$@ păstrează această bibliotecă. Nu poate readuce biblioteca dacă pierzi %2$@."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytlačte si tento kód alebo ho uložte do správcu hesiel. Pridá nové zariadenie, kým túto knižnicu uchováva %1$@. Nedokáže knižnicu vrátiť, ak prídete o %2$@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv ut koden eller spara den i en lösenordshanterare. Den lägger till en ny enhet så länge %1$@ förvarar det här biblioteket. Den kan inte återställa biblioteket om du förlorar %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kodu yazdırın veya bir parola yöneticisine kaydedin. %1$@ bu kitaplığı sakladığı sürece yeni bir aygıt ekler. %2$@ kaybolursa kitaplığı geri getiremez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роздрукуйте цей код або збережіть його в менеджері паролів. Він додає новий пристрій, доки %1$@ зберігає цю бібліотеку. Він не поверне бібліотеку, якщо ви втратите %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打印此恢复码，或将其保存到密码管理器。只要 %1$@ 保存着此库，它就能添加新设备。如果你丢失了 %2$@，它无法找回此库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列印此復原碼，或將其儲存到密碼管理器。只要 %1$@ 保存著此資料庫，它就能加入新裝置。如果你遺失了 %2$@，它無法找回此資料庫。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

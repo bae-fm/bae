@@ -47,7 +47,7 @@ async fn a_computer_keeps_the_library_and_serves_it_as_the_person_sets() {
 
     let run = sync.new_storage_setup_run();
     let location = sync.clone().keep_library_here(Some(run.clone())).await.unwrap();
-    assert_eq!(location, BridgeStorageLocation::OwnComputer { computer: None });
+    assert_eq!(location, BridgeStorageLocation::KEPT_HERE);
     assert!(run.written().len() > 1, "{:?}", run.written());
     let here = kept(&computer.keeping, |_| true).await;
     assert!(matches!(here.status, ServingStatus::Running { external: None, .. }), "{here:?}");

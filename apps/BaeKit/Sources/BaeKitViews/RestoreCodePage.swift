@@ -14,10 +14,11 @@ public struct RestoreCodePage: View {
 
     /// The code in groups of four.
     let code: String
-    let location: String
+    /// Where the library is, which the page names and its words go by.
+    let location: BridgeStorageLocation
     let date: Date
 
-    public init(code: String, location: String, date: Date) {
+    public init(code: String, location: BridgeStorageLocation, date: Date) {
         self.code = code
         self.location = location
         self.date = date
@@ -30,7 +31,7 @@ public struct RestoreCodePage: View {
             Text("bae restore code", tableName: "RestoreCode", bundle: .baeKit)
                 .font(.system(size: 22, weight: .semibold))
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: location)
+                Text(verbatim: location.accountLine)
                 Text(
                     "Printed \(date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: locale)))",
                     tableName: "RestoreCode",
@@ -50,12 +51,8 @@ public struct RestoreCodePage: View {
             Text(verbatim: code)
                 .font(.system(size: 12, design: .monospaced))
                 .lineSpacing(6)
-            Text(
-                "If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private.",
-                tableName: "RestoreCode",
-                bundle: .baeKit
-            )
-            .foregroundStyle(Color(white: 0.27))
+            instructions
+                .foregroundStyle(Color(white: 0.27))
             Spacer(minLength: 0)
         }
         .font(.system(size: 13))
@@ -66,6 +63,25 @@ public struct RestoreCodePage: View {
         .background(Color.white)
         .environment(\.colorScheme, .light)
         .countsLayout(countsBody)
+    }
+
+    /// How to use the page and keep it. A library that a computer keeps is
+    /// lost with that computer, and no code brings it back.
+    private var instructions: Text {
+        switch location {
+        case .ownComputer:
+            Text(
+                "To add a device, open bae on it and choose Scan code to scan this, or Enter code to type the code. The code works while your computer keeps this library. It cannot bring the library back if you lose that computer. Anyone who has this page and can connect to the computer can open your library: keep it somewhere private.",
+                tableName: "RestoreCode",
+                bundle: .baeKit
+            )
+        case .s3, .dropbox, .oneDrive, .cloudKit:
+            Text(
+                "If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private.",
+                tableName: "RestoreCode",
+                bundle: .baeKit
+            )
+        }
     }
 
     /// What the QR code holds: the code run together, which decodes as typed

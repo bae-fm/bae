@@ -85,7 +85,7 @@ struct IosRestoreCodeContainer: View {
                 RestoreCodePrinting.print(
                     RestoreCodePage(
                         code: share.code,
-                        location: location.accountLine,
+                        location: location,
                         date: clockNow ?? .now
                     ),
                     bugReports: bugReports

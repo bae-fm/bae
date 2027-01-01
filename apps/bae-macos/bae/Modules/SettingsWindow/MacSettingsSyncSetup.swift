@@ -332,7 +332,8 @@ private struct RestoreCodeStep: View {
     /// The code, which the wizard opens as this screen opens, or a shot
     /// stages.
     let reveal: RestoreCodeReveal
-    /// Where setup stored the library, which the printed page names.
+    /// Where setup stored the library, which the notes under the code and the
+    /// printed page go by.
     let stored: BridgeStorageLocation
 
     var body: some View {
@@ -340,11 +341,9 @@ private struct RestoreCodeStep: View {
             Form {
                 MacRestoreCode(
                     reveal: reveal,
+                    location: stored,
                     onPrint: { code in
-                        RestoreCodePrinting.print(
-                            code: code,
-                            location: stored.accountLine
-                        )
+                        RestoreCodePrinting.print(code: code, location: stored)
                     },
                     header: { Text("Restore code") }
                 )

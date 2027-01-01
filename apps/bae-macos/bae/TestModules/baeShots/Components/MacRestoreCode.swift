@@ -39,22 +39,17 @@ extension ShotScene {
         _ id: String,
         height: CGFloat,
         state: RestoreCodeReveal.State,
-        storage: BridgeStorageLocation? = nil
+        storage: BridgeStorageLocation = PreviewData.previewDropboxStorage
     ) -> ShotScene {
         component(id, width: 484, height: height) {
             ShotForm {
                 MacRestoreCode(
                     reveal: RestoreCodeReveal(previewState: state),
+                    location: storage,
                     onPrint: { _ in },
                     header: { EmptyView() }
                 )
             }
-            .environment(
-                MacSettingsLibraryPreviewFixture(
-                    storage: storage ?? PreviewData.previewDropboxStorage
-                )
-                .configStore
-            )
         }
     }
 }

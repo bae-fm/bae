@@ -16,27 +16,36 @@ coven::fragment!(
 "#
 );
 
-// The location recorded on this device and this person's access.
+// The location recorded on this device, whether this computer is that location,
+// and this person's access.
 coven::read!(
     RecordedStorageShown {
         location: Option<coven::StorageConfig>,
+        kept_here: bool,
         account: Option<String>,
         access_key_id: Option<String>,
     }
     record Option<BridgeRecordedStorage> {
         location: Option<bae_bridge_shared::BridgeStorageLocation> =
-            crate::reads::recorded_storage::location(location),
+            crate::reads::recorded_storage::location(location, kept_here),
         access: Option<crate::types::BridgeMemberAccess> =
             crate::reads::recorded_storage::access(account, access_key_id)?,
     },
     r#"
-    SELECT recorded.location, access.account, access.access_key_id
+    SELECT recorded.location, keeper.kept_here, access.account, access.access_key_id
     FROM @bae_sync_status::sync_status::fragments::RecordedLocation AS recorded
+    JOIN @bae_store::network::LibraryKeeper AS keeper ON 1
     LEFT JOIN @crate::reads::recorded_storage::RecordedAccess AS access ON 1
 "#
 );
 
-pub(crate) fn location(location: Option<coven::StorageConfig>) -> Option<BridgeStorageLocation> {
+pub(crate) fn location(
+    location: Option<coven::StorageConfig>,
+    kept_here: bool,
+) -> Option<BridgeStorageLocation> {
+    if kept_here {
+        return Some(BridgeStorageLocation::KEPT_HERE);
+    }
     location.map(BridgeStorageLocation::from_core)
 }
 

@@ -35,13 +35,17 @@ pub enum BridgeStorageLocation {
     },
     /// On one of the person's own computers, which keeps the library.
     OwnComputer {
-        /// The computer's name; none on that computer until it has told its
-        /// name and addresses to the library.
+        /// The computer's name; none on the computer itself, which its own
+        /// screens call this Mac or this computer.
         computer: Option<String>,
     },
 }
 
 impl BridgeStorageLocation {
+    /// On this computer, which keeps the library.
+    pub const KEPT_HERE: Self = Self::OwnComputer { computer: None };
+
+    /// Where a library that this device doesn't keep is stored.
     pub fn from_core(value: coven::StorageConfig) -> Self {
         match value {
             coven::StorageConfig::S3 { bucket, region, endpoint, profile } => Self::S3 {

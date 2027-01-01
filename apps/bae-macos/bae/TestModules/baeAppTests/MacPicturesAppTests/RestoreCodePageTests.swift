@@ -46,6 +46,26 @@ struct RestoreCodePageTests {
         #expect(title.left > 300 && title.right > 544)
     }
 
+    @Test("a library on a computer has the computer's name, and no way back")
+    func aKeptLibrarysPageSaysWhatItCannotDo() async throws {
+        let lines = try await Self.lines(
+            location: .ownComputer(computer: "Ana’s Mac"),
+            locale: Locale(identifier: "en_US"),
+            direction: .leftToRight
+        )
+
+        let words = lines.map(\.words)
+        #expect(words.contains("Ana’s Mac"), "\(words)")
+        let instructions = try #require(words.last)
+        #expect(
+            instructions.contains(
+                "It cannot bring the library back if you lose that computer."
+            ),
+            "\(instructions)"
+        )
+        #expect(!instructions.contains("cloud"), "\(instructions)")
+    }
+
     /// One line of the page's text, and its sides in the page's points.
     private struct Line {
         let words: String
@@ -54,12 +74,17 @@ struct RestoreCodePageTests {
     }
 
     private static func lines(
+        location: BridgeStorageLocation = .dropbox(
+            location: .appFolder,
+            accountLabel: nil,
+            folderLabel: nil
+        ),
         locale: Locale,
         direction: LayoutDirection
     ) async throws -> [Line] {
         let page = RestoreCodePage(
             code: code,
-            location: "Dropbox",
+            location: location,
             date: date
         )
         .environment(\.locale, locale)

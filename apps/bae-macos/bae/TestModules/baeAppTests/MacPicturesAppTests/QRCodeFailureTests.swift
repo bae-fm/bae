@@ -42,7 +42,7 @@ struct QRCodeFailureTests {
         let tree = try await Self.tree(
             of: RestoreCodePage(
                 code: Self.tooLong,
-                location: "Dropbox",
+                location: .cloudKit(container: "", owner: "", zone: ""),
                 date: Date(timeIntervalSince1970: 0)
             )
         )

@@ -519,6 +519,180 @@
           }
         }
       }
+    },
+    "To add a device, open bae on it and choose Scan code to scan this, or Enter code to type the code. The code works while your computer keeps this library. It cannot bring the library back if you lose that computer. Anyone who has this page and can connect to the computer can open your library: keep it somewhere private." : {
+      "comment" : "The printed restore code of a library that one of the person's computers keeps: how to use the page and keep it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لإضافة جهاز، افتح bae عليه واختر مسح رمز لمسح هذا الرمز، أو إدخال رمز لكتابته. يعمل الرمز ما دام حاسوبك يحتفظ بهذه المكتبة. لا يمكنه استرجاع المكتبة إذا فقدت ذلك الحاسوب. يمكن لأي شخص يملك هذه الصفحة ويستطيع الاتصال بالحاسوب أن يفتح مكتبتك، فاحتفظ بها في مكان خاص."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За да добавите устройство, отворете bae на него и изберете Сканиране на код, за да сканирате това, или Въвеждане на код, за да въведете кода. Кодът работи, докато вашият компютър пази тази библиотека. Не може да върне библиотеката, ако загубите този компютър. Всеки, който има тази страница и може да се свърже с компютъра, може да отвори библиотеката ви: пазете я на скрито място."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chcete-li přidat zařízení, otevřete na něm bae a zvolte Naskenovat kód pro naskenování tohoto kódu nebo Zadat kód pro jeho opsání. Kód funguje, dokud tuto knihovnu uchovává váš počítač. Nedokáže knihovnu vrátit, když o tento počítač přijdete. Kdokoli, kdo má tuto stránku a může se k počítači připojit, může otevřít vaši knihovnu: uschovejte ji na soukromém místě."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvis du vil tilføje en enhed, skal du åbne bae på den og vælge Scan en kode for at scanne dette eller Indtast en kode for at skrive koden. Koden virker, så længe din computer opbevarer dette bibliotek. Den kan ikke bringe biblioteket tilbage, hvis du mister den computer. Alle, der har denne side og kan oprette forbindelse til computeren, kan åbne dit bibliotek: opbevar den et privat sted."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um ein Gerät hinzuzufügen, öffne bae darauf und wähle Code scannen, um diesen Code zu scannen, oder Code eingeben, um ihn einzutippen. Der Code funktioniert, solange dein Computer diese Bibliothek aufbewahrt. Er kann die Bibliothek nicht zurückbringen, wenn du diesen Computer verlierst. Jeder, der diese Seite hat und sich mit dem Computer verbinden kann, kann deine Bibliothek öffnen: Bewahre sie an einem privaten Ort auf."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Για να προσθέσετε μια συσκευή, ανοίξτε το bae σε αυτήν και επιλέξτε Σάρωση κωδικού για να σαρώσετε αυτό ή Εισαγωγή κωδικού για να πληκτρολογήσετε τον κωδικό. Ο κωδικός λειτουργεί όσο ο υπολογιστής σας κρατά αυτή τη βιβλιοθήκη. Δεν μπορεί να επαναφέρει τη βιβλιοθήκη αν χάσετε αυτόν τον υπολογιστή. Όποιος έχει αυτή τη σελίδα και μπορεί να συνδεθεί στον υπολογιστή μπορεί να ανοίξει τη βιβλιοθήκη σας: φυλάξτε τη σε ιδιωτικό μέρος."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To add a device, open bae on it and choose Scan code to scan this, or Enter code to type the code. The code works while your computer keeps this library. It cannot bring the library back if you lose that computer. Anyone who has this page and can connect to the computer can open your library: keep it somewhere private."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para añadir un dispositivo, abre bae en él y elige Escanear un código para escanear esto o Introducir un código para escribir el código. El código funciona mientras tu ordenador guarde esta biblioteca. No puede recuperar la biblioteca si pierdes ese ordenador. Cualquiera que tenga esta página y pueda conectarse al ordenador puede abrir tu biblioteca: guárdala en un lugar privado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisää laite avaamalla bae sillä ja valitsemalla Skannaa koodi skannataksesi tämän tai Syötä koodi kirjoittaaksesi koodin. Koodi toimii niin kauan kuin tietokoneesi säilyttää tätä kirjastoa. Se ei voi palauttaa kirjastoa, jos menetät sen tietokoneen. Jokainen, jolla on tämä sivu ja joka voi yhdistää tietokoneeseen, voi avata kirjastosi: säilytä sitä yksityisessä paikassa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ajouter un appareil, ouvrez bae dessus et choisissez Scanner un code pour scanner ceci, ou Saisir un code pour saisir le code. Le code fonctionne tant que votre ordinateur conserve cette bibliothèque. Il ne peut pas restituer la bibliothèque si vous perdez cet ordinateur. Toute personne qui a cette page et peut se connecter à l’ordinateur peut ouvrir votre bibliothèque : gardez-la en lieu sûr."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כדי להוסיף מכשיר, פתח בו את bae ובחר בסריקת קוד כדי לסרוק את הקוד הזה, או בהזנת קוד כדי להקליד אותו. הקוד פועל כל עוד המחשב שלך שומר את הספרייה הזו. הוא לא יכול להחזיר את הספרייה אם תאבד את המחשב ההוא. כל מי שיש לו את הדף הזה ויכול להתחבר למחשב יכול לפתוח את הספרייה שלך: שמור אותו במקום פרטי."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da biste dodali uređaj, otvorite bae na njemu i odaberite Skeniraj kod za skeniranje ovoga ili Unesi kod za upis koda. Kod radi dok vaše računalo čuva ovu fonoteku. Ne može vratiti fonoteku ako izgubite to računalo. Tko god ima ovu stranicu i može se povezati s računalom može otvoriti vašu fonoteku: čuvajte je na privatnom mjestu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszköz hozzáadásához nyisd meg rajta a bae-et, és válaszd a Kód beolvasása lehetőséget ennek beolvasásához, vagy a Kód megadása lehetőséget a kód beírásához. A kód addig működik, amíg a számítógéped őrzi ezt a könyvtárat. Nem tudja visszahozni a könyvtárat, ha elveszíted azt a számítógépet. Bárki, akinél ez az oldal van és csatlakozni tud a számítógéphez, megnyithatja a könyvtáradat: tartsd biztonságos, privát helyen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per aggiungere un dispositivo, apri bae su di esso e scegli Scansiona un codice per scansionare questo, o Inserisci un codice per digitare il codice. Il codice funziona finché il tuo computer conserva questa libreria. Non può recuperare la libreria se perdi quel computer. Chiunque abbia questa pagina e possa connettersi al computer può aprire la tua libreria: conservala in un luogo privato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスを追加するには、そのデバイスで bae を開き、これをスキャンするか、コードを入力してください。コードは、あなたのコンピュータがこのライブラリを保管している間だけ使えます。そのコンピュータを失うと、このコードでライブラリを取り戻すことはできません。このページを持ち、コンピュータに接続できる人は誰でもライブラリを開けます。人目につかない場所に保管してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기를 추가하려면 그 기기에서 bae를 열고 코드 스캔을 선택해 이것을 스캔하거나 코드 입력을 선택해 코드를 입력하세요. 이 코드는 컴퓨터가 이 라이브러리를 보관하는 동안 작동합니다. 그 컴퓨터를 잃어버리면 이 코드로 라이브러리를 되찾을 수 없습니다. 이 페이지가 있고 컴퓨터에 연결할 수 있는 사람은 누구나 라이브러리를 열 수 있으니 안전한 곳에 보관하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For å legge til en enhet åpner du bae på den og velger Skann en kode for å skanne dette eller Skriv inn en kode for å skrive inn koden. Koden virker så lenge datamaskinen din oppbevarer dette biblioteket. Den kan ikke bringe biblioteket tilbake hvis du mister den datamaskinen. Alle som har denne siden og kan koble seg til datamaskinen, kan åpne biblioteket ditt: oppbevar den på et privat sted."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om een apparaat toe te voegen, open je bae erop en kies je Code scannen om dit te scannen, of Code invoeren om de code te typen. De code werkt zolang je computer deze bibliotheek bewaart. Hij kan de bibliotheek niet terughalen als je die computer kwijtraakt. Iedereen die deze pagina heeft en verbinding kan maken met de computer, kan je bibliotheek openen: bewaar hem op een privéplek."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby dodać urządzenie, otwórz na nim bae i wybierz Zeskanuj kod, żeby to zeskanować, albo Wpisz kod, żeby wpisać kod. Kod działa, dopóki Twój komputer przechowuje tę bibliotekę. Nie przywróci biblioteki, jeśli stracisz ten komputer. Każdy, kto ma tę stronę i może połączyć się z komputerem, może otworzyć Twoją bibliotekę: przechowuj ją w prywatnym miejscu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para adicionar um dispositivo, abra o bae nele e escolha Ler um código para ler este código ou Digitar um código para digitá-lo. O código funciona enquanto o seu computador guardar esta biblioteca. Ele não pode trazer a biblioteca de volta se você perder esse computador. Qualquer pessoa que tenha esta página e consiga se conectar ao computador pode abrir sua biblioteca: guarde-a em um lugar privado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para adicionar um dispositivo, abra o bae nele e escolha Ler um código para ler este código ou Introduzir um código para o escrever. O código funciona enquanto o seu computador guardar esta biblioteca. Não pode recuperar a biblioteca se perder esse computador. Qualquer pessoa que tenha esta página e consiga ligar-se ao computador pode abrir a sua biblioteca: guarde-a num local privado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ca să adaugi un dispozitiv, deschide bae pe el și alege Scanează un cod ca să scanezi acest cod sau Introdu un cod ca să-l tastezi. Codul funcționează cât timp computerul tău păstrează această bibliotecă. Nu poate readuce biblioteca dacă pierzi acel computer. Oricine are această pagină și se poate conecta la computer îți poate deschide biblioteca: păstreaz-o într-un loc privat."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ak chcete pridať zariadenie, otvorte na ňom bae a vyberte Naskenovať kód na naskenovanie tohto kódu alebo Zadať kód na jeho prepísanie. Kód funguje, kým túto knižnicu uchováva váš počítač. Nedokáže knižnicu vrátiť, ak o tento počítač prídete. Ktokoľvek, kto má túto stranu a môže sa pripojiť k počítaču, môže otvoriť vašu knižnicu: uschovajte ju na súkromnom mieste."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om du vill lägga till en enhet öppnar du bae på den och väljer Skanna en kod för att skanna koden eller Ange en kod för att skriva in den. Koden fungerar så länge din dator förvarar det här biblioteket. Den kan inte återställa biblioteket om du förlorar den datorn. Alla som har den här sidan och kan ansluta till datorn kan öppna ditt bibliotek: förvara den privat."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aygıt eklemek için o aygıtta bae’yi açın ve bunu taramak için Kod tara’yı, kodu yazmak için Kod gir’i seçin. Kod, bilgisayarınız bu kitaplığı sakladığı sürece çalışır. O bilgisayarı kaybederseniz kitaplığı geri getiremez. Bu sayfaya sahip olan ve bilgisayara bağlanabilen herkes kitaplığınızı açabilir: özel bir yerde saklayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб додати пристрій, відкрийте на ньому bae та виберіть Сканувати код, щоб відсканувати це, або Ввести код, щоб ввести код. Код працює, доки ваш комп’ютер зберігає цю бібліотеку. Він не поверне бібліотеку, якщо ви втратите цей комп’ютер. Будь-хто, у кого є ця сторінка й хто може підключитися до комп’ютера, може відкрити вашу бібліотеку: зберігайте її в приватному місці."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要添加设备，请在该设备上打开 bae，选择扫描代码来扫描此码，或选择输入代码来输入代码。只要你的电脑保存着此库，此代码就有效。如果你丢失了那台电脑，它无法找回此库。任何拿到此页面并能连接到那台电脑的人都可以打开你的库，请妥善保管。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要加入裝置，請在該裝置上打開 bae，選擇掃描代碼來掃描此碼，或選擇輸入代碼來輸入代碼。只要你的電腦保存著此資料庫，此代碼就有效。如果你遺失了那台電腦，它無法找回此資料庫。任何拿到此頁面並能連接到那台電腦的人都可以打開你的資料庫，請妥善保管。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -15,14 +15,14 @@ import SwiftUI
         private var countsBody
 
         let reveal: RestoreCodeReveal
+        /// Where the library is, which the notes under the code go by.
+        let location: BridgeStorageLocation
         /// Prints the code, given in groups of four.
         let onPrint: (String) -> Void
         /// The screen's heading over the section, which the box and notes under
         /// it don't draw themselves.
         let header: Header
 
-        @Environment(ConfigStore.self)
-        private var configStore
         @Environment(\.copyText)
         private var copyText
 
@@ -31,10 +31,12 @@ import SwiftUI
 
         public init(
             reveal: RestoreCodeReveal,
+            location: BridgeStorageLocation,
             onPrint: @escaping (String) -> Void,
             @ViewBuilder header: () -> Header
         ) {
             self.reveal = reveal
+            self.location = location
             self.onPrint = onPrint
             self.header = header()
         }
@@ -42,7 +44,7 @@ import SwiftUI
         /// An S3 library's bucket opens only with an access key, which the code
         /// doesn't carry.
         private var needsS3Key: Bool {
-            if case .s3 = configStore.storage { return true }
+            if case .s3 = location { return true }
             return false
         }
 
@@ -139,12 +141,29 @@ import SwiftUI
         /// their text style once, over both.
         private var caption: some View {
             VStack(alignment: .leading, spacing: ThemeSpace.line * 2) {
-                Text(
-                    "Print this code or save it in a password manager. It gets you back into your library if you lose all your devices."
-                )
+                use
                 if needsS3Key {
                     Text("You will also need your S3 access key and secret.")
                 }
+            }
+        }
+
+        /// What the code is for. A library that a computer keeps is lost with
+        /// that computer, and no code brings it back.
+        private var use: Text {
+            switch location {
+            case .ownComputer(nil):
+                Text(
+                    "Print this code or save it in a password manager. It adds a new device while this Mac keeps this library. It cannot bring the library back if you lose this Mac."
+                )
+            case .ownComputer(let computer?):
+                Text(
+                    "Print this code or save it in a password manager. It adds a new device while \(computer) keeps this library. It cannot bring the library back if you lose \(computer)."
+                )
+            case .s3, .dropbox, .oneDrive, .cloudKit:
+                Text(
+                    "Print this code or save it in a password manager. It gets you back into your library if you lose all your devices."
+                )
             }
         }
     }

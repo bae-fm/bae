@@ -72,6 +72,31 @@ struct MacRestoreCodeTests {
         }
     }
 
+    @Test(
+        "a library on a computer says that the code is lost with the computer",
+        arguments: [
+            (
+                String?.none,
+                "It adds a new device while this Mac keeps this library. It cannot bring the library back if you lose this Mac."
+            ),
+            (
+                "Ana’s Mac",
+                "It adds a new device while Ana’s Mac keeps this library. It cannot bring the library back if you lose Ana’s Mac."
+            ),
+        ]
+    )
+    func aKeptLibrarysCodeSaysWhatItCannotDo(
+        computer: String?,
+        words: String
+    ) async throws {
+        try await Self.withRestoreCode(at: .ownComputer(computer: computer)) {
+            section,
+            _ in
+            let read = try section.elements().flatMap(\.namesAndValueWords)
+            #expect(read.contains { $0.hasSuffix(words) }, "\(read)")
+        }
+    }
+
     @Test("the QR code carries the scanned code, and Copy gives the typed one")
     func scannedAndTypedCodesStayApart() async throws {
         let typed = "4F7K-2M9Q"
@@ -121,6 +146,7 @@ struct MacRestoreCodeTests {
     /// Opens Settings' restore code over a fake core that makes `code`, and
     /// gives `body` the section and what Print asked to print.
     private static func withRestoreCode(
+        at location: BridgeStorageLocation = .fakeS3,
         copyText: CopyTextAction = CopyTextAction { Pasteboard.copy($0) },
         _ body: (HostedComponent, Printed) async throws -> Void
     ) async throws {
@@ -140,15 +166,13 @@ struct MacRestoreCodeTests {
             Form {
                 MacRestoreCode(
                     reveal: reveal,
+                    location: location,
                     onPrint: { printed.codes.append($0) },
                     header: { EmptyView() }
                 )
             }
             .formStyle(.settings)
-            .environment(\.copyText, copyText)
-            .environment(
-                PreviewData.makeConfigStore(libraryFullWidth: false)
-            ),
+            .environment(\.copyText, copyText),
             size: NSSize(width: 600, height: 200),
             answers: answers
         ) { section in
