@@ -621,29 +621,13 @@ extension ShotScene {
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             let pinned: Set<String> = ["rel-row-3", "rel-row-7", "rel-row-12"]
-            // Core's answer for the three: core returns no storage actions
-            // for these rows, none of them is being transferred and no move
-            // has failed, and core names no single release because three are
-            // selected, so the inspector shows Select a release.
-            let selected = boardStorageRows.map(\.id).filter(pinned.contains)
             let fixture = StorageManagerPreviewFixture(
                 rows: boardStorageRows(drawingPinned: pinned),
                 inspectorPresented: true,
                 downloads: [],
                 outputs: [],
                 uploads: [],
-                selections: [
-                    pinned: BridgeStorageSelection(
-                        asked: pinned.sorted(),
-                        held: BridgeHeldStorageSelection(
-                            releaseIds: selected,
-                            releaseCount: Int64(selected.count),
-                            sole: nil,
-                            actions: [],
-                            cancelOnly: false
-                        )
-                    )
-                ],
+                selections: [pinned: selectionOfSeveral(pinned)],
                 queues: boardStorageQueues(pinning: "rel-row-6")
             )
             let streams = BoardTransferStreams(pinning: "rel-row-6")
@@ -680,6 +664,26 @@ extension ShotScene {
             }
             .awaitingAlert()
         }
+    }
+
+    /// Core's answer for the releases `ids`, several of the board's rows: core
+    /// returns no storage actions for these rows, none of them is being
+    /// transferred and no move has failed, and core names no single release
+    /// because several are selected, so the inspector shows Select a release.
+    private static func selectionOfSeveral(_ ids: Set<String>)
+        -> BridgeStorageSelection
+    {
+        let selected = boardStorageRows.map(\.id).filter(ids.contains)
+        return BridgeStorageSelection(
+            asked: ids.sorted(),
+            held: BridgeHeldStorageSelection(
+                releaseIds: selected,
+                releaseCount: Int64(selected.count),
+                sole: nil,
+                actions: [],
+                cancelOnly: false
+            )
+        )
     }
 
     /// The question before a release that is only on this Mac moves to the

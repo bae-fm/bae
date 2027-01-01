@@ -130,39 +130,7 @@ extension ShotScene {
         )
         let title = detail.album.title
         uiStore.presentSheet { _ in
-            let sheet = MacAlbumStorage(
-                releaseId: release.id,
-                albumTitle: title,
-                asksBeforeUnpinning: true,
-                onAction: { _ in },
-                onUnpinConfirmed: { _ in },
-                onCancelPin: {},
-                onRetryPin: {},
-                onCancelUpload: {},
-                onExport: {},
-                onSaveAs: {},
-                onDone: {}
-            )
-            .frame(width: 640, height: 600)
-            .background(Theme.surfaceElevated)
-            // The sheet raises the alert that asks before Unpin over
-            // itself.
-            if stage == .askingToUnpin {
-                OverWindow.alert(
-                    UnpinConfirmation.alert(
-                        for: PendingUnpin(
-                            releaseIds: [release.id],
-                            naming: .release(title: title)
-                        ),
-                        home: .cloud,
-                        dontShowAgain: .constant(false)
-                    ) { _ in },
-                    over: sheet
-                )
-            }
-            else {
-                sheet
-            }
+            albumStorageSheet(stage, releaseId: release.id, title: title)
         }
         let images = coverGalleryImages()
         let window = ShotScenes.libraryWindow(
@@ -184,6 +152,48 @@ extension ShotScene {
         }
         return stage == .askingToUnpin
             ? shown.awaitingSheetOnSheet() : shown.awaitingSheet()
+    }
+
+    /// The Storage sheet of the album `title`, under the alert that asks before
+    /// Unpin when `stage` asks.
+    @ViewBuilder
+    private static func albumStorageSheet(
+        _ stage: AlbumStorageStage,
+        releaseId: String,
+        title: String
+    ) -> some View {
+        let sheet = MacAlbumStorage(
+            releaseId: releaseId,
+            albumTitle: title,
+            asksBeforeUnpinning: true,
+            onAction: { _ in },
+            onUnpinConfirmed: { _ in },
+            onCancelPin: {},
+            onRetryPin: {},
+            onCancelUpload: {},
+            onExport: {},
+            onSaveAs: {},
+            onDone: {}
+        )
+        .frame(width: 640, height: 600)
+        .background(Theme.surfaceElevated)
+        // The sheet raises the alert that asks before Unpin over itself.
+        if stage == .askingToUnpin {
+            OverWindow.alert(
+                UnpinConfirmation.alert(
+                    for: PendingUnpin(
+                        releaseIds: [releaseId],
+                        naming: .release(title: title)
+                    ),
+                    home: .cloud,
+                    dontShowAgain: .constant(false)
+                ) { _ in },
+                over: sheet
+            )
+        }
+        else {
+            sheet
+        }
     }
 
     private static func albumStorage(_ stage: AlbumStorageStage)
