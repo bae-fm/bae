@@ -9,10 +9,11 @@ import SwiftUI
 /// bytes are going, its name and its size. A file at rest, stored or kept,
 /// has no mark; one waiting to upload, pin or move to This Mac has a
 /// dashed circle and a dimmed name. A file uploading or downloading has
-/// a ring that fills as it goes and a name in the transfer's colour. A file whose original is missing, so that its upload
-/// waits for it, has a warning mark; one whose original changed, so that its
-/// move failed, a danger mark. A file waiting on a reason says why in its
-/// tooltip.
+/// a ring that fills as it goes and a name in the transfer's colour. A file
+/// whose original is missing, so that its upload waits for it, has a warning
+/// mark; one whose original changed, so that its move failed, a danger mark.
+/// On the Mac that keeps the library, a file whose original it can't read has
+/// a warning mark. A file waiting on a reason says why in its tooltip.
 struct MacFileRow: View {
     @CountsBody(MacFileRow.self)
     private var countsBody
@@ -239,10 +240,11 @@ extension BridgeDownloadKind {
 /// A stopped file's mark: its tone and what it says.
 extension BridgeFileProblem {
     /// A missing original holds its upload, a warning; a changed one fails
-    /// its move, a danger.
+    /// its move, a danger. On the Mac that keeps the library, where nothing
+    /// moves, each problem is a warning.
     fileprivate var tone: StatusTone {
         switch self {
-        case .originalMissing: .warning
+        case .originalMissing, .unavailable: .warning
         case .originalChanged: .danger
         }
     }
@@ -253,6 +255,7 @@ extension BridgeFileProblem {
         switch self {
         case .originalMissing: String(localized: "Waiting for a file")
         case .originalChanged: home.moveFailedLabel
+        case .unavailable(let problem): problem.localizedWord
         }
     }
 }

@@ -654,11 +654,15 @@ mac.album.storage.kept-on
 mac.album.storage.kept-on-original-missing
 mac.album.storage.move-failed
 mac.album.storage.on-another-mac
+mac.album.storage.original-changed
+mac.album.storage.original-missing
 mac.album.storage.unpin
 mac.album.storage.uploading
 mac.album.track-menu.rate
 mac.errors.alert
 mac.errors.alert.own-titles
+mac.errors.alert.play-no-answer
+mac.errors.alert.play-original-missing
 mac.errors.alert.play-outcome
 mac.import.folder.already-in-library
 mac.import.folder.audio-left-out
@@ -945,6 +949,7 @@ mac.storage.window.move-to-this-device-failed
 mac.storage.window.move-to-this-device-queued
 mac.storage.window.moving-to-mac
 mac.storage.window.no-library
+mac.storage.window.original-missing
 mac.storage.window.pin-failed
 mac.storage.window.pin-queued
 mac.storage.window.pinning

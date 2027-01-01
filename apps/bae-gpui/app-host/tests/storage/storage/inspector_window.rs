@@ -212,7 +212,14 @@ pub(super) fn inspector(
     files: Vec<BridgeStorageInspectorFile>,
 ) -> BridgeStorageInspector {
     let release_id = RELEASE.into();
-    BridgeStorageInspector { release_id, transfers, waiting_file: None, has_files: true, files }
+    BridgeStorageInspector {
+        release_id,
+        transfers,
+        waiting_file: None,
+        unavailable: None,
+        has_files: true,
+        files,
+    }
 }
 
 /// The release while its upload waits for the file `missing`.

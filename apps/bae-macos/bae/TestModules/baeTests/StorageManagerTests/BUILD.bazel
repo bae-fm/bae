@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "FastValueGlideTests.swift",
         "MoveToThisMacWaitingWordsTests.swift",
+        "OriginalNoticeWordsTests.swift",
         "StorageTableLayoutTests.swift",
         "StorageToolbarTests.swift",
         "StorageTransferWordsTests.swift",

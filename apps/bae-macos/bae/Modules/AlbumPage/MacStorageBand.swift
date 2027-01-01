@@ -58,6 +58,11 @@ struct MacStorageBand: View {
                 MacStorageState(state: storage.storageState)
                 pill
             }
+            if case .onThisComputer(unavailable: let originals?) =
+                storage.storageState
+            {
+                MacOriginalNotice(releaseId: releaseId, originals: originals)
+            }
             if case .uploading(.waitingForFile(let missing)) = storage.change {
                 MacNotice(
                     title: String(localized: "\(missing) is missing"),

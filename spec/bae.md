@@ -9822,11 +9822,15 @@ same problem. The Storage sheet and the inspector name the file, or count severa
 - *bae cannot open 01 Harbor Lights.flac* / *Check that your account on this
   computer may read the file.*
 
-Each has *Reveal in Finder* (*Show in file manager* on Windows and Linux). bae
-does not say that the release waits, and has no upload to cancel. Another device
-that plays the track says "Harbor Lights cannot play. Its file is missing on Ana's
-Mac.", "Its file has changed on Ana's Mac.", or "Ana's Mac cannot open its
-file." after the same first sentence. A pin there does not fail. It
+Each has *Reveal in Finder* (*Show in file manager* on Windows and Linux), which
+selects the file, or the first of several. When the file is gone, it selects the
+nearest folder above it that is there. bae does not say that the release waits,
+and has no upload to cancel. In the inspector's list, each such file has a
+warning mark, which a screen reader reads as the Storage column's word.
+
+Another device that plays the track says "Harbor Lights cannot play. Its file is
+missing on Ana's Mac.", "Its file has changed on Ana's Mac.", or "Ana's Mac cannot
+open its file." after the same first sentence. A pin there does not fail. It
 shows *Waiting to pin* with "01 Harbor Lights.flac is missing on Ana's Mac.",
 *Retry* and *Cancel pinning*, lets the pins behind it go on, and goes on at the
 first try after the file is back (§4.3).

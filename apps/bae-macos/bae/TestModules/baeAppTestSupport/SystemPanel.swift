@@ -124,7 +124,7 @@ enum SystemPanel {
         var staysOpen = false
         /// The panel that stays open.
         private(set) var open: OpenPanel?
-        /// The folders the window asked Finder to show, in order.
+        /// The files and folders the window asked Finder to show, in order.
         private(set) var revealed: [Data] = []
         /// The paths of the folders the window asked Finder to open, in order.
         private(set) var opened: [String] = []
@@ -141,6 +141,10 @@ enum SystemPanel {
 
         func reveal(folder: Data) {
             revealed.append(folder)
+        }
+
+        func reveal(item: Data) {
+            revealed.append(item)
         }
 
         func openInFinder(folderAt path: String) -> FinderError? {

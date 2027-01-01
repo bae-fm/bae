@@ -10,7 +10,8 @@ import SwiftUI
 extension ShotScene {
     /// `MacFileRow`, a file of the inspector at rest, waiting, moving,
     /// selected, the file a move stopped on because its original changed,
-    /// and the file an upload waits for because its original is missing.
+    /// the file an upload waits for because its original is missing, and, on
+    /// the Mac that keeps the library, an original missing and one changed.
     public static let macFileRowScenes: [ShotScene] = [
         fileRow(
             "mac.component.file-row.at-rest",
@@ -95,6 +96,22 @@ extension ShotScene {
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
                 problem: .originalMissing
+            )
+        ),
+        fileRow(
+            "mac.component.file-row.missing",
+            inspectorFile(
+                "01 Harbor Lights.flac",
+                size: 34_100_000,
+                problem: .unavailable(problem: .missing)
+            )
+        ),
+        fileRow(
+            "mac.component.file-row.changed",
+            inspectorFile(
+                "01 Harbor Lights.flac",
+                size: 34_100_000,
+                problem: .unavailable(problem: .changed)
             )
         ),
         fileRow(

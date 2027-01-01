@@ -55,6 +55,20 @@ extension ShotScene {
             albumStorageStage(.keptHere)
         },
         ShotScene(
+            id: "mac.album.storage.original-missing",
+            size: albumStorageSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumStorageStage(.originalUnavailable(.missing))
+        },
+        ShotScene(
+            id: "mac.album.storage.original-changed",
+            size: albumStorageSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumStorageStage(.originalUnavailable(.changed))
+        },
+        ShotScene(
             id: "mac.album.storage.kept-on",
             size: albumStorageSize,
             frame: .window(title: "bae", titleBar: .hidden)
@@ -70,13 +84,16 @@ extension ShotScene {
         },
     ]
 
-    private enum AlbumStorageStage {
+    private enum AlbumStorageStage: Equatable {
         case cloud
         case onAnotherMac
         case uploading
         case moveFailed
         case askingToUnpin
         case keptHere
+        /// This Mac keeps the library, and the original of a file has this
+        /// problem.
+        case originalUnavailable(BridgeOriginalProblem)
         case keptOnAnasMac
         /// The library is on Ana's Mac, where the original of a file to pin
         /// is missing.
@@ -88,7 +105,7 @@ extension ShotScene {
             case .cloud, .onAnotherMac, .uploading, .moveFailed,
                 .askingToUnpin:
                 PreviewData.previewStorage
-            case .keptHere: .ownComputer(computer: nil)
+            case .keptHere, .originalUnavailable: .ownComputer(computer: nil)
             case .keptOnAnasMac, .pinWaitsForOriginal:
                 .ownComputer(computer: "Ana’s Mac")
             }
@@ -194,6 +211,14 @@ extension ShotScene {
             storage.storageActions = [.unpin, .moveToThisDevice]
         case .keptHere:
             storage.storageState = .onThisComputer(unavailable: nil)
+        case .originalUnavailable(let problem):
+            storage.storageState = .onThisComputer(
+                unavailable: BridgeUnavailableOriginals(
+                    problem: problem,
+                    fileName: PreviewData.lowTideHoursTracks[0].file,
+                    files: 1
+                )
+            )
         case .keptOnAnasMac:
             storage.storageState = .inStorage(pinned: false)
             storage.storageActions = [.pin]

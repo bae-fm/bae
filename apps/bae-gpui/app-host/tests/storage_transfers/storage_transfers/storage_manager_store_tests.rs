@@ -43,6 +43,7 @@ fn filter_change_drops_the_inspectors_release(cx: &mut TestAppContext) {
         release_id: "rel-1".into(),
         transfers: Vec::new(),
         waiting_file: None,
+        unavailable: None,
         has_files,
         files: Vec::new(),
     };

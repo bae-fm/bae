@@ -11,9 +11,11 @@ use crate::types::{
     BridgeStorageInspectorTransfer, BridgeUploadFileState,
 };
 use bae_bridge_shared::{
-    BridgeMoveFailure, BridgeReleaseUpload, BridgeTransferCount, BridgeUploadStep,
+    BridgeMoveFailure, BridgeReleaseUpload, BridgeTransferCount, BridgeUnavailableOriginals,
+    BridgeUploadStep,
 };
 use bae_records::release_storage::ReleaseStorage;
+use bae_records::ReleaseStorageState;
 use bae_store::{at_most_one, DbError, Store};
 use bae_transfers::file_downloads::FileDownloadStage;
 use bae_transfers::TransferStage;
@@ -108,8 +110,9 @@ coven::fragment!(
 
 // The files of the sole release the list has among `selected`, in natural
 // filename order, each with its download while the release has one, its upload
-// while it waits in the queue, and what a move that found its original missing
-// or changed waits on.
+// while it waits in the queue, what a move that found its original missing or
+// changed waits on, and, on the computer that keeps the library, why its
+// original can't be read.
 coven::read!(
     InspectedFiles(selected: String, stored: Option<i64>, search: Option<String>) {
         file_id: String,
@@ -117,6 +120,7 @@ coven::read!(
         file_size: Option<u64>,
         stored_file: coven::FileId,
         move_record: Option<coven::PendingRecord>,
+        original_problem: Option<String>,
     }
     record Vec<BridgeStorageInspectorFile> {
         id = file_id,
@@ -126,7 +130,7 @@ coven::read!(
         download: Option<crate::types::BridgeFileDownload> =
             crate::reads::storage_inspector::download(download, stored_file),
         problem: Option<crate::types::BridgeFileProblem> =
-            crate::reads::storage_inspector::problem(move_record),
+            crate::reads::storage_inspector::problem(move_record, original_problem)?,
     },
     r#"
     WITH sole AS MATERIALIZED (
@@ -135,7 +139,10 @@ coven::read!(
                  selected: :selected, stored: :stored, search: :search) AS found
     )
     SELECT file.id AS file_id, file.original_filename, file.file_size, file.file AS stored_file,
-           download.*, upload.*, moved.move_record
+           download.*, upload.*, moved.move_record,
+           (SELECT unavailable.problem
+            FROM @bae_records::unavailable_originals::UnavailableReleaseFile AS unavailable
+            WHERE unavailable.file_id = file.id) AS original_problem
     FROM @bae_records::records::file_fragments::ReleaseFileName AS file
     LEFT JOIN @crate::reads::storage_inspector::InspectedDownload AS download
            ON download.download_release_id = (SELECT release_id FROM sole)
@@ -189,22 +196,34 @@ pub(crate) fn download(
     })
 }
 
-/// What a move found wrong with the file's original.
-pub(crate) fn problem(record: Option<coven::PendingRecord>) -> Option<BridgeFileProblem> {
+/// What is wrong with the file's original: what a move of it found, or, on the
+/// computer that keeps the library, where nothing moves, why it can't be read.
+pub(crate) fn problem(
+    record: Option<coven::PendingRecord>,
+    unavailable: Option<String>,
+) -> Result<Option<BridgeFileProblem>, DbError> {
     use bae_sync_status::FileProblem;
-    Some(match FileProblem::of_reason(&record?.reason)? {
+    if let Some(named) = unavailable {
+        let problem = bae_store::original_problem::named("a file's original", &named)?;
+        let problem = bae_bridge_shared::BridgeOriginalProblem::from_core(problem);
+        return Ok(Some(BridgeFileProblem::Unavailable { problem }));
+    }
+    let moved = record.and_then(|record| FileProblem::of_reason(&record.reason));
+    Ok(moved.map(|problem| match problem {
         FileProblem::OriginalMissing => BridgeFileProblem::OriginalMissing,
         FileProblem::OriginalChanged => BridgeFileProblem::OriginalChanged,
-    })
+    }))
 }
 
 /// What the inspector shows of the release beside its files: its entry in each
 /// queue that holds one, downloads first, then exports, then its files waiting
-/// to upload, then its failed move; the file its upload waits for; and whether
-/// it has a file.
+/// to upload, then its failed move; the file its upload waits for; its
+/// originals that this computer, which keeps the library, can't read; and
+/// whether it has a file.
 struct InspectedTransfers {
     transfers: Vec<BridgeStorageInspectorTransfer>,
     waiting_file: Option<String>,
+    unavailable: Option<BridgeUnavailableOriginals>,
     has_files: bool,
 }
 
@@ -242,7 +261,15 @@ fn transfers_of(row: InspectedReleaseRow) -> Result<InspectedTransfers, DbError>
         let failure = BridgeMoveFailure::from_core(failure);
         transfers.push(BridgeStorageInspectorTransfer::MoveFailed { release, failure });
     }
-    Ok(InspectedTransfers { transfers, waiting_file, has_files })
+    let unavailable = match storage.state()? {
+        ReleaseStorageState::OnThisComputer { unavailable } => {
+            unavailable.map(BridgeUnavailableOriginals::from_core)
+        }
+        ReleaseStorageState::OnOtherDevice(_)
+        | ReleaseStorageState::OnOneDevice
+        | ReleaseStorageState::InStorage { .. } => None,
+    };
+    Ok(InspectedTransfers { transfers, waiting_file, unavailable, has_files })
 }
 
 fn file_count(storage: &ReleaseStorage) -> Result<u64, DbError> {
@@ -307,11 +334,12 @@ fn inspector_of(
         return Ok(None);
     };
     let release_id = row.inspected_release.clone();
-    let InspectedTransfers { transfers, waiting_file, has_files } = transfers_of(row)?;
+    let InspectedTransfers { transfers, waiting_file, unavailable, has_files } = transfers_of(row)?;
     Ok(Some(BridgeStorageInspector {
         release_id,
         transfers,
         waiting_file,
+        unavailable,
         has_files,
         files: InspectedFilesRow::records(files)?,
     }))

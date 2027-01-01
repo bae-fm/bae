@@ -244,6 +244,48 @@ struct AlbumPageStorageActionTests {
     }
 }
 
+/// The sheet names an original that is missing or changed, and shows where it is.
+extension AlbumPageStorageActionTests {
+    @Test("Reveal in Finder shows where a changed original is")
+    func revealsAChangedOriginal() async throws {
+        try await Self.open(
+            band(
+                .onThisComputer(
+                    unavailable: BridgeUnavailableOriginals(
+                        problem: .changed,
+                        fileName: "01 Harbor Lights.flac",
+                        files: 1
+                    )
+                ),
+                actions: []
+            )
+        ) { run, sheet in
+            let place = Data("/Music/Low Tide Hours/01 Harbor Lights.flac".utf8)
+            run.app.handle.fakeTransfers.setOriginalPlace(place)
+            let words = try run.layerWords(in: sheet)
+            for line in [
+                "On this Mac", "01 Harbor Lights.flac has changed",
+                "Put the original file back, or delete this release and import it again.",
+            ] {
+                #expect(words.contains(line), "\(line): \(words)")
+            }
+            let reveal = try await run.layerControl(
+                named: "Reveal in Finder",
+                "Reveal in Finder"
+            )
+            let over = try await run.overBudget(
+                .storageAction(.revealOriginal),
+                settling: "Finder to be asked",
+                until: { !run.panels.revealed.isEmpty }
+            ) {
+                try run.press(reveal)
+            }
+            #expect(run.panels.revealed == [place])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+}
+
 /// A pin that waits for an original or failed starts again from the sheet.
 extension AlbumPageStorageActionTests {
     @Test("Retry asks again for a pin that waits for an original")

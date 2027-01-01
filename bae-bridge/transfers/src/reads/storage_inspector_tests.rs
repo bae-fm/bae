@@ -271,18 +271,19 @@ fn original_record(failure: coven::FileSourceFailure) -> coven::PendingRecord {
 }
 
 /// A file whose move found its original missing, or changed, shows it as its
-/// problem; a file with no such record shows none.
+/// problem, and so does one whose original the computer that keeps the library
+/// can't read; a file with no such record shows none.
 #[test]
-fn a_file_shows_what_its_moves_record_says_of_its_original() {
+fn a_file_shows_what_is_wrong_with_its_original() {
+    use bae_bridge_shared::BridgeOriginalProblem;
+    let moved = |failure| problem(Some(original_record(failure)), None).unwrap();
+    assert_eq!(moved(coven::FileSourceFailure::Missing), Some(BridgeFileProblem::OriginalMissing));
+    assert_eq!(moved(coven::FileSourceFailure::Changed), Some(BridgeFileProblem::OriginalChanged));
     assert_eq!(
-        problem(Some(original_record(coven::FileSourceFailure::Missing))),
-        Some(BridgeFileProblem::OriginalMissing)
+        problem(None, Some("PermissionDenied".to_string())).unwrap(),
+        Some(BridgeFileProblem::Unavailable { problem: BridgeOriginalProblem::PermissionDenied })
     );
-    assert_eq!(
-        problem(Some(original_record(coven::FileSourceFailure::Changed))),
-        Some(BridgeFileProblem::OriginalChanged)
-    );
-    assert_eq!(problem(None), None);
+    assert_eq!(problem(None, None).unwrap(), None);
 }
 
 /// The inspector's read holds the sole release's entry in each queue and

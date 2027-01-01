@@ -21,4 +21,15 @@ impl TransfersServices {
     ) -> bae_bridge_shared::live_reads::LiveDetail<bae_bridge_shared::BridgeFile> {
         crate::live_reads::subscribe_storage_file(self.library.manager(), self.library.store())
     }
+
+    /// The original of a release's file, or the nearest folder above it that is
+    /// there; see [`crate::reads::original_place::original_place`].
+    pub async fn original_place(
+        &self,
+        release_id: String,
+        file_name: String,
+    ) -> Result<Option<std::path::PathBuf>, bae_store::DbError> {
+        crate::reads::original_place::original_place(self.library.store(), release_id, file_name)
+            .await
+    }
 }

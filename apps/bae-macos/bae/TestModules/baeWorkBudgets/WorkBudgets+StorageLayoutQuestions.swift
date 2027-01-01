@@ -11,6 +11,7 @@ extension WorkBudgets {
         .storageAction(.confirmMoveReleaseToCloud): 212,
         .storageAction(.retryFailedPin): 417,
         .storageAction(.retryWaitingPin): 417,
+        .storageAction(.revealOriginal): 0,
         .storageAction(.showPinFailureDetails): 8,
         .storageAction(.cancelFailedMove): 47,
         .storageAction(.askWhereToMoveToThisMac): 0,
@@ -48,6 +49,7 @@ extension WorkBudgets {
         .storageManager(.cancelFailedPin): 1,
         .storageManager(.cancelFailedMove): 1,
         .storageManager(.retryPin): 146,
+        .storageManager(.revealOriginal): 0,
         // *Select a release* takes the release's place inside the inspector's
         // contents, which stay on screen with its read: the contents' layout
         // answers 11 questions, and *Select a release* 14.

@@ -19,6 +19,9 @@ enum StorageActionInteraction: Hashable, Sendable {
     case retryFailedPin
     /// Retry on a pin that waits for an original queues the pin again.
     case retryWaitingPin
+    /// Reveal in Finder on the notice of a release's missing original shows
+    /// where it was.
+    case revealOriginal
     /// Details on a failed pin's notice opens the alert with its causes.
     case showPinFailureDetails
     /// Cancel upload on a failed move to the cloud ends the move.

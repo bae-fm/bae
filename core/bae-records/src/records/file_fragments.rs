@@ -90,6 +90,16 @@ coven::fragment!(
 "#
 );
 
+// Each file whose original is the person's own on this device, by where it was
+// imported from, as coven's bytes for the path.
+coven::fragment!(
+    DeviceOriginal complete { original_file: coven::FileId, original_path: Vec<u8> },
+    r#"
+    SELECT original.file AS original_file, original.path AS original_path
+    FROM coven_user_files AS original
+"#
+);
+
 // Each release file `files` gives, with the columns of `release_files`: its
 // id as `document_file_id`, its name, content type and size, and `file_json`,
 // the JSON object every list of a release's files holds it as.

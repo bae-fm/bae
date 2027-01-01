@@ -106,6 +106,10 @@ public protocol FilePanelPresenter {
     /// bytes for it.
     func reveal(folder: Data)
 
+    /// Reveals in Finder, selected, the file or folder whose path is `item`,
+    /// coven's bytes for it.
+    func reveal(item: Data)
+
     /// Opens a Finder window on the folder at `path`, and returns why Finder
     /// did not show it, or nil when it did.
     func openInFinder(folderAt path: String) -> FinderError?
@@ -133,6 +137,10 @@ public struct SystemFilePanels: FilePanelPresenter {
 
     public func reveal(folder: Data) {
         SystemActions.revealInFinder(folder: folder)
+    }
+
+    public func reveal(item: Data) {
+        SystemActions.revealInFinder(item: item)
     }
 
     public func openInFinder(folderAt path: String) -> FinderError? {

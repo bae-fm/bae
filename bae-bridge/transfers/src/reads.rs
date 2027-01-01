@@ -4,6 +4,8 @@
 
 pub mod download_queue;
 #[cfg(desktop)]
+pub(crate) mod original_place;
+#[cfg(desktop)]
 pub mod output_rows;
 pub mod phone_releases;
 #[cfg(desktop)]

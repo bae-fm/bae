@@ -95,6 +95,7 @@ fn problem_words(problem: BridgeFileProblem, strings: &Strings) -> SharedString 
         BridgeFileProblem::OriginalChanged => {
             text!(strings, Localizable, "Could not move to the cloud")
         }
+        BridgeFileProblem::Unavailable { problem } => return problem.text(strings).into(),
     }
     .into_owned()
     .into()
@@ -178,7 +179,9 @@ impl GpuiFileRow {
             FilePlace::Stored => None,
             FilePlace::Stopped(problem) => StatusGlyph {
                 tone: match problem {
-                    BridgeFileProblem::OriginalMissing => StatusTone::Warning,
+                    BridgeFileProblem::OriginalMissing | BridgeFileProblem::Unavailable { .. } => {
+                        StatusTone::Warning
+                    }
                     BridgeFileProblem::OriginalChanged => StatusTone::Danger,
                 },
                 icon: GpuiThemeIcon {

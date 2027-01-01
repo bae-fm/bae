@@ -165,12 +165,14 @@ struct StorageInspectorTests {
     /// are `transfers`.
     static func inspector(
         transfers: [BridgeStorageInspectorTransfer] = [],
+        unavailable: BridgeUnavailableOriginals? = nil,
         files: [BridgeStorageInspectorFile] = []
     ) -> BridgeStorageInspector {
         BridgeStorageInspector(
             releaseId: StorageManagerFixture.local.id,
             transfers: transfers,
             waitingFile: nil,
+            unavailable: unavailable,
             hasFiles: true,
             files: files
         )

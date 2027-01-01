@@ -95,7 +95,40 @@ extension ShotScene {
                     height: 760
                 )
             },
+            ShotScene(
+                id: "mac.errors.alert.play-no-answer",
+                size: CGSize(width: 1_200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                failedPlayStage(.computerNotReached(computer: "Ana’s Mac"))
+            },
+            ShotScene(
+                id: "mac.errors.alert.play-original-missing",
+                size: CGSize(width: 1_200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                failedPlayStage(
+                    .originalUnavailable(
+                        track: "Harbor Lights",
+                        computer: "Ana’s Mac",
+                        problem: .missing
+                    )
+                )
+            },
         ] + settingsPaneAlertScenes + devicesAlertScenes + overWindowAlertScenes
+
+    /// The alert of a play that failed for `reason`, over the library.
+    private static func failedPlayStage(
+        _ reason: BridgePlaybackErrorReason
+    ) -> ShotStage {
+        libraryAlertStage(
+            ErrorAlertContent.alert(
+                title: String(localized: "Error"),
+                error: DisplayError(reason)
+            ),
+            height: 760
+        )
+    }
 
     /// The alerts the Save as pane raises, over the Settings window on that
     /// pane.

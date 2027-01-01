@@ -8,6 +8,7 @@ bae_swift_library(
         "MacFileDetails.swift",
         "MacFileRow.swift",
         "MacNotice+MoveFailure.swift",
+        "MacOriginalNotice.swift",
         "MacOutputRow.swift",
         "MacStorageFooter.swift",
         "MacStorageToolbar.swift",

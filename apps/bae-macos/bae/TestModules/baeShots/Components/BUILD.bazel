@@ -105,6 +105,7 @@ bae_swift_test_library(
         "MacNote.swift",
         "MacNotice.swift",
         "MacNowPlayingBar.swift",
+        "MacOriginalNotice.swift",
         "MacOtherNames.swift",
         "MacOutputRow.swift",
         "MacPageHeading.swift",

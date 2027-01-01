@@ -168,6 +168,14 @@ forward! { BridgeTransfers: save this => {
 
 #[cfg(desktop)]
 forward! { BridgeTransfers: read this => {
+    /// What the file manager shows for the original of the file `file_name` of
+    /// the release `release_id`: the original, or the nearest folder above it
+    /// that is there; absent when this device has no such original.
+    fn original_place(release_id: String, file_name: String) -> Option<Vec<u8>> {
+        let place = this.services.original_place(release_id, file_name).await?;
+        Ok(place.map(|place| bae_bridge_shared::from_app::path_bytes(&place)))
+    }
+
     /// The release an arrow key picks in the Storage Manager list under
     /// `sort`, `filter` and the `search` text, moving down the list, or up it
     /// when `upward`: the next release past the last of `release_ids` going

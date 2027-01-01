@@ -83,6 +83,9 @@ enum StorageManagerInteraction: Hashable, Sendable {
     /// Retry on the restore sheet, then the sheet closes once the upload no
     /// longer waits, and core refuses the retry.
     case closeRestoreSheetWhileRetrying
+    /// Reveal in Finder on the notice of a release's missing original shows
+    /// where it was.
+    case revealOriginal
     /// Pin in a row's menu queues the release's files to download.
     case pinRelease
     /// Unpin in a row's menu asks before it removes the release's files.

@@ -69,6 +69,7 @@ extension ShotScene {
             macEyebrowScenes,
             macFactsGridScenes,
             macFailedTransferRowScenes,
+            macOriginalNoticeScenes,
             macOutputRowScenes,
             macFieldRowScenes,
             macFileDetailsScenes,

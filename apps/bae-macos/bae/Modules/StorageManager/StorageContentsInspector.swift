@@ -97,6 +97,16 @@ struct StorageContentsInspector: View {
                 )
             case .release(let inspector):
                 VStack(spacing: 0) {
+                    if let originals = inspector.unavailable {
+                        MacOriginalNotice(
+                            releaseId: inspector.releaseId,
+                            originals: originals,
+                            look: .quiet
+                        )
+                        .padding(.horizontal)
+                        .padding(.vertical, ThemeSpace.related)
+                        MacDivider()
+                    }
                     StorageTransferControls(
                         items: inspector.transfers,
                         waitingFile: inspector.waitingFile,

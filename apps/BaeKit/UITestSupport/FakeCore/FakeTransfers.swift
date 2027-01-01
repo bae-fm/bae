@@ -75,6 +75,10 @@
 
         /// What queueing a pin fails with, when a test sets it.
         public let pinError = Recorded<BridgeError?>(nil)
+        #if os(macOS)
+            /// What `originalPlace` answers.
+            private let shownPlace = Recorded<Data?>(nil)
+        #endif
         /// The releases core refuses to move to the cloud, and why, when a
         /// test sets it; the others move.
         public let uploadRefusals = Recorded<[BridgeRefusedUpload]>([])
@@ -354,6 +358,21 @@
         }
 
         #if os(macOS)
+            /// What `originalPlace` answers.
+            public func setOriginalPlace(_ place: Data?) {
+                shownPlace.change { $0 = place }
+            }
+
+            public override func originalPlace(
+                releaseId: String,
+                fileName: String
+            ) async throws -> Data? {
+                try await line.cancellableCall(
+                    "originalPlace",
+                    "\(releaseId) \(fileName)"
+                ) { shownPlace.value }
+            }
+
             public override func storageReleaseBeside(
                 sort: BridgeStorageSort,
                 filter: BridgeStorageFilter,

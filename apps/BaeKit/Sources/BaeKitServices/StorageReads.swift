@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitStore
 
 #if os(macOS)
+    import Foundation
     import Observation
 
     /// The desktop's live reads of a release's storage: the Storage Manager
@@ -30,6 +31,13 @@ import BaeKitStore
         /// Open the Storage sheet's live read of a release's files, in the
         /// order its file table sorts by, read in core.
         public let releaseFiles: @Sendable () -> ReleaseFilesQuery
+        /// What the file manager shows for the original of a release's file,
+        /// by the release's id and the file's name: the original, or the
+        /// nearest folder above it that is there, as coven's bytes for the
+        /// path. Nil when this device has no such original.
+        public let originalPlace:
+            @Sendable (_ releaseId: String, _ fileName: String) async throws ->
+                Data?
 
         public init(
             storageInspector: @escaping @Sendable () -> InspectorQuery = {
@@ -45,12 +53,18 @@ import BaeKitStore
                 },
             releaseFiles: @escaping @Sendable () -> ReleaseFilesQuery = {
                 fatalError("Release file reads are not installed")
-            }
+            },
+            originalPlace:
+                @escaping @Sendable (_ releaseId: String, _ fileName: String)
+                async throws -> Data? = { _, _ in
+                    fatalError("Reads of an original's place are not installed")
+                }
         ) {
             self.storageInspector = storageInspector
             self.storageFile = storageFile
             self.releaseStorageBand = releaseStorageBand
             self.releaseFiles = releaseFiles
+            self.originalPlace = originalPlace
         }
 
         /// The reads, through `handle`.
@@ -82,6 +96,13 @@ import BaeKitStore
                         handle.albums().subscribeReleaseFiles(),
                         unanswered: unanswered
                     )
+                },
+                originalPlace: { releaseId, fileName in
+                    try await handle.transfers()
+                        .originalPlace(
+                            releaseId: releaseId,
+                            fileName: fileName
+                        )
                 }
             )
         }

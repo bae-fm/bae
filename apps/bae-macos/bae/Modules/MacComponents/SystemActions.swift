@@ -13,4 +13,12 @@ public enum SystemActions {
             URL(filePathBytes: folder, isDirectory: true)
         ])
     }
+
+    /// Reveal in Finder, selected, the file or folder whose path is `item`,
+    /// coven's bytes for it.
+    public static func revealInFinder(item: Data) {
+        NSWorkspace.shared.activateFileViewerSelecting([
+            URL(filePathBytes: item, isDirectory: false)
+        ])
+    }
 }
