@@ -732,7 +732,15 @@ impl ImportError {
                 bae_diagnostics::key_category(error)
             }
             Self::Sync(error) => bae_diagnostics::sync_category(error),
-            Self::FileRead { error, .. } => bae_diagnostics::file_read_category(error),
+            // A file of the person's that moved, changed or is on another
+            // device is theirs to put right, as one whose tags can't be read
+            // is. The store words any other failed read.
+            Self::FileRead { error, .. } => match **error {
+                coven::FileReadError::UserFileMissing { .. }
+                | coven::FileReadError::UserFileChanged { .. }
+                | coven::FileReadError::DeviceOnly { .. } => C::Import,
+                _ => bae_diagnostics::file_read_category(error),
+            },
             // What failed first is what the person can act on; the failed
             // rollback or byte removal rides in the detail.
             Self::Rollback { operation: failed, .. } | Self::FileCleanup { write: failed, .. } => {

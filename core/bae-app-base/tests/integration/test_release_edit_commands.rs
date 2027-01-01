@@ -62,6 +62,29 @@ async fn applying_the_files_tags_reads_the_cue_sheet() {
     assert_eq!(library.records().get_release_records(&imported.release_id).await.unwrap(), records);
 }
 
+/// A CUE sheet that left the folder fails the files' tags with its name, as a
+/// fault of the file and not of the library's database.
+#[tokio::test]
+async fn a_missing_cue_sheet_fails_with_its_name() {
+    let (library, imported) = imported_cue_image().await;
+    let import = library.start_discogs_import().await;
+    let form = library.release_editor().open_release_edit(&imported.release_id).await.unwrap();
+    imported.album_dir.remove("Test Album.cue");
+
+    let error = import.release_file_tag_values(&form).await.expect_err("the sheet is gone");
+
+    assert!(
+        matches!(
+            &error,
+            bae_import::ImportError::FileRead { name, error }
+                if name == "Test Album.cue"
+                    && matches!(**error, coven::FileReadError::UserFileMissing { .. })
+        ),
+        "{error:?}"
+    );
+    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::Import);
+}
+
 /// Clearing empties the metadata, keeps the tracks' places, and leaves the
 /// form unsaveable until it names an album and an artist.
 #[tokio::test]
