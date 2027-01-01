@@ -1,10 +1,8 @@
 //! The local network as the host uses it: where each library, and each call
 //! that adds this device to one, finds the computer that keeps the library.
 
-use bae_bridge_shared::WatchedValues;
-
 use super::*;
-use crate::screens::{local_network_refused, LocalNetworkRefusedSubscription};
+use crate::screens::{local_network_refused, LocalNetworkRefusedSubscription, RefusalPulls};
 
 /// Android's `WifiManager.MulticastLock` for core's searches of the local
 /// network, which the app hands the host at launch. Core calls `acquire` as a
@@ -78,11 +76,7 @@ impl BridgeHost {
     /// open.
     pub fn subscribe_local_network_refused(&self) -> Arc<LocalNetworkRefusedSubscription> {
         local_network_refused(
-            WatchedValues::new(
-                self.local_network.refusal(),
-                bae_app_base::CancellationToken::new(),
-                |refused: &bool| Some(*refused),
-            ),
+            RefusalPulls::new(self.local_network.refusal()),
             self.operations.clone(),
         )
     }

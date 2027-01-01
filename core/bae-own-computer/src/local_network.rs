@@ -1,10 +1,12 @@
 //! The local network as this process uses it to find the computer that keeps a
 //! library, and to announce one.
 
+use std::collections::BTreeSet;
+use std::net::SocketAddrV4;
 use std::sync::Arc;
 
 use bae_diagnostics::Diagnostics;
-use bae_local_discovery::{KeyHash, KeySearch, Transport};
+use bae_local_discovery::{KeyHash, KeySearch, SearchEnded, Transport};
 use tokio::sync::watch;
 use tracing::warn;
 
@@ -79,15 +81,9 @@ impl LocalNetwork {
     }
 
     /// Follow whether the system refuses bae the local network, as the last
-    /// search heard it. Each change told is one.
-    pub fn refusal(&self) -> watch::Receiver<bool> {
-        self.shared.refused.subscribe()
-    }
-
-    /// Whether the system refuses bae the local network, as the last search
-    /// heard it.
-    pub fn is_refused(&self) -> bool {
-        *self.shared.refused.borrow()
+    /// search heard it.
+    pub fn refusal(&self) -> RefusalWatch {
+        RefusalWatch { refused: self.shared.refused.subscribe(), told: None }
     }
 
     #[cfg(desktop)]
@@ -133,8 +129,21 @@ impl LocalNetwork {
 
 /// A search, and the multicast lock for as long as it runs.
 pub(crate) struct Search {
-    pub(crate) search: KeySearch,
+    search: KeySearch,
     _hold: Option<MulticastHold>,
+}
+
+impl Search {
+    /// Wait until the addresses the computer answers at change, and return
+    /// them.
+    pub(crate) async fn next(&mut self) -> Result<BTreeSet<SocketAddrV4>, SearchEnded> {
+        self.search.next().await
+    }
+
+    /// Whether the system refuses the search the local network.
+    pub(crate) fn not_allowed(&self) -> bool {
+        self.search.not_allowed()
+    }
 }
 
 struct MulticastHold(Arc<dyn MulticastLock>);
@@ -161,6 +170,28 @@ impl FrontSignal {
         if self.0.changed().await.is_err() {
             // The process has dropped its local network, and tells no more.
             std::future::pending().await
+        }
+    }
+}
+
+/// One follower's watch on whether the system refuses bae the local network.
+pub struct RefusalWatch {
+    refused: watch::Receiver<bool>,
+    /// What [`Self::next`] gave last.
+    told: Option<bool>,
+}
+
+impl RefusalWatch {
+    /// Whether it does now on the first call, then each time that changes; none
+    /// once the process has dropped its local network.
+    pub async fn next(&mut self) -> Option<bool> {
+        loop {
+            let refused = *self.refused.borrow_and_update();
+            if self.told != Some(refused) {
+                self.told = Some(refused);
+                return Some(refused);
+            }
+            self.refused.changed().await.ok()?;
         }
     }
 }

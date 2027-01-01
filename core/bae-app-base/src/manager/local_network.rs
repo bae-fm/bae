@@ -29,15 +29,11 @@ impl LibraryManager {
         self.spawn_supervised_task(
             "follow whether the local network is refused",
             async move {
-                loop {
-                    let refused = *refusal.borrow_and_update();
+                // None once the process has dropped its local network.
+                while let Some(refused) = refusal.next().await {
                     if let Err(error) = sync_status.record_local_network_refused(refused).await {
                         diagnostics
                             .report_failure("record whether the local network is refused", &error);
-                    }
-                    // The process dropped its local network.
-                    if refusal.changed().await.is_err() {
-                        return;
                     }
                 }
             },

@@ -61,6 +61,7 @@ pub(crate) struct Kept {
 
 /// A library kept nowhere yet, whose person chose a port of the test's own
 /// before it is set up, so that tests run side by side.
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn library(network: &TestNetwork) -> (Store, SyncStatus, Keeping, TestFolder, ReservedPort) {
     let (store, directory) = temp_db(bae_sync_status::test_fixtures::TEST_SCHEMA).await;
     let sync_status = bae_sync_status::test_fixtures::test_sync_status(&store);
@@ -287,6 +288,7 @@ impl IntoLiveSource<Option<KeepingHere>> for Reads {
 /// A library whose first read of where it is kept fails still opens, says that
 /// bae does not know, and goes on once a read succeeds.
 #[tokio::test(flavor = "multi_thread")]
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn a_library_opens_when_bae_cannot_read_where_it_is_kept() {
     let (store, directory) = temp_db(bae_sync_status::test_fixtures::TEST_SCHEMA).await;
     let (reads, heard) = tokio::sync::mpsc::unbounded_channel();
@@ -317,6 +319,7 @@ async fn a_library_opens_when_bae_cannot_read_where_it_is_kept() {
 /// A bug that ends the server's task leaves the page saying that the computer
 /// keeps the library and does not serve it.
 #[tokio::test(flavor = "multi_thread")]
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn a_bug_in_serving_says_that_no_device_can_connect() {
     let (store, directory) = temp_db(bae_sync_status::test_fixtures::TEST_SCHEMA).await;
     let keeping = Keeping::start(

@@ -1550,6 +1550,7 @@ task_types = [
     "bae_bridge_settings::screens::SavingSubscription",
     "bae_bridge_import::screens::ScanningFoldersSubscription",
     "bae_bridge::screens::setup::SetupStatesSubscription",
+    "bae_bridge::screens::local_network::LocalNetworkRefusedSubscription",
     "bae_bridge_transfers::screens::storage::StorageDownloadQueueSubscription",
     "bae_bridge_transfers::screens::storage::StorageOutputQueueSubscription",
     "bae_bridge_transfers::screens::storage::StorageSelectionSubscription",
@@ -1748,6 +1749,8 @@ task_types = [
     "bae_bridge_shared::setup_state::SetupStateWriter",
     # One subscriber's pulls of what a watch channel holds.
     "bae_bridge_shared::watched_values::WatchedValues",
+    # One subscriber's pulls of whether the system refuses bae the local network.
+    "bae_bridge::screens::local_network::RefusalPulls",
     # An outside answer's pulls, with a live read of the library to answer with.
     "bae_bridge_people::app_services::answer_watch::AnswerWatch",
     # The live read of the library that an answer watch moves to what the
@@ -1768,6 +1771,11 @@ task_types = [
     "bae_bridge::host::library_sessions::RunningCall",
     "bae_transfers::transfers::pin_transfer::ReleaseTransfer",
     "bae_transfers::queued_releases::Running",
+    # One look for the computer that keeps a library: what coven reads its
+    # addresses from, the stage it is in and its running search.
+    "bae_own_computer::finder::Looking",
+    "bae_own_computer::finder::Stage",
+    "bae_own_computer::local_network::Search",
 ]
 
 # Handles (Appendix F.3): what an owner makes from its own state to hand out.
@@ -1820,6 +1828,12 @@ task_types = [
 # and password it adds.
 "bae_util::server::ServerWatch" = "bae_util::server::ServerController"
 "bae_subsonic::status::SubsonicWatch" = "bae_subsonic::controller::SubsonicServerController"
+# A watch on whether and how this computer keeps the library, one on the times
+# the app comes to the front, and one on whether the system refuses bae the
+# local network.
+"bae_own_computer::keeping::KeptLibraryWatch" = "bae_own_computer::keeping::Keeping"
+"bae_own_computer::local_network::FrontSignal" = "bae_own_computer::local_network::LocalNetwork"
+"bae_own_computer::local_network::RefusalWatch" = "bae_own_computer::local_network::LocalNetwork"
 # Import events off the bus, the percents of the running imports, and the
 # snapshots of the extraction feeding one identify run.
 "bae_import::event_bus::ImportEvents" = "bae_import::event_bus::ImportEventBus"
@@ -2638,6 +2652,20 @@ task_types = [
     "Announcement::networks_changed",
     "Announcement::announce",
 ]
+# The open library's serving of its storage from this computer: the service, its
+# server and the file its choices are in.
+"core/bae-own-computer/src/keeping.rs" = ["Keeping::start", "Keeping::start_following"]
+"core/bae-own-computer/src/preferences.rs" = ["PreferencesFile::new"]
+# The server starts the announcement, and stops it as it withdraws it.
+"core/bae-own-computer/src/serving.rs" = ["Server::new", "Server::announce"]
+# The process's local network, and each look's search over it, which the look's
+# drop ends.
+"core/bae-own-computer/src/local_network.rs" = [
+    "LocalNetwork::new",
+    "LocalNetwork::empty",
+    "LocalNetwork::over",
+    "LocalNetwork::search",
+]
 "core/bae-local-discovery/src/bonjour/ffi.rs" = [
     "BonjourBrowse::start",
     "start_host_lookup",
@@ -2681,7 +2709,8 @@ task_types = [
     "DesktopLibrary::library",
     "DesktopLibrary::servers",
 ]
-"core/bae-app-desktop/src/servers.rs" = ["DesktopServices::start"]
+# keeping hands the bridge's sync calls what serves the library from this computer.
+"core/bae-app-desktop/src/servers.rs" = ["DesktopServices::start", "DesktopServices::keeping"]
 "core/bae-diagnostics/src/lib.rs" = [
     "Diagnostics::noop",
     "Diagnostics::with_transport",

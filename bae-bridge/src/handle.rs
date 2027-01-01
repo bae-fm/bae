@@ -25,6 +25,10 @@ pub struct AppHandle {
     /// object sets and watches.
     #[cfg(desktop)]
     servers: std::sync::Arc<bae_app_desktop::DesktopServices>,
+    /// What serves the library from this computer, which the sync object sets
+    /// up and changes.
+    #[cfg(desktop)]
+    keeping: bae_own_computer::Keeping,
     /// The open library the interfaces read.
     library: bae_app_base::OpenLibrary,
     /// The composition root's open library, which the handle closes or
@@ -285,7 +289,7 @@ impl AppHandle {
         bae_bridge_sync::BridgeSync::new(
             self.library.clone(),
             #[cfg(desktop)]
-            self.servers.keeping().clone(),
+            self.keeping.clone(),
             self.runtime.clone(),
         )
     }
@@ -322,6 +326,8 @@ impl AppHandle {
             import: std::sync::Arc::new(ImportServices::new(library.clone(), operations.clone())),
             #[cfg(desktop)]
             servers: root.servers().clone(),
+            #[cfg(desktop)]
+            keeping: root.servers().keeping().clone(),
             library,
             root,
             runtime: operations,

@@ -297,9 +297,11 @@ impl Keeping {
     async fn settled(&self, wanted: impl Fn(&KeptLibrary) -> bool) {
         let mut shown = self.shared.shown.subscribe();
         let settled = shown.wait_for(|shown| shown.as_ref().is_some_and(&wanted));
-        // The sender is this object's own, so the wait fails only as its task's
-        // end cuts it short.
-        let _ = self.shared.ended.run_until_cancelled(settled).await.is_some();
+        // None when the server's task ended, which settles in no other state.
+        let settled = self.shared.ended.run_until_cancelled(settled).await;
+        if let Some(settled) = settled {
+            drop(settled.expect("this object keeps the sender"));
+        }
     }
 }
 

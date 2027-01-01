@@ -19,7 +19,7 @@ pub mod test_fixtures;
 
 #[cfg(desktop)]
 pub use keeping::{KeepError, Keeping, KeptHere, KeptLibrary};
-pub use local_network::{FrontSignal, LocalNetwork, MulticastLock};
+pub use local_network::{FrontSignal, LocalNetwork, MulticastLock, RefusalWatch};
 #[cfg(desktop)]
 pub use preferences::{ServedNetwork, ServingPreferences, ServingPreferencesError, DEFAULT_PORT};
 #[cfg(desktop)]

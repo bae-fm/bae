@@ -71,7 +71,7 @@ impl Looking {
                     tokio::select! {
                         biased;
                         () = self.front.next() => self.stage = Stage::ToStart,
-                        found = search.search.next() => match found {
+                        found = search.next() => match found {
                             Ok(now) => {
                                 debug!("the computer that keeps the library answers at {now:?}");
                                 self.found.extend(now.difference(known));
@@ -79,7 +79,7 @@ impl Looking {
                             }
                             Err(ended) => {
                                 warn!("{ended}");
-                                self.network.tell_refused(search.search.not_allowed());
+                                self.network.tell_refused(search.not_allowed());
                                 self.stage = Stage::Ended;
                             }
                         },
