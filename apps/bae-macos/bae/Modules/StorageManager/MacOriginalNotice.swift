@@ -105,17 +105,26 @@ extension BridgeUnavailableOriginals {
         let count = Int64(files)
         return switch problem {
         case .missing:
-            files == 1
-                ? String(localized: "\(fileName) is missing")
-                : String(localized: "\(count) files are missing")
+            if files == 1 {
+                String(localized: "\(fileName) is missing")
+            }
+            else {
+                String(localized: "\(count) files are missing")
+            }
         case .changed:
-            files == 1
-                ? String(localized: "\(fileName) has changed")
-                : String(localized: "\(count) files have changed")
+            if files == 1 {
+                String(localized: "\(fileName) has changed")
+            }
+            else {
+                String(localized: "\(count) files have changed")
+            }
         case .permissionDenied, .unreadable:
-            files == 1
-                ? String(localized: "bae cannot open \(fileName)")
-                : String(localized: "bae cannot open \(count) files")
+            if files == 1 {
+                String(localized: "bae cannot open \(fileName)")
+            }
+            else {
+                String(localized: "bae cannot open \(count) files")
+            }
         }
     }
 
@@ -123,35 +132,44 @@ extension BridgeUnavailableOriginals {
     var noticeAdvice: String {
         switch problem {
         case .missing:
-            files == 1
-                ? String(
+            if files == 1 {
+                String(
                     localized:
                         "Put it back in its folder, or connect the drive it is on."
                 )
-                : String(
+            }
+            else {
+                String(
                     localized:
                         "Put them back in their folder, or connect the drive they are on."
                 )
+            }
         case .changed:
-            files == 1
-                ? String(
+            if files == 1 {
+                String(
                     localized:
                         "Put the original file back, or delete this release and import it again."
                 )
-                : String(
+            }
+            else {
+                String(
                     localized:
                         "Put the original files back, or delete this release and import it again."
                 )
+            }
         case .permissionDenied, .unreadable:
-            files == 1
-                ? String(
+            if files == 1 {
+                String(
                     localized:
                         "Check that your account on this computer may read the file."
                 )
-                : String(
+            }
+            else {
+                String(
                     localized:
                         "Check that your account on this computer may read the files."
                 )
+            }
         }
     }
 }
