@@ -402,8 +402,9 @@ impl<H: LibraryRemovalHost> Drop for LibraryRemovals<H> {
 
 fn open_error(error: BridgeOpenError) -> BridgeError {
     match error {
-        BridgeOpenError::ResetFromCloud { error }
-        | BridgeOpenError::ReplacementUnfinished { error, .. }
+        BridgeOpenError::ResetOffered { error, .. }
+        | BridgeOpenError::ResetUnfinished { error, .. }
+        | BridgeOpenError::RestoreUnfinished { error }
         | BridgeOpenError::DeletionUnfinished { error }
         | BridgeOpenError::KeychainLocked { error }
         | BridgeOpenError::Failed { error } => error,

@@ -338,17 +338,10 @@
     <string name="appearance_sand">Piasek</string>
     <string name="details">Szczegóły</string>
     <string name="copy_details">Kopiuj szczegóły</string>
-    <string name="reset_device">Zresetuj z chmury…</string>
     <string name="library_data_wrong">Coś jest nie tak z danymi tej biblioteki.</string>
-    <string name="reset_device_confirm_title">Zresetować z chmury?</string>
-    <string name="reset_from_computer_confirm_title">Zresetować z komputera %1$s?</string>
-    <string name="reset_from_computer_failed">Nie udało się zresetować z komputera %1$s</string>
-    <string name="copy_reset_from_computer">Inna instalacja tego urządzenia miała nowsze zmiany, więc bae zresetował kopię tego urządzenia z komputera %1$s.</string>
-    <string name="restore_from_computer_warning">Przywracanie ponownie wczytuje bibliotekę z komputera %1$s przy użyciu bieżącego kodu przywracania i odrzuca zmiany na tym urządzeniu, które nie zostały zsynchronizowane.</string>
     <string name="reset_device_confirm">Zresetuj</string>
     <string name="restore_device_title">Przywróć tę bibliotekę</string>
     <string name="finish_restore_title">Dokończ przywracanie tej biblioteki</string>
-    <string name="finish_reset">Dokończ resetowanie z chmury</string>
     <string name="sign_in_again">Zaloguj się ponownie…</string>
     <string name="finish_removal">Dokończ usuwanie tej biblioteki</string>
     <string name="save">Zapisz</string>
@@ -378,8 +371,6 @@
     <string name="loading_opening_library">Otwieranie biblioteki…</string>
     <string name="loading_closing_library">Zamykanie biblioteki…</string>
     <string name="loading_removing_library">Opuszczanie biblioteki…</string>
-    <string name="loading_resetting_device">Resetowanie z chmury…</string>
-    <string name="loading_resetting_from_computer">Resetowanie z komputera %1$s…</string>
     <string name="progress_loading">Ładowanie</string>
     <string name="pending_update_no_store">Żaden sklep z aplikacjami na tym urządzeniu nie może zaktualizować bae.</string>
     <string name="restore_code_title">Kod przywracania</string>

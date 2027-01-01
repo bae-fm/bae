@@ -16,7 +16,10 @@ import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_settings.BridgeRecordedStorage
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeMessage
+import uniffi.bae_bridge_shared.BridgeMessageArg
 import uniffi.bae_bridge_shared.BridgeStorageFailure
+import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_sync.BridgeCopyReset
@@ -31,7 +34,10 @@ class ResetFromComputerTest : LifecycleInteraction() {
         openLibrary()
         device.confirmResetFailure =
             BridgeException.Diagnostic(BridgeErrorCategory.Storage(BridgeStorageFailure.File), "could not replace library files")
-        handle.sync().copyBehind.complete(BridgeCopyReset(BridgeCopyResetNotice("core.sync.copy_reset.notice", emptyList())))
+        val intro = BridgeMessage("core.sync.copy_reset.notice_from_computer", listOf(BridgeMessageArg("computer", KeptLibrary.COMPUTER)))
+        handle.sync().copyBehind.complete(
+            BridgeCopyReset(BridgeStoredAt.Computer(KeptLibrary.COMPUTER), BridgeCopyResetNotice(intro, emptyList())),
+        )
         compose.waitForIdle()
         compose.requireShown("Could not reset from Ana’s Mac")
 
@@ -54,7 +60,12 @@ class ResetFromComputerTest : LifecycleInteraction() {
         compose.openLibrarySettings()
         compose.clickText("Sync")
         val status = BridgeFixtures.syncStatus("core.sync.synced", BridgeSyncTone.WARNING)
-        handle.syncStatus.deliver(status.copy(shown = status.shown.copy(fix = BridgeSyncFix.EnterRestoreCode)))
+        val warning =
+            BridgeMessage(
+                "core.sync.restore_device.warning_from_computer",
+                listOf(BridgeMessageArg("computer", KeptLibrary.COMPUTER)),
+            )
+        handle.syncStatus.deliver(status.copy(shown = status.shown.copy(fix = BridgeSyncFix.EnterRestoreCode(warning))))
         compose.waitForIdle()
         compose.clickText("Enter restore code…")
 

@@ -67,14 +67,14 @@ extension ShotScene {
             },
             notice("mac.component.notice.danger", height: 70) {
                 MacNotice(
-                    title: "Could not reach the cloud.",
+                    title: "Could not connect.",
                     advice: nil,
                     error: nil
                 )
             },
             notice("mac.component.notice.danger-retry", height: 70) {
                 MacNotice(
-                    title: "Could not reach the cloud.",
+                    title: "Could not connect.",
                     advice: nil,
                     error: nil,
                     action: ErrorAction(perform: {})
@@ -83,10 +83,10 @@ extension ShotScene {
             notice("mac.component.notice.danger-details-and-retry", height: 70)
             {
                 MacNotice(
-                    title: "Could not reach the cloud.",
+                    title: "Could not connect.",
                     advice: nil,
                     error: DisplayError(
-                        line: "Could not reach the cloud.",
+                        line: "Could not connect.",
                         detail: "connection refused"
                     ),
                     action: ErrorAction(perform: {})
@@ -98,10 +98,10 @@ extension ShotScene {
             ) {
                 MacNotice(
                     title:
-                        "Could not reach the cloud. Your changes stay on this device and go up once it is back; nothing is lost in the meantime.",
+                        "Could not connect. Your changes stay on this device and go up once it is back; nothing is lost in the meantime.",
                     advice: nil,
                     error: DisplayError(
-                        line: "Could not reach the cloud.",
+                        line: "Could not connect.",
                         detail: "connection refused"
                     ),
                     action: ErrorAction(perform: {}),

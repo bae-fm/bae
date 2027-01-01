@@ -51,13 +51,31 @@ pub(super) fn messages() -> Vec<BridgeMessage> {
         messages.push(shown.status);
         messages.push(shown.short_status);
     }
-    for stored_at in [None, Some(At::Computer(computer())), Some(At::ThisComputer)] {
-        let cause = bae_sync_status::SyncResetCause::DataDamaged;
-        let fix = bae_sync_status::SyncFix::ResetDevice(cause, stored_at);
-        match bae_bridge_shared::BridgeSyncFix::from_core(fix) {
-            bae_bridge_shared::BridgeSyncFix::ResetDevice { words, .. } => messages.push(words),
-            other => panic!("a reset is its own fix, not {other:?}"),
-        }
+    for stored_at in
+        [At::Cloud(coven::CloudProvider::S3), At::Computer(computer()), At::ThisComputer]
+    {
+        let from = bae_bridge_shared::BridgeStoredAt::from_core(stored_at);
+        messages.extend([from.copy_reset_notice(), from.restore_warning()]);
+        let bae_bridge_shared::BridgeResetWords {
+            offer,
+            question,
+            running,
+            failed,
+            unfinished,
+            finish,
+            finish_question,
+            data_damaged,
+        } = bae_bridge_shared::bridge_reset_words(from);
+        messages.extend([
+            offer,
+            question,
+            running,
+            failed,
+            unfinished,
+            finish,
+            finish_question,
+            data_damaged,
+        ]);
     }
     messages.extend(sync_cause_messages());
     messages
@@ -94,9 +112,9 @@ fn sync_cause_messages() -> Vec<BridgeMessage> {
         C::ProviderError { stored_at: s3(), detail: Some("Internal server error".to_string()) },
         C::ProviderError { stored_at: dropbox(), detail: None },
         C::ProviderError { stored_at: s3(), detail: None },
-        C::DataDamaged(None),
-        C::DataDamaged(Some(other())),
-        C::DataDamaged(Some(At::ThisComputer)),
+        C::DataDamaged(s3()),
+        C::DataDamaged(other()),
+        C::DataDamaged(At::ThisComputer),
     ]
     .into_iter()
     .flat_map(|cause| {

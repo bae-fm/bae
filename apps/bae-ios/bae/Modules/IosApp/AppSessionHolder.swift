@@ -237,12 +237,13 @@ public final class AppSessionHolder {
     /// restore or removal of this iPhone's copy that stopped partway, which
     /// only then opens it. `notice` shows over the library once it opens.
     func openListed(_ library: BridgeLibrary, notice: DisplayError? = nil) {
-        switch library.state {
-        case .replacementUnfinished(let by, _):
-            finish(libraryId: library.id, by: by)
-        case .deletionUnfinished:
+        if let stopped = UnfinishedReplacement(library.state) {
+            finish(libraryId: library.id, stopped: stopped)
+        }
+        else if case .deletionUnfinished = library.state {
             screen = .recovery(.deletionUnfinished(libraryId: library.id, nil))
-        case .openable, .unreadable, .nameUnreadable:
+        }
+        else {
             openLibrary(library.id, notice: notice)
         }
     }
@@ -387,13 +388,19 @@ extension AppSessionHolder {
                 }
                 return try prepareDeviceReset(libraryId)
             },
-            resetDevice: { [weak self] reset in
+            resetDevice: { [weak self] reset, from in
                 self?
                     .runCommand {
-                        await self?.resetDevice(libraryId, reset: reset, notice: nil)
+                        await self?
+                            .resetDevice(
+                                libraryId,
+                                from: from,
+                                reset: reset,
+                                notice: nil
+                            )
                     }
             },
-            restoreFromCode: { [weak self] in self?.restoreOver(libraryId) },
+            restoreFromCode: { [weak self] in self?.restoreOver(libraryId, warning: $0) },
             leaveLibrary: { [weak self] in self?.leaveLibrary() },
             signInAgain: service.signInAgain
         )
@@ -421,11 +428,13 @@ extension AppSessionHolder {
             logger.debug("Library open superseded before it could land")
         case .failed(let error, let cleanup):
             logger.failure("Failed to open \(libraryId)", error)
+            if let stopped = UnfinishedReplacement(openFailure: error) {
+                finish(libraryId: libraryId, stopped: stopped)
+                return
+            }
             switch error {
-            case BridgeOpenError.ReplacementUnfinished(let by, _):
-                finish(libraryId: libraryId, by: by)
-            case BridgeOpenError.ResetFromCloud(let error):
-                showFailedOpen(libraryId, DisplayError(error), offer: .resetFromCloud)
+            case BridgeOpenError.ResetOffered(let from, let error):
+                showFailedOpen(libraryId, DisplayError(error), offer: .reset(from: from))
             case BridgeOpenError.DeletionUnfinished(let error):
                 showFailedOpen(libraryId, DisplayError(error), offer: .finishRemoval)
             default:
@@ -457,7 +466,8 @@ extension AppSessionHolder {
 
     /// What the app offers after a failed open, as core's failure says.
     private enum OpenFailureOffer {
-        case resetFromCloud
+        /// A reset, which loads the library again from where it is stored.
+        case reset(from: BridgeStoredAt)
         case finishRemoval
         case nothing
     }
@@ -480,8 +490,10 @@ extension AppSessionHolder {
             error: shown
         )
         switch offer {
-        case .resetFromCloud:
-            screen = .recovery(.resetOffered(libraryId: libraryId, failure))
+        case .reset(let from):
+            screen = .recovery(
+                .resetOffered(libraryId: libraryId, from: from, failure)
+            )
         case .finishRemoval:
             screen = .recovery(.deletionUnfinished(libraryId: libraryId, nil))
         case .nothing:
@@ -620,14 +632,15 @@ extension AppSessionHolder {
         )
     }
 
-    /// Reset from cloud after the person accepted `reset`'s warning, or
+    /// Reset this iPhone's copy after the person accepted `reset`'s warning, or
     /// without one when core decided it: the open session of that library
-    /// closes first, then coven loads the library from storage again under
-    /// a new device id, and `notice`, when there is one, shows over it. A
+    /// closes first, then coven loads the library again `from` where it is
+    /// stored, under a new device id, and `notice`, when there is one, shows over it. A
     /// failed reset shows the screen that offers it, with why, and keeps
     /// `notice` for the next try.
     func resetDevice(
         _ libraryId: String,
+        from: BridgeStoredAt,
         reset: BridgeDeviceReset,
         notice: DisplayError?
     ) async {
@@ -637,7 +650,8 @@ extension AppSessionHolder {
         }
         await resetShowing(
             libraryId,
-            failed: { .resetOffered(libraryId: libraryId, $0) },
+            from: from,
+            failed: { .resetOffered(libraryId: libraryId, from: from, $0) },
             notice: notice
         ) { steps in
             try await reset.confirm(setup: steps.setup)
@@ -652,12 +666,14 @@ extension AppSessionHolder {
     /// sign-in page.
     func resetDeviceSignedIn(
         _ libraryId: String,
+        from: BridgeStoredAt,
         reset: BridgeDeviceReset,
         after failure: ScreenFailure
     ) async {
         await resetShowing(
             libraryId,
-            failed: { .resetOffered(libraryId: libraryId, $0 ?? failure) },
+            from: from,
+            failed: { .resetOffered(libraryId: libraryId, from: from, $0 ?? failure) },
             notice: failure.resetNotice
         ) { steps in
             // Nothing cancels here: the person gives up a sign-in by closing
@@ -691,21 +707,32 @@ extension AppSessionHolder {
             screen = .recovery(
                 .resetOffered(
                     libraryId: libraryId,
-                    ScreenFailure(resetFailedWith: error, notice: notice)
+                    from: reset.from,
+                    ScreenFailure(
+                        resetFrom: reset.from,
+                        failedWith: error,
+                        notice: notice
+                    )
                 )
             )
             return
         }
-        await resetDevice(libraryId, reset: prepared, notice: notice)
+        await resetDevice(
+            libraryId,
+            from: reset.from,
+            reset: prepared,
+            notice: notice
+        )
     }
 
     /// Finish a reset of `libraryId` that stopped partway, from what core
     /// kept, with no warning: the person accepted it when the reset began.
     /// A failed finish shows the screen that finishes it, with why.
-    func finishReset(_ libraryId: String) async {
+    func finishReset(_ libraryId: String, from: BridgeStoredAt) async {
         await resetShowing(
             libraryId,
-            failed: { .resetUnfinished(libraryId: libraryId, $0) },
+            from: from,
+            failed: { .resetUnfinished(libraryId: libraryId, from: from, $0) },
             notice: nil
         ) { steps in
             // A reset under way goes on whatever is cancelled, so nothing
@@ -723,10 +750,15 @@ extension AppSessionHolder {
     /// sign-in core kept for it: sign in again, then finish the reset through
     /// that sign-in. `failure` is what the screen showed, which it shows again
     /// when this call fails with nothing to show.
-    func finishResetSignedIn(_ libraryId: String, after failure: ScreenFailure) async {
+    func finishResetSignedIn(
+        _ libraryId: String,
+        from: BridgeStoredAt,
+        after failure: ScreenFailure
+    ) async {
         await resetShowing(
             libraryId,
-            failed: { .resetUnfinished(libraryId: libraryId, $0 ?? failure) },
+            from: from,
+            failed: { .resetUnfinished(libraryId: libraryId, from: from, $0 ?? failure) },
             notice: nil
         ) { steps in
             // Nothing cancels here: the person gives up a sign-in by closing
@@ -740,13 +772,13 @@ extension AppSessionHolder {
     }
 
     /// Finish the reset or restore of `libraryId` that stopped partway,
-    /// which `by` names: a reset runs at once, and a restore on the screen
+    /// which `stopped` names: a reset runs at once, and a restore on the screen
     /// that finishes it, which begins at once and takes the person's current
     /// restore code too.
-    func finish(libraryId: String, by: BridgeReplacedBy) {
-        switch by {
-        case .reset:
-            runCommand { await self.finishReset(libraryId) }
+    func finish(libraryId: String, stopped: UnfinishedReplacement) {
+        switch stopped {
+        case .reset(let from):
+            runCommand { await self.finishReset(libraryId, from: from) }
         case .restore:
             screen = .recovery(.restoreUnfinished(libraryId: libraryId))
         }
@@ -754,16 +786,16 @@ extension AppSessionHolder {
 
     /// Close the open library `libraryId` and offer restoring it over this
     /// iPhone's copy with the person's current restore code, after another
-    /// of their devices made it.
-    func restoreOver(_ libraryId: String) {
+    /// of their devices made it. The screen says `warning`, what the restore
+    /// does to the copy.
+    func restoreOver(_ libraryId: String, warning: BridgeMessage) {
         guard let open = current, open.libraryId == libraryId else {
             preconditionFailure("the Sync page asks for a restore only while its library is open")
         }
-        let home = open.libraryHome
         current = nil
         runCommand { [self] in
             closeFailure = await closeShowing(open)
-            screen = .recovery(.restoreOffered(libraryId: libraryId, home: home))
+            screen = .recovery(.restoreOffered(libraryId: libraryId, warning: warning))
         }
     }
 
@@ -838,17 +870,19 @@ extension AppSessionHolder {
         }
     }
 
-    /// Run `reset` on `libraryId`, showing where it stands, and open what it
+    /// Run `reset` on `libraryId`, which loads it again `from` where it is
+    /// stored, showing where the reset stands, and open what it
     /// produced, with `notice` over it. A failed reset shows `failed` with
     /// why.
     private func resetShowing(
         _ libraryId: String,
+        from: BridgeStoredAt,
         failed: (ScreenFailure?) -> Recovery,
         notice: DisplayError?,
         reset: (DeviceResetSteps) async throws -> BridgeBootstrapResult
     ) async {
         let steps = wiring.resetSteps()
-        screen = .resetting(steps)
+        screen = .resetting(steps, from: from)
         let result: BridgeBootstrapResult
         do {
             result = try await reset(steps)
@@ -857,7 +891,13 @@ extension AppSessionHolder {
             steps.stop()
             logger.failure("Resetting \(libraryId) failed", error)
             screen = .recovery(
-                failed(ScreenFailure(resetFailedWith: error, notice: notice))
+                failed(
+                    ScreenFailure(
+                        resetFrom: from,
+                        failedWith: error,
+                        notice: notice
+                    )
+                )
             )
             return
         }

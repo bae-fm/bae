@@ -322,17 +322,10 @@
     <string name="appearance_sand">Sand</string>
     <string name="details">Detaljer</string>
     <string name="copy_details">Kopier detaljer</string>
-    <string name="reset_device">Nulstil fra skyen…</string>
     <string name="library_data_wrong">Der er noget galt med dette biblioteks data.</string>
-    <string name="reset_device_confirm_title">Nulstil fra skyen?</string>
-    <string name="reset_from_computer_confirm_title">Nulstil fra %1$s?</string>
-    <string name="reset_from_computer_failed">Kunne ikke nulstille fra %1$s</string>
-    <string name="copy_reset_from_computer">En anden installation af denne enhed havde nyere ændringer, så bae nulstillede denne enheds kopi fra %1$s.</string>
-    <string name="restore_from_computer_warning">Gendannelsen indlæser biblioteket fra %1$s igen med din nuværende gendannelseskode og kasserer ændringer på denne enhed, som ikke er synkroniseret.</string>
     <string name="reset_device_confirm">Nulstil</string>
     <string name="restore_device_title">Gendan dette bibliotek</string>
     <string name="finish_restore_title">Fuldfør gendannelsen af dette bibliotek</string>
-    <string name="finish_reset">Fuldfør nulstilling fra skyen</string>
     <string name="sign_in_again">Log ind igen…</string>
     <string name="finish_removal">Fuldfør fjernelsen af dette bibliotek</string>
     <string name="save">Gem</string>
@@ -362,8 +355,6 @@
     <string name="loading_opening_library">Åbner biblioteket…</string>
     <string name="loading_closing_library">Lukker biblioteket…</string>
     <string name="loading_removing_library">Forlader biblioteket…</string>
-    <string name="loading_resetting_device">Nulstiller fra skyen…</string>
-    <string name="loading_resetting_from_computer">Nulstiller fra %1$s…</string>
     <string name="progress_loading">Indlæser</string>
     <string name="pending_update_no_store">Ingen appbutik på denne enhed kan opdatere bae.</string>
     <string name="restore_code_title">Gendannelseskode</string>

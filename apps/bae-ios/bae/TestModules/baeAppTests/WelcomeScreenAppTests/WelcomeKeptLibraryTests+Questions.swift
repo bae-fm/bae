@@ -16,11 +16,9 @@ extension WelcomeKeptLibraryTests {
 
     private static let computer = "Study Mac"
 
-    /// The app after the Sync page asked to restore a library recorded at
-    /// `location` over this iPhone's copy.
-    private func offeredRestore(
-        of location: BridgeStorageLocation
-    ) async throws -> HostedScreen {
+    /// The Sync page's fix carries the sentence, which names where the restore
+    /// loads the library from.
+    func testRestoringOverThisCopyNamesTheComputerThatKeepsTheLibrary() async throws {
         let library = BridgeLibrary.fake(id: "library-1", name: "Household", isActive: true)
         let session = FakeSession(libraries: [library]) { _ in [.twelveDiscs] }
         let screen = try await HostedScreen.fakeSession(
@@ -28,26 +26,17 @@ extension WelcomeKeptLibraryTests {
             showing: "Twelve Discs, Wilder Fenn",
             for: self
         )
-        let handle = try XCTUnwrap(session.host.openedHandle.value)
-        handle.fakeSettings.deliverRecordedStorage(
-            BridgeRecordedStorage(location: location, access: nil)
+        session.holder.restoreOver(
+            library.id,
+            warning: BridgeMessage(
+                key: "core.sync.restore_device.warning_from_computer",
+                args: [BridgeMessageArg(name: "computer", value: Self.computer)]
+            )
         )
-        try await screen.untilSettled()
-        session.holder.restoreOver(library.id)
         _ = try await screen.element(.any(containing: "Restore this library"))
-        return screen
-    }
-
-    func testRestoringOverThisCopyNamesTheComputerThatKeepsTheLibrary() async throws {
-        let screen = try await offeredRestore(of: .ownComputer(computer: Self.computer))
         _ = try await screen.element(
             .any(containing: "loads the library from \(Self.computer) again")
         )
-    }
-
-    func testRestoringOverACopyOfACloudLibraryNamesTheCloud() async throws {
-        let screen = try await offeredRestore(of: .fakeS3)
-        _ = try await screen.element(.any(containing: "loads the library from the cloud again"))
     }
 
     /// The question before the library that the computer keeps goes from this

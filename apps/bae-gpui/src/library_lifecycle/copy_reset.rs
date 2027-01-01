@@ -2,12 +2,12 @@
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, strings::Strings, BridgeCopyResetNotice, BridgeMessage,
+    bridge_words::DisplayError, strings::Strings, BridgeCopyReset, BridgeCopyResetNotice,
     BridgeSyncResetCause,
 };
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryCalls, ResetLibrary};
 use bae_gpui_services::desktop_services::DesktopServices;
-use bae_gpui_welcome_screen::{ResetCause, ResetPrompt};
+use bae_gpui_welcome_screen::{ResetCause, ResetPrompt, ResetReason};
 use gpui::{Context, Task};
 
 use super::LibraryRequest;
@@ -25,8 +25,7 @@ pub(super) struct CopyReset {
 impl CopyReset {
     /// The notice's sentences, in the person's language.
     fn words(&self, strings: &Strings) -> String {
-        let intro = BridgeMessage { key: self.notice.intro_key.clone(), args: Vec::new() };
-        std::iter::once(strings.message(&intro))
+        std::iter::once(strings.message(&self.notice.intro))
             .chain(self.notice.counts.iter().map(|count| strings.count_label(count)))
             .collect::<Vec<_>>()
             .join(" ")
@@ -80,10 +79,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             return;
         }
         let Some(service) = &mut self.lifecycle.service else { return };
-        let Some(reset) = service.take_copy_reset() else { return };
+        let Some(BridgeCopyReset { from, notice }) = service.take_copy_reset() else { return };
         let library_id = service.shared().library_id(cx).to_owned();
         tracing::info!(target: "bae_gpui", "Another installation uses this device's id; resetting");
-        self.lifecycle.copy_reset = reset.notice.map(|notice| CopyReset {
+        self.lifecycle.copy_reset = notice.map(|notice| CopyReset {
             library_id: library_id.clone(),
             notice,
             finished: false,
@@ -92,7 +91,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let cause = ResetCause::Sync(BridgeSyncResetCause::Replaced);
         // The person asked for no reset, so this is no new request: why their last switch failed
         // stays for Activity to show once the library opens again.
-        let request = LibraryRequest::Reset(reset, ResetPrompt::Offered(cause), None);
+        let prompt = ResetPrompt { from, reason: ResetReason::Offered(cause) };
+        let request = LibraryRequest::Reset(reset, prompt, None);
         self.perform(request, None, cx);
     }
 

@@ -106,9 +106,10 @@ struct MainWindowRoot: View {
             onLibraryReady: appDelegate.openOpenedLibrary,
             onOpenLibrary: appDelegate.openLocalLibrary(id:),
             onFinishReplacement: appDelegate.presentFinishing,
-            onResetFromCloud: {
+            onOfferReset: {
                 appDelegate.presentDeviceReset(
                     libraryId: $0,
+                    from: $1,
                     cause: .openFailed
                 )
             },
@@ -135,19 +136,28 @@ struct MainWindowRoot: View {
             )
         case .home:
             MacMainWindowContainer()
-        case .resetRequired(let libraryId, let cause):
+        case .resetRequired(let libraryId, let from, let cause):
             deviceResetView(
+                from: from,
                 prompt: .offered(cause: cause, retry: appDelegate.retry),
-                onReset: { appDelegate.resetDevice(libraryId: libraryId) }
+                onReset: {
+                    appDelegate.resetDevice(libraryId: libraryId, from: from)
+                }
             )
-        case .restoreRequired(let libraryId):
-            deviceRestoreView(libraryId: libraryId)
-        case .resetUnfinished(let libraryId):
+        case .restoreRequired(let libraryId, let warning):
+            deviceRestoreView(libraryId: libraryId, warning: warning)
+        case .resetUnfinished(let libraryId, let from):
             deviceResetView(
+                from: from,
                 prompt: .unfinished(signIn: {
-                    appDelegate.signInAndFinishReset(libraryId: libraryId)
+                    appDelegate.signInAndFinishReset(
+                        libraryId: libraryId,
+                        from: from
+                    )
                 }),
-                onReset: { appDelegate.finishReset(libraryId: libraryId) }
+                onReset: {
+                    appDelegate.finishReset(libraryId: libraryId, from: from)
+                }
             )
         case .restoreUnfinished(let libraryId):
             finishRestoreView(libraryId: libraryId)
@@ -159,10 +169,12 @@ struct MainWindowRoot: View {
     }
 
     private func deviceResetView(
+        from: BridgeStoredAt,
         prompt: MacWelcomeReset.Prompt,
         onReset: @escaping () -> Void
     ) -> some View {
         MacWelcomeReset(
+            from: from,
             prompt: prompt,
             error: appDelegate.loadError,
             onReset: onReset,
@@ -172,10 +184,13 @@ struct MainWindowRoot: View {
 
     /// The person's current restore code, to restore a library over this
     /// device's copy; going back opens the library again as it was.
-    private func deviceRestoreView(libraryId: String) -> some View {
+    private func deviceRestoreView(
+        libraryId: String,
+        warning: BridgeMessage
+    ) -> some View {
         BootstrapCodeView(
             form: applicationServices.librarySetup.bootstrapForm(
-                entry: .restoreOver(libraryId: libraryId),
+                entry: .restoreOver(libraryId: libraryId, warning: warning),
                 onLibraryReady: appDelegate.openOpenedLibrary
             ),
             scannerCamera: appDelegate.scannerCamera,
@@ -219,19 +234,28 @@ struct MainWindowRoot: View {
                 loadError: appDelegate.loadError,
                 launchProblems: appDelegate.launchProblems
             )
-        case .resetRequired(let libraryId, let cause):
+        case .resetRequired(let libraryId, let from, let cause):
             deviceResetView(
+                from: from,
                 prompt: .offered(cause: cause, retry: appDelegate.retry),
-                onReset: { appDelegate.resetDevice(libraryId: libraryId) }
+                onReset: {
+                    appDelegate.resetDevice(libraryId: libraryId, from: from)
+                }
             )
-        case .restoreRequired(let libraryId):
-            deviceRestoreView(libraryId: libraryId)
-        case .resetUnfinished(let libraryId):
+        case .restoreRequired(let libraryId, let warning):
+            deviceRestoreView(libraryId: libraryId, warning: warning)
+        case .resetUnfinished(let libraryId, let from):
             deviceResetView(
+                from: from,
                 prompt: .unfinished(signIn: {
-                    appDelegate.signInAndFinishReset(libraryId: libraryId)
+                    appDelegate.signInAndFinishReset(
+                        libraryId: libraryId,
+                        from: from
+                    )
                 }),
-                onReset: { appDelegate.finishReset(libraryId: libraryId) }
+                onReset: {
+                    appDelegate.finishReset(libraryId: libraryId, from: from)
+                }
             )
         case .restoreUnfinished(let libraryId):
             finishRestoreView(libraryId: libraryId)

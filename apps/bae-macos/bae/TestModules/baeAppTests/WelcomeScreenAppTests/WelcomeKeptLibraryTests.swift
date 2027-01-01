@@ -203,8 +203,7 @@ struct WelcomeKeptLibraryTests {
     func tryAgainGoesOnWithARestoreThatDidNotReachTheComputer() async throws {
         let stopped = BridgeLibrary.fake(
             name: "Home library",
-            state: .replacementUnfinished(
-                by: .restore,
+            state: .restoreUnfinished(
                 lineKey: "core.error.replacement_unfinished.restore"
             ),
             offersOpen: false

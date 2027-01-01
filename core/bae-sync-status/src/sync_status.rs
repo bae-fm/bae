@@ -445,15 +445,39 @@ impl SyncStatusSnapshot {
 #[path = "sync_status_tests.rs"]
 pub(crate) mod tests;
 
-/// What this copy will not keep when it resets, when coven's sync `state`
-/// says another installation uses this device's id and this copy lacks the
-/// other installation's newer changes: core then resets the copy at once,
-/// without asking. The work is the edits and files this copy never sent.
-pub fn copy_behind(state: &coven::SyncState) -> Option<coven::UnsentWork> {
-    match *state {
-        coven::SyncState::NeedsReset { reason: coven::ResetReason::DeviceIdInUse, unsent } => {
-            Some(unsent)
+/// A copy of the library behind another installation that uses this device's
+/// id: it lacks the other installation's newer changes, and core resets it at
+/// once, without asking.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CopyBehind {
+    /// Where the reset loads the library from.
+    pub from: StoredAt,
+    /// The edits and files this copy never sent, which the reset discards.
+    pub unsent: coven::UnsentWork,
+}
+
+/// Why the wait for a copy behind another installation failed.
+#[derive(Debug, thiserror::Error)]
+pub enum CopyBehindError {
+    /// The sync state's read failed, or the library closed.
+    #[error(transparent)]
+    Read(#[from] bae_store::live_query::LiveQueryError),
+    /// Sync found this copy behind, and the library records no storage that a
+    /// reset could load it from.
+    #[error("this copy is behind another installation, and the library records no storage")]
+    NoStorage,
+}
+
+impl CopyBehind {
+    /// The copy that `status` says is behind; none for any other state. Fails
+    /// when the library records no storage to reset the copy from.
+    pub fn of(status: &SyncStatusSnapshot) -> Result<Option<Self>, CopyBehindError> {
+        match status.coven.state {
+            coven::SyncState::NeedsReset { reason: coven::ResetReason::DeviceIdInUse, unsent } => {
+                let from = status.stored_at().ok_or(CopyBehindError::NoStorage)?;
+                Ok(Some(Self { from, unsent }))
+            }
+            _ => Ok(None),
         }
-        _ => None,
     }
 }

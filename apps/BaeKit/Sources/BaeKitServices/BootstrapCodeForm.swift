@@ -123,8 +123,9 @@ public final class BootstrapCodeForm {
         case resume(BridgeUnfinishedJoin)
         /// A restore over this device's copy of a library, with the person's
         /// current restore code, after another of their devices replaced
-        /// their keys. Core refuses any other code.
-        case restoreOver(libraryId: String)
+        /// their keys. Core refuses any other code. The screen says `warning`,
+        /// what the restore does to this device's copy.
+        case restoreOver(libraryId: String, warning: BridgeMessage)
         /// Finishing a restore of this device's copy that stopped partway,
         /// which begins at once from what core kept, with no code. The
         /// person's current restore code finishes it too, signing in again
@@ -579,7 +580,7 @@ extension BootstrapCodeForm {
                 saved: saved.code,
                 credentials: credentials
             )
-        case (.restore(let code, _), .restoreOver(let libraryId)),
+        case (.restore(let code, _), .restoreOver(let libraryId, _)),
             (.restore(let code, _), .finishRestore(let libraryId)):
             try await bootstrap.restoreReplacing(
                 libraryId: libraryId,

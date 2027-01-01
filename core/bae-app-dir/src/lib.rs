@@ -450,20 +450,37 @@ impl AppDir {
             };
             let kept_here = self.keeps_library(&id, read)?;
             let state = match store.unfinished {
-                // Whatever its settings say, only finishing the call opens it.
-                Some(coven::Unfinished::Replacement(by)) => LibraryState::ReplacementUnfinished(by),
+                // Whatever its settings say, only finishing the restore, whose
+                // code names its storage, or the removal ends it.
+                Some(coven::Unfinished::Replacement(coven::ReplacedBy::Restore)) => {
+                    LibraryState::RestoreUnfinished
+                }
                 Some(coven::Unfinished::Deletion) => LibraryState::DeletionUnfinished,
-                None => match storage {
-                    Ok(storage) => LibraryState::Openable(storage),
-                    Err(error) => {
-                        tracing::warn!(store = %store.id, %error, "a library's settings can't be read");
-                        LibraryState::Unreadable(bae_diagnostics::UiError::Diagnostic {
-                            category: bae_diagnostics::sync_category(&error),
-                            detail: format!("Storage error: {error}"),
-                            fields: bae_diagnostics::ErrorFields::of(&error),
-                        })
+                unfinished @ (None | Some(coven::Unfinished::Replacement(_))) => {
+                    match (storage, unfinished) {
+                        (Ok(storage), None) => LibraryState::Openable(storage),
+                        (Ok(Some(storage)), Some(_)) => LibraryState::ResetUnfinished(storage),
+                        // bae offers a reset only of a library that records where it
+                        // is stored, and the reset keeps the record.
+                        (Ok(None), Some(_)) => {
+                            let detail =
+                                "a reset stopped partway, and the library records no storage";
+                            tracing::warn!(store = %store.id, "{detail}");
+                            LibraryState::Unreadable(bae_diagnostics::UiError::diagnostic(
+                                bae_diagnostics::UiErrorCategory::Config,
+                                detail,
+                            ))
+                        }
+                        (Err(error), _) => {
+                            tracing::warn!(store = %store.id, %error, "a library's settings can't be read");
+                            LibraryState::Unreadable(bae_diagnostics::UiError::Diagnostic {
+                                category: bae_diagnostics::sync_category(&error),
+                                detail: format!("Storage error: {error}"),
+                                fields: bae_diagnostics::ErrorFields::of(&error),
+                            })
+                        }
                     }
-                },
+                }
             };
             libraries.push(LibraryInfo {
                 is_active: active_id.as_deref() == Some(id.as_str()),
@@ -577,16 +594,20 @@ impl<'s> SettingsRead<'s> {
 pub enum LibraryState {
     /// It opens: stored in its storage, or on this device only (`None`).
     Openable(Option<coven::StorageConfig>),
-    /// Its storage settings can't be read, which keeps it from opening.
+    /// Its storage settings can't be read, which keeps it from opening, and
+    /// keeps a reset that stopped partway from finishing.
     Unreadable(bae_diagnostics::UiError),
     /// coven can't read the store's name, which keeps it from opening; it is
     /// listed by its id, and removing it deletes its files.
     NameUnreadable,
-    /// A reset or a restore of this device's copy put the new copy in place
-    /// of the old one but stopped before it finished. The library opens once
-    /// the call named here runs again and finishes it; coven refuses the
-    /// other call.
-    ReplacementUnfinished(coven::ReplacedBy),
+    /// A reset of this device's copy put the new copy in place of the old one
+    /// but stopped before it finished. The library opens once the reset runs
+    /// again and finishes, from the storage here; coven refuses a restore.
+    ResetUnfinished(coven::StorageConfig),
+    /// A restore of this device's copy put the new copy in place of the old
+    /// one but stopped before it finished. The library opens once the restore
+    /// runs again and finishes; coven refuses a reset.
+    RestoreUnfinished,
     /// This device is removing it, and the removal stopped partway: coven
     /// refuses to open it, and finishing the removal ends it.
     DeletionUnfinished,
@@ -598,7 +619,10 @@ impl LibraryState {
     /// settings or name can't be read offers nothing to open.
     pub fn offers_open(&self) -> bool {
         match self {
-            Self::Openable(_) | Self::ReplacementUnfinished(_) | Self::DeletionUnfinished => true,
+            Self::Openable(_)
+            | Self::ResetUnfinished(_)
+            | Self::RestoreUnfinished
+            | Self::DeletionUnfinished => true,
             Self::Unreadable(_) | Self::NameUnreadable => false,
         }
     }

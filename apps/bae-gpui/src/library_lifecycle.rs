@@ -4,8 +4,8 @@ use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences,
     bridge_words::{DisplayError, LocalizedFailure},
     restore_preference::GpuiRestorePreference,
-    text, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeScreen, BridgeUnfinishedRemoval,
-    CauseChain,
+    text, BridgeError, BridgeErrorCategory, BridgeMessage, BridgeOpenError, BridgeScreen,
+    BridgeUnfinishedRemoval, CauseChain,
 };
 use bae_gpui_bae_kit::{
     diagnostics::BugReports,
@@ -118,8 +118,9 @@ pub(super) enum LibraryRequest {
 pub(super) enum AfterClose {
     /// The welcome, with the device's libraries.
     Welcome,
-    /// The restore over this computer's copy of a library with the person's current code.
-    Restore(String),
+    /// The restore over this computer's copy of a library with the person's current code, which
+    /// says `warning` first.
+    Restore { library_id: String, warning: BridgeMessage },
 }
 
 type OpenPrepared<H> = Box<dyn FnOnce() -> Result<Arc<H>, BridgeOpenError> + Send>;
@@ -486,8 +487,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         // A welcome screen lasts as long as the screen that shows it.
         self.welcome = match (&screen, &self.lifecycle.service) {
             (AppScreen::Home, None) => self.make_welcome(None, None, cx),
-            (AppScreen::RestoreRequired { library_id }, _) => {
-                self.make_welcome(Some(LibraryRestore::Over(library_id.clone())), None, cx)
+            (AppScreen::RestoreRequired { library_id, warning }, _) => {
+                let (library_id, warning) = (library_id.clone(), warning.clone());
+                self.make_welcome(Some(LibraryRestore::Over { library_id, warning }), None, cx)
             }
             (AppScreen::RestoreUnfinished { library_id }, _) => {
                 self.make_welcome(Some(LibraryRestore::Finish(library_id.clone())), None, cx)
@@ -540,7 +542,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 | AppScreen::StartupFailure(_)
                 | AppScreen::KeychainLocked { .. }
                 | AppScreen::ResetRequired { .. }
-                | AppScreen::ResetUnfinished { .. }
                 | AppScreen::RestoreRequired { .. }
                 | AppScreen::RestoreUnfinished { .. },
                 _,
@@ -574,15 +575,24 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         // Cancellation and shutdown are no failure to report: after one of them ends the settings
         // read, only a failed close is left.
         let load = LoadError::open(id.clone(), error);
-        // Finishing needs nothing from the person, and only it opens the library.
-        if let Some(LoadAction::ResumeReplacement(by)) =
-            load.as_ref().and_then(|load| load.action.as_ref())
-        {
-            if let Some(cleanup) = cleanup {
-                self.report_close_failure(&cleanup, cx);
+        // Finishing a reset or restore needs nothing from the person, and only it opens the
+        // library.
+        match load.as_ref().and_then(|load| load.action.clone()) {
+            Some(LoadAction::FinishReset(from)) => {
+                if let Some(cleanup) = cleanup {
+                    self.report_close_failure(&cleanup, cx);
+                }
+                self.finish_reset(id, from, cx);
+                return;
             }
-            self.finish_replacement(id, *by, cx);
-            return;
+            Some(LoadAction::FinishRestore) => {
+                if let Some(cleanup) = cleanup {
+                    self.report_close_failure(&cleanup, cx);
+                }
+                self.finish_restore(id, cx);
+                return;
+            }
+            _ => {}
         }
         if self.lifecycle.service.is_some() {
             let failed =
@@ -693,8 +703,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let closing = closing.or(running);
         // A reset of the open library starts once that library has closed.
         let resetting = match &request {
-            LibraryRequest::Reset(reset, ..) if closing.is_none() => {
-                Some(self.start_reset(&services, reset.clone(), cx))
+            LibraryRequest::Reset(reset, offered, _) if closing.is_none() => {
+                Some(self.start_reset(&services, reset.clone(), offered.from.clone(), cx))
             }
             _ => None,
         };
@@ -739,7 +749,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                         None => {
                             // A released view has no window left to reset for.
                             let Ok(running) = weak.update(cx, |root, cx| {
-                                root.start_reset(&services, reset.clone(), cx)
+                                root.start_reset(&services, reset.clone(), offered.from.clone(), cx)
                             }) else {
                                 return;
                             };
@@ -752,8 +762,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 LibraryRequest::Close(after) => {
                     weak.update_unless_released(cx, |root, cx| match after {
                         AfterClose::Welcome => root.show_home(cx),
-                        AfterClose::Restore(library_id) => {
-                            root.set_screen(AppScreen::RestoreRequired { library_id }, cx)
+                        AfterClose::Restore { library_id, warning } => {
+                            root.set_screen(AppScreen::RestoreRequired { library_id, warning }, cx)
                         }
                     });
                     return;

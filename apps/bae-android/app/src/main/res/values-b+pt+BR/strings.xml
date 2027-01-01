@@ -330,17 +330,10 @@
     <string name="appearance_sand">Areia</string>
     <string name="details">Detalhes</string>
     <string name="copy_details">Copiar detalhes</string>
-    <string name="reset_device">Redefinir da nuvem…</string>
     <string name="library_data_wrong">Há algo errado com os dados desta biblioteca.</string>
-    <string name="reset_device_confirm_title">Redefinir da nuvem?</string>
-    <string name="reset_from_computer_confirm_title">Redefinir de %1$s?</string>
-    <string name="reset_from_computer_failed">Não foi possível redefinir de %1$s</string>
-    <string name="copy_reset_from_computer">Outra instalação deste dispositivo tinha alterações mais recentes, então o bae redefiniu a cópia deste dispositivo a partir de %1$s.</string>
-    <string name="restore_from_computer_warning">A restauração carrega a biblioteca de %1$s novamente com seu código de restauração atual e descarta as alterações deste dispositivo que não foram sincronizadas.</string>
     <string name="reset_device_confirm">Redefinir</string>
     <string name="restore_device_title">Restaurar esta biblioteca</string>
     <string name="finish_restore_title">Concluir a restauração desta biblioteca</string>
-    <string name="finish_reset">Concluir a redefinição da nuvem</string>
     <string name="sign_in_again">Entrar novamente…</string>
     <string name="finish_removal">Concluir a remoção desta biblioteca</string>
     <string name="save">Salvar</string>
@@ -370,8 +363,6 @@
     <string name="loading_opening_library">Abrindo a biblioteca…</string>
     <string name="loading_closing_library">Fechando a biblioteca…</string>
     <string name="loading_removing_library">Saindo da biblioteca…</string>
-    <string name="loading_resetting_device">Redefinindo da nuvem…</string>
-    <string name="loading_resetting_from_computer">Redefinindo de %1$s…</string>
     <string name="progress_loading">Carregando</string>
     <string name="pending_update_no_store">Nenhuma loja de apps neste dispositivo pode atualizar o bae.</string>
     <string name="restore_code_title">Código de restauração</string>

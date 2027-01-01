@@ -70,8 +70,8 @@ extension ShotScene {
             ShotBox {
                 MacSyncStatus(
                     actions: SyncFixActions(
-                        onResetDevice: { _ in },
-                        onRestoreFromCode: {},
+                        onResetDevice: { _, _ in },
+                        onRestoreFromCode: { _ in },
                         onCheckForUpdates: {},
                         onRemoveLibrary: {},
                         onEnterAccessKey: {}

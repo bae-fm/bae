@@ -1,23 +1,20 @@
 package fm.bae.app
 
-import fm.bae.app.data.LibraryHome
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.OpenFailureOffer
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import uniffi.bae_bridge_shared.BridgeStoredAt
 
 /** These tests check which screen the app shows for each offer that core names after a failed open. */
 class OpenFailedScreenTest {
-    private val mac = LibraryHome.Computer("Ana’s Mac")
-
     @Test
     fun anUnfinishedRemovalLandsOnFinishingTheRemoval() {
         assertEquals(
             AppScreen.DeletionUnfinished("library", error = null),
             AppScreen.openFailed(
                 "library",
-                mac,
-                OpenFailureOffer.FINISH_REMOVAL,
+                OpenFailureOffer.FinishRemoval,
                 DisplayError("Removing did not finish."),
                 open = null,
             ),
@@ -28,9 +25,10 @@ class OpenFailedScreenTest {
 
     @Test
     fun aFailureAResetLoadsAgainOffersTheResetInPlaceOfRetry() {
+        val mac = BridgeStoredAt.Computer("Ana’s Mac")
         assertEquals(
             AppScreen.ResetOffered("library", mac, ScreenFailure(FailedStep.LibraryOpen("library"), damaged)),
-            AppScreen.openFailed("library", mac, OpenFailureOffer.RESET_FROM_CLOUD, damaged, open = null),
+            AppScreen.openFailed("library", OpenFailureOffer.Reset(mac), damaged, open = null),
         )
     }
 
@@ -39,7 +37,7 @@ class OpenFailedScreenTest {
     fun aDamagedLibraryWithNoStorageOffersNoReset() {
         assertEquals(
             AppScreen.Failed(ScreenFailure(FailedStep.LibraryOpen("library"), damaged)),
-            AppScreen.openFailed("library", mac, OpenFailureOffer.NOTHING, damaged, open = null),
+            AppScreen.openFailed("library", OpenFailureOffer.Nothing, damaged, open = null),
         )
     }
 
@@ -47,7 +45,7 @@ class OpenFailedScreenTest {
     fun anyOtherFailureIsShownAsItIs() {
         assertEquals(
             AppScreen.Failed(ScreenFailure(FailedStep.LibraryOpen("library"), DisplayError("Offline.", "offline"))),
-            AppScreen.openFailed("library", mac, OpenFailureOffer.NOTHING, DisplayError("Offline.", "offline"), open = null),
+            AppScreen.openFailed("library", OpenFailureOffer.Nothing, DisplayError("Offline.", "offline"), open = null),
         )
     }
 }

@@ -1,14 +1,19 @@
 use bae_gpui_app_host::{FakeApp, SceneHands};
 use bae_gpui_app_test_support::WindowStep;
-use bae_gpui_bae_kit::{BridgeBootstrapState, BridgeBootstrapStatus, BridgeError};
+use bae_gpui_bae_kit::{
+    bridge_reset_words, BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeStoredAt,
+};
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::FakeBridgeHost;
-use bae_gpui_fixtures::{settings::sync_page, welcome_screen as fixture};
+use bae_gpui_fixtures::{
+    settings::{kept_library::COMPUTER, sync_page},
+    welcome_screen as fixture,
+};
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use super::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 40] = [
+pub(super) const SCENES: [Scene<Draw>; 46] = [
     shot("gpui.welcome.libraries", libraries),
     shot("gpui.welcome.libraries.none", none),
     shot("gpui.welcome.libraries.unreadable", unreadable),
@@ -45,15 +50,43 @@ pub(super) const SCENES: [Scene<Draw>; 40] = [
             hands.press("Delete…")
         })
     }),
-    shot("gpui.welcome.reset.offered", reset_after_sync_stopped),
+    shot("gpui.welcome.reset.offered", |r, name, board| {
+        reset_after_sync_stopped(r, name, board, sync_page::replaced(), "Reset from cloud…")
+    }),
+    shot("gpui.welcome.reset.offered-kept-on", |r, name, board| {
+        let host = sync_page::damaged_data(anas_mac());
+        reset_after_sync_stopped(r, name, board, host, "Reset from Ana’s Mac…")
+    }),
+    shot("gpui.welcome.reset.offered-kept-here", |r, name, board| {
+        let host = sync_page::damaged_data(BridgeStoredAt::ThisComputer);
+        reset_after_sync_stopped(r, name, board, host, "Reset from shared copy…")
+    }),
     shot("gpui.welcome.reset.open-failed", reset_after_failed_open),
-    shot("gpui.welcome.reset.confirm", reset_confirm),
-    shot("gpui.welcome.reset.failed", reset_failed),
+    shot("gpui.welcome.reset.confirm", |r, name, board| {
+        reset_confirm(r, name, board, BridgeStoredAt::Cloud)
+    }),
+    shot("gpui.welcome.reset.confirm-kept-on", |r, name, board| {
+        reset_confirm(r, name, board, anas_mac())
+    }),
+    shot("gpui.welcome.reset.failed", |r, name, board| {
+        reset_failed(r, name, board, BridgeStoredAt::Cloud, fixture::unreachable())
+    }),
+    shot("gpui.welcome.reset.failed-kept-on", |r, name, board| {
+        reset_failed(r, name, board, anas_mac(), fixture::computer_not_reached())
+    }),
     shot("gpui.welcome.reset.sign-in-refused", reset_sign_in_refused),
-    shot("gpui.welcome.reset.unfinished", reset_unfinished),
+    shot("gpui.welcome.reset.unfinished", |r, name, board| {
+        unfinished(r, name, board, BridgeStoredAt::Cloud, fixture::cancelled())
+    }),
+    shot("gpui.welcome.reset.unfinished-kept-on", |r, name, board| {
+        unfinished(r, name, board, anas_mac(), fixture::cancelled())
+    }),
     shot("gpui.welcome.reset.unfinished-failed", reset_unfinished_failed),
     shot("gpui.welcome.reset.unfinished-sign-in-refused", reset_unfinished_sign_in_refused),
     shot("gpui.welcome.opening.resetting", resetting),
+    shot("gpui.welcome.opening.failed-kept-on", |r, name, board| {
+        after(r, name, board, fixture::resettable(anas_mac()), |_| Ok(()))
+    }),
     shot("gpui.welcome.opening.signing-in", signing_in),
     shot("gpui.welcome.opening.failed", open_failed),
 ];
@@ -264,23 +297,28 @@ fn delete_never_synced(
     })
 }
 
-/// Opens the reset screen from the failed open's row.
-fn offer_reset(hands: &mut SceneHands<'_>) -> gpui::Result<()> {
-    hands.press("Reset from cloud…")
+/// Where a library that another computer keeps is stored.
+fn anas_mac() -> BridgeStoredAt {
+    BridgeStoredAt::Computer { name: COMPUTER.into() }
 }
 
-/// The reset screen in the main window, after the Sync page's fix in Settings.
+/// Presses the button that offers a reset from `from`.
+fn offer_reset(hands: &mut SceneHands<'_>, from: &BridgeStoredAt) -> gpui::Result<()> {
+    let offer = bridge_reset_words(from.clone()).offer;
+    hands.press(&BaeShotLook::strings().message(&offer))
+}
+
+/// The reset screen in the main window, after the Sync page's fix in Settings, whose button says
+/// `offer`.
 fn reset_after_sync_stopped(
     r: &ShotRenderer,
     name: &str,
     board: BoardSize,
+    host: FakeBridgeHost,
+    offer: &'static str,
 ) -> gpui::Result<CapturedShot> {
-    let steps = [
-        WindowStep::Click("Library"),
-        WindowStep::Click("Sync"),
-        WindowStep::Click("Reset from cloud…"),
-    ];
-    FakeApp::capture_main_after_settings(r, name, board, sync_page::replaced(), &steps)
+    let steps = [WindowStep::Click("Library"), WindowStep::Click("Sync"), WindowStep::Click(offer)];
+    FakeApp::capture_main_after_settings(r, name, board, host, &steps)
 }
 
 fn reset_after_failed_open(
@@ -288,23 +326,37 @@ fn reset_after_failed_open(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    after(r, name, board, fixture::resettable(), offer_reset)
+    let from = BridgeStoredAt::Cloud;
+    after(r, name, board, fixture::resettable(from.clone()), |hands| offer_reset(hands, &from))
 }
 
-fn ask_to_reset(hands: &mut SceneHands<'_>) -> gpui::Result<()> {
-    offer_reset(hands)?;
-    hands.press("Reset from cloud…")
+/// Opens the reset screen from the failed open's row, and then its question.
+fn ask_to_reset(hands: &mut SceneHands<'_>, from: &BridgeStoredAt) -> gpui::Result<()> {
+    offer_reset(hands, from)?;
+    offer_reset(hands, from)
 }
 
-fn reset_confirm(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    after(r, name, board, fixture::resettable(), ask_to_reset)
+fn reset_confirm(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    from: BridgeStoredAt,
+) -> gpui::Result<CapturedShot> {
+    after(r, name, board, fixture::resettable(from.clone()), |hands| ask_to_reset(hands, &from))
 }
 
-fn reset_failed(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    let host = fixture::resettable();
-    host.bootstrap.answer(Err(fixture::unreachable()));
+/// The reset screen after a reset from `from` ended with `answer`.
+fn reset_failed(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    from: BridgeStoredAt,
+    answer: BridgeError,
+) -> gpui::Result<CapturedShot> {
+    let host = fixture::resettable(from.clone());
+    host.bootstrap.answer(Err(answer));
     after(r, name, board, host, |hands| {
-        ask_to_reset(hands)?;
+        ask_to_reset(hands, &from)?;
         hands.press("Reset")
     })
 }
@@ -314,26 +366,18 @@ fn reset_sign_in_refused(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let host = fixture::resettable();
-    host.bootstrap.answer(Err(fixture::signed_out()));
-    after(r, name, board, host, |hands| {
-        ask_to_reset(hands)?;
-        hands.press("Reset")
-    })
+    reset_failed(r, name, board, BridgeStoredAt::Cloud, fixture::signed_out())
 }
 
-/// The screen that finishes a reset, after the launch's try ended with `answer`.
+/// The screen that finishes a reset from `from`, after the launch's try ended with `answer`.
 fn unfinished(
     r: &ShotRenderer,
     name: &str,
     board: BoardSize,
+    from: BridgeStoredAt,
     answer: BridgeError,
 ) -> gpui::Result<CapturedShot> {
-    after(r, name, board, fixture::unfinished_reset(answer), |_| Ok(()))
-}
-
-fn reset_unfinished(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    unfinished(r, name, board, fixture::cancelled())
+    after(r, name, board, fixture::unfinished_reset(from, answer), |_| Ok(()))
 }
 
 fn reset_unfinished_failed(
@@ -341,7 +385,7 @@ fn reset_unfinished_failed(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    unfinished(r, name, board, fixture::unreachable())
+    unfinished(r, name, board, BridgeStoredAt::Cloud, fixture::unreachable())
 }
 
 fn reset_unfinished_sign_in_refused(
@@ -349,16 +393,16 @@ fn reset_unfinished_sign_in_refused(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    unfinished(r, name, board, fixture::signed_out())
+    unfinished(r, name, board, BridgeStoredAt::Cloud, fixture::signed_out())
 }
 
 fn resetting(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    let host = fixture::resettable();
+    let host = fixture::resettable(BridgeStoredAt::Cloud);
     host.line.hold("confirm_reset");
     // What the reset answers once the picture is taken.
     host.bootstrap.answer(Err(fixture::cancelled()));
     after(r, name, board, host, |hands| {
-        ask_to_reset(hands)?;
+        ask_to_reset(hands, &BridgeStoredAt::Cloud)?;
         hands.press_holding("Reset", "confirm_reset")?;
         hands.host.bootstrap.step(fixture::downloading(50));
         hands.settle_holding("confirm_reset")
@@ -366,19 +410,19 @@ fn resetting(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<Cap
 }
 
 fn signing_in(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    let host = fixture::resettable();
+    let host = fixture::resettable(BridgeStoredAt::Cloud);
     host.line.hold("confirm_reset_signed_in");
     // Dropbox refuses the reset's saved sign-in, and the sign-in again answers once the picture
     // is taken.
     host.bootstrap.answer(Err(fixture::signed_out()));
     host.bootstrap.answer(Err(fixture::cancelled()));
     after(r, name, board, host, |hands| {
-        ask_to_reset(hands)?;
+        ask_to_reset(hands, &BridgeStoredAt::Cloud)?;
         hands.press("Reset")?;
         hands.press_holding("Sign in again…", "confirm_reset_signed_in")
     })
 }
 
 fn open_failed(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    after(r, name, board, fixture::resettable(), |_| Ok(()))
+    after(r, name, board, fixture::resettable(BridgeStoredAt::Cloud), |_| Ok(()))
 }

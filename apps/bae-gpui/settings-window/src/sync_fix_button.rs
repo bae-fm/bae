@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::ThemeSpace,
-    BridgeError, BridgeSyncFix, BridgeSyncResetCause,
+    BridgeError, BridgeMessage, BridgeStoredAt, BridgeSyncFix, BridgeSyncResetCause,
 };
 use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{DeviceTimeZone, Sync as LibrarySync};
@@ -31,8 +31,13 @@ use crate::{
     settings_pane_parts::SettingsPaneParts, sync_sign_in::SyncSignIn,
 };
 
-/// A [`WindowAction`] that takes why this computer needs a reset.
-type ResetAction = Rc<dyn Fn(BridgeSyncResetCause, &mut Window, &mut App)>;
+/// A [`WindowAction`] that takes why this computer needs a reset, and from where the reset loads
+/// the library.
+type ResetAction = Rc<dyn Fn(BridgeSyncResetCause, BridgeStoredAt, &mut Window, &mut App)>;
+
+/// A [`WindowAction`] that takes what the restore does to this computer's copy, which its screen
+/// says first.
+type RestoreAction = Rc<dyn Fn(BridgeMessage, &mut Window, &mut App)>;
 
 /// What the fixes of the Sync page that the app carries out ask it for.
 #[derive(Clone)]
@@ -42,7 +47,7 @@ pub struct SyncFixActions {
     pub reset_device: ResetAction,
     /// Closes the open library and asks for the person's new restore code, after another of
     /// their devices made it.
-    pub restore_from_code: WindowAction,
+    pub restore_from_code: RestoreAction,
     /// Closes the open library, which the welcome then offers to remove.
     pub remove_library: WindowAction,
     /// Checks for an update, none in a build that has no updates.
@@ -149,7 +154,7 @@ where
                 text!(strings, Localizable, "Sign in to S3…").into_owned()
             }
             BridgeSyncFix::ResetDevice { words, .. } => strings.message(words).into_owned(),
-            BridgeSyncFix::EnterRestoreCode => {
+            BridgeSyncFix::EnterRestoreCode { .. } => {
                 text!(strings, Core, "core.sync.enter_restore_code").into_owned()
             }
             BridgeSyncFix::RemoveFromThisDevice => {
@@ -180,10 +185,12 @@ where
                 self.of.sign_in.update(cx, |sign_in, cx| sign_in.start(cx))
             }
             BridgeSyncFix::EnterAccessKey => (self.of.enter_access_key)(window, cx),
-            BridgeSyncFix::ResetDevice { cause, .. } => {
-                (self.of.actions.reset_device)(cause, window, cx)
+            BridgeSyncFix::ResetDevice { cause, from, .. } => {
+                (self.of.actions.reset_device)(cause, from, window, cx)
             }
-            BridgeSyncFix::EnterRestoreCode => (self.of.actions.restore_from_code)(window, cx),
+            BridgeSyncFix::EnterRestoreCode { warning } => {
+                (self.of.actions.restore_from_code)(warning, window, cx)
+            }
             BridgeSyncFix::RemoveFromThisDevice => (self.of.actions.remove_library)(window, cx),
             BridgeSyncFix::OpenInBrowser { folder } => {
                 let (bugs, open_page) = (self.bugs.clone(), self.open_page.clone());

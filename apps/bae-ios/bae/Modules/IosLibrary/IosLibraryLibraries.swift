@@ -204,8 +204,8 @@ private struct ListedLibraryRows: View {
             return storage.accountLine
         case .openable(nil):
             return localizedCloudProviderName(provider: nil)
-        case .unreadable, .nameUnreadable, .replacementUnfinished,
-            .deletionUnfinished:
+        case .unreadable, .nameUnreadable, .resetUnfinished,
+            .restoreUnfinished, .deletionUnfinished:
             guard let line = library.stateLine else {
                 preconditionFailure("a library that can't open says why")
             }

@@ -65,7 +65,7 @@ class ErrorsBoardShots : BaeBoardShot() {
         shot("android.errors.snackbar.retry", enterMillis = SNACKBAR_ENTER_MILLIS) {
             LibraryWithSnackbar { state ->
                 val retry = stringResource(R.string.retry)
-                val message = SessionMessage(DisplayError("Could not reach the cloud."), retry = {})
+                val message = SessionMessage(DisplayError("Could not connect."), retry = {})
                 LaunchedEffect(Unit) { showSessionMessageSnackbar(state, message, retry) }
             }
         }

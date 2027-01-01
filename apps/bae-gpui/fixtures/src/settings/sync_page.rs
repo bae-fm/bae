@@ -3,13 +3,16 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeCloudHome, BridgeCloudProvider, BridgeCountdown, BridgeDropboxLocation, BridgeError,
-    BridgeErrorCategory, BridgeFolderLabel, BridgeMemberAccess, BridgeMessage, BridgeMessageArg,
-    BridgeRecordedStorage, BridgeRestoreCodeShare, BridgeStorageLocation, BridgeSyncCause,
-    BridgeSyncFix, BridgeSyncResetCause, BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone,
-    BridgeUndoneStorageSetup,
+    bridge_reset_words, BridgeCloudHome, BridgeCloudProvider, BridgeCountdown,
+    BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeFolderLabel, BridgeMemberAccess,
+    BridgeMessage, BridgeMessageArg, BridgeRecordedStorage, BridgeRestoreCodeShare,
+    BridgeStorageLocation, BridgeStoredAt, BridgeSyncCause, BridgeSyncFix, BridgeSyncResetCause,
+    BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone, BridgeUndoneStorageSetup,
 };
 use bae_gpui_fake_core::{fake_now, sync_shown, with_storage, FakeBridgeHost, FakeLibrary};
+
+use super::kept_library;
+use crate::welcome_screen::kept_on;
 
 /// The restore code that the design system draws.
 pub fn drawn_restore_code() -> BridgeRestoreCodeShare {
@@ -161,42 +164,50 @@ pub fn signed_out_s3() -> FakeBridgeHost {
     stored(Some(s3_location()), Some(s3_key()), shown)
 }
 
-/// A library whose sync stopped, worded by `status_key`, which `fix` corrects.
-fn stopped(status_key: &str, fix: BridgeSyncFix) -> FakeBridgeHost {
-    let shown =
-        BridgeSyncShown { fix: Some(fix), ..sync_shown(status_key, BridgeSyncTone::Warning) };
-    stored(Some(s3_location()), Some(s3_key()), shown)
-}
-
 /// A library in which another copy of bae replaced this computer.
 pub fn replaced() -> FakeBridgeHost {
     let cause = BridgeSyncResetCause::Replaced;
     let shown = BridgeSyncShown {
         cause: Some(BridgeSyncCause::DeviceReplaced),
-        fix: Some(BridgeSyncFix::ResetDevice {
-            cause,
-            words: BridgeMessage::plain("core.sync.reset_from_cloud"),
-        }),
+        fix: Some(reset_device(cause, BridgeStoredAt::Cloud)),
         ..sync_shown("core.sync.status.device_needs_reset", BridgeSyncTone::Danger)
     };
     stored(Some(s3_location()), Some(s3_key()), shown)
 }
 
-/// A library that damaged data in the cloud stopped.
-pub fn damaged_data() -> FakeBridgeHost {
-    let cause = BridgeSyncResetCause::DataDamaged;
-    stopped(
-        "core.sync.status.device_needs_reset",
-        BridgeSyncFix::ResetDevice {
-            cause,
-            words: BridgeMessage::plain("core.sync.reset_from_cloud"),
-        },
-    )
+/// A library stored at `from`, whose data there is damaged, which stopped sync.
+pub fn damaged_data(from: BridgeStoredAt) -> FakeBridgeHost {
+    let fix = reset_device(BridgeSyncResetCause::DataDamaged, from.clone());
+    let shown = BridgeSyncShown {
+        fix: Some(fix),
+        ..sync_shown("core.sync.status.device_needs_reset", BridgeSyncTone::Danger)
+    };
+    stored_at(&from, shown)
 }
 
-/// A library whose new restore code another device made.
-pub fn new_restore_code() -> FakeBridgeHost {
-    stopped("core.sync.status.new_restore_code", BridgeSyncFix::EnterRestoreCode)
+/// A library stored at `from`, whose sync is `shown`.
+fn stored_at(from: &BridgeStoredAt, shown: BridgeSyncShown) -> FakeBridgeHost {
+    let Some(computer) = kept_on(from) else {
+        return stored(Some(s3_location()), Some(s3_key()), shown);
+    };
+    let mut library = kept_library::library(computer.as_deref());
+    library.sync_shown = shown;
+    FakeBridgeHost::with_library(library)
+}
+
+/// The fix that loads the library on this computer again from `from`.
+fn reset_device(cause: BridgeSyncResetCause, from: BridgeStoredAt) -> BridgeSyncFix {
+    let words = bridge_reset_words(from.clone()).offer;
+    BridgeSyncFix::ResetDevice { cause, from, words }
+}
+
+/// A library stored at `from`, whose new restore code another device made.
+pub fn new_restore_code(from: BridgeStoredAt) -> FakeBridgeHost {
+    let shown = BridgeSyncShown {
+        fix: Some(BridgeSyncFix::EnterRestoreCode { warning: from.restore_warning() }),
+        ..sync_shown("core.sync.status.new_restore_code", BridgeSyncTone::Warning)
+    };
+    stored_at(&from, shown)
 }
 
 /// A library that another device's newer bae stopped.

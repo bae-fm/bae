@@ -9,6 +9,7 @@ import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeMessageArg
 import uniffi.bae_bridge_shared.BridgeOriginalProblem
 import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncShown
@@ -24,6 +25,9 @@ internal object KeptLibrary {
     val storage = BridgeStorageLocation.OwnComputer(COMPUTER)
 
     val home = LibraryHome.Computer(COMPUTER)
+
+    /** Where a reset loads the library from. */
+    val storedAt = BridgeStoredAt.Computer(COMPUTER)
 
     /** The file that a pin waits for, which Ana’s Mac does not find. */
     val missingOriginal = BridgeAwaitedOriginal("01 Harbor Lights.flac", BridgeOriginalProblem.MISSING, COMPUTER)

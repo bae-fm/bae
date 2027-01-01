@@ -896,19 +896,21 @@ fn bootstrap_error_to_bridge(e: BootstrapError) -> BridgeError {
 
 /// A failed open of a registered library as the `BridgeOpenError` case that
 /// names what the app offers next, each carrying the failure as a bridge
-/// error: a reset or restore that stopped partway names the call that
-/// finishes it, and a removal that stopped partway says so.
+/// error: a reset that is offered or stopped partway says where it loads the
+/// library from, and a restore or removal that stopped partway says so.
 fn open_failure_to_bridge(failure: OpenFailure) -> BridgeOpenError {
     match failure {
-        OpenFailure::ResetFromCloud(error) => {
-            BridgeOpenError::ResetFromCloud { error: bootstrap_error_to_bridge(error) }
-        }
-        OpenFailure::Failed(error @ BootstrapError::ReplacementUnfinished(by)) => {
-            BridgeOpenError::ReplacementUnfinished {
-                by: bae_bridge_shared::BridgeReplacedBy::from_core(by),
-                error: bootstrap_error_to_bridge(error),
-            }
-        }
+        OpenFailure::ResetOffered { from, error } => BridgeOpenError::ResetOffered {
+            from: bae_bridge_shared::BridgeStoredAt::from_core(from),
+            error: bootstrap_error_to_bridge(error),
+        },
+        OpenFailure::ResetUnfinished { from, error } => BridgeOpenError::ResetUnfinished {
+            from: bae_bridge_shared::BridgeStoredAt::from_core(from),
+            error: bootstrap_error_to_bridge(error),
+        },
+        OpenFailure::Failed(
+            error @ BootstrapError::ReplacementUnfinished(coven::ReplacedBy::Restore),
+        ) => BridgeOpenError::RestoreUnfinished { error: bootstrap_error_to_bridge(error) },
         OpenFailure::Failed(error @ BootstrapError::DeletionUnfinished) => {
             BridgeOpenError::DeletionUnfinished { error: bootstrap_error_to_bridge(error) }
         }

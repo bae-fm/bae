@@ -1,5 +1,6 @@
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory, BridgeOpenError,
+    BridgeStoredAt,
 };
 use bae_gpui_services::load_error::{LoadAction, LoadError, LoadStep};
 
@@ -8,12 +9,12 @@ fn damaged() -> BridgeError {
 }
 
 #[test]
-fn reset_from_cloud() {
-    let failure =
-        LoadError::open("library-1".into(), BridgeOpenError::ResetFromCloud { error: damaged() })
-            .unwrap();
+fn reset_offered() {
+    let from = BridgeStoredAt::Computer { name: "Ana’s Mac".into() };
+    let offered = BridgeOpenError::ResetOffered { from: from.clone(), error: damaged() };
+    let failure = LoadError::open("library-1".into(), offered).unwrap();
     assert_eq!(failure.step, LoadStep::Open { library_id: "library-1".into() });
-    assert_eq!(failure.action, Some(LoadAction::ResetFromCloud));
+    assert_eq!(failure.action, Some(LoadAction::OfferReset(from)));
 }
 
 #[test]
@@ -33,9 +34,9 @@ fn busy() {
 #[test]
 fn reset_in_place_of_retry() {
     let error = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "x");
-    let failure =
-        LoadError::open("library-1".into(), BridgeOpenError::ResetFromCloud { error }).unwrap();
-    assert_eq!(failure.action, Some(LoadAction::ResetFromCloud));
+    let offered = BridgeOpenError::ResetOffered { from: BridgeStoredAt::Cloud, error };
+    let failure = LoadError::open("library-1".into(), offered).unwrap();
+    assert_eq!(failure.action, Some(LoadAction::OfferReset(BridgeStoredAt::Cloud)));
 }
 
 #[test]

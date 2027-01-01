@@ -12,10 +12,10 @@ struct MacSettingsLibrary: View {
 
     /// Shows the screen that offers resetting this device for the active
     /// library.
-    let onResetDevice: (BridgeSyncResetCause) -> Void
+    let onResetDevice: (BridgeSyncResetCause, BridgeStoredAt) -> Void
     /// Closes the active library and asks for the person's restore code to
     /// restore it over this device's copy.
-    let onRestoreFromCode: () -> Void
+    let onRestoreFromCode: (BridgeMessage) -> Void
     /// Asks Sparkle for a newer version of the app.
     let onCheckForUpdates: () -> Void
     /// Opens Rename Library on the active library's name.
@@ -260,8 +260,8 @@ private struct MacSettingsSync: View {
     let restoreCode: RestoreCodeReveal
     /// Goes back to the Library pane.
     let onBack: () -> Void
-    let onResetDevice: (BridgeSyncResetCause) -> Void
-    let onRestoreFromCode: () -> Void
+    let onResetDevice: (BridgeSyncResetCause, BridgeStoredAt) -> Void
+    let onRestoreFromCode: (BridgeMessage) -> Void
     let onCheckForUpdates: () -> Void
     let onRemoveLibrary: () -> Void
 
@@ -276,8 +276,8 @@ private struct MacSettingsSync: View {
         restoreCode: RestoreCodeReveal,
         keyReplacement: S3KeyReplacement = S3KeyReplacement(),
         onBack: @escaping () -> Void,
-        onResetDevice: @escaping (BridgeSyncResetCause) -> Void,
-        onRestoreFromCode: @escaping () -> Void,
+        onResetDevice: @escaping (BridgeSyncResetCause, BridgeStoredAt) -> Void,
+        onRestoreFromCode: @escaping (BridgeMessage) -> Void,
         onCheckForUpdates: @escaping () -> Void,
         onRemoveLibrary: @escaping () -> Void
     ) {
@@ -374,8 +374,8 @@ private struct MacSettingsSync: View {
             restoreCode: restoreCode,
             keyReplacement: keyReplacement,
             onBack: {},
-            onResetDevice: { _ in },
-            onRestoreFromCode: {},
+            onResetDevice: { _, _ in },
+            onRestoreFromCode: { _ in },
             onCheckForUpdates: {},
             onRemoveLibrary: {}
         )

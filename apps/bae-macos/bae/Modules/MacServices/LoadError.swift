@@ -10,18 +10,24 @@ import SwiftUI
 /// can't says what the person can do next.
 public struct LoadError: Equatable {
     public enum Step: Equatable {
-        /// Opening the library `libraryId`. `offersReset` says whether the
-        /// failure offers Reset from cloud in place of Retry: core failed the
-        /// open with an error that a reset from the cloud fixes.
-        case libraryOpen(libraryId: String, offersReset: Bool)
+        /// Opening the library `libraryId`. With `resetFrom` the failure
+        /// offers a reset, which loads the library again from there, in place
+        /// of Retry: core failed the open with an error that a reset fixes.
+        case libraryOpen(libraryId: String, resetFrom: BridgeStoredAt?)
         /// Reading which libraries are on this Mac.
         case libraryList
-        /// Resetting this Mac's copy of the library `libraryId`, which shows
+        /// Resetting this Mac's copy of the library `libraryId`, which the
+        /// reset loads again `from` where it is stored and which shows
         /// `notice` once it opens: core's word on what a reset of a copy
         /// behind another installation did not keep, none for a reset the
         /// person chose. `offersSignIn` says whether the failure offers Sign
         /// in again: the provider refused the sign-in the reset started from.
-        case deviceReset(libraryId: String, notice: String?, offersSignIn: Bool)
+        case deviceReset(
+            libraryId: String,
+            from: BridgeStoredAt,
+            notice: String?,
+            offersSignIn: Bool
+        )
         #if BAE_DEV_RESET
             /// A dev build's `--dev-reset` launch.
             case devReset
@@ -34,8 +40,8 @@ public struct LoadError: Equatable {
                 LoadError.libraryOpenTitle
             case .libraryList:
                 localizedCoreString("ui.load_error.library_list.title")
-            case .deviceReset:
-                localizedCoreString("ui.load_error.device_reset.title")
+            case .deviceReset(_, let from, _, _):
+                bridgeResetWords(from: from).failed.localizedLine
             #if BAE_DEV_RESET
                 case .devReset:
                     String(localized: "Dev reset failed")
@@ -44,8 +50,8 @@ public struct LoadError: Equatable {
         }
 
         /// What the person can do next, for a step no button on the screen
-        /// runs again. A failed open's row offers Retry or Reset from cloud,
-        /// and a failed listing or reset offers Retry.
+        /// runs again. A failed open's row offers Retry or a reset, and a
+        /// failed listing or reset offers Retry.
         public var advice: String? {
             switch self {
             case .libraryOpen, .libraryList, .deviceReset:
@@ -66,8 +72,8 @@ public struct LoadError: Equatable {
         String(localized: "Could not open")
     }
 
-    /// What is wrong with a library that did not open and that a reset from
-    /// the cloud loads again.
+    /// What is wrong with a library that did not open and that a reset loads
+    /// again.
     public static var damagedLibraryLine: String {
         String(localized: "Something is wrong with this library’s data.")
     }
@@ -81,13 +87,12 @@ public struct LoadError: Equatable {
     }
 
     /// Whether the welcome's notice of this failure offers Retry: making
-    /// the same call again can get past it, and no Reset from cloud takes its
-    /// place.
+    /// the same call again can get past it, and no reset takes its place.
     public var offersRetry: Bool {
         switch step {
         case .libraryList, .deviceReset: return error.offersRetry
-        case .libraryOpen(_, let offersReset):
-            return !offersReset && error.offersRetry
+        case .libraryOpen(_, let resetFrom):
+            return resetFrom == nil && error.offersRetry
         #if BAE_DEV_RESET
             case .devReset: return false
         #endif
@@ -98,7 +103,7 @@ public struct LoadError: Equatable {
     /// offers Sign in again: the provider refused the sign-in the reset
     /// started from.
     public var offersSignIn: Bool {
-        if case .deviceReset(_, _, offersSignIn: true) = step {
+        if case .deviceReset(_, _, _, offersSignIn: true) = step {
             true
         }
         else {
@@ -122,12 +127,13 @@ public struct LoadError: Equatable {
         self.init(step, error)
     }
 
-    /// The failed reset of `libraryId`, with the `notice` the reset was to
-    /// show, which offers Sign in again when core failed it as
+    /// The failed reset of `libraryId` `from` where it is stored, with the
+    /// `notice` the reset was to show, which offers Sign in again when core failed it as
     /// `BridgeErrorCategory.signedOut`. Fails when core says the error has
     /// nothing to show: a cancellation.
     public init?(
         resetOf libraryId: String,
+        from: BridgeStoredAt,
         notice: String?,
         failedWith error: any Error
     ) {
@@ -135,6 +141,7 @@ public struct LoadError: Equatable {
         self.init(
             .deviceReset(
                 libraryId: libraryId,
+                from: from,
                 notice: notice,
                 offersSignIn: (error as? BridgeError)?.offersSignIn == true
             ),
@@ -142,18 +149,18 @@ public struct LoadError: Equatable {
         )
     }
 
-    /// The failed open of `libraryId`, which offers Reset from cloud when
-    /// core failed it as `BridgeOpenError.ResetFromCloud`. Fails when core
-    /// says the error has nothing to show: a cancellation.
+    /// The failed open of `libraryId`, which offers a reset when core failed
+    /// it as `BridgeOpenError.ResetOffered`. Fails when core says the error has
+    /// nothing to show: a cancellation.
     public init?(openOf libraryId: String, failedWith error: any Error) {
         guard let shown = DisplayError(error) else { return nil }
-        let offersReset =
-            if case BridgeOpenError.ResetFromCloud = error { true }
+        let resetFrom: BridgeStoredAt? =
+            if case BridgeOpenError.ResetOffered(let from, _) = error { from }
             else {
-                false
+                nil
             }
         self.init(
-            .libraryOpen(libraryId: libraryId, offersReset: offersReset),
+            .libraryOpen(libraryId: libraryId, resetFrom: resetFrom),
             shown
         )
     }

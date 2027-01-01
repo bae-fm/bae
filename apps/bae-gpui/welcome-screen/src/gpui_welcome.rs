@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
-    BridgeError, BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
+    BridgeError, BridgeLibrary, BridgeLibraryState, BridgeMessage, BridgeStoredAt,
 };
 use bae_gpui_bae_kit_services::{
     HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryRemovalProgress, LibraryRemovals,
@@ -35,8 +35,9 @@ use crate::{
 /// once.
 #[derive(Clone)]
 pub enum LibraryRestore {
-    /// Restore over the library's copy with the person's current restore code.
-    Over(String),
+    /// Restore over the library's copy with the person's current restore code. The sheet says
+    /// `warning`, what the restore does to the copy.
+    Over { library_id: String, warning: BridgeMessage },
     /// Finish a restore that stopped partway, which begins at once from what core kept.
     Finish(String),
 }
@@ -76,10 +77,12 @@ pub enum WelcomeEvent<P> {
     Created(Arc<P>, Option<BridgeError>),
     /// Run the failed step again.
     Retry(LoadError),
-    /// Offer to reset this computer's copy of the library from the cloud.
-    ResetFromCloud(String),
-    /// Finish the reset or restore of the library's copy that stopped partway.
-    FinishReplacement(String, BridgeReplacedBy),
+    /// Offer to load the library on this computer again from where it is stored.
+    Reset(String, BridgeStoredAt),
+    /// Finish the reset of the library's copy that stopped partway.
+    FinishReset(String, BridgeStoredAt),
+    /// Finish the restore of the library's copy that stopped partway.
+    FinishRestore(String),
     /// The restore the app asked for, or the sheet the screen is in, was left.
     Left,
 }
@@ -453,10 +456,9 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             WelcomeChoice::DiscardInstallation => self.ask_to_discard(window, cx),
             WelcomeChoice::Open(id) => cx.emit(WelcomeEvent::Open(id)),
             WelcomeChoice::Retry(load) => cx.emit(WelcomeEvent::Retry(load)),
-            WelcomeChoice::ResetFromCloud(id) => cx.emit(WelcomeEvent::ResetFromCloud(id)),
-            WelcomeChoice::FinishReplacement(id, by) => {
-                cx.emit(WelcomeEvent::FinishReplacement(id, by))
-            }
+            WelcomeChoice::Reset(id, from) => cx.emit(WelcomeEvent::Reset(id, from)),
+            WelcomeChoice::FinishReset(id, from) => cx.emit(WelcomeEvent::FinishReset(id, from)),
+            WelcomeChoice::FinishRestore(id) => cx.emit(WelcomeEvent::FinishRestore(id)),
             WelcomeChoice::Details { library, anchor } => {
                 let context = &self.context;
                 GpuiWelcomeLibraryDetails::open(

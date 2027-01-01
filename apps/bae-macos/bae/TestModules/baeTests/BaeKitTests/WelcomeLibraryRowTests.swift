@@ -10,7 +10,8 @@ struct WelcomeLibraryRowTests {
             switch library.state {
             case .openable:
                 #expect(library.stateLine == nil, "\(library.title)")
-            case .unreadable, .nameUnreadable, .replacementUnfinished,
+            case .unreadable, .nameUnreadable, .resetUnfinished,
+                .restoreUnfinished,
                 .deletionUnfinished:
                 #expect(
                     library.stateLine?.isEmpty == false,

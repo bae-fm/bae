@@ -668,8 +668,8 @@ async fn remove_unopenable_library_warns_of_uncounted_loss(_cx: &mut TestAppCont
         alert_message(&mut app).as_deref(),
         Some(
             "bae cannot open this library, so you will lose any changes on this computer that \
-             it has not sent. bae deletes the copy on this computer. A library kept in the \
-             cloud stays there."
+             it has not sent. bae will delete the copy on this computer. A library in the \
+             cloud or on another computer will stay there."
         )
     );
     assert!(app.host.line.arguments("before_removal").is_empty());

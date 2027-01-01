@@ -407,7 +407,7 @@ extension WelcomeInteractionTests {
                 #expect(try welcome.shows("Remove Home library from this Mac?"))
                 #expect(
                     try welcome.shows(
-                        "This library cannot be opened, so any changes on this Mac that were not sent are lost. Its copy on this Mac is deleted; if the library is kept in the cloud, it stays\u{00a0}there."
+                        "bae cannot open this library, so you will lose any changes on this Mac that it has not sent. bae will delete the copy on this Mac. A library in the cloud or on another computer will stay\u{00a0}there."
                     )
                 )
             }
@@ -713,8 +713,8 @@ extension WelcomeInteractionTests {
 
     @Test("Cancel gives up an unfinished reset's sign-in")
     func cancellingASignInOfAnUnfinishedReset() async throws {
-        let unfinished = BridgeOpenError.ReplacementUnfinished(
-            by: .reset,
+        let unfinished = BridgeOpenError.ResetUnfinished(
+            from: .cloud,
             error: .Diagnostic(
                 category: .replacementUnfinished(by: .reset),
                 detail: "reset_device"
@@ -782,7 +782,8 @@ extension WelcomeInteractionTests {
     @Test("Details names the damaged object when the library cannot open")
     func failedOpenDetailsNamesTheDamagedObject() async throws {
         let detail = "Wrong schema for album_title_index"
-        let damaged = BridgeOpenError.ResetFromCloud(
+        let damaged = BridgeOpenError.ResetOffered(
+            from: .cloud,
             error: .Diagnostic(category: .databaseDamaged, detail: detail)
         )
         try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {

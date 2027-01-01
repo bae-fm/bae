@@ -141,7 +141,7 @@ enum SavedCodeDeletion {
         case .unreadable:
             String(
                 localized:
-                    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or in the cloud."
+                    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library."
             )
         }
     }

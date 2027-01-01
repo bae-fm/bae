@@ -22,7 +22,7 @@ extension SyncPageInteractionTests {
         try await Self.open(withMainWindow: true) { settings in
             let main = try #require(settings.main)
             let enter = try await Self.offerFix(
-                .enterRestoreCode,
+                .enterRestoreCode(warning: .restoreFromCloudWarning),
                 named: "Enter restore code…",
                 settings
             )
@@ -67,7 +67,7 @@ extension SyncPageInteractionTests {
         try await Self.open(withMainWindow: true) { settings in
             let main = try #require(settings.main)
             let enter = try await Self.offerFix(
-                .enterRestoreCode,
+                .enterRestoreCode(warning: .restoreFromCloudWarning),
                 named: "Enter restore code…",
                 settings
             )
@@ -191,10 +191,8 @@ extension SyncPageInteractionTests {
         return try await offerFix(
             .resetDevice(
                 cause: .replaced,
-                words: BridgeMessage(
-                    key: "core.sync.reset_from_cloud",
-                    args: []
-                )
+                from: .cloud,
+                words: bridgeResetWords(from: .cloud).offer
             ),
             named: "Reset from cloud…",
             settings

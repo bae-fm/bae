@@ -12153,6 +12153,166 @@
    "w": 690,
    "x": 770,
    "y": 29474
+  },
+  "mac.welcome.opening.failed-kept-on.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Welcome: a library that Ana\u2019s Mac keeps failed to open",
+   "w": 690,
+   "x": 4620,
+   "y": 29474
+  },
+  "mac.welcome.reset.offered-kept-on.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Reset offered, the library kept on Ana\u2019s Mac",
+   "w": 690,
+   "x": 5390,
+   "y": 29474
+  },
+  "mac.welcome.reset.offered-kept-here.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Reset offered, the library kept on this Mac",
+   "w": 690,
+   "x": 6160,
+   "y": 29474
+  },
+  "mac.welcome.reset.confirm-kept-on.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Reset from Ana\u2019s Mac: confirm",
+   "w": 690,
+   "x": 6930,
+   "y": 29474
+  },
+  "mac.welcome.reset.failed-kept-on.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: reset from Ana\u2019s Mac failed",
+   "w": 690,
+   "x": 7700,
+   "y": 29474
+  },
+  "mac.welcome.reset.unfinished-kept-on.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: finish resetting from Ana\u2019s Mac",
+   "w": 690,
+   "x": 8470,
+   "y": 29474
+  },
+  "gpui.welcome.opening.failed-kept-on.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: a library that Ana\u2019s Mac keeps failed to open",
+   "w": 690,
+   "x": 3080,
+   "y": 9200
+  },
+  "gpui.welcome.reset.offered-kept-on.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Reset offered, the library kept on Ana\u2019s Mac",
+   "w": 690,
+   "x": 3850,
+   "y": 9200
+  },
+  "gpui.welcome.reset.offered-kept-here.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Reset offered, the library kept on this computer",
+   "w": 690,
+   "x": 4620,
+   "y": 9200
+  },
+  "gpui.welcome.reset.confirm-kept-on.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Reset from Ana\u2019s Mac: confirm",
+   "w": 690,
+   "x": 5390,
+   "y": 9200
+  },
+  "gpui.welcome.reset.failed-kept-on.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: reset from Ana\u2019s Mac failed",
+   "w": 690,
+   "x": 6160,
+   "y": 9200
+  },
+  "gpui.welcome.reset.unfinished-kept-on.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: finish resetting from Ana\u2019s Mac",
+   "w": 690,
+   "x": 6930,
+   "y": 9200
+  },
+  "ios.welcome.opening.damaged-kept-on.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "The library\u2019s data is damaged, kept on Ana\u2019s Mac",
+   "w": 402,
+   "x": 1928,
+   "y": 30294
+  },
+  "ios.welcome.reset.offered-kept-on.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Reset offered, the library kept on Ana\u2019s Mac",
+   "w": 402,
+   "x": 2410,
+   "y": 30294
+  },
+  "ios.welcome.reset.confirm-kept-on.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Reset from Ana\u2019s Mac?",
+   "w": 402,
+   "x": 2892,
+   "y": 30294
+  },
+  "ios.welcome.reset.unfinished-kept-on.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Finish resetting from Ana\u2019s Mac",
+   "w": 402,
+   "x": 3374,
+   "y": 30294
+  },
+  "android.welcome.opening.damaged-kept-on.dc.html": {
+   "h": 916,
+   "page": "welcome",
+   "title": "The library\u2019s data is damaged, kept on Ana\u2019s Mac",
+   "w": 412,
+   "x": 1476,
+   "y": 31308
+  },
+  "android.welcome.reset.offered-kept-on.dc.html": {
+   "h": 916,
+   "page": "welcome",
+   "title": "Reset offered, the library kept on Ana\u2019s Mac",
+   "w": 412,
+   "x": 1968,
+   "y": 31308
+  },
+  "android.welcome.reset.confirm-kept-on.dc.html": {
+   "h": 916,
+   "page": "welcome",
+   "title": "Reset from Ana\u2019s Mac?",
+   "w": 412,
+   "x": 2460,
+   "y": 31308
+  },
+  "android.welcome.reset.unfinished-kept-on.dc.html": {
+   "h": 916,
+   "page": "welcome",
+   "title": "Finish resetting from Ana\u2019s Mac",
+   "w": 412,
+   "x": 2952,
+   "y": 31308
   }
  },
  "createdOnFiles": {
@@ -13419,7 +13579,7 @@
   "welcome-removing-steps": {
    "fill": "blue",
    "page": "welcome",
-   "text": "The removing row\u2019s second line is the step the removal is on, from core\u2019s catalog (core.library.closing_step.*):\n- Stopping playback\u2026\n- Finishing background work\u2026\n- Leaving the library\u2026\n- Deleting this device\u2019s files\u2026\nA library that has to open first, to count what it hasn\u2019t sent, can show (core.library.open_step.*):\n- Updating the library\u2026\n- Rebuilding the library\u2019s indexes\u2026\nIf the removal fails, the alert\u2019s text is the error\u2019s own line from core (core.error.category.*), such as \u201cCouldn\u2019t reach the cloud. Check your connection.\u201d",
+   "text": "The removing row\u2019s second line is the step the removal is on, from core\u2019s catalog (core.library.closing_step.*):\n- Stopping playback\u2026\n- Finishing background work\u2026\n- Leaving the library\u2026\n- Deleting this device\u2019s files\u2026\nA library that has to open first, to count what it hasn\u2019t sent, can show (core.library.open_step.*):\n- Updating the library\u2026\n- Rebuilding the library\u2019s indexes\u2026\nIf the removal fails, the alert\u2019s text is the error\u2019s own line from core (core.error.category.*), such as \u201cCould not connect. Check your network connection.\u201d",
    "w": 412,
    "x": 2952,
    "y": 5404
@@ -15130,7 +15290,7 @@
   },
   "row-welcome-a-library-that-a-computer-keeps": {
    "kind": "title1",
-   "maxW": 3000,
+   "maxW": 9160,
    "page": "welcome",
    "text": "A library that a computer keeps",
    "w": 240,
@@ -15229,7 +15389,7 @@
   },
   "row-gpui-welcome-a-library-that-a-computer-keeps": {
    "kind": "title1",
-   "maxW": 3000,
+   "maxW": 7620,
    "page": "gpui-welcome",
    "text": "A library that a computer keeps",
    "w": 240,
@@ -16657,12 +16817,26 @@
   "mac.import.several.kept-here.dc.html",
   "mac.welcome.delete.kept-here.dc.html",
   "mac.welcome.library-details.kept-on.dc.html",
+  "mac.welcome.opening.failed-kept-on.dc.html",
+  "mac.welcome.reset.offered-kept-on.dc.html",
+  "mac.welcome.reset.offered-kept-here.dc.html",
+  "mac.welcome.reset.confirm-kept-on.dc.html",
+  "mac.welcome.reset.failed-kept-on.dc.html",
+  "mac.welcome.reset.unfinished-kept-on.dc.html",
   "mac.welcome.add-code.no-answer.dc.html",
   "mac.welcome.add-code.local-network-off.dc.html",
   "ios.welcome.library-details.kept-on.dc.html",
+  "ios.welcome.opening.damaged-kept-on.dc.html",
+  "ios.welcome.reset.offered-kept-on.dc.html",
+  "ios.welcome.reset.confirm-kept-on.dc.html",
+  "ios.welcome.reset.unfinished-kept-on.dc.html",
   "ios.welcome.add-code.no-answer.dc.html",
   "ios.welcome.add-code.local-network-off.dc.html",
   "android.welcome.library-details.kept-on.dc.html",
+  "android.welcome.opening.damaged-kept-on.dc.html",
+  "android.welcome.reset.offered-kept-on.dc.html",
+  "android.welcome.reset.confirm-kept-on.dc.html",
+  "android.welcome.reset.unfinished-kept-on.dc.html",
   "android.welcome.add-code.no-answer.dc.html",
   "mac.errors.alert.play-no-answer.dc.html",
   "mac.errors.alert.play-original-missing.dc.html",
@@ -16705,6 +16879,12 @@
   "gpui.import.several.kept-here.dc.html",
   "gpui.welcome.delete.kept-here.dc.html",
   "gpui.welcome.library-details.kept-on.dc.html",
+  "gpui.welcome.opening.failed-kept-on.dc.html",
+  "gpui.welcome.reset.offered-kept-on.dc.html",
+  "gpui.welcome.reset.offered-kept-here.dc.html",
+  "gpui.welcome.reset.confirm-kept-on.dc.html",
+  "gpui.welcome.reset.failed-kept-on.dc.html",
+  "gpui.welcome.reset.unfinished-kept-on.dc.html",
   "gpui.welcome.add-code.no-answer.dc.html",
   "gpui.errors.alert.play-no-answer.dc.html",
   "gpui.errors.alert.play-original-missing.dc.html",

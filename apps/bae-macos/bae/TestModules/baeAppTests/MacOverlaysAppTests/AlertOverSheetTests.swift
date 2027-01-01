@@ -65,7 +65,7 @@ struct AlertOverSheetTests {
 
     /// The error the alert over the sheet shows.
     private static let unreachable = DisplayError(
-        line: "Could not reach the cloud.",
+        line: "Could not connect.",
         detail: "dns error"
     )
 

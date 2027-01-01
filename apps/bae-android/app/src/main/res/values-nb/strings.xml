@@ -322,17 +322,10 @@
     <string name="appearance_sand">Sand</string>
     <string name="details">Detaljer</string>
     <string name="copy_details">Kopier detaljer</string>
-    <string name="reset_device">Tilbakestill fra skyen…</string>
     <string name="library_data_wrong">Noe er galt med dataene i dette biblioteket.</string>
-    <string name="reset_device_confirm_title">Vil du tilbakestille fra skyen?</string>
-    <string name="reset_from_computer_confirm_title">Vil du tilbakestille fra %1$s?</string>
-    <string name="reset_from_computer_failed">Kunne ikke tilbakestille fra %1$s</string>
-    <string name="copy_reset_from_computer">En annen installasjon av denne enheten hadde nyere endringer, så bae tilbakestilte denne enhetens kopi fra %1$s.</string>
-    <string name="restore_from_computer_warning">Gjenoppretting laster inn biblioteket fra %1$s på nytt med den gjeldende gjenopprettingskoden din og forkaster endringer på denne enheten som ikke er synkronisert.</string>
     <string name="reset_device_confirm">Tilbakestill</string>
     <string name="restore_device_title">Gjenopprett dette biblioteket</string>
     <string name="finish_restore_title">Fullfør gjenopprettingen av dette biblioteket</string>
-    <string name="finish_reset">Fullfør tilbakestillingen fra skyen</string>
     <string name="sign_in_again">Logg på igjen…</string>
     <string name="finish_removal">Fullfør fjerningen av dette biblioteket</string>
     <string name="save">Lagre</string>
@@ -362,8 +355,6 @@
     <string name="loading_opening_library">Åpner biblioteket…</string>
     <string name="loading_closing_library">Lukker biblioteket…</string>
     <string name="loading_removing_library">Forlater biblioteket…</string>
-    <string name="loading_resetting_device">Tilbakestiller fra skyen…</string>
-    <string name="loading_resetting_from_computer">Tilbakestiller fra %1$s…</string>
     <string name="progress_loading">Laster</string>
     <string name="pending_update_no_store">Ingen appbutikk på denne enheten kan oppdatere bae.</string>
     <string name="restore_code_title">Gjenopprettingskode</string>

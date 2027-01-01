@@ -21,7 +21,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.R
 import fm.bae.app.coreString
-import fm.bae.app.data.LibraryHome
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidProgress
@@ -32,6 +31,7 @@ import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeMessage
 
 /**
  * The counted step a restore, join or reset runs, opening or loading, over a
@@ -119,13 +119,13 @@ fun StatusLines(status: BridgeBootstrapStatus?) {
 /**
  * A device reset loading its library: the counted step it is on over its bar,
  * drawn from each value of [steps], or a spinner over what it waits on,
- * which before its first report is the reset itself.
+ * which before its first report is the reset itself, as [resetting] says.
  */
 @Composable
 fun ResettingScreen(
     status: State<BridgeBootstrapStatus?>,
     steps: LatestSource<BridgeBootstrapStep>?,
-    from: LibraryHome?,
+    resetting: BridgeMessage,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -145,7 +145,7 @@ fun ResettingScreen(
                 val reported = status.value
                 if (reported == null) {
                     Text(
-                        text = resettingFrom(from),
+                        text = LocalContext.current.coreString(resetting),
                         style = ThemeText.body.style,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -157,14 +157,6 @@ fun ResettingScreen(
         }
     }
 }
-
-/** The reset by where it loads the library [from]. */
-@Composable
-private fun resettingFrom(from: LibraryHome?): String =
-    when (from) {
-        LibraryHome.Cloud, null -> stringResource(R.string.loading_resetting_device)
-        is LibraryHome.Computer -> stringResource(R.string.loading_resetting_from_computer, from.name)
-    }
 
 /**
  * The spinner, unless a counted step shows its own bar; it reads [counting] here, so only this runs when that

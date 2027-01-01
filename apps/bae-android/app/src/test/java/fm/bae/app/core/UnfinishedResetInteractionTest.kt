@@ -19,6 +19,7 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeReplacedBy
 import uniffi.bae_bridge_shared.BridgeStorageFailure
+import uniffi.bae_bridge_shared.BridgeStoredAt
 
 /** The person can finish a reset that stopped or go back to the open library. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -26,14 +27,18 @@ import uniffi.bae_bridge_shared.BridgeStorageFailure
 class UnfinishedResetInteractionTest : LifecycleInteraction() {
     private val resume = ResumeReplacement(SECOND_LIBRARY_ID, BridgeReplacedBy.RESET)
 
-    private fun reachResetUnfinished() {
+    /** A switch to a library whose reset [from] where it is stored stopped, whose [finish] then fails. */
+    private fun reachResetUnfinished(
+        from: BridgeStoredAt = BridgeStoredAt.Cloud,
+        finish: String = "Finish reset from cloud",
+    ) {
         openLibrary()
         val failure = BridgeException.Diagnostic(BridgeErrorCategory.Storage(BridgeStorageFailure.File), "could not replace library files")
-        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.ReplacementUnfinished(BridgeReplacedBy.RESET, failure))
+        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.ResetUnfinished(from, failure))
         device.resumeReplacementFailure = failure
         compose.openLibraries()
         compose.clickText(SECOND_LIBRARY)
-        compose.requireShown("Finish reset from cloud")
+        compose.requireShown(finish)
         assertEquals(listOf(resume), device.calls.filterIsInstance<ResumeReplacement>())
     }
 
@@ -48,6 +53,14 @@ class UnfinishedResetInteractionTest : LifecycleInteraction() {
             assertEquals(listOf(resume, resume), calls.filterIsInstance<ResumeReplacement>())
             assertEquals(listOf(OpenPrepared(SECOND_LIBRARY_ID, true)), calls.filterIsInstance<OpenPrepared>())
         }
+    }
+
+    /** The finish of a library that a computer keeps names the computer, and so does the title of its failure. */
+    @Test
+    fun finishingNamesTheComputerThatKeepsTheLibrary() {
+        reachResetUnfinished(BridgeStoredAt.Computer("Ana’s Mac"), finish = "Finish reset from Ana’s Mac")
+
+        compose.requireShown("Could not reset from Ana’s Mac")
     }
 
     @Test
@@ -66,7 +79,7 @@ class UnfinishedResetInteractionTest : LifecycleInteraction() {
         openLibrary()
         val refused =
             BridgeException.Diagnostic(BridgeErrorCategory.SignedOut(BridgeCloudProvider.DROPBOX), "Dropbox refused the saved sign-in")
-        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.ReplacementUnfinished(BridgeReplacedBy.RESET, refused))
+        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.ResetUnfinished(BridgeStoredAt.Cloud, refused))
         device.resumeReplacementFailure = refused
         compose.openLibraries()
         compose.clickText(SECOND_LIBRARY)

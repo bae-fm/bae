@@ -1,14 +1,16 @@
-use bae_gpui_bae_kit::{BridgeCloudProvider, BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeStoredAt};
 use bae_gpui_services::load_error::{LoadAction, LoadError, LoadStep};
 
 fn reset(category: BridgeErrorCategory) -> LoadError {
-    LoadError::reset("library".into(), BridgeError::diagnostic(category, "x")).unwrap()
+    let error = BridgeError::diagnostic(category, "x");
+    LoadError::reset("library".into(), BridgeStoredAt::Cloud, error).unwrap()
 }
 
 #[test]
 fn signed_out() {
     let failure = reset(BridgeErrorCategory::SignedOut { provider: BridgeCloudProvider::Dropbox });
-    assert_eq!(failure.step, LoadStep::Reset { library_id: "library".into() });
+    let step = LoadStep::Reset { library_id: "library".into(), from: BridgeStoredAt::Cloud };
+    assert_eq!(failure.step, step);
     assert_eq!(failure.action, Some(LoadAction::SignIn(BridgeCloudProvider::Dropbox)));
 }
 

@@ -3,8 +3,8 @@ use std::sync::Arc;
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeBeforeRemoval, BridgeClosingProgress, BridgeClosingStep,
     BridgeError, BridgeErrorCategory, BridgeLibrary, BridgeLibraryRemoval, BridgeLibraryState,
-    BridgeReplacedBy, BridgeSetupStep, BridgeStorageLocation, BridgeUnfinishedRemoval,
-    RecordingBugReporter, SetupLine,
+    BridgeSetupStep, BridgeStorageLocation, BridgeUnfinishedRemoval, RecordingBugReporter,
+    SetupLine,
 };
 use bae_gpui_bae_kit_services::{HostWiring, LibraryRemovalProgress, LibraryRemovals, RemovalLoss};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -187,9 +187,8 @@ fn unreadable() -> BridgeLibraryState {
     BridgeLibraryState::Unreadable { error: BridgeError::config("settings") }
 }
 
-fn replacement_unfinished() -> BridgeLibraryState {
-    BridgeLibraryState::ReplacementUnfinished {
-        by: BridgeReplacedBy::Restore,
+fn restore_unfinished() -> BridgeLibraryState {
+    BridgeLibraryState::RestoreUnfinished {
         line_key: "core.error.replacement_unfinished.restore".into(),
     }
 }
@@ -243,7 +242,7 @@ fn unopenable_is_uncounted(state: BridgeLibraryState, cx: &mut TestAppContext) {
 
 for_each_case!(gpui unopenable_is_uncounted:
     an_unreadable_library => unreadable(),
-    an_unfinished_replacement => replacement_unfinished(),
+    an_unfinished_restore => restore_unfinished(),
     an_unfinished_deletion => deletion_unfinished(),
 );
 
@@ -360,7 +359,7 @@ fn unopenable_ending(state: BridgeLibraryState) {
 
 for_each_case!(unopenable_ending:
     an_unreadable_library => unreadable(),
-    an_unfinished_replacement => replacement_unfinished(),
+    an_unfinished_restore => restore_unfinished(),
     an_unfinished_deletion => deletion_unfinished(),
 );
 
@@ -391,13 +390,14 @@ fn uncounted_loss(state: BridgeLibraryState) {
     assert_eq!(
         LibraryRemovalConfirmation::message(&library(state), &RemovalLoss::Uncounted, &english()),
         "bae cannot open this library, so you will lose any changes on this computer that it has \
-         not sent. bae deletes the copy on this computer. A library kept in the cloud stays there."
+         not sent. bae will delete the copy on this computer. A library in the cloud or on \
+         another computer will stay there."
     );
 }
 
 for_each_case!(uncounted_loss:
     an_unreadable_library => unreadable(),
-    an_unfinished_replacement => replacement_unfinished(),
+    an_unfinished_restore => restore_unfinished(),
     an_unfinished_deletion => deletion_unfinished(),
 );
 
@@ -516,6 +516,6 @@ for_each_case!(deleting_a_library_kept_here:
         (BridgeLibraryState::Openable { storage }, RemovalLoss::Counted(before(true)))
     },
     an_unreadable_library => (unreadable(), RemovalLoss::Uncounted),
-    an_unfinished_replacement => (replacement_unfinished(), RemovalLoss::Uncounted),
+    an_unfinished_replacement => (restore_unfinished(), RemovalLoss::Uncounted),
     an_unfinished_deletion => (deletion_unfinished(), RemovalLoss::Uncounted),
 );

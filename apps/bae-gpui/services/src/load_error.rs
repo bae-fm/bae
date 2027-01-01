@@ -1,9 +1,10 @@
 use std::borrow::Cow;
 
 use bae_gpui_bae_kit::{
+    bridge_reset_words,
     bridge_words::{BridgeErrorDetails, LocalizedFailure},
     strings::Strings,
-    text, BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy,
+    text, BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeStoredAt,
 };
 use bae_gpui_bae_kit_services::{ActivityProblemId, AppProblem};
 
@@ -13,8 +14,10 @@ pub enum LoadStep {
     Open {
         library_id: String,
     },
+    /// A reset that loads the library again from where it is stored.
     Reset {
         library_id: String,
+        from: BridgeStoredAt,
     },
     /// A development build's `--dev-reset` launch.
     DevReset,
@@ -25,7 +28,9 @@ impl LoadStep {
         match self {
             Self::List => text!(strings, Core, "ui.load_error.library_list.title"),
             Self::Open { .. } => Self::open_title(strings),
-            Self::Reset { .. } => text!(strings, Core, "ui.load_error.device_reset.title"),
+            Self::Reset { from, .. } => {
+                strings.message(&bridge_reset_words(from.clone()).failed).into_owned().into()
+            }
             Self::DevReset => text!(strings, Localizable, "Dev reset failed"),
         }
     }
@@ -48,9 +53,12 @@ impl LoadStep {
 pub enum LoadAction {
     Retry,
     RetryAfterUnlock,
-    ResetFromCloud,
+    /// Offer the reset that loads the library again from where it is stored.
+    OfferReset(BridgeStoredAt),
     SignIn(BridgeCloudProvider),
-    ResumeReplacement(BridgeReplacedBy),
+    /// Finish the reset that stopped partway, which loads the library from there.
+    FinishReset(BridgeStoredAt),
+    FinishRestore,
     FinishDeletion,
 }
 
@@ -69,9 +77,14 @@ impl LoadError {
 
     pub fn open(library_id: String, error: BridgeOpenError) -> Option<Self> {
         let (error, action) = match error {
-            BridgeOpenError::ResetFromCloud { error } => (error, Some(LoadAction::ResetFromCloud)),
-            BridgeOpenError::ReplacementUnfinished { by, error } => {
-                (error, Some(LoadAction::ResumeReplacement(by)))
+            BridgeOpenError::ResetOffered { from, error } => {
+                (error, Some(LoadAction::OfferReset(from)))
+            }
+            BridgeOpenError::ResetUnfinished { from, error } => {
+                (error, Some(LoadAction::FinishReset(from)))
+            }
+            BridgeOpenError::RestoreUnfinished { error } => {
+                (error, Some(LoadAction::FinishRestore))
             }
             BridgeOpenError::DeletionUnfinished { error } => {
                 (error, Some(LoadAction::FinishDeletion))
@@ -87,7 +100,7 @@ impl LoadError {
         Self::new(LoadStep::Open { library_id }, error, action)
     }
 
-    pub fn reset(library_id: String, error: BridgeError) -> Option<Self> {
+    pub fn reset(library_id: String, from: BridgeStoredAt, error: BridgeError) -> Option<Self> {
         let action = match &error {
             BridgeError::Diagnostic {
                 category:
@@ -99,7 +112,7 @@ impl LoadError {
             } => Some(LoadAction::SignIn(provider.clone())),
             _ => retry(&error),
         };
-        Self::new(LoadStep::Reset { library_id }, error, action)
+        Self::new(LoadStep::Reset { library_id, from }, error, action)
     }
 
     /// A failed dev reset, which only another launch runs again.

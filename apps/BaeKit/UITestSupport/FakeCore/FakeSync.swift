@@ -23,9 +23,11 @@
         public let retryOutboxError = Recorded<BridgeError?>(nil)
         /// What a pause or resume of uploads fails with, when a test sets it.
         public let setSyncPausedError = Recorded<BridgeError?>(nil)
-        /// The notice of the copy reset core decides, none when nothing was
-        /// unsent.
-        public let copyResetNotice = Recorded<BridgeCopyResetNotice?>(nil)
+        /// The copy reset core decides: from the cloud and with nothing
+        /// unsent, until a test sets another.
+        public let copyResetDecision = Recorded(
+            BridgeCopyReset(from: .cloud, notice: nil)
+        )
         /// How core's wait for that decision ends without one, when a test
         /// sets it.
         public let copyResetError = Recorded<BridgeError?>(nil)
@@ -75,9 +77,9 @@
         /// until a test hands it on as that decision, or the app cancels it.
         public override func copyReset() async throws -> BridgeCopyReset {
             try await line.cancellableRead("copyReset") {
-                [copyResetNotice, copyResetError] in
+                [copyResetDecision, copyResetError] in
                 if let error = copyResetError.value { throw error }
-                return BridgeCopyReset(notice: copyResetNotice.value)
+                return copyResetDecision.value
             }
         }
 

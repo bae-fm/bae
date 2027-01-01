@@ -125,7 +125,7 @@ public enum LibraryRemovalConfirmation {
         case .uncounted:
             return String(
                 localized:
-                    "This library cannot be opened, so any changes on this Mac that were not sent are lost. Its copy on this Mac is deleted; if the library is kept in the cloud, it stays there."
+                    "bae cannot open this library, so you will lose any changes on this Mac that it has not sent. bae will delete the copy on this Mac. A library in the cloud or on another computer will stay there."
             )
         }
     }

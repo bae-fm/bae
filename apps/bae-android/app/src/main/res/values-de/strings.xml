@@ -324,17 +324,10 @@
     <string name="appearance_sand">Sand</string>
     <string name="details">Details</string>
     <string name="copy_details">Details kopieren</string>
-    <string name="reset_device">Aus der Cloud zurücksetzen…</string>
     <string name="library_data_wrong">Mit den Daten dieser Bibliothek stimmt etwas nicht.</string>
-    <string name="reset_device_confirm_title">Aus der Cloud zurücksetzen?</string>
-    <string name="reset_from_computer_confirm_title">Von %1$s zurücksetzen?</string>
-    <string name="reset_from_computer_failed">Zurücksetzen von %1$s fehlgeschlagen</string>
-    <string name="copy_reset_from_computer">Eine andere Installation dieses Geräts hatte neuere Änderungen, deshalb hat bae die Kopie dieses Geräts von %1$s zurückgesetzt.</string>
-    <string name="restore_from_computer_warning">Beim Wiederherstellen wird die Mediathek mit deinem aktuellen Wiederherstellungscode erneut von %1$s geladen, und Änderungen auf diesem Gerät, die noch nicht synchronisiert wurden, werden verworfen.</string>
     <string name="reset_device_confirm">Zurücksetzen</string>
     <string name="restore_device_title">Diese Bibliothek wiederherstellen</string>
     <string name="finish_restore_title">Wiederherstellen dieser Bibliothek abschließen</string>
-    <string name="finish_reset">Zurücksetzen aus der Cloud abschließen</string>
     <string name="sign_in_again">Erneut anmelden …</string>
     <string name="finish_removal">Entfernen dieser Mediathek abschließen</string>
     <string name="save">Speichern</string>
@@ -364,8 +357,6 @@
     <string name="loading_opening_library">Bibliothek wird geöffnet…</string>
     <string name="loading_closing_library">Bibliothek wird geschlossen…</string>
     <string name="loading_removing_library">Bibliothek wird verlassen…</string>
-    <string name="loading_resetting_device">Wird aus der Cloud zurückgesetzt…</string>
-    <string name="loading_resetting_from_computer">Wird von %1$s zurückgesetzt…</string>
     <string name="progress_loading">Wird geladen</string>
     <string name="pending_update_no_store">Kein App-Store auf diesem Gerät kann bae aktualisieren.</string>
     <string name="restore_code_title">Wiederherstellungscode</string>

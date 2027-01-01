@@ -14,7 +14,6 @@ import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
-import uniffi.bae_bridge_shared.BridgeReplacedBy
 import uniffi.bae_bridge_shared.BridgeStorageFailure
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 
@@ -71,7 +70,7 @@ class UnfinishedRestoreFakeApp : WelcomeFakeApp() {
         get() =
             listOf(
                 bootstrapped.copy(
-                    state = BridgeLibraryState.ReplacementUnfinished(BridgeReplacedBy.RESTORE, "core.error.replacement_unfinished.restore"),
+                    state = BridgeLibraryState.RestoreUnfinished("core.error.replacement_unfinished.restore"),
                 ),
             )
 

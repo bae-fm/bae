@@ -8,7 +8,7 @@ import os.log
 private let logger = Logger.bae("IosWelcomeReset")
 
 /// bae can't open this iPhone's copy of the library, and only a device reset
-/// fixes it: Reset from cloud… asks first, with the reset's warning. After a
+/// fixes it: the offer, which names where the library is stored, asks first, with the reset's warning. After a
 /// failed open, the notice says the library did not open and that its data
 /// is wrong. When a reset fails, the notice names the failed step instead,
 /// and Retry resets again without the warning the person already accepted,
@@ -22,6 +22,8 @@ public struct IosWelcomeReset: View {
     private var countsBody
 
     let libraryId: String
+    /// Where the library is stored, which the reset loads it from.
+    let from: BridgeStoredAt
     let failure: ScreenFailure?
     let prepare: () throws -> BridgeDeviceReset
     let onReset: (BridgeDeviceReset, DisplayError?) -> Void
@@ -36,12 +38,14 @@ public struct IosWelcomeReset: View {
 
     public init(
         libraryId: String,
+        from: BridgeStoredAt,
         failure: ScreenFailure?,
         prepare: @escaping () throws -> BridgeDeviceReset,
         onReset: @escaping (BridgeDeviceReset, DisplayError?) -> Void,
         onSignIn: @escaping (BridgeDeviceReset, ScreenFailure) -> Void
     ) {
         self.libraryId = libraryId
+        self.from = from
         self.failure = failure
         self.prepare = prepare
         self.onReset = onReset
@@ -56,8 +60,8 @@ public struct IosWelcomeReset: View {
     private var notice: IosNotice {
         let shown = prepareFailure ?? failure
         let offer = IosNoticeButton(
-            label: Text("Reset from cloud…"),
-            confirmation: .reset($offered) { onReset($0, nil) }
+            label: Text(verbatim: bridgeResetWords(from: from).offer.localizedLine),
+            confirmation: .reset($offered, from: from) { onReset($0, nil) }
         ) {
             prepared(keeping: nil) { offered = $0 }
         }
@@ -67,7 +71,7 @@ public struct IosWelcomeReset: View {
             }
         guard let shown else { return resetRequired(offering: offer) }
         switch shown.step {
-        case .deviceReset(let resetNotice, let offersSignIn):
+        case .deviceReset(_, let resetNotice, let offersSignIn):
             let retry =
                 shown.error?.offersRetry == true
                 ? IosNoticeButton(label: Text("Retry")) {
@@ -130,22 +134,27 @@ public struct IosWelcomeReset: View {
         }
         catch {
             logger.failure("Preparing the reset of \(libraryId) failed", error)
-            prepareFailure = ScreenFailure(resetFailedWith: error, notice: notice)
+            prepareFailure = ScreenFailure(
+                resetFrom: from,
+                failedWith: error,
+                notice: notice
+            )
         }
     }
 }
 
 extension IosConfirmation {
     /// The question a reset asks while `offered` holds a prepared reset:
-    /// Reset from cloud?, the reset's warning, and Reset, which runs
+    /// the one that names `from`, where the library is stored, the reset's warning, and Reset, which runs
     /// `onReset`.
     public static func reset(
         _ offered: Binding<BridgeDeviceReset?>,
+        from: BridgeStoredAt,
         onReset: @escaping (BridgeDeviceReset) -> Void
     ) -> IosConfirmation {
         .presenting(
             offered,
-            title: Text("Reset from cloud?"),
+            title: Text(verbatim: bridgeResetWords(from: from).question.localizedLine),
             message: Text(verbatim: localizedCoreString(bridgeRecoveryLines().resetWarning)),
             confirm: Text("Reset"),
             onConfirm: onReset

@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeMessage
+import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncResetCause
 import uniffi.bae_bridge_shared.BridgeSyncTone
@@ -42,7 +43,7 @@ class FailedCloseInteractionTest : LifecycleInteraction() {
 
     @Test
     fun enteringARestoreCodeReachesTheRestore() {
-        openSyncOffering(BridgeSyncFix.EnterRestoreCode)
+        openSyncOffering(BridgeSyncFix.EnterRestoreCode(BridgeMessage("core.sync.restore_device.warning", emptyList())))
         failTheNextClose()
 
         perform(Interaction.FAIL_TO_CLOSE_BEFORE_RESTORE, { compose.clickText("Enter restore code…") }) {
@@ -54,7 +55,13 @@ class FailedCloseInteractionTest : LifecycleInteraction() {
 
     @Test
     fun resettingFromTheCloudReachesTheResetLibrary() {
-        openSyncOffering(BridgeSyncFix.ResetDevice(BridgeSyncResetCause.REPLACED, BridgeMessage("core.sync.reset_from_cloud", emptyList())))
+        openSyncOffering(
+            BridgeSyncFix.ResetDevice(
+                BridgeSyncResetCause.REPLACED,
+                BridgeStoredAt.Cloud,
+                BridgeMessage("core.sync.reset_from_cloud", emptyList()),
+            ),
+        )
         compose.clickText("Reset from cloud…")
         failTheNextClose()
 

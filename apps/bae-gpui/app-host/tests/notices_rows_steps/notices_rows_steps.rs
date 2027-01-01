@@ -95,7 +95,7 @@ async fn each_way_in_and_out_answers_alone(_cx: &mut TestAppContext) {
     let asked = Asked::default();
     let drawn = asked.clone();
     let mut window = stage(&app, move |window, cx| {
-        let line = NoticeHeading::Line(SharedString::from("Could not reach the cloud."));
+        let line = NoticeHeading::Line(SharedString::from("Could not connect."));
         let look = NoticeLook::Filled(Default::default());
         let mut buttons = GpuiNotice::new("sync", line, StatusTone::Danger, look);
         let retry =
@@ -186,7 +186,7 @@ async fn a_notice_choice_opens_its_targets(_cx: &mut TestAppContext) {
 async fn details_open_in_the_windows_stack(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let strings = english();
-    let line = DisplayError::new("Could not reach the cloud.".into());
+    let line = DisplayError::new("Could not connect.".into());
     assert!(
         GpuiErrorDetailsText::from_failure(&line, &line.line).is_none(),
         "a failure its own line states whole has nothing to open"
@@ -209,7 +209,7 @@ async fn details_open_in_the_windows_stack(_cx: &mut TestAppContext) {
     // The line the title replaces is among the causes, which Copy takes whole.
     window.click("alert-copy");
     let copied = app.cx.update(|cx| cx.read_from_clipboard()).and_then(|item| item.text());
-    assert_eq!(copied.as_deref(), Some("Could not reach the cloud."));
+    assert_eq!(copied.as_deref(), Some("Could not connect."));
     window.click("alert-answer-0");
     app.cx.run_until_parked();
     assert!(window.visual.debug_bounds("alert").is_none());

@@ -10,6 +10,7 @@ use tracing::{info, warn};
 
 use crate::{start_library_services, OpenLibrary, PlaybackOutput};
 use bae_diagnostics::{AnomalyKind, Diagnostics, ErrorFields, TelemetryEvent, TypedError};
+use bae_sync_status::StoredAt;
 use coven::ClockRef;
 use coven::IdSourceRef;
 
@@ -208,56 +209,79 @@ impl BootstrapError {
 pub enum OpenFailure {
     /// What failed is this device's copy of the library's data
     /// ([`bae_diagnostics::UiErrorCategory::reset_from_cloud_replaces`]), and
-    /// the library has storage: a reset from the cloud loads the library
-    /// again.
-    ResetFromCloud(BootstrapError),
+    /// the library has storage: a reset loads the library again from there.
+    ResetOffered { from: StoredAt, error: BootstrapError },
+    /// A reset of this device's copy stopped partway, and finishing it from
+    /// there opens the library.
+    ResetUnfinished { from: StoredAt, error: BootstrapError },
     /// Every other failure, a damaged copy of a library with no storage
     /// among them.
     Failed(BootstrapError),
 }
 
 impl OpenFailure {
-    /// The open's error, whether or not a reset from the cloud can load the
-    /// library.
+    /// The open's error, whether or not a reset can load the library.
     pub fn error(&self) -> &BootstrapError {
         match self {
-            Self::ResetFromCloud(error) | Self::Failed(error) => error,
+            Self::ResetOffered { error, .. }
+            | Self::ResetUnfinished { error, .. }
+            | Self::Failed(error) => error,
         }
     }
 
-    /// The failure of an open of the library in `store_dir` that met `error`.
-    /// A failure in this device's copy of the library's data offers the
-    /// reset when the library has storage, which this reads on `runtime`.
-    /// When that read fails, the open fails with the read's error, and this
-    /// logs the open's own error.
+    /// The failure of an open of the library in `store_dir`, registered under
+    /// `app_dir`, that met `error`. A failure in this device's copy of the
+    /// library's data offers the reset when the library has storage, which
+    /// this reads on `runtime`, and a reset that stopped partway finishes from
+    /// that storage. When that read fails, the open fails with the read's
+    /// error, and this logs the open's own error.
     fn of(
         error: BootstrapError,
+        app_dir: &bae_app_dir::AppDir,
         store_dir: &coven::StoreDir,
         runtime: &tokio::runtime::Runtime,
     ) -> Self {
+        let reset_unfinished =
+            matches!(error, BootstrapError::ReplacementUnfinished(coven::ReplacedBy::Reset));
         let in_this_copy = matches!(
             error.ui_error(),
             Ok(bae_diagnostics::UiError::Diagnostic { category, .. })
                 if category.reset_from_cloud_replaces()
         );
-        if !in_this_copy {
+        if !in_this_copy && !reset_unfinished {
             return Self::Failed(error);
         }
-        match runtime.block_on(coven::Coven::storage_config(store_dir)) {
-            Ok(Some(_)) => Self::ResetFromCloud(error),
+        match runtime.block_on(stored_at(app_dir, store_dir)) {
+            Ok(Some(from)) if reset_unfinished => Self::ResetUnfinished { from, error },
+            Ok(Some(from)) => Self::ResetOffered { from, error },
             Ok(None) => Self::Failed(error),
             Err(read) => {
                 warn!(
                     store = %store_dir.id(),
                     %error,
-                    "the library did not open, and reading whether it has storage failed"
+                    "the library did not open, and reading where it is stored failed"
                 );
-                Self::Failed(BootstrapError::Config(format!(
-                    "read the library's storage location: {read}"
-                )))
+                Self::Failed(read)
             }
         }
     }
+}
+
+/// Where the library in `store_dir`, registered under `app_dir`, is stored,
+/// read without opening it; none for one on this device only.
+async fn stored_at(
+    app_dir: &bae_app_dir::AppDir,
+    store_dir: &coven::StoreDir,
+) -> Result<Option<StoredAt>, BootstrapError> {
+    let unread = |error: &dyn std::fmt::Display| {
+        BootstrapError::Config(format!("read the library's storage location: {error}"))
+    };
+    let location = coven::Coven::storage_config(store_dir).await.map_err(|error| unread(&error))?;
+    let Some(location) = location else { return Ok(None) };
+    let kept_here = app_dir
+        .keeps(&store_dir.id().to_string(), Some(&location))
+        .map_err(BootstrapError::of_app_dir)?;
+    StoredAt::of(&location, kept_here).map(Some).map_err(|error| unread(&error))
 }
 
 /// A failure met where the open has no runtime to read the library's
@@ -388,8 +412,8 @@ impl ReceiverDiscovery {
 /// addresses the library's store, and its keychain keeps this device's
 /// pairings with AirPlay receivers.
 ///
-/// A failed open of a registered library says whether a reset from the cloud
-/// loads the library again ([`OpenFailure`]); a prepared store's failure never
+/// A failed open of a registered library says whether a reset loads the
+/// library again, and where from ([`OpenFailure`]); a prepared store's failure never
 /// offers one.
 ///
 /// Opening records the library as this device's active library only once the
@@ -419,6 +443,7 @@ where
     F: FnOnce(OpenLibrary, tokio::runtime::Runtime) -> Result<T, BootstrapError> + Send + 'static,
 {
     let discovery = discovery.resolve();
+    let registered_in = app_dir.clone();
     // What to bring up, the store to open, and where a registered library's
     // storage is read from when its open fails.
     let (opening, (library_id, store, registered_dir)) = match source {
@@ -450,7 +475,7 @@ where
         store,
         compose,
         move |error, runtime| match registered_dir {
-            Some(store_dir) => OpenFailure::of(error, &store_dir, runtime),
+            Some(store_dir) => OpenFailure::of(error, &registered_in, &store_dir, runtime),
             None => OpenFailure::Failed(error),
         },
     )

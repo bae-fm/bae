@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeCopyReset, BridgeCopyResetNotice, BridgeCountLabel, BridgeError,
-    BridgeErrorCategory, BridgeOpenError,
+    BridgeErrorCategory, BridgeMessage, BridgeMessageArg, BridgeOpenError, BridgeStoredAt,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -36,12 +36,20 @@ fn decide(app: &FakeApp, decision: Result<BridgeCopyReset, BridgeError>) {
     app.host.opened_settings().sync().decide_copy_reset(decision);
 }
 
-/// Core's decision for a copy that had sent neither two edits nor one file.
+/// Core's decision for a copy of a library in the cloud that had sent neither two edits nor one
+/// file.
 fn behind_with_unsent_work() -> BridgeCopyReset {
+    let intro = BridgeMessage::plain("core.sync.copy_reset.notice");
+    behind_with_unsent_work_from(BridgeStoredAt::Cloud, intro)
+}
+
+/// [`behind_with_unsent_work`] for a library stored at `from`, whose notice starts with `intro`.
+fn behind_with_unsent_work_from(from: BridgeStoredAt, intro: BridgeMessage) -> BridgeCopyReset {
     let count = |key: &str, count| BridgeCountLabel { key: key.into(), count };
     BridgeCopyReset {
+        from,
         notice: Some(BridgeCopyResetNotice {
-            intro_key: "core.sync.copy_reset.notice".into(),
+            intro,
             counts: vec![
                 count("core.sync.copy_reset.edits", 2),
                 count("core.sync.copy_reset.files", 1),
@@ -74,6 +82,33 @@ async fn a_behind_copy_resets_without_asking_and_says_what_it_did_not_keep(
     assert!(says(&mut app, "bae did not keep 2 edits that had not synced."));
     assert!(says(&mut app, "bae did not keep 1 file that had not uploaded."));
     app.finish();
+}
+
+/// Reset a behind copy of a library stored at `from`, whose notice starts with `intro`: it names
+/// `place`.
+async fn notice_names(from: BridgeStoredAt, intro: BridgeMessage, place: &str) {
+    let mut app = launched().await;
+    let decision = behind_with_unsent_work_from(from, intro);
+
+    app.counted(budgets::reset_behind_copy(), |app| decide(app, Ok(decision)));
+
+    assert!(says(&mut app, &format!("so bae reset this device’s copy from {place}.")));
+    app.finish();
+}
+
+#[gpui::test]
+async fn the_notice_names_the_computer_that_keeps_the_library(_cx: &mut TestAppContext) {
+    let intro = BridgeMessage {
+        key: "core.sync.copy_reset.notice_from_computer".into(),
+        args: vec![BridgeMessageArg::new("computer", "Ana’s Mac".into())],
+    };
+    notice_names(BridgeStoredAt::Computer { name: "Ana’s Mac".into() }, intro, "Ana’s Mac").await;
+}
+
+#[gpui::test]
+async fn the_notice_on_the_keeping_computer_names_the_shared_copy(_cx: &mut TestAppContext) {
+    let intro = BridgeMessage::plain("core.sync.copy_reset.notice_from_shared_copy");
+    notice_names(BridgeStoredAt::ThisComputer, intro, "the shared copy").await;
 }
 
 #[gpui::test]
@@ -112,7 +147,7 @@ async fn signing_in_again_on_the_welcome_resets(_cx: &mut TestAppContext) {
     app.settle().expect("the library opens");
 
     app.counted(budgets::failed_reset_behind_copy(), |app| {
-        decide(app, Ok(BridgeCopyReset { notice: None }))
+        decide(app, Ok(BridgeCopyReset { from: BridgeStoredAt::Cloud, notice: None }))
     });
     assert!(says(&mut app, "Could not reset from cloud"));
     assert!(says(&mut app, "Signed out of Dropbox"));
@@ -134,7 +169,7 @@ async fn a_behind_copy_with_nothing_unsent_resets_and_says_nothing(_cx: &mut Tes
     let mut app = launched().await;
 
     app.counted(budgets::reset_behind_copy(), |app| {
-        decide(app, Ok(BridgeCopyReset { notice: None }))
+        decide(app, Ok(BridgeCopyReset { from: BridgeStoredAt::Cloud, notice: None }))
     });
 
     assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);

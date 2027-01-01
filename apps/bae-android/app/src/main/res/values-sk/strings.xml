@@ -336,17 +336,10 @@
     <string name="appearance_sand">Piesočný</string>
     <string name="details">Podrobnosti</string>
     <string name="copy_details">Kopírovať podrobnosti</string>
-    <string name="reset_device">Obnoviť z cloudu…</string>
     <string name="library_data_wrong">S údajmi tejto knižnice nie je niečo v poriadku.</string>
-    <string name="reset_device_confirm_title">Obnoviť z cloudu?</string>
-    <string name="reset_from_computer_confirm_title">Obnoviť z počítača %1$s?</string>
-    <string name="reset_from_computer_failed">Z počítača %1$s sa nepodarilo obnoviť</string>
-    <string name="copy_reset_from_computer">Iná inštalácia tohto zariadenia mala novšie zmeny, preto bae obnovil kópiu tohto zariadenia z počítača %1$s.</string>
-    <string name="restore_from_computer_warning">Obnovenie znova načíta knižnicu z počítača %1$s pomocou vášho aktuálneho kódu na obnovenie a zahodí úpravy na tomto zariadení, ktoré neboli synchronizované.</string>
     <string name="reset_device_confirm">Obnoviť</string>
     <string name="restore_device_title">Obnoviť túto knižnicu</string>
     <string name="finish_restore_title">Dokončiť obnovenie tejto knižnice</string>
-    <string name="finish_reset">Dokončiť obnovenie z cloudu</string>
     <string name="sign_in_again">Znova sa prihlásiť…</string>
     <string name="finish_removal">Dokončiť odstránenie tejto knižnice</string>
     <string name="save">Uložiť</string>
@@ -376,8 +369,6 @@
     <string name="loading_opening_library">Otvára sa knižnica…</string>
     <string name="loading_closing_library">Zatvára sa knižnica…</string>
     <string name="loading_removing_library">Opúšťa sa knižnica…</string>
-    <string name="loading_resetting_device">Obnovuje sa z cloudu…</string>
-    <string name="loading_resetting_from_computer">Obnovuje sa z počítača %1$s…</string>
     <string name="progress_loading">Načítava sa</string>
     <string name="pending_update_no_store">Žiadny obchod s aplikáciami v tomto zariadení nemôže aktualizovať bae.</string>
     <string name="restore_code_title">Kód na obnovenie</string>

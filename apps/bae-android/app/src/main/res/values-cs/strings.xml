@@ -338,17 +338,10 @@
     <string name="appearance_sand">Pískový</string>
     <string name="details">Podrobnosti</string>
     <string name="copy_details">Kopírovat podrobnosti</string>
-    <string name="reset_device">Resetovat z cloudu…</string>
     <string name="library_data_wrong">S daty této knihovny není něco v pořádku.</string>
-    <string name="reset_device_confirm_title">Resetovat z cloudu?</string>
-    <string name="reset_from_computer_confirm_title">Resetovat z počítače %1$s?</string>
-    <string name="reset_from_computer_failed">Reset z počítače %1$s se nepodařil</string>
-    <string name="copy_reset_from_computer">Jiná instalace tohoto zařízení měla novější změny, proto bae resetoval kopii tohoto zařízení z počítače %1$s.</string>
-    <string name="restore_from_computer_warning">Obnovení znovu načte knihovnu z počítače %1$s pomocí vašeho aktuálního kódu pro obnovení a zahodí úpravy na tomto zařízení, které nebyly synchronizovány.</string>
     <string name="reset_device_confirm">Resetovat</string>
     <string name="restore_device_title">Obnovit tuto knihovnu</string>
     <string name="finish_restore_title">Dokončit obnovení této knihovny</string>
-    <string name="finish_reset">Dokončit reset z cloudu</string>
     <string name="sign_in_again">Znovu se přihlásit…</string>
     <string name="finish_removal">Dokončit odebrání této knihovny</string>
     <string name="save">Uložit</string>
@@ -378,8 +371,6 @@
     <string name="loading_opening_library">Otevírá se knihovna…</string>
     <string name="loading_closing_library">Zavírá se knihovna…</string>
     <string name="loading_removing_library">Opouští se knihovna…</string>
-    <string name="loading_resetting_device">Probíhá reset z cloudu…</string>
-    <string name="loading_resetting_from_computer">Probíhá reset z počítače %1$s…</string>
     <string name="progress_loading">Načítání</string>
     <string name="pending_update_no_store">Na tomto zařízení není žádný obchod s aplikacemi, který by mohl bae aktualizovat.</string>
     <string name="restore_code_title">Kód pro obnovení</string>

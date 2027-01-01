@@ -21,8 +21,9 @@ use crate::{failure_notice::FailureNotice, unreached_notice::unreached_notice};
 pub(crate) enum CodeRequest {
     /// Add a library, with a restore code or an invite.
     Add,
-    /// Restore over this computer's copy of a library, with the button that scans the code.
-    RestoreOver { scan: WindowAction },
+    /// Restore over this computer's copy of a library, with what that does to the copy and the
+    /// button that scans the code.
+    RestoreOver { warning: BridgeMessage, scan: WindowAction },
     /// Finish a restore under way, with the button that scans the code.
     FinishRestore { scan: WindowAction },
 }
@@ -64,9 +65,9 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
                 );
                 (title, message, text!(strings, Localizable, "Continue"))
             }
-            CodeRequest::RestoreOver { .. } => {
+            CodeRequest::RestoreOver { warning, .. } => {
                 let title = text!(strings, Localizable, "Restore this library");
-                let message = text!(strings, Core, "core.sync.restore_device.warning");
+                let message = strings.message(warning);
                 (title, message, text!(strings, Localizable, "Restore"))
             }
             CodeRequest::FinishRestore { .. } => {
@@ -111,7 +112,9 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
         });
         let scan = match self.request {
             CodeRequest::Add => None,
-            CodeRequest::RestoreOver { scan } | CodeRequest::FinishRestore { scan } => Some(scan),
+            CodeRequest::RestoreOver { scan, .. } | CodeRequest::FinishRestore { scan } => {
+                Some(scan)
+            }
         };
         let scan = scan.map(|scan| {
             let label = text!(self.strings.read(cx), Localizable, "Scan code…").into_owned();

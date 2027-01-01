@@ -238,34 +238,6 @@ extension AppDelegate {
         )
     }
 
-    func syncNow() {
-        guard let appService else {
-            preconditionFailure("Sync Now is disabled without a library")
-        }
-        appService.triggerSync()
-    }
-
-    /// Opens the library's folder in Finder through the main window's
-    /// `panels`, and says why when Finder does not show it.
-    func revealLibraryInFinder(through panels: any FilePanelPresenter) {
-        guard let appService else {
-            preconditionFailure("Reveal Library is disabled without a library")
-        }
-        let path = appService.libraryPath
-        if let failure = panels.openInFinder(folderAt: path) {
-            uiStore.showError(failure.line)
-        }
-    }
-
-    func copyLibraryId() {
-        guard let appService else {
-            preconditionFailure("Copy Library ID is disabled without a library")
-        }
-        if !Pasteboard.copy(appService.libraryId, to: pasteboard) {
-            uiStore.showError(.copyRefused)
-        }
-    }
-
     /// The device a UI test's launch that asks for a library stands for;
     /// nil for any other launch.
     private static var uiTestDevice: String? {
@@ -413,10 +385,10 @@ extension AppDelegate {
                     failedWith: error,
                     cleanup: cleanup
                 )
-            case .resetUnfinished(let unfinished):
+            case .resetUnfinished(let unfinished, let from):
                 // Finishing needs nothing from the person, and only it opens
                 // the library.
-                finishReset(libraryId: unfinished)
+                finishReset(libraryId: unfinished, from: from)
             default:
                 // A screen that finishes a restore begins it, and says so
                 // itself.
@@ -454,23 +426,29 @@ extension AppDelegate {
     }
 
     /// Show the screen that offers resetting this device for a library, whose
-    /// copy `cause` makes unusable.
-    func presentDeviceReset(libraryId: String, cause: MacWelcomeReset.Cause) {
+    /// copy `cause` makes unusable and which the reset loads again `from`
+    /// where it is stored.
+    func presentDeviceReset(
+        libraryId: String,
+        from: BridgeStoredAt,
+        cause: MacWelcomeReset.Cause
+    ) {
         loadError = nil
-        screen = .resetRequired(libraryId: libraryId, cause: cause)
+        screen = .resetRequired(libraryId: libraryId, from: from, cause: cause)
     }
 
     /// Close the library and ask for the person's current restore code, to
     /// restore it over this device's copy after another of their devices
-    /// replaced their keys. Going back opens the library again as it was.
-    func presentDeviceRestore(libraryId: String) {
+    /// replaced their keys. The screen says `warning`, what the restore does
+    /// to the copy. Going back opens the library again as it was.
+    func presentDeviceRestore(libraryId: String, warning: BridgeMessage) {
         loadError = nil
         guard
             let open = appService.flatMap({
                 $0.libraryId == libraryId ? $0 : nil
             })
         else {
-            screen = .restoreRequired(libraryId: libraryId)
+            screen = .restoreRequired(libraryId: libraryId, warning: warning)
             return
         }
         prepareForLibraryShutdown()
@@ -479,7 +457,10 @@ extension AppDelegate {
             counting: requiredApplicationServices.wiring.unanswered
         ) {
             let failure = await self.close(open, showing: closing)
-            self.screen = .restoreRequired(libraryId: libraryId)
+            self.screen = .restoreRequired(
+                libraryId: libraryId,
+                warning: warning
+            )
             if let failure { self.uiStore.showError(failure) }
         }
     }
@@ -487,12 +468,15 @@ extension AppDelegate {
     /// Finish a reset or restore of a library's copy on this Mac that
     /// stopped partway, from the welcome's list: a reset at once, and a
     /// restore on the screen that finishes it, which begins at once.
-    func presentFinishing(libraryId: String, by: BridgeReplacedBy) {
+    func presentFinishing(
+        libraryId: String,
+        stopped: UnfinishedReplacement
+    ) {
         loadError = nil
         addLibrarySheet = nil
-        switch by {
-        case .reset:
-            finishReset(libraryId: libraryId)
+        switch stopped {
+        case .reset(let from):
+            finishReset(libraryId: libraryId, from: from)
         case .restore:
             screen = .restoreUnfinished(libraryId: libraryId)
         }
@@ -512,10 +496,24 @@ extension AppDelegate {
             loadInitialState()
         case .libraryOpen(let libraryId, _):
             openLocalLibrary(id: libraryId)
-        case .deviceReset(let libraryId, let notice, offersSignIn: false):
-            resetDevice(libraryId: libraryId, notice: notice)
-        case .deviceReset(let libraryId, let notice, offersSignIn: true):
-            signInAndResetDevice(libraryId: libraryId, notice: notice)
+        case .deviceReset(
+            let libraryId,
+            let from,
+            let notice,
+            offersSignIn: false
+        ):
+            resetDevice(libraryId: libraryId, from: from, notice: notice)
+        case .deviceReset(
+            let libraryId,
+            let from,
+            let notice,
+            offersSignIn: true
+        ):
+            signInAndResetDevice(
+                libraryId: libraryId,
+                from: from,
+                notice: notice
+            )
         #if BAE_DEV_RESET
             case .devReset:
                 preconditionFailure("a dev reset offers no Retry")
@@ -529,13 +527,17 @@ extension AppDelegate {
         screen = .home
     }
 
-    /// Reset from cloud for a library: close it if it is open, then load it
-    /// from storage again under a fresh device id. The person saw the warning
-    /// before choosing, so nothing is shown after. A failed reset returns to
-    /// the screen it was started from, with why, and a cancelled sign-in
-    /// returns there as it was.
-    func resetDevice(libraryId: String, notice: String? = nil) {
-        resetDevice(libraryId: libraryId, notice: notice) {
+    /// Reset this Mac's copy of a library: close it if it is open, then load
+    /// it again `from` where it is stored under a fresh device id. The person
+    /// saw the warning before choosing, so nothing is shown after. A failed
+    /// reset returns to the screen it was started from, with why, and a
+    /// cancelled sign-in returns there as it was.
+    func resetDevice(
+        libraryId: String,
+        from: BridgeStoredAt,
+        notice: String? = nil
+    ) {
+        resetDevice(libraryId: libraryId, from: from, notice: notice) {
             try await $0.resetDevice(
                 libraryId: libraryId,
                 deviceName: $1,
@@ -546,8 +548,12 @@ extension AppDelegate {
 
     /// Reset as `resetDevice` does after the provider refused the sign-in core
     /// kept: sign in again to the library's provider, then reset.
-    private func signInAndResetDevice(libraryId: String, notice: String?) {
-        resetDevice(libraryId: libraryId, notice: notice) {
+    private func signInAndResetDevice(
+        libraryId: String,
+        from: BridgeStoredAt,
+        notice: String?
+    ) {
+        resetDevice(libraryId: libraryId, from: from, notice: notice) {
             try await $0.resetDeviceSignedIn(
                 libraryId: libraryId,
                 deviceName: $1,
@@ -558,6 +564,7 @@ extension AppDelegate {
 
     private func resetDevice(
         libraryId: String,
+        from: BridgeStoredAt,
         notice: String?,
         by confirm:
             @escaping @MainActor (BridgeHost, String, DeviceResetSteps)
@@ -579,13 +586,13 @@ extension AppDelegate {
             let closing = showClosing()
             resettingSteps = {
                 let failure = await self.close(open, showing: closing)
-                let steps = self.showResetting()
+                let steps = self.showResetting(from: from)
                 if let failure { self.uiStore.showError(failure) }
                 return steps
             }
         }
         else {
-            let steps = showResetting()
+            let steps = showResetting(from: from)
             resettingSteps = { steps }
         }
         resetSlot.replace(
@@ -612,6 +619,7 @@ extension AppDelegate {
                 self.loadError =
                     LoadError(
                         resetOf: libraryId,
+                        from: from,
                         notice: notice,
                         failedWith: error
                     ) ?? shownBefore
@@ -620,11 +628,12 @@ extension AppDelegate {
         }
     }
 
-    /// Show the resetting screen over the steps of a new reset, which the
-    /// caller hands to that reset and stops once it ends.
-    private func showResetting() -> DeviceResetSteps {
+    /// Show the resetting screen over the steps of a new reset `from` where
+    /// the library is stored, which the caller hands to that reset and stops
+    /// once it ends.
+    private func showResetting(from: BridgeStoredAt) -> DeviceResetSteps {
         let steps = requiredApplicationServices.wiring.resetSteps()
-        screen = .loading(.resetting(steps))
+        screen = .loading(.resetting(steps, from: from))
         return steps
     }
 
@@ -637,7 +646,11 @@ extension AppDelegate {
         baeAppLogger.info(
             "Another installation uses this device's id; resetting at once"
         )
-        resetDevice(libraryId: libraryId, notice: reset.notice?.text)
+        resetDevice(
+            libraryId: libraryId,
+            from: reset.from,
+            notice: reset.notice?.text
+        )
     }
 
     /// Finish a reset of this Mac's copy of a library that stopped partway,
@@ -645,8 +658,8 @@ extension AppDelegate {
     /// reset began. The library can't be open. Once the reset finishes the
     /// library opens; a failed finish lands on the screen that finishes it,
     /// saying why.
-    func finishReset(libraryId: String) {
-        finishReset(libraryId: libraryId) { host, steps in
+    func finishReset(libraryId: String, from: BridgeStoredAt) {
+        finishReset(libraryId: libraryId, from: from) { host, steps in
             try await host.finishReset(
                 libraryId: libraryId,
                 setup: steps.setup
@@ -657,8 +670,8 @@ extension AppDelegate {
     /// Finish a reset that stopped partway after the provider refused the
     /// sign-in core kept for it: sign in again to the library's provider,
     /// then finish the reset, as `finishReset` does.
-    func signInAndFinishReset(libraryId: String) {
-        finishReset(libraryId: libraryId) { host, steps in
+    func signInAndFinishReset(libraryId: String, from: BridgeStoredAt) {
+        finishReset(libraryId: libraryId, from: from) { host, steps in
             try await host.finishResetSignedIn(
                 libraryId: libraryId,
                 steps: steps
@@ -668,6 +681,7 @@ extension AppDelegate {
 
     private func finishReset(
         libraryId: String,
+        from: BridgeStoredAt,
         by finish:
             @escaping @MainActor (BridgeHost, DeviceResetSteps)
             async throws -> (library: OpenedLibrary, warning: BridgeError?)
@@ -676,7 +690,7 @@ extension AppDelegate {
         let shownBefore = loadError
         loadError = nil
         addLibrarySheet = nil
-        let steps = showResetting()
+        let steps = showResetting(from: from)
         resetSlot.replace(
             counting: requiredApplicationServices.wiring.unanswered
         ) {
@@ -695,10 +709,14 @@ extension AppDelegate {
                 self.loadError =
                     LoadError(
                         resetOf: libraryId,
+                        from: from,
                         notice: nil,
                         failedWith: error
                     ) ?? shownBefore
-                self.screen = .resetUnfinished(libraryId: libraryId)
+                self.screen = .resetUnfinished(
+                    libraryId: libraryId,
+                    from: from
+                )
             }
         }
     }

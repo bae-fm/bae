@@ -317,17 +317,10 @@
     <string name="appearance_sand">沙色</string>
     <string name="details">詳細資訊</string>
     <string name="copy_details">複製詳細資訊</string>
-    <string name="reset_device">從雲端重設…</string>
     <string name="library_data_wrong">此資料庫的資料有問題。</string>
-    <string name="reset_device_confirm_title">要從雲端重設嗎？</string>
-    <string name="reset_from_computer_confirm_title">要從 %1$s 重設嗎？</string>
-    <string name="reset_from_computer_failed">無法從 %1$s 重設</string>
-    <string name="copy_reset_from_computer">此裝置的另一個安裝有較新的變更，因此 bae 已從 %1$s 重設此裝置的副本。</string>
-    <string name="restore_from_computer_warning">還原會使用你目前的還原碼從 %1$s 重新載入音樂庫，並捨棄此裝置上尚未同步的編輯。</string>
     <string name="reset_device_confirm">重設</string>
     <string name="restore_device_title">還原此資料庫</string>
     <string name="finish_restore_title">完成還原此資料庫</string>
-    <string name="finish_reset">完成從雲端重設</string>
     <string name="sign_in_again">重新登入…</string>
     <string name="finish_removal">完成移除此音樂庫</string>
     <string name="save">儲存</string>
@@ -357,8 +350,6 @@
     <string name="loading_opening_library">正在開啟資料庫…</string>
     <string name="loading_closing_library">正在關閉資料庫…</string>
     <string name="loading_removing_library">正在離開資料庫…</string>
-    <string name="loading_resetting_device">正在從雲端重設…</string>
-    <string name="loading_resetting_from_computer">正在從 %1$s 重設…</string>
     <string name="progress_loading">正在載入</string>
     <string name="pending_update_no_store">此裝置上沒有可以更新 bae 的 App 商店。</string>
     <string name="restore_code_title">還原碼</string>

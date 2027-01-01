@@ -41,6 +41,7 @@ import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeMessageArg
+import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncRemoval
@@ -278,7 +279,12 @@ class AndroidSettingsSyncContainerTest {
                 shortStatus = BridgeMessage("core.sync.status.device_needs_reset", emptyList()),
                 tone = BridgeSyncTone.DANGER,
                 cause = BridgeSyncCause.DeviceReplaced,
-                fix = BridgeSyncFix.ResetDevice(BridgeSyncResetCause.REPLACED, BridgeMessage("core.sync.reset_from_cloud", emptyList())),
+                fix =
+                    BridgeSyncFix.ResetDevice(
+                        BridgeSyncResetCause.REPLACED,
+                        BridgeStoredAt.Cloud,
+                        BridgeMessage("core.sync.reset_from_cloud", emptyList()),
+                    ),
                 lastSynced = null,
             )
         compose.setContent { TestTheme { AndroidSyncStatus(line = SyncLine.Read(replaced), onFix = {}) } }
@@ -399,7 +405,8 @@ class AndroidSettingsSyncContainerTest {
      */
     @Test
     fun aNewRestoreCodeIsEnteredFromTheStatus() {
-        var restores = 0
+        val warning = BridgeMessage("core.sync.restore_device.warning", emptyList())
+        val restores = mutableListOf<BridgeMessage>()
         val handle =
             object : FakeAppHandle(
                 settings =
@@ -428,7 +435,7 @@ class AndroidSettingsSyncContainerTest {
                                         listOf(BridgeMessageArg("device", "iPhone")),
                                     ),
                             ),
-                        fix = BridgeSyncFix.EnterRestoreCode,
+                        fix = BridgeSyncFix.EnterRestoreCode(warning),
                         lastSynced = null,
                     ),
                 setupRunning = false,
@@ -444,7 +451,7 @@ class AndroidSettingsSyncContainerTest {
                         session = session,
                         actions =
                             actions(onRestoreFromCode = {
-                                restores += 1
+                                restores += it
                             }),
                         onBack = {},
                     )
@@ -461,7 +468,7 @@ class AndroidSettingsSyncContainerTest {
             ).assertExists()
         compose.onNodeWithText("Enter restore code…").performClick()
 
-        assertEquals(1, restores)
+        assertEquals(listOf(warning), restores)
     }
 
     /**
@@ -550,7 +557,7 @@ class AndroidSettingsSyncContainerTest {
         compose.onNodeWithText(text).assertExists()
     }
 
-    private fun actions(onRestoreFromCode: () -> Unit = {}) =
+    private fun actions(onRestoreFromCode: (BridgeMessage) -> Unit = {}) =
         SessionActions(
             oauthProviders = null,
             switchLibrary = {},

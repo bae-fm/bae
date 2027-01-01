@@ -181,6 +181,7 @@ baekit_swift_library(
         "UIFont+MonospacedDigits.swift",
         "UITestFixture.swift",
         "URL+PathBytes.swift",
+        "UnfinishedReplacement.swift",
         "UnwaitedMotion.swift",
         "//apps/BaeKit:theme_palette",  # keep
     ],

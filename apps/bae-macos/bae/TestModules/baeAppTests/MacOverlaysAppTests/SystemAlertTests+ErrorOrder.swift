@@ -24,17 +24,17 @@ extension SystemAlertTests {
                 size: NSSize(width: 600, height: 400)
             ) { window, _ in
                 window.identifier = ErrorAlertWindow.main.identifier
-                uiStore.showError("Could not reach the cloud.")
+                uiStore.showError("Could not connect.")
                 uiStore.showError("Could not save the window position.")
                 try await untilAlert(
-                    saying: "Could not reach the cloud.",
+                    saying: "Could not connect.",
                     on: window
                 )
                 uiStore.showError("The folder is gone.")
                 // An error that says what a waiting one says adds nothing.
                 uiStore.showError("Could not save the window position.")
                 try await answerAlert(
-                    saying: "Could not reach the cloud.",
+                    saying: "Could not connect.",
                     on: window
                 )
                 try await answerAlert(
@@ -73,7 +73,7 @@ extension SystemAlertTests {
                 ) { main, _ in
                     main.identifier = ErrorAlertWindow.main.identifier
                     uiStore.showError(
-                        DisplayError(line: "Could not reach the cloud."),
+                        DisplayError(line: "Could not connect."),
                         in: .main
                     )
                     uiStore.showError(
@@ -81,12 +81,12 @@ extension SystemAlertTests {
                         in: .settings
                     )
                     try await untilAlert(
-                        saying: "Could not reach the cloud.",
+                        saying: "Could not connect.",
                         on: main
                     )
                     settings.orderOut(nil)
                     try await answerAlert(
-                        saying: "Could not reach the cloud.",
+                        saying: "Could not connect.",
                         on: main
                     )
                     try await answerAlert(
@@ -131,7 +131,7 @@ extension SystemAlertTests {
     func anErrorWaitsForAWindow() async throws {
         try await HostedInApp.withUiStore { uiStore in
             uiStore.showError(
-                DisplayError(line: "Could not reach the cloud."),
+                DisplayError(line: "Could not connect."),
                 in: .settings
             )
             #expect(uiStore.error(in: .settings) == nil)
@@ -145,7 +145,7 @@ extension SystemAlertTests {
                 window.identifier = ErrorAlertWindow.main.identifier
                 answers.holdsRaiser = true
                 try await answerAlert(
-                    saying: "Could not reach the cloud.",
+                    saying: "Could not connect.",
                     on: window
                 )
                 try await SnapshotTestSupport.untilSheet(
@@ -169,9 +169,9 @@ extension SystemAlertTests {
                 size: NSSize(width: 600, height: 400)
             ) { window, _ in
                 window.identifier = ErrorAlertWindow.main.identifier
-                closed.showError("Could not reach the cloud.")
+                closed.showError("Could not connect.")
                 try await answerAlert(
-                    saying: "Could not reach the cloud.",
+                    saying: "Could not connect.",
                     on: window
                 )
                 try await SnapshotTestSupport.untilSheet(

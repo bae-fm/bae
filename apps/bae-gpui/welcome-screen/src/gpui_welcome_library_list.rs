@@ -1,11 +1,12 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
+    bridge_reset_words,
     bridge_words::{LibraryStateWords, StatusTone, Title},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSize, ThemeSpace},
-    BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
+    BridgeLibrary, BridgeLibraryState,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, progress_indicator, shot_elements::shown_text,
@@ -243,19 +244,20 @@ impl GpuiWelcomeLibraryList {
                         }),
                     ));
                 }
-                BridgeLibraryState::ReplacementUnfinished { by, .. } => {
-                    let title = match by {
-                        BridgeReplacedBy::Restore => {
-                            text!(strings, Localizable, "Finish restoring")
-                        }
-                        BridgeReplacedBy::Reset => {
-                            text!(strings, Localizable, "Finish reset from cloud")
-                        }
-                    };
-                    let id = library.id.clone();
+                BridgeLibraryState::ResetUnfinished { ref from, .. } => {
+                    let title = strings.message(&bridge_reset_words(from.clone()).finish);
+                    let (id, from) = (library.id.clone(), from.clone());
                     entries.push(item(
                         title.into_owned(),
-                        Rc::new(move || WelcomeChoice::FinishReplacement(id.clone(), by)),
+                        Rc::new(move || WelcomeChoice::FinishReset(id.clone(), from.clone())),
+                    ));
+                }
+                BridgeLibraryState::RestoreUnfinished { .. } => {
+                    let title = text!(strings, Localizable, "Finish restoring").into_owned();
+                    let id = library.id.clone();
+                    entries.push(item(
+                        title,
+                        Rc::new(move || WelcomeChoice::FinishRestore(id.clone())),
                     ));
                 }
                 BridgeLibraryState::Unreadable { .. } | BridgeLibraryState::NameUnreadable => {}

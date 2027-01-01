@@ -15,7 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.NoErrorDisplays
-import fm.bae.app.data.LibraryHome
+import fm.bae.app.coreString
 import fm.bae.app.data.SyncLine
 import fm.bae.app.data.SyncStatusStore
 import fm.bae.app.ui.TestTheme
@@ -27,8 +27,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncTone
+import uniffi.bae_bridge_shared.bridgeResetWords
 import uniffi.bae_bridge_sync.BridgeCloudHome
 import uniffi.bae_bridge_sync.BridgeComputerRoute
 import java.util.Date
@@ -66,13 +68,13 @@ class KeptLibrarySyncTest {
     /** A reset loads the library from the computer, and says so as it asks and as it starts. */
     @Test
     fun aResetNamesTheComputerItLoadsFrom() {
-        val mac = LibraryHome.Computer(COMPUTER)
+        val words = bridgeResetWords(BridgeStoredAt.Computer(COMPUTER))
         compose.mainClock.autoAdvance = false
         compose.setContent {
             TestTheme {
                 Column {
-                    Text(checkNotNull(deviceResetParts(mac, "", onConfirm = {}, onDismiss = {}).title))
-                    ResettingScreen(status = mutableStateOf(null), steps = null, from = mac)
+                    Text(checkNotNull(deviceResetParts(context.coreString(words.question), "", onConfirm = {}, onDismiss = {}).title))
+                    ResettingScreen(status = mutableStateOf(null), steps = null, resetting = words.running)
                 }
             }
         }

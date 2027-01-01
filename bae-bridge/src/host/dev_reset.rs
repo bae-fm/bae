@@ -127,8 +127,9 @@ impl BridgeHost {
             .map_err(BridgeError::unfinished)?
             .map_err(|failed| match failed {
                 // The dev reset only reports why the new library didn't start.
-                bae_bridge_shared::BridgeOpenError::ResetFromCloud { error }
-                | bae_bridge_shared::BridgeOpenError::ReplacementUnfinished { error, .. }
+                bae_bridge_shared::BridgeOpenError::ResetOffered { error, .. }
+                | bae_bridge_shared::BridgeOpenError::ResetUnfinished { error, .. }
+                | bae_bridge_shared::BridgeOpenError::RestoreUnfinished { error }
                 | bae_bridge_shared::BridgeOpenError::DeletionUnfinished { error }
                 | bae_bridge_shared::BridgeOpenError::KeychainLocked { error }
                 | bae_bridge_shared::BridgeOpenError::Failed { error } => error,

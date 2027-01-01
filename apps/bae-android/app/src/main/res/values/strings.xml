@@ -405,17 +405,10 @@
     <string name="appearance_sand">Sand</string>
     <string name="details">Details</string>
     <string name="copy_details">Copy details</string>
-    <string name="reset_device">Reset from cloud…</string>
     <string name="library_data_wrong">Something is wrong with this library’s data.</string>
-    <string name="reset_device_confirm_title">Reset from cloud?</string>
-    <string name="reset_from_computer_confirm_title">Reset from %1$s?</string>
-    <string name="reset_from_computer_failed">Could not reset from %1$s</string>
-    <string name="copy_reset_from_computer">Another installation of this device had newer changes, so bae reset this device’s copy from %1$s.</string>
-    <string name="restore_from_computer_warning">Restoring loads the library from %1$s again with your current restore code, and discards edits on this device that have not synced.</string>
     <string name="reset_device_confirm">Reset</string>
     <string name="restore_device_title">Restore this library</string>
     <string name="finish_restore_title">Finish restoring this library</string>
-    <string name="finish_reset">Finish reset from cloud</string>
     <string name="sign_in_again">Sign in again…</string>
     <string name="finish_removal">Finish removing this library</string>
     <string name="save">Save</string>
@@ -447,8 +440,6 @@
     <string name="loading_opening_library">Opening the library…</string>
     <string name="loading_closing_library">Closing the library…</string>
     <string name="loading_removing_library">Leaving the library…</string>
-    <string name="loading_resetting_device">Resetting from cloud…</string>
-    <string name="loading_resetting_from_computer">Resetting from %1$s…</string>
     <string name="progress_loading">Loading</string>
     <!-- %1$s = the time left until the next check, as minutes and seconds -->
     <string name="pending_update_no_store">No app store on this device can update bae.</string>

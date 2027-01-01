@@ -94,8 +94,8 @@ public struct ContentView: View {
             StepsScreen(steps: steps.steps, title: work.title)
         case .finishingRemovals(let steps):
             StepsScreen(steps: steps.steps, title: LoadingWork.removing.title)
-        case .resetting(let reset):
-            ResettingScreenContainer(reset: reset)
+        case .resetting(let reset, let from):
+            ResettingScreenContainer(reset: reset, from: from)
         case .onboarding:
             WelcomeScreen(
                 takeRemovalRequest: holder.takeRemovalRequest,
@@ -141,20 +141,27 @@ private struct RecoveryScreen: View {
     var body: some View {
         Group {
             switch recovery {
-            case .resetOffered(let libraryId, let failure):
+            case .resetOffered(let libraryId, let from, let failure):
                 IosWelcomeReset(
                     libraryId: libraryId,
+                    from: from,
                     failure: failure,
                     prepare: { try holder.prepareDeviceReset(libraryId) },
                     onReset: { reset, notice in
                         holder.runCommand {
-                            await holder.resetDevice(libraryId, reset: reset, notice: notice)
+                            await holder.resetDevice(
+                                libraryId,
+                                from: from,
+                                reset: reset,
+                                notice: notice
+                            )
                         }
                     },
                     onSignIn: { reset, failure in
                         holder.runCommand {
                             await holder.resetDeviceSignedIn(
                                 libraryId,
+                                from: from,
                                 reset: reset,
                                 after: failure
                             )
@@ -164,23 +171,28 @@ private struct RecoveryScreen: View {
                 // The board draws no back button; the edge swipe leaves without
                 // resetting, as Back does on Android.
                 .iosBack(holder.leaveRecovery)
-            case .restoreOffered(let libraryId, let home):
+            case .restoreOffered(let libraryId, let warning):
                 RestoreOverScreen(
-                    form: form(.restoreOver(libraryId: libraryId)),
+                    form: form(.restoreOver(libraryId: libraryId, warning: warning)),
                     title: String(localized: "Restore this library"),
-                    message: home.restoreWarning,
+                    message: warning.localizedLine,
                     // Going back opens the library again as it was.
                     onBack: { holder.openLibrary(libraryId) }
                 )
-            case .resetUnfinished(let libraryId, let failure):
+            case .resetUnfinished(let libraryId, let from, let failure):
                 IosWelcomeResetUnfinished(
+                    from: from,
                     failure: failure,
                     onFinish: {
-                        holder.runCommand { await holder.finishReset(libraryId) }
+                        holder.runCommand { await holder.finishReset(libraryId, from: from) }
                     },
                     onSignIn: { failure in
                         holder.runCommand {
-                            await holder.finishResetSignedIn(libraryId, after: failure)
+                            await holder.finishResetSignedIn(
+                                libraryId,
+                                from: from,
+                                after: failure
+                            )
                         }
                     }
                 )
@@ -210,21 +222,6 @@ private struct RecoveryScreen: View {
     private func form(_ entry: BootstrapCodeForm.Entry) -> BootstrapCodeForm {
         setup.bootstrapForm(entry: entry) { library, warning in
             holder.openBootstrapped(library, warning: warning, notice: nil)
-        }
-    }
-}
-
-extension LibraryHome {
-    /// What restoring a library kept here over this iPhone's copy does.
-    fileprivate var restoreWarning: String {
-        switch self {
-        case .computer(let name):
-            String(
-                localized:
-                    "Restoring loads the library from \(name) again with your current restore code, and discards edits on this device that have not synced."
-            )
-        case .cloud, .thisComputer:
-            localizedCoreString("core.sync.restore_device.warning")
         }
     }
 }

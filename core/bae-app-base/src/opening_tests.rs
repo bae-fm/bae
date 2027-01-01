@@ -1,5 +1,6 @@
 use super::{classify_key_state_error, BootstrapError, OpenFailure};
 use crate::LibraryError;
+use bae_sync_status::StoredAt;
 
 #[tokio::test]
 async fn a_keychain_that_refused_right_now_is_not_a_config_failure() {
@@ -320,7 +321,7 @@ fn closed_library(
     installation.store_dir(&id)
 }
 
-/// A failed open offers a reset from the cloud only for a failure in this
+/// A failed open offers a reset only for a failure in this
 /// device's copy of the library's data, and only when the library has
 /// storage to load it from.
 #[test]
@@ -333,12 +334,17 @@ fn only_a_failure_in_the_copy_of_a_stored_library_offers_the_reset() {
     let in_the_copy =
         || [BootstrapError::Database("x".into()), BootstrapError::Damaged("x".into())];
 
+    let in_cloud = StoredAt::Cloud(coven::CloudProvider::S3);
+
     for error in in_the_copy() {
-        let failure = OpenFailure::of(error, &stored, &runtime);
-        assert!(matches!(failure, OpenFailure::ResetFromCloud(_)), "{failure:?}");
+        let failure = failure_of(error, &stored_home, &stored, &runtime);
+        assert!(
+            matches!(&failure, OpenFailure::ResetOffered { from, .. } if *from == in_cloud),
+            "{failure:?}"
+        );
     }
     for error in in_the_copy() {
-        let failure = OpenFailure::of(error, &local, &runtime);
+        let failure = failure_of(error, &local_home, &local, &runtime);
         assert!(matches!(failure, OpenFailure::Failed(_)), "{failure:?}");
     }
     for error in [
@@ -349,9 +355,97 @@ fn only_a_failure_in_the_copy_of_a_stored_library_offers_the_reset() {
         BootstrapError::DiskFull("x".into()),
         BootstrapError::KeyringUnavailable,
     ] {
-        let failure = OpenFailure::of(error, &stored, &runtime);
+        let failure = failure_of(error, &stored_home, &stored, &runtime);
         assert!(matches!(failure, OpenFailure::Failed(_)), "{failure:?}");
     }
+}
+
+/// How the open of the library in `store_dir`, under `home`, fails on `error`.
+fn failure_of(
+    error: BootstrapError,
+    home: &bae_util::test_files::TestFolder,
+    store_dir: &coven::StoreDir,
+    runtime: &tokio::runtime::Runtime,
+) -> OpenFailure {
+    let app_dir = bae_app_dir::AppDir::at(home.path()).unwrap();
+    OpenFailure::of(error, &app_dir, store_dir, runtime)
+}
+
+/// A reset that stopped partway says where it loads the library from. An open
+/// that finds a restore unfinished says so as any other failure: the restore's
+/// own code names the place.
+#[test]
+fn an_unfinished_reset_says_where_it_loads_the_library_from() {
+    let runtime = crate::test_libraries::multi_thread_runtime();
+    let home = bae_util::test_files::TestFolder::new();
+    let stored = closed_library(&runtime, home.path(), true);
+
+    let reset = BootstrapError::ReplacementUnfinished(coven::ReplacedBy::Reset);
+    let failure = failure_of(reset, &home, &stored, &runtime);
+    let in_cloud = StoredAt::Cloud(coven::CloudProvider::S3);
+    assert!(
+        matches!(&failure, OpenFailure::ResetUnfinished { from, .. } if *from == in_cloud),
+        "{failure:?}"
+    );
+
+    let restore = BootstrapError::ReplacementUnfinished(coven::ReplacedBy::Restore);
+    let failure = failure_of(restore, &home, &stored, &runtime);
+    assert!(matches!(failure, OpenFailure::Failed(_)), "{failure:?}");
+}
+
+/// coven reads where the library is stored before it finishes a reset, so an
+/// open that cannot read it offers no finish and fails with that read's error.
+#[test]
+fn an_unfinished_reset_of_a_library_stored_nowhere_bae_can_read_offers_no_finish() {
+    let runtime = crate::test_libraries::multi_thread_runtime();
+    let home = bae_util::test_files::TestFolder::new();
+    let stored = closed_library(&runtime, home.path(), true);
+    stored.damage_storage_settings();
+
+    let reset = BootstrapError::ReplacementUnfinished(coven::ReplacedBy::Reset);
+    let failure = failure_of(reset, &home, &stored, &runtime);
+
+    let OpenFailure::Failed(BootstrapError::Config(detail)) = &failure else {
+        panic!("the open fails with the read's error: {failure:?}");
+    };
+    assert!(detail.starts_with("read the library's storage location"), "{detail}");
+}
+
+/// In a library that a computer keeps, a reset after a failed open loads from
+/// the shared copy on that computer, and from the computer on another device.
+#[test]
+fn a_reset_of_a_kept_library_names_the_computer_that_keeps_it() {
+    use crate::test_libraries::kept_computer::{KeepingComputer, NewDevice};
+    let runtime = crate::test_libraries::multi_thread_runtime();
+    let (computer, laptop, name) = runtime.block_on(async {
+        let computer = Box::pin(KeepingComputer::new()).await;
+        let code = computer.restore_code().await;
+        let laptop = Box::pin(NewDevice::new().restored(&code)).await;
+        let name = computer.device.library.membership().this_device_name().await.unwrap();
+        (computer, laptop, name)
+    });
+
+    for (device, place) in
+        [(&computer.device, StoredAt::ThisComputer), (&laptop, StoredAt::Computer(name))]
+    {
+        let store_dir = device.installation().store_dir(&device.library.store().store_id());
+        let failure = |error| OpenFailure::of(error, &device.app_dir(), &store_dir, &runtime);
+
+        let damaged = failure(BootstrapError::Damaged("x".into()));
+        assert!(
+            matches!(&damaged, OpenFailure::ResetOffered { from, .. } if *from == place),
+            "{damaged:?}"
+        );
+        let unfinished = failure(BootstrapError::ReplacementUnfinished(coven::ReplacedBy::Reset));
+        assert!(
+            matches!(&unfinished, OpenFailure::ResetUnfinished { from, .. } if *from == place),
+            "{unfinished:?}"
+        );
+    }
+    runtime.block_on(async {
+        laptop.close().await;
+        computer.close().await;
+    });
 }
 
 #[test]

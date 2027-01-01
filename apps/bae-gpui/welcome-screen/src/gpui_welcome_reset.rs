@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_recovery_lines, bridge_words::StatusTone, strings::Strings, text, theme::GpuiTheme,
-    BridgeMessage, BridgeSyncResetCause,
+    bridge_reset_words, bridge_words::StatusTone, strings::Strings, text, theme::GpuiTheme,
+    BridgeMessage, BridgeResetWords, BridgeStoredAt, BridgeSyncResetCause,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, AlertAnswer, AlertButtonRole, AlertRequest, ButtonAction,
@@ -17,9 +17,17 @@ use crate::failure_notice::{
     damaged_library_line, FailureButton, FailureNotice, FailureTitle, UnderTitle,
 };
 
+/// A reset that the screen asks for.
+#[derive(Clone)]
+pub struct ResetPrompt {
+    /// Where the library is stored, which the reset loads it from.
+    pub from: BridgeStoredAt,
+    pub reason: ResetReason,
+}
+
 /// Why the screen asks for a reset.
 #[derive(Clone, Copy)]
-pub enum ResetPrompt {
+pub enum ResetReason {
     /// This computer's copy can't be used; resetting discards its unsynced edits, which the
     /// warning says before the person chooses.
     Offered(ResetCause),
@@ -48,8 +56,8 @@ pub enum ResetChoice {
 
 pub type ResetChoose = Rc<dyn Fn(ResetChoice, &mut Window, &mut App)>;
 
-/// Asks to reset this computer's copy of a library from the cloud, or to finish a reset that
-/// stopped partway.
+/// Asks to load the library on this computer again from where it is stored, or to finish a reset
+/// that stopped partway.
 #[derive(IntoElement)]
 pub struct GpuiWelcomeReset {
     pub prompt: ResetPrompt,
@@ -63,9 +71,12 @@ pub struct GpuiWelcomeReset {
 
 impl RenderOnce for GpuiWelcomeReset {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        match self.prompt {
-            ResetPrompt::Offered(cause) => self.offered(cause, window, cx).into_any_element(),
-            ResetPrompt::Unfinished => self.unfinished(window, cx).into_any_element(),
+        let words = bridge_reset_words(self.prompt.from.clone());
+        match self.prompt.reason {
+            ResetReason::Offered(cause) => {
+                self.offered(cause, words, window, cx).into_any_element()
+            }
+            ResetReason::Unfinished => self.unfinished(words, window, cx).into_any_element(),
         }
     }
 }
@@ -73,7 +84,13 @@ impl RenderOnce for GpuiWelcomeReset {
 impl GpuiWelcomeReset {
     /// The notice says what is wrong with the library and offers the reset. After a failed reset
     /// it shows the step that failed as its title, with the error behind Details.
-    fn offered(self, cause: ResetCause, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn offered(
+        self,
+        cause: ResetCause,
+        words: BridgeResetWords,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
         let strings = self.strings.read(cx);
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
         let cancel_focus = kept_focus("reset-cancel", window, cx);
@@ -85,7 +102,7 @@ impl GpuiWelcomeReset {
         let look = NoticeLook::Centered(NoticeCentered { leave: Some(cancel) });
         let notice = match &self.error {
             Some(failure) => self.failed(failure, look, window, cx),
-            None => Some(self.offer(cause, look, window, cx)),
+            None => Some(self.offer(cause, words, look, window, cx)),
         };
         div().w_full().h_full().flex().flex_col().children(notice)
     }
@@ -93,6 +110,7 @@ impl GpuiWelcomeReset {
     fn offer(
         &self,
         cause: ResetCause,
+        words: BridgeResetWords,
         look: NoticeLook,
         window: &mut Window,
         cx: &mut App,
@@ -108,11 +126,11 @@ impl GpuiWelcomeReset {
             ),
             ResetCause::Sync(BridgeSyncResetCause::DataDamaged) => (
                 text!(strings, Core, "core.sync.status.device_needs_reset").into_owned(),
-                text!(strings, Core, "core.sync.cause.data_damaged").into_owned(),
+                strings.message(&words.data_damaged).into_owned(),
             ),
         };
-        let label = text!(strings, Localizable, "Reset from cloud…").into_owned();
-        let focus = kept_focus("reset-from-cloud", window, cx);
+        let label = strings.message(&words.offer).into_owned();
+        let focus = kept_focus("ask-to-reset", window, cx);
         let (stack, strings, choose) =
             (self.stack.clone(), self.strings.clone(), self.choose.clone());
         let mut notice = GpuiNotice::new(
@@ -126,8 +144,8 @@ impl GpuiWelcomeReset {
             look,
         );
         notice.action = Some(NoticeAction::new(
-            Control::new("reset-from-cloud", label, &focus),
-            move |window, cx| confirm(&stack, &strings, &choose, window, cx),
+            Control::new("ask-to-reset", label, &focus),
+            move |window, cx| confirm(&words.question, &stack, &strings, &choose, window, cx),
         ));
         notice.element(self.theme, self.strings.read(cx), cx)
     }
@@ -171,22 +189,22 @@ impl GpuiWelcomeReset {
     }
 
     /// The step that finishes a reset, with why the last try failed.
-    fn unfinished(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn unfinished(
+        self,
+        words: BridgeResetWords,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
         let strings = self.strings.read(cx);
-        let title = text!(strings, Localizable, "Finish reset from cloud?").into_owned();
-        let line = strings
-            .message(&BridgeMessage {
-                key: bridge_recovery_lines().reset_unfinished,
-                args: Vec::new(),
-            })
-            .into_owned();
+        let title = strings.message(&words.finish_question).into_owned();
+        let line = strings.message(&words.unfinished).into_owned();
         let close_label = text!(strings, Localizable, "Close").into_owned();
         let sign_in =
             matches!(&self.error, Some(LoadError { action: Some(LoadAction::SignIn(_)), .. }));
         let (finish_id, finish_label) = if sign_in {
             ("reset-sign-in", text!(strings, Localizable, "Sign in again…").into_owned())
         } else {
-            ("reset-finish", text!(strings, Localizable, "Finish reset from cloud").into_owned())
+            ("reset-finish", strings.message(&words.finish).into_owned())
         };
         let error = self.error.as_ref().and_then(|failure| {
             FailureNotice {
@@ -239,8 +257,9 @@ impl GpuiWelcomeReset {
     }
 }
 
-/// Ask before this computer resets from the cloud.
+/// Ask `question` before the library on this computer is loaded again.
 fn confirm(
+    question: &BridgeMessage,
     stack: &Entity<Presentations>,
     strings: &Entity<Strings>,
     choose: &ResetChoose,
@@ -248,7 +267,7 @@ fn confirm(
     cx: &mut App,
 ) {
     let words = strings.read(cx);
-    let title = text!(words, Localizable, "Reset from cloud?").into_owned();
+    let title = words.message(question).into_owned();
     let message = text!(words, Core, "ui.gpui.device_reset.warning").into_owned();
     let reset_label = text!(words, Localizable, "Reset").into_owned();
     let choose = choose.clone();

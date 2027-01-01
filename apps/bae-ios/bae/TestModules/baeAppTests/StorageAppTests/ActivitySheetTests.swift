@@ -192,7 +192,7 @@ final class ActivitySheetTests: HostedTestCase {
         let library = FakeLibrary()
         showSyncFailure(in: library)
         let screen = try await openActivity(library)
-        let problem = try await screen.element(.any(starting: "Could not reach the cloud"))
+        let problem = try await screen.element(.any(starting: "Could not connect"))
         try await screen.checkWork(.showActivityProblem) {
             try await screen.activate(problem)
         }
@@ -241,7 +241,7 @@ final class ActivitySheetTests: HostedTestCase {
             try await screen.activate(dismiss)
         }
 
-        XCTAssertNil(screen.find(.any(starting: "Could not reach the cloud")))
+        XCTAssertNil(screen.find(.any(starting: "Could not connect")))
         XCTAssertNil(screen.find(.button("Open sync settings")))
         XCTAssertNotNil(screen.find(.button("Done")))
         XCTAssertNotNil(

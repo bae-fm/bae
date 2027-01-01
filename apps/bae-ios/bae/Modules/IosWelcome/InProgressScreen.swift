@@ -97,26 +97,31 @@ public struct ResettingScreenContainer: View {
     private var countsBody
 
     let reset: DeviceResetSteps
+    /// Where the library is stored, which the reset loads it from.
+    let from: BridgeStoredAt
 
     public init(
-        reset: DeviceResetSteps
+        reset: DeviceResetSteps,
+        from: BridgeStoredAt
     ) {
         self.reset = reset
+        self.from = from
     }
 
     public var body: some View {
-        ResettingScreen(status: reset.state?.status, steps: reset.steps)
+        ResettingScreen(from: from, status: reset.state?.status, steps: reset.steps)
             .countsLayout(countsBody)
     }
 }
 
-/// A device reset loading its library from storage again: the counted step
-/// it runs (`steps`) over its bar, or a spinner beside what it waits on
+/// A device reset loading its library again `from` where it is stored: the
+/// counted step it runs (`steps`) over its bar, or a spinner beside what it waits on
 /// (`status`), which before its first report is the reset itself.
 struct ResettingScreen: View {
     @CountsBody(ResettingScreen.self)
     private var countsBody
 
+    let from: BridgeStoredAt
     let status: BridgeBootstrapStatus?
     let steps: LatestSource<BridgeBootstrapStep>
 
@@ -125,7 +130,7 @@ struct ResettingScreen: View {
             IosProgressContainer(steps: steps) {
                 BootstrapStatusLine(
                     status: status,
-                    waiting: Text("Resetting from cloud…")
+                    waiting: Text(verbatim: bridgeResetWords(from: from).running.localizedLine)
                 )
                 .frame(maxWidth: .infinity)
             }

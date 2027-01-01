@@ -1043,6 +1043,179 @@
         }
       }
     },
+    "bae cannot open this library, so you will lose any changes on this Mac that it has not sent. bae will delete the copy on this Mac. A library in the cloud or on another computer will stay there." : {
+      "comment" : "Remove-library confirmation for a library that can't open: what it hasn't sent can't be counted and is lost, and only this Mac's copy is deleted.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستطيع bae فتح هذه المكتبة، لذا ستفقد أي تغييرات على هذا الـ Mac لم يرسلها. سيحذف bae النسخة الموجودة على هذا الـ Mac. المكتبة المحفوظة في السحابة أو على كمبيوتر آخر ستبقى هناك."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не може да отвори тази библиотека, затова ще загубите промените на този Mac, които не е изпратил. bae ще изтрие копието на този Mac. Библиотека в облака или на друг компютър ще остане там."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nemůže tuto knihovnu otevřít, takže přijdete o změny na tomto Macu, které neodeslal. bae smaže kopii na tomto Macu. Knihovna v cloudu nebo na jiném počítači tam zůstane."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kan ikke åbne dette bibliotek, så du mister de ændringer på denne Mac, som bae ikke har sendt. bae sletter kopien på denne Mac. Et bibliotek i skyen eller på en anden computer bliver der."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kann diese Bibliothek nicht öffnen, daher verlierst du alle Änderungen auf diesem Mac, die bae nicht gesendet hat. bae löscht die Kopie auf diesem Mac. Eine Bibliothek in der Cloud oder auf einem anderen Computer bleibt dort."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae δεν μπορεί να ανοίξει αυτή τη βιβλιοθήκη, οπότε θα χάσετε όσες αλλαγές σε αυτόν τον Mac δεν έχει στείλει. Το bae θα διαγράψει το αντίγραφο σε αυτόν τον Mac. Μια βιβλιοθήκη στο cloud ή σε άλλον υπολογιστή θα παραμείνει εκεί."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae cannot open this library, so you will lose any changes on this Mac that it has not sent. bae will delete the copy on this Mac. A library in the cloud or on another computer will stay there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae no puede abrir esta biblioteca, así que perderás los cambios de este Mac que no haya enviado. bae eliminará la copia de este Mac. Una biblioteca en la nube o en otro ordenador seguirá ahí."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ei voi avata tätä kirjastoa, joten menetät tämän Macin muutokset, joita se ei ole lähettänyt. bae poistaa tämän Macin kopion. Pilvessä tai toisella tietokoneella oleva kirjasto säilyy siellä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ne peut pas ouvrir cette bibliothèque : vous perdrez donc les modifications de ce Mac qu’il n’a pas envoyées. bae supprimera la copie sur ce Mac. Une bibliothèque dans le cloud ou sur un autre ordinateur y restera."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae לא יכול לפתוח את הספרייה הזו, ולכן יאבדו לך שינויים ב‑Mac הזה שהוא לא שלח. bae ימחק את העותק ב‑Mac הזה. ספרייה בענן או במחשב אחר תישאר שם."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ne može otvoriti ovu fonoteku pa ćete izgubiti promjene na ovom Macu koje nije poslao. bae će izbrisati kopiju na ovom Macu. Fonoteka u oblaku ili na drugom računalu ostat će ondje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae nem tudja megnyitni ezt a könyvtárat, ezért elveszíted a Mac gépen lévő módosításokat, amelyeket a bae nem küldött el. A bae törli a Mac gépen lévő másolatot. A felhőben vagy egy másik számítógépen lévő könyvtár ott marad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae non può aprire questa libreria, quindi perderai le modifiche su questo Mac che non ha inviato. bae eliminerà la copia su questo Mac. Una libreria nel cloud o su un altro computer resterà lì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae はこのライブラリを開けないため、この Mac 上で bae が送信していない変更は失われます。bae はこの Mac 上のコピーを削除します。クラウドまたは別のコンピュータにあるライブラリは、そのまま残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 이 라이브러리를 열 수 없으므로 이 Mac에서 bae가 전송하지 않은 변경 사항은 사라집니다. bae가 이 Mac의 사본을 삭제합니다. 클라우드나 다른 컴퓨터에 있는 라이브러리는 그대로 남습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kan ikke åpne dette biblioteket, så du mister endringer på denne Macen som bae ikke har sendt. bae sletter kopien på denne Macen. Et bibliotek i skyen eller på en annen datamaskin blir værende der."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kan deze bibliotheek niet openen, dus je verliest wijzigingen op deze Mac die bae niet heeft verzonden. bae verwijdert de kopie op deze Mac. Een bibliotheek in de cloud of op een andere computer blijft daar staan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nie może otworzyć tej biblioteki, więc utracisz zmiany na tym Macu, których nie wysłał. bae usunie kopię na tym Macu. Biblioteka w chmurze lub na innym komputerze tam pozostanie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não consegue abrir esta biblioteca, então você perderá as alterações deste Mac que ele não enviou. O bae excluirá a cópia neste Mac. Uma biblioteca na nuvem ou em outro computador continuará lá."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não consegue abrir esta biblioteca, por isso vai perder as alterações deste Mac que o bae não enviou. O bae vai eliminar a cópia neste Mac. Uma biblioteca na nuvem ou noutro computador continuará lá."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nu poate deschide această bibliotecă, așa că vei pierde modificările de pe acest Mac pe care nu le-a trimis. bae va șterge copia de pe acest Mac. O bibliotecă din cloud sau de pe alt computer va rămâne acolo."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nemôže túto knižnicu otvoriť, takže prídete o zmeny na tomto Macu, ktoré neodoslal. bae vymaže kópiu na tomto Macu. Knižnica v cloude alebo v inom počítači tam zostane."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kan inte öppna det här biblioteket, så du förlorar ändringar på den här Macen som bae inte har skickat. bae raderar kopian på den här Macen. Ett bibliotek i molnet eller på en annan dator ligger kvar där."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae bu kitaplığı açamıyor, bu nedenle bu Mac’te bae’nin göndermediği değişiklikleri kaybedeceksiniz. bae bu Mac’teki kopyayı silecek. Buluttaki veya başka bir bilgisayardaki kitaplık orada kalacak."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не може відкрити цю бібліотеку, тому ви втратите зміни на цьому Mac, яких він не надіслав. bae видалить копію на цьому Mac. Бібліотека у хмарі або на іншому комп’ютері залишиться там."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 无法打开此库，因此你会丢失此 Mac 上 bae 尚未发送的更改。bae 会删除此 Mac 上的副本。保存在云端或另一台电脑上的库会留在那里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 無法開啟此資料庫，因此你會遺失此 Mac 上 bae 尚未傳送的變更。bae 會刪除此 Mac 上的副本。保存在雲端或另一部電腦上的資料庫會留在那裡。"
+          }
+        }
+      }
+    },
     "bae cannot read its keys while the keychain is locked. Unlock it to keep syncing." : {
       "comment" : "Sync failed: the keychain holding bae's saved keys can't be read while it is locked.",
       "extractionState" : "manual",
@@ -16888,174 +17061,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在開啟資料庫…"
-          }
-        }
-      }
-    },
-    "Resetting from cloud…" : {
-      "comment" : "Loading screen while this Mac's copy of a library is reset, before the reset reports where it stands.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جارٍ إعادة التعيين من السحابة…"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нулиране от облака…"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probíhá reset z cloudu…"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nulstiller fra skyen…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wird aus der Cloud zurückgesetzt…"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Γίνεται επαναφορά από το cloud…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restableciendo desde la nube…"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nollataan pilvestä…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réinitialisation depuis le cloud…"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מאפס מהענן…"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ponovno postavljanje iz oblaka…"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alaphelyzetbe állítás a felhőből…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reimpostazione dal cloud…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラウドからリセットしています…"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클라우드에서 초기화하는 중…"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tilbakestiller fra skyen…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bezig met herstellen vanuit de cloud…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resetowanie z chmury…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redefinindo da nuvem…"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A repor a partir da nuvem…"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se resetează din cloud…"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obnovuje sa z cloudu…"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Återställer från molnet…"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buluttan sıfırlanıyor…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скидання з хмари…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在从云端重置…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在從雲端重設…"
           }
         }
       }
@@ -107777,339 +107782,6 @@
         }
       }
     },
-    "Reset from cloud…" : {
-      "comment" : "Button: opens the alert that confirms Reset from cloud for a library.",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "إعادة التعيين من السحابة…"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нулиране от облака…"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resetovat z cloudu…"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nulstil fra skyen…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus der Cloud zurücksetzen…"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Επαναφορά από το cloud…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restablecer desde la nube…"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nollaa pilvestä…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réinitialiser depuis le cloud…"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "איפוס מהענן…"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ponovno postavi iz oblaka…"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alaphelyzetbe állítás a felhőből…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reimposta dal cloud…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラウドからリセット…"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클라우드에서 초기화…"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tilbakestill fra skyen…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Herstellen vanuit de cloud…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zresetuj z chmury…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redefinir da nuvem…"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repor a partir da nuvem…"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resetează din cloud…"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obnoviť z cloudu…"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Återställ från molnet…"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buluttan sıfırla…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скинути з хмари…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从云端重置…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從雲端重設…"
-          }
-        }
-      }
-    },
-    "Reset from cloud?" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "هل تريد إعادة التعيين من السحابة؟"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нулиране от облака?"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resetovat z cloudu?"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nulstil fra skyen?"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus der Cloud zurücksetzen?"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Επαναφορά από το cloud;"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Restablecer desde la nube?"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nollataanko pilvestä?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réinitialiser depuis le cloud ?"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לאפס מהענן?"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ponovno postaviti iz oblaka?"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alaphelyzetbe állítod a felhőből?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reimpostare dal cloud?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラウドからリセットしますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클라우드에서 초기화할까요?"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tilbakestille fra skyen?"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Herstellen vanuit de cloud?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zresetować z chmury?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redefinir da nuvem?"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repor a partir da nuvem?"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resetezi din cloud?"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obnoviť z cloudu?"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Återställa från molnet?"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buluttan sıfırlansın mı?"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скинути з хмари?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从云端重置？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從雲端重設？"
-          }
-        }
-      }
-    },
     "Reset" : {
       "comment" : "Destructive button in the alert that confirms Reset from cloud.",
       "localizations" : {
@@ -112314,174 +111986,6 @@
         }
       }
     },
-    "Finish reset from cloud" : {
-      "comment" : "Button: finishes resetting this device for a library, after a reset stopped partway.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "إنهاء إعادة التعيين من السحابة"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Завършване на нулирането от облака"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokončit reset z cloudu"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuldfør nulstilling fra skyen"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurücksetzen aus der Cloud abschließen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ολοκλήρωση επαναφοράς από το cloud"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminar de restablecer desde la nube"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Viimeistele nollaus pilvestä"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminer la réinitialisation depuis le cloud"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "סיום האיפוס מהענן"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dovrši ponovno postavljanje iz oblaka"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alaphelyzetbe állítás befejezése a felhőből"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completa la reimpostazione dal cloud"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラウドからのリセットを完了"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클라우드에서 초기화 완료하기"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fullfør tilbakestillingen fra skyen"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Herstellen vanuit de cloud voltooien"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokończ resetowanie z chmury"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concluir a redefinição da nuvem"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concluir a reposição a partir da nuvem"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finalizează resetarea din cloud"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokončiť obnovenie z cloudu"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slutför återställningen från molnet"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buluttan sıfırlamayı tamamla"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Завершити скидання з хмари"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完成从云端重置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完成從雲端重設"
-          }
-        }
-      }
-    },
     "Finish restoring this library" : {
       "comment" : "Title of the screen that asks for the person's current restore code to finish a restore of this device's copy that stopped partway.",
       "extractionState" : "manual",
@@ -112646,347 +112150,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成還原此資料庫"
-          }
-        }
-      }
-    },
-    "Finish reset from cloud?" : {
-      "comment" : "Title of the screen that finishes Reset from cloud for a library, after a reset stopped partway.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "هل تريد إنهاء إعادة التعيين من السحابة؟"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Да се завърши ли нулирането от облака?"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokončit reset z cloudu?"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuldfør nulstilling fra skyen?"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurücksetzen aus der Cloud abschließen?"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ολοκλήρωση επαναφοράς από το cloud;"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Terminar de restablecer desde la nube?"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Viimeistelläänkö nollaus pilvestä?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminer la réinitialisation depuis le cloud ?"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לסיים את האיפוס מהענן?"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dovršiti ponovno postavljanje iz oblaka?"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Befejezed az alaphelyzetbe állítást a felhőből?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completare la reimpostazione dal cloud?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラウドからのリセットを完了しますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클라우드에서 초기화를 완료할까요?"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fullføre tilbakestillingen fra skyen?"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Herstellen vanuit de cloud voltooien?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokończyć resetowanie z chmury?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concluir a redefinição da nuvem?"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concluir a reposição a partir da nuvem?"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finalizezi resetarea din cloud?"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokončiť obnovenie z cloudu?"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slutföra återställningen från molnet?"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buluttan sıfırlama tamamlansın mı?"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Завершити скидання з хмари?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要完成从云端重置吗？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要完成從雲端重設嗎？"
-          }
-        }
-      }
-    },
-    "This library cannot be opened, so any changes on this Mac that were not sent are lost. Its copy on this Mac is deleted; if the library is kept in the cloud, it stays there." : {
-      "comment" : "Remove-library confirmation for a library that can't open: what it hasn't sent can't be counted and is lost, and only this Mac's copy is deleted.",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا يمكن فتح هذه المكتبة، لذا تُفقد أي تغييرات على هذا الـ Mac لم تُرسل. تُحذف نسختها على هذا الـ Mac؛ وإن كانت المكتبة محفوظة في السحابة فهي تبقى هناك."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тази библиотека не може да бъде отворена, затова всички промени на този Mac, които не са изпратени, се губят. Копието ѝ на този Mac се изтрива; ако библиотеката се пази в облака, тя остава там."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tuto knihovnu nelze otevřít, takže všechny změny na tomto Macu, které nebyly odeslány, budou ztraceny. Její kopie na tomto Macu se smaže; pokud je knihovna uložena v cloudu, zůstane tam."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dette bibliotek kan ikke åbnes, så alle ændringer på denne Mac, der ikke er sendt, går tabt. Dets kopi på denne Mac slettes; hvis biblioteket ligger i skyen, bliver det der."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Bibliothek lässt sich nicht öffnen, daher gehen alle nicht gesendeten Änderungen auf diesem Mac verloren. Ihre Kopie auf diesem Mac wird gelöscht; liegt die Bibliothek in der Cloud, bleibt sie dort."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αυτή η βιβλιοθήκη δεν μπορεί να ανοίξει, οπότε όσες αλλαγές σε αυτόν τον Mac δεν στάλθηκαν χάνονται. Το αντίγραφό της σε αυτόν τον Mac διαγράφεται· αν η βιβλιοθήκη φυλάσσεται στο cloud, παραμένει εκεί."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This library cannot be opened, so any changes on this Mac that were not sent are lost. Its copy on this Mac is deleted; if the library is kept in the cloud, it stays there."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta biblioteca no se puede abrir, así que se pierden los cambios de este Mac que no se enviaron. Se elimina su copia en este Mac; si la biblioteca se guarda en la nube, sigue ahí."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tätä kirjastoa ei voi avata, joten kaikki tämän Macin muutokset, joita ei ole lähetetty, menetetään. Sen kopio poistetaan tältä Macilta; jos kirjasto on pilvessä, se säilyy siellä."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette bibliothèque ne peut pas être ouverte : les modifications de ce Mac qui n’ont pas été envoyées sont donc perdues. Sa copie sur ce Mac est supprimée ; si la bibliothèque est conservée dans le cloud, elle y reste."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לא ניתן לפתוח את הספרייה הזו, ולכן שינויים ב‑Mac הזה שלא נשלחו יאבדו. העותק שלה ב‑Mac הזה יימחק; אם הספרייה שמורה בענן, היא נשארת שם."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ova se fonoteka ne može otvoriti pa se gube sve promjene na ovom Macu koje nisu poslane. Njezina se kopija na ovom Macu briše; ako je fonoteka u oblaku, tamo i ostaje."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ez a könyvtár nem nyitható meg, ezért a Mac gépen lévő, el nem küldött módosítások elvesznek. A könyvtár másolata törlődik erről a Mac gépről; ha a könyvtár a felhőben van, ott is marad."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questa libreria non può essere aperta, quindi le modifiche su questo Mac non inviate vanno perse. La sua copia su questo Mac viene eliminata; se la libreria è nel cloud, resta lì."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このライブラリは開けないため、この Mac 上で送信されていない変更はすべて失われます。この Mac 上のコピーは削除されます。ライブラリがクラウドにある場合は、そのまま残ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 라이브러리를 열 수 없으므로 이 Mac에서 전송되지 않은 변경 사항은 모두 사라집니다. 이 Mac의 사본은 삭제되며, 라이브러리가 클라우드에 있다면 그대로 남습니다."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dette biblioteket kan ikke åpnes, så endringer på denne Macen som ikke er sendt, går tapt. Kopien på denne Macen slettes; hvis biblioteket ligger i skyen, blir det værende der."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deze bibliotheek kan niet worden geopend, dus wijzigingen op deze Mac die niet zijn verzonden, gaan verloren. De kopie op deze Mac wordt verwijderd; staat de bibliotheek in de cloud, dan blijft die daar."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie można otworzyć tej biblioteki, więc wszystkie niewysłane zmiany na tym Macu zostaną utracone. Jej kopia na tym Macu zostanie usunięta; jeśli biblioteka jest w chmurze, tam pozostanie."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta biblioteca não pode ser aberta, então as alterações deste Mac que não foram enviadas são perdidas. A cópia dela neste Mac é excluída; se a biblioteca é mantida na nuvem, ela continua lá."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta biblioteca não pode ser aberta, por isso as alterações deste Mac que não foram enviadas perdem-se. A sua cópia neste Mac é eliminada; se a biblioteca for guardada na nuvem, continua lá."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Această bibliotecă nu poate fi deschisă, așa că modificările de pe acest Mac care nu au fost trimise se pierd. Copia ei de pe acest Mac este ștearsă; dacă biblioteca este păstrată în cloud, rămâne acolo."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Túto knižnicu nemožno otvoriť, takže všetky zmeny na tomto Macu, ktoré neboli odoslané, sa stratia. Jej kópia na tomto Macu sa vymaže; ak je knižnica uložená v cloude, zostane tam."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Det här biblioteket kan inte öppnas, så ändringar på den här Macen som inte har skickats går förlorade. Dess kopia på den här Macen raderas; om biblioteket finns i molnet ligger det kvar där."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu kitaplık açılamıyor, bu nedenle bu Mac’te gönderilmemiş tüm değişiklikler kaybolur. Bu Mac’teki kopyası silinir; kitaplık bulutta tutuluyorsa orada kalır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цю бібліотеку не вдається відкрити, тому всі не надіслані зміни на цьому Mac буде втрачено. Її копію на цьому Mac буде видалено; якщо бібліотека зберігається у хмарі, вона там і залишиться."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此库无法打开，因此此 Mac 上尚未发送的更改都会丢失。此 Mac 上的副本将被删除；如果该库保存在云端，它会保留在那里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此資料庫無法開啟，因此此 Mac 上尚未傳送的變更都會遺失。此 Mac 上的副本將被刪除；如果該資料庫保存在雲端，它會留在那裡。"
           }
         }
       }
@@ -123025,175 +122188,175 @@
         }
       }
     },
-    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or in the cloud." : {
+    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library." : {
       "comment" : "Welcome screen: message of the alert confirming deletion of a saved restore code that can't be used, so has no library name",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or in the cloud."
+            "value" : "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يؤدي هذا إلى إزالة رمز الاستعادة من سلسلة مفاتيح iCloud على جميع أجهزة Apple لديك. لا يحذف المكتبة، ولا أي شيء على جهاز Mac هذا أو في السحابة."
+            "value" : "يؤدي هذا إلى إزالة رمز الاستعادة من سلسلة مفاتيح iCloud على جميع أجهزة Apple لديك. لا يحذف المكتبة."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Това премахва кода за възстановяване от Ключодържателя на iCloud на всички ваши устройства на Apple. Не изтрива библиотеката, нито нещо на този Mac или в облака."
+            "value" : "Това премахва кода за възстановяване от Ключодържателя на iCloud на всички ваши устройства на Apple. Не изтрива библиотеката."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tímto odstraníte kód pro obnovení z iCloud Klíčenky na všech svých zařízeních Apple. Knihovna ani nic na tomto Macu nebo v cloudu se nesmaže."
+            "value" : "Tímto odstraníte kód pro obnovení z iCloud Klíčenky na všech svých zařízeních Apple. Knihovna se nesmaže."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dette fjerner gendannelseskoden fra iCloud-nøglering på alle dine Apple-enheder. Det sletter ikke biblioteket eller noget på denne Mac eller i skyen."
+            "value" : "Dette fjerner gendannelseskoden fra iCloud-nøglering på alle dine Apple-enheder. Det sletter ikke biblioteket."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dadurch wird der Wiederherstellungscode auf allen deinen Apple-Geräten aus dem iCloud-Schlüsselbund entfernt. Die Bibliothek wird nicht gelöscht, ebenso wenig etwas auf diesem Mac oder in der Cloud."
+            "value" : "Dadurch wird der Wiederherstellungscode auf allen deinen Apple-Geräten aus dem iCloud-Schlüsselbund entfernt. Die Bibliothek wird nicht gelöscht."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Έτσι αφαιρείται ο κωδικός επαναφοράς από το Μπρελόκ iCloud σε όλες τις συσκευές Apple σας. Δεν διαγράφεται η βιβλιοθήκη ούτε τίποτα σε αυτό το Mac ή στο cloud."
+            "value" : "Έτσι αφαιρείται ο κωδικός επαναφοράς από το Μπρελόκ iCloud σε όλες τις συσκευές Apple σας. Δεν διαγράφεται η βιβλιοθήκη."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto elimina el código de restauración del llavero de iCloud en todos tus dispositivos Apple. No elimina la biblioteca ni nada de este Mac ni de la nube."
+            "value" : "Esto elimina el código de restauración del llavero de iCloud en todos tus dispositivos Apple. No elimina la biblioteca."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tämä poistaa palautuskoodin iCloud-avainnipusta kaikilla Apple-laitteillasi. Se ei poista kirjastoa eikä mitään tältä Macilta tai pilvestäsi."
+            "value" : "Tämä poistaa palautuskoodin iCloud-avainnipusta kaikilla Apple-laitteillasi. Se ei poista kirjastoa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette action supprime le code de restauration du trousseau iCloud sur tous vos appareils Apple. Elle ne supprime ni la bibliothèque, ni quoi que ce soit sur ce Mac ou dans le cloud."
+            "value" : "Cette action supprime le code de restauration du trousseau iCloud sur tous vos appareils Apple. Elle ne supprime pas la bibliothèque."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "פעולה זו מסירה את קוד השחזור ממחזיק המפתחות של iCloud בכל מכשירי Apple שלך. היא לא מוחקת את הספרייה, ולא שום דבר ב-Mac הזה או בענן."
+            "value" : "פעולה זו מסירה את קוד השחזור ממחזיק המפתחות של iCloud בכל מכשירי Apple שלך. היא לא מוחקת את הספרייה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Time se kod za vraćanje uklanja iz iCloud privjeska ključeva na svim vašim Apple uređajima. Ne briše se fonoteka ni išta na ovom Macu ili u oblaku."
+            "value" : "Time se kod za vraćanje uklanja iz iCloud privjeska ključeva na svim vašim Apple uređajima. Fonoteka se ne briše."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ez eltávolítja a visszaállítási kódot az iCloud-kulcstartóból az összes Apple-eszközödön. Nem törli a könyvtárat, sem semmit ezen a Macen vagy a felhőben."
+            "value" : "Ez eltávolítja a visszaállítási kódot az iCloud-kulcstartóból az összes Apple-eszközödön. Nem törli a könyvtárat."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il codice di ripristino verrà rimosso dal portachiavi iCloud su tutti i tuoi dispositivi Apple. Non verrà eliminata la libreria, né nulla su questo Mac o nel cloud."
+            "value" : "Il codice di ripristino verrà rimosso dal portachiavi iCloud su tutti i tuoi dispositivi Apple. Non verrà eliminata la libreria."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この復元コードを、すべてのAppleデバイスのiCloudキーチェーンから削除します。ライブラリや、このMacおよびクラウド上のものは削除されません。"
+            "value" : "復元コードを、すべてのAppleデバイスのiCloudキーチェーンから削除します。ライブラリは削除されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모든 Apple 기기의 iCloud 키체인에서 이 복원 코드를 제거합니다. 라이브러리나 이 Mac 또는 클라우드에 있는 항목은 삭제되지 않습니다."
+            "value" : "모든 Apple 기기의 iCloud 키체인에서 복원 코드를 제거합니다. 라이브러리는 삭제되지 않습니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dette fjerner gjenopprettingskoden fra iCloud-nøkkelringen på alle Apple-enhetene dine. Det sletter ikke biblioteket eller noe på denne Macen eller i skyen."
+            "value" : "Dette fjerner gjenopprettingskoden fra iCloud-nøkkelringen på alle Apple-enhetene dine. Det sletter ikke biblioteket."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiermee wordt de herstelcode verwijderd uit de iCloud-sleutelhanger op al je Apple-apparaten. De bibliotheek wordt niet verwijderd, en ook niets op deze Mac of in de cloud."
+            "value" : "Hiermee wordt de herstelcode verwijderd uit de iCloud-sleutelhanger op al je Apple-apparaten. De bibliotheek wordt niet verwijderd."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spowoduje to usunięcie kodu przywracania z pęku kluczy iCloud na wszystkich Twoich urządzeniach Apple. Nie usuwa to biblioteki ani niczego na tym Macu ani w chmurze."
+            "value" : "Spowoduje to usunięcie kodu przywracania z pęku kluczy iCloud na wszystkich Twoich urządzeniach Apple. Nie usuwa to biblioteki."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isso remove o código de restauração das Chaves do iCloud em todos os seus dispositivos Apple. Não exclui a biblioteca nem nada neste Mac ou na nuvem."
+            "value" : "Isso remove o código de restauração das Chaves do iCloud em todos os seus dispositivos Apple. Não exclui a biblioteca."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isto remove o código de restauração do Porta-chaves iCloud em todos os seus dispositivos Apple. Não elimina a biblioteca nem nada neste Mac ou na nuvem."
+            "value" : "Isto remove o código de restauração do Porta-chaves iCloud em todos os seus dispositivos Apple. Não elimina a biblioteca."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Astfel, codul de restaurare este eliminat din brelocul iCloud de pe toate dispozitivele tale Apple. Biblioteca nu este ștearsă și nici nimic de pe acest Mac sau din cloud."
+            "value" : "Astfel, codul de restaurare este eliminat din brelocul iCloud de pe toate dispozitivele tale Apple. Biblioteca nu este ștearsă."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Týmto sa kód na obnovenie odstráni z kľúčenky iCloud na všetkých tvojich zariadeniach Apple. Neodstráni sa knižnica ani nič na tomto Macu alebo v cloude."
+            "value" : "Týmto sa kód na obnovenie odstráni z kľúčenky iCloud na všetkých tvojich zariadeniach Apple. Knižnica sa neodstráni."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detta tar bort återställningskoden från iCloud-nyckelringen på alla dina Apple-enheter. Biblioteket raderas inte, och inte heller något på den här Macen eller i molnet."
+            "value" : "Detta tar bort återställningskoden från iCloud-nyckelringen på alla dina Apple-enheter. Biblioteket raderas inte."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu işlem, geri yükleme kodunu tüm Apple cihazlarınızdaki iCloud Anahtar Zinciri’nden kaldırır. Kitaplığı veya bu Mac’teki ya da buluttaki hiçbir şeyi silmez."
+            "value" : "Bu işlem, geri yükleme kodunu tüm Apple cihazlarınızdaki iCloud Anahtar Zinciri’nden kaldırır. Kitaplığı silmez."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Це вилучить код відновлення із В’язки ключів iCloud на всіх ваших пристроях Apple. Бібліотеку, а також усе на цьому Mac і у хмарі, не буде видалено."
+            "value" : "Це вилучить код відновлення із В’язки ключів iCloud на всіх ваших пристроях Apple. Бібліотеку не буде видалено."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会从你所有 Apple 设备上的 iCloud 钥匙串中移除此恢复码。不会删除该库，也不会删除这台 Mac 上或云端中的任何内容。"
+            "value" : "这会从你所有 Apple 设备上的 iCloud 钥匙串中移除该恢复码。不会删除该库。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這會從你所有 Apple 裝置上的 iCloud 鑰匙圈中移除此還原碼。不會刪除該資料庫，也不會刪除這部 Mac 上或雲端中的任何內容。"
+            "value" : "這會從你所有 Apple 裝置上的 iCloud 鑰匙圈中移除該還原碼。不會刪除該資料庫。"
           }
         }
       }
@@ -151408,175 +150571,175 @@
         }
       }
     },
-    "How many files upload to the cloud at once after an import, and how many download at once. Downloads are pinning and moving to This Mac; they share this limit and Pause downloads." : {
+    "How many files upload at once after an import, and how many download at once. Downloads are pinning and moving to This Mac; they share this limit and Pause downloads." : {
       "comment" : "Settings, Transfers: the note under the two limits",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عدد الملفات التي تُرفع إلى السحابة في آن واحد بعد الاستيراد، وعدد الملفات التي تُنزَّل في آن واحد. التنزيلات هي التثبيت والنقل إلى هذا الـ Mac، وهي تتشارك هذا الحد وخيار إيقاف التنزيلات مؤقتًا."
+            "value" : "عدد الملفات التي تُرفع في آن واحد بعد الاستيراد، وعدد الملفات التي تُنزَّل في آن واحد. التنزيلات هي التثبيت والنقل إلى هذا الـ Mac، وهي تتشارك هذا الحد وخيار إيقاف التنزيلات مؤقتًا."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Колко файла се качват едновременно в облака след импортиране и колко се изтеглят едновременно. Изтеглянията са закачането и преместването на този Mac; те споделят това ограничение и Пауза на изтеглянията."
+            "value" : "Колко файла се качват едновременно след импортиране и колко се изтеглят едновременно. Изтеглянията са закачането и преместването на този Mac; те споделят това ограничение и Пауза на изтеглянията."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kolik souborů se po importu nahrává najednou do cloudu a kolik se jich najednou stahuje. Stahování je připínání a přesouvání na tento Mac; sdílí tento limit i volbu Pozastavit stahování."
+            "value" : "Kolik souborů se po importu nahrává najednou a kolik se jich najednou stahuje. Stahování je připínání a přesouvání na tento Mac; sdílí tento limit i volbu Pozastavit stahování."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hvor mange filer der uploades til skyen ad gangen efter en import, og hvor mange der downloades ad gangen. Downloads er fastgørelse og flytning til denne Mac; de deler denne grænse og Sæt downloads på pause."
+            "value" : "Hvor mange filer der uploades ad gangen efter en import, og hvor mange der downloades ad gangen. Downloads er fastgørelse og flytning til denne Mac; de deler denne grænse og Sæt downloads på pause."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wie viele Dateien nach einem Import gleichzeitig in die Cloud hochgeladen werden und wie viele gleichzeitig heruntergeladen werden. Downloads sind das Anheften und das Verschieben auf diesen Mac; sie teilen sich dieses Limit und Downloads pausieren."
+            "value" : "Wie viele Dateien nach einem Import gleichzeitig hochgeladen werden und wie viele gleichzeitig heruntergeladen werden. Downloads sind das Anheften und das Verschieben auf diesen Mac; sie teilen sich dieses Limit und Downloads pausieren."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πόσα αρχεία μεταφορτώνονται ταυτόχρονα στο cloud μετά από μια εισαγωγή και πόσα λαμβάνονται ταυτόχρονα. Οι λήψεις είναι το καρφίτσωμα και η μετακίνηση σε αυτό το Mac· μοιράζονται αυτό το όριο και την Παύση λήψεων."
+            "value" : "Πόσα αρχεία μεταφορτώνονται ταυτόχρονα μετά από μια εισαγωγή και πόσα λαμβάνονται ταυτόχρονα. Οι λήψεις είναι το καρφίτσωμα και η μετακίνηση σε αυτό το Mac· μοιράζονται αυτό το όριο και την Παύση λήψεων."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How many files upload to the cloud at once after an import, and how many download at once. Downloads are pinning and moving to This Mac; they share this limit and Pause downloads."
+            "value" : "How many files upload at once after an import, and how many download at once. Downloads are pinning and moving to This Mac; they share this limit and Pause downloads."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuántos archivos se suben a la vez a la nube tras una importación, y cuántos se descargan a la vez. Las descargas son fijar y mover a este Mac; comparten este límite y Pausar descargas."
+            "value" : "Cuántos archivos se suben a la vez tras una importación, y cuántos se descargan a la vez. Las descargas son fijar y mover a este Mac; comparten este límite y Pausar descargas."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kuinka monta tiedostoa lähetetään pilveen kerralla tuonnin jälkeen ja kuinka monta ladataan kerralla. Lataukset ovat kiinnittämistä ja siirtämistä tälle Macille; ne jakavat tämän rajan ja asetuksen Keskeytä lataukset."
+            "value" : "Kuinka monta tiedostoa lähetetään kerralla tuonnin jälkeen ja kuinka monta ladataan kerralla. Lataukset ovat kiinnittämistä ja siirtämistä tälle Macille; ne jakavat tämän rajan ja asetuksen Keskeytä lataukset."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Combien de fichiers sont envoyés en même temps vers le cloud après un import, et combien sont téléchargés en même temps. Les téléchargements sont l’épinglage et le déplacement vers ce Mac ; ils partagent cette limite et Suspendre les téléchargements."
+            "value" : "Combien de fichiers sont envoyés en même temps après un import, et combien sont téléchargés en même temps. Les téléchargements sont l’épinglage et le déplacement vers ce Mac ; ils partagent cette limite et Suspendre les téléchargements."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "כמה קבצים מועלים בו‑זמנית לענן לאחר ייבוא, וכמה מורדים בו‑זמנית. הורדות הן הצמדה והעברה ל-Mac הזה; הן חולקות את המגבלה הזו ואת השהיית הורדות."
+            "value" : "כמה קבצים מועלים בו‑זמנית לאחר ייבוא, וכמה מורדים בו‑זמנית. הורדות הן הצמדה והעברה ל-Mac הזה; הן חולקות את המגבלה הזו ואת השהיית הורדות."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koliko se datoteka nakon uvoza istodobno prenosi u oblak i koliko se istodobno preuzima. Preuzimanja su prikvačivanje i premještanje na ovaj Mac; dijele ovo ograničenje i Pauziraj preuzimanja."
+            "value" : "Koliko se datoteka nakon uvoza istodobno prenosi i koliko se istodobno preuzima. Preuzimanja su prikvačivanje i premještanje na ovaj Mac; dijele ovo ograničenje i Pauziraj preuzimanja."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hány fájl töltődjön fel egyszerre a felhőbe importálás után, és hány töltődjön le egyszerre. A letöltések a rögzítés és az erre a Macre való áthelyezés; közös a korlátjuk, és közös a Letöltések szüneteltetése."
+            "value" : "Hány fájl töltődjön fel egyszerre importálás után, és hány töltődjön le egyszerre. A letöltések a rögzítés és az erre a Macre való áthelyezés; közös a korlátjuk, és közös a Letöltések szüneteltetése."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quanti file vengono caricati contemporaneamente nel cloud dopo un’importazione, e quanti vengono scaricati contemporaneamente. I download sono il fissaggio e lo spostamento su questo Mac; condividono questo limite e Sospendi download."
+            "value" : "Quanti file vengono caricati contemporaneamente dopo un’importazione, e quanti vengono scaricati contemporaneamente. I download sono il fissaggio e lo spostamento su questo Mac; condividono questo limite e Sospendi download."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "インポート後に一度にクラウドへアップロードするファイル数と、一度にダウンロードするファイル数。ダウンロードにはピン留めとこの Mac への移動が含まれ、この上限とダウンロードの一時停止を共有します。"
+            "value" : "インポート後に一度にアップロードするファイル数と、一度にダウンロードするファイル数。ダウンロードにはピン留めとこの Mac への移動が含まれ、この上限とダウンロードの一時停止を共有します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가져오기 후 한 번에 클라우드로 업로드할 파일 수와, 한 번에 다운로드할 파일 수입니다. 다운로드는 고정과 이 Mac으로 이동이며, 이 한도와 다운로드 일시 정지를 함께 사용합니다."
+            "value" : "가져오기 후 한 번에 업로드할 파일 수와, 한 번에 다운로드할 파일 수입니다. 다운로드는 고정과 이 Mac으로 이동이며, 이 한도와 다운로드 일시 정지를 함께 사용합니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hvor mange filer som lastes opp til skyen samtidig etter en import, og hvor mange som lastes ned samtidig. Nedlastinger er festing og flytting til denne Macen; de deler denne grensen og Sett nedlastinger på pause."
+            "value" : "Hvor mange filer som lastes opp samtidig etter en import, og hvor mange som lastes ned samtidig. Nedlastinger er festing og flytting til denne Macen; de deler denne grensen og Sett nedlastinger på pause."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoeveel bestanden na een import tegelijk naar de cloud worden geüpload, en hoeveel er tegelijk worden gedownload. Downloads zijn vastzetten en verplaatsen naar deze Mac; ze delen deze limiet en Downloads pauzeren."
+            "value" : "Hoeveel bestanden na een import tegelijk worden geüpload, en hoeveel er tegelijk worden gedownload. Downloads zijn vastzetten en verplaatsen naar deze Mac; ze delen deze limiet en Downloads pauzeren."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ile plików jest przesyłanych jednocześnie do chmury po imporcie i ile jest jednocześnie pobieranych. Pobieranie to przypinanie i przenoszenie na ten Mac; obejmuje je ten sam limit i opcja Wstrzymaj pobieranie."
+            "value" : "Ile plików jest przesyłanych jednocześnie po imporcie i ile jest jednocześnie pobieranych. Pobieranie to przypinanie i przenoszenie na ten Mac; obejmuje je ten sam limit i opcja Wstrzymaj pobieranie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quantos arquivos são enviados de uma vez para a nuvem após uma importação, e quantos são baixados de uma vez. Downloads são fixar e mover para este Mac; eles compartilham este limite e Pausar downloads."
+            "value" : "Quantos arquivos são enviados de uma vez após uma importação, e quantos são baixados de uma vez. Downloads são fixar e mover para este Mac; eles compartilham este limite e Pausar downloads."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quantos ficheiros são enviados de uma vez para a nuvem depois de uma importação e quantos são descarregados de uma vez. Os descarregamentos são fixar e mover para este Mac; partilham este limite e Pausar descarregamentos."
+            "value" : "Quantos ficheiros são enviados de uma vez depois de uma importação e quantos são descarregados de uma vez. Os descarregamentos são fixar e mover para este Mac; partilham este limite e Pausar descarregamentos."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Câte fișiere se încarcă simultan în cloud după un import și câte se descarcă simultan. Descărcările sunt fixarea și mutarea pe acest Mac; ele împart această limită și opțiunea Întrerupe descărcările."
+            "value" : "Câte fișiere se încarcă simultan după un import și câte se descarcă simultan. Descărcările sunt fixarea și mutarea pe acest Mac; ele împart această limită și opțiunea Întrerupe descărcările."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koľko súborov sa po importe naraz odosiela do cloudu a koľko sa ich naraz sťahuje. Sťahovanie je pripínanie a presun na tento Mac; zdieľa tento limit aj voľbu Pozastaviť sťahovanie."
+            "value" : "Koľko súborov sa po importe naraz odosiela a koľko sa ich naraz sťahuje. Sťahovanie je pripínanie a presun na tento Mac; zdieľa tento limit aj voľbu Pozastaviť sťahovanie."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hur många filer som skickas upp till molnet samtidigt efter en import, och hur många som hämtas samtidigt. Hämtningar är fästning och att flytta till den här Macen; de delar den här gränsen och Pausa hämtningar."
+            "value" : "Hur många filer som skickas upp samtidigt efter en import, och hur många som hämtas samtidigt. Hämtningar är fästning och att flytta till den här Macen; de delar den här gränsen och Pausa hämtningar."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İçe aktarmadan sonra buluta aynı anda kaç dosyanın yükleneceği ve aynı anda kaç dosyanın indirileceği. İndirmeler, sabitleme ve Bu Mac’e taşımadır; bu sınırı ve İndirmeleri duraklat ayarını paylaşırlar."
+            "value" : "İçe aktarmadan sonra aynı anda kaç dosyanın yükleneceği ve aynı anda kaç dosyanın indirileceği. İndirmeler, sabitleme ve Bu Mac’e taşımadır; bu sınırı ve İndirmeleri duraklat ayarını paylaşırlar."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скільки файлів одночасно вивантажується до хмари після імпорту і скільки одночасно завантажується. Завантаження охоплюють закріплення й переміщення на цей Mac; вони ділять це обмеження та Призупинити завантаження."
+            "value" : "Скільки файлів одночасно вивантажується після імпорту і скільки одночасно завантажується. Завантаження охоплюють закріплення й переміщення на цей Mac; вони ділять це обмеження та Призупинити завантаження."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "导入后同时上传到云端的文件数，以及同时下载的文件数。下载包括固定和移到这台 Mac，共用此限制和暂停下载。"
+            "value" : "导入后同时上传的文件数，以及同时下载的文件数。下载包括固定和移到这台 Mac，共用此限制和暂停下载。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯入後同時上傳至雲端的檔案數，以及同時下載的檔案數。下載包括釘選和移到這台 Mac，共用此限制和暫停下載。"
+            "value" : "匯入後同時上傳的檔案數，以及同時下載的檔案數。下載包括釘選和移到這台 Mac，共用此限制和暫停下載。"
           }
         }
       }

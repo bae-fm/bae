@@ -1,9 +1,10 @@
 use bae_gpui_bae_kit::bridge_words::{DisplayName, PendingReasonFailure};
 use bae_gpui_bae_kit::{
+    bridge_reset_words,
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeBootstrapStatus, BridgePendingRecord,
+    BridgeBootstrapStatus, BridgePendingRecord, BridgeStoredAt,
 };
 use bae_gpui_bae_kit_services::{LibraryBootstrap, LibraryBootstrapHost};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -29,17 +30,18 @@ pub(crate) struct GpuiWelcomeBootstrapStatus<H: LibraryBootstrapHost> {
 }
 
 /// What a call's status shows before core says where it stands.
-#[derive(Clone, Copy)]
 pub(crate) enum Waiting {
     /// It is connecting to the library's storage.
     Connecting,
-    /// It is resetting this computer's copy.
-    Resetting,
+    /// It is loading the library on this computer again from there.
+    Resetting(BridgeStoredAt),
 }
 
-/// The view of a reset's steps, which shows where the reset stands while no step runs.
+/// The view of the steps of a reset that loads the library from `from`, which shows where the
+/// reset stands while no step runs.
 pub fn reset_progress<H: LibraryBootstrapHost>(
     bootstrap: &Entity<LibraryBootstrap<H>>,
+    from: BridgeStoredAt,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     stack: Entity<Presentations>,
@@ -48,7 +50,7 @@ pub fn reset_progress<H: LibraryBootstrapHost>(
     let status = cx.new(|cx| {
         GpuiWelcomeBootstrapStatus::new(
             bootstrap.clone(),
-            Waiting::Resetting,
+            Waiting::Resetting(from),
             theme.clone(),
             strings.clone(),
             stack,
@@ -159,12 +161,17 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeBootstrapStatus<H> {
         let bootstrap = self.bootstrap.read(cx);
         let status = bootstrap.status().cloned();
         let spinner = |label: String| GpuiSpinner::new(label, theme).into_any_element();
-        if matches!(self.waiting, Waiting::Resetting) && bootstrap.state().is_none() {
-            return spinner(text!(strings, Localizable, "Resetting from cloud…").into_owned());
+        let resetting = match &self.waiting {
+            Waiting::Resetting(from) => Some(from),
+            Waiting::Connecting => None,
+        };
+        if let Some(from) = resetting.filter(|_| bootstrap.state().is_none()) {
+            let running = bridge_reset_words(from.clone()).running;
+            return spinner(strings.message(&running).into_owned());
         }
         // A restore or a join draws its Cancel on its own screen; a reset's screen is these
         // steps alone.
-        let cancel = (matches!(self.waiting, Waiting::Resetting) && bootstrap.cancellable())
+        let cancel = (resetting.is_some() && bootstrap.cancellable())
             .then(|| text!(strings, Localizable, "Cancel").into_owned());
         let content = match status {
             None | Some(BridgeBootstrapStatus::WaitingForApproval { .. }) => {

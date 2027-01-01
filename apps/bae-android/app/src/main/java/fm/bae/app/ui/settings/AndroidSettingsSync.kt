@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
+import fm.bae.app.PreparedReset
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.LibraryHome
@@ -35,7 +36,6 @@ import fm.bae.app.data.SyncLine
 import fm.bae.app.performBridgeAction
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.session.PreparedReset
 import fm.bae.app.ui.CountdownLine
 import fm.bae.app.ui.LocalNowMs
 import fm.bae.app.ui.SessionActions
@@ -138,8 +138,8 @@ private class SyncFixRunner(
                 keyReplacement.open()
             }
 
-            BridgeSyncFix.EnterRestoreCode -> {
-                actions.restoreFromCode()
+            is BridgeSyncFix.EnterRestoreCode -> {
+                actions.restoreFromCode(fix.warning)
             }
 
             is BridgeSyncFix.ResetDevice, BridgeSyncFix.RemoveFromThisDevice -> {
@@ -167,7 +167,7 @@ private class SyncFixRunner(
         when (fix) {
             is BridgeSyncFix.ResetDevice -> {
                 perform("prepare the device reset") {
-                    resetting = AppSessionHolder.prepareDeviceReset(context, session.libraryId)
+                    resetting = AppSessionHolder.prepareDeviceReset(context, session.libraryId, fix.from)
                 }
             }
 
@@ -256,7 +256,7 @@ fun AndroidSettingsSyncContainer(
         onPrintRestoreCode = { code, place -> printRestoreCode(context, RestoreCodePage.of(context, code, place)) },
         modifier = modifier.countsLayout("AndroidSettingsSyncContainer"),
     )
-    SyncDialogs(runner = runner, actions = actions, home = { LibraryHome.of(recorded.value.location) })
+    SyncDialogs(runner = runner, actions = actions)
 }
 
 /**
@@ -373,7 +373,6 @@ private fun UndoneSetupNotice(session: OpenLibrary) {
 private fun SyncDialogs(
     runner: SyncFixRunner,
     actions: SessionActions,
-    home: () -> LibraryHome,
 ) {
     // Only whether the dialog is open runs this; the dialog's own states run the dialog.
     val keyDialogOpen by remember(runner) { derivedStateOf { runner.keyReplacement.sheet != null } }
@@ -388,10 +387,9 @@ private fun SyncDialogs(
     runner.resetting?.let { prepared ->
         DeviceResetDialog(
             prepared = prepared,
-            from = home(),
             onConfirm = {
                 runner.resetting = null
-                actions.resetDevice(prepared.reset)
+                actions.resetDevice(prepared)
             },
             onDismiss = { runner.resetting = null },
         )
@@ -497,7 +495,7 @@ private fun syncFixLabel(fix: BridgeSyncFix): String? {
 
         is BridgeSyncFix.ResetDevice -> context.coreString(fix.words)
 
-        BridgeSyncFix.EnterRestoreCode -> context.coreString("core.sync.enter_restore_code")
+        is BridgeSyncFix.EnterRestoreCode -> context.coreString("core.sync.enter_restore_code")
 
         BridgeSyncFix.RemoveFromThisDevice -> stringResource(R.string.sync_fix_remove)
 

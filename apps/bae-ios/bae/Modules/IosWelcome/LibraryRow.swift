@@ -62,7 +62,9 @@ public struct LibraryRow: View, Equatable {
     static func stateTone(_ state: BridgeLibraryState) -> StatusTone? {
         switch state {
         case .openable, .nameUnreadable: nil
-        case .unreadable, .replacementUnfinished, .deletionUnfinished: .danger
+        case .unreadable, .resetUnfinished, .restoreUnfinished,
+            .deletionUnfinished:
+            .danger
         }
     }
 

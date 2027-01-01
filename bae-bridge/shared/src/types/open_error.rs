@@ -1,4 +1,4 @@
-use super::{BridgeError, BridgeReplacedBy};
+use super::{BridgeError, BridgeStoredAt};
 
 /// Why `init_app` could not open a library. Each case names the one thing
 /// the app offers next, and carries the `BridgeError` a surface shows for
@@ -6,14 +6,18 @@ use super::{BridgeError, BridgeReplacedBy};
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, uniffi::Error)]
 pub enum BridgeOpenError {
     /// bae can't use this device's copy of the library's data, and the
-    /// library has storage: the app offers Reset from cloud in place of
-    /// Retry.
+    /// library has storage: the app offers to reset the copy from there in
+    /// place of Retry.
     #[error("{error}")]
-    ResetFromCloud { error: BridgeError },
-    /// A reset or restore of this device's copy stopped partway; only `by`
-    /// finishes it, and the app runs it at once.
+    ResetOffered { from: BridgeStoredAt, error: BridgeError },
+    /// A reset of this device's copy stopped partway; only finishing it from
+    /// there opens the library, and the app does so at once.
     #[error("{error}")]
-    ReplacementUnfinished { by: BridgeReplacedBy, error: BridgeError },
+    ResetUnfinished { from: BridgeStoredAt, error: BridgeError },
+    /// A restore of this device's copy stopped partway; only finishing it
+    /// opens the library, and the app does so at once.
+    #[error("{error}")]
+    RestoreUnfinished { error: BridgeError },
     /// This device is removing the library, and the app offers to finish the
     /// removal.
     #[error("{error}")]

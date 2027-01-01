@@ -56,7 +56,7 @@ struct ErrorAlertWindowTests {
                 size: size
             ) { front, _ in
                 front.identifier = ErrorAlertWindow.main.identifier
-                uiStore.showError("Could not reach the cloud.")
+                uiStore.showError("Could not connect.")
                 try await SnapshotTestSupport.untilWindows {
                     front.attachedSheet != nil
                 }

@@ -1,5 +1,7 @@
 use bae_gpui::RootView;
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy, BridgeStoredAt,
+};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -22,9 +24,12 @@ async fn launched(id: &str, error: BridgeOpenError) -> FakeApp {
 }
 
 fn unfinished(by: BridgeReplacedBy, detail: &str) -> BridgeOpenError {
-    BridgeOpenError::ReplacementUnfinished {
-        by,
-        error: diagnostic(BridgeErrorCategory::ReplacementUnfinished { by }, detail),
+    let error = diagnostic(BridgeErrorCategory::ReplacementUnfinished { by }, detail);
+    match by {
+        BridgeReplacedBy::Reset => {
+            BridgeOpenError::ResetUnfinished { from: BridgeStoredAt::Cloud, error }
+        }
+        BridgeReplacedBy::Restore => BridgeOpenError::RestoreUnfinished { error },
     }
 }
 
@@ -56,7 +61,8 @@ async fn unfinished_replacement_lands_on_its_call(_cx: &mut TestAppContext) {
 async fn other_open_failures_have_no_recovery(_cx: &mut TestAppContext) {
     // No work budget: the failure shows at launch, with no input.
     let error = diagnostic(BridgeErrorCategory::DatabaseDamaged, "damaged database");
-    let mut app = launched("lib-01", BridgeOpenError::ResetFromCloud { error }).await;
+    let reset = BridgeOpenError::ResetOffered { from: BridgeStoredAt::Cloud, error };
+    let mut app = launched("lib-01", reset).await;
     assert!(has(&mut app, "open-library-lib-01"));
     assert!(!has(&mut app, "reset-cancel"), "the reset is offered, not started");
     assert!(resumed(&app).is_empty());

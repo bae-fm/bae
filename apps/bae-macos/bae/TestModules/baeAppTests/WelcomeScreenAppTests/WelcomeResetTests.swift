@@ -11,7 +11,7 @@ import Testing
 @testable import baeWelcomeTestSupport
 @testable import baeWorkBudgets
 
-/// Spec, §6.4: the reset of this Mac's copy of a library from the cloud, and
+/// Spec, §6.4: the reset of this Mac's copy of a library, and
 /// the reset or restore that stopped partway.
 @MainActor
 @Suite("The welcome screen's resets", .serialized)
@@ -121,7 +121,7 @@ struct WelcomeResetTests {
         "A finish of a reset that the provider refuses offers Sign in again, which finishes it"
     )
     func aRefusedSignInOffersToSignInAgain() async throws {
-        let stopped = Self.stopped(by: .reset)
+        let stopped = Self.stopped(by: .reset(from: .cloud))
         try await WelcomeWindow.with(libraries: [stopped]) { welcome in
             welcome.host.bootstrapError.change { $0 = Self.signedOut }
             try await welcome.withKeyFocus {
@@ -146,7 +146,7 @@ struct WelcomeResetTests {
         "Finish reset from cloud in a library's menu finishes a reset that stopped partway"
     )
     func aStoppedResetFinishesFromTheMenu() async throws {
-        let stopped = Self.stopped(by: .reset)
+        let stopped = Self.stopped(by: .reset(from: .cloud))
         try await WelcomeWindow.with(libraries: [stopped]) { welcome in
             welcome.host.bootstrapError.change { $0 = Self.unreachable }
             try await welcome.withKeyFocus {
@@ -204,8 +204,8 @@ struct WelcomeResetTests {
         "An open of a library whose reset stopped partway finishes it, and Close returns to the list"
     )
     func anOpenOfAStoppedResetFinishesIt() async throws {
-        let unfinished = BridgeOpenError.ReplacementUnfinished(
-            by: .reset,
+        let unfinished = BridgeOpenError.ResetUnfinished(
+            from: .cloud,
             error: .Diagnostic(
                 category: .replacementUnfinished(by: .reset),
                 detail: "reset_device"
@@ -238,16 +238,82 @@ struct WelcomeResetTests {
 
     /// The library as the list shows it once a reset or restore of its copy
     /// stopped partway.
-    private static func stopped(by: BridgeReplacedBy) -> BridgeLibrary {
-        let lineKey =
+    private static func stopped(by: UnfinishedReplacement) -> BridgeLibrary {
+        let state: BridgeLibraryState =
             switch by {
-            case .reset: "core.error.replacement_unfinished.reset"
-            case .restore: "core.error.replacement_unfinished.restore"
+            case .reset(let from):
+                .resetUnfinished(
+                    from: from,
+                    line: bridgeResetWords(from: from).unfinished
+                )
+            case .restore:
+                .restoreUnfinished(
+                    lineKey: "core.error.replacement_unfinished.restore"
+                )
             }
         return .fake(
             name: "Home library",
-            state: .replacementUnfinished(by: by, lineKey: lineKey),
+            state: state,
             offersOpen: false
         )
+    }
+}
+
+/// The resets of a library that a computer keeps.
+extension WelcomeResetTests {
+    @Test(
+        "A reset of a library that a computer keeps names where it is kept",
+        arguments: [
+            (BridgeStoredAt.computer(name: "Studio Mac"), "Studio Mac"),
+            (.thisComputer, "shared copy"),
+        ]
+    )
+    func aResetOfAKeptLibraryNamesWhereItIsKept(
+        from: BridgeStoredAt,
+        place: String
+    ) async throws {
+        try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
+            welcome.host.bootstrapError.change { $0 = Self.unreachable }
+            try await welcome.withKeyFocus {
+                try await welcome.openResetScreen(of: Self.library, from: from)
+                #expect(try welcome.control("Reset from \(place)…") != nil)
+                try await welcome.askToReset(from: from)
+                #expect(try welcome.shows("Reset from \(place)?"))
+                try welcome.press("Reset")
+                try await welcome.settle {
+                    try welcome.control("Retry") != nil
+                }
+            }
+            #expect(try welcome.shows("Could not reset from \(place)"))
+        }
+    }
+
+    @Test(
+        "A stopped reset of a library that a computer keeps names where it is kept",
+        arguments: [
+            (BridgeStoredAt.computer(name: "Studio Mac"), "Studio Mac"),
+            (.thisComputer, "shared copy"),
+        ]
+    )
+    func aStoppedResetOfAKeptLibraryNamesWhereItIsKept(
+        from: BridgeStoredAt,
+        place: String
+    ) async throws {
+        let stopped = Self.stopped(by: .reset(from: from))
+        try await WelcomeWindow.with(libraries: [stopped]) { welcome in
+            welcome.host.bootstrapError.change { $0 = Self.unreachable }
+            try await welcome.withKeyFocus {
+                #expect(
+                    try welcome.shows("Reset from \(place) did not finish.")
+                )
+                try await welcome.openLibraryMenu()
+                try OpenMenu.press("Finish reset from \(place)")
+                try await welcome.settle {
+                    try welcome.control("Finish reset from \(place)") != nil
+                }
+            }
+            #expect(try welcome.shows("Finish reset from \(place)?"))
+            #expect(try welcome.shows("Reset from \(place) did not finish."))
+        }
     }
 }

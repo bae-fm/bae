@@ -278,7 +278,8 @@ impl LibraryStateWords for BridgeLibrary {
             BridgeLibraryState::Unreadable { error } => {
                 error.localized_line(strings).map(Cow::Owned)
             }
-            BridgeLibraryState::ReplacementUnfinished { line_key, .. }
+            BridgeLibraryState::ResetUnfinished { line, .. } => Some(strings.message(line)),
+            BridgeLibraryState::RestoreUnfinished { line_key }
             | BridgeLibraryState::DeletionUnfinished { line_key } => {
                 Some(strings.core(line_key, &[]))
             }

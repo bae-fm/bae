@@ -10,19 +10,19 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Neutral', h(B.IosNotice, { title: 'Could not reach the cloud.' })),
-    W('Info', h(B.IosNotice, { tone: 'info', title: 'Could not reach the cloud.' })),
-    W('Success', h(B.IosNotice, { tone: 'success', title: 'Could not reach the cloud.' })),
-    W('Warning', h(B.IosNotice, { tone: 'warning', title: 'Could not reach the cloud.' })),
-    W('Danger', h(B.IosNotice, { tone: 'danger', title: 'Could not reach the cloud.' })),
-    W('Danger, title and subtitle', h(B.IosNotice, { tone: 'danger', title: 'Could not reach the cloud.', subtitle: 'Your changes stay on this iPhone.' })),
-    W('Danger, Retry', h(B.IosNotice, { tone: 'danger', title: 'Could not reach the cloud.', action: 'Retry' })),
-    W('Danger, Details and Retry', h(B.IosNotice, { tone: 'danger', title: 'Could not reach the cloud.', secondary: 'Details', action: 'Retry' })),
-    W('Danger, quiet', h(B.IosNotice, { quiet: true, tone: 'danger', title: 'Could not reach the cloud.' })),
-    W('Danger, ×', h(B.IosNotice, { dismiss: true, tone: 'danger', title: 'Could not reach the cloud.' })),
-    W('Danger, centred (a failed view)', h(B.IosNotice, { layout: 'centered', quiet: true, tone: 'danger', title: 'Could not reach the cloud.', secondary: 'Details', action: 'Retry' })),
-    W('Danger, centred, compact (a failed tail)', h(B.IosNotice, { layout: 'centered', compact: true, quiet: true, tone: 'danger', title: 'Could not reach the cloud.', secondary: 'Details', action: 'Retry' })),
-    W('Danger, centred, stage', h('div', { style: { background: 'var(--backdrop)', padding: 'var(--space-section) 0' } }, h(B.IosNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not reach the cloud.', secondary: 'Details', action: 'Retry' })))));
+    W('Neutral', h(B.IosNotice, { title: 'Could not connect.' })),
+    W('Info', h(B.IosNotice, { tone: 'info', title: 'Could not connect.' })),
+    W('Success', h(B.IosNotice, { tone: 'success', title: 'Could not connect.' })),
+    W('Warning', h(B.IosNotice, { tone: 'warning', title: 'Could not connect.' })),
+    W('Danger', h(B.IosNotice, { tone: 'danger', title: 'Could not connect.' })),
+    W('Danger, title and subtitle', h(B.IosNotice, { tone: 'danger', title: 'Could not connect.', subtitle: 'Your changes stay on this iPhone.' })),
+    W('Danger, Retry', h(B.IosNotice, { tone: 'danger', title: 'Could not connect.', action: 'Retry' })),
+    W('Danger, Details and Retry', h(B.IosNotice, { tone: 'danger', title: 'Could not connect.', secondary: 'Details', action: 'Retry' })),
+    W('Danger, quiet', h(B.IosNotice, { quiet: true, tone: 'danger', title: 'Could not connect.' })),
+    W('Danger, ×', h(B.IosNotice, { dismiss: true, tone: 'danger', title: 'Could not connect.' })),
+    W('Danger, centred (a failed view)', h(B.IosNotice, { layout: 'centered', quiet: true, tone: 'danger', title: 'Could not connect.', secondary: 'Details', action: 'Retry' })),
+    W('Danger, centred, compact (a failed tail)', h(B.IosNotice, { layout: 'centered', compact: true, quiet: true, tone: 'danger', title: 'Could not connect.', secondary: 'Details', action: 'Retry' })),
+    W('Danger, centred, stage', h('div', { style: { background: 'var(--backdrop)', padding: 'var(--space-section) 0' } }, h(B.IosNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not connect.', secondary: 'Details', action: 'Retry' })))));
 </script>
 </body>
 </html>

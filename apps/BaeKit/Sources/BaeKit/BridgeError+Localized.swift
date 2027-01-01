@@ -117,9 +117,9 @@ extension BridgeOpenError {
     /// answer from this error.
     public var error: BridgeError {
         switch self {
-        case .ResetFromCloud(let error), .ReplacementUnfinished(_, let error),
-            .DeletionUnfinished(let error), .KeychainLocked(let error),
-            .Failed(let error):
+        case .ResetOffered(_, let error), .ResetUnfinished(_, let error),
+            .RestoreUnfinished(let error), .DeletionUnfinished(let error),
+            .KeychainLocked(let error), .Failed(let error):
             error
         }
     }

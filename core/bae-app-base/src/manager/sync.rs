@@ -15,18 +15,19 @@ impl LibraryManager {
     }
 
     /// Returns once coven's sync state says another installation uses this
-    /// device's id and this copy is the one behind, with the edits and files
-    /// this copy had not sent: core then resets the copy at once, without
-    /// asking. A failed read of the state fails the wait. Fails as cancelled
-    /// when the library closes first.
+    /// device's id and this copy is the one behind, with where the library is
+    /// stored and the edits and files this copy had not sent: core then resets
+    /// the copy at once, without asking. A failed read of the state fails the
+    /// wait, and so does a copy behind with no storage recorded to reset it
+    /// from. Fails as cancelled when the library closes first.
     pub async fn copy_behind(
         &self,
-    ) -> Result<coven::UnsentWork, bae_store::live_query::LiveQueryError> {
-        let states = self.values_until_closed(self.store.subscribe_coven_sync_status());
+    ) -> Result<bae_sync_status::CopyBehind, bae_sync_status::CopyBehindError> {
+        let states = self.values_until_closed(bae_sync_status::subscribe_sync_status(&self.store));
         loop {
             let status = states.next().await?;
-            if let Some(unsent) = bae_sync_status::copy_behind(&status.state) {
-                return Ok(unsent);
+            if let Some(behind) = bae_sync_status::CopyBehind::of(&status)? {
+                return Ok(behind);
             }
         }
     }

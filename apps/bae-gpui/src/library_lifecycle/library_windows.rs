@@ -15,7 +15,7 @@ use bae_gpui_settings_window::{
     ChoosePicture, GpuiSettingsNoLibrary, GpuiSettingsWindow, SyncFixActions, SyncPageApp,
 };
 use bae_gpui_storage_manager::{GpuiStorageWindow, StorageWindowApp};
-use bae_gpui_welcome_screen::ResetCause;
+use bae_gpui_welcome_screen::{ResetCause, ResetPrompt, ResetReason};
 use gpui::{App, AppContext, Context, Entity, Task, WeakEntity, Window, WindowId};
 
 use super::{panel_openers, AfterClose, LibraryChanged, LibraryRequest};
@@ -157,25 +157,28 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
 
     /// What the Sync page's fixes do to the open library, which the main window shows.
     fn sync_fix_actions(&self, cx: &Context<Self>) -> SyncFixActions {
-        let fix = |run: fn(&mut Self, String, &mut Context<Self>)| -> WindowAction {
-            let root = cx.weak_entity();
-            Rc::new(move |window, cx| Self::fix_open_library(&root, window, cx, run))
-        };
-        let root = cx.weak_entity();
+        let root = || cx.weak_entity();
+        let (resetting, restoring, removing) = (root(), root(), root());
         SyncFixActions {
             check_for_updates: self.update_action(),
-            reset_device: Rc::new(move |cause, window, cx| {
-                Self::fix_open_library(&root, window, cx, |root, library_id, cx| {
+            reset_device: Rc::new(move |cause, from, window, cx| {
+                Self::fix_open_library(&resetting, window, cx, |root, library_id, cx| {
                     root.set_load_error(None, cx);
-                    let cause = ResetCause::Sync(cause);
-                    root.set_screen(AppScreen::ResetRequired { library_id, cause }, cx);
+                    let reason = ResetReason::Offered(ResetCause::Sync(cause));
+                    let prompt = ResetPrompt { from, reason };
+                    root.set_screen(AppScreen::ResetRequired { library_id, prompt }, cx);
                 })
             }),
-            restore_from_code: fix(|root, library_id, cx| {
-                root.request(LibraryRequest::Close(AfterClose::Restore(library_id)), cx)
+            restore_from_code: Rc::new(move |warning, window, cx| {
+                Self::fix_open_library(&restoring, window, cx, |root, library_id, cx| {
+                    let restore = AfterClose::Restore { library_id, warning };
+                    root.request(LibraryRequest::Close(restore), cx)
+                })
             }),
-            remove_library: fix(|root, _, cx| {
-                root.request(LibraryRequest::Close(AfterClose::Welcome), cx)
+            remove_library: Rc::new(move |window, cx| {
+                Self::fix_open_library(&removing, window, cx, |root, _, cx| {
+                    root.request(LibraryRequest::Close(AfterClose::Welcome), cx)
+                })
             }),
         }
     }

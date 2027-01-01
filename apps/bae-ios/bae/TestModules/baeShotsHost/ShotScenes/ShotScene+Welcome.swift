@@ -137,7 +137,11 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.opening.resetting") {
             ShotWelcome()
                 .stage(
-                    ResettingScreen(status: .loading, steps: BoardWelcome.loadingSteps(done: 5))
+                    ResettingScreen(
+                        from: .cloud,
+                        status: .loading,
+                        steps: BoardWelcome.loadingSteps(done: 5)
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.opening.damaged") {
@@ -145,6 +149,28 @@ extension ShotScene {
                 .stage(
                     IosWelcomeReset(
                         libraryId: BoardWelcome.homeMusic.id,
+                        from: .cloud,
+                        failure: ScreenFailure(
+                            step: .libraryOpen(libraryId: BoardWelcome.homeMusic.id),
+                            error: shown(
+                                BridgeError.Diagnostic(
+                                    category: .databaseDamaged,
+                                    detail: "database disk image is malformed"
+                                )
+                            )
+                        ),
+                        prepare: { throw UnpreparedReset() },
+                        onReset: { _, _ in },
+                        onSignIn: { _, _ in }
+                    )
+                )
+        },
+        ShotScene(id: "ios.welcome.opening.damaged-kept-on") {
+            ShotWelcome()
+                .stage(
+                    IosWelcomeReset(
+                        libraryId: BoardWelcome.homeMusic.id,
+                        from: BoardWelcome.keptOn,
                         failure: ScreenFailure(
                             step: .libraryOpen(libraryId: BoardWelcome.homeMusic.id),
                             error: shown(
@@ -199,6 +225,20 @@ extension ShotScene {
                 .stage(
                     IosWelcomeReset(
                         libraryId: BoardWelcome.homeMusic.id,
+                        from: .cloud,
+                        failure: nil,
+                        prepare: { throw UnpreparedReset() },
+                        onReset: { _, _ in },
+                        onSignIn: { _, _ in }
+                    )
+                )
+        },
+        ShotScene(id: "ios.welcome.reset.offered-kept-on") {
+            ShotWelcome()
+                .stage(
+                    IosWelcomeReset(
+                        libraryId: BoardWelcome.homeMusic.id,
+                        from: BoardWelcome.keptOn,
                         failure: nil,
                         prepare: { throw UnpreparedReset() },
                         onReset: { _, _ in },
@@ -211,6 +251,26 @@ extension ShotScene {
                 .stage(
                     IosWelcomeReset(
                         libraryId: BoardWelcome.resetLibraryId,
+                        from: .cloud,
+                        failure: nil,
+                        prepare: {
+                            try FakeBridgeHost()
+                                .prepareDeviceReset(
+                                    libraryId: BoardWelcome.resetLibraryId,
+                                    deviceName: "iPhone"
+                                )
+                        },
+                        onReset: { _, _ in },
+                        onSignIn: { _, _ in }
+                    )
+                )
+        },
+        ShotScene(id: "ios.welcome.reset.confirm-kept-on", touches: "Reset from Ana’s Mac…") {
+            ShotWelcome()
+                .stage(
+                    IosWelcomeReset(
+                        libraryId: BoardWelcome.resetLibraryId,
+                        from: BoardWelcome.keptOn,
                         failure: nil,
                         prepare: {
                             try FakeBridgeHost()
@@ -227,7 +287,23 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.reset.unfinished") {
             ShotWelcome()
                 .stage(
-                    IosWelcomeResetUnfinished(failure: nil, onFinish: {}, onSignIn: { _ in })
+                    IosWelcomeResetUnfinished(
+                        from: .cloud,
+                        failure: nil,
+                        onFinish: {},
+                        onSignIn: { _ in }
+                    )
+                )
+        },
+        ShotScene(id: "ios.welcome.reset.unfinished-kept-on") {
+            ShotWelcome()
+                .stage(
+                    IosWelcomeResetUnfinished(
+                        from: BoardWelcome.keptOn,
+                        failure: nil,
+                        onFinish: {},
+                        onSignIn: { _ in }
+                    )
                 )
         },
         ShotScene(id: "ios.welcome.reset.sign-in-refused") {
@@ -235,6 +311,7 @@ extension ShotScene {
                 .stage(
                     IosWelcomeReset(
                         libraryId: BoardWelcome.homeMusic.id,
+                        from: .cloud,
                         failure: refusedReset,
                         prepare: { throw UnpreparedReset() },
                         onReset: { _, _ in },
@@ -246,6 +323,7 @@ extension ShotScene {
             ShotWelcome()
                 .stage(
                     IosWelcomeResetUnfinished(
+                        from: .cloud,
                         failure: refusedReset,
                         onFinish: {},
                         onSignIn: { _ in }
@@ -372,7 +450,8 @@ extension ShotScene {
     /// A reset that failed because Dropbox refused the saved sign-in.
     private static var refusedReset: ScreenFailure? {
         ScreenFailure(
-            resetFailedWith: BridgeError.Diagnostic(
+            resetFrom: .cloud,
+            failedWith: BridgeError.Diagnostic(
                 category: .signedOut(provider: .dropbox),
                 detail: "Dropbox refused the saved sign-in"
             ),

@@ -53,8 +53,7 @@ extension PreviewData {
             id: "lib-04",
             name: "Restored Library",
             path: "/Users/preview/Music/bae/Restored Library",
-            state: .replacementUnfinished(
-                by: .restore,
+            state: .restoreUnfinished(
                 lineKey: "core.error.replacement_unfinished.restore"
             ),
             isActive: false,

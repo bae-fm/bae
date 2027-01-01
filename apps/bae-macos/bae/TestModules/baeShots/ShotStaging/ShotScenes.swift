@@ -28,7 +28,7 @@ enum ShotScenes {
                 onLibraryReady: { _, _ in },
                 onOpenLibrary: { _ in },
                 onFinishReplacement: { _, _ in },
-                onResetFromCloud: { _ in },
+                onOfferReset: { _, _ in },
                 onRetry: { _ in },
                 loadError: loadError,
                 step: step,
@@ -55,7 +55,7 @@ enum ShotScenes {
                 canDeleteActiveLibrary: true,
                 onOpenLibrary: { _ in },
                 onFinishReplacement: { _, _ in },
-                onResetFromCloud: { _ in },
+                onOfferReset: { _, _ in },
                 onRetry: { _ in },
                 unreadableInstallation: nil,
                 onDiscardInstallation: { _ in },
@@ -85,15 +85,20 @@ enum ShotScenes {
         .windowBackground()
     }
 
+    /// Where a library that Ana's Mac keeps is stored.
+    static let anasMac = BridgeStoredAt.computer(name: "Ana’s Mac")
+
     /// The screen that offers resetting this device, in the welcome
     /// window's chrome, saying `error`, or with none, what is wrong by
-    /// `cause`.
+    /// `cause`. The reset loads the library `from` where it is stored.
     static func deviceReset(
+        from: BridgeStoredAt = .cloud,
         cause: MacWelcomeReset.Cause = .syncStopped(.replaced),
         error: LoadError?
     ) -> some View {
         MacWelcomeWindow {
             MacWelcomeReset(
+                from: from,
                 prompt: .offered(cause: cause, retry: { _ in }),
                 error: error,
                 onReset: {},

@@ -28,7 +28,10 @@ final class RestoreOverInteractionTests: HostedTestCase {
     /// The screen for `entry`, with the form the app makes for it.
     @MainActor
     private func restoreOver(
-        _ entry: BootstrapCodeForm.Entry = .restoreOver(libraryId: libraryId),
+        _ entry: BootstrapCodeForm.Entry = .restoreOver(
+            libraryId: libraryId,
+            warning: .restoreFromCloudWarning
+        ),
         over host: FakeBridgeHost
     ) async throws -> (HostedScreen, Exits) {
         let exits = Exits()
@@ -233,7 +236,7 @@ final class RestoreOverInteractionTests: HostedTestCase {
         try await screen.checkWork(.restoreOver(.failFinish)) {
             host.line.handOnHeld(call: "resumeReplacement")
         }
-        _ = try await screen.element(.text("Could not reach the cloud. Check your connection."))
+        _ = try await screen.element(.text("Could not connect. Check your network connection."))
         _ = try await screen.element(Self.codeField)
         XCTAssertEqual(
             host.line.calls.all,

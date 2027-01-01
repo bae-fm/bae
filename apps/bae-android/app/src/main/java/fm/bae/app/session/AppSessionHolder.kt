@@ -2,7 +2,6 @@ package fm.bae.app.session
 
 import android.content.Context
 import android.os.Looper
-import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -11,18 +10,16 @@ import fm.bae.app.CoreWaits
 import fm.bae.app.DisplayError
 import fm.bae.app.FailedStep
 import fm.bae.app.LocaleErrorDisplays
-import fm.bae.app.R
+import fm.bae.app.PreparedReset
 import fm.bae.app.RestorePlaybackPref
 import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
 import fm.bae.app.creditLineText
 import fm.bae.app.data.LibraryClosingSteps
-import fm.bae.app.data.LibraryHome
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupProgress
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.data.SessionMessages
-import fm.bae.app.data.homeNow
 import fm.bae.app.deviceName
 import fm.bae.app.displayError
 import fm.bae.app.during
@@ -45,7 +42,6 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeLibrary
@@ -59,43 +55,41 @@ import uniffi.bae_bridge.bridgeRecoveryLines
 import uniffi.bae_bridge_settings.BridgeStoreKeyState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeReplacedBy
+import uniffi.bae_bridge_shared.BridgeStoredAt
+import uniffi.bae_bridge_shared.bridgeResetWords
 import uniffi.bae_bridge_sync.BridgeCopyReset
 
 private const val TAG = "bae.AppSessionHolder"
 private val logger = BaeLogger(TAG)
 
-/** A device reset ready to confirm, and the `Core` table key of the warning the person accepts first. */
-data class PreparedReset(
-    val reset: BridgeDeviceReset,
-    val warningKey: String,
-)
-
 /**
  * One reset of this device's copy of [libraryId], which [confirm] runs. [notice] shows over the library once it opens:
  * core's word on what a reset of a copy behind another installation did not keep, null for a reset the person chose.
  * [shownBefore] is the failure the screen showed, which it shows again when this run ends with nothing to show, as
- * when the person closed a sign-in page; null for a run that follows no failure. [from] is where the library is loaded
- * from, null where the app has not read it.
+ * when the person closed a sign-in page; null for a run that follows no failure. [from] is where the library is
+ * stored, which the run loads it from.
  */
 class DeviceResetRun(
     val libraryId: String,
-    val from: LibraryHome?,
+    val from: BridgeStoredAt,
     val notice: DisplayError? = null,
     val shownBefore: ScreenFailure? = null,
     val confirm: suspend (BridgeLibrarySetup) -> BridgeBootstrapResult,
 )
 
-/** The first sentence of a copy's reset notice: core's [cloudKey] for a cloud, or the one that names the computer. */
-private fun Context.copyResetIntro(
-    cloudKey: String,
-    from: LibraryHome,
-): String =
-    when (from) {
-        LibraryHome.Cloud -> coreString(cloudKey)
-        is LibraryHome.Computer -> getString(R.string.copy_reset_from_computer, from.name)
-    }
+/**
+ * A reset of this device's copy of [libraryId] that stopped partway, which loads the library [from] where it is stored.
+ * [refused] is the failure of a finishing whose sign-in the provider refused: the next one signs in again and finishes
+ * through that sign-in, and its screen shows [refused] again when it ends with nothing to show.
+ */
+class StoppedReset(
+    val libraryId: String,
+    val from: BridgeStoredAt,
+    val refused: ScreenFailure? = null,
+)
 
 /** The scope a call's steps are pulled in: this one, with the waits a debug build counts. */
 private fun CoroutineScope.counting(app: BaeApp): CoroutineScope = this + app.coreWaits.readsContext
@@ -276,28 +270,32 @@ object AppSessionHolder {
         } catch (e: BridgeOpenException) {
             logger.error("opening library $libraryId failed", e)
             when (e) {
-                is BridgeOpenException.ReplacementUnfinished -> {
-                    finish(context, app.coreWaits, libraryId, e.by, onScreen)
+                is BridgeOpenException.ResetUnfinished -> {
+                    finishReset(context, app.coreWaits, StoppedReset(libraryId, e.from), onScreen)
                 }
 
-                is BridgeOpenException.ResetFromCloud -> {
-                    showFailedOpen(context, libraryId, e.error, OpenFailureOffer.RESET_FROM_CLOUD, onScreen)
+                is BridgeOpenException.RestoreUnfinished -> {
+                    onScreen(AppScreen.RestoreUnfinished(libraryId))
+                }
+
+                is BridgeOpenException.ResetOffered -> {
+                    showFailedOpen(context, libraryId, e.error, OpenFailureOffer.Reset(e.from), onScreen)
                 }
 
                 is BridgeOpenException.DeletionUnfinished -> {
-                    showFailedOpen(context, libraryId, e.error, OpenFailureOffer.FINISH_REMOVAL, onScreen)
+                    showFailedOpen(context, libraryId, e.error, OpenFailureOffer.FinishRemoval, onScreen)
                 }
 
                 // installSession unlocks a locked store key as the library opens; a keychain that refused the
                 // key before then fails the open, which a Retry runs again.
                 is BridgeOpenException.KeychainLocked, is BridgeOpenException.Failed -> {
-                    showFailedOpen(context, libraryId, e.failure, OpenFailureOffer.NOTHING, onScreen)
+                    showFailedOpen(context, libraryId, e.failure, OpenFailureOffer.Nothing, onScreen)
                 }
             }
         } catch (e: BridgeException) {
             // The library opened, and reading its first values failed: the open failed with nothing to recover.
             logger.error("opening library $libraryId failed", e)
-            showFailedOpen(context, libraryId, e, OpenFailureOffer.NOTHING, onScreen)
+            showFailedOpen(context, libraryId, e, OpenFailureOffer.Nothing, onScreen)
         }
     }
 
@@ -317,31 +315,11 @@ object AppSessionHolder {
             if (shown == null) {
                 openOrOnboarding()
             } else {
-                AppScreen.openFailed(libraryId, discovered.homeOf(libraryId), offer, shown, current).also { screen ->
+                AppScreen.openFailed(libraryId, offer, shown, current).also { screen ->
                     if (screen is AppScreen.LibraryOpen) screen.session.messages.show(shown)
                 }
             },
         )
-    }
-
-    /**
-     * Finish the reset or restore of [libraryId] that stopped partway, which
-     * [by] names, from what core kept: it needs nothing from the person, and
-     * only it opens the library. A reset runs at once; a restore runs on the
-     * screen that finishes it, which begins at once and takes the person's
-     * current restore code too.
-     */
-    suspend fun finish(
-        context: Context,
-        coreWaits: CoreWaits?,
-        libraryId: String,
-        by: BridgeReplacedBy,
-        onScreen: (AppScreen) -> Unit,
-    ) {
-        when (by) {
-            BridgeReplacedBy.RESET -> finishReset(context, coreWaits, libraryId, onScreen)
-            BridgeReplacedBy.RESTORE -> onScreen(AppScreen.RestoreUnfinished(libraryId))
-        }
     }
 
     /**
@@ -479,14 +457,17 @@ object AppSessionHolder {
         (context.applicationContext as BaeApp).closeFailures.trySend(failure)
     }
 
-    /** The reset for [libraryId], whose warning the caller shows before confirming it. */
+    /** The reset for [libraryId] [from] where it is stored, whose warning the caller shows before confirming it. */
     fun prepareDeviceReset(
         context: Context,
         libraryId: String,
+        from: BridgeStoredAt,
     ): PreparedReset {
         val host = (context.applicationContext as BaeApp).host
         return PreparedReset(
             host.prepareDeviceReset(libraryId, deviceName(context)),
+            from,
+            bridgeResetWords(from),
             bridgeRecoveryLines().resetWarning,
         )
     }
@@ -511,27 +492,29 @@ object AppSessionHolder {
             return
         }
         logger.info("another installation uses this device's id; resetting $libraryId at once")
-        val from = session.configStore.homeNow
         val notice =
             reset.notice?.let { notice ->
                 val text =
-                    (listOf(context.copyResetIntro(notice.introKey, from)) + notice.counts.map(context::coreString))
-                        .joinToString(" ")
+                    (
+                        listOf(
+                            context.coreString(notice.intro),
+                        ) + notice.counts.map(context::coreString)
+                    ).joinToString(" ")
                 DisplayError(text, detail = null, offersRetry = false)
             }
         val run =
-            DeviceResetRun(libraryId, from, notice) { setup ->
-                prepareDeviceReset(context, libraryId).reset.confirm(setup)
+            DeviceResetRun(libraryId, reset.from, notice) { setup ->
+                prepareDeviceReset(context, libraryId, reset.from).reset.confirm(setup)
             }
         resetDevice(context, coreWaits, run, onScreen)
     }
 
     /**
-     * Reset from cloud after the person accepted the warning, without one
+     * Reset this device's copy after the person accepted the warning, without one
      * when core decided the reset, or by signing in again when the provider
      * refused the sign-in of the last one: the open session of that library
-     * closes first, then coven loads the library from storage again under a
-     * new device id, and the run's notice, when there is one, shows over it. A
+     * closes first, then coven loads the library again from where it is stored
+     * under a new device id, and the run's notice, when there is one, shows over it. A
      * failed reset shows the screen that offers it, with why, and keeps the
      * notice for the next try; a cancelled one shows that screen with the
      * run's [DeviceResetRun.shownBefore].
@@ -547,7 +530,7 @@ object AppSessionHolder {
             closeForNextScreen(open, context, onScreen)
         }
         val failed = { error: BridgeException ->
-            val failure = ScreenFailure.resetFailed(error, LocaleErrorDisplays(context), run.notice)
+            val failure = failedReset(run, error, context)
             AppScreen.ResetOffered(run.libraryId, run.from, failure ?: run.shownBefore)
         }
         val result = resetShowing(context, run, onScreen, failed) ?: return
@@ -555,40 +538,43 @@ object AppSessionHolder {
     }
 
     /**
-     * Finish a reset of [libraryId] that stopped partway, from what core
-     * kept, with no warning: the person accepted it when the reset began.
-     * [refused] is the failure of a finishing whose sign-in the provider
-     * refused: this one signs in again and finishes through that sign-in, and
-     * the screen shows [refused] again when it ends with nothing to show.
-     * The library can't be open. A failed finish shows the screen that
-     * finishes it, with why.
+     * Finish [stopped] from what core kept, with no warning: the person
+     * accepted it when the reset began. The library can't be open. A failed
+     * finish shows the screen that finishes it, with why.
      */
     suspend fun finishReset(
         context: Context,
         coreWaits: CoreWaits?,
-        libraryId: String,
+        stopped: StoppedReset,
         onScreen: (AppScreen) -> Unit,
-        refused: ScreenFailure? = null,
     ) {
         val libraries = (context.applicationContext as BaeApp).libraries
         val run =
-            DeviceResetRun(libraryId, from = null, shownBefore = refused) { setup ->
+            DeviceResetRun(stopped.libraryId, stopped.from, shownBefore = stopped.refused) { setup ->
                 // A reset under way goes on whatever is cancelled, and a cancel would stop only a sign-in that still
                 // waits, which the person stops by closing the provider's page. So nothing cancels this.
                 val cancellation = libraries.newCancellation()
-                if (refused == null) {
-                    libraries.host.resumeReplacement(libraryId, BridgeReplacedBy.RESET, setup, cancellation)
+                if (stopped.refused == null) {
+                    libraries.host.resumeReplacement(stopped.libraryId, BridgeReplacedBy.RESET, setup, cancellation)
                 } else {
-                    libraries.host.finishResetSignedIn(libraryId, setup, cancellation)
+                    libraries.host.finishResetSignedIn(stopped.libraryId, setup, cancellation)
                 }
             }
         val failed = { error: BridgeException ->
-            val failure = ScreenFailure.resetFailed(error, LocaleErrorDisplays(context), run.notice)
-            AppScreen.ResetUnfinished(run.libraryId, failure ?: run.shownBefore)
+            val failure = failedReset(run, error, context)
+            AppScreen.ResetUnfinished(run.libraryId, run.from, failure ?: run.shownBefore)
         }
         val result = resetShowing(context, run, onScreen, failed) ?: return
         openBootstrapped(context, coreWaits, result, run.notice, onScreen)
     }
+
+    /** What the screen of [run] says once it failed with [error]; null when core says there is nothing to show. */
+    private fun failedReset(
+        run: DeviceResetRun,
+        error: BridgeException,
+        context: Context,
+    ): ScreenFailure? =
+        ScreenFailure.resetFailed(error, LocaleErrorDisplays(context), bridgeResetWords(run.from), run.notice)
 
     /**
      * Do [run], showing where it stands as [AppScreen.Resetting], and return
@@ -642,17 +628,18 @@ object AppSessionHolder {
 
     /**
      * Close the open library and offer restoring it with the person's current
-     * restore code, after another of their devices replaced their keys.
+     * restore code, after another of their devices replaced their keys. The
+     * screen says [warning], what the restore does to this copy.
      */
     suspend fun presentDeviceRestore(
         context: Context,
+        warning: BridgeMessage,
         onScreen: (AppScreen) -> Unit,
     ) {
         val open = checkNotNull(current) { "the Sync page asks for a restore only while its library is open" }
-        val from = open.configStore.homeNow
         current = null
         closeForNextScreen(open, context, onScreen)
-        onScreen(AppScreen.RestoreOffered(open.libraryId, from))
+        onScreen(AppScreen.RestoreOffered(open.libraryId, warning))
     }
 
     /**

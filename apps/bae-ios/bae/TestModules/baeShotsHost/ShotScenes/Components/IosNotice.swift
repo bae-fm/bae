@@ -38,7 +38,7 @@ extension ShotScene {
             ),
             component("ios.component.notice.danger-centred-stage") {
                 IosNotice(
-                    Text("Could not reach the cloud."),
+                    Text("Could not connect."),
                     tone: .danger,
                     look: .centeredOnStage,
                     primary: IosNoticeButton(label: Text("Retry"), action: {}),
@@ -60,7 +60,7 @@ extension ShotScene {
     ) -> ShotScene {
         component(id) {
             IosNotice(
-                Text("Could not reach the cloud."),
+                Text("Could not connect."),
                 subtitle: subtitle,
                 tone: tone,
                 look: look,

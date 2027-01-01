@@ -253,6 +253,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/BridgeDeviceStorage+Fake.swift",
         "UITestSupport/FakeCore/BridgeLibrary+Fake.swift",
         "UITestSupport/FakeCore/BridgeMembersView+Fake.swift",
+        "UITestSupport/FakeCore/BridgeMessage+Fake.swift",
         "UITestSupport/FakeCore/BridgePlaybackValues+Fake.swift",
         "UITestSupport/FakeCore/BridgeQueueStatus+Fake.swift",
         "UITestSupport/FakeCore/BridgeRatingSystems+Fake.swift",

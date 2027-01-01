@@ -4,7 +4,7 @@ use bae_gpui::RootView;
 use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_bae_kit::{
     code_as_entered, BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeErrorCategory,
-    BridgeMessage, BridgePendingReason, BridgePendingRecord,
+    BridgeMessage, BridgePendingReason, BridgePendingRecord, BridgeStoredAt,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_components::GpuiProgressTrack;
@@ -353,8 +353,8 @@ async fn a_waiting_restore_says_what_waits_and_why(_cx: &mut TestAppContext) {
     app.host.bootstrap.state(BridgeBootstrapState { status, cancellable: true, unanswered: false });
     app.settle().unwrap();
 
-    assert!(shows(&mut app, "A copy of the library in the cloud"));
-    assert!(shows(&mut app, "Cloud request failed"));
+    assert!(shows(&mut app, "A saved copy of the library"));
+    assert!(shows(&mut app, "Sync request failed"));
     assert!(shows(&mut app, "Details"));
     app.host.line.release("restore_from_code");
     app.settle().unwrap();
@@ -500,7 +500,7 @@ async fn cancel_closes_scanner(_cx: &mut TestAppContext) {
 
 /// Restore this library over the main window, which the Sync page's restore code fix opens.
 async fn restore_over() -> FakeApp {
-    let mut app = FakeApp::open(new_restore_code()).await;
+    let mut app = FakeApp::open(new_restore_code(BridgeStoredAt::Cloud)).await;
     app.settle().unwrap();
     let mut settings = app.open_companion(RootView::show_settings);
     for id in ["settings-pane-1", "library-sync", "sync-fix"] {

@@ -53,7 +53,7 @@ extension SystemAlertTests {
         ) { window, _ in
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
             let under = try #require(autoreleasepool { window.attachedSheet })
-            failed.error = DisplayError(line: "Could not reach the cloud.")
+            failed.error = DisplayError(line: "Could not connect.")
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     under.attachedSheet != nil
@@ -127,7 +127,7 @@ extension SystemAlertTests {
         ) { window, _ in
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
             let under = try #require(autoreleasepool { window.attachedSheet })
-            failures.send(DisplayError(line: "Could not reach the cloud."))
+            failures.send(DisplayError(line: "Could not connect."))
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     under.attachedSheet != nil
@@ -169,7 +169,7 @@ extension SystemAlertTests {
         ) { window, _ in
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
             let under = try #require(autoreleasepool { window.attachedSheet })
-            failures.send(DisplayError(line: "Could not reach the cloud."))
+            failures.send(DisplayError(line: "Could not connect."))
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     under.attachedSheet != nil
@@ -207,7 +207,7 @@ extension SystemAlertTests {
         ) { window, _ in
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
             let under = try #require(autoreleasepool { window.attachedSheet })
-            failed.error = DisplayError(line: "Could not reach the cloud.")
+            failed.error = DisplayError(line: "Could not connect.")
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     under.attachedSheet != nil
@@ -417,7 +417,7 @@ extension SystemAlertTests {
                 "the layer is up"
             )
             let panel = try #require(modals.panels.last)
-            failed.error = DisplayError(line: "Could not reach the cloud.")
+            failed.error = DisplayError(line: "Could not connect.")
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     panel.attachedSheet != nil
@@ -485,7 +485,7 @@ extension SystemAlertTests {
                 "the layer is up, with its content"
             )
             let panel = try #require(modals.panels.last)
-            failures.send(DisplayError(line: "Could not reach the cloud."))
+            failures.send(DisplayError(line: "Could not connect."))
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     panel.attachedSheet != nil
@@ -555,7 +555,7 @@ extension SystemAlertTests {
                 "the layer is up"
             )
             let panel = try #require(modals.panels.last)
-            failed.error = DisplayError(line: "Could not reach the cloud.")
+            failed.error = DisplayError(line: "Could not connect.")
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     panel.attachedSheet != nil
@@ -661,7 +661,7 @@ extension SystemAlertTests {
                 "the layer is up"
             )
             let panel = try #require(modals.panels.last)
-            first.error = DisplayError(line: "Could not reach the cloud.")
+            first.error = DisplayError(line: "Could not connect.")
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     panel.attachedSheet != nil
@@ -710,7 +710,7 @@ extension SystemAlertTests {
         ) { window, _ in
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
             let under = try #require(autoreleasepool { window.attachedSheet })
-            first.error = DisplayError(line: "Could not reach the cloud.")
+            first.error = DisplayError(line: "Could not connect.")
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     under.attachedSheet != nil
@@ -777,7 +777,7 @@ extension SystemAlertTests {
                 "both layers are up"
             )
             let upper = try #require(modals.panels.last)
-            failed.error = DisplayError(line: "Could not reach the cloud.")
+            failed.error = DisplayError(line: "Could not connect.")
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     upper.attachedSheet != nil
@@ -853,7 +853,7 @@ extension SystemAlertTests {
             )
             let panel = try #require(modals.panels.last)
             let under = try #require(autoreleasepool { panel.attachedSheet })
-            failed.error = DisplayError(line: "Could not reach the cloud.")
+            failed.error = DisplayError(line: "Could not connect.")
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     under.attachedSheet != nil
@@ -899,7 +899,7 @@ extension SystemAlertTests {
             )
             let panel = try #require(modals.panels.last)
             let under = try #require(autoreleasepool { panel.attachedSheet })
-            failed.error = DisplayError(line: "Could not reach the cloud.")
+            failed.error = DisplayError(line: "Could not connect.")
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     under.attachedSheet != nil

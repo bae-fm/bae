@@ -317,17 +317,10 @@
     <string name="appearance_sand">모래</string>
     <string name="details">세부 정보</string>
     <string name="copy_details">세부 정보 복사</string>
-    <string name="reset_device">클라우드에서 초기화…</string>
     <string name="library_data_wrong">이 보관함의 데이터에 문제가 있습니다.</string>
-    <string name="reset_device_confirm_title">클라우드에서 초기화할까요?</string>
-    <string name="reset_from_computer_confirm_title">%1$s에서 초기화할까요?</string>
-    <string name="reset_from_computer_failed">%1$s에서 초기화할 수 없습니다</string>
-    <string name="copy_reset_from_computer">이 기기의 다른 설치본에 더 최근 변경 사항이 있어서 bae가 %1$s에서 이 기기의 사본을 초기화했습니다.</string>
-    <string name="restore_from_computer_warning">복원하면 현재 복원 코드로 %1$s에서 라이브러리를 다시 불러오며, 이 기기에서 동기화되지 않은 편집은 삭제됩니다.</string>
     <string name="reset_device_confirm">초기화</string>
     <string name="restore_device_title">이 라이브러리 복원</string>
     <string name="finish_restore_title">이 라이브러리 복원 완료하기</string>
-    <string name="finish_reset">클라우드에서 초기화 완료하기</string>
     <string name="sign_in_again">다시 로그인…</string>
     <string name="finish_removal">이 라이브러리 제거 완료하기</string>
     <string name="save">저장</string>
@@ -357,8 +350,6 @@
     <string name="loading_opening_library">라이브러리를 여는 중…</string>
     <string name="loading_closing_library">라이브러리를 닫는 중…</string>
     <string name="loading_removing_library">라이브러리에서 나가는 중…</string>
-    <string name="loading_resetting_device">클라우드에서 초기화하는 중…</string>
-    <string name="loading_resetting_from_computer">%1$s에서 초기화하는 중…</string>
     <string name="progress_loading">불러오는 중</string>
     <string name="pending_update_no_store">이 기기에는 bae를 업데이트할 수 있는 앱 스토어가 없습니다.</string>
     <string name="restore_code_title">복원 코드</string>

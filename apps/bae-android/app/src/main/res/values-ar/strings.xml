@@ -352,17 +352,10 @@
     <string name="appearance_sand">رملي</string>
     <string name="details">التفاصيل</string>
     <string name="copy_details">نسخ التفاصيل</string>
-    <string name="reset_device">إعادة التعيين من السحابة…</string>
     <string name="library_data_wrong">هناك مشكلة في بيانات هذه المكتبة.</string>
-    <string name="reset_device_confirm_title">هل تريد إعادة التعيين من السحابة؟</string>
-    <string name="reset_from_computer_confirm_title">هل تريد إعادة التعيين من %1$s؟</string>
-    <string name="reset_from_computer_failed">تعذّرت إعادة التعيين من %1$s</string>
-    <string name="copy_reset_from_computer">كان لدى تثبيت آخر لهذا الجهاز تغييرات أحدث، لذلك أعاد bae تعيين نسخة هذا الجهاز من %1$s.</string>
-    <string name="restore_from_computer_warning">تؤدي الاستعادة إلى تحميل المكتبة من %1$s مجددًا باستخدام رمز الاستعادة الحالي، وتتجاهل التعديلات على هذا الجهاز التي لم تُزامَن.</string>
     <string name="reset_device_confirm">إعادة تعيين</string>
     <string name="restore_device_title">استعادة هذه المكتبة</string>
     <string name="finish_restore_title">إنهاء استعادة هذه المكتبة</string>
-    <string name="finish_reset">إنهاء إعادة التعيين من السحابة</string>
     <string name="sign_in_again">إعادة تسجيل الدخول…</string>
     <string name="finish_removal">إنهاء إزالة هذه المكتبة</string>
     <string name="save">حفظ</string>
@@ -392,8 +385,6 @@
     <string name="loading_opening_library">جارٍ فتح المكتبة…</string>
     <string name="loading_closing_library">جارٍ إغلاق المكتبة…</string>
     <string name="loading_removing_library">جارٍ مغادرة المكتبة…</string>
-    <string name="loading_resetting_device">جارٍ إعادة التعيين من السحابة…</string>
-    <string name="loading_resetting_from_computer">جارٍ إعادة التعيين من %1$s…</string>
     <string name="progress_loading">جارٍ التحميل</string>
     <string name="pending_update_no_store">لا يوجد متجر تطبيقات على هذا الجهاز يمكنه تحديث bae.</string>
     <string name="restore_code_title">رمز الاستعادة</string>

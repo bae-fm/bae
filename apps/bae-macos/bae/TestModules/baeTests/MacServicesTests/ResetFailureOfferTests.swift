@@ -12,6 +12,7 @@ struct ResetFailureOfferTests {
         let failure = try #require(
             LoadError(
                 resetOf: "library",
+                from: .cloud,
                 notice: nil,
                 failedWith: BridgeError.Diagnostic(
                     category: .signedOut(provider: .dropbox),
@@ -23,6 +24,7 @@ struct ResetFailureOfferTests {
             failure.step
                 == .deviceReset(
                     libraryId: "library",
+                    from: .cloud,
                     notice: nil,
                     offersSignIn: true
                 )
@@ -35,6 +37,7 @@ struct ResetFailureOfferTests {
         let failure = try #require(
             LoadError(
                 resetOf: "library",
+                from: .cloud,
                 notice: nil,
                 failedWith: BridgeError.Diagnostic(
                     category: .network,
@@ -46,6 +49,7 @@ struct ResetFailureOfferTests {
             failure.step
                 == .deviceReset(
                     libraryId: "library",
+                    from: .cloud,
                     notice: nil,
                     offersSignIn: false
                 )
@@ -58,6 +62,7 @@ struct ResetFailureOfferTests {
         let failure = try #require(
             LoadError(
                 resetOf: "library",
+                from: .cloud,
                 notice: nil,
                 failedWith: BridgeError.Diagnostic(
                     category: .network,
@@ -73,6 +78,7 @@ struct ResetFailureOfferTests {
         let failure = try #require(
             LoadError(
                 resetOf: "library",
+                from: .cloud,
                 notice: nil,
                 failedWith: BridgeError.Diagnostic(
                     category: .databaseDamaged,

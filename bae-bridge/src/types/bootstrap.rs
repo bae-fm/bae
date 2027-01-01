@@ -377,12 +377,12 @@ impl BridgeUnfinishedRestore {
 
 /// The `Core` table keys of the words the recovery screens show, which no
 /// value those screens hold carries: a failed open's offer to reset the
-/// device, a reset or restore that stopped partway, a removal that did, and
-/// the warning before a reset.
+/// device, a restore or a removal that stopped partway, and the warning before
+/// a reset. `bridge_reset_words` has the words that name where a reset loads
+/// the library from.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeRecoveryLines {
     pub device_reset_required: String,
-    pub reset_unfinished: String,
     pub restore_unfinished: String,
     pub deletion_unfinished: String,
     pub reset_warning: String,
@@ -394,9 +394,6 @@ pub fn bridge_recovery_lines() -> BridgeRecoveryLines {
     use super::{bridge_error_category_key as key, BridgeErrorCategory};
     BridgeRecoveryLines {
         device_reset_required: key(BridgeErrorCategory::DeviceResetRequired),
-        reset_unfinished: key(BridgeErrorCategory::ReplacementUnfinished {
-            by: BridgeReplacedBy::Reset,
-        }),
         restore_unfinished: key(BridgeErrorCategory::ReplacementUnfinished {
             by: BridgeReplacedBy::Restore,
         }),

@@ -104,8 +104,8 @@ extension ShotScene {
             )
     ) -> some View {
         MacSettingsLibrary(
-            onResetDevice: { _ in },
-            onRestoreFromCode: {},
+            onResetDevice: { _, _ in },
+            onRestoreFromCode: { _ in },
             onCheckForUpdates: {},
             onRenameLibrary: {},
             onRemoveLibrary: {}

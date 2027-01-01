@@ -24,7 +24,7 @@ extension PreviewData {
     /// A failure a second try can get past: a core line with a detail, from
     /// a call that reached no one.
     public static let displayErrorRetryable = DisplayError(
-        line: "Couldn’t reach the cloud.",
+        line: "Could not connect. Check your network connection.",
         detail: "timed out connecting to the library's storage"
     )
 }

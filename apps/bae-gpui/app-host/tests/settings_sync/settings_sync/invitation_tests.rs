@@ -685,7 +685,7 @@ async fn held_invite_opens_its_error_behind_details(_cx: &mut TestAppContext) {
         causes: Vec::new(),
     };
     sheets.open_row(BridgeInvite { held: Some(BridgePendingWait { reason }), ..granting() });
-    assert!(sheets.shows("Cloud request failed"));
+    assert!(sheets.shows("Sync request failed"));
     assert!(!sheets.shows(cause));
 
     sheets.press("invite-held-details", 1);

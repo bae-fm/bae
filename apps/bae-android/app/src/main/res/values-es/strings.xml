@@ -330,17 +330,10 @@
     <string name="appearance_sand">Arena</string>
     <string name="details">Detalles</string>
     <string name="copy_details">Copiar detalles</string>
-    <string name="reset_device">Restablecer desde la nube…</string>
     <string name="library_data_wrong">Algo falla en los datos de esta biblioteca.</string>
-    <string name="reset_device_confirm_title">¿Restablecer desde la nube?</string>
-    <string name="reset_from_computer_confirm_title">¿Restablecer desde %1$s?</string>
-    <string name="reset_from_computer_failed">No se pudo restablecer desde %1$s</string>
-    <string name="copy_reset_from_computer">Otra instalación de este dispositivo tenía cambios más recientes, así que bae restableció la copia de este dispositivo desde %1$s.</string>
-    <string name="restore_from_computer_warning">Al restaurar se vuelve a cargar la biblioteca desde %1$s con tu código de restauración actual y se descartan los cambios de este dispositivo que no se hayan sincronizado.</string>
     <string name="reset_device_confirm">Restablecer</string>
     <string name="restore_device_title">Restaurar esta biblioteca</string>
     <string name="finish_restore_title">Terminar de restaurar esta biblioteca</string>
-    <string name="finish_reset">Terminar de restablecer desde la nube</string>
     <string name="sign_in_again">Volver a iniciar sesión…</string>
     <string name="finish_removal">Terminar de quitar esta biblioteca</string>
     <string name="save">Guardar</string>
@@ -370,8 +363,6 @@
     <string name="loading_opening_library">Abriendo la biblioteca…</string>
     <string name="loading_closing_library">Cerrando la biblioteca…</string>
     <string name="loading_removing_library">Saliendo de la biblioteca…</string>
-    <string name="loading_resetting_device">Restableciendo desde la nube…</string>
-    <string name="loading_resetting_from_computer">Restableciendo desde %1$s…</string>
     <string name="progress_loading">Cargando</string>
     <string name="pending_update_no_store">Ninguna tienda de apps de este dispositivo puede actualizar bae.</string>
     <string name="restore_code_title">Código de restauración</string>

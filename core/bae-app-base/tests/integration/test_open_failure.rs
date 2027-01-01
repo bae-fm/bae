@@ -109,7 +109,7 @@ fn a_damaged_library_with_storage_offers_the_reset() {
 
     let failure = home.open(id).unwrap_err();
 
-    assert!(matches!(failure, OpenFailure::ResetFromCloud(_)), "{failure:?}");
+    assert!(matches!(failure, OpenFailure::ResetOffered { .. }), "{failure:?}");
 }
 
 /// A library kept on this device only has nothing to load from, so the open
@@ -150,7 +150,7 @@ fn a_library_with_a_trigger_the_build_lacks_offers_the_reset_naming_it() {
 
     let failure = home.open(id).unwrap_err();
 
-    assert!(matches!(failure, OpenFailure::ResetFromCloud(_)), "{failure:?}");
+    assert!(matches!(failure, OpenFailure::ResetOffered { .. }), "{failure:?}");
     let shown = format!("{failure:?}");
     assert!(shown.contains("trigger fail_preferences_write only in the database"), "{shown}");
 }

@@ -39,13 +39,12 @@ class AndroidNoticeShots : BaeBoardShot() {
         }
 
     @Test
-    fun androidComponentNoticeDanger() =
-        component("android.component.notice.danger") { Titled("Could not reach the cloud.", StatusTone.DANGER) }
+    fun androidComponentNoticeDanger() = component("android.component.notice.danger") { Titled("Could not connect.", StatusTone.DANGER) }
 
     @Test
     fun androidComponentNoticeDangerRetry() =
         component("android.component.notice.danger-retry") {
-            Titled("Could not reach the cloud.", StatusTone.DANGER, action = ErrorAction("Retry") {})
+            Titled("Could not connect.", StatusTone.DANGER, action = ErrorAction("Retry") {})
         }
 
     @Test
@@ -60,7 +59,7 @@ class AndroidNoticeShots : BaeBoardShot() {
             AndroidNotice(
                 error =
                     DisplayError(
-                        "Could not reach the cloud. Your changes stay on this device and go up once it is back; " +
+                        "Could not connect. Your changes stay on this device and go up once it is back; " +
                             "nothing is lost in the meantime.",
                         "dns error",
                     ),
@@ -134,7 +133,7 @@ class AndroidNoticeShots : BaeBoardShot() {
         }
 }
 
-private val CLOUD_ERROR = DisplayError("Could not reach the cloud.", "dns error: failed to lookup address information")
+private val CLOUD_ERROR = DisplayError("Could not connect.", "dns error: failed to lookup address information")
 
 @Composable
 private fun Titled(

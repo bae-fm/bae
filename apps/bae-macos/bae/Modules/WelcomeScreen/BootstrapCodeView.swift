@@ -29,13 +29,14 @@ public struct BootstrapCodeView: View {
     /// What the screen says for each entry it is made for.
     private enum Screen {
         case restoreSaved
-        case restoreOver
+        case restoreOver(warning: BridgeMessage)
         case finishRestore
 
         init(_ entry: BootstrapCodeForm.Entry) {
             switch entry {
             case .restoreSaved: self = .restoreSaved
-            case .restoreOver: self = .restoreOver
+            case .restoreOver(_, let warning):
+                self = .restoreOver(warning: warning)
             case .finishRestore: self = .finishRestore
             case .code, .resume, .resumeRestore:
                 preconditionFailure(
@@ -150,8 +151,8 @@ public struct BootstrapCodeView: View {
         switch screen {
         case .restoreSaved:
             Text("Restore with the code saved in iCloud Keychain.")
-        case .restoreOver:
-            Text(localizedCoreString("core.sync.restore_device.warning"))
+        case .restoreOver(let warning):
+            Text(warning.localizedLine)
         case .finishRestore:
             Text(
                 BridgeErrorCategory.replacementUnfinished(by: .restore)

@@ -670,10 +670,10 @@ extension WelcomeCodeInteractionTests {
             }
             let words = try welcome.words()
             #expect(
-                words.contains("A copy of the library in the cloud"),
+                words.contains("A saved copy of the library"),
                 "\(words)"
             )
-            #expect(words.contains("Cloud request failed"), "\(words)")
+            #expect(words.contains("Sync request failed"), "\(words)")
         }
     }
 

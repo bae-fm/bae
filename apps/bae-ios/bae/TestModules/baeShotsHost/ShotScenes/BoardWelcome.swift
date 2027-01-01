@@ -82,7 +82,10 @@ enum BoardWelcome {
         )
     }
 
-    /// The library whose reset from cloud a board asks to confirm: preparing
+    /// Where a library is stored that the boards' computer keeps.
+    static let keptOn = BridgeStoredAt.computer(name: "Ana’s Mac")
+
+    /// The library whose reset a board asks to confirm: preparing
     /// a reset reads its id as a store id, which is a UUID.
     static let resetLibraryId = "5d0c7a2e-3f41-4b8e-9a6d-2c1e8f7b4a90"
 

@@ -26,6 +26,7 @@ final class RecoveryInteractionTests: HostedTestCase {
         let screen = try await HostedScreen.viewOnFakeHost(
             IosWelcomeReset(
                 libraryId: "library-1",
+                from: .cloud,
                 failure: nil,
                 prepare: {
                     try host.prepareDeviceReset(libraryId: "library-1", deviceName: "iPhone")
@@ -55,10 +56,33 @@ final class RecoveryInteractionTests: HostedTestCase {
         XCTAssertEqual(host.line.calls.all.map(\.name), ["prepareDeviceReset"])
     }
 
+    func testTheOfferAfterAFailedOpenNamesTheComputerThatKeepsTheLibrary() async throws {
+        let host = FakeBridgeHost()
+        let screen = try await HostedScreen.viewOnFakeHost(
+            IosWelcomeReset(
+                libraryId: "library-1",
+                from: .computer(name: "Study Mac"),
+                failure: ScreenFailure(
+                    step: .libraryOpen(libraryId: "library-1"),
+                    error: failure
+                ),
+                prepare: {
+                    try host.prepareDeviceReset(libraryId: "library-1", deviceName: "iPhone")
+                },
+                onReset: { _, _ in },
+                onSignIn: { _, _ in }
+            ),
+            for: self
+        )
+        try await screen.settledTap(.button("Reset from Study Mac…"))
+        _ = try await screen.element(.any(containing: "Reset from Study Mac?"))
+    }
+
     func testTappingFinishResetFromCloudRunsTheFinish() async throws {
         var finishes = 0
         let screen = try await HostedScreen.viewOnFakeHost(
             IosWelcomeResetUnfinished(
+                from: .cloud,
                 failure: nil,
                 onFinish: { finishes += 1 },
                 onSignIn: { _ in }

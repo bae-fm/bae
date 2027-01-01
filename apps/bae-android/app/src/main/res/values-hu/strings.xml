@@ -322,17 +322,10 @@
     <string name="appearance_sand">Homok</string>
     <string name="details">Részletek</string>
     <string name="copy_details">Részletek másolása</string>
-    <string name="reset_device">Alaphelyzetbe állítás a felhőből…</string>
     <string name="library_data_wrong">Valami nincs rendben a könyvtár adataival.</string>
-    <string name="reset_device_confirm_title">Alaphelyzetbe állítod a felhőből?</string>
-    <string name="reset_from_computer_confirm_title">Alaphelyzetbe állítod innen: %1$s?</string>
-    <string name="reset_from_computer_failed">Nem sikerült alaphelyzetbe állítani innen: %1$s</string>
-    <string name="copy_reset_from_computer">Az eszköz egy másik telepítése újabb módosításokat tartalmazott, ezért a bae újra beállította az eszköz másolatát innen: %1$s.</string>
-    <string name="restore_from_computer_warning">A visszaállítás a jelenlegi visszaállítási kódoddal újra betölti a könyvtárat innen: %1$s, és elveti az ezen az eszközön végzett, még nem szinkronizált módosításokat.</string>
     <string name="reset_device_confirm">Alaphelyzetbe állítás</string>
     <string name="restore_device_title">Ennek a könyvtárnak a visszaállítása</string>
     <string name="finish_restore_title">A könyvtár visszaállításának befejezése</string>
-    <string name="finish_reset">Alaphelyzetbe állítás befejezése a felhőből</string>
     <string name="sign_in_again">Bejelentkezés újra…</string>
     <string name="finish_removal">A könyvtár eltávolításának befejezése</string>
     <string name="save">Mentés</string>
@@ -362,8 +355,6 @@
     <string name="loading_opening_library">A könyvtár megnyitása…</string>
     <string name="loading_closing_library">A könyvtár bezárása…</string>
     <string name="loading_removing_library">Kilépés a könyvtárból…</string>
-    <string name="loading_resetting_device">Alaphelyzetbe állítás a felhőből…</string>
-    <string name="loading_resetting_from_computer">Alaphelyzetbe állítás innen: %1$s…</string>
     <string name="progress_loading">Betöltés</string>
     <string name="pending_update_no_store">Ezen az eszközön nincs olyan alkalmazásbolt, amely frissíteni tudná a bae-t.</string>
     <string name="restore_code_title">Helyreállítási kód</string>

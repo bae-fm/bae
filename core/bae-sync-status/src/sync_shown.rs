@@ -6,6 +6,7 @@
 use crate::sync_status::KeptBy;
 use crate::sync_status::{StorageSetupState, SyncStatusSnapshot};
 use bae_diagnostics::UiError;
+use bae_store::DbError;
 use coven::{
     CloudProvider, LocalFailure, PendingReason, Removal, ResetReason, RetryEffect, SyncCause,
     SyncState, SyncWait,
@@ -30,6 +31,23 @@ pub enum StoredAt {
     ThisComputer,
     /// On the computer with this name.
     Computer(String),
+}
+
+impl StoredAt {
+    /// Where a library at `location` is stored. `kept_here` says whether this
+    /// computer keeps it, which the location alone does not say.
+    pub fn of(location: &coven::StorageConfig, kept_here: bool) -> Result<Self, DbError> {
+        Ok(match location {
+            coven::StorageConfig::OwnComputer { .. } if kept_here => Self::ThisComputer,
+            coven::StorageConfig::OwnComputer { .. } => {
+                Self::Computer(bae_store::network::keeping_computer_name(location)?.to_owned())
+            }
+            coven::StorageConfig::S3 { .. }
+            | coven::StorageConfig::Dropbox { .. }
+            | coven::StorageConfig::OneDrive { .. }
+            | coven::StorageConfig::CloudKit { .. } => Self::Cloud(location.provider()),
+        })
+    }
 }
 
 /// The state, named.
@@ -168,9 +186,8 @@ pub enum SyncCauseLine {
         /// The provider's words; none when coven's record kept none.
         detail: Option<String>,
     },
-    /// Some of the library's data in storage is damaged. No place while no
-    /// location is recorded.
-    DataDamaged(Option<StoredAt>),
+    /// Some of the library's data where it is stored is damaged.
+    DataDamaged(StoredAt),
     /// Any other pending condition, in the words of its pending record.
     Pending(PendingReason),
     /// A failure told as its category line: why the last start failed, or
@@ -203,12 +220,12 @@ pub enum SyncFix {
     OpenSystemSettings,
     /// Let bae use the local network, in the system's settings.
     TurnOnLocalNetwork,
-    /// Load the library on this device again from where it is stored; no place
-    /// while no location is recorded.
-    ResetDevice(SyncResetCause, Option<StoredAt>),
+    /// Load the library on this device again from where it is stored.
+    ResetDevice(SyncResetCause, StoredAt),
     /// Open the restore screen for the person's new restore code, after
-    /// another of their devices made it.
-    EnterRestoreCode,
+    /// another of their devices made it. It loads the library on this device
+    /// again from where it is stored.
+    EnterRestoreCode(StoredAt),
     RemoveFromThisDevice,
     OpenInBrowser(coven::FolderLabel),
 }
@@ -237,8 +254,8 @@ impl SyncShown {
         self
     }
 
-    fn fixed_by(mut self, fix: SyncFix) -> Self {
-        self.fix = Some(fix);
+    fn fixed_by(mut self, fix: impl Into<Option<SyncFix>>) -> Self {
+        self.fix = fix.into();
         self
     }
 }
@@ -341,21 +358,21 @@ impl SyncStatusSnapshot {
                     .map(|replacer| replacer.device.name.clone());
                 SyncShown::new(W::NewRestoreCode, T::Warning)
                     .because(SyncCauseLine::EnterNewRestoreCode { device })
-                    .fixed_by(SyncFix::EnterRestoreCode)
+                    .fixed_by(self.stored_at().map(SyncFix::EnterRestoreCode))
             }
             SyncState::NeedsReset {
                 reason: ResetReason::Replaced | ResetReason::DeviceIdInUse,
                 ..
             } => SyncShown::new(W::DeviceNeedsReset, T::Danger)
                 .because(SyncCauseLine::DeviceReplaced)
-                .fixed_by(SyncFix::ResetDevice(SyncResetCause::Replaced, self.stored_at())),
+                .fixed_by(self.reset_fix(SyncResetCause::Replaced)),
             // A retry reads the same damaged bytes, so only a reset gets
             // past them.
             SyncState::Failed(cause) => match self.failure_cause(cause) {
                 damaged @ SyncCauseLine::DataDamaged(_) => {
-                    SyncShown::new(W::DeviceNeedsReset, T::Danger).because(damaged).fixed_by(
-                        SyncFix::ResetDevice(SyncResetCause::DataDamaged, self.stored_at()),
-                    )
+                    SyncShown::new(W::DeviceNeedsReset, T::Danger)
+                        .because(damaged)
+                        .fixed_by(self.reset_fix(SyncResetCause::DataDamaged))
                 }
                 line => SyncShown::new(W::SyncFailed, T::Danger)
                     .because(line)
@@ -409,6 +426,12 @@ impl SyncStatusSnapshot {
                     .fixed_by(self.full_storage_fix())
             }
         }
+    }
+
+    /// The reset from where the library is stored; none while no location is
+    /// recorded, since there is nothing to load it from.
+    fn reset_fix(&self, cause: SyncResetCause) -> Option<SyncFix> {
+        self.stored_at().map(|from| SyncFix::ResetDevice(cause, from))
     }
 
     /// The fix of storage that refuses the library or has lost it: the person
@@ -568,7 +591,10 @@ impl SyncStatusSnapshot {
             // coven's own copy of a file bae made failed its check; the person
             // has no file to put back, and coven retries it by itself.
             PendingReason::FileUnavailable(M::Source(_)) => SyncCauseLine::BaeProblemOnDevice,
-            PendingReason::Refused(_) => SyncCauseLine::DataDamaged(self.stored_at()),
+            PendingReason::Refused(_) => match self.stored_at() {
+                Some(stored_at) => SyncCauseLine::DataDamaged(stored_at),
+                None => SyncCauseLine::Pending(reason.clone()),
+            },
             PendingReason::Failed(LocalFailure::DiskFull) => SyncCauseLine::DeviceDiskFull,
             PendingReason::Failed(LocalFailure::DiskDenied) => SyncCauseLine::DeviceDiskDenied,
             PendingReason::Failed(LocalFailure::DiskOther) => SyncCauseLine::BaeProblemOnDevice,

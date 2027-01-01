@@ -16,9 +16,9 @@ public enum AppScreen {
     /// Finishing removals an earlier run left unfinished, whose steps count
     /// the removals as they finish.
     case finishingRemovals(LibrarySetupSteps)
-    /// A device reset loading its library from storage again: where it
-    /// stands and the counted step it runs.
-    case resetting(DeviceResetSteps)
+    /// A device reset loading its library again `from` where it is stored:
+    /// where the reset stands and the counted step it runs.
+    case resetting(DeviceResetSteps, from: BridgeStoredAt)
     /// The welcome: the libraries on this iPhone, or a new iPhone's two ways
     /// in.
     case onboarding
@@ -57,18 +57,19 @@ public enum LoadingWork {
 public enum Recovery {
     /// bae can't open this iPhone's copy as it is, because its data is
     /// damaged and the library has storage, or because sync found another
-    /// installation in this iPhone's place. Resetting loads the library from
-    /// storage again under a new device id. The failure is why the open or
-    /// the last reset failed; none when a reset failed with nothing to show.
-    case resetOffered(libraryId: String, ScreenFailure?)
+    /// installation in this iPhone's place. Resetting loads the library again
+    /// `from` where it is stored, under a new device id. The failure is why the
+    /// open or the last reset failed; none when a reset failed with nothing to
+    /// show.
+    case resetOffered(libraryId: String, from: BridgeStoredAt, ScreenFailure?)
     /// Another of the person's devices made a new restore code, which
     /// replaced their keys, so this copy can't sync. The library is closed,
     /// and the person's current restore code restores it over this copy.
-    /// `home` is where the library is kept, which the screen names.
-    case restoreOffered(libraryId: String, home: LibraryHome)
+    /// The screen says `warning`, what the restore does to this copy.
+    case restoreOffered(libraryId: String, warning: BridgeMessage)
     /// A reset of this iPhone's copy stopped partway, and finishing it
     /// failed; finishing tries again, and the library opens once it does.
-    case resetUnfinished(libraryId: String, ScreenFailure?)
+    case resetUnfinished(libraryId: String, from: BridgeStoredAt, ScreenFailure?)
     /// A restore of this iPhone's copy stopped partway. Finishing it from
     /// what core kept begins at once; the person's current restore code
     /// finishes it too.
@@ -80,8 +81,8 @@ public enum Recovery {
 
     public var libraryId: String {
         switch self {
-        case .resetOffered(let libraryId, _), .restoreOffered(let libraryId, _),
-            .resetUnfinished(let libraryId, _), .restoreUnfinished(let libraryId),
+        case .resetOffered(let libraryId, _, _), .restoreOffered(let libraryId, _),
+            .resetUnfinished(let libraryId, _, _), .restoreUnfinished(let libraryId),
             .deletionUnfinished(let libraryId, _):
             libraryId
         }
@@ -99,12 +100,13 @@ public enum FailedStep: Equatable {
     case libraryList
     /// Opening the library, which Retry opens again.
     case libraryOpen(libraryId: String)
-    /// Resetting this iPhone's copy of a library, which shows `notice` once
+    /// Resetting this iPhone's copy of a library, which the reset loads again
+    /// `from` where it is stored and which shows `notice` once
     /// it opens: core's word on what a reset of a copy behind another
     /// installation did not keep, none for a reset the person chose.
     /// `offersSignIn` says whether the failure offers Sign in again: the
     /// provider refused the sign-in the reset started from.
-    case deviceReset(notice: DisplayError?, offersSignIn: Bool)
+    case deviceReset(from: BridgeStoredAt, notice: DisplayError?, offersSignIn: Bool)
     /// Removing a library from this iPhone.
     case removal
 
@@ -118,8 +120,8 @@ public enum FailedStep: Equatable {
             localizedCoreString("ui.load_error.library_list.title")
         case .libraryOpen:
             localizedCoreString("ui.load_error.library_open.title")
-        case .deviceReset:
-            localizedCoreString("ui.load_error.device_reset.title")
+        case .deviceReset(let from, _, _):
+            bridgeResetWords(from: from).failed.localizedLine
         case .removal: localizedCoreString("ui.load_error.removal.title")
         }
     }
@@ -152,14 +154,20 @@ public struct ScreenFailure {
         self.error = error
     }
 
-    /// The reset that `error` failed, which was to show `notice`, and which
+    /// The reset `from` where the library is stored that `error` failed, which
+    /// was to show `notice`, and which
     /// offers Sign in again when core failed it as
     /// `BridgeErrorCategory.signedOut`. Fails when core says the error has
     /// nothing to show: a cancellation.
-    public init?(resetFailedWith error: any Error, notice: DisplayError?) {
+    public init?(
+        resetFrom from: BridgeStoredAt,
+        failedWith error: any Error,
+        notice: DisplayError?
+    ) {
         guard let shown = DisplayError(error) else { return nil }
         self.init(
             step: .deviceReset(
+                from: from,
                 notice: notice,
                 offersSignIn: (error as? BridgeError)?.offersSignIn == true
             ),
@@ -169,7 +177,7 @@ public struct ScreenFailure {
 
     /// Whether the screen of this failure offers Sign in again.
     public var offersSignIn: Bool {
-        if case .deviceReset(_, offersSignIn: true) = step {
+        if case .deviceReset(_, _, offersSignIn: true) = step {
             true
         }
         else {
@@ -180,7 +188,7 @@ public struct ScreenFailure {
     /// The notice the failed reset was to show once the library opened; none
     /// for a failure of another step.
     public var resetNotice: DisplayError? {
-        if case .deviceReset(let notice, _) = step {
+        if case .deviceReset(_, let notice, _) = step {
             notice
         }
         else {

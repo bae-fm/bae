@@ -52,7 +52,10 @@ struct FakeWelcomeApp {
     /// Shows Restore this library, as after another of the person's devices
     /// replaced their keys.
     func restoreOver(libraryId: String) {
-        delegate.presentDeviceRestore(libraryId: libraryId)
+        delegate.presentDeviceRestore(
+            libraryId: libraryId,
+            warning: .restoreFromCloudWarning
+        )
     }
 
     /// Returns once the app has settled, the open, close or reset of a

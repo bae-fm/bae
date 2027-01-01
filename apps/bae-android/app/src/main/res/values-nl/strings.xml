@@ -324,17 +324,10 @@
     <string name="appearance_sand">Zand</string>
     <string name="details">Details</string>
     <string name="copy_details">Details kopiëren</string>
-    <string name="reset_device">Herstellen vanuit de cloud…</string>
     <string name="library_data_wrong">Er is iets mis met de gegevens van deze bibliotheek.</string>
-    <string name="reset_device_confirm_title">Herstellen vanuit de cloud?</string>
-    <string name="reset_from_computer_confirm_title">Herstellen vanaf %1$s?</string>
-    <string name="reset_from_computer_failed">Kan niet herstellen vanaf %1$s</string>
-    <string name="copy_reset_from_computer">Een andere installatie van dit apparaat had nieuwere wijzigingen, dus bae heeft de kopie van dit apparaat hersteld vanaf %1$s.</string>
-    <string name="restore_from_computer_warning">Herstellen laadt de bibliotheek opnieuw vanaf %1$s met je huidige herstelcode en verwijdert bewerkingen op dit apparaat die nog niet zijn gesynchroniseerd.</string>
     <string name="reset_device_confirm">Herstellen</string>
     <string name="restore_device_title">Deze bibliotheek herstellen</string>
     <string name="finish_restore_title">Herstellen van deze bibliotheek voltooien</string>
-    <string name="finish_reset">Herstellen vanuit de cloud voltooien</string>
     <string name="sign_in_again">Opnieuw inloggen…</string>
     <string name="finish_removal">Verwijderen van deze bibliotheek voltooien</string>
     <string name="save">Opslaan</string>
@@ -364,8 +357,6 @@
     <string name="loading_opening_library">Bibliotheek wordt geopend…</string>
     <string name="loading_closing_library">Bibliotheek wordt gesloten…</string>
     <string name="loading_removing_library">Bibliotheek wordt verlaten…</string>
-    <string name="loading_resetting_device">Bezig met herstellen vanuit de cloud…</string>
-    <string name="loading_resetting_from_computer">Bezig met herstellen vanaf %1$s…</string>
     <string name="progress_loading">Laden</string>
     <string name="pending_update_no_store">Geen enkele appwinkel op dit apparaat kan bae bijwerken.</string>
     <string name="restore_code_title">Herstelcode</string>

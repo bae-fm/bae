@@ -172,7 +172,7 @@
     // The S3 storage form for a new library: where the data goes and the key that reaches it, then Cancel and Set up. `opened`: the sheet has just opened, so the Endpoint field has the focus, as a sheet's first field does. `error`: 'none', or what S3 storage refused: 'key' and 'denied' show above the form, 'region' under the region, and 'bucket' and 'occupied' under the bucket.
     function S3Form(props) {
       var error = props.error || 'none';
-      var bucketError = { bucket: 'The cloud home was not found.', occupied: 'Use empty S3 storage or a folder that only this library uses.' }[error] || '';
+      var bucketError = { bucket: 'The place where the library is stored was not found.', occupied: 'Use empty S3 storage or a folder that only this library uses.' }[error] || '';
       var regionError = error === 'region' ? 'The region or endpoint does not match this S3 storage.' : '';
       var field = function (label, value, err, secret, focused) {
         return h(P.FieldRow, { label: label, labelWidth: 120 }, h(P.TextField, { value: value, state: err ? 'error' : focused ? 'focused' : 'normal', error: err, secret: secret }));

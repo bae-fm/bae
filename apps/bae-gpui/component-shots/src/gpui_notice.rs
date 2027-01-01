@@ -13,8 +13,8 @@ use gpui::{div, AnyElement, App, ParentElement, Styled};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
-const UNREACHABLE: &str = "Could not reach the cloud.";
-const LONG: &str = "Could not reach the cloud. Your changes stay on this device and go up once it \
+const UNREACHABLE: &str = "Could not connect.";
+const LONG: &str = "Could not connect. Your changes stay on this device and go up once it \
                     is back; nothing is lost in the meantime.";
 const CLOSE_FAILED: &str = "Could not close the library";
 

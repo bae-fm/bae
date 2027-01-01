@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeClosingProgress, BridgeClosingStep,
-    BridgeError, BridgeErrorCategory, BridgeOpenError,
+    BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeStoredAt,
 };
 use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_components::{GpuiProgressContainer, GpuiProgressRing, ProgressLook, ProgressStep};
@@ -47,8 +47,11 @@ pub(super) const DAMAGED_JOIN: &str = "3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81";
 /// The open of `library_id` that failed with core's offer of a reset.
 pub(super) fn open_failure(library_id: &str) -> LoadError {
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "The shot fails it");
-    LoadError::open(library_id.to_owned(), BridgeOpenError::ResetFromCloud { error })
-        .expect("a failed open is an error")
+    LoadError::open(
+        library_id.to_owned(),
+        BridgeOpenError::ResetOffered { from: BridgeStoredAt::Cloud, error },
+    )
+    .expect("a failed open is an error")
 }
 
 /// What the row shows while its library leaves this computer.

@@ -23,8 +23,8 @@ public struct WelcomeView: View {
     let onOpenLibrary: (String) -> Void
     /// Finish the reset or restore of a library's copy on this Mac that
     /// stopped partway, with the one call that finishes it.
-    let onFinishReplacement: (String, BridgeReplacedBy) -> Void
-    let onResetFromCloud: (String) -> Void
+    let onFinishReplacement: (String, UnfinishedReplacement) -> Void
+    let onOfferReset: (String, BridgeStoredAt) -> Void
     /// Run again the step that `loadError` says failed, which its notice
     /// offers when `LoadError.offersRetry` says so.
     let onRetry: (LoadError) -> Void
@@ -84,8 +84,8 @@ public struct WelcomeView: View {
         onLibraryReady:
             @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void,
         onOpenLibrary: @escaping (String) -> Void,
-        onFinishReplacement: @escaping (String, BridgeReplacedBy) -> Void,
-        onResetFromCloud: @escaping (String) -> Void,
+        onFinishReplacement: @escaping (String, UnfinishedReplacement) -> Void,
+        onOfferReset: @escaping (String, BridgeStoredAt) -> Void,
         onRetry: @escaping (LoadError) -> Void,
         loadError: LoadError? = nil,
         launchProblems: LaunchProblems = .none,
@@ -96,7 +96,7 @@ public struct WelcomeView: View {
         self.onLibraryReady = onLibraryReady
         self.onOpenLibrary = onOpenLibrary
         self.onFinishReplacement = onFinishReplacement
-        self.onResetFromCloud = onResetFromCloud
+        self.onOfferReset = onOfferReset
         self.onRetry = onRetry
         self.loadError = loadError
         self.launchProblems = launchProblems
@@ -140,7 +140,7 @@ public struct WelcomeView: View {
             canDeleteActiveLibrary: canDeleteActiveLibrary,
             onOpenLibrary: onOpenLibrary,
             onFinishReplacement: onFinishReplacement,
-            onResetFromCloud: onResetFromCloud,
+            onOfferReset: onOfferReset,
             onRetry: onRetry,
             unreadableInstallation: unreadableInstallation,
             onDiscardInstallation: discardInstallation,

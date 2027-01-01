@@ -35,10 +35,7 @@ sealed interface LibraryHome {
     }
 }
 
-/** The home of the library this config is of, as its recorded storage says it at this call. */
-val ConfigStore.homeNow: LibraryHome get() = LibraryHome.of(recordedStorage.value.location)
-
-/** [homeNow], which runs its reader again when it changes. */
+/** The home of the library this config is of, which runs its reader again when it changes. */
 @Composable
 fun ConfigStore.libraryHome(): LibraryHome {
     val recorded by recordedStorage.collectAsState()

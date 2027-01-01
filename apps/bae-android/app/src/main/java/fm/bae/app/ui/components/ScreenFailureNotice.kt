@@ -20,7 +20,7 @@ fun ScreenFailureNotice(
 ) {
     val context = LocalContext.current
     AndroidNotice(
-        title = context.coreString(failure.step.titleKey),
+        title = context.coreString(failure.step.title),
         advice = failure.step.lineKey?.let(context::coreString),
         error = failure.error,
         modifier = modifier.countsLayout("ScreenFailureNotice"),

@@ -1,6 +1,7 @@
 use std::{borrow::Cow, rc::Rc};
 
 use bae_gpui_bae_kit::{
+    bridge_reset_words,
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
     text,
@@ -117,8 +118,8 @@ impl FailureNotice<'_> {
     }
 }
 
-/// A failed step the app ran for a library, with the button that gets past it: Reset from cloud
-/// for a copy core says it can recover, else Retry when the same step can get past it.
+/// A failed step the app ran for a library, with the button that gets past it: a reset for a
+/// copy core says it can recover, else Retry when the same step can get past it.
 pub(crate) fn load_error_notice(
     failure: &LoadError,
     look: NoticeLook,
@@ -139,12 +140,12 @@ pub(crate) fn load_error_notice(
             });
             (UnderTitle::ErrorLine, Some(FailureButton::Retry("retry-library", press)))
         }
-        (Some(LoadAction::ResetFromCloud), LoadStep::Open { library_id }) => {
+        (Some(LoadAction::OfferReset(from)), LoadStep::Open { library_id }) => {
             let advice = damaged_library_line(words);
-            let label = text!(words, Localizable, "Reset from cloud…").into_owned();
-            let (choose, library_id) = (choose.clone(), library_id.clone());
+            let label = words.message(&bridge_reset_words(from.clone()).offer).into_owned();
+            let (choose, library_id, from) = (choose.clone(), library_id.clone(), from.clone());
             let press: WindowAction = Rc::new(move |window, cx| {
-                choose(WelcomeChoice::ResetFromCloud(library_id.clone()), window, cx)
+                choose(WelcomeChoice::Reset(library_id.clone(), from.clone()), window, cx)
             });
             (UnderTitle::Advice(advice), Some(FailureButton::Offer("reset-library", label, press)))
         }
@@ -165,7 +166,7 @@ pub(crate) fn load_error_notice(
     .element(stack, theme, strings, window, cx)
 }
 
-/// What is wrong with a library whose copy on this computer Reset from cloud makes again.
+/// What is wrong with a library whose copy on this computer a reset makes again.
 pub(crate) fn damaged_library_line(strings: &Strings) -> String {
     text!(strings, Localizable, "Something is wrong with this library’s data.").into_owned()
 }

@@ -111,10 +111,7 @@ fn a_restore_stopped_after_its_record_is_listed_and_finished_by_restoring_again(
         assert_eq!(libraries[0].id, store.to_string());
         assert_eq!(libraries[0].name.as_deref(), Some("Household"));
         assert!(
-            matches!(
-                libraries[0].state,
-                bae_app_dir::LibraryState::ReplacementUnfinished(coven::ReplacedBy::Restore)
-            ),
+            matches!(libraries[0].state, bae_app_dir::LibraryState::RestoreUnfinished),
             "{:?}",
             libraries[0].state
         );
@@ -255,9 +252,7 @@ fn a_reset_stopped_after_its_record_finishes_from_what_coven_kept() {
             matches!(
                 libraries[..],
                 [bae_app_dir::LibraryInfo {
-                    state: bae_app_dir::LibraryState::ReplacementUnfinished(
-                        coven::ReplacedBy::Reset
-                    ),
+                    state: bae_app_dir::LibraryState::ResetUnfinished(_),
                     ..
                 }]
             ),

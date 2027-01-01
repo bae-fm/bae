@@ -13,7 +13,7 @@ use bae_gpui::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeMemberRef, BridgeMembersView,
-    BridgeOpenError, BridgeReplacedBy, RecordingBugReporter,
+    BridgeOpenError, BridgeReplacedBy, BridgeStoredAt, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapOutcome, CreateLibraryForm, HostWiring, LibraryHost, LibrarySessionOpener, Outcome,
@@ -287,12 +287,15 @@ fn assert_shows(app: &mut FakeApp, id: &'static str) {
 
 fn stopped_replacement(by: BridgeReplacedBy) -> FakeLibrary {
     let mut library = FakeLibrary::new("library-2");
-    library.open = Err(BridgeOpenError::ReplacementUnfinished {
-        by,
-        error: BridgeError::diagnostic(
-            BridgeErrorCategory::ReplacementUnfinished { by },
-            "The fixture stopped partway",
-        ),
+    let error = BridgeError::diagnostic(
+        BridgeErrorCategory::ReplacementUnfinished { by },
+        "The fixture stopped partway",
+    );
+    library.open = Err(match by {
+        BridgeReplacedBy::Reset => {
+            BridgeOpenError::ResetUnfinished { from: BridgeStoredAt::Cloud, error }
+        }
+        BridgeReplacedBy::Restore => BridgeOpenError::RestoreUnfinished { error },
     });
     library
 }

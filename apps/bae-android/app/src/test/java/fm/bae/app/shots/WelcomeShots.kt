@@ -21,7 +21,6 @@ import fm.bae.app.activity.AndroidWelcomeOpeningFailed
 import fm.bae.app.activity.AndroidWelcomeReset
 import fm.bae.app.activity.AndroidWelcomeResetUnfinished
 import fm.bae.app.coreString
-import fm.bae.app.data.LibraryHome
 import fm.bae.app.session.AppScreen
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidQRScanner
@@ -29,7 +28,6 @@ import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.app.ui.components.removeLibraryParts
 import fm.bae.app.ui.settings.deviceResetParts
-import fm.bae.app.ui.testRecoveryLines
 import fm.bae.app.ui.welcome.AndroidWelcomeActions
 import fm.bae.app.ui.welcome.AndroidWelcomeAddThisDeviceEnded
 import fm.bae.app.ui.welcome.AndroidWelcomeAddThisDeviceWaiting
@@ -66,6 +64,7 @@ import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeInviteInfo
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge.bridgeRecoveryLines
 import uniffi.bae_bridge_shared.BridgeBootstrapState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
@@ -77,7 +76,9 @@ import uniffi.bae_bridge_shared.BridgeOpenProgress
 import uniffi.bae_bridge_shared.BridgeOpenStep
 import uniffi.bae_bridge_shared.BridgeStandingState
 import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_shared.BridgeSyncTone
+import uniffi.bae_bridge_shared.bridgeResetWords
 
 /** The shots of the ready android.welcome.* boards. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -172,7 +173,7 @@ class WelcomeShots : BaeBoardShot() {
             InPlaceDialogScene(behind = { WelcomeLibrariesScene() }) {
                 removalFailedParts(
                     sceneLibrary,
-                    DisplayError("Could not reach the cloud. Check your connection."),
+                    DisplayError("Could not connect. Check your network connection."),
                     onRetry = {},
                     onCancel = {},
                 )
@@ -195,7 +196,7 @@ class WelcomeShots : BaeBoardShot() {
                     failure =
                         ScreenFailure(
                             FailedStep.LibraryOpen("home"),
-                            DisplayError("Could not reach the cloud. Check your connection.", "timed out"),
+                            DisplayError("Could not connect. Check your network connection.", "timed out"),
                         ),
                     onRetry = {},
                 )
@@ -226,19 +227,20 @@ class WelcomeShots : BaeBoardShot() {
     @Test
     fun androidWelcomeResetOffered() = shot("android.welcome.reset.offered") { ScreenScene { ResetOffered() } }
 
+    /** The offer for a library that Ana’s Mac keeps, which names her Mac. */
+    @Test
+    fun androidWelcomeResetOfferedKeptOn() =
+        shot("android.welcome.reset.offered-kept-on") {
+            ScreenScene { ResetOffered(KeptLibrary.storedAt) }
+        }
+
     /** The confirmation that Reset from cloud… opens: the edits the reset discards, with Cancel and Reset. */
     @Test
-    fun androidWelcomeResetConfirm() =
-        shot("android.welcome.reset.confirm") {
-            InPlaceDialogScene(behind = { ResetOffered() }) {
-                deviceResetParts(
-                    LibraryHome.Cloud,
-                    LocalContext.current.coreString("core.sync.reset_device.warning"),
-                    onConfirm = {},
-                    onDismiss = {},
-                )
-            }
-        }
+    fun androidWelcomeResetConfirm() = shot("android.welcome.reset.confirm") { ResetConfirm(BridgeStoredAt.Cloud) }
+
+    /** The confirmation for a library that Ana’s Mac keeps, whose question names her Mac. */
+    @Test
+    fun androidWelcomeResetConfirmKeptOn() = shot("android.welcome.reset.confirm-kept-on") { ResetConfirm(KeptLibrary.storedAt) }
 
     /** The welcome with an unfinished join this phone can't read, and the confirmation to discard it. */
     @Test
@@ -328,25 +330,13 @@ class WelcomeShots : BaeBoardShot() {
 
     /** A library whose data bae cannot use: the centred notice over its advice, with Details and Reset from cloud. */
     @Test
-    fun androidWelcomeOpeningDamaged() =
-        shot("android.welcome.opening.damaged") {
-            ScreenScene {
-                AndroidWelcomeReset(
-                    libraryId = "home",
-                    from = LibraryHome.Cloud,
-                    error =
-                        ScreenFailure(
-                            FailedStep.LibraryOpen("home"),
-                            DisplayError("Something went wrong with the database.", "damaged", offersRetry = false),
-                        ),
-                    lines = testRecoveryLines,
-                    prepare = { error("a shot was tapped") },
-                    errors = LocaleErrorDisplays(LocalContext.current),
-                    onReset = { _, _ -> },
-                    onSignIn = { _, _ -> },
-                    onLeave = {},
-                )
-            }
+    fun androidWelcomeOpeningDamaged() = shot("android.welcome.opening.damaged") { ScreenScene { ResetOffered(error = damagedLibrary) } }
+
+    /** A library that Ana’s Mac keeps whose data bae cannot use: the offer names her Mac. */
+    @Test
+    fun androidWelcomeOpeningDamagedKeptOn() =
+        shot("android.welcome.opening.damaged-kept-on") {
+            ScreenScene { ResetOffered(KeptLibrary.storedAt, error = damagedLibrary) }
         }
 
     /** The step after an invite's code reads: the joining person's name, empty, above the keyboard's place. */
@@ -441,7 +431,7 @@ class WelcomeShots : BaeBoardShot() {
                     AppScreen.Resetting(
                         mutableStateOf(BridgeBootstrapStatus.Loading),
                         loadingSteps(done = 5uL, fraction = 0.5),
-                        from = null,
+                        from = BridgeStoredAt.Cloud,
                     ),
                 )
             }
@@ -451,43 +441,28 @@ class WelcomeShots : BaeBoardShot() {
     @Test
     fun androidWelcomeResetUnfinished() =
         shot("android.welcome.reset.unfinished") {
-            ScreenScene {
-                AndroidWelcomeResetUnfinished(error = null, lines = testRecoveryLines, onFinish = {}, onSignIn = {}, onLeave = {})
-            }
+            ScreenScene { ResetUnfinished(BridgeStoredAt.Cloud, error = null) }
+        }
+
+    /** A reset of a library that Ana’s Mac keeps that stopped partway: its line and Finish name her Mac. */
+    @Test
+    fun androidWelcomeResetUnfinishedKeptOn() =
+        shot("android.welcome.reset.unfinished-kept-on") {
+            ScreenScene { ResetUnfinished(KeptLibrary.storedAt, error = null) }
         }
 
     /** A reset that failed because Dropbox refused the saved sign-in: the provider's line, with Sign in again…. */
     @Test
     fun androidWelcomeResetSignInRefused() =
         shot("android.welcome.reset.sign-in-refused") {
-            ScreenScene {
-                AndroidWelcomeReset(
-                    libraryId = "home",
-                    from = LibraryHome.Cloud,
-                    error = refusedReset,
-                    lines = testRecoveryLines,
-                    prepare = { error("a shot was tapped") },
-                    errors = LocaleErrorDisplays(LocalContext.current),
-                    onReset = { _, _ -> },
-                    onSignIn = { _, _ -> },
-                    onLeave = {},
-                )
-            }
+            ScreenScene { ResetOffered(error = refusedReset()) }
         }
 
     /** A reset that stopped partway, whose finishing Dropbox refused: Sign in again… takes the finishing's place. */
     @Test
     fun androidWelcomeResetUnfinishedSignInRefused() =
         shot("android.welcome.reset.unfinished-sign-in-refused") {
-            ScreenScene {
-                AndroidWelcomeResetUnfinished(
-                    error = refusedReset,
-                    lines = testRecoveryLines,
-                    onFinish = {},
-                    onSignIn = {},
-                    onLeave = {},
-                )
-            }
+            ScreenScene { ResetUnfinished(BridgeStoredAt.Cloud, error = refusedReset()) }
         }
 
     /** A pairing code scanned or typed on the welcome, adding this device: the step it runs, and Cancel. */
@@ -616,25 +591,64 @@ private fun loadingSteps(
         ),
     ).only
 
-/** The reset's offer: the line that this device cannot sync, with Reset from cloud…. */
+/**
+ * The offer of a reset [from] where the library is stored: why the open or the last reset failed, as [error] says, or
+ * with none the line that this device cannot sync.
+ */
 @Composable
-private fun ResetOffered() =
-    AndroidWelcomeReset(
-        libraryId = "home",
-        from = LibraryHome.Cloud,
-        error = null,
-        lines = testRecoveryLines,
-        prepare = { error("a shot was tapped") },
-        errors = LocaleErrorDisplays(LocalContext.current),
-        onReset = { _, _ -> },
-        onSignIn = { _, _ -> },
-        onLeave = {},
+private fun ResetOffered(
+    from: BridgeStoredAt = BridgeStoredAt.Cloud,
+    error: ScreenFailure? = null,
+) = AndroidWelcomeReset(
+    libraryId = "home",
+    words = bridgeResetWords(from),
+    error = error,
+    lines = bridgeRecoveryLines(),
+    prepare = { error("a shot was tapped") },
+    errors = LocaleErrorDisplays(LocalContext.current),
+    onReset = { _, _ -> },
+    onSignIn = { _, _ -> },
+    onLeave = {},
+)
+
+/** The question before a reset [from] where the library is stored, over the offer. */
+@Composable
+private fun ResetConfirm(from: BridgeStoredAt) {
+    val context = LocalContext.current
+    InPlaceDialogScene(behind = { ResetOffered(from) }) {
+        deviceResetParts(
+            context.coreString(bridgeResetWords(from).question),
+            context.coreString("core.sync.reset_device.warning"),
+            onConfirm = {},
+            onDismiss = {},
+        )
+    }
+}
+
+/** A reset [from] where the library is stored that stopped partway, whose finishing failed as [error] says. */
+@Composable
+private fun ResetUnfinished(
+    from: BridgeStoredAt,
+    error: ScreenFailure?,
+) = AndroidWelcomeResetUnfinished(
+    words = bridgeResetWords(from),
+    error = error,
+    onFinish = {},
+    onSignIn = {},
+    onLeave = {},
+)
+
+/** An open that failed because the library's data is damaged. */
+private val damagedLibrary =
+    ScreenFailure(
+        FailedStep.LibraryOpen("home"),
+        DisplayError("Something went wrong with the database.", "damaged", offersRetry = false),
     )
 
-/** A reset that failed because Dropbox refused the saved sign-in. */
-private val refusedReset =
+/** A reset from the cloud that failed because Dropbox refused the saved sign-in. */
+private fun refusedReset() =
     ScreenFailure(
-        FailedStep.DeviceReset(notice = null, offersSignIn = true),
+        FailedStep.DeviceReset(bridgeResetWords(BridgeStoredAt.Cloud).failed, notice = null, offersSignIn = true),
         DisplayError("Signed out of Dropbox", "Dropbox refused the saved sign-in", offersRetry = false),
     )
 

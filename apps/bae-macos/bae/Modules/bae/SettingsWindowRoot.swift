@@ -19,15 +19,17 @@ struct SettingsWindowRoot: View {
                 appService.installEnvironment(
                     MacSettingsWindow(
                         checkForUpdatesViewModel: checkForUpdatesViewModel,
-                        onResetDevice: { cause in
+                        onResetDevice: { cause, from in
                             appDelegate.presentDeviceReset(
                                 libraryId: appService.libraryId,
+                                from: from,
                                 cause: .syncStopped(cause)
                             )
                         },
-                        onRestoreFromCode: {
+                        onRestoreFromCode: { warning in
                             appDelegate.presentDeviceRestore(
-                                libraryId: appService.libraryId
+                                libraryId: appService.libraryId,
+                                warning: warning
                             )
                         },
                         onRenameLibrary: { appDelegate.presentRenameLibrary() },

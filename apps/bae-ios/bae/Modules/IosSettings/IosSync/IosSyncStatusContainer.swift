@@ -107,17 +107,18 @@ struct IosSyncStatusContainer: View {
             row(Text("Open Settings")) {
                 openURL(.appSettings)
             }
-        case .resetDevice(_, let words):
+        case .resetDevice(_, let from, let words):
             row(
                 Text(verbatim: words.localizedLine),
-                confirmation: .reset($offered, onReset: actions.resetDevice),
+                confirmation: .reset($offered, from: from) {
+                    actions.resetDevice($0, from)
+                },
                 prepareReset
             )
-        case .enterRestoreCode:
-            row(
-                Text(verbatim: localizedCoreString("core.sync.enter_restore_code")),
-                actions.restoreFromCode
-            )
+        case .enterRestoreCode(let warning):
+            row(Text(verbatim: localizedCoreString("core.sync.enter_restore_code"))) {
+                actions.restoreFromCode(warning)
+            }
         case .removeFromThisDevice:
             row(Text("Remove from this device"), actions.leaveLibrary)
         case .openInBrowser(let folder):

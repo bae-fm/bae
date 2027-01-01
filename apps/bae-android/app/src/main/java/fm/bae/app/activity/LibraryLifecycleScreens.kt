@@ -25,15 +25,15 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.FailedStep
 import fm.bae.app.LocalCoreWaits
 import fm.bae.app.LocaleErrorDisplays
+import fm.bae.app.PreparedReset
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
-import fm.bae.app.data.LibraryHome
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
 import fm.bae.app.session.DeviceResetRun
-import fm.bae.app.session.PreparedReset
+import fm.bae.app.session.StoppedReset
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
@@ -52,6 +52,8 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeRecoveryLines
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeResetWords
+import uniffi.bae_bridge_shared.bridgeResetWords
 
 private val logger = BaeLogger("bae.LibraryLifecycleScreens")
 
@@ -68,13 +70,12 @@ private val logger = BaeLogger("bae.LibraryLifecycleScreens")
  * again… takes Retry's place: it signs in, then resets. Back leaves
  * without resetting. Preparing the reset reads this device's state and can
  * fail; a failed preparation shows the same notice and Retry as a failed
- * reset. [from] is where the library is loaded from, null where the app has
- * not read it.
+ * reset. [words] name where the reset loads the library from.
  */
 @Composable
 fun AndroidWelcomeReset(
     libraryId: String,
-    from: LibraryHome?,
+    words: BridgeResetWords,
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
     prepare: () -> PreparedReset,
@@ -100,10 +101,10 @@ fun AndroidWelcomeReset(
             then(prepare())
         } catch (e: BridgeException) {
             logger.error("preparing the device reset for $libraryId failed", e)
-            prepareFailure = ScreenFailure.resetFailed(e, errors, notice)
+            prepareFailure = ScreenFailure.resetFailed(e, errors, words, notice)
         }
     }
-    val offer = ErrorAction(context.resetButton(from)) { prepared(notice = null) { offered = it } }
+    val offer = ErrorAction(context.coreString(words.offer)) { prepared(notice = null) { offered = it } }
     val shown = prepareFailure ?: error
     val step = shown?.step
     val reason = shown?.error
@@ -115,7 +116,7 @@ fun AndroidWelcomeReset(
                 ) { prepared(step.notice) { onSignIn(it.reset, shown) } }
             val retry = reason.retryAction { prepared(step.notice) { onReset(it.reset, step.notice) } }
             AndroidNotice(
-                title = context.resetFailedTitle(step, from),
+                title = context.coreString(step.title),
                 advice = shown.signedOutLine,
                 error = reason,
                 look = NoticeLook.CENTERED,
@@ -127,7 +128,7 @@ fun AndroidWelcomeReset(
         // After a failed open, the notice names the failed step, says the data is wrong and offers the reset.
         step is FailedStep.LibraryOpen -> {
             AndroidNotice(
-                title = context.coreString(step.titleKey),
+                title = context.coreString(step.title),
                 advice = stringResource(R.string.library_data_wrong),
                 error = reason,
                 look = NoticeLook.CENTERED,
@@ -150,7 +151,6 @@ fun AndroidWelcomeReset(
     offered?.let { prepared ->
         DeviceResetDialog(
             prepared = prepared,
-            from = from,
             onConfirm = {
                 offered = null
                 onReset(prepared.reset, null)
@@ -159,23 +159,6 @@ fun AndroidWelcomeReset(
         )
     }
 }
-
-/** The button that asks for a reset [from] the library's home. */
-private fun Context.resetButton(from: LibraryHome?): String =
-    when (from) {
-        LibraryHome.Cloud, null -> getString(R.string.reset_device)
-        is LibraryHome.Computer -> coreString("core.sync.reset_from_computer", mapOf("computer" to from.name))
-    }
-
-/** The title of a reset [from] the library's home that failed in [step]. */
-private fun Context.resetFailedTitle(
-    step: FailedStep.DeviceReset,
-    from: LibraryHome?,
-): String =
-    when (from) {
-        LibraryHome.Cloud, null -> coreString(step.titleKey)
-        is LibraryHome.Computer -> getString(R.string.reset_from_computer_failed, from.name)
-    }
 
 /**
  * [AndroidWelcomeReset] for [screen], whose reset a failure shows this screen again for, with why. The reset runs in
@@ -194,10 +177,10 @@ internal fun ResetOfferedRecovery(
     val libraryId = screen.libraryId
     AndroidWelcomeReset(
         libraryId = libraryId,
-        from = screen.from,
+        words = remember(screen.from) { bridgeResetWords(screen.from) },
         error = screen.error,
         lines = lines,
-        prepare = { AppSessionHolder.prepareDeviceReset(context, libraryId) },
+        prepare = { AppSessionHolder.prepareDeviceReset(context, libraryId, screen.from) },
         errors = remember(context) { LocaleErrorDisplays(context) },
         onReset = { reset, notice ->
             scope.launch {
@@ -222,17 +205,44 @@ internal fun ResetOfferedRecovery(
 }
 
 /**
+ * [AndroidWelcomeResetUnfinished] for [screen]. The finishing runs in [scope], which outlives this screen: its progress
+ * screen replaces this one while it runs.
+ */
+@Composable
+internal fun ResetUnfinishedRecovery(
+    screen: AppScreen.ResetUnfinished,
+    scope: CoroutineScope,
+    modifier: Modifier = Modifier,
+    onScreen: (AppScreen) -> Unit,
+) {
+    val context = LocalContext.current
+    val coreWaits = LocalCoreWaits.current
+    val finish = { stopped: StoppedReset ->
+        scope.launch { AppSessionHolder.finishReset(context, coreWaits, stopped, onScreen) }
+    }
+    AndroidWelcomeResetUnfinished(
+        words = remember(screen.from) { bridgeResetWords(screen.from) },
+        error = screen.error,
+        onFinish = { finish(StoppedReset(screen.libraryId, screen.from)) },
+        onSignIn = { failure -> finish(StoppedReset(screen.libraryId, screen.from, refused = failure)) },
+        onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
+        modifier = modifier.countsLayout("ResetUnfinishedRecovery"),
+    )
+}
+
+/**
  * A reset of this device's copy stopped partway, and finishing it failed, as
  * [error] says; finishing tries again from what core kept, without the
  * warning the person already accepted. When the provider refused the sign-in
  * the reset kept, the screen names the provider and offers Sign in again…
  * instead, which signs in, then finishes. With no [error], the screen says the
- * reset didn't finish. Back leaves, keeping the library waiting for it.
+ * reset didn't finish. [words] name where the reset loads the library from.
+ * Back leaves, keeping the library waiting for it.
  */
 @Composable
 fun AndroidWelcomeResetUnfinished(
+    words: BridgeResetWords,
     error: ScreenFailure?,
-    lines: BridgeRecoveryLines,
     onFinish: () -> Unit,
     onSignIn: (ScreenFailure) -> Unit,
     modifier: Modifier = Modifier,
@@ -240,10 +250,10 @@ fun AndroidWelcomeResetUnfinished(
 ) {
     val context = LocalContext.current
     BackHandler(onBack = onLeave)
-    val finish = ErrorAction(stringResource(R.string.finish_reset), onClick = onFinish)
+    val finish = ErrorAction(context.coreString(words.finish), onClick = onFinish)
     if (error == null) {
         AndroidNotice(
-            title = context.coreString(lines.resetUnfinished),
+            title = context.coreString(words.unfinished),
             advice = null,
             error = null,
             tone = StatusTone.WARNING,
@@ -254,7 +264,7 @@ fun AndroidWelcomeResetUnfinished(
     } else {
         val signIn = ErrorAction(stringResource(R.string.sign_in_again)) { onSignIn(error) }
         AndroidNotice(
-            title = context.coreString(error.step.titleKey),
+            title = context.coreString(error.step.title),
             advice = error.signedOutLine,
             error = error.error,
             look = NoticeLook.CENTERED,
@@ -292,7 +302,7 @@ internal fun DeletionUnfinishedScreen(
 /**
  * A library left its store, but deleting this device's files for it failed; this screen offers Retry when
  * core reports that a second attempt can succeed ([canRetry]). The library already left its store, so there is no
- * library for Reset from cloud.
+ * library to reset.
  */
 @Composable
 fun RemovalIncompleteScreen(
@@ -342,24 +352,16 @@ private fun LifecycleMessage(
     }
 }
 
-/**
- * The restore a device offers over its library's copy, [from] where the library is kept: going back opens the library
- * again as it was.
- */
+/** The restore that [offered] offers over its library's copy: going back opens the library again as it was. */
 internal fun offeredRestore(
     context: Context,
-    libraryId: String,
-    from: LibraryHome,
+    offered: AppScreen.RestoreOffered,
     scope: CoroutineScope,
     onScreen: (AppScreen) -> Unit,
 ) = RestoreOver(
-    libraryId = libraryId,
+    libraryId = offered.libraryId,
     title = context.getString(R.string.restore_device_title),
-    message =
-        when (from) {
-            LibraryHome.Cloud -> context.coreString("core.sync.restore_device.warning")
-            is LibraryHome.Computer -> context.getString(R.string.restore_from_computer_warning, from.name)
-        },
-    onBack = { scope.launch { AppSessionHolder.openLibrary(context, libraryId, onScreen) } },
+    message = context.coreString(offered.warning),
+    onBack = { scope.launch { AppSessionHolder.openLibrary(context, offered.libraryId, onScreen) } },
     start = RestoreOver.Start.CODE,
 )

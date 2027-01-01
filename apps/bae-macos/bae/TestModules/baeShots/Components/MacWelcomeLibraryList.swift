@@ -71,7 +71,7 @@ extension ShotScene {
                 openFailure: openFailure,
                 unreadableInstallation: unreadableInstallation,
                 onDiscardInstallation: { _ in },
-                onResetFromCloud: { _ in },
+                onOfferReset: { _, _ in },
                 onOpen: { _ in },
                 onFinish: { _, _ in },
                 onFinishRemoving: { _ in },

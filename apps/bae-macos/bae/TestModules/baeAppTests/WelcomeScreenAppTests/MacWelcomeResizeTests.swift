@@ -34,7 +34,7 @@ struct MacWelcomeResizeTests {
             canDeleteActiveLibrary: true,
             onOpenLibrary: { _ in },
             onFinishReplacement: { _, _ in },
-            onResetFromCloud: { _ in },
+            onOfferReset: { _, _ in },
             onRetry: { _ in },
             unreadableInstallation: nil,
             onDiscardInstallation: { _ in },

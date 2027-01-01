@@ -140,13 +140,19 @@ pub enum BridgeSyncFix {
     TurnOnLocalNetwork,
     ResetDevice {
         cause: BridgeSyncResetCause,
-        /// The button's words, which name where the library is loaded from
-        /// again ("Reset from cloud…", "Reset from Ana's Mac…").
+        /// Where the library is loaded from again.
+        from: BridgeStoredAt,
+        /// The button's words, which name it ("Reset from cloud…", "Reset
+        /// from Ana's Mac…").
         words: BridgeMessage,
     },
     /// Open the restore screen for the person's new restore code, after
     /// another of their devices made it.
-    EnterRestoreCode,
+    EnterRestoreCode {
+        /// What the restore does to this device's copy, which the screen says
+        /// first. It names where the library is loaded from again.
+        warning: BridgeMessage,
+    },
     RemoveFromThisDevice,
     OpenInBrowser {
         folder: BridgeFolderLabel,
@@ -328,15 +334,7 @@ impl BridgeSyncCause {
                 message.args.extend(detail.map(|detail| BridgeMessageArg::new("detail", detail)));
                 message
             }
-            C::DataDamaged(Some(StoredAt::Computer(computer))) => {
-                about_computer("core.sync.cause.data_damaged_on_computer", computer)
-            }
-            C::DataDamaged(Some(StoredAt::ThisComputer | StoredAt::Cloud(P::OwnComputer))) => {
-                BridgeMessage::plain("core.sync.cause.data_damaged_in_shared_copy")
-            }
-            C::DataDamaged(None | Some(StoredAt::Cloud(_))) => {
-                BridgeMessage::plain("core.sync.cause.data_damaged")
-            }
+            C::DataDamaged(stored_at) => BridgeStoredAt::from_core(stored_at).data_damaged(),
             C::Pending(reason) => {
                 BridgeMessage::plain(&BridgePendingReason::from_core(reason, None).key)
             }
@@ -366,26 +364,18 @@ impl BridgeSyncFix {
             F::EnterAccessKey => Self::EnterAccessKey,
             F::OpenSystemSettings => Self::OpenSystemSettings,
             F::TurnOnLocalNetwork => Self::TurnOnLocalNetwork,
-            F::ResetDevice(cause, stored_at) => {
+            F::ResetDevice(cause, from) => {
                 use bae_sync_status::SyncResetCause as R;
                 let cause = match cause {
                     R::Replaced => BridgeSyncResetCause::Replaced,
                     R::DataDamaged => BridgeSyncResetCause::DataDamaged,
                 };
-                let words = match stored_at {
-                    Some(StoredAt::Computer(computer)) => {
-                        about_computer("core.sync.reset_from_computer", computer)
-                    }
-                    Some(
-                        StoredAt::ThisComputer | StoredAt::Cloud(coven::CloudProvider::OwnComputer),
-                    ) => BridgeMessage::plain("core.sync.reset_from_shared_copy"),
-                    None | Some(StoredAt::Cloud(_)) => {
-                        BridgeMessage::plain("core.sync.reset_from_cloud")
-                    }
-                };
-                Self::ResetDevice { cause, words }
+                let from = BridgeStoredAt::from_core(from);
+                Self::ResetDevice { cause, words: from.reset_offer(), from }
             }
-            F::EnterRestoreCode => Self::EnterRestoreCode,
+            F::EnterRestoreCode(from) => Self::EnterRestoreCode {
+                warning: BridgeStoredAt::from_core(from).restore_warning(),
+            },
             F::RemoveFromThisDevice => Self::RemoveFromThisDevice,
             F::OpenInBrowser(folder) => {
                 Self::OpenInBrowser { folder: BridgeFolderLabel::from_core(folder) }

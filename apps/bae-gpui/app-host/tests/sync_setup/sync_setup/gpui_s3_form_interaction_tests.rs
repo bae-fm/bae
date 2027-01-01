@@ -5,7 +5,7 @@ use gpui::TestAppContext;
 use super::s3_form_window::{typed, values, S3FormWindow, Values};
 
 const REGION: &str = "The region or endpoint does not match this S3 storage.";
-const BUCKET: &str = "The cloud home was not found.";
+const BUCKET: &str = "The place where the library is stored was not found.";
 const OCCUPIED: &str = "Use empty S3 storage or a folder that only this library uses.";
 
 /// The values `fields` sets up with, under `secret_key`.

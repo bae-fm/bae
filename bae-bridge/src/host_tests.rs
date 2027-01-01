@@ -385,32 +385,32 @@ fn damaged() -> BridgeError {
 /// app offers next, and carries the error it shows.
 #[test]
 fn a_failed_open_names_what_the_app_offers_next() {
-    use bae_bridge_shared::{BridgeErrorCategory as C, BridgeReplacedBy};
+    use bae_bridge_shared::{BridgeErrorCategory as C, BridgeStoredAt as At};
+    use bae_sync_status::StoredAt;
     let crossed = |failure| match open_failure_to_bridge(failure) {
-        BridgeOpenError::ResetFromCloud { error } => ("reset", None, error),
-        BridgeOpenError::ReplacementUnfinished { by, error } => ("replacement", Some(by), error),
+        BridgeOpenError::ResetOffered { from, error } => ("reset", Some(from), error),
+        BridgeOpenError::ResetUnfinished { from, error } => ("finish reset", Some(from), error),
+        BridgeOpenError::RestoreUnfinished { error } => ("finish restore", None, error),
         BridgeOpenError::DeletionUnfinished { error } => ("deletion", None, error),
         BridgeOpenError::KeychainLocked { error } => ("keychain", None, error),
         BridgeOpenError::Failed { error } => ("failed", None, error),
     };
-    assert_eq!(
-        crossed(OpenFailure::ResetFromCloud(BootstrapError::Damaged("x".into()))),
-        ("reset", None, damaged())
-    );
-    assert_eq!(
-        crossed(OpenFailure::Failed(BootstrapError::ReplacementUnfinished(
-            coven::ReplacedBy::Reset
-        )))
-        .0,
-        "replacement"
-    );
-    assert_eq!(
-        crossed(OpenFailure::Failed(BootstrapError::ReplacementUnfinished(
-            coven::ReplacedBy::Restore
-        )))
-        .1,
-        Some(BridgeReplacedBy::Restore)
-    );
+    for (from, place) in [
+        (StoredAt::Cloud(coven::CloudProvider::S3), At::Cloud),
+        (StoredAt::Computer("Ana's Mac".into()), At::Computer { name: "Ana's Mac".into() }),
+        (StoredAt::ThisComputer, At::ThisComputer),
+    ] {
+        let error = BootstrapError::Damaged("x".into());
+        assert_eq!(
+            crossed(OpenFailure::ResetOffered { from: from.clone(), error }),
+            ("reset", Some(place.clone()), damaged())
+        );
+        let error = BootstrapError::ReplacementUnfinished(coven::ReplacedBy::Reset);
+        let unfinished = crossed(OpenFailure::ResetUnfinished { from, error });
+        assert_eq!((unfinished.0, unfinished.1), ("finish reset", Some(place)));
+    }
+    let restore = BootstrapError::ReplacementUnfinished(coven::ReplacedBy::Restore);
+    assert_eq!(crossed(OpenFailure::Failed(restore)).0, "finish restore");
     assert_eq!(crossed(OpenFailure::Failed(BootstrapError::DeletionUnfinished)).0, "deletion");
     let locked = crossed(OpenFailure::Failed(BootstrapError::KeyringUnavailable));
     assert_eq!(locked.0, "keychain");

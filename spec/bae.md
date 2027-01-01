@@ -9110,7 +9110,7 @@ storage* where the line names the place the library is kept.
       tries this again when it starts, not while it runs, and a newer bae or
       another device that made the change clears it
     - a start that failed: the line for the kind of failure the start met, such
-      as *Could not reach the cloud. Check your connection.* for a network
+      as *Could not connect. Check your network connection.* for a network
       failure, with *Reconnect*.
 
 A file that can't be uploaded, missing or changed since import, shows on its
@@ -9421,7 +9421,11 @@ library waits for it to finish
 bae still lists the library, under the name the new copy loaded, with the
 call that began it, and opening it fails with that call's own line:
 "Restoring this library on this device did not finish." or "Reset from cloud
-did not finish." Coven keeps what finishing needs on
+did not finish." A library that a computer keeps names the place in that line
+as §6.5 says. A call that such a library refuses, such as a restore while a
+reset is unfinished, fails with an error that has no place to name, and says
+"Resetting this library on this device did not finish." Coven keeps what
+finishing needs on
 the device: a reset's device name, and a restore's code, its S3 key inside
 the code, and its provider sign-in. A reset goes on with the library's own
 sign-in. So bae finishes either without the code or a sign-in, and so does
@@ -9454,7 +9458,10 @@ only the sign-in, and the restore stays to finish. A reset under way can't be
 cancelled, so finishing one offers no *Cancel*, apart from the one macOS,
 Windows and Linux offer while bae signs in again first. The Mac's screen offers
 *Close*, which
-leaves the reset waiting. Cancelling a restore before
+leaves the reset waiting. When bae cannot read the storage settings of a library
+whose reset stopped partway, it lists the library as one that cannot be read,
+says why there and when the person opens it, and offers no *Finish reset*:
+coven reads those settings before it finishes a reset. Cancelling a restore before
 its new device registered gives it up, and this device's copy is the library
 again; after, coven keeps it, and the cancel shows "The restore cannot be
 cancelled: this device was already added to the library. Finish restoring to
@@ -9563,8 +9570,10 @@ fail, saying the laptop left the library and its files are still on it.
   library and deleting its files.
 - **A library that can't open.** A library whose settings or name can't be read, or
   whose reset or restore stopped partway, can't be opened to count what it
-  hasn't sent, nor to leave. Its confirmation says it can't be opened, so any
-  changes on this device that weren't sent are lost. Removing it deletes it
+  hasn't sent, nor to leave. Its confirmation says that bae cannot open the
+  library, so the person will lose any changes on this device that bae has not
+  sent, and that a library in the cloud or on another computer will stay there.
+  Removing it deletes it
   from this device without opening it, through coven's delete of a closed
   store: the secrets this device keeps for it and its directory, then bae's
   files and the record, as in any removal. The device stays among the
@@ -9961,9 +9970,15 @@ place of the provider's, and these differ:
 - *Device needs reset* says that data *on Ana's Mac* is damaged and offers *Reset
   from Ana's Mac…*. The keeping computer says *in the shared copy* and offers
   *Reset from shared copy…*.
-- A failure that says "Could not reach the cloud." names the computer.
-- The warning before a restore over this device's copy says on iOS and Android
-  that the restore loads the library *from Ana's Mac*.
+- The line of a failure (G.1) and the reason that a change waits name no place,
+  so each is true of a library in the cloud and of one that a computer keeps: a
+  network failure says "Could not connect. Check your network connection." for
+  both. A line that only a cloud provider can cause, such as its request to slow
+  down, names the cloud provider, and no library that a computer keeps shows it.
+  The words of a reset, below, name the place.
+- The warning before a restore over this device's copy says that the restore
+  loads the library *from Ana's Mac*, and on the keeping computer *from the
+  shared copy*.
 
 **Resetting a device.** Each word of the reset in §5.6 and §6.4 that names the
 cloud names Ana's Mac on the other devices: *Reset from Ana's Mac…* where a
@@ -9974,10 +9989,10 @@ offers the reset too, also when its library does not open, and says *the shared
 copy* in the notice and *shared copy* in the others. Its reset keeps the shared
 copy and the person's originals, and the computer goes on keeping the library
 for the other devices. No provider can refuse a sign-in here, so *Sign in
-again…* does not occur. On Android four words of a reset that stopped partway
-still name the cloud, since core does not say where that library is kept: *Reset
-from cloud did not finish.*, *Finish reset from cloud*, *Resetting from cloud…*
-while bae finishes it, and *Could not reset from cloud* when finishing fails.
+again…* does not occur. Core tells the apps the place with each offer of a reset
+and with each library whose reset stopped partway. It reads the place from the
+library's settings on this device, without opening the library. When it cannot
+read them, the library shows why in place of *Finish reset*.
 
 **Saved restore codes.** The list of saved codes on the first screen names the
 keeping computer where it gives the provider and account of a library in the
@@ -12261,9 +12276,11 @@ bae-store's `database_failure.rs` classes `CompiledSchemaUnchecked` as refused,
 and so `CompiledSchemaDiffers`: an open refuses a library whose schema differs
 from the one bae's build compiled for it.
 Appendix G lists which categories offer it.
-The network category's line, "Could not reach the cloud. Check your
-connection.", leaves out "try again", since *Retry* says it. For a
-library that a computer keeps, the line names that computer (§6.5).
+The network category's line, "Could not connect. Check your network
+connection.", leaves out "try again", since *Retry* says it. A category's line
+names no place, so it is true of a library in the cloud and of one that a
+computer keeps, except a line that only a cloud provider can cause, which no
+library that a computer keeps shows (§6.5).
 
 A failure while bringing a library up has a step as well as a category: bae
 starting, opening secure storage, reading sign-in settings, listing this

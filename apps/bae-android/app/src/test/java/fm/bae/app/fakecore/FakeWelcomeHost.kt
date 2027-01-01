@@ -103,8 +103,7 @@ internal class FakeWelcomeHost(
         restorePlayback: Boolean,
     ) {
         if (libraryId == bootstrapped.id && unfinishedRestore != null) {
-            throw BridgeOpenException.ReplacementUnfinished(
-                BridgeReplacedBy.RESTORE,
+            throw BridgeOpenException.RestoreUnfinished(
                 BridgeException.Diagnostic(BridgeErrorCategory.ReplacementUnfinished(BridgeReplacedBy.RESTORE), "restore stopped"),
             )
         }

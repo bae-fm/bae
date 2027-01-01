@@ -24,6 +24,7 @@ kt_jvm_library(
         "NumberText.kt",
         "OAuthProviders.kt",
         "OpenLibraryHandle.kt",
+        "PreparedReset.kt",
         "PressingText.kt",
         "QueueWaitText.kt",
         "RestorePlaybackPref.kt",

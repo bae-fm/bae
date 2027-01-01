@@ -10,11 +10,11 @@ mod pending_item;
 pub use pending_item::{FileProblem, PendingItem, PendingSubjectName, PendingWait};
 pub mod sync_status;
 pub use sync_status::{
-    copy_behind, s3_location, storage_setup_finishing, storage_setup_share, subscribe_sync_status,
-    sync_status_on, AccessKeyOutcome, Barriers, CloudHome, ComputerAtRelay, CopyResetNotice,
-    DeviceAtRelay, KeepingComputer, KeepingHere, KeptBy, PhoneVouch, Relay, RelaySwitch,
-    S3ConfigData, SetupCallError, SetupDismissError, StorageSetupState, SyncRetryOutcome,
-    SyncStatus, SyncStatusSnapshot, VouchStanding,
+    s3_location, storage_setup_finishing, storage_setup_share, subscribe_sync_status,
+    sync_status_on, AccessKeyOutcome, Barriers, CloudHome, ComputerAtRelay, CopyBehind,
+    CopyBehindError, CopyResetNotice, DeviceAtRelay, KeepingComputer, KeepingHere, KeptBy,
+    PhoneVouch, Relay, RelaySwitch, S3ConfigData, SetupCallError, SetupDismissError,
+    StorageSetupState, SyncRetryOutcome, SyncStatus, SyncStatusSnapshot, VouchStanding,
 };
 mod sync_shown;
 pub use sync_shown::{

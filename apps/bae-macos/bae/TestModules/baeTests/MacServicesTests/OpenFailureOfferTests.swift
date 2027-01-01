@@ -3,8 +3,8 @@ import Testing
 
 @testable import MacServices
 
-/// A library that failed to open offers Reset from cloud when core says a
-/// reset from the cloud can load it again, and offers nothing otherwise.
+/// A library that failed to open offers a reset when core says that a reset can
+/// load it again, and offers nothing otherwise.
 struct OpenFailureOfferTests {
     private let damaged = BridgeError.Diagnostic(
         category: .databaseDamaged,
@@ -15,12 +15,19 @@ struct OpenFailureOfferTests {
         try #require(LoadError(openOf: "library-1", failedWith: error))
     }
 
-    @Test("an open that core says a reset can fix offers Reset from cloud")
-    func resetFromCloud() throws {
-        let failure = try openFailure(.ResetFromCloud(error: damaged))
+    @Test(
+        "an open that core says a reset can fix offers the reset from where the library is stored",
+        arguments: [
+            BridgeStoredAt.cloud, .computer(name: "Studio Mac"), .thisComputer,
+        ]
+    )
+    func resetOffered(from: BridgeStoredAt) throws {
+        let failure = try openFailure(
+            .ResetOffered(from: from, error: damaged)
+        )
         #expect(
             failure.step
-                == .libraryOpen(libraryId: "library-1", offersReset: true)
+                == .libraryOpen(libraryId: "library-1", resetFrom: from)
         )
     }
 
@@ -30,7 +37,7 @@ struct OpenFailureOfferTests {
     func failed() throws {
         #expect(
             try openFailure(.Failed(error: damaged)).step
-                == .libraryOpen(libraryId: "library-1", offersReset: false)
+                == .libraryOpen(libraryId: "library-1", resetFrom: nil)
         )
     }
 
@@ -43,11 +50,11 @@ struct OpenFailureOfferTests {
         #expect(failure.offersRetry)
     }
 
-    @Test("an open that Reset from cloud answers offers no Retry")
+    @Test("an open that a reset answers offers no Retry")
     func resetInPlaceOfRetry() throws {
         let busy = BridgeError.Diagnostic(category: .databaseBusy, detail: "x")
 
-        let failure = try openFailure(.ResetFromCloud(error: busy))
+        let failure = try openFailure(.ResetOffered(from: .cloud, error: busy))
 
         #expect(!failure.offersRetry)
     }

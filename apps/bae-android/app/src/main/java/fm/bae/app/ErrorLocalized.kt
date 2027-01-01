@@ -166,8 +166,9 @@ private fun BridgeException.displayedAs(localized: LocalizedError): DisplayError
 val BridgeOpenException.failure: BridgeException
     get() =
         when (this) {
-            is BridgeOpenException.ResetFromCloud -> error
-            is BridgeOpenException.ReplacementUnfinished -> error
+            is BridgeOpenException.ResetOffered -> error
+            is BridgeOpenException.ResetUnfinished -> error
+            is BridgeOpenException.RestoreUnfinished -> error
             is BridgeOpenException.DeletionUnfinished -> error
             is BridgeOpenException.KeychainLocked -> error
             is BridgeOpenException.Failed -> error

@@ -17,7 +17,7 @@ use gpui::{
 
 use crate::{test_strings::strings_in, FakeApp};
 
-pub(super) const CLOUD: &str = "Could not reach the cloud.";
+pub(super) const CLOUD: &str = "Could not connect.";
 const POSITION: &str = "Could not save the window position.";
 const FOLDER: &str = "The folder is gone.";
 const DISK: &str = "The disk is full.";

@@ -17,8 +17,8 @@ struct MacWelcomeLibraries: View {
     let launchProblems: LaunchProblems
     let canDeleteActiveLibrary: Bool
     let onOpenLibrary: (String) -> Void
-    let onFinishReplacement: (String, BridgeReplacedBy) -> Void
-    let onResetFromCloud: (String) -> Void
+    let onFinishReplacement: (String, UnfinishedReplacement) -> Void
+    let onOfferReset: (String, BridgeStoredAt) -> Void
     let onRetry: (LoadError) -> Void
     let unreadableInstallation: String?
     let onDiscardInstallation: (String) async -> Void
@@ -38,7 +38,7 @@ struct MacWelcomeLibraries: View {
                 canDeleteActiveLibrary: canDeleteActiveLibrary,
                 onOpenLibrary: onOpenLibrary,
                 onFinishReplacement: onFinishReplacement,
-                onResetFromCloud: onResetFromCloud,
+                onOfferReset: onOfferReset,
                 onRetry: onRetry,
                 unreadableInstallation: unreadableInstallation,
                 onDiscardInstallation: onDiscardInstallation,

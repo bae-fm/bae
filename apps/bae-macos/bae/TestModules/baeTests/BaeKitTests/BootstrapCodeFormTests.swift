@@ -331,52 +331,6 @@ struct BootstrapCodeFormTests {
         #expect(await codes.next() == Self.code)
     }
 
-    @Test("a code on the restore screen is read when the person continues")
-    func restoreScreenReadsOnContinue() {
-        let form = form(
-            reading: Self.restoreCode(s3Key: .typed),
-            entry: .restoreOver(libraryId: "library-1")
-        )
-
-        form.edit(code: Self.code)
-
-        #expect(form.attempt == nil)
-        #expect(form.canContinue)
-
-        form.submit()
-
-        #expect(form.attempt?.needsS3Key == true)
-        #expect(!form.canContinue)
-    }
-
-    @Test("continuing with a code that does not read says so")
-    func continuingWithAnUnreadableCode() {
-        let host = host
-        let form = BootstrapCodeForm(
-            entry: .restoreOver(libraryId: "library-1"),
-            decodeCode: { _ in throw CocoaError(.fileReadCorruptFile) },
-            makeBootstrap: {
-                host.bootstrap(
-                    deviceName: "Test Mac",
-                    bugReporter: .recording()
-                )
-            },
-            unfinishedSetup: { _ in nil },
-            unfinishedJoinFor: { _ in nil },
-            localNetwork: LocalNetworkAccess(refused: false),
-            bugReporter: .recording(),
-            onLibraryReady: { _, _ in }
-        )
-
-        form.edit(code: "half a code")
-
-        #expect(form.decodeError == nil)
-
-        form.submit()
-
-        #expect(form.decodeError != nil)
-    }
-
     @Test("an empty field cannot continue")
     func emptyFieldCannotContinue() {
         let form = form(reading: Self.restoreCode(s3Key: .held))
@@ -650,6 +604,60 @@ extension BootstrapCodeFormTests {
 
         form.acknowledgeEnd()
         #expect(form.stage == .enteringCode)
+    }
+}
+
+extension BootstrapCodeFormTests {
+    @Test("a code on the restore screen is read when the person continues")
+    func restoreScreenReadsOnContinue() {
+        let form = form(
+            reading: Self.restoreCode(s3Key: .typed),
+            entry: .restoreOver(
+                libraryId: "library-1",
+                warning: .restoreFromCloudWarning
+            )
+        )
+
+        form.edit(code: Self.code)
+
+        #expect(form.attempt == nil)
+        #expect(form.canContinue)
+
+        form.submit()
+
+        #expect(form.attempt?.needsS3Key == true)
+        #expect(!form.canContinue)
+    }
+
+    @Test("continuing with a code that does not read says so")
+    func continuingWithAnUnreadableCode() {
+        let host = host
+        let form = BootstrapCodeForm(
+            entry: .restoreOver(
+                libraryId: "library-1",
+                warning: .restoreFromCloudWarning
+            ),
+            decodeCode: { _ in throw CocoaError(.fileReadCorruptFile) },
+            makeBootstrap: {
+                host.bootstrap(
+                    deviceName: "Test Mac",
+                    bugReporter: .recording()
+                )
+            },
+            unfinishedSetup: { _ in nil },
+            unfinishedJoinFor: { _ in nil },
+            localNetwork: LocalNetworkAccess(refused: false),
+            bugReporter: .recording(),
+            onLibraryReady: { _, _ in }
+        )
+
+        form.edit(code: "half a code")
+
+        #expect(form.decodeError == nil)
+
+        form.submit()
+
+        #expect(form.decodeError != nil)
     }
 }
 

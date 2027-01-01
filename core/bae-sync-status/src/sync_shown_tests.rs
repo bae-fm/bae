@@ -182,7 +182,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
     );
 
     let by_pass = |failure, named: Names| dropbox(failed_status(failure, named));
-    let replaced = Some(F::ResetDevice(SyncResetCause::Replaced, Some(At::Cloud(P::Dropbox))));
+    let replaced = Some(F::ResetDevice(SyncResetCause::Replaced, At::Cloud(P::Dropbox)));
     check(
         dropbox(needs_reset_state()),
         W::DeviceNeedsReset,
@@ -218,7 +218,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
             W::NewRestoreCode,
             T::Warning,
             Some(C::EnterNewRestoreCode { device: named }),
-            Some(F::EnterRestoreCode),
+            Some(F::EnterRestoreCode(At::Cloud(P::Dropbox))),
         );
     }
     check(
@@ -490,8 +490,8 @@ fn assert_needs_reset_for_damage(state: coven::SyncState) {
         (
             SyncStatusWord::DeviceNeedsReset,
             SyncTone::Danger,
-            Some(SyncCauseLine::DataDamaged(Some(At::Cloud(P::Dropbox)))),
-            Some(SyncFix::ResetDevice(SyncResetCause::DataDamaged, Some(At::Cloud(P::Dropbox)))),
+            Some(SyncCauseLine::DataDamaged(At::Cloud(P::Dropbox))),
+            Some(SyncFix::ResetDevice(SyncResetCause::DataDamaged, At::Cloud(P::Dropbox))),
         )
     );
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +24,7 @@ import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 import uniffi.bae_bridge_shared.BridgeSetupProgress
+import uniffi.bae_bridge_shared.bridgeResetWords
 
 /** The screen of a call in flight, showing how far it has come. */
 @Composable
@@ -67,7 +69,7 @@ fun AndroidWelcomeOpening(
             ResettingScreen(
                 status = screen.status,
                 steps = screen.steps,
-                from = screen.from,
+                resetting = remember(screen.from) { bridgeResetWords(screen.from).running },
                 modifier = modifier.countsLayout("AndroidWelcomeOpening"),
             )
         }

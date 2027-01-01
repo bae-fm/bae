@@ -330,17 +330,10 @@
     <string name="appearance_sand">Sable</string>
     <string name="details">Détails</string>
     <string name="copy_details">Copier les détails</string>
-    <string name="reset_device">Réinitialiser depuis le cloud…</string>
     <string name="library_data_wrong">Les données de cette bibliothèque présentent un problème.</string>
-    <string name="reset_device_confirm_title">Réinitialiser depuis le cloud ?</string>
-    <string name="reset_from_computer_confirm_title">Réinitialiser depuis %1$s ?</string>
-    <string name="reset_from_computer_failed">Impossible de réinitialiser depuis %1$s</string>
-    <string name="copy_reset_from_computer">Une autre installation de cet appareil avait des modifications plus récentes, donc bae a réinitialisé la copie de cet appareil depuis %1$s.</string>
-    <string name="restore_from_computer_warning">La restauration recharge la bibliothèque depuis %1$s avec votre code de restauration actuel et supprime les modifications de cet appareil qui n’ont pas été synchronisées.</string>
     <string name="reset_device_confirm">Réinitialiser</string>
     <string name="restore_device_title">Restaurer cette bibliothèque</string>
     <string name="finish_restore_title">Terminer la restauration de cette bibliothèque</string>
-    <string name="finish_reset">Terminer la réinitialisation depuis le cloud</string>
     <string name="sign_in_again">Se reconnecter…</string>
     <string name="finish_removal">Terminer la suppression de cette bibliothèque</string>
     <string name="save">Enregistrer</string>
@@ -370,8 +363,6 @@
     <string name="loading_opening_library">Ouverture de la bibliothèque…</string>
     <string name="loading_closing_library">Fermeture de la bibliothèque…</string>
     <string name="loading_removing_library">Départ de la bibliothèque…</string>
-    <string name="loading_resetting_device">Réinitialisation depuis le cloud…</string>
-    <string name="loading_resetting_from_computer">Réinitialisation depuis %1$s…</string>
     <string name="progress_loading">Chargement</string>
     <string name="pending_update_no_store">Aucune boutique d’applications sur cet appareil ne peut mettre à jour bae.</string>
     <string name="restore_code_title">Code de restauration</string>

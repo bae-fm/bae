@@ -338,17 +338,10 @@
     <string name="appearance_sand">Пісочний</string>
     <string name="details">Подробиці</string>
     <string name="copy_details">Копіювати подробиці</string>
-    <string name="reset_device">Скинути з хмари…</string>
     <string name="library_data_wrong">Із даними цієї бібліотеки щось негаразд.</string>
-    <string name="reset_device_confirm_title">Скинути з хмари?</string>
-    <string name="reset_from_computer_confirm_title">Скинути з комп’ютера %1$s?</string>
-    <string name="reset_from_computer_failed">Не вдалося скинути з комп’ютера %1$s</string>
-    <string name="copy_reset_from_computer">Інша інсталяція цього пристрою мала новіші зміни, тому bae скинув копію цього пристрою з комп’ютера %1$s.</string>
-    <string name="restore_from_computer_warning">Відновлення знову завантажує бібліотеку з комп’ютера %1$s за вашим поточним кодом відновлення й відкидає зміни на цьому пристрої, які не синхронізовано.</string>
     <string name="reset_device_confirm">Скинути</string>
     <string name="restore_device_title">Відновити цю бібліотеку</string>
     <string name="finish_restore_title">Завершити відновлення цієї бібліотеки</string>
-    <string name="finish_reset">Завершити скидання з хмари</string>
     <string name="sign_in_again">Увійти знову…</string>
     <string name="finish_removal">Завершити вилучення цієї бібліотеки</string>
     <string name="save">Зберегти</string>
@@ -378,8 +371,6 @@
     <string name="loading_opening_library">Відкриття бібліотеки…</string>
     <string name="loading_closing_library">Закриття бібліотеки…</string>
     <string name="loading_removing_library">Вихід із бібліотеки…</string>
-    <string name="loading_resetting_device">Скидання з хмари…</string>
-    <string name="loading_resetting_from_computer">Скидання з комп’ютера %1$s…</string>
     <string name="progress_loading">Завантаження</string>
     <string name="pending_update_no_store">Жодна крамниця застосунків на цьому пристрої не може оновити bae.</string>
     <string name="restore_code_title">Код відновлення</string>

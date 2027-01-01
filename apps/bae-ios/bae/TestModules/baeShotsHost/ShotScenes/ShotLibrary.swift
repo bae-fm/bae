@@ -280,8 +280,8 @@ final class ShotLibrary {
             prepareDeviceReset: {
                 preconditionFailure("a scene resets no library")
             },
-            resetDevice: { _ in },
-            restoreFromCode: {},
+            resetDevice: { _, _ in },
+            restoreFromCode: { _ in },
             leaveLibrary: {},
             signInAgain: { _ in
                 preconditionFailure("a scene signs in to no provider")

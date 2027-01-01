@@ -1,12 +1,10 @@
 package fm.bae.app.session
 
 import fm.bae.app.DisplayError
-import fm.bae.app.data.LibraryHome
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.bae_bridge.BridgeLibraryListing
-import uniffi.bae_bridge.BridgeLibraryState
 
 /** The local libraries on this device as the last listing found them. */
 sealed interface LibraryListing {
@@ -38,12 +36,5 @@ class DiscoveredLibraries {
 
     fun fail(error: DisplayError) {
         state.value = LibraryListing.Failed(error)
-    }
-
-    /** Where the library [libraryId] is kept; null when the last listing does not say. */
-    fun homeOf(libraryId: String): LibraryHome? {
-        val listed = (state.value as? LibraryListing.Listed)?.listing?.libraries
-        val library = listed?.find { it.id == libraryId }?.state as? BridgeLibraryState.Openable
-        return library?.let { LibraryHome.of(it.storage) }
     }
 }

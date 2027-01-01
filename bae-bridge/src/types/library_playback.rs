@@ -1,5 +1,3 @@
-use bae_bridge_shared::BridgeReplacedBy;
-
 /// The site whose mark a link to the catalog draws: the catalog's own where
 /// the apps have one, else the plain website's.
 #[uniffi::export]
@@ -96,10 +94,17 @@ pub enum BridgeLibraryState {
     /// Its name can't be read, which keeps it from opening; its row shows
     /// its id, and removing it deletes its files.
     NameUnreadable,
-    /// A reset or a restore of this device's copy stopped partway; it opens
-    /// once the call `by` names runs again and finishes it.
-    ReplacementUnfinished {
-        by: BridgeReplacedBy,
+    /// A reset of this device's copy stopped partway; it opens once the reset
+    /// runs again and finishes.
+    ResetUnfinished {
+        /// Where the reset loads the library from.
+        from: super::BridgeStoredAt,
+        /// The line that says so.
+        line: super::BridgeMessage,
+    },
+    /// A restore of this device's copy stopped partway; it opens once the
+    /// restore runs again and finishes.
+    RestoreUnfinished {
         /// The `Core` table key of the line that says so.
         line_key: String,
     },

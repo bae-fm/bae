@@ -322,17 +322,10 @@
     <string name="appearance_sand">Sand</string>
     <string name="details">Detaljer</string>
     <string name="copy_details">Kopiera detaljer</string>
-    <string name="reset_device">Återställ från molnet…</string>
     <string name="library_data_wrong">Något är fel med det här bibliotekets data.</string>
-    <string name="reset_device_confirm_title">Återställa från molnet?</string>
-    <string name="reset_from_computer_confirm_title">Återställa från %1$s?</string>
-    <string name="reset_from_computer_failed">Det gick inte att återställa från %1$s</string>
-    <string name="copy_reset_from_computer">En annan installation av den här enheten hade nyare ändringar, så bae återställde den här enhetens kopia från %1$s.</string>
-    <string name="restore_from_computer_warning">Återställningen läser in biblioteket från %1$s igen med din nuvarande återställningskod och tar bort ändringar på den här enheten som inte har synkroniserats.</string>
     <string name="reset_device_confirm">Återställ</string>
     <string name="restore_device_title">Återställ det här biblioteket</string>
     <string name="finish_restore_title">Slutför återställningen av det här biblioteket</string>
-    <string name="finish_reset">Slutför återställningen från molnet</string>
     <string name="sign_in_again">Logga in igen…</string>
     <string name="finish_removal">Slutför borttagningen av biblioteket</string>
     <string name="save">Spara</string>
@@ -362,8 +355,6 @@
     <string name="loading_opening_library">Öppnar biblioteket…</string>
     <string name="loading_closing_library">Stänger biblioteket…</string>
     <string name="loading_removing_library">Lämnar biblioteket…</string>
-    <string name="loading_resetting_device">Återställer från molnet…</string>
-    <string name="loading_resetting_from_computer">Återställer från %1$s…</string>
     <string name="progress_loading">Läser in</string>
     <string name="pending_update_no_store">Ingen appbutik på den här enheten kan uppdatera bae.</string>
     <string name="restore_code_title">Återställningskod</string>

@@ -110,7 +110,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             AddCodeStart::Enter | AddCodeStart::Scan | AddCodeStart::Resume => None,
         };
         let target = match &restore {
-            Some(LibraryRestore::Over(library_id) | LibraryRestore::Finish(library_id)) => {
+            Some(LibraryRestore::Over { library_id, .. } | LibraryRestore::Finish(library_id)) => {
                 CodeTarget::RestoreOver(library_id.clone())
             }
             None => CodeTarget::Add,
@@ -202,7 +202,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             AddCodeStart::Restore(LibraryRestore::Finish(_)) => {
                 view.form.update(cx, |form, cx| form.resume_replacement(cx));
             }
-            AddCodeStart::Enter | AddCodeStart::Restore(LibraryRestore::Over(_)) => {}
+            AddCodeStart::Enter | AddCodeStart::Restore(LibraryRestore::Over { .. }) => {}
         }
         view.sync(window, cx);
         view
@@ -526,7 +526,9 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                     view.open_scanner(window, cx);
                 });
                 match restore {
-                    LibraryRestore::Over(_) => CodeRequest::RestoreOver { scan },
+                    LibraryRestore::Over { warning, .. } => {
+                        CodeRequest::RestoreOver { warning: warning.clone(), scan }
+                    }
                     LibraryRestore::Finish(_) => CodeRequest::FinishRestore { scan },
                 }
             }

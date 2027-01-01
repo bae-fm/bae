@@ -201,14 +201,21 @@ fn a_copy_that_finds_its_id_in_use_says_so() {
     assert!(detail.contains("another installation uses this device's id"), "{detail}");
 }
 
-/// Core resets right away only a copy that found its id in use, with the
-/// unsent edits and files that the reset discards.
+/// Core resets right away only a copy that found its id in use, from where the
+/// library is stored, with the unsent edits and files that the reset discards.
 #[test]
 fn only_a_copy_behind_another_installation_resets_at_once() {
     let unsent = coven::UnsentWork { writes: 2, files: 1 };
     let behind = coven::SyncState::NeedsReset { reason: coven::ResetReason::DeviceIdInUse, unsent };
-    assert_eq!(super::copy_behind(&behind), Some(unsent));
-    assert_eq!(super::copy_behind(&needs_reset_state()), None);
+    let located = |state| {
+        let mut status = alone(state);
+        status.location = Some(crate::test_fixtures::kept_location());
+        status.kept_by = Some(super::KeptBy::ThisComputer);
+        super::CopyBehind::of(&status).unwrap()
+    };
+    let from = crate::StoredAt::ThisComputer;
+    assert_eq!(located(behind), Some(super::CopyBehind { from, unsent }));
+    assert_eq!(located(needs_reset_state()), None);
     let keys_replaced = coven::SyncState::NeedsReset {
         reason: coven::ResetReason::MemberKeysReplaced {
             member: coven::MemberId(uuid::Uuid::from_u128(7)),
@@ -216,8 +223,20 @@ fn only_a_copy_behind_another_installation_resets_at_once() {
         },
         unsent,
     };
-    assert_eq!(super::copy_behind(&keys_replaced), None);
-    assert_eq!(super::copy_behind(&synced()), None);
+    assert_eq!(located(keys_replaced), None);
+    assert_eq!(located(synced()), None);
+}
+
+/// A copy behind another installation with no storage recorded has nowhere to
+/// reset from, which is an error and not a copy that needs no reset.
+#[test]
+fn a_copy_behind_with_no_storage_recorded_is_an_error() {
+    let status = alone(coven::SyncState::NeedsReset {
+        reason: coven::ResetReason::DeviceIdInUse,
+        unsent: coven::UnsentWork { writes: 2, files: 1 },
+    });
+    let behind = super::CopyBehind::of(&status);
+    assert!(matches!(behind, Err(super::CopyBehindError::NoStorage)), "{behind:?}");
 }
 
 /// An S3 request that never reached the provider, as coven reports it to

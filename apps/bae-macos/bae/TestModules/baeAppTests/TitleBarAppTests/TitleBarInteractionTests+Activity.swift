@@ -388,7 +388,7 @@ extension TitleBarInteractionTests {
     /// The open of another library that failed, which the panel lists.
     private static var failedOpen: LoadError? {
         LoadError(
-            .libraryOpen(libraryId: "other", offersReset: false),
+            .libraryOpen(libraryId: "other", resetFrom: nil),
             BridgeError.Diagnostic(
                 category: .internal,
                 detail: "the file could not be read"

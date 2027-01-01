@@ -331,17 +331,10 @@
     <string name="appearance_sand">Pijesak</string>
     <string name="details">Pojedinosti</string>
     <string name="copy_details">Kopiraj pojedinosti</string>
-    <string name="reset_device">Ponovno postavi iz oblaka…</string>
     <string name="library_data_wrong">Nešto nije u redu s podacima ove biblioteke.</string>
-    <string name="reset_device_confirm_title">Ponovno postaviti iz oblaka?</string>
-    <string name="reset_from_computer_confirm_title">Ponovno postaviti s računala %1$s?</string>
-    <string name="reset_from_computer_failed">Nije moguće ponovno postaviti s računala %1$s</string>
-    <string name="copy_reset_from_computer">Druga instalacija ovog uređaja imala je novije promjene, pa je bae ponovno postavio kopiju ovog uređaja s računala %1$s.</string>
-    <string name="restore_from_computer_warning">Vraćanje ponovno učitava fonoteku s računala %1$s s vašim trenutačnim kodom za vraćanje i odbacuje izmjene na ovom uređaju koje nisu sinkronizirane.</string>
     <string name="reset_device_confirm">Ponovno postavi</string>
     <string name="restore_device_title">Vraćanje ove fonoteke</string>
     <string name="finish_restore_title">Dovrši vraćanje ove fonoteke</string>
-    <string name="finish_reset">Dovrši ponovno postavljanje iz oblaka</string>
     <string name="sign_in_again">Ponovna prijava…</string>
     <string name="finish_removal">Dovrši uklanjanje ove fonoteke</string>
     <string name="save">Spremi</string>
@@ -371,8 +364,6 @@
     <string name="loading_opening_library">Otvaranje fonoteke…</string>
     <string name="loading_closing_library">Zatvaranje fonoteke…</string>
     <string name="loading_removing_library">Napuštanje fonoteke…</string>
-    <string name="loading_resetting_device">Ponovno postavljanje iz oblaka…</string>
-    <string name="loading_resetting_from_computer">Ponovno postavljanje s računala %1$s…</string>
     <string name="progress_loading">Učitavanje</string>
     <string name="pending_update_no_store">Nijedna trgovina aplikacija na ovom uređaju ne može ažurirati bae.</string>
     <string name="restore_code_title">Kod za vraćanje</string>

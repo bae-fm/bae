@@ -324,17 +324,10 @@
     <string name="appearance_sand">Areia</string>
     <string name="details">Detalhes</string>
     <string name="copy_details">Copiar detalhes</string>
-    <string name="reset_device">Repor a partir da nuvem…</string>
     <string name="library_data_wrong">Há algo errado com os dados desta biblioteca.</string>
-    <string name="reset_device_confirm_title">Repor a partir da nuvem?</string>
-    <string name="reset_from_computer_confirm_title">Repor a partir de %1$s?</string>
-    <string name="reset_from_computer_failed">Não foi possível repor a partir de %1$s</string>
-    <string name="copy_reset_from_computer">Outra instalação deste dispositivo tinha alterações mais recentes, por isso o bae repôs a cópia deste dispositivo a partir de %1$s.</string>
-    <string name="restore_from_computer_warning">O restauro volta a carregar a biblioteca de %1$s com o seu código de restauração atual e descarta as alterações deste dispositivo que não foram sincronizadas.</string>
     <string name="reset_device_confirm">Repor</string>
     <string name="restore_device_title">Restaurar esta biblioteca</string>
     <string name="finish_restore_title">Concluir o restauro desta biblioteca</string>
-    <string name="finish_reset">Concluir a reposição a partir da nuvem</string>
     <string name="sign_in_again">Iniciar sessão novamente…</string>
     <string name="finish_removal">Concluir a remoção desta biblioteca</string>
     <string name="save">Guardar</string>
@@ -364,8 +357,6 @@
     <string name="loading_opening_library">A abrir a biblioteca…</string>
     <string name="loading_closing_library">A fechar a biblioteca…</string>
     <string name="loading_removing_library">A sair da biblioteca…</string>
-    <string name="loading_resetting_device">A repor a partir da nuvem…</string>
-    <string name="loading_resetting_from_computer">A repor a partir de %1$s…</string>
     <string name="progress_loading">A carregar</string>
     <string name="pending_update_no_store">Nenhuma loja de aplicações neste dispositivo pode atualizar o bae.</string>
     <string name="restore_code_title">Código de restauração</string>

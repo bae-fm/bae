@@ -28,7 +28,9 @@ extension BridgeLibrary {
                 )
             }
             return line
-        case .replacementUnfinished(_, let lineKey),
+        case .resetUnfinished(_, let line):
+            return line.localizedLine
+        case .restoreUnfinished(let lineKey),
             .deletionUnfinished(let lineKey):
             return localizedCoreString(lineKey)
         }

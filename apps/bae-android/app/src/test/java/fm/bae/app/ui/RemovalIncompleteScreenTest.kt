@@ -29,6 +29,6 @@ class RemovalIncompleteScreenTest {
         }
 
         compose.onAllNodesWithText(compose.activity.getString(R.string.retry)).assertCountEquals(0)
-        compose.onAllNodesWithText(compose.activity.getString(R.string.reset_device)).assertCountEquals(0)
+        compose.onAllNodesWithText("Reset from", substring = true).assertCountEquals(0)
     }
 }

@@ -66,7 +66,11 @@ fun libraryDetail(library: BridgeLibrary): LibraryDetail {
             LibraryDetail(library.id, tone = null)
         }
 
-        is BridgeLibraryState.ReplacementUnfinished -> {
+        is BridgeLibraryState.ResetUnfinished -> {
+            LibraryDetail(context.coreString(state.line), StatusTone.DANGER)
+        }
+
+        is BridgeLibraryState.RestoreUnfinished -> {
             LibraryDetail(
                 context.coreString(state.lineKey),
                 StatusTone.DANGER,

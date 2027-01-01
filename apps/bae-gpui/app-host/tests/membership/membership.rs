@@ -20,7 +20,7 @@ use crate::{
 
 /// The line of the tests' failed read of the people as the centred notice shows it, without the
 /// last period that the filled box keeps.
-const FAILED_READ: &str = "Could not reach the cloud. Check your connection";
+const FAILED_READ: &str = "Could not connect. Check your network connection";
 
 /// Panics unless `window` shows the failed read of the people as the notice that fills the page
 /// under `heading`: the line over *Details* and *Retry*, with about as much room above the notice

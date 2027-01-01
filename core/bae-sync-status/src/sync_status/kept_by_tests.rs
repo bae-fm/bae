@@ -168,6 +168,22 @@ fn a_location_says_which_computer_keeps_the_library() {
     assert_eq!(KeptBy::at(None, None).unwrap(), None);
 }
 
+/// A reset loads the library from the cloud, from the shared copy on the
+/// computer that keeps it, or from that computer on another device.
+#[test]
+fn a_location_says_where_a_reset_loads_the_library_from() {
+    let kept = crate::test_fixtures::kept_location();
+    assert_eq!(StoredAt::of(&kept, true).unwrap(), StoredAt::ThisComputer);
+    assert_eq!(StoredAt::of(&kept, false).unwrap(), StoredAt::Computer("Ana's Mac".into()));
+    let dropbox = coven::StorageConfig::Dropbox {
+        location: coven::DropboxLocation::SharedFolder { namespace_id: "1".into() },
+        account_label: None,
+        folder_label: None,
+    };
+    let cloud = StoredAt::Cloud(coven::CloudProvider::Dropbox);
+    assert_eq!(StoredAt::of(&dropbox, false).unwrap(), cloud);
+}
+
 /// The status reads each fact while it holds.
 #[tokio::test]
 async fn the_status_reads_what_keeps_devices_apart_while_it_holds() {

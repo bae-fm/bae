@@ -84,13 +84,27 @@ impl BridgeLibrary {
             bae_app_dir::LibraryState::NameUnreadable => {
                 crate::types::BridgeLibraryState::NameUnreadable
             }
-            bae_app_dir::LibraryState::ReplacementUnfinished(by) => {
-                let by = bae_bridge_shared::BridgeReplacedBy::from_core(by);
-                crate::types::BridgeLibraryState::ReplacementUnfinished {
+            bae_app_dir::LibraryState::ResetUnfinished(storage) => {
+                match bae_sync_status::StoredAt::of(&storage, kept_here) {
+                    Ok(from) => {
+                        let from = bae_bridge_shared::BridgeStoredAt::from_core(from);
+                        crate::types::BridgeLibraryState::ResetUnfinished {
+                            line: from.reset_unfinished(),
+                            from,
+                        }
+                    }
+                    Err(error) => crate::types::BridgeLibraryState::Unreadable {
+                        error: BridgeError::from(error),
+                    },
+                }
+            }
+            bae_app_dir::LibraryState::RestoreUnfinished => {
+                crate::types::BridgeLibraryState::RestoreUnfinished {
                     line_key: bae_bridge_shared::bridge_error_category_key(
-                        bae_bridge_shared::BridgeErrorCategory::ReplacementUnfinished { by },
+                        bae_bridge_shared::BridgeErrorCategory::ReplacementUnfinished {
+                            by: bae_bridge_shared::BridgeReplacedBy::Restore,
+                        },
                     ),
-                    by,
                 }
             }
             bae_app_dir::LibraryState::DeletionUnfinished => {

@@ -2,7 +2,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{text, theme::GpuiTheme};
+use bae_gpui_bae_kit::{text, theme::GpuiTheme, BridgeMessage};
 #[cfg(all(feature = "dev-reset", unix))]
 use bae_gpui_bae_kit_services::LibrarySetupSteps;
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryClosingSteps, LibraryOpenProgress};
@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{GpuiProgressContainer, GpuiStep, GpuiStepActions};
 use bae_gpui_services::desktop_services::DesktopServices;
-use bae_gpui_welcome_screen::{GpuiWelcomeReset, ResetCause, ResetChoice, ResetPrompt};
+use bae_gpui_welcome_screen::{GpuiWelcomeReset, ResetChoice, ResetPrompt};
 use gpui::{AnyElement, App, Context, Entity, IntoElement, Window};
 
 use crate::{startup_failure::StartupFailure, RootView};
@@ -25,19 +25,17 @@ pub(super) enum AppScreen {
     KeychainLocked {
         library_id: String,
     },
-    /// Core says this computer's copy of the library can't be used: the person can reset it.
+    /// This computer's copy of the library can't be used until a reset loads it again: core
+    /// offers one, or finishing one that stopped partway failed.
     ResetRequired {
         library_id: String,
-        cause: ResetCause,
-    },
-    /// A reset of this computer's copy stopped partway, and finishing it failed.
-    ResetUnfinished {
-        library_id: String,
+        prompt: ResetPrompt,
     },
     /// The person restores over this computer's copy with their current restore code, which the
-    /// welcome asks for over the closed library.
+    /// welcome asks for over the closed library, saying `warning` first.
     RestoreRequired {
         library_id: String,
+        warning: BridgeMessage,
     },
     /// A restore of this computer's copy stopped partway, which the welcome finishes.
     RestoreUnfinished {
@@ -109,20 +107,21 @@ pub(super) fn keychain_locked<H: LibraryBootstrapHost<Handle: DesktopServices>>(
 pub(super) fn reset<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     view: &RootView<H>,
     library_id: &str,
-    prompt: ResetPrompt,
+    prompt: &ResetPrompt,
     theme: GpuiTheme,
     cx: &mut Context<RootView<H>>,
 ) -> AnyElement {
     let library_id = library_id.to_owned();
     let weak = cx.entity().downgrade();
+    let asked = prompt.clone();
     let choose = Rc::new(move |choice: ResetChoice, _: &mut Window, cx: &mut App| {
         // A released screen has nothing left to reset.
         weak.update_unless_released(cx, |root, cx| {
-            root.reset_chosen(&library_id, prompt, choice, cx)
+            root.reset_chosen(&library_id, asked.clone(), choice, cx)
         });
     });
     GpuiWelcomeReset {
-        prompt,
+        prompt: prompt.clone(),
         error: view.load_error(cx).cloned(),
         choose,
         stack: view.presentations.clone(),

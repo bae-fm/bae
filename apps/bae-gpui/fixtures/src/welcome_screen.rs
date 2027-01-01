@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeCodeMetadata, BridgeCodeS3Key, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
     BridgeFolderLabel, BridgeInviteInfo, BridgeLibraryStanding, BridgeLibraryState,
     BridgeLoadProgress, BridgeLoadStep, BridgeOpenError, BridgeReplacedBy, BridgeStandingState,
-    BridgeStorageFailure, BridgeStorageLocation, BridgeSyncTone,
+    BridgeStorageFailure, BridgeStorageLocation, BridgeStoredAt, BridgeSyncTone,
 };
 use bae_gpui_fake_core::{fake_now, sync_shown, FakeBridgeHost, FakeLibrary};
 
@@ -164,17 +164,36 @@ pub fn libraries_with_one_kept_on_another_computer() -> FakeBridgeHost {
     listed(library, [odiles_records()])
 }
 
-/// The libraries, the first of which failed to open with core's offer of a reset.
-pub fn resettable() -> FakeBridgeHost {
-    let reset = BridgeOpenError::ResetFromCloud { error: error(BridgeErrorCategory::Database) };
-    listed(home_music_failing(reset), [odiles_records()])
+/// The libraries, the first of which is stored at `from` and failed to open with core's offer of
+/// a reset.
+pub fn resettable(from: BridgeStoredAt) -> FakeBridgeHost {
+    let reset = BridgeOpenError::ResetOffered {
+        from: from.clone(),
+        error: error(BridgeErrorCategory::Database),
+    };
+    let mut library = home_music_failing(reset);
+    if let Some(computer) = kept_on(&from) {
+        let storage = Some(BridgeStorageLocation::OwnComputer { computer });
+        library.library.state = BridgeLibraryState::Openable { storage };
+    }
+    listed(library, [odiles_records()])
 }
 
-/// A computer whose library has a reset that stopped partway, which answers `answer` when the
-/// launch finishes it.
-pub fn unfinished_reset(answer: BridgeError) -> FakeBridgeHost {
-    let library = home_music_failing(BridgeOpenError::ReplacementUnfinished {
-        by: BridgeReplacedBy::Reset,
+/// The computer that keeps a library stored at `from`, `Some(None)` for this one; none for a
+/// library in the cloud.
+pub(crate) fn kept_on(from: &BridgeStoredAt) -> Option<Option<String>> {
+    match from {
+        BridgeStoredAt::Cloud => None,
+        BridgeStoredAt::Computer { name } => Some(Some(name.clone())),
+        BridgeStoredAt::ThisComputer => Some(None),
+    }
+}
+
+/// A computer whose library has a reset from `from` that stopped partway, which answers `answer`
+/// when the launch finishes it.
+pub fn unfinished_reset(from: BridgeStoredAt, answer: BridgeError) -> FakeBridgeHost {
+    let library = home_music_failing(BridgeOpenError::ResetUnfinished {
+        from,
         error: error(BridgeErrorCategory::ReplacementUnfinished { by: BridgeReplacedBy::Reset }),
     });
     let host = listed(library, []);

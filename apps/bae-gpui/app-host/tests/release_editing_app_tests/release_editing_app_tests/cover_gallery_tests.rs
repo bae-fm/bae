@@ -109,7 +109,7 @@ async fn a_read_that_fails_after_a_save_can_be_made_again(_cx: &mut TestAppConte
         app.settle().expect("the failure shows");
     });
     assert!(sheet.says("Could not change the cover"));
-    assert!(sheet.says("Could not reach the cloud"));
+    assert!(sheet.says("Could not connect"));
     let retry = sheet
         .opened
         .window
@@ -130,7 +130,7 @@ async fn a_read_that_fails_after_a_save_can_be_made_again(_cx: &mut TestAppConte
     });
     sheet.browse(cover_browse("right_arrow_asks_for_the_front_again"), "right", front);
     assert!(sheet.shows("1 of 2"));
-    assert!(!sheet.says("Could not reach the cloud"));
+    assert!(!sheet.says("Could not connect"));
     sheet.browse(cover_browse("right_arrow_still_reaches_the_sheet"), "right", back);
     assert!(sheet.shows("2 of 2"));
     sheet.finish();
@@ -207,7 +207,7 @@ async fn retry_reads_a_failed_gallery_again(_cx: &mut TestAppContext) {
     let mut sheet = CoverSheet::open_reading(vec![file("front", true)]).await;
     sheet.reads.fail(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline"));
     sheet.app.settle().expect("the failure shows");
-    assert!(sheet.says("Could not reach the cloud"));
+    assert!(sheet.says("Could not connect"));
     assert!(!sheet.shows("Use as cover"));
 
     let (reads, samples) = (sheet.reads.clone(), sheet.samples.clone());

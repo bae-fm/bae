@@ -177,7 +177,7 @@ fn a_panicking_store_listing_is_a_bug_not_a_configuration() {
 #[test]
 fn opening_goes_on_unless_the_settings_or_name_are_unreadable() {
     assert!(LibraryState::Openable(None).offers_open());
-    assert!(LibraryState::ReplacementUnfinished(coven::ReplacedBy::Restore).offers_open());
+    assert!(LibraryState::RestoreUnfinished.offers_open());
     assert!(LibraryState::DeletionUnfinished.offers_open());
     assert!(!LibraryState::NameUnreadable.offers_open());
 }

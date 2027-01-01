@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeCloudProvider, BridgeError,
-    BridgeErrorCategory, BridgeLibraryState, BridgeOpenError, BridgeReplacedBy,
+    bridge_reset_words, BridgeBootstrapState, BridgeBootstrapStatus, BridgeCloudProvider,
+    BridgeError, BridgeErrorCategory, BridgeLibraryState, BridgeOpenError, BridgeReplacedBy,
+    BridgeStoredAt,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -24,7 +25,7 @@ async fn welcome(host: FakeBridgeHost) -> FakeApp {
 }
 
 fn shows(app: &mut FakeApp, text: &str) -> bool {
-    app.window.painted_texts().iter().any(|(painted, _)| painted == text)
+    app.window.painted_texts().iter().any(|(painted, _)| painted.replace('\u{a0}', " ") == text)
 }
 
 fn has(app: &mut FakeApp, id: &'static str) -> bool {
@@ -42,24 +43,42 @@ fn press(app: &mut FakeApp, id: &'static str) {
     );
 }
 
-/// A computer whose library fails to open with core's offer of a reset.
-fn resettable() -> FakeBridgeHost {
+/// Where a library that another computer keeps is stored.
+fn on_anas_mac() -> BridgeStoredAt {
+    BridgeStoredAt::Computer { name: "Ana’s Mac".into() }
+}
+
+/// A computer whose library is stored at `from` and fails to open with core's offer of a reset.
+fn resettable_from(from: BridgeStoredAt) -> FakeBridgeHost {
     let mut library = FakeLibrary::new("library-1");
-    library.open =
-        Err(BridgeOpenError::ResetFromCloud { error: diagnostic(BridgeErrorCategory::Database) });
+    let error = diagnostic(BridgeErrorCategory::Database);
+    library.open = Err(BridgeOpenError::ResetOffered { from, error });
     FakeBridgeHost::with_library(library)
 }
 
-/// A computer whose listing has a library whose reset or restore stopped partway, after one
-/// that can't open.
-fn stopped(by: BridgeReplacedBy) -> FakeBridgeHost {
+/// [`resettable_from`] the cloud.
+fn resettable() -> FakeBridgeHost {
+    resettable_from(BridgeStoredAt::Cloud)
+}
+
+fn reset_stopped(from: BridgeStoredAt) -> BridgeLibraryState {
+    let line = bridge_reset_words(from.clone()).unfinished;
+    BridgeLibraryState::ResetUnfinished { from, line }
+}
+
+fn restore_stopped() -> BridgeLibraryState {
+    BridgeLibraryState::RestoreUnfinished {
+        line_key: "core.error.replacement_unfinished.restore".into(),
+    }
+}
+
+/// A computer whose listing has a library whose reset or restore stopped partway, as `state`
+/// says, after one that can't open.
+fn stopped(state: BridgeLibraryState) -> FakeBridgeHost {
     let mut broken = FakeLibrary::new("broken");
     broken.library.state = BridgeLibraryState::NameUnreadable;
     let mut library = FakeLibrary::new("library-2");
-    library.library.state = BridgeLibraryState::ReplacementUnfinished {
-        by,
-        line_key: "core.error.replacement_unfinished.reset".into(),
-    };
+    library.library.state = state;
     let mut host = FakeBridgeHost::empty_device();
     host.libraries = vec![Arc::new(broken), Arc::new(library)];
     host
@@ -92,7 +111,7 @@ fn signed_out_of_dropbox() -> BridgeError {
 async fn refused_reset() -> FakeApp {
     let mut app = welcome(resettable()).await;
     press(&mut app, "reset-library");
-    press(&mut app, "reset-from-cloud");
+    press(&mut app, "ask-to-reset");
     app.host.bootstrap.answer(Err(signed_out_of_dropbox()));
     press(&mut app, "alert-answer-0");
     app
@@ -142,14 +161,67 @@ async fn a_failed_open_offers_reset_from_cloud(_cx: &mut TestAppContext) {
     assert!(shows(&mut app, "Could not open"));
     assert!(shows(&mut app, "Something is wrong with this library’s data."));
     assert_eq!(app.host.line.call_count("confirm_reset"), 0);
-    press(&mut app, "reset-from-cloud");
+    press(&mut app, "ask-to-reset");
     assert!(shows(&mut app, "You will lose edits on this computer that have not synced."));
     answer_with_library(&app.host, "library-1");
     press(&mut app, "alert-answer-0");
     assert_eq!(app.host.line.call_count("prepare_device_reset"), 1);
     assert_eq!(app.host.line.call_count("confirm_reset"), 1);
-    assert!(!has(&mut app, "reset-from-cloud"));
+    assert!(!has(&mut app, "ask-to-reset"));
     app.finish();
+}
+
+/// Reset a library stored at `from`, which fails: each screen on the way names `place`.
+async fn reset_names(from: BridgeStoredAt, place: &str) {
+    let mut app = welcome(resettable_from(from)).await;
+    assert!(shows(&mut app, &format!("Reset from {place}…")));
+    press(&mut app, "reset-library");
+    assert!(shows(&mut app, &format!("Reset from {place}…")));
+    press(&mut app, "ask-to-reset");
+    assert!(shows(&mut app, &format!("Reset from {place}?")));
+    app.host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));
+    press(&mut app, "alert-answer-0");
+    assert!(shows(&mut app, &format!("Could not reset from {place}")));
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_reset_names_the_computer_that_keeps_the_library(_cx: &mut TestAppContext) {
+    reset_names(on_anas_mac(), "Ana’s Mac").await;
+}
+
+#[gpui::test]
+async fn a_reset_on_the_keeping_computer_names_the_shared_copy(_cx: &mut TestAppContext) {
+    reset_names(BridgeStoredAt::ThisComputer, "shared copy").await;
+}
+
+/// Finish the stopped reset of a library stored at `from` with the menu's `finish`, which fails:
+/// the library's line and the question name `place`.
+async fn stopped_reset_names(from: BridgeStoredAt, finish: &'static str, place: &str) {
+    let host = stopped(reset_stopped(from));
+    host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));
+    let mut app = welcome(host).await;
+    let line = format!("Reset from {place} did not finish.");
+    assert!(shows(&mut app, &line));
+    finish_from_menu(&mut app, finish);
+    assert!(shows(&mut app, &format!("{finish}?")));
+    assert!(shows(&mut app, &line));
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_stopped_reset_names_the_computer_that_keeps_the_library(_cx: &mut TestAppContext) {
+    stopped_reset_names(on_anas_mac(), "Finish reset from Ana’s Mac", "Ana’s Mac").await;
+}
+
+#[gpui::test]
+async fn a_stopped_reset_on_the_keeping_computer_names_the_shared_copy(_cx: &mut TestAppContext) {
+    stopped_reset_names(
+        BridgeStoredAt::ThisComputer,
+        "Finish reset from shared copy",
+        "shared copy",
+    )
+    .await;
 }
 
 #[gpui::test]
@@ -166,7 +238,7 @@ async fn cancel_leaves_the_reset_screen(_cx: &mut TestAppContext) {
 async fn a_failed_reset_retries_without_the_warning(_cx: &mut TestAppContext) {
     let mut app = welcome(resettable()).await;
     press(&mut app, "reset-library");
-    press(&mut app, "reset-from-cloud");
+    press(&mut app, "ask-to-reset");
     app.host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));
     press(&mut app, "alert-answer-0");
     assert!(shows(&mut app, "Could not reset from cloud"));
@@ -181,7 +253,7 @@ async fn a_failed_reset_retries_without_the_warning(_cx: &mut TestAppContext) {
 async fn signing_in_again_on_the_reset_screen_resets(_cx: &mut TestAppContext) {
     let mut app = welcome(resettable()).await;
     press(&mut app, "reset-library");
-    press(&mut app, "reset-from-cloud");
+    press(&mut app, "ask-to-reset");
     app.host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::SignedOut {
         provider: BridgeCloudProvider::Dropbox,
     })));
@@ -210,7 +282,7 @@ async fn cancel_gives_up_a_reset_s_sign_in_and_shows_its_failure_again(_cx: &mut
 
 #[gpui::test]
 async fn cancelling_a_sign_in_of_an_unfinished_reset(_cx: &mut TestAppContext) {
-    let host = stopped(BridgeReplacedBy::Reset);
+    let host = stopped(reset_stopped(BridgeStoredAt::Cloud));
     host.bootstrap.answer(Err(signed_out_of_dropbox()));
     let mut app = welcome(host).await;
     finish_from_menu(&mut app, "Finish reset from cloud");
@@ -246,7 +318,7 @@ async fn a_reset_under_way_offers_no_cancel(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_stopped_reset_finishes_from_the_menu(_cx: &mut TestAppContext) {
-    let host = stopped(BridgeReplacedBy::Reset);
+    let host = stopped(reset_stopped(BridgeStoredAt::Cloud));
     host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));
     let mut app = welcome(host).await;
     finish_from_menu(&mut app, "Finish reset from cloud");
@@ -260,7 +332,7 @@ async fn a_stopped_reset_finishes_from_the_menu(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_refused_sign_in_offers_to_sign_in_again(_cx: &mut TestAppContext) {
-    let host = stopped(BridgeReplacedBy::Reset);
+    let host = stopped(reset_stopped(BridgeStoredAt::Cloud));
     host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::SignedOut {
         provider: BridgeCloudProvider::Dropbox,
     })));
@@ -277,8 +349,8 @@ async fn a_refused_sign_in_offers_to_sign_in_again(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn an_open_of_a_stopped_reset_finishes_it(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
-    library.open = Err(BridgeOpenError::ReplacementUnfinished {
-        by: BridgeReplacedBy::Reset,
+    library.open = Err(BridgeOpenError::ResetUnfinished {
+        from: BridgeStoredAt::Cloud,
         error: diagnostic(BridgeErrorCategory::ReplacementUnfinished {
             by: BridgeReplacedBy::Reset,
         }),
@@ -295,7 +367,7 @@ async fn an_open_of_a_stopped_reset_finishes_it(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_stopped_restore_finishes_from_the_menu(_cx: &mut TestAppContext) {
-    let host = stopped(BridgeReplacedBy::Restore);
+    let host = stopped(restore_stopped());
     host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));
     let mut app = welcome(host).await;
     finish_from_menu(&mut app, "Finish restoring");
@@ -312,7 +384,7 @@ async fn a_stopped_restore_finishes_from_the_menu(_cx: &mut TestAppContext) {
 async fn try_again_goes_on_with_a_restore_that_did_not_reach_the_computer(
     _cx: &mut TestAppContext,
 ) {
-    let host = stopped(BridgeReplacedBy::Restore);
+    let host = stopped(restore_stopped());
     host.bootstrap.answer(Err(computer_not_reached()));
     host.bootstrap.answer(Err(computer_not_reached()));
     let mut app = welcome(host).await;

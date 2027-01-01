@@ -86,6 +86,7 @@ pub use bae_bridge::{
 
 pub use bae_bridge::bridge_recovery_lines;
 pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};
+pub use bae_bridge_shared::{bridge_reset_words, BridgeResetWords, BridgeStoredAt};
 
 pub use bae_bridge_playback::{
     bridge_airplay_code_digits, bridge_airplay_code_fits, bridge_next_repeat_mode,

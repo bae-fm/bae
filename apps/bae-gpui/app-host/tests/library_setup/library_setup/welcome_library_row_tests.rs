@@ -1,6 +1,7 @@
 use bae_gpui_bae_kit::{
+    bridge_reset_words,
     bridge_words::{LibraryStateWords, Title},
-    BridgeError, BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
+    BridgeError, BridgeLibrary, BridgeLibraryState, BridgeStoredAt,
 };
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_test_support::for_each_case;
@@ -33,9 +34,12 @@ for_each_case!(line_under_the_name:
     openable => BridgeLibraryState::Openable { storage: None },
     unreadable => BridgeLibraryState::Unreadable { error: BridgeError::config("settings") },
     name_unreadable => BridgeLibraryState::NameUnreadable,
-    replacement_unfinished => BridgeLibraryState::ReplacementUnfinished {
-        by: BridgeReplacedBy::Reset,
-        line_key: "core.error.replacement_unfinished.reset".into(),
+    reset_unfinished => BridgeLibraryState::ResetUnfinished {
+        from: BridgeStoredAt::Cloud,
+        line: bridge_reset_words(BridgeStoredAt::Cloud).unfinished,
+    },
+    restore_unfinished => BridgeLibraryState::RestoreUnfinished {
+        line_key: "core.error.replacement_unfinished.restore".into(),
     },
     deletion_unfinished => BridgeLibraryState::DeletionUnfinished {
         line_key: "core.error.deletion_unfinished".into(),

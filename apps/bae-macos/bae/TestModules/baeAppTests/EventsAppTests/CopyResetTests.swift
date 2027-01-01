@@ -23,17 +23,44 @@ struct CopyResetTests {
         isActive: true
     )
 
+    /// The notice's first sentence, up to where the library is stored.
     private static let intro =
-        "Another installation of this device had newer changes, so bae reset this device’s copy from the cloud."
+        "Another installation of this device had newer changes, so bae reset this device’s copy from "
 
     /// What core decides for a copy that had sent neither two edits nor one
     /// file.
-    private static let unsentWork = BridgeCopyResetNotice(
-        introKey: "core.sync.copy_reset.notice",
-        counts: [
-            BridgeCountLabel(key: "core.sync.copy_reset.edits", count: 2),
-            BridgeCountLabel(key: "core.sync.copy_reset.files", count: 1),
-        ]
+    private static let unsentWork = behind(
+        from: .cloud,
+        intro: BridgeMessage(key: "core.sync.copy_reset.notice", args: [])
+    )
+
+    /// Core's decision for a copy of a library stored at `from` with that
+    /// unsent work, whose notice starts with `intro`.
+    private nonisolated static func behind(
+        from: BridgeStoredAt,
+        intro: BridgeMessage
+    ) -> BridgeCopyReset {
+        BridgeCopyReset(
+            from: from,
+            notice: BridgeCopyResetNotice(
+                intro: intro,
+                counts: [
+                    BridgeCountLabel(
+                        key: "core.sync.copy_reset.edits",
+                        count: 2
+                    ),
+                    BridgeCountLabel(
+                        key: "core.sync.copy_reset.files",
+                        count: 1
+                    ),
+                ]
+            )
+        )
+    }
+
+    private static let nothingUnsent = BridgeCopyReset(
+        from: .cloud,
+        notice: nil
     )
 
     @Test(
@@ -54,12 +81,58 @@ struct CopyResetTests {
         }
     }
 
+    @Test(
+        "The notice of a library that a computer keeps names where it is kept",
+        arguments: [
+            (
+                behind(
+                    from: .computer(name: "Studio Mac"),
+                    intro: BridgeMessage(
+                        key: "core.sync.copy_reset.notice_from_computer",
+                        args: [
+                            BridgeMessageArg(
+                                name: "computer",
+                                value: "Studio Mac"
+                            )
+                        ]
+                    )
+                ),
+                "Studio Mac"
+            ),
+            (
+                behind(
+                    from: .thisComputer,
+                    intro: BridgeMessage(
+                        key: "core.sync.copy_reset.notice_from_shared_copy",
+                        args: []
+                    )
+                ),
+                "the shared copy"
+            ),
+        ]
+    )
+    func theNoticeNamesWhereAKeptLibraryIsKept(
+        reset: BridgeCopyReset,
+        place: String
+    ) async throws {
+        try await Self.open { welcome in
+            welcome.host.succeedReset(of: Self.library.id)
+            try await welcome.count(.appLifecycle(.resetBehindCopy)) {
+                try Self.decide(reset, in: welcome)
+            } until: {
+                welcome.app.libraryIsOpen
+                    && welcome.window.attachedSheet != nil
+            }
+            try Self.expectNotice(from: place, in: welcome)
+        }
+    }
+
     @Test("A copy with nothing unsent resets and says nothing")
     func aBehindCopyWithNothingUnsentResetsAndSaysNothing() async throws {
         try await Self.open { welcome in
             welcome.host.succeedReset(of: Self.library.id)
             try await welcome.count(.appLifecycle(.resetBehindCopy)) {
-                try Self.decide(nil, in: welcome)
+                try Self.decide(Self.nothingUnsent, in: welcome)
             } until: {
                 welcome.app.libraryIsOpen
             }
@@ -76,7 +149,7 @@ struct CopyResetTests {
             welcome.host.openedHandle.value?.fakeSync.copyResetError
                 .change { $0 = .Cancelled }
             try await welcome.count(.appLifecycle(.cancelCopyResetWait)) {
-                try Self.decide(nil, in: welcome)
+                try Self.decide(Self.nothingUnsent, in: welcome)
             }
             #expect(welcome.calls("closeLibrary").isEmpty)
             #expect(welcome.calls("confirmDeviceReset").isEmpty)
@@ -148,19 +221,20 @@ struct CopyResetTests {
         }
     }
 
-    /// Core decides the open copy is behind, with `notice` of what it had not
-    /// sent.
+    /// Core decides that the open copy is behind, and `reset`.
     private static func decide(
-        _ notice: BridgeCopyResetNotice?,
+        _ reset: BridgeCopyReset,
         in welcome: baeWelcomeTestSupport.WelcomeWindow
     ) throws {
         let handle = try #require(welcome.host.openedHandle.value)
-        handle.fakeSync.copyResetNotice.change { $0 = notice }
+        handle.fakeSync.copyResetDecision.change { $0 = reset }
         try #require(welcome.host.line.handOnHeld(call: "copyReset"))
     }
 
-    /// Expects the alert that says what a reset did not keep of `unsentWork`.
+    /// Expects the alert that says what a reset from `place` did not keep of
+    /// `unsentWork`.
     private static func expectNotice(
+        from place: String = "the cloud",
         in welcome: baeWelcomeTestSupport.WelcomeWindow
     ) throws {
         try #require(welcome.window.attachedSheet != nil)
@@ -168,7 +242,7 @@ struct CopyResetTests {
             .joined(separator: " ")
             .replacingOccurrences(of: "\u{00a0}", with: " ")
         for sentence in [
-            intro,
+            intro + place + ".",
             "bae did not keep 2 edits that had not synced.",
             "bae did not keep 1 file that had not uploaded.",
         ] {

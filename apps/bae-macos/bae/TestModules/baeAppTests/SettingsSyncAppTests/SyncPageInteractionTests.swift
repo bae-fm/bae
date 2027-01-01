@@ -189,22 +189,33 @@ struct SyncPageInteractionTests {
     }
 
     @Test(
-        "Reset from cloud… opens the reset screen, which says why sync stopped",
+        "The reset's button opens the reset screen, which says why sync stopped and where the library is stored",
         arguments: [
             (
-                BridgeSyncResetCause.replaced,
+                BridgeSyncResetCause.replaced, BridgeStoredAt.cloud,
                 "Another copy of bae replaced this Mac in the library."
             ),
             (
-                BridgeSyncResetCause.dataDamaged,
+                .dataDamaged, .cloud,
                 "Some of the library’s data in the cloud is damaged and cannot be used."
+            ),
+            (
+                .dataDamaged, .computer(name: "Studio Mac"),
+                "Some of the library’s data on Studio Mac is damaged and cannot be used."
+            ),
+            (
+                .dataDamaged, .thisComputer,
+                "Some of the library’s data in the shared copy is damaged and cannot be used."
             ),
         ]
     )
     func resetScreenSaysWhySyncStopped(
         cause: BridgeSyncResetCause,
+        from: BridgeStoredAt,
         line: String
     ) async throws {
+        let words = bridgeResetWords(from: from).offer
+        let offer = words.localizedLine
         try await Self.open(withMainWindow: true) { settings in
             let main = try #require(settings.main)
             // The Library pane's button names the status, so the status
@@ -214,22 +225,17 @@ struct SyncPageInteractionTests {
                     Self.offline(
                         fix: .resetDevice(
                             cause: cause,
-                            words: BridgeMessage(
-                                key: "core.sync.reset_from_cloud",
-                                args: []
-                            )
+                            from: from,
+                            words: words
                         )
                     )
                 )
             )
             try await settings.settled("the reset to be offered") {
                 try settings.nodes()
-                    .contains { $0.controlName == "Reset from cloud…" }
+                    .contains { $0.controlName == offer }
             }
-            let reset = try settings.control(
-                "Reset from cloud…",
-                role: kAXButtonRole
-            )
+            let reset = try settings.control(offer, role: kAXButtonRole)
             // The reset screen replaces the library, whose view stops the
             // preview as it leaves.
             try await settings.interact(

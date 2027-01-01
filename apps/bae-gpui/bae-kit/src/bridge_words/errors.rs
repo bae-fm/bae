@@ -259,8 +259,9 @@ pub trait OpenFailure {
 impl OpenFailure for BridgeOpenError {
     fn error(&self) -> &BridgeError {
         match self {
-            Self::ResetFromCloud { error }
-            | Self::ReplacementUnfinished { error, .. }
+            Self::ResetOffered { error, .. }
+            | Self::ResetUnfinished { error, .. }
+            | Self::RestoreUnfinished { error }
             | Self::DeletionUnfinished { error }
             | Self::KeychainLocked { error }
             | Self::Failed { error } => error,

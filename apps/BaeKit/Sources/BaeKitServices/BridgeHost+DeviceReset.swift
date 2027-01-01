@@ -114,7 +114,7 @@ extension BridgeCopyResetNotice {
     /// The notice's words: its first sentence, then one sentence for each
     /// kind of unsent work the reset did not keep.
     public var text: String {
-        ([localizedCoreString(introKey)] + counts.map(\.localizedLine))
+        ([intro.localizedLine] + counts.map(\.localizedLine))
             .joined(separator: " ")
     }
 }

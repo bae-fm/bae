@@ -10,12 +10,10 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.FailedStep
+import fm.bae.app.PreparedReset
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
 import fm.bae.app.activity.AndroidWelcomeReset
-import fm.bae.app.coreString
-import fm.bae.app.data.LibraryHome
-import fm.bae.app.session.PreparedReset
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -23,10 +21,13 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge.bridgeRecoveryLines
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_shared.BridgeStoredAt
+import uniffi.bae_bridge_shared.bridgeResetWords
 import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 
 /** A reset whose preparation fails shows the failure on the screen that offered it. */
@@ -52,9 +53,9 @@ class AndroidWelcomeResetTest {
             TestTheme {
                 AndroidWelcomeReset(
                     libraryId = "home",
-                    from = LibraryHome.Cloud,
+                    words = bridgeResetWords(BridgeStoredAt.Cloud),
                     error = why,
-                    lines = testRecoveryLines,
+                    lines = bridgeRecoveryLines(),
                     prepare = { throw BridgeException.Diagnostic(BridgeErrorCategory.Internal, "device name unreadable") },
                     errors = TestErrorDisplays,
                     onReset = { _, _ -> calls += "reset" },
@@ -64,13 +65,10 @@ class AndroidWelcomeResetTest {
             }
         }
 
-        compose.onNodeWithText(compose.activity.getString(R.string.reset_device)).performClick()
+        compose.onNodeWithText("Reset from cloud…").performClick()
         compose.waitForIdle()
 
-        compose
-            .onNodeWithText(
-                compose.activity.coreString(FailedStep.DeviceReset(notice = null, offersSignIn = false).titleKey),
-            ).assertIsDisplayed()
+        compose.onNodeWithText("Could not reset from cloud").assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.retry)).assertIsDisplayed()
         assertEquals(emptyList<String>(), calls)
 
@@ -91,14 +89,16 @@ class AndroidWelcomeResetTest {
     /** A failed open of a library that a computer keeps offers the reset by the computer's name. */
     @Test
     fun theOfferAndItsQuestionNameTheComputer() {
+        val mac = BridgeStoredAt.Computer("Ana’s Mac")
+        val words = bridgeResetWords(mac)
         compose.setContent {
             TestTheme {
                 AndroidWelcomeReset(
                     libraryId = "home",
-                    from = LibraryHome.Computer("Ana’s Mac"),
+                    words = words,
                     error = ScreenFailure(FailedStep.LibraryOpen("home"), DisplayError("Something went wrong.", "damaged")),
-                    lines = testRecoveryLines,
-                    prepare = { PreparedReset(BridgeDeviceReset(NoHandle), testRecoveryLines.resetWarning) },
+                    lines = bridgeRecoveryLines(),
+                    prepare = { PreparedReset(BridgeDeviceReset(NoHandle), mac, words, bridgeRecoveryLines().resetWarning) },
                     errors = TestErrorDisplays,
                     onReset = { _, _ -> },
                     onSignIn = { _, _ -> },

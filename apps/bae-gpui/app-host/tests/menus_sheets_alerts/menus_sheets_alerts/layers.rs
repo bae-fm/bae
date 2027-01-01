@@ -338,7 +338,7 @@ async fn stacked_failure_alerts_stay_when_their_sheet_closes(_cx: &mut TestAppCo
     let mut stage = Fixture::open().await;
     let sheet = open_sheet(&mut stage, sheet_content);
     let first = raise_alert(&mut stage, "Something went wrong.", true);
-    let second = raise_alert(&mut stage, "Could not reach the cloud.", true);
+    let second = raise_alert(&mut stage, "Could not connect.", true);
 
     stage.update(|stage, window, cx| {
         stage.stack.update(cx, |stack, cx| stack.withdraw(sheet, window, cx))
@@ -372,7 +372,7 @@ fn open_viewer(stage: &mut Fixture) -> PresentationId {
 async fn a_failure_alert_outlives_its_layer(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let viewer = open_viewer(&mut stage);
-    let failure = raise_alert(&mut stage, "Could not reach the cloud.", true);
+    let failure = raise_alert(&mut stage, "Could not connect.", true);
 
     stage.update(|stage, window, cx| {
         stage.stack.update(cx, |stack, cx| stack.withdraw(viewer, window, cx))
@@ -391,7 +391,7 @@ async fn a_failure_alert_outlives_the_sheet_under_its_layer(_cx: &mut TestAppCon
     let mut stage = Fixture::open().await;
     let sheet = open_sheet(&mut stage, sheet_content);
     let viewer = open_viewer(&mut stage);
-    let failure = raise_alert(&mut stage, "Could not reach the cloud.", true);
+    let failure = raise_alert(&mut stage, "Could not connect.", true);
 
     stage.update(|stage, window, cx| {
         stage.stack.update(cx, |stack, cx| stack.withdraw(sheet, window, cx))
@@ -410,7 +410,7 @@ async fn a_failure_alert_outlives_the_sheet_under_its_layer(_cx: &mut TestAppCon
 async fn stacked_failure_alerts_outlive_their_layer(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let viewer = open_viewer(&mut stage);
-    let first = raise_alert(&mut stage, "Could not reach the cloud.", true);
+    let first = raise_alert(&mut stage, "Could not connect.", true);
     let second = raise_alert(&mut stage, "Could not play the file.", true);
 
     stage.update(|stage, window, cx| {

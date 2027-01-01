@@ -57,7 +57,7 @@ extension ShotScene {
                     ErrorAlertContent.alert(
                         title: String(localized: "Error"),
                         error: DisplayError(
-                            line: "Could not reach the cloud.",
+                            line: "Could not connect.",
                             detail: "dns error: failed to lookup address"
                         )
                     ),
@@ -73,7 +73,7 @@ extension ShotScene {
                     ErrorAlertContent.alert(
                         title: String(localized: "Transfer failed"),
                         error: DisplayError(
-                            line: "Could not reach the cloud.",
+                            line: "Could not connect.",
                             detail: "dns error: failed to lookup address"
                         )
                     ),
@@ -252,8 +252,27 @@ extension ShotScene {
             ) {
                 ShotStage(
                     OverWindow.alert(
-                        DeviceResetConfirmation.alert {},
+                        DeviceResetConfirmation.alert(from: .cloud) {},
                         over: ShotScenes.deviceReset(error: nil)
+                    )
+                )
+                .awaitingAlert()
+            },
+            ShotScene(
+                id: "mac.welcome.reset.confirm-kept-on",
+                size: WelcomeWindow.size,
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    OverWindow.alert(
+                        DeviceResetConfirmation.alert(
+                            from: ShotScenes.anasMac
+                        ) {},
+                        over: ShotScenes.deviceReset(
+                            from: ShotScenes.anasMac,
+                            cause: .openFailed,
+                            error: nil
+                        )
                     )
                 )
                 .awaitingAlert()
@@ -473,7 +492,7 @@ extension ShotScene {
                 loadError: LoadError(
                     .libraryOpen(
                         libraryId: PreviewData.homeMusic.id,
-                        offersReset: false
+                        resetFrom: nil
                     ),
                     PreviewData.displayErrorWithDetail
                 )

@@ -17,8 +17,10 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeStorageFailure
+import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_sync.BridgeCopyReset
 import uniffi.bae_bridge_sync.BridgeCopyResetNotice
 
@@ -29,7 +31,7 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
     private fun reachResetOffered() {
         openLibrary()
         val failure = BridgeException.Diagnostic(BridgeErrorCategory.DatabaseDamaged, "library database is damaged")
-        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.ResetFromCloud(failure))
+        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.ResetOffered(BridgeStoredAt.Cloud, failure))
         compose.openLibraries()
         compose.clickText(SECOND_LIBRARY)
         compose.requireShown("The library did not open")
@@ -38,9 +40,15 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
 
     private fun prepareCall() = LifecycleCall.PrepareReset(SECOND_LIBRARY_ID, deviceName(compose.activity))
 
+    private val behind =
+        BridgeCopyReset(
+            BridgeStoredAt.Cloud,
+            BridgeCopyResetNotice(BridgeMessage("core.sync.copy_reset.notice", emptyList()), emptyList()),
+        )
+
     /** Core decides the open copy is behind, and the reset did not keep what the notice says. */
     private fun decideCopyIsBehind() {
-        handle.sync().copyBehind.complete(BridgeCopyReset(BridgeCopyResetNotice("core.sync.copy_reset.notice", emptyList())))
+        handle.sync().copyBehind.complete(behind)
         compose.waitForIdle()
     }
 
@@ -83,7 +91,7 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
     fun aDecisionAboutALibraryThatIsClosingResetsNothing() {
         openLibrary()
         val left = handle.sync().copyBehind
-        device.onClose = { left.complete(BridgeCopyReset(BridgeCopyResetNotice("core.sync.copy_reset.notice", emptyList()))) }
+        device.onClose = { left.complete(behind) }
 
         compose.openLibraries()
         compose.clickText(SECOND_LIBRARY)

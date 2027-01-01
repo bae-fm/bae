@@ -26,9 +26,10 @@ struct MacWelcomeLibraryList: View {
     /// read, as a row after the libraries.
     var unreadableInstallation: String?
     let onDiscardInstallation: (String) -> Void
-    let onResetFromCloud: (BridgeLibrary) -> Void
+    /// Offers the reset that loads the library again from where it is stored.
+    let onOfferReset: (BridgeLibrary, BridgeStoredAt) -> Void
     let onOpen: (BridgeLibrary) -> Void
-    let onFinish: (BridgeLibrary, BridgeReplacedBy) -> Void
+    let onFinish: (BridgeLibrary, UnfinishedReplacement) -> Void
     let onFinishRemoving: (BridgeLibrary) -> Void
     let onRemove: (BridgeLibrary) -> Void
     /// Reads how a library stands with its storage, for its details.
@@ -85,7 +86,7 @@ struct MacWelcomeLibraryList: View {
                             failure: openFailure,
                             disabled: disabled,
                             onRetry: { onOpen(library) },
-                            onResetFromCloud: { onResetFromCloud(library) }
+                            onOfferReset: { onOfferReset(library, $0) }
                         )
                     }
                 }
@@ -161,10 +162,9 @@ private struct UnreadableInstallationRow: View {
 
 /// Why a library failed to open, joined to its row with no line between
 /// them (the row names the library): the title and Details, and, when core
-/// says a reset from the cloud can load the library again (bae can't use
-/// this Mac's copy of its data, and the library has storage), what is wrong
-/// and Reset from cloud…; else Retry when opening again can get past the
-/// failure.
+/// says a reset can load the library again (bae can't use this Mac's copy of
+/// its data, and the library has storage), what is wrong and the button that
+/// offers the reset; else Retry when opening again can get past the failure.
 private struct OpenFailureNotice: View {
     @CountsBody(OpenFailureNotice.self)
     private var countsBody
@@ -172,25 +172,29 @@ private struct OpenFailureNotice: View {
     let failure: LoadError
     let disabled: Bool
     let onRetry: () -> Void
-    let onResetFromCloud: () -> Void
+    let onOfferReset: (BridgeStoredAt) -> Void
 
-    private var offersReset: Bool {
-        if case .libraryOpen(_, offersReset: true) = failure.step {
-            true
+    /// Where the reset the failure offers loads the library from.
+    private var resetFrom: BridgeStoredAt? {
+        if case .libraryOpen(_, let resetFrom) = failure.step {
+            resetFrom
         }
         else {
-            false
+            nil
         }
     }
 
     var body: some View {
         MacNotice(
             title: failure.step.title,
-            advice: offersReset ? LoadError.damagedLibraryLine : nil,
+            advice: resetFrom == nil ? nil : LoadError.damagedLibraryLine,
             error: failure.error,
-            action: offersReset
-                ? ErrorAction("Reset from cloud…", perform: onResetFromCloud)
-                : failure.error.retryAction(
+            action: resetFrom.map { from in
+                ErrorAction(
+                    verbatim: bridgeResetWords(from: from).offer.localizedLine
+                ) { onOfferReset(from) }
+            }
+                ?? failure.error.retryAction(
                     isDisabled: disabled,
                     perform: onRetry
                 ),
@@ -223,7 +227,7 @@ struct LibraryRow: View {
     /// The library's open or removal while one runs, which the row reads.
     let progress: () -> LibraryRemovalProgress?
     let onOpen: (BridgeLibrary) -> Void
-    let onFinish: (BridgeLibrary, BridgeReplacedBy) -> Void
+    let onFinish: (BridgeLibrary, UnfinishedReplacement) -> Void
     let onFinishRemoving: (BridgeLibrary) -> Void
     let onRemove: (BridgeLibrary) -> Void
     let readStanding:
@@ -378,7 +382,7 @@ struct LibraryRow: View {
     /// What the ⋯ menu's items do.
     struct MenuActions {
         let details: () -> Void
-        let finish: (BridgeLibrary, BridgeReplacedBy) -> Void
+        let finish: (BridgeLibrary, UnfinishedReplacement) -> Void
         let finishRemoving: (BridgeLibrary) -> Void
         let remove: (BridgeLibrary) -> Void
     }
@@ -391,13 +395,16 @@ struct LibraryRow: View {
         actions: MenuActions
     ) -> [MacMenuEntry] {
         var entries: [MacMenuEntry] = []
-        switch library.state {
-        case .replacementUnfinished(let by, _):
+        if let stopped = UnfinishedReplacement(library.state) {
             entries.append(
                 .item(
-                    MacMenuItem(finishTitle(by)) { actions.finish(library, by) }
+                    MacMenuItem(verbatim: finishTitle(stopped)) {
+                        actions.finish(library, stopped)
+                    }
                 )
             )
+        }
+        switch library.state {
         case .deletionUnfinished:
             entries.append(
                 .item(
@@ -410,7 +417,8 @@ struct LibraryRow: View {
             entries.append(
                 .item(MacMenuItem("Details…", action: actions.details))
             )
-        case .unreadable, .nameUnreadable:
+        case .unreadable, .nameUnreadable, .resetUnfinished,
+            .restoreUnfinished:
             break
         }
         entries.append(
@@ -425,12 +433,14 @@ struct LibraryRow: View {
         return entries
     }
 
-    private static func finishTitle(_ by: BridgeReplacedBy)
-        -> LocalizedStringResource
+    private static func finishTitle(_ stopped: UnfinishedReplacement)
+        -> String
     {
-        switch by {
-        case .restore: "Finish restoring"
-        case .reset: "Finish reset from cloud"
+        switch stopped {
+        case .restore:
+            String(localized: "Finish restoring")
+        case .reset(let from):
+            bridgeResetWords(from: from).finish.localizedLine
         }
     }
 }

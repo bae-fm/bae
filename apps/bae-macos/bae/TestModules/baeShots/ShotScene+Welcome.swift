@@ -149,7 +149,23 @@ extension ShotScene {
                     loadError: LoadError(
                         .libraryOpen(
                             libraryId: PreviewData.homeMusic.id,
-                            offersReset: true
+                            resetFrom: .cloud
+                        ),
+                        PreviewData.displayErrorWithDetail
+                    )
+                )
+            },
+            ShotScene(
+                id: "mac.welcome.opening.failed-kept-on",
+                size: WelcomeWindow.size,
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                welcomeStage(
+                    libraries: PreviewData.boardLibraries,
+                    loadError: LoadError(
+                        .libraryOpen(
+                            libraryId: PreviewData.homeMusic.id,
+                            resetFrom: ShotScenes.anasMac
                         ),
                         PreviewData.displayErrorWithDetail
                     )
@@ -241,7 +257,7 @@ extension ShotScene {
                                 library: PreviewData.homeMusic,
                                 error: DisplayError(
                                     line:
-                                        "Could not reach the cloud. Check your connection."
+                                        "Could not connect. Check your network connection."
                                 ),
                                 retry: .ask
                             )
@@ -330,6 +346,32 @@ extension ShotScene {
                 ShotStage(ShotScenes.deviceReset(error: nil))
             },
             ShotScene(
+                id: "mac.welcome.reset.offered-kept-on",
+                size: WelcomeWindow.size,
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    ShotScenes.deviceReset(
+                        from: ShotScenes.anasMac,
+                        cause: .syncStopped(.dataDamaged),
+                        error: nil
+                    )
+                )
+            },
+            ShotScene(
+                id: "mac.welcome.reset.offered-kept-here",
+                size: WelcomeWindow.size,
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    ShotScenes.deviceReset(
+                        from: .thisComputer,
+                        cause: .syncStopped(.dataDamaged),
+                        error: nil
+                    )
+                )
+            },
+            ShotScene(
                 id: "mac.welcome.reset.open-failed",
                 size: WelcomeWindow.size,
                 frame: .window(title: "bae", titleBar: .hidden)
@@ -353,7 +395,8 @@ extension ShotScene {
                 return ShotStage(
                     MacWelcomeWindow(size: loadingSize) {
                         MacWelcomeOpening<BridgeOpenProgress>(
-                            title: AppScreen.LoadingWork.resettingTitle,
+                            title: bridgeResetWords(from: .cloud).running
+                                .localizedLine,
                             leading: nil,
                             opening: nil,
                             reset: MacWelcomeOpeningReset(
@@ -380,7 +423,8 @@ extension ShotScene {
                 ShotStage(
                     MacWelcomeWindow(size: loadingSize) {
                         MacWelcomeOpening<BridgeOpenProgress>(
-                            title: AppScreen.LoadingWork.resettingTitle,
+                            title: bridgeResetWords(from: .cloud).running
+                                .localizedLine,
                             leading: nil,
                             opening: nil,
                             reset: MacWelcomeOpeningReset(
@@ -405,6 +449,27 @@ extension ShotScene {
                         error: LoadError(
                             .deviceReset(
                                 libraryId: PreviewData.homeMusic.id,
+                                from: .cloud,
+                                notice: nil,
+                                offersSignIn: false
+                            ),
+                            PreviewData.displayErrorRetryable
+                        )
+                    )
+                )
+            },
+            ShotScene(
+                id: "mac.welcome.reset.failed-kept-on",
+                size: WelcomeWindow.size,
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    ShotScenes.deviceReset(
+                        from: ShotScenes.anasMac,
+                        error: LoadError(
+                            .deviceReset(
+                                libraryId: PreviewData.homeMusic.id,
+                                from: ShotScenes.anasMac,
                                 notice: nil,
                                 offersSignIn: false
                             ),
@@ -423,6 +488,7 @@ extension ShotScene {
                         error: LoadError(
                             .deviceReset(
                                 libraryId: PreviewData.homeMusic.id,
+                                from: .cloud,
                                 notice: nil,
                                 offersSignIn: true
                             ),
@@ -443,6 +509,24 @@ extension ShotScene {
                 ShotStage(
                     MacWelcomeWindow {
                         MacWelcomeReset(
+                            from: .cloud,
+                            prompt: .unfinished(signIn: {}),
+                            error: nil,
+                            onReset: {},
+                            onCancel: {}
+                        )
+                    }
+                )
+            },
+            ShotScene(
+                id: "mac.welcome.reset.unfinished-kept-on",
+                size: WelcomeWindow.size,
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    MacWelcomeWindow {
+                        MacWelcomeReset(
+                            from: ShotScenes.anasMac,
                             prompt: .unfinished(signIn: {}),
                             error: nil,
                             onReset: {},
@@ -459,16 +543,18 @@ extension ShotScene {
                 ShotStage(
                     MacWelcomeWindow {
                         MacWelcomeReset(
+                            from: .cloud,
                             prompt: .unfinished(signIn: {}),
                             error: LoadError(
                                 .deviceReset(
                                     libraryId: PreviewData.homeMusic.id,
+                                    from: .cloud,
                                     notice: nil,
                                     offersSignIn: false
                                 ),
                                 DisplayError(
                                     line:
-                                        "Could not reach the cloud. Check your connection.",
+                                        "Could not connect. Check your network connection.",
                                     detail:
                                         "timed out connecting to the library's storage"
                                 )
@@ -487,10 +573,12 @@ extension ShotScene {
                 ShotStage(
                     MacWelcomeWindow {
                         MacWelcomeReset(
+                            from: .cloud,
                             prompt: .unfinished(signIn: {}),
                             error: LoadError(
                                 .deviceReset(
                                     libraryId: PreviewData.homeMusic.id,
+                                    from: .cloud,
                                     notice: nil,
                                     offersSignIn: true
                                 ),
@@ -739,7 +827,7 @@ extension ShotScene {
                 onLibraryReady: { _, _ in },
                 onOpenLibrary: { _ in },
                 onFinishReplacement: { _, _ in },
-                onResetFromCloud: { _ in },
+                onOfferReset: { _, _ in },
                 onRetry: { _ in },
                 step: WelcomeStep(),
                 canDeleteActiveLibrary: true

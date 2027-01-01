@@ -35,7 +35,7 @@ extension ShotScene {
         },
         component("ios.component.invite.held") {
             IosInvite(
-                stage: .held(why: Text(verbatim: "Cloud request failed"), details: {}),
+                stage: .held(why: Text(verbatim: "Sync request failed"), details: {}),
                 onCancel: {},
                 extra: {}
             )

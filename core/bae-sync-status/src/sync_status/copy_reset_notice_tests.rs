@@ -1,8 +1,11 @@
-use super::CopyResetNotice;
+use super::{CopyBehind, CopyResetNotice, StoredAt};
 use bae_types::count_label::CountLabel;
 
 fn counts(writes: u64, files: u64) -> Option<Vec<(String, u64)>> {
-    CopyResetNotice::of(coven::UnsentWork { writes, files }).map(|notice| {
+    let from = StoredAt::Computer("Ana’s Mac".into());
+    let unsent = coven::UnsentWork { writes, files };
+    CopyResetNotice::of(CopyBehind { from: from.clone(), unsent }).map(|notice| {
+        assert_eq!(notice.from, from);
         notice.counts.into_iter().map(|CountLabel { key, count }| (key, count)).collect()
     })
 }

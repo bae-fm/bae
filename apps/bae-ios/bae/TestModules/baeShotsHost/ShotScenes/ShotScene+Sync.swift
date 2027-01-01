@@ -55,7 +55,7 @@ extension ShotScene {
                             args: [BridgeMessageArg(name: "device", value: "Mac")]
                         )
                     ),
-                    fix: .enterRestoreCode,
+                    fix: .enterRestoreCode(warning: .restoreFromCloudWarning),
                     lastSynced: BaeShotLook.clock.addingTimeInterval(-2 * 3_600)
                 )
             )

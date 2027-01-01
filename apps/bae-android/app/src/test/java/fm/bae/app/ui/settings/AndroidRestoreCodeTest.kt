@@ -191,13 +191,13 @@ class AndroidRestoreCodeTest {
                 RestoreCodeReveal(
                     this,
                     generate = { throw BridgeException.Diagnostic(BridgeErrorCategory.Config, "storage unreachable") },
-                    errorDisplay = { DisplayError("Could not reach the cloud.", it.diagnosticDetail) },
+                    errorDisplay = { DisplayError("Could not connect.", it.diagnosticDetail) },
                 )
             reveal.open()
             advanceUntilIdle()
 
             assertEquals(
-                RestoreCodeState.Failed(DisplayError("Could not reach the cloud.", "storage unreachable")),
+                RestoreCodeState.Failed(DisplayError("Could not connect.", "storage unreachable")),
                 reveal.state,
             )
         }

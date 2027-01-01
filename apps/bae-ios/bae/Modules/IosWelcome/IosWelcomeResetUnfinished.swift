@@ -14,6 +14,8 @@ public struct IosWelcomeResetUnfinished: View {
     @CountsBody(IosWelcomeResetUnfinished.self)
     private var countsBody
 
+    /// Where the library is stored, which the reset loads it from.
+    let from: BridgeStoredAt
     let failure: ScreenFailure?
     let onFinish: () -> Void
     let onSignIn: (ScreenFailure) -> Void
@@ -22,18 +24,21 @@ public struct IosWelcomeResetUnfinished: View {
     private var details: DisplayError?
 
     public init(
+        from: BridgeStoredAt,
         failure: ScreenFailure?,
         onFinish: @escaping () -> Void,
         onSignIn: @escaping (ScreenFailure) -> Void
     ) {
+        self.from = from
         self.failure = failure
         self.onFinish = onFinish
         self.onSignIn = onSignIn
     }
 
     public var body: some View {
+        let words = bridgeResetWords(from: from)
         let finish = IosNoticeButton(
-            label: Text("Finish reset from cloud"),
+            label: Text(verbatim: words.finish.localizedLine),
             action: onFinish
         )
         NoticeScreen(
@@ -53,11 +58,7 @@ public struct IosWelcomeResetUnfinished: View {
                 )
             }
                 ?? IosNotice(
-                    Text(
-                        verbatim: localizedCoreString(
-                            bridgeRecoveryLines().resetUnfinished
-                        )
-                    ),
+                    Text(verbatim: words.unfinished.localizedLine),
                     tone: .warning,
                     look: .centered,
                     primary: finish

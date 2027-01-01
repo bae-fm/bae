@@ -307,10 +307,15 @@ extension WelcomeWindow {
     }
 
     /// Clicks `library`, whose open fails as damaged, and goes on from its
-    /// notice to the reset screen.
-    func openResetScreen(of library: BridgeLibrary) async throws {
+    /// notice to the screen of a reset, which loads it `from` where it is
+    /// stored.
+    func openResetScreen(
+        of library: BridgeLibrary,
+        from: BridgeStoredAt = .cloud
+    ) async throws {
         host.openError.change {
-            $0 = .ResetFromCloud(
+            $0 = .ResetOffered(
+                from: from,
                 error: .Diagnostic(
                     category: .databaseDamaged,
                     detail: "damaged"
@@ -318,14 +323,16 @@ extension WelcomeWindow {
             )
         }
         try clickLibrary(library.title)
-        try await settle { try control("Reset from cloud…") != nil }
-        try press("Reset from cloud…")
+        let offer = bridgeResetWords(from: from).offer.localizedLine
+        try await settle { try control(offer) != nil }
+        try press(offer)
         try await settle { try control("Cancel") != nil }
     }
 
-    /// Presses Reset from cloud… on the reset screen, which shows its warning.
-    func askToReset() async throws {
-        try press("Reset from cloud…")
+    /// Presses the button of a reset `from` where the library is stored on the
+    /// reset screen, which shows its warning.
+    func askToReset(from: BridgeStoredAt = .cloud) async throws {
+        try press(bridgeResetWords(from: from).offer.localizedLine)
         try await settle { window.attachedSheet != nil }
     }
 

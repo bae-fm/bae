@@ -18,32 +18,63 @@ fn a_build_uses_a_library_on_a_computer_and_a_desktop_offers_itself() {
     assert!(offered.iter().all(|provider| usable.contains(provider)), "{usable:?}");
 }
 
-/// A library whose replacement of this device's copy is unfinished
-/// crosses with the call that finishes it.
+/// The library in `state`, on a computer that keeps it when `kept_here`.
+fn library_in(state: bae_app_dir::LibraryState, kept_here: bool) -> BridgeLibrary {
+    BridgeLibrary::from_core_info(bae_app_dir::LibraryInfo {
+        id: "library".into(),
+        name: Some("Household".into()),
+        path: "/libraries/library".into(),
+        is_active: true,
+        state,
+        kept_here,
+    })
+    .unwrap()
+}
+
+/// A library whose reset stopped partway says where the reset loads it from,
+/// and its line names the place.
 #[test]
-fn a_library_waiting_on_a_replacement_crosses_with_the_call_that_finishes_it() {
-    for (core, bridge) in [
-        (coven::ReplacedBy::Restore, bae_bridge_shared::BridgeReplacedBy::Restore),
-        (coven::ReplacedBy::Reset, bae_bridge_shared::BridgeReplacedBy::Reset),
+fn a_library_whose_reset_stopped_says_where_it_resets_from() {
+    use bae_bridge_shared::BridgeStoredAt as At;
+    let kept = bae_sync_status::test_fixtures::kept_location;
+    let s3 = || coven::StorageConfig::S3 {
+        bucket: "bucket".into(),
+        region: "region".into(),
+        endpoint: None,
+        profile: None,
+    };
+    for (storage, kept_here, place, key) in [
+        (s3(), false, At::Cloud, "core.sync.reset_unfinished_from_cloud"),
+        (
+            kept(),
+            false,
+            At::Computer { name: "Ana's Mac".into() },
+            "core.sync.reset_unfinished_from_computer",
+        ),
+        (kept(), true, At::ThisComputer, "core.sync.reset_unfinished_from_shared_copy"),
     ] {
-        let library = BridgeLibrary::from_core_info(bae_app_dir::LibraryInfo {
-            id: "library".into(),
-            name: Some("Household".into()),
-            path: "/libraries/library".into(),
-            is_active: true,
-            state: bae_app_dir::LibraryState::ReplacementUnfinished(core),
-            kept_here: false,
-        })
-        .unwrap();
-        assert!(
-            matches!(
-                library.state,
-                crate::BridgeLibraryState::ReplacementUnfinished { by, .. } if by == bridge
-            ),
-            "{:?}",
-            library.state
-        );
+        let library = library_in(bae_app_dir::LibraryState::ResetUnfinished(storage), kept_here);
+        assert!(library.offers_open);
+        let crate::BridgeLibraryState::ResetUnfinished { from, line } = library.state else {
+            panic!("the reset is unfinished: {:?}", library.state)
+        };
+        assert_eq!((from, line.key.as_str()), (place, key));
     }
+}
+
+/// A library whose restore stopped partway crosses with the line that says so.
+#[test]
+fn a_library_whose_restore_stopped_says_so() {
+    let library = library_in(bae_app_dir::LibraryState::RestoreUnfinished, false);
+    assert!(
+        matches!(
+            &library.state,
+            crate::BridgeLibraryState::RestoreUnfinished { line_key }
+                if line_key == "core.error.replacement_unfinished.restore"
+        ),
+        "{:?}",
+        library.state
+    );
 }
 
 /// A store whose name can't be read crosses with no name.
@@ -66,22 +97,19 @@ fn a_library_whose_name_cant_be_read_has_no_name() {
 /// listed as one that bae can't read, and never as one that this computer keeps.
 #[test]
 fn a_library_on_a_computer_without_a_name_cant_be_read() {
-    let nameless = unserved_location();
-    let library = BridgeLibrary::from_core_info(bae_app_dir::LibraryInfo {
-        id: "library".into(),
-        name: Some("Household".into()),
-        path: "/libraries/library".into(),
-        is_active: false,
-        state: bae_app_dir::LibraryState::Openable(Some(nameless)),
-        kept_here: false,
-    })
-    .unwrap();
-    assert!(
-        matches!(library.state, crate::BridgeLibraryState::Unreadable { .. }),
-        "{:?}",
-        library.state
-    );
-    assert!(!library.offers_open);
+    use bae_app_dir::LibraryState;
+    for state in [
+        LibraryState::Openable(Some(unserved_location())),
+        LibraryState::ResetUnfinished(unserved_location()),
+    ] {
+        let library = library_in(state, false);
+        assert!(
+            matches!(library.state, crate::BridgeLibraryState::Unreadable { .. }),
+            "{:?}",
+            library.state
+        );
+        assert!(!library.offers_open);
+    }
 }
 
 /// Where a library is stored that a computer keeps and has not served yet: the

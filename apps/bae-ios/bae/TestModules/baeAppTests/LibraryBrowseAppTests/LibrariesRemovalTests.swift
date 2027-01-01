@@ -60,8 +60,8 @@ final class LibrariesRemovalTests: HostedTestCase {
             listLibraries: { try await host.listLibraries() },
             switchLibrary: { _ in XCTFail("no library is opened") },
             prepareDeviceReset: { preconditionFailure("no library is reset") },
-            resetDevice: { _ in XCTFail("no library is reset") },
-            restoreFromCode: { XCTFail("no library is restored") },
+            resetDevice: { _, _ in XCTFail("no library is reset") },
+            restoreFromCode: { _ in XCTFail("no library is restored") },
             leaveLibrary: { XCTFail("the open library stays open") },
             signInAgain: nil
         )

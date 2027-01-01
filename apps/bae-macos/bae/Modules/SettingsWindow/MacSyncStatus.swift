@@ -13,10 +13,11 @@ private let logger = Logger.bae("MacSyncStatus")
 struct SyncFixActions {
     /// Shows the screen that offers resetting this device for the active
     /// library, for the cause sync stopped.
-    let onResetDevice: (BridgeSyncResetCause) -> Void
+    let onResetDevice: (BridgeSyncResetCause, BridgeStoredAt) -> Void
     /// Closes the active library and asks for the person's new restore code,
-    /// after another of their devices made it.
-    let onRestoreFromCode: () -> Void
+    /// after another of their devices made it. Takes what the restore does to
+    /// this Mac's copy, which the screen says first.
+    let onRestoreFromCode: (BridgeMessage) -> Void
     /// Asks Sparkle for a newer version of the app.
     let onCheckForUpdates: () -> Void
     /// Asks whether to remove the active library from this Mac.
@@ -197,7 +198,7 @@ struct SyncFixButton: View {
             String(localized: "Sign in to S3…")
         case .openSystemSettings, .turnOnLocalNetwork:
             String(localized: "Open System Settings…")
-        case .resetDevice(_, let words):
+        case .resetDevice(_, _, let words):
             words.localizedLine
         case .enterRestoreCode:
             localizedCoreString("core.sync.enter_restore_code")
@@ -233,10 +234,10 @@ struct SyncFixButton: View {
             SystemSettingsPage.appleAccount.open(openURL) { error = $0 }
         case .turnOnLocalNetwork:
             SystemSettingsPage.localNetwork.open(openURL) { error = $0 }
-        case .resetDevice(let cause, _):
-            actions.onResetDevice(cause)
-        case .enterRestoreCode:
-            actions.onRestoreFromCode()
+        case .resetDevice(let cause, let from, _):
+            actions.onResetDevice(cause, from)
+        case .enterRestoreCode(let warning):
+            actions.onRestoreFromCode(warning)
         case .removeFromThisDevice:
             actions.onRemoveLibrary()
         case .openInBrowser(let folder):

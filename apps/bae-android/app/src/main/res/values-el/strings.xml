@@ -322,17 +322,10 @@
     <string name="appearance_sand">Άμμος</string>
     <string name="details">Λεπτομέρειες</string>
     <string name="copy_details">Αντιγραφή λεπτομερειών</string>
-    <string name="reset_device">Επαναφορά από το cloud…</string>
     <string name="library_data_wrong">Κάτι δεν πάει καλά με τα δεδομένα αυτής της βιβλιοθήκης.</string>
-    <string name="reset_device_confirm_title">Επαναφορά από το cloud;</string>
-    <string name="reset_from_computer_confirm_title">Επαναφορά από τον υπολογιστή %1$s;</string>
-    <string name="reset_from_computer_failed">Δεν ήταν δυνατή η επαναφορά από τον υπολογιστή %1$s</string>
-    <string name="copy_reset_from_computer">Μια άλλη εγκατάσταση αυτής της συσκευής είχε πιο πρόσφατες αλλαγές, γι’ αυτό το bae επανέφερε το αντίγραφο αυτής της συσκευής από τον υπολογιστή %1$s.</string>
-    <string name="restore_from_computer_warning">Η επαναφορά φορτώνει ξανά τη βιβλιοθήκη από τον υπολογιστή %1$s με τον τρέχοντα κωδικό επαναφοράς σας και απορρίπτει τις επεξεργασίες σε αυτή τη συσκευή που δεν έχουν συγχρονιστεί.</string>
     <string name="reset_device_confirm">Επαναφορά</string>
     <string name="restore_device_title">Επαναφορά αυτής της βιβλιοθήκης</string>
     <string name="finish_restore_title">Ολοκλήρωση επαναφοράς αυτής της βιβλιοθήκης</string>
-    <string name="finish_reset">Ολοκλήρωση επαναφοράς από το cloud</string>
     <string name="sign_in_again">Επανασύνδεση…</string>
     <string name="finish_removal">Ολοκλήρωση αφαίρεσης αυτής της βιβλιοθήκης</string>
     <string name="save">Αποθήκευση</string>
@@ -362,8 +355,6 @@
     <string name="loading_opening_library">Άνοιγμα της βιβλιοθήκης…</string>
     <string name="loading_closing_library">Κλείσιμο της βιβλιοθήκης…</string>
     <string name="loading_removing_library">Αποχώρηση από τη βιβλιοθήκη…</string>
-    <string name="loading_resetting_device">Γίνεται επαναφορά από το cloud…</string>
-    <string name="loading_resetting_from_computer">Γίνεται επαναφορά από τον υπολογιστή %1$s…</string>
     <string name="progress_loading">Φόρτωση</string>
     <string name="pending_update_no_store">Κανένα κατάστημα εφαρμογών σε αυτή τη συσκευή δεν μπορεί να ενημερώσει το bae.</string>
     <string name="restore_code_title">Κωδικός επαναφοράς</string>

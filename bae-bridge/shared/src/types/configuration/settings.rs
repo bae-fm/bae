@@ -269,6 +269,19 @@ impl From<bae_store::live_query::LiveQueryError> for BridgeError {
     }
 }
 
+/// A copy that needs a reset and records no storage is a fault of the library's
+/// settings; a failed read crosses as the subscription's.
+impl From<bae_sync_status::CopyBehindError> for BridgeError {
+    fn from(error: bae_sync_status::CopyBehindError) -> Self {
+        match error {
+            bae_sync_status::CopyBehindError::Read(error) => error.into(),
+            error @ bae_sync_status::CopyBehindError::NoStorage => {
+                Self::diagnostic(BridgeErrorCategory::Config, error)
+            }
+        }
+    }
+}
+
 /// A language tag the names cannot be ordered in is a configuration the
 /// caller built wrongly; a failed write crosses as the database's failure.
 impl From<bae_records::SortLanguageError> for BridgeError {

@@ -27,9 +27,13 @@ final class ResetSignInInteractionTests: HostedTestCase {
         ),
         isActive: true
     )
-    private static let noticeSentence =
+    /// The first sentence of the notice of a library stored at `place`.
+    private static func noticeSentence(from place: String = "the cloud") -> String {
         "Another installation of this device had newer changes, "
-        + "so bae reset this device’s copy from the cloud."
+            + "so bae reset this device’s copy from \(place)."
+    }
+    /// The computer that keeps the library in the tests of a kept one.
+    private static let computer = "Study Mac"
     private static let signedOutOfDropbox = BridgeError.Diagnostic(
         category: .signedOut(provider: .dropbox),
         detail: "Dropbox refused the saved sign-in"
@@ -47,21 +51,37 @@ final class ResetSignInInteractionTests: HostedTestCase {
         return (screen, session)
     }
 
-    /// Core decides the open copy is behind, and the reset did not keep what
-    /// the notice says.
+    /// Core decides that the open copy of a library in the cloud is behind.
     @MainActor
     private func decideCopyIsBehind(
         _ screen: HostedScreen,
         _ session: FakeSession
     ) async throws {
+        try await decideCopyIsBehind(
+            screen,
+            session,
+            from: .cloud,
+            intro: BridgeMessage(key: "core.sync.copy_reset.notice", args: [])
+        )
+    }
+
+    /// Core decides that the open copy of a library stored at `from` is
+    /// behind, with a notice of one sentence, `intro`.
+    @MainActor
+    private func decideCopyIsBehind(
+        _ screen: HostedScreen,
+        _ session: FakeSession,
+        from: BridgeStoredAt,
+        intro: BridgeMessage
+    ) async throws {
         try await screen.untilSettled("the app to wait for a copy reset") {
             session.line.calls.all.contains { $0.name == "copyReset" }
         }
         let handle = try XCTUnwrap(session.host.openedHandle.value)
-        handle.fakeSync.copyResetNotice.change {
-            $0 = BridgeCopyResetNotice(
-                introKey: "core.sync.copy_reset.notice",
-                counts: []
+        handle.fakeSync.copyResetDecision.change {
+            $0 = BridgeCopyReset(
+                from: from,
+                notice: BridgeCopyResetNotice(intro: intro, counts: [])
             )
         }
         XCTAssertTrue(session.line.handOnHeld(call: "copyReset"))
@@ -100,7 +120,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(resetCalls(session), ["confirmDeviceReset", "confirmDeviceReset"])
-        _ = try await screen.element(.text(Self.noticeSentence))
+        _ = try await screen.element(.text(Self.noticeSentence()))
     }
 
     @MainActor
@@ -116,7 +136,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
         session.host.prepareResetError.change { $0 = nil }
         succeedResets(session)
         try await screen.settledTap(.button("Retry"))
-        _ = try await screen.element(.text(Self.noticeSentence))
+        _ = try await screen.element(.text(Self.noticeSentence()))
     }
 
     /// The app once core decided the open copy is behind and the provider
@@ -164,7 +184,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(resetCalls(session), ["confirmDeviceReset", "confirmDeviceResetSignedIn"])
-        _ = try await screen.element(.text(Self.noticeSentence))
+        _ = try await screen.element(.text(Self.noticeSentence()))
     }
 
     @MainActor
@@ -178,20 +198,24 @@ final class ResetSignInInteractionTests: HostedTestCase {
         _ = try await screen.element(.button("Sign in again…"))
     }
 
+    /// Household, whose reset `from` where it is stored stopped partway.
+    private static func stopped(from: BridgeStoredAt) -> BridgeLibrary {
+        .fake(
+            id: libraryId,
+            name: "Household",
+            state: .resetUnfinished(
+                from: from,
+                line: bridgeResetWords(from: from).unfinished
+            ),
+            isActive: true
+        )
+    }
+
     /// The app launched with Household's reset unfinished, whose sign-in the
     /// provider refused.
     @MainActor
     private func openedOnAnUnfinishedReset() async throws -> (HostedScreen, FakeSession) {
-        let stopped = BridgeLibrary.fake(
-            id: Self.libraryId,
-            name: "Household",
-            state: .replacementUnfinished(
-                by: .reset,
-                lineKey: "core.error.replacement_unfinished.reset"
-            ),
-            isActive: true
-        )
-        let session = FakeSession(libraries: [stopped]) { _ in [] }
+        let session = FakeSession(libraries: [Self.stopped(from: .cloud)]) { _ in [] }
         session.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
         let screen = try await HostedScreen.fakeSession(session, for: self)
         try await screen.untilSettled("the unfinished reset to offer Sign in again") {
@@ -242,5 +266,47 @@ final class ResetSignInInteractionTests: HostedTestCase {
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(resetCalls(session), ["resumeReplacement", "finishResetSignedIn"])
         _ = try await screen.element(.text("No albums yet"))
+    }
+}
+
+/// The resets of a library that a computer keeps.
+extension ResetSignInInteractionTests {
+    @MainActor
+    func testACopysResetNamesTheComputerThatKeepsTheLibrary() async throws {
+        let (screen, session) = try await openedInSession()
+        session.host.bootstrapError.change {
+            $0 = .Diagnostic(category: .network, detail: "the computer is asleep")
+        }
+        try await decideCopyIsBehind(
+            screen,
+            session,
+            from: .computer(name: Self.computer),
+            intro: BridgeMessage(
+                key: "core.sync.copy_reset.notice_from_computer",
+                args: [BridgeMessageArg(name: "computer", value: Self.computer)]
+            )
+        )
+        try await screen.untilSettled("the failed reset to offer Retry") {
+            screen.find(.button("Retry")) != nil
+        }
+        _ = try await screen.element(.text("Could not reset from \(Self.computer)"))
+        succeedResets(session)
+        try await screen.settledTap(.button("Retry"))
+        _ = try await screen.element(.text(Self.noticeSentence(from: Self.computer)))
+    }
+
+    /// A launch whose finish of the reset from the computer fails without an
+    /// error to show, as a cancelled one does.
+    @MainActor
+    func testAnUnfinishedResetNamesTheComputerThatKeepsTheLibrary() async throws {
+        let session = FakeSession(
+            libraries: [Self.stopped(from: .computer(name: Self.computer))]
+        ) { _ in [] }
+        session.host.bootstrapError.change { $0 = .Cancelled }
+        let screen = try await HostedScreen.fakeSession(session, for: self)
+        try await screen.untilSettled("the unfinished reset to offer its finish") {
+            screen.find(.button("Finish reset from \(Self.computer)")) != nil
+        }
+        _ = try await screen.element(.text("Reset from \(Self.computer) did not finish."))
     }
 }

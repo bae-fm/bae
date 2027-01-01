@@ -6,12 +6,14 @@ use bae_gpui::{updates::release_page_check_for_test, RootView};
 use bae_gpui_app_host::component_window::{enabled, tab_to};
 use bae_gpui_app_test_support::{click, HarnessWindow};
 use bae_gpui_bae_kit::{
-    BridgeAccessKeyOutcome, BridgeError, BridgeStorageSetupStep, BridgeSyncStatusSnapshot,
-    BridgeSyncTone,
+    BridgeAccessKeyOutcome, BridgeError, BridgeStorageSetupStep, BridgeStoredAt,
+    BridgeSyncStatusSnapshot, BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{sync_shown, FakeBridgeHost, FakeLibrary, FakeSetupReport, RecordedCall};
-use bae_gpui_fixtures::settings::{library, sync_page as fixture, sync_setup};
+use bae_gpui_fixtures::settings::{
+    kept_library::COMPUTER, library, sync_page as fixture, sync_setup,
+};
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
 
@@ -33,6 +35,11 @@ const REPLACE_KEY: &str = "sync-cloud-home-replace-key";
 
 /// The line of a call that failed inside bae.
 const FAILURE: &str = "Something went wrong.";
+
+/// Where a library that another computer keeps is stored.
+fn on_anas_mac() -> BridgeStoredAt {
+    BridgeStoredAt::Computer { name: COMPUTER.into() }
+}
 
 /// The Settings window on its Library pane.
 struct Page {
@@ -278,7 +285,7 @@ async fn reset_from_cloud_closes_the_library_before_it_resets(_cx: &mut TestAppC
     let library = page.app.host.prepared(Arc::new(FakeLibrary::new("library-1")));
     let library = Arc::new(library);
     page.app.host.bootstrap.answer(Ok(BootstrapOutcome::Prepared { library, warning: None }));
-    page.click_main("reset-from-cloud");
+    page.click_main("ask-to-reset");
 
     let calls = page.press_main(budgets::sync_page_reset(), "alert-answer-0");
 
@@ -293,23 +300,70 @@ async fn reset_from_cloud_closes_the_library_before_it_resets(_cx: &mut TestAppC
     page.finish();
 }
 
-#[gpui::test]
-async fn reset_screen_says_why_sync_stopped(_cx: &mut TestAppContext) {
-    let mut page = Page::open(fixture::damaged_data()).await;
+/// Open the reset screen from the Sync page of a library stored at `from`, whose data there is
+/// damaged: it says `line`.
+async fn reset_screen_of_damaged_data_says(from: BridgeStoredAt, line: &str) {
+    let mut page = Page::open(fixture::damaged_data(from)).await;
 
     let calls = page.press(budgets::sync_page_reset_screen(), "sync-fix");
 
     assert_eq!(calls, []);
-    assert!(
-        page.main_says("Some of the library’s data in the cloud is damaged and cannot be used.")
-    );
+    assert!(page.main_says(line), "{line}");
     assert!(!page.main_says("Another copy of bae replaced this computer in the library."));
     page.finish();
 }
 
 #[gpui::test]
+async fn reset_screen_says_that_data_in_the_cloud_is_damaged(_cx: &mut TestAppContext) {
+    let line = "Some of the library’s data in the cloud is damaged and cannot be used.";
+    reset_screen_of_damaged_data_says(BridgeStoredAt::Cloud, line).await;
+}
+
+#[gpui::test]
+async fn reset_screen_says_that_data_on_the_keeping_computer_is_damaged(_cx: &mut TestAppContext) {
+    let line = "Some of the library’s data on Ana’s Mac is damaged and cannot be used.";
+    reset_screen_of_damaged_data_says(on_anas_mac(), line).await;
+}
+
+#[gpui::test]
+async fn reset_screen_says_that_data_in_the_shared_copy_is_damaged(_cx: &mut TestAppContext) {
+    let line = "Some of the library’s data in the shared copy is damaged and cannot be used.";
+    reset_screen_of_damaged_data_says(BridgeStoredAt::ThisComputer, line).await;
+}
+
+/// Open the restore screen from the Sync page of a library stored at `from`: it says that the
+/// restore loads the library from `place`.
+async fn restore_screen_loads_from(from: BridgeStoredAt, place: &str) {
+    let mut page = Page::open(fixture::new_restore_code(from)).await;
+
+    page.click("sync-fix");
+
+    let warning = format!(
+        "Restoring loads the library from {place} again with your current restore code, and \
+         discards edits on this device that have not synced."
+    );
+    assert!(page.main_says(&warning), "{warning}");
+    page.finish();
+}
+
+#[gpui::test]
+async fn restore_screen_names_the_cloud(_cx: &mut TestAppContext) {
+    restore_screen_loads_from(BridgeStoredAt::Cloud, "the cloud").await;
+}
+
+#[gpui::test]
+async fn restore_screen_names_the_keeping_computer(_cx: &mut TestAppContext) {
+    restore_screen_loads_from(on_anas_mac(), "Ana’s Mac").await;
+}
+
+#[gpui::test]
+async fn restore_screen_names_the_shared_copy(_cx: &mut TestAppContext) {
+    restore_screen_loads_from(BridgeStoredAt::ThisComputer, "the shared copy").await;
+}
+
+#[gpui::test]
 async fn back_from_the_restore_screen_opens_the_library_again(_cx: &mut TestAppContext) {
-    let mut page = Page::open(fixture::new_restore_code()).await;
+    let mut page = Page::open(fixture::new_restore_code(BridgeStoredAt::Cloud)).await;
     page.click("sync-fix");
     assert!(page.main_says("Restore this library"));
 
@@ -324,7 +378,7 @@ async fn back_from_the_restore_screen_opens_the_library_again(_cx: &mut TestAppC
 /// and its button go as the close starts.
 #[gpui::test]
 async fn a_fix_that_closes_the_library_takes_the_page_with_it(_cx: &mut TestAppContext) {
-    let mut app = FakeApp::open(fixture::new_restore_code()).await;
+    let mut app = FakeApp::open(fixture::new_restore_code(BridgeStoredAt::Cloud)).await;
     app.settle().expect("the library opens");
     let window = app.open_companion(RootView::show_settings);
     let mut page = Page { app, window };

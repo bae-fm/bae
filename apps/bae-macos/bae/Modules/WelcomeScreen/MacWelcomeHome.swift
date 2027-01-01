@@ -25,10 +25,10 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     let onOpenLibrary: (String) -> Void
     /// Finish the reset or restore of a library's copy on this Mac that
     /// stopped partway, with the one call that finishes it.
-    let onFinishReplacement: (String, BridgeReplacedBy) -> Void
+    let onFinishReplacement: (String, UnfinishedReplacement) -> Void
     /// Replace this Mac's copy of a library from the cloud: opens the reset
     /// for that library.
-    let onResetFromCloud: (String) -> Void
+    let onOfferReset: (String, BridgeStoredAt) -> Void
     /// Run again the step that `loadError` says failed, which its notice
     /// offers when `LoadError.offersRetry` says so.
     let onRetry: (LoadError) -> Void
@@ -204,7 +204,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                             openFailure: openFailureInList,
                             unreadableInstallation: unreadableInstallation,
                             onDiscardInstallation: { discard($0) },
-                            onResetFromCloud: { onResetFromCloud($0.id) },
+                            onOfferReset: { onOfferReset($0.id, $1) },
                             onOpen: { onOpenLibrary($0.id) },
                             onFinish: { onFinishReplacement($0.id, $1) },
                             onFinishRemoving: { finishRemoving($0) },

@@ -72,7 +72,7 @@ struct MacNoticeTests {
             MacNotice(
                 title: "Key not checked",
                 advice: "Your key is saved.",
-                error: DisplayError(line: "Could not reach the cloud."),
+                error: DisplayError(line: "Could not connect."),
                 tone: .warning
             )
             .frame(width: 600),
@@ -90,7 +90,7 @@ struct MacNoticeTests {
             let words = try notice.words()
             for shown in [
                 "Key not checked", "Your key is saved.",
-                "Could not reach the cloud.",
+                "Could not connect.",
             ] {
                 #expect(words.contains(shown), "\(words)")
             }
@@ -103,7 +103,7 @@ struct MacNoticeTests {
             }
             #expect(
                 NSPasteboard.general.string(forType: .string)
-                    == "Could not reach the cloud."
+                    == "Could not connect."
             )
 
             let ok = try sheet.button(titled: "OK")
@@ -133,7 +133,7 @@ struct MacNoticeTests {
         var runs: String {
             switch self {
             case .retry: "retry"
-            case .details: "details Could not reach the cloud."
+            case .details: "details Could not connect."
             case .dismiss: "dismiss"
             case .row: "details Could not close the library"
             }
@@ -159,7 +159,7 @@ struct MacNoticeTests {
             VStack(spacing: ThemeSpace.group) {
                 MacNotice(
                     error: DisplayError(
-                        line: "Could not reach the cloud.",
+                        line: "Could not connect.",
                         detail: "refused"
                     ),
                     action: ErrorAction { asked.ways.append("retry") }

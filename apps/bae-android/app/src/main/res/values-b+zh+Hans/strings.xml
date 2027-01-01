@@ -317,17 +317,10 @@
     <string name="appearance_sand">沙色</string>
     <string name="details">详情</string>
     <string name="copy_details">复制详情</string>
-    <string name="reset_device">从云端重置…</string>
     <string name="library_data_wrong">此音乐库的数据有问题。</string>
-    <string name="reset_device_confirm_title">要从云端重置吗？</string>
-    <string name="reset_from_computer_confirm_title">要从 %1$s 重置吗？</string>
-    <string name="reset_from_computer_failed">无法从 %1$s 重置</string>
-    <string name="copy_reset_from_computer">此设备的另一个安装有更新的更改，因此 bae 已从 %1$s 重置此设备的副本。</string>
-    <string name="restore_from_computer_warning">恢复会使用你当前的恢复码从 %1$s 重新载入音乐库，并丢弃此设备上尚未同步的编辑。</string>
     <string name="reset_device_confirm">重置</string>
     <string name="restore_device_title">恢复此库</string>
     <string name="finish_restore_title">完成恢复此库</string>
-    <string name="finish_reset">完成从云端重置</string>
     <string name="sign_in_again">重新登录…</string>
     <string name="finish_removal">完成移除此音乐库</string>
     <string name="save">保存</string>
@@ -357,8 +350,6 @@
     <string name="loading_opening_library">正在打开资料库…</string>
     <string name="loading_closing_library">正在关闭资料库…</string>
     <string name="loading_removing_library">正在退出资料库…</string>
-    <string name="loading_resetting_device">正在从云端重置…</string>
-    <string name="loading_resetting_from_computer">正在从 %1$s 重置…</string>
     <string name="progress_loading">正在加载</string>
     <string name="pending_update_no_store">此设备上没有可以更新 bae 的应用商店。</string>
     <string name="restore_code_title">恢复码</string>

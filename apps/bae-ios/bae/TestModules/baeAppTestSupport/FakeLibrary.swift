@@ -100,8 +100,8 @@ struct FakeLibrary {
                         deviceName: "iPhone"
                     )
                 },
-                resetDevice: { _ in line.record("resetDevice") },
-                restoreFromCode: { line.record("restoreFromCode") },
+                resetDevice: { _, _ in line.record("resetDevice") },
+                restoreFromCode: { _ in line.record("restoreFromCode") },
                 leaveLibrary: { line.record("leaveLibrary") },
                 signInAgain: nil
             )

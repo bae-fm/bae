@@ -322,17 +322,10 @@
     <string name="appearance_sand">Hiekka</string>
     <string name="details">Tiedot</string>
     <string name="copy_details">Kopioi tiedot</string>
-    <string name="reset_device">Nollaa pilvestä…</string>
     <string name="library_data_wrong">Tämän kirjaston tiedoissa on jotain vialla.</string>
-    <string name="reset_device_confirm_title">Nollataanko pilvestä?</string>
-    <string name="reset_from_computer_confirm_title">Nollataanko tietokoneelta %1$s?</string>
-    <string name="reset_from_computer_failed">Nollaus tietokoneelta %1$s ei onnistunut</string>
-    <string name="copy_reset_from_computer">Tämän laitteen toisessa asennuksessa oli uudempia muutoksia, joten bae nollasi tämän laitteen kopion tietokoneelta %1$s.</string>
-    <string name="restore_from_computer_warning">Palauttaminen lataa kirjaston tietokoneelta %1$s uudelleen nykyisellä palautuskoodillasi ja hylkää tällä laitteella tehdyt muokkaukset, joita ei ole synkronoitu.</string>
     <string name="reset_device_confirm">Nollaa</string>
     <string name="restore_device_title">Palauta tämä kirjasto</string>
     <string name="finish_restore_title">Viimeistele tämän kirjaston palautus</string>
-    <string name="finish_reset">Viimeistele nollaus pilvestä</string>
     <string name="sign_in_again">Kirjaudu uudelleen…</string>
     <string name="finish_removal">Viimeistele tämän kirjaston poisto</string>
     <string name="save">Tallenna</string>
@@ -362,8 +355,6 @@
     <string name="loading_opening_library">Avataan kirjastoa…</string>
     <string name="loading_closing_library">Suljetaan kirjastoa…</string>
     <string name="loading_removing_library">Poistutaan kirjastosta…</string>
-    <string name="loading_resetting_device">Nollataan pilvestä…</string>
-    <string name="loading_resetting_from_computer">Nollataan tietokoneelta %1$s…</string>
     <string name="progress_loading">Ladataan</string>
     <string name="pending_update_no_store">Mikään tämän laitteen sovelluskauppa ei voi päivittää bae-sovellusta.</string>
     <string name="restore_code_title">Palautuskoodi</string>

@@ -444,6 +444,7 @@ android_unit_tests(
     } | {
         "AndroidPlaybackQueueStatusTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "AndroidProgressRingTest": {"native_libs": ["//bazel/android:host_bridge"]},
+        "AndroidWelcomeResetTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "CodeGroupTransformationTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "ErrorLocalizedTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "GalleryImageFitTest": {"native_libs": ["//bazel/android:host_bridge"]},
@@ -451,6 +452,7 @@ android_unit_tests(
         "GalleryMotionTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "GalleryPicturesTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "GalleryTilePulseTest": {"native_libs": ["//bazel/android:host_bridge"]},
+        "KeptLibrarySyncTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "PersonMergeDialogTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "SyncPullsTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "RobolectricRunnerGuardTest": {

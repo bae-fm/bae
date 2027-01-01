@@ -13,37 +13,37 @@ enum AppScreen {
     /// one.
     case home
     /// The person chose the reset of this device's copy of the library,
-    /// which `cause` makes unusable, and can confirm it here.
-    case resetRequired(libraryId: String, cause: MacWelcomeReset.Cause)
+    /// which `cause` makes unusable, and can confirm it here. The reset loads
+    /// the library again `from` where it is stored.
+    case resetRequired(
+        libraryId: String,
+        from: BridgeStoredAt,
+        cause: MacWelcomeReset.Cause
+    )
     /// Another of the person's devices replaced their keys; the library is
-    /// closed and the person restores it with their current restore code.
-    case restoreRequired(libraryId: String)
+    /// closed and the person restores it with their current restore code. The
+    /// screen says `warning`, what the restore does to this Mac's copy.
+    case restoreRequired(libraryId: String, warning: BridgeMessage)
     /// A reset of this device's copy stopped partway, and finishing it
     /// failed; finishing tries again.
-    case resetUnfinished(libraryId: String)
+    case resetUnfinished(libraryId: String, from: BridgeStoredAt)
     /// A restore of this device's copy stopped partway. Finishing it from
     /// what core kept begins at once; the person's current restore code
     /// finishes it too.
     case restoreUnfinished(libraryId: String)
     case keychainLocked(libraryId: String)
 
-    /// The screen that finishes a reset or restore of `libraryId` that
-    /// stopped partway, by what `by` names.
-    static func finishing(libraryId: String, by: BridgeReplacedBy) -> Self {
-        switch by {
-        case .reset: .resetUnfinished(libraryId: libraryId)
-        case .restore: .restoreUnfinished(libraryId: libraryId)
-        }
-    }
-
     /// The screen a failed open of `libraryId` lands on when its failure is
     /// one the person recovers from here: finishing the reset or restore
     /// that stopped partway, as core names it. The function returns `nil` for
     /// any other failure.
     static func recovering(libraryId: String, from error: Error) -> Self? {
-        guard case BridgeOpenError.ReplacementUnfinished(let by, _) = error
-        else { return nil }
-        return .finishing(libraryId: libraryId, by: by)
+        switch UnfinishedReplacement(openFailure: error) {
+        case .reset(let from):
+            .resetUnfinished(libraryId: libraryId, from: from)
+        case .restore: .restoreUnfinished(libraryId: libraryId)
+        case nil: nil
+        }
     }
 
     /// What the loading screen waits on, which it names while no step of it
@@ -58,8 +58,8 @@ enum AppScreen {
         /// Closing the open library, with the steps of the close.
         case closing(LibraryClosingSteps)
         /// Resetting this device's copy of a library, with the steps of the
-        /// reset.
-        case resetting(DeviceResetSteps)
+        /// reset, which loads the library `from` where it is stored.
+        case resetting(DeviceResetSteps, from: BridgeStoredAt)
 
         /// The close the screen follows; nil when it waits on other work.
         var closingSteps: LibraryClosingSteps? {
@@ -73,7 +73,7 @@ enum AppScreen {
 
         /// The reset the screen follows; nil when it waits on other work.
         var resetSteps: DeviceResetSteps? {
-            if case .resetting(let steps) = self {
+            if case .resetting(let steps, _) = self {
                 steps
             }
             else {
@@ -82,43 +82,35 @@ enum AppScreen {
         }
 
         /// What the screen says it waits on.
-        var title: LocalizedStringResource {
+        var title: String {
             switch self {
             case .findingLibraries:
-                LocalizedStringResource(
-                    "Finding your libraries…",
+                String(
+                    localized: "Finding your libraries…",
                     comment:
                         "Loading screen at launch, while bae reads which libraries this Mac holds."
                 )
             case .settingUp:
-                LocalizedStringResource(
-                    "Setting up the library…",
+                String(
+                    localized: "Setting up the library…",
                     comment:
                         "Loading screen while a setup call runs, before it reports its first step."
                 )
             case .opening:
-                LocalizedStringResource(
-                    "Opening the library…",
+                String(
+                    localized: "Opening the library…",
                     comment:
                         "Loading screen while a library opens and no step of the open is running."
                 )
             case .closing:
-                LocalizedStringResource(
-                    "Closing the library…",
+                String(
+                    localized: "Closing the library…",
                     comment:
                         "Loading screen while the open library closes, before the close reports its first step."
                 )
-            case .resetting: Self.resettingTitle
+            case .resetting(_, let from):
+                bridgeResetWords(from: from).running.localizedLine
             }
-        }
-
-        /// What the screen says while it waits on a reset.
-        static var resettingTitle: LocalizedStringResource {
-            LocalizedStringResource(
-                "Resetting from cloud…",
-                comment:
-                    "Loading screen while this Mac's copy of a library is reset, before the reset reports where it stands."
-            )
         }
     }
 

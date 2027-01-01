@@ -49,19 +49,22 @@ public struct MacWelcomeReset: View {
             }
         }
 
-        /// What the notice says under its title.
-        fileprivate var advice: String {
+        /// What the notice says under its title, of a library whose reset says
+        /// `words`.
+        fileprivate func advice(_ words: BridgeResetWords) -> String {
             switch self {
             case .openFailed:
                 LoadError.damagedLibraryLine
             case .syncStopped(.replaced):
                 BridgeSyncCause.macReplacedLine
             case .syncStopped(.dataDamaged):
-                localizedCoreString("core.sync.cause.data_damaged")
+                words.dataDamaged.localizedLine
             }
         }
     }
 
+    /// Where the library is stored, which the reset loads it from.
+    let from: BridgeStoredAt
     let prompt: Prompt
     /// Why the last reset failed.
     let error: LoadError?
@@ -72,11 +75,13 @@ public struct MacWelcomeReset: View {
     private var confirming = false
 
     public init(
+        from: BridgeStoredAt,
         prompt: Prompt,
         error: LoadError?,
         onReset: @escaping () -> Void,
         onCancel: @escaping () -> Void
     ) {
+        self.from = from
         self.prompt = prompt
         self.error = error
         self.onReset = onReset
@@ -102,7 +107,7 @@ public struct MacWelcomeReset: View {
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .macAlert(isPresented: $confirming) {
-                DeviceResetConfirmation.alert { onReset() }
+                DeviceResetConfirmation.alert(from: from) { onReset() }
             }
     }
 
@@ -118,7 +123,10 @@ public struct MacWelcomeReset: View {
             shortcut: .cancelAction,
             perform: onCancel
         )
-        let offer = ErrorAction("Reset from cloud…") { confirming = true }
+        let words = bridgeResetWords(from: from)
+        let offer = ErrorAction(verbatim: words.offer.localizedLine) {
+            confirming = true
+        }
         if let error {
             MacNotice(
                 title: error.step.title,
@@ -131,7 +139,7 @@ public struct MacWelcomeReset: View {
         else {
             MacNotice(
                 title: cause.title,
-                advice: cause.advice,
+                advice: cause.advice(words),
                 error: nil,
                 look: .centered,
                 action: offer,
@@ -141,10 +149,10 @@ public struct MacWelcomeReset: View {
     }
 
     private func unfinished(signIn: @escaping () -> Void) -> some View {
-        MacStep(
-            String(localized: "Finish reset from cloud?"),
-            text: BridgeErrorCategory.replacementUnfinished(by: .reset)
-                .localizedLine
+        let words = bridgeResetWords(from: from)
+        return MacStep(
+            words.finishQuestion.localizedLine,
+            text: words.unfinished.localizedLine
         ) {
             if let error {
                 MacNotice(error: error.error)
@@ -158,23 +166,28 @@ public struct MacWelcomeReset: View {
                         .destructive()
                 }
                 else {
-                    MacButton("Finish reset from cloud", action: onReset)
-                        .destructive()
+                    MacButton(
+                        verbatim: words.finish.localizedLine,
+                        action: onReset
+                    )
+                    .destructive()
                 }
             }
         }
     }
 }
 
-/// The alert that asks before this device resets from the cloud.
+/// The alert that asks before the library on this device is loaded again.
 enum DeviceResetConfirmation {
-    /// The alert; Reset runs `onReset`.
+    /// The alert before a reset that loads the library `from` where it is
+    /// stored; Reset runs `onReset`.
     static func alert(
+        from: BridgeStoredAt,
         onReset: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                String(localized: "Reset from cloud?"),
+                bridgeResetWords(from: from).question.localizedLine,
                 message: localizedCoreString(
                     bridgeRecoveryLines().resetWarning
                 )

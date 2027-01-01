@@ -31,12 +31,12 @@ import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
 import fm.bae.app.data.CastStart
 import fm.bae.app.data.SessionMessage
-import fm.bae.app.data.homeNow
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.DeviceResetRun
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.session.StoppedReset
 import fm.bae.app.session.removalIncomplete
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.SessionActions
@@ -238,7 +238,6 @@ private fun RecoveryScreen(
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
-    val coreWaits = LocalCoreWaits.current
     val libraryId = screen.libraryId
     val lines = remember { bridgeRecoveryLines() }
     val root = modifier.countsLayout("RecoveryScreen")
@@ -249,7 +248,7 @@ private fun RecoveryScreen(
 
         is AppScreen.RestoreOffered -> {
             RestoreOverScreen(
-                offeredRestore(context, libraryId, current.from, scope, onScreen),
+                offeredRestore(context, current, scope, onScreen),
                 oauthProvidersError,
                 scope,
                 modifier = root,
@@ -258,18 +257,7 @@ private fun RecoveryScreen(
         }
 
         is AppScreen.ResetUnfinished -> {
-            AndroidWelcomeResetUnfinished(
-                error = current.error,
-                lines = lines,
-                onFinish = { scope.launch { AppSessionHolder.finishReset(context, coreWaits, libraryId, onScreen) } },
-                onSignIn = { failure ->
-                    scope.launch {
-                        AppSessionHolder.finishReset(context, coreWaits, libraryId, onScreen, refused = failure)
-                    }
-                },
-                onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
-                modifier = root,
-            )
+            ResetUnfinishedRecovery(current, scope, modifier = root, onScreen = onScreen)
         }
 
         is AppScreen.RestoreUnfinished -> {
@@ -334,8 +322,13 @@ private fun RestoreOverScreen(
  */
 private fun Routing.openListed(library: BridgeLibrary) {
     when (val state = library.state) {
-        is BridgeLibraryState.ReplacementUnfinished -> {
-            scope.launch { AppSessionHolder.finish(context, coreWaits, library.id, state.by, onScreen) }
+        is BridgeLibraryState.ResetUnfinished -> {
+            val stopped = StoppedReset(library.id, state.from)
+            scope.launch { AppSessionHolder.finishReset(context, coreWaits, stopped, onScreen) }
+        }
+
+        is BridgeLibraryState.RestoreUnfinished -> {
+            onScreen(AppScreen.RestoreUnfinished(library.id))
         }
 
         is BridgeLibraryState.DeletionUnfinished -> {
@@ -397,13 +390,13 @@ private fun Routing.sessionActions(
 ) = SessionActions(
     oauthProviders = oauthProviders,
     switchLibrary = { library -> openListed(library) },
-    resetDevice = { reset ->
+    resetDevice = { prepared ->
         scope.launch {
-            val run = DeviceResetRun(session.libraryId, session.configStore.homeNow) { setup -> reset.confirm(setup) }
+            val run = DeviceResetRun(session.libraryId, prepared.from) { setup -> prepared.reset.confirm(setup) }
             AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
         }
     },
-    restoreFromCode = { scope.launch { AppSessionHolder.presentDeviceRestore(context, onScreen) } },
+    restoreFromCode = { warning -> scope.launch { AppSessionHolder.presentDeviceRestore(context, warning, onScreen) } },
     leaveLibrary = { askToRemove ->
         scope.launch {
             AppSessionHolder.closeForLibraries(context, onScreen)

@@ -21,7 +21,7 @@ class AndroidSnackbarShots : BaeBoardShot() {
             val state = remember { SnackbarHostState() }
             LaunchedEffect(Unit) {
                 state.showSnackbar(
-                    "Could not reach the cloud.",
+                    "Could not connect.",
                     actionLabel = "Retry",
                     withDismissAction = true,
                     duration = SnackbarDuration.Indefinite,

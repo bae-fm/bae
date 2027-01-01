@@ -88,9 +88,8 @@ const DIRECT_KEYS: &[&str] = &[
     "core.cast.ended",
     // The recovery screens' reset warning (`bridge_recovery_lines`).
     "core.sync.reset_device.warning",
-    // The notice the app shows after it resets this copy because core found another
-    // installation using this device's id (`CopyResetNotice`).
-    "core.sync.copy_reset.notice",
+    // What the notice after this copy reset by itself says was discarded
+    // (`CopyResetNotice`).
     "core.sync.copy_reset.edits",
     "core.sync.copy_reset.files",
     // The Settings fix that scans the person's new restore code.
@@ -106,8 +105,6 @@ const DIRECT_KEYS: &[&str] = &[
     "core.invite.open",
     "core.invite.making",
     "core.invite.cancel_confirm.nobody",
-    // The warning before restoring over this device's copy with a code.
-    "core.sync.restore_device.warning",
     // Album total playing time: the UI switches on `BridgeDurationUnits` and
     // composes the hours and minutes words through the join pattern.
     "core.duration.hours",
@@ -485,12 +482,7 @@ fn produced_keys() -> Vec<String> {
     }
     // bridge_recovery_lines — the recovery screens' words.
     let lines = bridge_recovery_lines();
-    keys.extend([
-        lines.device_reset_required,
-        lines.reset_unfinished,
-        lines.restore_unfinished,
-        lines.deletion_unfinished,
-    ]);
+    keys.extend([lines.device_reset_required, lines.restore_unfinished, lines.deletion_unfinished]);
     // bridge_entity_not_found_key — every variant carries a key.
     keys.push(bridge_entity_not_found_key(BridgeEntityKind::Library));
 

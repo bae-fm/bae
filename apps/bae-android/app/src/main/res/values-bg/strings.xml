@@ -324,17 +324,10 @@
     <string name="appearance_sand">Пясъчен</string>
     <string name="details">Подробности</string>
     <string name="copy_details">Копиране на подробностите</string>
-    <string name="reset_device">Нулиране от облака…</string>
     <string name="library_data_wrong">Нещо не е наред с данните на тази библиотека.</string>
-    <string name="reset_device_confirm_title">Нулиране от облака?</string>
-    <string name="reset_from_computer_confirm_title">Нулиране от %1$s?</string>
-    <string name="reset_from_computer_failed">Нулирането от %1$s не успя</string>
-    <string name="copy_reset_from_computer">Друга инсталация на това устройство имаше по-нови промени, затова bae нулира копието на това устройство от %1$s.</string>
-    <string name="restore_from_computer_warning">Възстановяването зарежда отново библиотеката от %1$s с текущия ви код за възстановяване и отхвърля промените на това устройство, които не са синхронизирани.</string>
     <string name="reset_device_confirm">Нулиране</string>
     <string name="restore_device_title">Възстановяване на тази библиотека</string>
     <string name="finish_restore_title">Завършване на възстановяването на тази библиотека</string>
-    <string name="finish_reset">Завършване на нулирането от облака</string>
     <string name="sign_in_again">Повторен вход…</string>
     <string name="finish_removal">Завършване на премахването на тази библиотека</string>
     <string name="save">Запазване</string>
@@ -364,8 +357,6 @@
     <string name="loading_opening_library">Библиотеката се отваря…</string>
     <string name="loading_closing_library">Библиотеката се затваря…</string>
     <string name="loading_removing_library">Напускане на библиотеката…</string>
-    <string name="loading_resetting_device">Нулиране от облака…</string>
-    <string name="loading_resetting_from_computer">Нулиране от %1$s…</string>
     <string name="progress_loading">Зарежда се</string>
     <string name="pending_update_no_store">Няма магазин за приложения на това устройство, който да актуализира bae.</string>
     <string name="restore_code_title">Код за възстановяване</string>

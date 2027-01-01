@@ -141,7 +141,8 @@ fn storage(library: &BridgeLibrary) -> Option<&BridgeStorageLocation> {
         BridgeLibraryState::Openable { storage } => storage.as_ref(),
         BridgeLibraryState::Unreadable { .. }
         | BridgeLibraryState::NameUnreadable
-        | BridgeLibraryState::ReplacementUnfinished { .. }
+        | BridgeLibraryState::ResetUnfinished { .. }
+        | BridgeLibraryState::RestoreUnfinished { .. }
         | BridgeLibraryState::DeletionUnfinished { .. } => None,
     }
 }

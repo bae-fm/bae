@@ -156,8 +156,7 @@ struct AppDelegateTests {
     func unfinishedReplacementLandsOnItsCall() {
         let restore = AppScreen.recovering(
             libraryId: "lib-01",
-            from: BridgeOpenError.ReplacementUnfinished(
-                by: .restore,
+            from: BridgeOpenError.RestoreUnfinished(
                 error: .Diagnostic(
                     category: .replacementUnfinished(by: .restore),
                     detail: "restore_device"
@@ -174,21 +173,22 @@ struct AppDelegateTests {
 
         let reset = AppScreen.recovering(
             libraryId: "lib-02",
-            from: BridgeOpenError.ReplacementUnfinished(
-                by: .reset,
+            from: BridgeOpenError.ResetUnfinished(
+                from: .computer(name: "Studio Mac"),
                 error: .Diagnostic(
                     category: .replacementUnfinished(by: .reset),
                     detail: "reset_device"
                 )
             )
         )
-        guard case .resetUnfinished(let resetting) = reset else {
+        guard case .resetUnfinished(let resetting, let from) = reset else {
             Issue.record(
                 "an unfinished reset lands on \(String(describing: reset))"
             )
             return
         }
         #expect(resetting == "lib-02")
+        #expect(from == .computer(name: "Studio Mac"))
     }
 
     /// For a damaged copy, bae offers the reset under the library's row, not
@@ -198,7 +198,8 @@ struct AppDelegateTests {
         #expect(
             AppScreen.recovering(
                 libraryId: "lib-01",
-                from: BridgeOpenError.ResetFromCloud(
+                from: BridgeOpenError.ResetOffered(
+                    from: .cloud,
                     error: .Diagnostic(
                         category: .databaseDamaged,
                         detail: "damaged database"
@@ -243,7 +244,7 @@ struct AppDelegateTests {
     func leavingFinishingReturnsToWelcome() {
         let delegate = AppDelegate(runtime: .testHost)
 
-        delegate.presentFinishing(libraryId: "lib-01", by: .restore)
+        delegate.presentFinishing(libraryId: "lib-01", stopped: .restore)
         guard case .restoreUnfinished("lib-01") = delegate.screen else {
             Issue.record("finishing a restore shows \(delegate.screen)")
             return

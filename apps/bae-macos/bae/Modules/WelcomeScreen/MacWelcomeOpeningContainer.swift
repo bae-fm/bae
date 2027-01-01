@@ -11,13 +11,13 @@ public struct MacWelcomeOpeningContainer<Leading: ProgressStep>: View {
     @CountsBody(MacWelcomeOpeningContainer.self)
     private var countsBody
 
-    let title: LocalizedStringResource
+    let title: String
     let leading: LatestSource<Leading>?
     let opening: LatestSource<BridgeOpenProgress>?
     let reset: DeviceResetSteps?
 
     public init(
-        title: LocalizedStringResource,
+        title: String,
         leading: LatestSource<Leading>?,
         opening: LatestSource<BridgeOpenProgress>?,
         reset: DeviceResetSteps?
