@@ -43,3 +43,20 @@ fn the_storage_row_names_the_device_that_alone_holds_its_audio() {
         },
     );
 }
+
+/// A release whose audio another device alone has is on that device, whether or
+/// not this computer keeps the library.
+#[test]
+fn a_release_on_another_device_is_on_it_in_each_library() {
+    let device = || bae_store::OtherDevice::Active { name: "Device B".to_string() };
+    for kept_here in [false, true] {
+        assert_eq!(
+            super::state_of(kept_here, Some(device()), "null", false, false).unwrap(),
+            crate::ReleaseStorageState::OnOtherDevice(device())
+        );
+    }
+    assert_eq!(
+        super::state_of(false, None, "null", false, false).unwrap(),
+        crate::ReleaseStorageState::OnOneDevice
+    );
+}

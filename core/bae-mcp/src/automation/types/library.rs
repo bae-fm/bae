@@ -63,9 +63,9 @@ pub(crate) struct AutomationReleaseUpload {
     pub uploading: u32,
 }
 
-/// Where a release's files are. This computer, when it keeps the library, has
-/// them, or the other device named has not sent them yet; elsewhere they are on
-/// one device alone or in the library's storage.
+/// Where a release's files are. The other device named alone has its audio, in
+/// each library. Otherwise this computer has them when it keeps the library, and
+/// elsewhere they are on this device alone or in the library's storage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case", tag = "place")]
 pub(crate) enum AutomationReleaseStorageState {

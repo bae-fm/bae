@@ -50,7 +50,7 @@ fn shown_wait() -> Status {
 /// is wrong with an original.
 #[test]
 fn the_state_on_the_keeping_computer_says_what_is_wrong() {
-    let state = |unavailable| BridgeReleaseStorageState::of(OnThisComputer { unavailable }, None);
+    let state = |unavailable| BridgeReleaseStorageState::from_core(OnThisComputer { unavailable });
     assert_eq!(state(None), BridgeReleaseStorageState::OnThisComputer { unavailable: None });
     let missing = bae_records::UnavailableOriginals {
         problem: coven::OriginalProblem::Missing,
@@ -75,7 +75,7 @@ macro_rules! the_state_names_the_other_device {
         #[test]
         fn $name() {
             assert_eq!(
-                BridgeReleaseStorageState::of(OnOneDevice, Some($device)),
+                BridgeReleaseStorageState::from_core(OnOtherDevice($device)),
                 BridgeReleaseStorageState::OnOtherDevice { device: $shown }
             );
         }

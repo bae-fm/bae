@@ -6445,7 +6445,9 @@ an original on the computer that keeps the library (§4.3); *Uploading*
 while bae sends files, with byte progress; *Pinning* with download
 progress; *Moving* with download progress for a move to This Mac (§4.4);
 *Queued* for an upload, pin or move that waits its turn; *Local*, *Pinned*
-or *Cloud* at rest; and, in a library that a computer keeps, the words of §6.5.
+or *Cloud* at rest; *Only on Ana's Mac*, or its forms for a device that was
+removed or replaced, at rest when another device alone has the release's audio;
+and, in a library that a computer keeps, the words of §6.5.
 On desktop, the help tag of *Error* shows the failure's line (§9.6), and for a
 move to the cloud names the file whose original changed after import, and the
 help tag of *Waiting* names the file that the upload or the pin waits for.
@@ -15582,7 +15584,7 @@ Each is served at `/rest/<name>` and `/rest/<name>.view`.
 | `import_candidate_pressing_fact_set` | choose its area, status or packaging, add or remove one Discogs detail, or set one medium's count: zero removes the medium, a medium the draft lacks is added after the others, and the other counts stay |
 | `import_candidate_cover_set` | choose its cover; a catalog cover whose address is not an http or https address is refused |
 | `import_start` | import a candidate as stored, or once the pick its run is reading is stored, to where `import_destination` says (Appendix C); on the computer that keeps the library the files stay where they are |
-| `release_detail_get` | read a library release, with its failed move to the cloud. `storage_state` says where its files are: `on_this_computer`, on the computer that keeps the library, with the originals it cannot read; `on_other_device`, on that computer too, with the name of the device that alone has the audio; `on_one_device`; or `in_storage`, pinned here or not. `storage_actions` is empty on the computer that keeps the library |
+| `release_detail_get` | read a library release, with its failed move to the cloud. `storage_state` says where its files are: `on_this_computer`, on the computer that keeps the library, with the originals it cannot read; `on_other_device`, with the name of the device that alone has the audio; `on_one_device`, this device; or `in_storage`, pinned here or not. `storage_actions` is empty on the computer that keeps the library |
 | `release_export` | queue an export of a release's files |
 | `release_storage_action` | move to storage, pin, unpin, queue a move-to-this-device, or cancel; where a computer keeps the library, the actions that do not apply fail with core's `KeptByAComputer` (Appendix G.1), as a `validation` error |
 | `output_status` | read the export queue |

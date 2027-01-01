@@ -48,11 +48,11 @@ pub enum ReleaseStorageState {
         /// The files whose originals this computer can't read.
         unavailable: Option<crate::UnavailableOriginals>,
     },
-    /// This computer keeps the library, and this other device alone has the
-    /// release's audio, which it has not sent yet.
+    /// This other device alone has the release's audio, which it keeps local or
+    /// has not sent to storage yet.
     OnOtherDevice(bae_store::OtherDevice),
-    /// A file storage doesn't hold yet: the release plays from its originals
-    /// on the device that holds them, uploading or not.
+    /// A file storage doesn't hold yet, with no audio on another device alone:
+    /// the release plays here from its originals, uploading or not.
     OnOneDevice,
     /// Every file is in storage, read through coven's cache or storage.
     InStorage {
@@ -61,8 +61,9 @@ pub enum ReleaseStorageState {
     },
 }
 
-/// The state of a release whose files this device doesn't keep for the library:
-/// whether storage holds every file, and whether this device pins every file.
+/// The state of a release whose files this device doesn't keep for the library
+/// and whose audio no other device alone has: whether storage holds every file,
+/// and whether this device pins every file.
 /// [`ReleaseStorage::state`](crate::release_storage::ReleaseStorage::state)
 /// gives the state wherever the library is. Only a file in storage is
 /// pinned, so a release storage lacks a file of is never pinned whole.

@@ -3,7 +3,9 @@
 
 use super::status_of;
 use crate::types::{BridgeDownloadEntryStep, BridgeStorageRowStatus, BridgeUploadStep};
-use bae_bridge_shared::{BridgeAwaitedOriginal, BridgeError, BridgeOriginalProblem};
+use bae_bridge_shared::{
+    BridgeAwaitedOriginal, BridgeError, BridgeOriginalProblem, BridgeOtherDevice,
+};
 use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::UploadStep;
 use bae_transfers::{AwaitedOriginal, DownloadEntry, DownloadKind, DownloadStep};
@@ -33,6 +35,7 @@ fn a_running_entry_shows_by_what_it_does() {
     assert_eq!(
         status_of(
             StoragePlace::Pinning,
+            None,
             entry(DownloadKind::Pin, DownloadStep::Running),
             None,
             None
@@ -42,6 +45,7 @@ fn a_running_entry_shows_by_what_it_does() {
     assert_eq!(
         status_of(
             StoragePlace::Pinning,
+            None,
             entry(DownloadKind::MoveToThisDevice, DownloadStep::Running),
             None,
             None
@@ -49,12 +53,35 @@ fn a_running_entry_shows_by_what_it_does() {
         Ok(BridgeStorageRowStatus::MovingToThisDevice { step: BridgeDownloadEntryStep::Running })
     );
     assert_eq!(
-        status_of(StoragePlace::OnOneDevice, None, None, None),
+        status_of(StoragePlace::OnOneDevice, None, None, None, None),
         Ok(BridgeStorageRowStatus::OnOneDevice)
     );
     assert_eq!(
-        status_of(StoragePlace::InStorage, None, None, None),
+        status_of(StoragePlace::InStorage, None, None, None, None),
         Ok(BridgeStorageRowStatus::InStorage)
+    );
+}
+
+/// A release whose audio another device alone has shows that device at rest, and
+/// a change under way in its place.
+#[test]
+fn a_release_on_another_device_names_it_at_rest() {
+    let elsewhere = || Some(BridgeOtherDevice::Active { name: "Device B".to_string() });
+    assert_eq!(
+        status_of(StoragePlace::OnOneDevice, elsewhere(), None, None, None),
+        Ok(BridgeStorageRowStatus::OnOtherDevice { device: elsewhere().unwrap() })
+    );
+    assert_eq!(
+        status_of(
+            StoragePlace::Uploading,
+            elsewhere(),
+            None,
+            Some(UploadStep::WaitingForFile { file_name: "a.flac".to_string() }),
+            None
+        ),
+        Ok(BridgeStorageRowStatus::Uploading {
+            step: BridgeUploadStep::WaitingForFile { file_name: "a.flac".to_string() }
+        })
     );
 }
 
@@ -64,15 +91,15 @@ fn a_running_entry_shows_by_what_it_does() {
 fn a_waiting_download_shows_by_what_it_does_and_a_failed_one_its_error() {
     let waiting = BridgeDownloadEntryStep::Queued;
     assert_eq!(
-        status_of(StoragePlace::Pinning, queued(DownloadKind::Pin), None, None),
+        status_of(StoragePlace::Pinning, None, queued(DownloadKind::Pin), None, None),
         Ok(BridgeStorageRowStatus::Pinning { step: waiting.clone() })
     );
     assert_eq!(
-        status_of(StoragePlace::Pinning, queued(DownloadKind::MoveToThisDevice), None, None),
+        status_of(StoragePlace::Pinning, None, queued(DownloadKind::MoveToThisDevice), None, None),
         Ok(BridgeStorageRowStatus::MovingToThisDevice { step: waiting })
     );
     assert_eq!(
-        status_of(StoragePlace::Failed, failed(DownloadKind::Pin, "offline"), None, None),
+        status_of(StoragePlace::Failed, None, failed(DownloadKind::Pin, "offline"), None, None),
         Ok(BridgeStorageRowStatus::DownloadFailed {
             error: BridgeError::from_core(failure("offline"))
         })
@@ -80,6 +107,7 @@ fn a_waiting_download_shows_by_what_it_does_and_a_failed_one_its_error() {
     assert_eq!(
         status_of(
             StoragePlace::Failed,
+            None,
             failed(DownloadKind::MoveToThisDevice, "disk full"),
             None,
             None
@@ -94,7 +122,7 @@ fn a_waiting_download_shows_by_what_it_does_and_a_failed_one_its_error() {
 fn an_uploading_release_shows_the_step_of_its_upload() {
     let waiting = UploadStep::WaitingForFile { file_name: "a.flac".to_string() };
     assert_eq!(
-        status_of(StoragePlace::Uploading, None, Some(waiting), None),
+        status_of(StoragePlace::Uploading, None, None, Some(waiting), None),
         Ok(BridgeStorageRowStatus::Uploading {
             step: BridgeUploadStep::WaitingForFile { file_name: "a.flac".to_string() }
         })
@@ -105,11 +133,13 @@ fn an_uploading_release_shows_the_step_of_its_upload() {
 /// and the queue disagree on, not one to show.
 #[test]
 fn a_queue_place_without_the_release_in_the_queue_is_refused() {
-    assert!(status_of(StoragePlace::Uploading, None, None, None).is_err());
-    assert!(status_of(StoragePlace::Pinning, None, None, None).is_err());
-    assert!(status_of(StoragePlace::Failed, None, None, None).is_err());
-    assert!(status_of(StoragePlace::Failed, queued(DownloadKind::Pin), None, None).is_err());
-    assert!(status_of(StoragePlace::Pinning, failed(DownloadKind::Pin, "x"), None, None).is_err());
+    assert!(status_of(StoragePlace::Uploading, None, None, None, None).is_err());
+    assert!(status_of(StoragePlace::Pinning, None, None, None, None).is_err());
+    assert!(status_of(StoragePlace::Failed, None, None, None, None).is_err());
+    assert!(status_of(StoragePlace::Failed, None, queued(DownloadKind::Pin), None, None).is_err());
+    assert!(
+        status_of(StoragePlace::Pinning, None, failed(DownloadKind::Pin, "x"), None, None).is_err()
+    );
     assert_eq!(StoragePlace::of_storage_order(6), None, "no place has the order 6");
 }
 
@@ -118,12 +148,13 @@ fn a_queue_place_without_the_release_in_the_queue_is_refused() {
 #[test]
 fn a_failed_move_names_the_file_that_changed() {
     assert_eq!(
-        status_of(StoragePlace::Failed, None, None, Some("a.flac".to_string())),
+        status_of(StoragePlace::Failed, None, None, None, Some("a.flac".to_string())),
         Ok(BridgeStorageRowStatus::MoveFailed { file_name: "a.flac".to_string() })
     );
     assert_eq!(
         status_of(
             StoragePlace::Failed,
+            None,
             failed(DownloadKind::Pin, "offline"),
             None,
             Some("a.flac".to_string())
@@ -144,7 +175,7 @@ fn a_pin_that_waits_for_an_original_says_why() {
     };
     let waiting = entry(DownloadKind::Pin, DownloadStep::Waiting(original));
     assert_eq!(
-        status_of(StoragePlace::Pinning, waiting, None, None),
+        status_of(StoragePlace::Pinning, None, waiting, None, None),
         Ok(BridgeStorageRowStatus::WaitingToPin {
             original: BridgeAwaitedOriginal {
                 file_name: "a.flac".to_string(),

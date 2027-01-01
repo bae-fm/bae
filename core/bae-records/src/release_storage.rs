@@ -241,9 +241,9 @@ impl ReleaseBandStorage {
         elsewhere_of_json(&self.elsewhere)
     }
 
-    /// Where the release's files are. On the computer that keeps the library
-    /// each release has one state, unless another computer has not sent it
-    /// yet.
+    /// Where the release's files are. A release whose audio another device
+    /// alone has is on that device, whoever keeps the library. Each other
+    /// release has one state on the computer that keeps the library.
     pub fn state(&self) -> Result<ReleaseStorageState, bae_store::DbError> {
         state_of(
             self.kept_here,
@@ -295,9 +295,9 @@ fn failed_move<'row>(
 }
 
 /// Where a release's files are, from its storage row's columns and the other
-/// device that alone has its audio (`elsewhere`). The computer that keeps the
-/// library has the files, or `elsewhere` has not sent them yet; on each other
-/// device the files are in storage or not.
+/// device that alone has its audio (`elsewhere`), which has the files in each
+/// library. The computer that keeps the library has the files of each other
+/// release; on each other device they are in storage or not.
 fn state_of(
     kept_here: bool,
     elsewhere: Option<bae_store::OtherDevice>,
@@ -306,11 +306,11 @@ fn state_of(
     pinned: bool,
 ) -> Result<ReleaseStorageState, bae_store::DbError> {
     Ok(match elsewhere {
-        Some(device) if kept_here => ReleaseStorageState::OnOtherDevice(device),
+        Some(device) => ReleaseStorageState::OnOtherDevice(device),
         None if kept_here => {
             ReleaseStorageState::OnThisComputer { unavailable: unavailable_of_json(unavailable)? }
         }
-        _ => crate::storage_state(stored, pinned),
+        None => crate::storage_state(stored, pinned),
     })
 }
 

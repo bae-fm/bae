@@ -99,7 +99,7 @@ async fn expect_storage_state(
 ) {
     let status = match expected {
         ReleaseStorageState::OnThisComputer { .. } | ReleaseStorageState::OnOtherDevice(_) => {
-            panic!("the cloud keeps the library of these tests")
+            panic!("these tests have one device, and the cloud keeps its library")
         }
         ReleaseStorageState::OnOneDevice => bae_bridge_shared::BridgeStorageRowStatus::OnOneDevice,
         ReleaseStorageState::InStorage { pinned: false } => {

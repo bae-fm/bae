@@ -14,20 +14,16 @@ pub enum BridgeReleaseStorageState {
 }
 
 impl BridgeReleaseStorageState {
-    /// Where a release's files are, from the state its files give and the
-    /// other device its audio is on, when it is on one. Audio on another
-    /// device is a file that storage lacks, so such a release is never in
-    /// storage.
-    pub(crate) fn of(state: ReleaseStorageState, device: Option<bae_store::OtherDevice>) -> Self {
-        match (device, state) {
-            (Some(device), _) | (None, ReleaseStorageState::OnOtherDevice(device)) => {
+    pub(crate) fn from_core(state: ReleaseStorageState) -> Self {
+        match state {
+            ReleaseStorageState::OnOtherDevice(device) => {
                 Self::OnOtherDevice { device: BridgeOtherDevice::from_core(device) }
             }
-            (None, ReleaseStorageState::OnThisComputer { unavailable }) => Self::OnThisComputer {
+            ReleaseStorageState::OnThisComputer { unavailable } => Self::OnThisComputer {
                 unavailable: unavailable.map(BridgeUnavailableOriginals::from_core),
             },
-            (None, ReleaseStorageState::OnOneDevice) => Self::OnOneDevice,
-            (None, ReleaseStorageState::InStorage { pinned }) => Self::InStorage { pinned },
+            ReleaseStorageState::OnOneDevice => Self::OnOneDevice,
+            ReleaseStorageState::InStorage { pinned } => Self::InStorage { pinned },
         }
     }
 }

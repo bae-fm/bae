@@ -62,7 +62,7 @@ fn entry(download: Option<QueuedDownloadEntry>) -> Result<Option<DownloadEntry>,
 pub(crate) fn storage_state(
     storage: ReleaseBandStorage,
 ) -> Result<BridgeReleaseStorageState, DbError> {
-    Ok(BridgeReleaseStorageState::of(storage.state()?, storage.other_device()?))
+    Ok(BridgeReleaseStorageState::from_core(storage.state()?))
 }
 
 pub(crate) fn storage_actions(actions: ReleaseStorageActions) -> Vec<BridgeReleaseStorageAction> {
