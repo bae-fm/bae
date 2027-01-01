@@ -189,23 +189,24 @@ extension SyncPageInteractionTests {
             openURL: {
                 opened.append($0)
                 return .handled
-            }
-        ) { settings in
-            try settings.expectText("Local network access is off")
-            let button = try settings.control(
-                "Open System Settings…",
-                role: kAXButtonRole
-            )
-            try await settings.interact(.syncPage(.openSystemSettings)) {
-                try settings.click(button)
-            } check: {
-                #expect(
-                    opened.map(\.absoluteString) == [
-                        "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
-                    ]
+            },
+            { settings in
+                try settings.expectText("Local network access is off")
+                let button = try settings.control(
+                    "Open System Settings…",
+                    role: kAXButtonRole
                 )
+                try await settings.interact(.syncPage(.openSystemSettings)) {
+                    try settings.click(button)
+                } check: {
+                    #expect(
+                        opened.map(\.absoluteString) == [
+                            "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
+                        ]
+                    )
+                }
             }
-        }
+        )
     }
 
     @Test("The chosen network stays when the networks could not be read")

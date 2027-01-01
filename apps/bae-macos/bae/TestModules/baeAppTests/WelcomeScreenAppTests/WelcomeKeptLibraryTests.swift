@@ -37,37 +37,40 @@ struct WelcomeKeptLibraryTests {
                 host.codes.change { $0 = Codes.codes }
                 host.bootstrapStates.change { $0 = [Codes.waiting] }
                 host.line.hold(call: "joinWithInvite")
-            }
-        ) { welcome in
-            try await welcome.withKeyFocus {
-                try await Self.enter(Codes.inviteCode, into: welcome)
-                try await welcome.settle { try welcome.control("Join") != nil }
-                try await welcome.fill("Your name", "Ines")
-                try await welcome.settle {
-                    try welcome.control("Join")?.enabled == true
+            },
+            { welcome in
+                try await welcome.withKeyFocus {
+                    try await Self.enter(Codes.inviteCode, into: welcome)
+                    try await welcome.settle {
+                        try welcome.control("Join") != nil
+                    }
+                    try await welcome.fill("Your name", "Ines")
+                    try await welcome.settle {
+                        try welcome.control("Join")?.enabled == true
+                    }
+                    try welcome.press("Join")
+                    try await welcome.settle {
+                        try welcome.words().contains(Codes.confirmation)
+                    }
                 }
-                try welcome.press("Join")
-                try await welcome.settle {
-                    try welcome.words().contains(Codes.confirmation)
-                }
+                #expect(try !welcome.shows(Self.notReached))
+
+                var unanswered = Codes.waiting
+                unanswered.unanswered = true
+                welcome.host.moveBootstrap(to: unanswered)
+                try await welcome.settle { try welcome.shows(Self.notReached) }
+                let words = try welcome.words()
+                #expect(words.contains(Codes.confirmation), "\(words)")
+                #expect(
+                    words.contains { $0.contains("bae keeps trying.") },
+                    "\(words)"
+                )
+
+                welcome.host.moveBootstrap(to: Codes.waiting)
+                try await welcome.settle { try !welcome.shows(Self.notReached) }
+                #expect(try welcome.words().contains(Codes.confirmation))
             }
-            #expect(try !welcome.shows(Self.notReached))
-
-            var unanswered = Codes.waiting
-            unanswered.unanswered = true
-            welcome.host.moveBootstrap(to: unanswered)
-            try await welcome.settle { try welcome.shows(Self.notReached) }
-            let words = try welcome.words()
-            #expect(words.contains(Codes.confirmation), "\(words)")
-            #expect(
-                words.contains { $0.contains("bae keeps trying.") },
-                "\(words)"
-            )
-
-            welcome.host.moveBootstrap(to: Codes.waiting)
-            try await welcome.settle { try !welcome.shows(Self.notReached) }
-            #expect(try welcome.words().contains(Codes.confirmation))
-        }
+        )
     }
 
     @Test(
@@ -80,42 +83,43 @@ struct WelcomeKeptLibraryTests {
                 host.codes.change { $0 = Codes.codes }
                 host.localNetworkRefused.change { $0 = localNetworkRefused }
                 host.bootstrapError.change { $0 = Self.computerNotReached }
-            }
-        ) { welcome in
-            try await welcome.withKeyFocus {
-                try await Self.enter(Codes.restoreCode, into: welcome)
-                try await welcome.settle {
-                    try welcome.control("Try again") != nil
+            },
+            { welcome in
+                try await welcome.withKeyFocus {
+                    try await Self.enter(Codes.restoreCode, into: welcome)
+                    try await welcome.settle {
+                        try welcome.control("Try again") != nil
+                    }
                 }
-            }
-            #expect(
-                try welcome.shows(
-                    localNetworkRefused
-                        ? Self.localNetworkOff : Self.notReached
+                #expect(
+                    try welcome.shows(
+                        localNetworkRefused
+                            ? Self.localNetworkOff : Self.notReached
+                    )
                 )
-            )
-            #expect(
-                try (welcome.control("Open System Settings…") != nil)
-                    == localNetworkRefused
-            )
-            #expect(try welcome.control("Continue") == nil)
+                #expect(
+                    try (welcome.control("Open System Settings…") != nil)
+                        == localNetworkRefused
+                )
+                #expect(try welcome.control("Continue") == nil)
 
-            welcome.host.line.hold(call: "restoreFromCode")
-            try await welcome.withKeyFocus {
-                try await welcome.countPress(
-                    .welcomeCode(.tryUnreachedCodeAgain),
-                    "Try again",
-                    closesSheet: true
-                ) {
-                    try welcome.control("Try again") == nil
+                welcome.host.line.hold(call: "restoreFromCode")
+                try await welcome.withKeyFocus {
+                    try await welcome.countPress(
+                        .welcomeCode(.tryUnreachedCodeAgain),
+                        "Try again",
+                        closesSheet: true
+                    ) {
+                        try welcome.control("Try again") == nil
+                    }
+                    try await welcome.held("restoreFromCode")
                 }
-                try await welcome.held("restoreFromCode")
+                #expect(
+                    welcome.calls("restoreFromCode")
+                        == ["\(Codes.restoreCode), no key"]
+                )
             }
-            #expect(
-                welcome.calls("restoreFromCode")
-                    == ["\(Codes.restoreCode), no key"]
-            )
-        }
+        )
     }
 
     @Test(
@@ -130,26 +134,27 @@ struct WelcomeKeptLibraryTests {
                 host.codes.change { $0 = Codes.codes }
                 host.localNetworkRefused.change { $0 = true }
                 host.bootstrapError.change { $0 = Self.computerNotReached }
-            }
-        ) { welcome in
-            try await welcome.withKeyFocus {
-                try await Self.enter(Codes.restoreCode, into: welcome)
-                try await welcome.settle {
-                    try welcome.control("Open System Settings…") != nil
+            },
+            { welcome in
+                try await welcome.withKeyFocus {
+                    try await Self.enter(Codes.restoreCode, into: welcome)
+                    try await welcome.settle {
+                        try welcome.control("Open System Settings…") != nil
+                    }
+                    try welcome.press("Open System Settings…")
+                    try await welcome.settle {
+                        try !links.addresses.isEmpty
+                            && welcome.shows("System Settings did not open.")
+                                != opens
+                    }
                 }
-                try welcome.press("Open System Settings…")
-                try await welcome.settle {
-                    try !links.addresses.isEmpty
-                        && welcome.shows("System Settings did not open.")
-                            != opens
-                }
+                #expect(
+                    links.addresses.map(\.absoluteString) == [
+                        "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
+                    ]
+                )
             }
-            #expect(
-                links.addresses.map(\.absoluteString) == [
-                    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
-                ]
-            )
-        }
+        )
     }
 
     @Test(
@@ -168,25 +173,26 @@ struct WelcomeKeptLibraryTests {
             libraries: [stopped],
             prepare: { host in
                 host.bootstrapError.change { $0 = Self.computerNotReached }
-            }
-        ) { welcome in
-            try await welcome.withKeyFocus {
-                try await welcome.openLibraryMenu()
-                try OpenMenu.press("Finish restoring")
-                try await welcome.settle {
-                    try welcome.control("Try again") != nil
-                }
-                #expect(try welcome.shows(Self.notReached))
-                #expect(try welcome.control("Finish restoring") == nil)
-                #expect(welcome.calls("resumeReplacement") == [stopped.id])
+            },
+            { welcome in
+                try await welcome.withKeyFocus {
+                    try await welcome.openLibraryMenu()
+                    try OpenMenu.press("Finish restoring")
+                    try await welcome.settle {
+                        try welcome.control("Try again") != nil
+                    }
+                    #expect(try welcome.shows(Self.notReached))
+                    #expect(try welcome.control("Finish restoring") == nil)
+                    #expect(welcome.calls("resumeReplacement") == [stopped.id])
 
-                try welcome.press("Try again")
-                try await welcome.settle {
-                    welcome.calls("resumeReplacement")
-                        == [stopped.id, stopped.id]
+                    try welcome.press("Try again")
+                    try await welcome.settle {
+                        welcome.calls("resumeReplacement")
+                            == [stopped.id, stopped.id]
+                    }
                 }
             }
-        }
+        )
     }
 
     @Test(
@@ -253,26 +259,27 @@ struct WelcomeKeptLibraryTests {
                         computerAway: Self.computer
                     )
                 }
+            },
+            { welcome in
+                try await welcome.withKeyFocus {
+                    try await welcome.askToRemove()
+                    let words = try welcome.words()
+                    #expect(
+                        words.contains {
+                            $0.contains("\(Self.computer) does not answer.")
+                        },
+                        "\(words)"
+                    )
+                    #expect(
+                        words.contains { $0.contains("will be lost") }
+                            == holdsUnsent,
+                        "\(words)"
+                    )
+                    #expect(try welcome.control("Remove")?.enabled == true)
+                }
+                #expect(welcome.calls("removeLibrary").isEmpty)
             }
-        ) { welcome in
-            try await welcome.withKeyFocus {
-                try await welcome.askToRemove()
-                let words = try welcome.words()
-                #expect(
-                    words.contains {
-                        $0.contains("\(Self.computer) does not answer.")
-                    },
-                    "\(words)"
-                )
-                #expect(
-                    words.contains { $0.contains("will be lost") }
-                        == holdsUnsent,
-                    "\(words)"
-                )
-                #expect(try welcome.control("Remove")?.enabled == true)
-            }
-            #expect(welcome.calls("removeLibrary").isEmpty)
-        }
+        )
     }
 
     @Test(
@@ -299,22 +306,23 @@ struct WelcomeKeptLibraryTests {
                 host.savedCodes.change {
                     $0 = [.readable(code: PreviewSavedRestoreCode(code))]
                 }
+            },
+            { welcome in
+                #expect(try welcome.shows(place))
+                try await welcome.withKeyFocus {
+                    try await welcome.askToRemove("Delete…")
+                    let words = try welcome.words()
+                    #expect(
+                        words.contains {
+                            $0.hasSuffix(
+                                "or anything on this Mac or on the computer that keeps the library."
+                            )
+                        },
+                        "\(words)"
+                    )
+                }
             }
-        ) { welcome in
-            #expect(try welcome.shows(place))
-            try await welcome.withKeyFocus {
-                try await welcome.askToRemove("Delete…")
-                let words = try welcome.words()
-                #expect(
-                    words.contains {
-                        $0.hasSuffix(
-                            "or anything on this Mac or on the computer that keeps the library."
-                        )
-                    },
-                    "\(words)"
-                )
-            }
-        }
+        )
     }
 
     /// Types `code` in the Enter code sheet and continues.

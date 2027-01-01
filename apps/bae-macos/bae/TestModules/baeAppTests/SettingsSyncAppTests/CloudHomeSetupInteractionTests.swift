@@ -272,35 +272,36 @@ struct CloudHomeSetupInteractionTests {
                 $0.handle.fakeSync.setupError.change {
                     $0 = .Diagnostic(category: .diskFull, detail: "ENOSPC")
                 }
-            }
-        ) { settings, sheet in
-            try await Self.continueToThisMac(settings, sheet)
-            let setUp = try settings.control(
-                "Set up",
-                role: kAXButtonRole,
-                in: sheet
-            )
-            try await settings.interact(
-                .cloudHomeSetup(.setUpThisMacThatFails),
-                calls: [RecordedCall("keepLibraryHere")]
-            ) {
-                try settings.click(setUp, in: sheet)
-            } check: {
-                try settings.expectText(
-                    "Could not create the shared copy",
-                    in: sheet
-                )
-                try settings.expectText(
-                    "There is no space left on this Mac.",
-                    in: sheet
-                )
-                _ = try settings.control(
+            },
+            { settings, sheet in
+                try await Self.continueToThisMac(settings, sheet)
+                let setUp = try settings.control(
                     "Set up",
                     role: kAXButtonRole,
                     in: sheet
                 )
+                try await settings.interact(
+                    .cloudHomeSetup(.setUpThisMacThatFails),
+                    calls: [RecordedCall("keepLibraryHere")]
+                ) {
+                    try settings.click(setUp, in: sheet)
+                } check: {
+                    try settings.expectText(
+                        "Could not create the shared copy",
+                        in: sheet
+                    )
+                    try settings.expectText(
+                        "There is no space left on this Mac.",
+                        in: sheet
+                    )
+                    _ = try settings.control(
+                        "Set up",
+                        role: kAXButtonRole,
+                        in: sheet
+                    )
+                }
             }
-        }
+        )
     }
 }
 
