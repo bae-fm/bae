@@ -112,16 +112,24 @@ pub(crate) struct Server {
     has_relay: bool,
     diagnostics: Diagnostics,
     /// What coven was last told to serve, while it serves that.
-    served: Option<coven::ServingOptions>,
+    served: Option<Served>,
     announced: Option<Announced>,
     discovery: Discovery,
     /// Why the last try to serve failed. A taken port is tried each second, and
     /// the log has each reason once.
     not_running: Option<NotRunning>,
-    /// Whether the sync status was last told that no device can connect.
+    /// Whether the server last found that no device can connect.
     unreachable: bool,
+    /// Whether the sync status says that no device can connect.
+    recorded_unreachable: bool,
     /// What the sync status was last told of the relay's switch.
     relay: Option<RelaySwitch>,
+}
+
+/// What coven serves, with the networks it serves on.
+struct Served {
+    options: coven::ServingOptions,
+    networks: Vec<NetworkAddress>,
 }
 
 /// An announcement, with what it was made for.
@@ -155,6 +163,7 @@ impl Server {
             discovery: Discovery::Nowhere,
             not_running: None,
             unreachable: false,
+            recorded_unreachable: false,
             relay: None,
         }
     }
@@ -182,7 +191,7 @@ impl Server {
         };
         match (&status, &self.served, wanted.preferences) {
             (ServingStatus::Running { .. }, Some(served), Ok(preferences)) => {
-                let port = served.listen.port();
+                let port = served.options.listen.port();
                 self.announce(wanted.here.key, port, preferences.network.chosen()).await;
             }
             _ => self.withdraw().await,
@@ -195,17 +204,17 @@ impl Server {
     /// says, and say in `status` and in the sync status how that leaves it. The
     /// server and the announcement stay as they are.
     pub(crate) async fn read_firewall(&mut self, status: &mut ServingStatus) {
-        if let (ServingStatus::Running { addresses, firewall, .. }, Some(served)) =
+        if let (ServingStatus::Running { firewall, .. }, Some(served)) =
             (&mut *status, &self.served)
         {
-            *firewall = self.blocked(addresses, served.listen.port()).await;
+            *firewall = self.blocked(served).await;
         }
         self.tell_unreachable(status.is_unreachable()).await;
     }
 
-    /// Which of the networks of `addresses` the firewall lets no device in on,
-    /// at `port`. None when it can't be read: bae then says that it serves.
-    async fn blocked(&self, addresses: &[ServedAddress], port: u16) -> Option<FirewallBlock> {
+    /// Which of the networks of `served` the firewall lets no device in on.
+    /// None when it can't be read: bae then says that it serves.
+    async fn blocked(&self, served: &Served) -> Option<FirewallBlock> {
         let read = self.firewall.clone()?;
         let firewall = match self.diagnostics.blocking("read the firewall", move || read()).await {
             Ok(Ok(firewall)) => firewall,
@@ -220,11 +229,11 @@ impl Server {
         };
         let mut interfaces: Vec<String> = Vec::new();
         let mut lets_in = false;
-        for ServedAddress { interface, .. } in addresses {
-            if firewall.lets_in(interface, port) {
+        for network in &served.networks {
+            if firewall.lets_in(network, served.options.listen.port()) {
                 lets_in = true;
-            } else if !interfaces.contains(interface) {
-                interfaces.push(interface.clone());
+            } else if !interfaces.contains(&network.interface) {
+                interfaces.push(network.interface.clone());
             }
         }
         match (lets_in, interfaces.is_empty()) {
@@ -263,7 +272,7 @@ impl Server {
             relay: self.has_relay && preferences.relay,
         };
         let serving = match (self.store.serving(), &self.served) {
-            (Some(serving), Some(served)) if *served == options => serving,
+            (Some(serving), Some(served)) if served.options == options => serving,
             _ => {
                 self.served = None;
                 self.store.start_serving(options.clone()).await.map_err(|error| match error {
@@ -275,7 +284,7 @@ impl Server {
             }
         };
         let port = serving.listening.port();
-        self.served = Some(options);
+        self.served = Some(Served { options, networks: local.clone() });
         Ok(ServingStatus::Running {
             addresses: local.into_iter().map(|network| served_address(network, port)).collect(),
             external: serving.addresses.external().map(ToString::to_string),
@@ -347,17 +356,30 @@ impl Server {
         self.discovery.clone()
     }
 
-    async fn tell_unreachable(&mut self, unreachable: bool) {
-        if self.unreachable == unreachable {
+    /// Say in the sync status whether no device can connect. After a write that
+    /// fails the sync status still says otherwise, so the server's task asks
+    /// again until [`Self::sync_status_agrees`].
+    pub(crate) async fn tell_unreachable(&mut self, unreachable: bool) {
+        let failed_before = !self.sync_status_agrees();
+        self.unreachable = unreachable;
+        if self.sync_status_agrees() {
             return;
         }
         match self.sync_status.record_unreachable(unreachable).await {
-            Ok(()) => self.unreachable = unreachable,
-            // Told again the next time the server is brought in line.
+            Ok(()) => self.recorded_unreachable = unreachable,
+            Err(error) if failed_before => {
+                debug!("whether devices can connect is still not recorded: {error}");
+            }
             Err(error) => {
                 self.diagnostics.report_failure("say whether devices can connect", &error)
             }
         }
+    }
+
+    /// Whether the sync status says what the server last found of whether
+    /// devices can connect.
+    pub(crate) fn sync_status_agrees(&self) -> bool {
+        self.recorded_unreachable == self.unreachable
     }
 
     async fn tell_relay(&mut self, relay: Option<RelaySwitch>) {

@@ -11,7 +11,7 @@ use bae_store::live_query::LiveSource;
 use bae_store::Store;
 use bae_sync_status::SyncStatus;
 
-use crate::{Keeping, KeptHere, KeptLibrary, LocalNetwork, ServingStatus};
+use crate::{Keeping, KeptHere, KeptLibrary, LocalNetwork, Machine, ServingStatus};
 
 /// The one network of a test's machine, which no other machine is on.
 pub(crate) fn loopback() -> NetworkAddress {
@@ -21,6 +21,11 @@ pub(crate) fn loopback() -> NetworkAddress {
 /// The addresses in `listed`, as the machine's are read.
 pub(crate) fn lister(listed: Arc<Mutex<Vec<NetworkAddress>>>) -> Arc<NetworkLister> {
     Arc::new(move || Ok::<_, NetworkError>(listed.lock().unwrap().clone()))
+}
+
+/// A machine on the networks that `networks` lists, whose firewall bae doesn't read.
+pub(crate) fn machine(networks: Arc<NetworkLister>) -> Machine {
+    Machine { networks, firewall: None, pause: Arc::new(|| Box::pin(std::future::pending())) }
 }
 
 /// The machine of a computer that keeps a library: the one network it is on, and
@@ -63,8 +68,7 @@ pub async fn keeping_on_loopback(
         store,
         sync_status,
         preferences,
-        lister(machine.listed.clone()),
-        None,
+        self::machine(lister(machine.listed.clone())),
         local_network,
         machine.has_relay,
         tokio::runtime::Handle::current(),

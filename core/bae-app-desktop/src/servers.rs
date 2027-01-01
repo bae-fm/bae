@@ -8,7 +8,7 @@ use bae_app_base::{LibraryManager, OpenLibrary};
 use bae_diagnostics::{Diagnostics, OwnedTasks};
 use bae_mcp::{Automation, McpServerController};
 use bae_networks::{AddressChanges, ChosenNetwork};
-use bae_own_computer::{Keeping, LocalNetwork};
+use bae_own_computer::{Keeping, LocalNetwork, Machine};
 use bae_preferences::{McpConfig, PreferencesError};
 use bae_subsonic::SubsonicView;
 use bae_subsonic::{SubsonicLibrary, SubsonicServerController};
@@ -115,8 +115,7 @@ impl DesktopServices {
             library.store().clone(),
             library.sync_status().clone(),
             serving_preferences,
-            Arc::new(bae_networks::machine_addresses),
-            bae_networks::machine_firewall(),
+            Machine::this_computer(),
             local_network,
             has_relay,
             runtime.clone(),

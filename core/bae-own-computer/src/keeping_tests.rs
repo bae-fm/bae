@@ -5,10 +5,11 @@ use std::sync::Mutex;
 
 use super::*;
 use crate::serving::{FirewallBlock, ServedAddress};
-use crate::test_fixtures::{lister, loopback};
+use crate::test_fixtures::{lister, loopback, machine};
 use bae_local_discovery::{Interfaces, MdnsPort, Transport};
 use bae_networks::firewall::{
-    FirewallError, FirewallProfile, IncomingRule, LocalPorts, ProfilePolicy, RuleAction,
+    FirewallError, FirewallProfile, IncomingRule, LocalAddresses, LocalPorts, ProfilePolicy,
+    RuleAction,
 };
 use bae_networks::{Firewall, NetworkAddress};
 use bae_store::test_fixtures::temp_db;
@@ -18,11 +19,13 @@ use bae_util::test_ports::ReservedPort;
 
 /// The one network of these tests: loopback, as an interface that the test
 /// takes away and brings back, with mDNS on a port of the test's own, and with
-/// the firewall that the test sets.
+/// the firewall that the test sets. Each of its pauses lasts until the test ends
+/// it.
 pub(crate) struct TestNetwork {
     mdns: std::net::UdpSocket,
     listed: Arc<Mutex<Vec<NetworkAddress>>>,
     firewall: Arc<Mutex<Option<Firewall>>>,
+    pause_over: Arc<Notify>,
 }
 
 impl TestNetwork {
@@ -40,6 +43,7 @@ impl TestNetwork {
             mdns,
             listed: Arc::new(Mutex::new(vec![loopback()])),
             firewall: Arc::new(Mutex::new(Some(firewall()))),
+            pause_over: Arc::default(),
         }
     }
 
@@ -62,6 +66,19 @@ impl TestNetwork {
         })
     }
 
+    /// The computer on this network.
+    fn machine(&self) -> Machine {
+        let pause_over = self.pause_over.clone();
+        Machine {
+            networks: lister(self.listed.clone()),
+            firewall: Some(self.firewall_reader()),
+            pause: Arc::new(move || {
+                let pause_over = pause_over.clone();
+                Box::pin(async move { pause_over.notified().await })
+            }),
+        }
+    }
+
     fn set_firewall(&self, firewall: Option<Firewall>) {
         *self.firewall.lock().unwrap() = firewall;
     }
@@ -78,11 +95,15 @@ fn firewall() -> Firewall {
         private: policy,
         public: policy,
         networks: [("lo0".to_string(), home)].into(),
+        kinds: Default::default(),
         rules: vec![IncomingRule {
             action: RuleAction::Allow,
             profiles: vec![home],
             program: Some("/Applications/bae".into()),
             ports: LocalPorts::Every,
+            addresses: LocalAddresses::Every,
+            interfaces: None,
+            kinds: None,
             narrowed: false,
         }],
     }
@@ -119,8 +140,7 @@ async fn library(network: &TestNetwork) -> (Store, SyncStatus, Keeping, TestFold
         store.clone(),
         sync_status.clone(),
         path,
-        lister(network.listed.clone()),
-        Some(network.firewall_reader()),
+        network.machine(),
         network.local_network(),
         false,
         tokio::runtime::Handle::current(),
@@ -338,6 +358,7 @@ async fn a_firewall_that_blocks_bae_is_read_until_it_lets_devices_in() {
     let serving = kept.store.serving().expect("bae listens behind the firewall");
 
     network.set_firewall(Some(firewall()));
+    network.pause_over.notify_one();
     let shown = kept.shows(|now| firewall_of(now).is_none()).await;
     assert_eq!(shown.discovery, Discovery::Announced);
     assert!(!kept.unreachable().await);
@@ -424,8 +445,7 @@ async fn a_library_opens_when_bae_cannot_read_where_it_is_kept() {
         store.clone(),
         bae_sync_status::test_fixtures::test_sync_status(&store),
         directory.join("serving.json"),
-        lister(Arc::new(Mutex::new(vec![loopback()]))),
-        None,
+        machine(lister(Arc::new(Mutex::new(vec![loopback()])))),
         TestNetwork::new().local_network(),
         false,
         tokio::runtime::Handle::current(),
@@ -454,8 +474,7 @@ async fn a_bug_in_serving_says_that_no_device_can_connect() {
         store.clone(),
         bae_sync_status::test_fixtures::test_sync_status(&store),
         directory.join("serving.json"),
-        Arc::new(|| panic!("the networks broke")),
-        None,
+        machine(Arc::new(|| panic!("the networks broke"))),
         TestNetwork::new().local_network(),
         false,
         tokio::runtime::Handle::current(),
@@ -472,4 +491,54 @@ async fn a_bug_in_serving_says_that_no_device_can_connect() {
     let shown = kept.shows(failed).await;
     assert_eq!((shown.networks, shown.discovery), (None, Discovery::Nowhere));
     kept.close().await;
+}
+
+/// A sync status that could not be written says something else than the page, so
+/// bae writes it again until it agrees.
+#[tokio::test(flavor = "multi_thread")]
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
+async fn a_sync_status_that_was_not_written_is_written_again() {
+    let network = TestNetwork::new();
+    let kept = Kept::serving(&network).await;
+    let here = KeepingHere { key: kept.key, name: "Ana's computer".into() };
+    kept.close().await;
+
+    let (closed, _closed_directory) = temp_db(bae_sync_status::test_fixtures::TEST_SCHEMA).await;
+    let unwritable = bae_sync_status::test_fixtures::test_sync_status(&closed);
+    closed.close().await.unwrap();
+    let (store, directory) = temp_db(bae_sync_status::test_fixtures::TEST_SCHEMA).await;
+    let (reads, heard) = tokio::sync::mpsc::unbounded_channel();
+    reads.send(Ok(Some(here))).unwrap();
+    let (paused, mut pauses) = tokio::sync::mpsc::unbounded_channel();
+    let pause_over = network.pause_over.clone();
+    let on_no_network = Machine {
+        pause: Arc::new(move || {
+            let (paused, pause_over) = (paused.clone(), pause_over.clone());
+            Box::pin(async move {
+                paused.send(()).expect("the test counts the pauses");
+                pause_over.notified().await;
+            })
+        }),
+        ..machine(lister(Arc::default()))
+    };
+    let keeping = Keeping::start_following(
+        Reads(heard),
+        store.clone(),
+        unwritable,
+        directory.path().join("serving.json"),
+        on_no_network,
+        network.local_network(),
+        false,
+        tokio::runtime::Handle::current(),
+        Diagnostics::noop(),
+    )
+    .await;
+
+    for _ in 0..2 {
+        let paused = tokio::time::timeout(HANG_GUARD, pauses.recv()).await;
+        paused.expect("bae waits to write the sync status again");
+        network.pause_over.notify_one();
+    }
+    keeping.shutdown().await;
+    store.close().await.unwrap();
 }

@@ -2597,6 +2597,7 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "tokio-stream",
+ "tracing",
  "windows 0.62.2",
 ]
 

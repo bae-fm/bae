@@ -17,6 +17,7 @@ use bae_store::live_query::{
 use bae_store::{DbError, StorageSetupSteps, Store};
 use bae_sync_status::{KeepingHere, SetupCallError, SyncStatus};
 use bae_util::server::RETRY_EVERY;
+use futures_util::future::BoxFuture;
 use tokio::sync::{watch, Notify};
 use tokio_util::sync::CancellationToken;
 use tracing::{info, warn};
@@ -64,9 +65,33 @@ pub enum KeepError {
     Setup(#[from] SetupCallError),
 }
 
-/// How often bae reads a firewall that blocks it again. The system may write
-/// the person's answer after they are back in bae, and tells no program of it.
-const FIREWALL_EVERY: Duration = Duration::from_secs(2);
+/// How long bae waits before it reads a firewall that blocks it again. The
+/// system may write the person's answer after they are back in bae, and tells no
+/// program of it.
+const LOOK_AGAIN_AFTER: Duration = Duration::from_secs(2);
+
+/// What a computer that keeps a library reads of itself.
+pub struct Machine {
+    pub networks: Arc<NetworkLister>,
+    /// None on a system whose firewall bae doesn't read.
+    pub firewall: Option<Arc<FirewallReader>>,
+    /// Waits before the next look at a firewall that blocks bae, and before the
+    /// next write of a sync status that could not be written.
+    pub pause: Arc<Pause>,
+}
+
+pub type Pause = dyn Fn() -> BoxFuture<'static, ()> + Send + Sync;
+
+impl Machine {
+    /// The computer that bae runs on.
+    pub fn this_computer() -> Self {
+        Self {
+            networks: Arc::new(bae_networks::machine_addresses),
+            firewall: bae_networks::machine_firewall(),
+            pause: Arc::new(|| Box::pin(tokio::time::sleep(LOOK_AGAIN_AFTER))),
+        }
+    }
+}
 
 type Read = Result<ServingPreferences, ServingPreferencesError>;
 
@@ -103,8 +128,7 @@ struct Shared {
 
 impl Keeping {
     /// Serve the library of `store` while this computer keeps it, by the
-    /// preferences in the file at `preferences`. `firewall` reads the system's
-    /// firewall, where bae can. `has_relay` says whether the
+    /// preferences in the file at `preferences`. `has_relay` says whether the
     /// builder that opened the store has a relay. Returns once the server has
     /// settled, so that the library opens with devices able to connect, or
     /// with why they can't.
@@ -113,8 +137,7 @@ impl Keeping {
         store: Store,
         sync_status: SyncStatus,
         preferences: PathBuf,
-        networks: Arc<NetworkLister>,
-        firewall: Option<Arc<FirewallReader>>,
+        machine: Machine,
         local_network: LocalNetwork,
         has_relay: bool,
         runtime: tokio::runtime::Handle,
@@ -126,8 +149,7 @@ impl Keeping {
             store,
             sync_status,
             preferences,
-            networks,
-            firewall,
+            machine,
             local_network,
             has_relay,
             runtime,
@@ -143,8 +165,7 @@ impl Keeping {
         store: Store,
         sync_status: SyncStatus,
         preferences: PathBuf,
-        networks: Arc<NetworkLister>,
-        firewall: Option<Arc<FirewallReader>>,
+        machine: Machine,
         local_network: LocalNetwork,
         has_relay: bool,
         runtime: tokio::runtime::Handle,
@@ -193,6 +214,7 @@ impl Keeping {
                 |_bug| {},
             )
             .expect("a set just made takes tasks");
+        let Machine { networks, firewall, pause } = machine;
         let server = Server::new(
             store,
             sync_status,
@@ -209,7 +231,7 @@ impl Keeping {
             .tasks
             .spawn_to_end(
                 "serve the library that this computer keeps",
-                serve(served, here, front, server, networks),
+                serve(served, here, front, server, networks, pause),
                 // The panic hook reported it. Nothing brings the server in line
                 // from here on, so the page says that it failed.
                 move |bug| failed.show_end(bug.to_string()),
@@ -426,7 +448,8 @@ impl Shared {
 #[derive(PartialEq)]
 enum Due {
     Nothing,
-    /// Read the firewall alone.
+    /// Read the firewall alone, and say in the sync status how that leaves the
+    /// server.
     Firewall,
     /// Bring the server and the announcement in line.
     Server,
@@ -450,6 +473,7 @@ async fn serve(
     mut front: crate::FrontSignal,
     mut server: Server,
     networks: Arc<NetworkLister>,
+    pause: Arc<Pause>,
 ) {
     let _ended = shared.ended.clone().drop_guard();
     let stop = shared.tasks.stop_token();
@@ -468,6 +492,8 @@ async fn serve(
                 if let Some(KeptLibrary::Here(mut kept)) = shown {
                     server.read_firewall(&mut kept.status).await;
                     shared.show(KeptLibrary::Here(kept));
+                } else {
+                    server.tell_unreachable(false).await;
                 }
             }
             Due::Server => {
@@ -501,6 +527,7 @@ async fn serve(
             ),
             _ => (false, false),
         };
+        let looks_again = firewall_blocks || !server.sync_status_agrees();
         due = tokio::select! {
             biased;
             () = stop.cancelled() => break,
@@ -535,7 +562,7 @@ async fn serve(
             // Another library of this process lets the port go as it closes.
             () = tokio::time::sleep(RETRY_EVERY), if port_taken => Due::server(told),
             () = shared.firewall_again.notified() => Due::Firewall,
-            () = tokio::time::sleep(FIREWALL_EVERY), if firewall_blocks => Due::Firewall,
+            () = pause(), if looks_again => Due::Firewall,
             discovery = server.announcement_ended() => {
                 shared.shown.send_modify(|shown| {
                     if let Some(KeptLibrary::Here(kept)) = shown {

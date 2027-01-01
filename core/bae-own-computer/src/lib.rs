@@ -24,7 +24,7 @@ mod serving;
 pub mod test_fixtures;
 
 #[cfg(desktop)]
-pub use keeping::{KeepError, Keeping, KeptHere, KeptLibrary};
+pub use keeping::{KeepError, Keeping, KeptHere, KeptLibrary, Machine, Pause};
 pub use local_network::{FrontSignal, LocalNetwork, MulticastLock, RefusalWatch};
 pub use phone_key::{AttestError, AttestedKey, PhoneAttester, PhoneKey, SignError};
 #[cfg(desktop)]
