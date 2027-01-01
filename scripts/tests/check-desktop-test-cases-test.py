@@ -271,10 +271,11 @@ class Macros(unittest.TestCase):
                     #[test] fn $test() {}
                 )*};
             }
-            baselines! { hero: HERO at 28.5, title: TITLE at 21.0, }
+            baselines! { hero: HERO at 28.5, title: TITLE at 21.0, note: NOTE at 320., }
             """,
             "hero",
             "title",
+            "note",
         )
 
     def test_a_table_of_another_file_handed_to_a_macro_that_calls_a_third(self):

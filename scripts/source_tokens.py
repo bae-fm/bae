@@ -51,7 +51,9 @@ PUNCTUATION = (
 )
 IDENTIFIER_START = re.compile(r"[A-Za-z_]")
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-NUMBER = re.compile(r"[0-9][0-9A-Za-z_.]*")
+# A dot that a name or a second dot follows is not the number's: `pair.0.count` and
+# `0..row.count` read `count`. Rust's `320.` is a number.
+NUMBER = re.compile(r"[0-9][0-9A-Za-z_]*(?:\.(?![.A-Za-z_])[0-9A-Za-z_]*)?")
 
 
 class Tokenizer:
@@ -127,6 +129,9 @@ class Tokenizer:
                         return
                     depth -= 1
             for punct in PUNCTUATION:
+                # Rust's `?.` is its `?` operator and a dot.
+                if punct == "?." and self.language == "rust":
+                    continue
                 if source.startswith(punct, self.index):
                     self.emit("punct", punct)
                     self.index += len(punct)
