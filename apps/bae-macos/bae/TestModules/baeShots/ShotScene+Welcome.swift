@@ -705,8 +705,9 @@ extension ShotScene {
 
     /// A native sheet over the first-run welcome window. macOS dims the
     /// window behind it, including the window buttons.
-    private static func welcomeSheetStage(
+    static func welcomeSheetStage(
         _ sheet: some View,
+        atRest: Bool = false,
         isDrawn: @escaping @MainActor (NSView) -> Bool = { _ in true }
     ) -> ShotStage {
         let welcome = welcomeStage(libraries: [])
@@ -714,7 +715,7 @@ extension ShotScene {
             OverWindow.attachedSheet(sheet, over: welcome.view),
             isDrawn: { welcome.isDrawn($0) && isDrawn($0) }
         )
-        .awaitingSheet()
+        .awaitingSheet(atRest: atRest)
     }
 
     /// The library list with the dialog `laid` over it.
@@ -790,7 +791,7 @@ extension ShotScene {
 
     /// The confirmation `library` asks before it is removed, counted as
     /// `loss`, over the welcome window.
-    private static func removalAlertStage(
+    static func removalAlertStage(
         _ library: BridgeLibrary,
         losing loss: RemovalLoss = .counted(holdsUnsent: false)
     ) -> ShotStage {
@@ -806,22 +807,23 @@ extension ShotScene {
         .awaitingAlert()
     }
 
-    private static let detailsSize = CGSize(
+    static let detailsSize = CGSize(
         width: WelcomeWindow.size.width,
         height: 680
     )
 
-    /// The details popover for Home music over the welcome window, once its
-    /// status is in. The popover opens under Home music's row: the board
+    /// The details popover for `library` over the welcome window, once its
+    /// status is in. The popover opens under the first row: the board
     /// puts its right edge 21 points past the list's, which is 420 wide and
     /// centred.
-    private static func detailsStage(
-        _ status: BridgeLibraryStanding
+    static func detailsStage(
+        _ status: BridgeLibraryStanding,
+        of library: BridgeLibrary = PreviewData.homeMusic
     ) -> ShotStage {
         overWelcomeStage(size: detailsSize) { window in
             OverWindow.popover(
                 ShotScenes.welcomeLibraryDetails(
-                    PreviewData.homeMusic,
+                    library,
                     readStanding: { _ in status }
                 ),
                 top: 402,

@@ -44,7 +44,7 @@ impl LibraryRemovalHost for BridgeHost {
         id: String,
         opening: Arc<BridgeLibraryOpening>,
     ) -> Result<bool, BridgeError> {
-        BridgeHost::unsent_before_removal(self, id, opening).await
+        Ok(BridgeHost::before_removal(self, id, opening).await?.holds_unsent)
     }
 
     async fn remove_library(

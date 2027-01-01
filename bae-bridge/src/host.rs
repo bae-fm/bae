@@ -586,32 +586,26 @@ impl BridgeHost {
             .await
     }
 
-    /// Whether removing the library `library_id`, which isn't open, would
-    /// discard edits or files this device hasn't sent, as coven decides it,
-    /// for the person to confirm first. Asking opens the library, and the
-    /// open's steps are written into `opening`'s stream.
-    pub async fn unsent_before_removal(
+    /// What the person should know before removing the library `library_id`,
+    /// which isn't open. Asking opens the library, and the open's steps are
+    /// written into `opening`'s stream.
+    pub async fn before_removal(
         self: Arc<Self>,
         library_id: String,
         opening: Arc<crate::BridgeLibraryOpening>,
-    ) -> Result<bool, BridgeError> {
+    ) -> Result<crate::BridgeBeforeRemoval, BridgeError> {
         let store = bae_bridge_shared::from_app::store(&library_id)?;
         let builder = self.library_builder();
         let report = opening.report();
         let clock = self.clock.clone();
         self.operations
             .clone()
-            .run("BridgeHost.unsent_before_removal", move || async move {
+            .run("BridgeHost.before_removal", move || async move {
                 self.closed(store).await?;
-                Ok(!bae_app_base::unsent_before_removal(
-                    builder,
-                    store,
-                    report,
-                    clock,
-                    &self.diagnostics,
-                )
-                .await?
-                .is_empty())
+                let before =
+                    bae_app_base::before_removal(builder, store, report, clock, &self.diagnostics)
+                        .await?;
+                Ok(crate::BridgeBeforeRemoval::from_core(before))
             })
             .await
     }

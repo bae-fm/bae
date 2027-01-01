@@ -32,6 +32,7 @@ struct CreateLibraryFormTests {
             makeBootstrap: {
                 preconditionFailure("a create starts no restore")
             },
+            makeLocalNetwork: { LocalNetworkAccess(refused: false) },
             makeSetupSteps: {
                 host.setupSteps()
             },

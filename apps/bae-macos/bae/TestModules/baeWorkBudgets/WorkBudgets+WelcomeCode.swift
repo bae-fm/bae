@@ -59,7 +59,11 @@ extension WorkBudgets {
                         "MacWelcomeAddCodeRunning": [.body: 3],
                         "MacWelcomeJoinWaiting": [.body: 3],
                     ]
-                )
+                ),
+                (
+                    "the sheet's button reads why the attempt failed, which the new attempt clears, and then whether the keeping computer answers, which core's first report says, while the sheet closes",
+                    ["CodePrimaryAction": [.body: 3]]
+                ),
             ]
         ),
         exceptions(

@@ -77,6 +77,7 @@ fn waiting_for_approval(app: &mut FakeApp) {
     app.host.bootstrap.state(BridgeBootstrapState {
         status: BridgeBootstrapStatus::WaitingForApproval { confirmation: CONFIRMATION.into() },
         cancellable: false,
+        unanswered: false,
     });
     app.settle().unwrap();
 }
@@ -349,7 +350,7 @@ async fn a_waiting_restore_says_what_waits_and_why(_cx: &mut TestAppContext) {
     };
     let records = vec![BridgePendingRecord { subject, reason }];
     let status = BridgeBootstrapStatus::Pending { records };
-    app.host.bootstrap.state(BridgeBootstrapState { status, cancellable: true });
+    app.host.bootstrap.state(BridgeBootstrapState { status, cancellable: true, unanswered: false });
     app.settle().unwrap();
 
     assert!(shows(&mut app, "A copy of the library in the cloud"));
@@ -401,7 +402,11 @@ async fn continue_on_a_pairing_code_shows_the_code_to_check(_cx: &mut TestAppCon
 async fn pairing_that_cannot_be_cancelled_shows_no_cancel(_cx: &mut TestAppContext) {
     let host = new_computer();
     let status = BridgeBootstrapStatus::Connecting;
-    host.bootstrap.first_state(BridgeBootstrapState { status, cancellable: false });
+    host.bootstrap.first_state(BridgeBootstrapState {
+        status,
+        cancellable: false,
+        unanswered: false,
+    });
     let mut app = enter_code(host).await;
     app.host.line.hold("join_with_pairing");
     type_code(&mut app, PAIRING_CODE);

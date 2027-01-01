@@ -278,6 +278,7 @@ impl LibraryBootstrapHost for FakeBridgeHost {
             setup.deliver_state(BridgeBootstrapState {
                 status: BridgeBootstrapStatus::SigningIn { provider: BridgeCloudProvider::Dropbox },
                 cancellable: true,
+                unanswered: false,
             });
         }
         let (op, arguments) = match request {

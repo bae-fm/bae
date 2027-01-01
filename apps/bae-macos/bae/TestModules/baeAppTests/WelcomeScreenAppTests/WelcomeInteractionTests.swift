@@ -235,7 +235,7 @@ extension WelcomeInteractionTests {
                 )
             }
             #expect(
-                welcome.calls("unsentBeforeRemoval") == [Self.syncedLibrary.id]
+                welcome.calls("beforeRemoval") == [Self.syncedLibrary.id]
             )
             #expect(welcome.calls("removeLibrary").isEmpty)
         }
@@ -246,11 +246,11 @@ extension WelcomeInteractionTests {
         try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
             welcome in
             let line = welcome.host.line
-            line.hold(call: "unsentBeforeRemoval")
+            line.hold(call: "beforeRemoval")
             try await welcome.withKeyFocus {
                 try await welcome.openLibraryMenu()
                 try OpenMenu.press("Remove…")
-                try await welcome.held("unsentBeforeRemoval")
+                try await welcome.held("beforeRemoval")
                 try welcome.press("Add library…", role: "AXPopUpButton")
                 try await welcome.settle { !OpenMenu.titles().isEmpty }
                 try await welcome.count(.welcome(.stopWelcomeRemovalCount)) {
@@ -259,7 +259,7 @@ extension WelcomeInteractionTests {
                     try welcome.control("Create") != nil
                 }
             }
-            #expect(!line.handOnHeld(call: "unsentBeforeRemoval"))
+            #expect(!line.handOnHeld(call: "beforeRemoval"))
             #expect(welcome.window.attachedSheet == nil)
         }
     }
@@ -363,7 +363,7 @@ extension WelcomeInteractionTests {
                     )
                 )
             }
-            #expect(welcome.calls("unsentBeforeRemoval") == [Self.library.id])
+            #expect(welcome.calls("beforeRemoval") == [Self.library.id])
             #expect(welcome.calls("removeLibrary").isEmpty)
         }
     }
@@ -411,7 +411,7 @@ extension WelcomeInteractionTests {
                     )
                 )
             }
-            #expect(welcome.calls("unsentBeforeRemoval").isEmpty)
+            #expect(welcome.calls("beforeRemoval").isEmpty)
             #expect(welcome.calls("removeUnopenableLibrary").isEmpty)
         }
     }

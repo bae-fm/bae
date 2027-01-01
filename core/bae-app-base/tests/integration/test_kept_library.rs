@@ -584,6 +584,39 @@ fn a_removal_leaves_without_the_computer() {
     });
 }
 
+/// Before a removal from a closed library the person hears that the computer
+/// does not answer, and beside it whether the device has unsent changes.
+#[test]
+fn a_closed_library_says_that_its_computer_does_not_answer() {
+    on_app_runtime(async {
+        let household = Household::new().await;
+        let laptop = household.other_device().await;
+        let laptop = laptop.closed().await;
+        let before = laptop.before_removal().await;
+        assert!(before.unsent.is_empty(), "{before:?}");
+        assert_eq!(before.computer_away, None);
+
+        let name = computer_name(&household.computer).await;
+        let _closed = household.computer.closed().await;
+        let laptop = laptop.opened().await;
+        laptop.library.manager().attach_and_start_sync().await.unwrap();
+        laptop
+            .until_state(|state| matches!(state, coven::SyncState::ComputerNotReached { .. }))
+            .await;
+        let laptop = laptop.closed().await;
+        let before = laptop.before_removal().await;
+        assert!(before.unsent.is_empty(), "{before:?}");
+        assert_eq!(before.computer_away.as_ref(), Some(&name));
+
+        let laptop = laptop.opened().await;
+        let album = bae_app_base::test_libraries::test_album();
+        laptop.library.records().insert_album(&album).await.unwrap();
+        let before = laptop.closed().await.before_removal().await;
+        assert!(!before.unsent.is_empty(), "{before:?}");
+        assert_eq!(before.computer_away, Some(name));
+    });
+}
+
 /// Sync on the device last heard that the computer does not answer, and the
 /// computer is back by the time the person removes the library. The device tells
 /// it, and is gone from the library's device list.

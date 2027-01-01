@@ -48,6 +48,8 @@ public final class LibrarySetup: Sendable, Observable {
     private let makeBootstrap: @MainActor @Sendable () -> LibraryBootstrap
     /// Reads what a typed or scanned code is.
     private let decodeCode: @Sendable (String) throws -> BridgeCodeInfo
+    /// Whether the system lets bae use the local network, for one code screen.
+    private let makeLocalNetwork: @MainActor @Sendable () -> LocalNetworkAccess
     /// A new setup call's steps, pulled on the process's host.
     private let makeSetupSteps: @Sendable () -> LibrarySetupSteps
     /// Where a restore or join screen reports a bug it finds itself.
@@ -77,6 +79,8 @@ public final class LibrarySetup: Sendable, Observable {
         discardUnfinishedInstallation:
             @escaping @Sendable (_ libraryId: String) async throws -> Void,
         makeBootstrap: @escaping @MainActor @Sendable () -> LibraryBootstrap,
+        makeLocalNetwork:
+            @escaping @MainActor @Sendable () -> LocalNetworkAccess,
         makeSetupSteps: @escaping @Sendable () -> LibrarySetupSteps,
         decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo = {
             try decodeCodeInfo(code: $0)
@@ -95,6 +99,7 @@ public final class LibrarySetup: Sendable, Observable {
         self.unfinishedJoinFor = unfinishedJoinFor
         self.discardUnfinishedInstallation = discardUnfinishedInstallation
         self.makeBootstrap = makeBootstrap
+        self.makeLocalNetwork = makeLocalNetwork
         self.makeSetupSteps = makeSetupSteps
         self.decodeCode = decodeCode
     }
@@ -164,6 +169,9 @@ public final class LibrarySetup: Sendable, Observable {
                 try await host.discardUnfinishedInstallation(libraryId: $0)
             },
             makeBootstrap: makeBootstrap,
+            makeLocalNetwork: {
+                LocalNetworkAccess(host: host, unanswered: wiring.unanswered)
+            },
             makeSetupSteps: wiring.setupSteps,
             decodeCode: decodeCode,
             bugReporter: bugReporter,
@@ -198,6 +206,7 @@ public final class LibrarySetup: Sendable, Observable {
             makeBootstrap: makeBootstrap,
             unfinishedSetup: unfinishedSetup,
             unfinishedJoinFor: unfinishedJoinFor,
+            localNetwork: makeLocalNetwork(),
             bugReporter: bugReporter,
             unanswered: unanswered,
             onLibraryReady: onLibraryReady
@@ -231,6 +240,7 @@ public final class LibrarySetup: Sendable, Observable {
                         bugReporter: BugReports(CoreBugReporter())
                     )
                 },
+                makeLocalNetwork: { LocalNetworkAccess(refused: false) },
                 makeSetupSteps: {
                     LibrarySetupSteps(
                         host: BaeHost.inTemporaryFolder(),

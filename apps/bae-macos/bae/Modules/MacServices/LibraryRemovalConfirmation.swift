@@ -3,8 +3,9 @@ import BaeKitServices
 import Foundation
 
 public enum LibraryRemovalConfirmation {
-    /// What ends a library on this Mac: a synced library is removed, and a
-    /// never-synced one, which exists only here, is deleted.
+    /// What ends a library on this Mac: a synced library is removed. One that
+    /// never synced, which exists only here, is deleted, and so is one that this
+    /// Mac keeps, whose other devices sync with the copy here.
     public enum Ending {
         case remove
         case delete
@@ -13,10 +14,13 @@ public enum LibraryRemovalConfirmation {
             self = syncs ? .remove : .delete
         }
 
-        /// A library that can't open is removed: whether it has a cloud copy
-        /// can't be read.
+        /// A library that can't open is removed, unless this Mac keeps it:
+        /// whether it has a cloud copy can't be read.
         public init(of library: BridgeLibrary) {
-            if case .openable(let storage) = library.state {
+            if library.keptHere {
+                self = .delete
+            }
+            else if case .openable(let storage) = library.state {
                 self.init(syncs: storage != nil)
             }
             else {
@@ -58,6 +62,15 @@ public enum LibraryRemovalConfirmation {
         )
     }
 
+    /// The Mac that keeps the library deletes the copy that the other devices
+    /// sync with, and the restore code, which could restore nothing any more.
+    private static var keptHereMessage: String {
+        String(
+            localized:
+                "Sync will end for your other devices, which keep what they have. Your audio files stay in their folders. bae will delete the files other computers sent to this Mac, and this library’s restore code from iCloud Keychain."
+        )
+    }
+
     /// The confirmation's question, naming the library.
     public static func title(for library: BridgeLibrary) -> String {
         switch Ending(of: library) {
@@ -69,10 +82,14 @@ public enum LibraryRemovalConfirmation {
 
     /// Whether the confirmation leads with a warning that changes this Mac
     /// hasn't sent will be lost: only when the bridge found some. A library
-    /// that couldn't be counted says so in its message instead.
-    public static func warnsOfUnsent(_ loss: RemovalLoss) -> Bool {
+    /// that couldn't be counted says so in its message instead, and one that
+    /// this Mac keeps is deleted whole.
+    public static func warnsOfUnsent(
+        _ loss: RemovalLoss,
+        removing library: BridgeLibrary
+    ) -> Bool {
         switch loss {
-        case .counted(let holdsUnsent): holdsUnsent
+        case .counted(let holdsUnsent, _): holdsUnsent && !library.keptHere
         case .uncounted: false
         }
     }
@@ -80,18 +97,31 @@ public enum LibraryRemovalConfirmation {
     /// The confirmation's text under its title, for removing `library`, which
     /// isn't open, losing `loss`. A library that can't open is deleted from
     /// this Mac without leaving, so storage plays no part, and whether it has
-    /// a cloud copy can't be read.
+    /// a cloud copy can't be read. While the computer that keeps the library
+    /// does not answer, this Mac leaves without telling it.
     public static func message(
         for library: BridgeLibrary,
         losing loss: RemovalLoss
     )
         -> String
     {
+        if library.keptHere { return keptHereMessage }
         switch loss {
-        case .counted:
+        case .counted(_, let computer?):
+            return String(
+                localized:
+                    "\(computer) does not answer. bae will remove the library from this Mac, which stays in the library’s list of devices."
+            )
+        case .counted(_, nil):
             guard case .openable(let storage) = library.state else {
                 preconditionFailure(
                     "only a library that opens has its unsent changes counted"
+                )
+            }
+            if case .ownComputer(let computer?) = storage {
+                return String(
+                    localized:
+                        "The library will remain on \(computer) and on your other devices."
                 )
             }
             return message(syncs: storage != nil)

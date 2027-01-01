@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "EventsAppTests",
     srcs = [
         "ArtworkScanTests.swift",
+        "CameToFrontTests.swift",
         "CloseLibraryTests.swift",
         "CompanionWindow.swift",
         "CompanionWindowTests.swift",

@@ -23,7 +23,7 @@ class LibraryRemovalConfirmedTest : LifecycleInteraction() {
         openLibrary()
         compose.reachWelcome()
         device.librariesWithUnsentChanges = setOf(RUN_LIBRARY_ID)
-        answers.hold("unsentBeforeRemoval")
+        answers.hold("beforeRemoval")
         answers.hold("removeClosedLibrary")
         compose.onNodeWithContentDescription("More").performClick()
         val before = device.calls.size
@@ -36,13 +36,13 @@ class LibraryRemovalConfirmedTest : LifecycleInteraction() {
                 compose.onNodeWithText("Opening the library…").assertExists()
                 compose.onNodeWithContentDescription("More").assertDoesNotExist()
                 compose.onNodeWithText(question).assertDoesNotExist()
-                assertTrue(answers.handOnHeld("unsentBeforeRemoval"))
+                assertTrue(answers.handOnHeld("beforeRemoval"))
             },
         ) {
             compose.onNodeWithText(question).assertExists()
             compose.onNodeWithText("Unsent changes will be lost").assertExists()
             compose.onNodeWithText("The library will remain in the cloud and on your other devices.").assertExists()
-            assertEquals(listOf(LifecycleCall.UnsentBeforeRemoval(RUN_LIBRARY_ID)), device.calls.drop(before))
+            assertEquals(listOf(LifecycleCall.BeforeRemoval(RUN_LIBRARY_ID)), device.calls.drop(before))
         }
 
         perform(
@@ -58,7 +58,7 @@ class LibraryRemovalConfirmedTest : LifecycleInteraction() {
             compose.onNodeWithText("Enter code").assertExists()
             assertEquals(
                 listOf(
-                    LifecycleCall.UnsentBeforeRemoval(RUN_LIBRARY_ID),
+                    LifecycleCall.BeforeRemoval(RUN_LIBRARY_ID),
                     LifecycleCall.Open(RUN_LIBRARY_ID, false),
                     LifecycleCall.Remove(RUN_LIBRARY_ID),
                     ListLibraries,

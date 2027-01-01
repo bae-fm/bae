@@ -159,7 +159,11 @@ fn join(hands: &mut SceneHands<'_>) -> gpui::Result<()> {
 /// The setup says it waits for the other device's approval.
 fn await_approval(hands: &mut SceneHands<'_>) -> gpui::Result<()> {
     let status = BridgeBootstrapStatus::WaitingForApproval { confirmation: "412 778".into() };
-    hands.host.bootstrap.state(BridgeBootstrapState { status, cancellable: false });
+    hands.host.bootstrap.state(BridgeBootstrapState {
+        status,
+        cancellable: false,
+        unanswered: false,
+    });
     hands.settle()
 }
 

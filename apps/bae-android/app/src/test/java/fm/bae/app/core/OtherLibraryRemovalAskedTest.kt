@@ -24,7 +24,7 @@ class OtherLibraryRemovalAskedTest : LifecycleInteraction() {
         perform(Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, { compose.chooseOnOtherLibrary("Remove…") }) {
             compose.onNode(hasText(REMOVE_ASK, substring = true) and hasText(SECOND_LIBRARY, substring = true)).assertIsDisplayed()
             compose.requireShown("Cancel")
-            assertEquals(listOf(LifecycleCall.UnsentBeforeRemoval(SECOND_LIBRARY_ID)), device.calls.drop(before))
+            assertEquals(listOf(LifecycleCall.BeforeRemoval(SECOND_LIBRARY_ID)), device.calls.drop(before))
         }
     }
 }

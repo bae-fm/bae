@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import fm.bae.app.BridgeFixtures
+import uniffi.bae_bridge.BridgeBeforeRemoval
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeLibrary
@@ -37,7 +38,7 @@ internal sealed interface LifecycleCall {
         val id: String,
     ) : LifecycleCall
 
-    data class UnsentBeforeRemoval(
+    data class BeforeRemoval(
         val id: String,
     ) : LifecycleCall
 
@@ -158,12 +159,12 @@ internal class FakeLibraryLifecycle(
         return BridgeLibraryStanding(BridgeStandingState.Sync(synced.shown), Instant.ofEpochMilli(FakeCoreState.NOW_MS))
     }
 
-    override suspend fun unsentBeforeRemoval(
+    override suspend fun beforeRemoval(
         libraryId: String,
         opening: BridgeLibraryOpening,
-    ): Boolean {
-        recorded += LifecycleCall.UnsentBeforeRemoval(libraryId)
-        return libraryId in librariesWithUnsentChanges
+    ): BridgeBeforeRemoval {
+        recorded += LifecycleCall.BeforeRemoval(libraryId)
+        return BridgeBeforeRemoval(holdsUnsent = libraryId in librariesWithUnsentChanges, computerAway = null)
     }
 
     override suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval {

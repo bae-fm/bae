@@ -1,6 +1,1398 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "The computer that keeps this library does not answer" : {
+      "comment" : "The title of a notice on the code’s screen of the welcome window, and under a wait for approval",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستجيب الكمبيوتر الذي يحفظ هذه المكتبة"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Компютърът, който съхранява тази библиотека, не отговаря"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počítač, na kterém je tato knihovna uložená, neodpovídá"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computeren, der opbevarer dette bibliotek, svarer ikke"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Computer, auf dem diese Bibliothek liegt, antwortet nicht"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο υπολογιστής που φυλάσσει αυτή τη βιβλιοθήκη δεν απαντά"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The computer that keeps this library does not answer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ordenador que guarda esta biblioteca no responde"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tietokone, jolla tätä kirjastoa säilytetään, ei vastaa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ordinateur qui conserve cette bibliothèque ne répond pas"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחשב ששומר את הספרייה הזו לא עונה"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Računalo na kojem se čuva ova fonoteka ne odgovara"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A könyvtárat tároló számítógép nem válaszol"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il computer che conserva questa libreria non risponde"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このライブラリを保管しているコンピュータが応答しません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 라이브러리를 보관하는 컴퓨터가 응답하지 않습니다"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datamaskinen som oppbevarer dette biblioteket, svarer ikke"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De computer die deze bibliotheek bewaart, antwoordt niet"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer, który przechowuje tę bibliotekę, nie odpowiada"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador que mantém esta biblioteca não responde"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador que mantém esta biblioteca não responde"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computerul care păstrează această bibliotecă nu răspunde"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počítač, na ktorom je táto knižnica uložená, neodpovedá"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datorn som har det här biblioteket svarar inte"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kitaplığı tutan bilgisayar yanıt vermiyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Комп’ютер, на якому зберігається ця бібліотека, не відповідає"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存这个资料库的电脑没有应答"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存這個資料庫的電腦沒有回應"
+          }
+        }
+      }
+    },
+    "Check that it is awake and that the library is open there in bae." : {
+      "comment" : "Under “The computer that keeps this library does not answer”. “It” is that computer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأكد من أنه ليس في وضع السكون وأن المكتبة مفتوحة عليه في bae."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверете дали е буден и дали библиотеката е отворена там в bae."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ověřte, že nespí a že je tam knihovna otevřená v bae."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjek, at den er vågen, og at biblioteket er åbent der i bae."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe, ob er wach ist und die Bibliothek dort in bae geöffnet ist."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ελέγξτε ότι δεν είναι σε αναστολή και ότι η βιβλιοθήκη είναι ανοιχτή εκεί στο bae."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check that it is awake and that the library is open there in bae."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba que esté encendido y que la biblioteca esté abierta allí en bae."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarkista, että se on hereillä ja että kirjasto on siellä auki baessa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez qu’il n’est pas en veille et que la bibliothèque y est ouverte dans bae."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בדקו שהוא ער ושהספרייה פתוחה שם ב-bae."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provjerite je li budno i je li fonoteka ondje otvorena u bae."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ellenőrizd, hogy ébren van-e, és hogy a könyvtár meg van-e nyitva ott a bae-ben."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla che sia attivo e che la libreria sia aperta lì in bae."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープしていないこと、そこでライブラリが bae で開いていることを確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜져 있는지, 그곳의 bae에서 라이브러리가 열려 있는지 확인하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sjekk at den er våken, og at biblioteket er åpent der i bae."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer of hij wakker is en of de bibliotheek daar in bae open is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdź, czy nie jest uśpiony i czy biblioteka jest tam otwarta w bae."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique se ele está ativo e se a biblioteca está aberta nele no bae."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique se está ativo e se a biblioteca está aberta nele no bae."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifică dacă este activ și dacă biblioteca este deschisă acolo în bae."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skontrolujte, či nespí a či je tam knižnica otvorená v bae."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrollera att den är vaken och att biblioteket är öppet där i bae."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uyanık olduğunu ve kitaplığın orada bae’de açık olduğunu denetleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірте, чи він не спить і чи бібліотеку відкрито там у bae."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查它是否处于唤醒状态，以及资料库是否在它的 bae 中打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請檢查它是否已喚醒，以及資料庫是否在它的 bae 中開啟。"
+          }
+        }
+      }
+    },
+    "bae keeps trying." : {
+      "comment" : "Ends the notice “The computer that keeps this library does not answer” while this Mac waits for an approval",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يواصل bae المحاولة."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae продължава да опитва."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae to zkouší dál."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae bliver ved med at prøve."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae versucht es weiter."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae συνεχίζει να προσπαθεί."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae keeps trying."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae sigue intentándolo."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae yrittää edelleen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae continue d’essayer."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ממשיך לנסות."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae i dalje pokušava."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae tovább próbálkozik."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae continua a riprovare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は接続を試し続けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 계속 시도합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae fortsetter å prøve."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae blijft het proberen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae próbuje dalej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae continua tentando."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae continua a tentar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae încearcă în continuare."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae to skúša ďalej."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae fortsätter att försöka."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae denemeyi sürdürüyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae продовжує спроби."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 会继续尝试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 會繼續嘗試。"
+          }
+        }
+      }
+    },
+    "bae cannot use your local network" : {
+      "comment" : "The title of a notice on the code’s screen of the welcome window: macOS does not let bae use the local network",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن لـ bae استخدام شبكتك المحلية"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не може да използва локалната ви мрежа"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nemůže používat vaši místní síť"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kan ikke bruge dit lokale netværk"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kann dein lokales Netzwerk nicht verwenden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae δεν μπορεί να χρησιμοποιήσει το τοπικό σας δίκτυο"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae cannot use your local network"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae no puede usar tu red local"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ei voi käyttää lähiverkkoasi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ne peut pas utiliser votre réseau local"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae לא יכול להשתמש ברשת המקומית שלך"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ne može koristiti vašu lokalnu mrežu"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae nem tudja használni a helyi hálózatodat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae non può usare la tua rete locale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae はローカルネットワークを使用できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 로컬 네트워크를 사용할 수 없습니다"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kan ikke bruke det lokale nettverket ditt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kan je lokale netwerk niet gebruiken"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nie może używać Twojej sieci lokalnej"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não pode usar sua rede local"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não pode usar a sua rede local"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nu poate folosi rețeaua ta locală"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nemôže používať vašu lokálnu sieť"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kan inte använda ditt lokala nätverk"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae yerel ağınızı kullanamıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не може використовувати вашу локальну мережу"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 无法使用你的本地网络"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 無法使用你的區域網路"
+          }
+        }
+      }
+    },
+    "The computer that keeps this library may be on it." : {
+      "comment" : "Under “bae cannot use your local network”, before “Turn on Local Network for bae in System Settings.” “It” is the local network",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قد يكون الكمبيوتر الذي يحفظ هذه المكتبة متصلاً بها."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Компютърът, който съхранява тази библиотека, може да е в нея."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počítač, na kterém je tato knihovna uložená, v ní může být."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computeren, der opbevarer dette bibliotek, er måske på det."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Computer, auf dem diese Bibliothek liegt, ist möglicherweise darin."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο υπολογιστής που φυλάσσει αυτή τη βιβλιοθήκη μπορεί να βρίσκεται σε αυτό."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The computer that keeps this library may be on it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ordenador que guarda esta biblioteca puede estar en ella."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tietokone, jolla tätä kirjastoa säilytetään, voi olla siinä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ordinateur qui conserve cette bibliothèque s’y trouve peut-être."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ייתכן שהמחשב ששומר את הספרייה הזו נמצא בה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Računalo na kojem se čuva ova fonoteka možda je na njoj."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lehet, hogy a könyvtárat tároló számítógép ezen van."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il computer che conserva questa libreria potrebbe trovarsi su questa rete."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このライブラリを保管しているコンピュータがそこにある可能性があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 라이브러리를 보관하는 컴퓨터가 그 네트워크에 있을 수 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datamaskinen som oppbevarer dette biblioteket, kan være på det."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De computer die deze bibliotheek bewaart, zit er mogelijk op."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer, który przechowuje tę bibliotekę, może się w niej znajdować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador que mantém esta biblioteca pode estar nela."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador que mantém esta biblioteca pode estar nela."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computerul care păstrează această bibliotecă poate fi în ea."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počítač, na ktorom je táto knižnica uložená, v nej môže byť."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datorn som har det här biblioteket kan finnas på det."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kitaplığı tutan bilgisayar bu ağda olabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Комп’ютер, на якому зберігається ця бібліотека, може бути в ній."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存此资料库的电脑可能在该网络中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存此資料庫的電腦可能在該網路中。"
+          }
+        }
+      }
+    },
+    "The library will remain on %@ and on your other devices." : {
+      "comment" : "Library removal: body of the confirmation for a library that another computer keeps. %@ is that computer’s name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى المكتبة على %@ وعلى أجهزتك الأخرى."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Библиотеката остава на %@ и на другите ви устройства."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knihovna zůstane na zařízení %@ a na vašich dalších zařízeních."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteket forbliver på %@ og på dine andre enheder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bibliothek bleibt auf %@ und auf deinen anderen Geräten erhalten."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η βιβλιοθήκη παραμένει στον υπολογιστή %@ και στις άλλες συσκευές σας."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The library will remain on %@ and on your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La biblioteca seguirá en %@ y en tus otros dispositivos."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirjasto säilyy tietokoneella %@ ja muilla laitteillasi."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bibliothèque reste sur %@ et sur vos autres appareils."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הספרייה תישאר ב-%@ ובמכשירים האחרים שלך."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonoteka ostaje na računalu %@ i na vašim drugim uređajima."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A könyvtár megmarad itt: %@, és a többi eszközödön."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La libreria resta su %@ e sugli altri tuoi dispositivi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリは%@とほかのデバイスに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이브러리는 %@와(과) 다른 기기에 그대로 남습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteket blir værende på %@ og på de andre enhetene dine."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De bibliotheek blijft op %@ en op je andere apparaten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteka pozostanie na komputerze %@ i na Twoich innych urządzeniach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A biblioteca continua em %@ e nos seus outros dispositivos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A biblioteca continua em %@ e nos seus outros dispositivos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteca rămâne pe %@ și pe celelalte dispozitive ale tale."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knižnica zostane na počítači %@ a na vašich ďalších zariadeniach."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteket finns kvar på %@ och på dina andra enheter."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitaplık %@ üzerinde ve diğer cihazlarınızda kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бібліотека залишиться на комп’ютері %@ та на інших ваших пристроях."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库会保留在%@和你的其他设备上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫會保留在%@和你的其他裝置上。"
+          }
+        }
+      }
+    },
+    "%@ does not answer. bae will remove the library from this Mac, which stays in the library’s list of devices." : {
+      "comment" : "Library removal: body of the confirmation while the computer that keeps the library does not answer. %@ is that computer’s name, and “which” is this Mac",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستجيب %@. سيزيل bae المكتبة من جهاز Mac هذا، الذي يبقى في قائمة أجهزة المكتبة."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не отговаря. bae ще премахне библиотеката от този Mac, който остава в списъка с устройства на библиотеката."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ neodpovídá. bae odebere knihovnu z tohoto Macu, který zůstane v seznamu zařízení knihovny."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ svarer ikke. bae fjerner biblioteket fra denne Mac, som bliver stående på bibliotekets liste over enheder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ antwortet nicht. bae entfernt die Bibliothek von diesem Mac, der in der Geräteliste der Bibliothek bleibt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο υπολογιστής %@ δεν απαντά. Το bae θα αφαιρέσει τη βιβλιοθήκη από αυτό το Mac, το οποίο παραμένει στη λίστα συσκευών της βιβλιοθήκης."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ does not answer. bae will remove the library from this Mac, which stays in the library’s list of devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no responde. bae quitará la biblioteca de este Mac, que seguirá en la lista de dispositivos de la biblioteca."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ei vastaa. bae poistaa kirjaston tältä Macilta, joka jää kirjaston laiteluetteloon."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne répond pas. bae retirera la bibliothèque de ce Mac, qui reste dans la liste des appareils de la bibliothèque."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ לא עונה. bae יסיר את הספרייה מה-Mac הזה, שיישאר ברשימת המכשירים של הספרייה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne odgovara. bae će ukloniti fonoteku s ovog Maca, koji ostaje na popisu uređaja fonoteke."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nem válaszol. A bae eltávolítja a könyvtárat erről a Macről, amely a könyvtár eszközlistáján marad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non risponde. bae rimuoverà la libreria da questo Mac, che resta nell’elenco dei dispositivi della libreria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が応答しません。bae はこの Mac からライブラリを取り除きますが、この Mac はライブラリのデバイス一覧に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@이(가) 응답하지 않습니다. bae가 이 Mac에서 라이브러리를 제거하지만, 이 Mac은 라이브러리의 기기 목록에 남습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ svarer ikke. bae fjerner biblioteket fra denne Macen, som blir stående på bibliotekets liste over enheter."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ antwoordt niet. bae verwijdert de bibliotheek van deze Mac, die in de apparatenlijst van de bibliotheek blijft staan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie odpowiada. bae usunie bibliotekę z tego Maca, który pozostanie na liście urządzeń biblioteki."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não responde. O bae removerá a biblioteca deste Mac, que continua na lista de dispositivos da biblioteca."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não responde. O bae vai remover a biblioteca deste Mac, que continua na lista de dispositivos da biblioteca."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nu răspunde. bae va elimina biblioteca de pe acest Mac, care rămâne în lista de dispozitive a bibliotecii."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ neodpovedá. bae odstráni knižnicu z tohto Macu, ktorý zostane v zozname zariadení knižnice."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ svarar inte. bae tar bort biblioteket från den här Mac-datorn, som finns kvar i bibliotekets lista över enheter."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yanıt vermiyor. bae kitaplığı bu Mac’ten kaldıracak; bu Mac kitaplığın cihaz listesinde kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не відповідає. bae вилучить бібліотеку з цього Mac, який залишиться в списку пристроїв бібліотеки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@没有应答。bae 会从这台 Mac 移除资料库，而这台 Mac 仍会留在资料库的设备列表中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@沒有回應。bae 會從這部 Mac 移除資料庫，而這部 Mac 仍會留在資料庫的裝置列表中。"
+          }
+        }
+      }
+    },
+    "Sync will end for your other devices, which keep what they have. Your audio files stay in their folders. bae will delete the files other computers sent to this Mac, and this library’s restore code from iCloud Keychain." : {
+      "comment" : "Library deletion: body of the confirmation on the Mac that keeps the library. “Which” is the other devices",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ستنتهي المزامنة لأجهزتك الأخرى، التي تحتفظ بما لديها. تبقى ملفاتك الصوتية في مجلداتها. سيحذف bae الملفات التي أرسلتها أجهزة كمبيوتر أخرى إلى جهاز Mac هذا، ورمز استعادة هذه المكتبة من سلسلة مفاتيح iCloud."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронизирането ще спре за другите ви устройства, които запазват това, което имат. Аудиофайловете ви остават в папките си. bae ще изтрие файловете, които други компютри са изпратили на този Mac, и кода за възстановяване на тази библиотека от iCloud Keychain."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronizace skončí pro vaše další zařízení, kterým zůstane, co mají. Vaše zvukové soubory zůstanou ve svých složkách. bae smaže soubory, které do tohoto Macu poslaly jiné počítače, a obnovovací kód této knihovny z Klíčenky na iCloudu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringen stopper for dine andre enheder, som beholder det, de har. Dine lydfiler bliver liggende i deres mapper. bae sletter de filer, som andre computere har sendt til denne Mac, og dette biblioteks gendannelseskode fra iCloud-nøglering."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Synchronisierung endet für deine anderen Geräte, die behalten, was sie haben. Deine Audiodateien bleiben in ihren Ordnern. bae löscht die Dateien, die andere Computer an diesen Mac gesendet haben, und den Wiederherstellungscode dieser Bibliothek aus dem iCloud-Schlüsselbund."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο συγχρονισμός θα τελειώσει για τις άλλες συσκευές σας, οι οποίες κρατούν ό,τι έχουν. Τα αρχεία ήχου σας παραμένουν στους φακέλους τους. Το bae θα διαγράψει τα αρχεία που έστειλαν άλλοι υπολογιστές σε αυτό το Mac, καθώς και τον κωδικό επαναφοράς αυτής της βιβλιοθήκης από την Κλειδοθήκη iCloud."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync will end for your other devices, which keep what they have. Your audio files stay in their folders. bae will delete the files other computers sent to this Mac, and this library’s restore code from iCloud Keychain."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronización terminará para tus otros dispositivos, que conservan lo que tienen. Tus archivos de audio se quedan en sus carpetas. bae eliminará los archivos que otros ordenadores enviaron a este Mac y el código de restauración de esta biblioteca del llavero de iCloud."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkronointi päättyy muilta laitteiltasi, jotka säilyttävät sen, mitä niillä on. Äänitiedostosi pysyvät kansioissaan. bae poistaa tiedostot, jotka muut tietokoneet ovat lähettäneet tälle Macille, ja tämän kirjaston palautuskoodin iCloud-avainnipusta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La synchronisation prendra fin pour vos autres appareils, qui gardent ce qu’ils ont. Vos fichiers audio restent dans leurs dossiers. bae supprimera les fichiers que d’autres ordinateurs ont envoyés à ce Mac, et le code de restauration de cette bibliothèque du trousseau iCloud."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הסנכרון יסתיים עבור המכשירים האחרים שלך, שישמרו את מה שיש להם. קובצי האודיו שלך יישארו בתיקיות שלהם. bae ימחק את הקבצים שמחשבים אחרים שלחו ל-Mac הזה, ואת קוד השחזור של הספרייה הזו מצרור המפתחות ב-iCloud."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinkronizacija će završiti za vaše druge uređaje, koji zadržavaju ono što imaju. Vaše audiodatoteke ostaju u svojim mapama. bae će izbrisati datoteke koje su druga računala poslala na ovaj Mac i kôd za vraćanje ove fonoteke iz iCloud privjeska ključeva."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szinkronizálás véget ér a többi eszközödön, amelyek megtartják, amijük van. A hangfájljaid a mappáikban maradnak. A bae törli azokat a fájlokat, amelyeket más számítógépek küldtek erre a Macre, és a könyvtár helyreállítási kódját az iCloud-kulcskarikáról."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronizzazione terminerà per gli altri tuoi dispositivi, che conservano quello che hanno. I tuoi file audio restano nelle loro cartelle. bae eliminerà i file che altri computer hanno inviato a questo Mac e il codice di ripristino di questa libreria dal portachiavi iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのデバイスの同期は終了し、それらのデバイスには今あるものが残ります。オーディオファイルはそれぞれのフォルダに残ります。bae は、ほかのコンピュータがこの Mac に送ったファイルと、iCloud キーチェーンにあるこのライブラリの復元コードを削除します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기의 동기화가 끝나며, 그 기기에는 이미 있는 것이 그대로 남습니다. 오디오 파일은 폴더에 그대로 남습니다. bae가 다른 컴퓨터에서 이 Mac으로 보낸 파일과 iCloud 키체인에 있는 이 라이브러리의 복원 코드를 삭제합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringen avsluttes for de andre enhetene dine, som beholder det de har. Lydfilene dine blir liggende i mappene sine. bae sletter filene som andre datamaskiner har sendt til denne Macen, og gjenopprettingskoden for dette biblioteket fra iCloud-nøkkelring."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De synchronisatie stopt voor je andere apparaten, die houden wat ze hebben. Je audiobestanden blijven in hun mappen. bae verwijdert de bestanden die andere computers naar deze Mac hebben gestuurd, en de herstelcode van deze bibliotheek uit iCloud-sleutelhanger."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronizacja zakończy się dla Twoich innych urządzeń, które zachowają to, co mają. Twoje pliki audio zostaną w swoich folderach. bae usunie pliki, które inne komputery wysłały na tego Maca, oraz kod przywracania tej biblioteki z pęku kluczy iCloud."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sincronização terminará para seus outros dispositivos, que mantêm o que têm. Seus arquivos de áudio continuam nas pastas deles. O bae excluirá os arquivos que outros computadores enviaram a este Mac e o código de restauração desta biblioteca das Chaves do iCloud."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sincronização vai terminar para os seus outros dispositivos, que mantêm o que têm. Os seus ficheiros de áudio ficam nas respetivas pastas. O bae vai eliminar os ficheiros que outros computadores enviaram para este Mac e o código de restauro desta biblioteca do Porta-chaves em iCloud."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizarea se va încheia pentru celelalte dispozitive ale tale, care păstrează ce au. Fișierele tale audio rămân în dosarele lor. bae va șterge fișierele pe care alte computere le-au trimis pe acest Mac și codul de restaurare al acestei biblioteci din Portchei iCloud."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronizácia sa skončí pre vaše ďalšie zariadenia, ktorým zostane, čo majú. Vaše zvukové súbory zostanú vo svojich priečinkoch. bae odstráni súbory, ktoré do tohto Macu poslali iné počítače, a kód na obnovenie tejto knižnice z Kľúčenky na iCloude."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringen upphör för dina andra enheter, som behåller det de har. Dina ljudfiler ligger kvar i sina mappar. bae raderar filerna som andra datorer har skickat till den här Mac-datorn och bibliotekets återställningskod från iCloud-nyckelring."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer cihazlarınız için eşitleme sona erecek; bu cihazlar ellerindekini korur. Ses dosyalarınız klasörlerinde kalır. bae, diğer bilgisayarların bu Mac’e gönderdiği dosyaları ve bu kitaplığın iCloud Anahtar Zinciri’ndeki geri yükleme kodunu silecek."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронізація припиниться для інших ваших пристроїв, у яких залишиться те, що вони мають. Ваші аудіофайли залишаться у своїх теках. bae видалить файли, які інші комп’ютери надіслали на цей Mac, і код відновлення цієї бібліотеки зі Сховища паролів iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的其他设备将停止同步，并保留它们已有的内容。你的音频文件会保留在原文件夹中。bae 会删除其他电脑发送到这台 Mac 的文件，以及 iCloud 钥匙串中此资料库的恢复代码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的其他裝置將停止同步，並保留它們已有的內容。你的音訊檔案會保留在原資料夾中。bae 會刪除其他電腦傳送到這部 Mac 的檔案，以及 iCloud 鑰匙圈中此資料庫的回復代碼。"
+          }
+        }
+      }
+    },
     "An admin removed this Mac from the library, so it no longer syncs. To reconnect, add this Mac from one of your other devices." : {
       "comment" : "Sync status line after an admin removed this Mac from the library.",
       "extractionState" : "manual",

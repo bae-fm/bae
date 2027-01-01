@@ -67,8 +67,9 @@ public final class LibraryRemovals {
     @ObservationIgnored
     private let makeFinishingSteps: @Sendable () -> LibrarySetupSteps
     @ObservationIgnored
-    private let unsentOfClosed:
-        @Sendable (String, BridgeLibraryOpening) async throws -> Bool
+    private let beforeRemoval:
+        @Sendable (String, BridgeLibraryOpening) async throws ->
+            BridgeBeforeRemoval
     @ObservationIgnored
     private let removeClosed:
         @Sendable (String, BridgeLibraryOpening, BridgeLibraryClosing)
@@ -93,7 +94,7 @@ public final class LibraryRemovals {
     @ObservationIgnored
     public let unanswered: UnansweredCount?
 
-    /// `unsentOfClosed` and `removeClosed` open the library, writing the
+    /// `beforeRemoval` and `removeClosed` open the library, writing the
     /// open's steps into the opening's stream; `removeClosed`,
     /// `removeUnopenable` and `finishDeletion` write the removal's steps into
     /// the closing's, and `finishUnfinished` how many removals it finished
@@ -102,9 +103,9 @@ public final class LibraryRemovals {
         makeOpenProgress: @escaping @Sendable () -> LibraryOpenProgress,
         makeRemovalSteps: @escaping @Sendable () -> LibraryClosingSteps,
         makeFinishingSteps: @escaping @Sendable () -> LibrarySetupSteps,
-        unsentOfClosed:
+        beforeRemoval:
             @escaping @Sendable (String, BridgeLibraryOpening) async throws
-            -> Bool,
+            -> BridgeBeforeRemoval,
         removeClosed:
             @escaping @Sendable (
                 String, BridgeLibraryOpening, BridgeLibraryClosing
@@ -126,7 +127,7 @@ public final class LibraryRemovals {
         self.makeOpenProgress = makeOpenProgress
         self.makeRemovalSteps = makeRemovalSteps
         self.makeFinishingSteps = makeFinishingSteps
-        self.unsentOfClosed = unsentOfClosed
+        self.beforeRemoval = beforeRemoval
         self.removeClosed = removeClosed
         self.removeUnopenable = removeUnopenable
         self.finishDeletion = finishDeletion
@@ -182,11 +183,10 @@ public final class LibraryRemovals {
         // started, whose progress it leaves.
         defer { if counting?.progress === progress { counting = nil } }
         do {
+            let before = try await beforeRemoval(library.id, progress.opening)
             return .counted(
-                holdsUnsent: try await unsentOfClosed(
-                    library.id,
-                    progress.opening
-                )
+                holdsUnsent: before.holdsUnsent,
+                computerAway: before.computerAway
             )
         }
         catch is CancellationError {
@@ -378,8 +378,8 @@ extension LibraryRemovals {
             makeOpenProgress: wiring.openProgress,
             makeRemovalSteps: wiring.closingSteps,
             makeFinishingSteps: wiring.setupSteps,
-            unsentOfClosed: { libraryId, opening in
-                try await host.unsentBeforeRemoval(
+            beforeRemoval: { libraryId, opening in
+                try await host.beforeRemoval(
                     libraryId: libraryId,
                     opening: opening
                 )

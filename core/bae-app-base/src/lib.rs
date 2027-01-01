@@ -43,7 +43,7 @@ pub use closing_step::ClosingStep;
 pub use device_copy::{DeviceCopy, DeviceCopyError};
 pub use library_standing::{closed_library_standing, LibraryStanding, StandingState};
 pub use local_lifecycle::{
-    finish_deletion, finish_removals, remove_unopenable_library, unsent_before_removal,
+    before_removal, finish_deletion, finish_removals, remove_unopenable_library, BeforeRemoval,
     LibraryRemovalError, UnfinishedRemoval,
 };
 pub use manager::*;

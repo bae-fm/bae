@@ -63,10 +63,10 @@ class LibraryRemovalsCore(
         ) = LibraryRemovalsCore(
             libraryStanding = { waits.awaitHostCall("libraryStanding") { libraries.host.libraryStanding(it) } },
             unsentBeforeRemoval = { libraryId, onOpening ->
-                waits.awaitHostCall("unsentBeforeRemoval") {
+                waits.awaitHostCall("beforeRemoval") {
                     LibraryOpenProgress(libraries.newOpening(), scope, bugs).use { progress ->
                         onOpening(progress.steps)
-                        libraries.host.unsentBeforeRemoval(libraryId, progress.opening)
+                        libraries.host.beforeRemoval(libraryId, progress.opening).holdsUnsent
                     }
                 }
             },

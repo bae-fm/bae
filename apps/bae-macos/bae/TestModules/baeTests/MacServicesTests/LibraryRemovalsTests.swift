@@ -89,7 +89,12 @@ struct LibraryRemovalsClosedLibraryTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { libraryId, _ in await bridge.unsent(libraryId) },
+            beforeRemoval: { libraryId, _ in
+                BridgeBeforeRemoval(
+                    holdsUnsent: await bridge.unsent(libraryId),
+                    computerAway: nil
+                )
+            },
             removeClosed: { libraryId, _, _ in await bridge.remove(libraryId) },
             removeUnopenable: { libraryId, _ in
                 await bridge.removeUnopenable(libraryId)
@@ -114,7 +119,7 @@ struct LibraryRemovalsClosedLibraryTests {
         let removals = removals
         let loss = await removals.loss(closedLibrary: openable)
 
-        guard case .counted(let holdsUnsent) = loss else {
+        guard case .counted(let holdsUnsent, _) = loss else {
             Issue.record("a library that opens has its changes counted")
             return
         }
@@ -181,9 +186,9 @@ struct LibraryRemovalsClosedLibraryTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
+            beforeRemoval: { _, _ in
                 Issue.record("nothing is counted")
-                return false
+                return .nothingLost
             },
             removeClosed: { _, _, _ in
                 Issue.record("the library isn't opened")
@@ -225,9 +230,9 @@ struct LibraryRemovalsClosedLibraryTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
+            beforeRemoval: { _, _ in
                 Issue.record("nothing is counted")
-                return false
+                return .nothingLost
             },
             removeClosed: { _, _, _ in
                 .unfinished(
@@ -270,9 +275,9 @@ struct LibraryRemovalsClosedLibraryTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { steps },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
+            beforeRemoval: { _, _ in
                 Issue.record("nothing is counted")
-                return false
+                return .nothingLost
             },
             removeClosed: { _, _, _ in
                 Issue.record("the library isn't opened")
@@ -309,7 +314,7 @@ struct LibraryRemovalsClosedLibraryTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
+            beforeRemoval: { _, _ in
                 throw BridgeError.Diagnostic(category: .database, detail: "x")
             },
             removeClosed: { _, _, _ in
@@ -368,15 +373,22 @@ struct LibraryRemovalConfirmationTests {
     func warnsOfUnsent() {
         #expect(
             LibraryRemovalConfirmation.warnsOfUnsent(
-                .counted(holdsUnsent: true)
+                .counted(holdsUnsent: true),
+                removing: openable
             )
         )
         #expect(
             !LibraryRemovalConfirmation.warnsOfUnsent(
-                .counted(holdsUnsent: false)
+                .counted(holdsUnsent: false),
+                removing: openable
             )
         )
-        #expect(!LibraryRemovalConfirmation.warnsOfUnsent(.uncounted))
+        #expect(
+            !LibraryRemovalConfirmation.warnsOfUnsent(
+                .uncounted,
+                removing: openable
+            )
+        )
     }
 
     @Test("a counted loss is followed by the message for the ending")
@@ -386,6 +398,58 @@ struct LibraryRemovalConfirmationTests {
             losing: .counted(holdsUnsent: true)
         )
         #expect(text == LibraryRemovalConfirmation.message(syncs: false))
+    }
+
+    @Test(
+        "the library that this Mac keeps is deleted, and its message says what ends",
+        arguments: [openable] + unopenable
+    )
+    func keptHere(library: BridgeLibrary) {
+        var library = library
+        library.keptHere = true
+        #expect(LibraryRemovalConfirmation.Ending(of: library) == .delete)
+        for loss in [RemovalLoss.counted(holdsUnsent: true), .uncounted] {
+            #expect(
+                LibraryRemovalConfirmation.message(for: library, losing: loss)
+                    .hasPrefix("Sync will end for your other devices")
+            )
+            #expect(
+                !LibraryRemovalConfirmation.warnsOfUnsent(
+                    loss,
+                    removing: library
+                )
+            )
+        }
+    }
+
+    @Test(
+        "a library that another computer keeps says where it remains, or that the computer does not answer",
+        arguments: [false, true]
+    )
+    func keptElsewhere(holdsUnsent: Bool) {
+        let library = library(
+            .openable(storage: .ownComputer(computer: "Ana’s Mac"))
+        )
+        #expect(LibraryRemovalConfirmation.Ending(of: library) == .remove)
+        #expect(
+            LibraryRemovalConfirmation.message(
+                for: library,
+                losing: .counted(holdsUnsent: holdsUnsent)
+            )
+                == "The library will remain on Ana’s Mac and on your other devices."
+        )
+        let away = RemovalLoss.counted(
+            holdsUnsent: holdsUnsent,
+            computerAway: "Ana’s Mac"
+        )
+        #expect(
+            LibraryRemovalConfirmation.message(for: library, losing: away)
+                == "Ana’s Mac does not answer. bae will remove the library from this Mac, which stays in the library’s list of devices."
+        )
+        #expect(
+            LibraryRemovalConfirmation.warnsOfUnsent(away, removing: library)
+                == holdsUnsent
+        )
     }
 
     @Test(
@@ -459,9 +523,9 @@ extension LibraryRemovalsClosedLibraryTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
+            beforeRemoval: { _, _ in
                 await withCheckedContinuation { start.yield($0) }
-                return false
+                return .nothingLost
             },
             removeClosed: { libraryId, _, _ in await bridge.remove(libraryId) },
             removeUnopenable: { libraryId, _ in
@@ -503,8 +567,8 @@ struct LibraryRemovalsUnfinishedTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
-                false
+            beforeRemoval: { _, _ in
+                .nothingLost
             },
             removeClosed: { _, _, _ in .removed },
             removeUnopenable: { _, _ in .removed },
@@ -554,9 +618,9 @@ struct LibraryRemovalsUnfinishedTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
+            beforeRemoval: { _, _ in
                 counts.change { $0 += 1 }
-                return false
+                return .nothingLost
             },
             removeClosed: { _, _, _ in .removed },
             removeUnopenable: { _, _ in .removed },
@@ -597,8 +661,8 @@ struct LibraryRemovalsUnfinishedTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
-                false
+            beforeRemoval: { _, _ in
+                .nothingLost
             },
             removeClosed: { _, _, _ in .removed },
             removeUnopenable: { _, _ in .removed },
@@ -630,8 +694,8 @@ struct LibraryRemovalsUnfinishedTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
-                false
+            beforeRemoval: { _, _ in
+                .nothingLost
             },
             removeClosed: { _, _, _ in .removed },
             removeUnopenable: { _, _ in .removed },
@@ -666,8 +730,8 @@ struct LibraryRemovalsUnfinishedTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in
-                false
+            beforeRemoval: { _, _ in
+                .nothingLost
             },
             removeClosed: { _, _, _ in .removed },
             removeUnopenable: { _, _ in .removed },
@@ -686,4 +750,13 @@ struct LibraryRemovalsUnfinishedTests {
         #expect(removals.unfinished == nil)
         #expect(removals.unfinishedError == nil)
     }
+}
+
+extension BridgeBeforeRemoval {
+    /// The library has sent each change, and its computer, if it has one,
+    /// answered.
+    fileprivate static let nothingLost = BridgeBeforeRemoval(
+        holdsUnsent: false,
+        computerAway: nil
+    )
 }

@@ -52,6 +52,7 @@ struct WelcomeListingsTests {
             makeBootstrap: {
                 preconditionFailure("the welcome's lists start no restore")
             },
+            makeLocalNetwork: { LocalNetworkAccess(refused: false) },
             makeSetupSteps: {
                 preconditionFailure("the welcome's lists start no setup call")
             },
@@ -66,7 +67,7 @@ struct WelcomeListingsTests {
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
             makeFinishingSteps: { host.setupSteps() },
-            unsentOfClosed: { _, _ in throw WelcomeTestError.notUsed },
+            beforeRemoval: { _, _ in throw WelcomeTestError.notUsed },
             removeClosed: { libraryId, _, _ in await bridge.remove(libraryId) },
             removeUnopenable: { _, _ in throw WelcomeTestError.notUsed },
             finishDeletion: { _, _ in throw WelcomeTestError.notUsed },

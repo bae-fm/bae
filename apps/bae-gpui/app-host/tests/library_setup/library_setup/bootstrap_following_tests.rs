@@ -36,8 +36,11 @@ fn each_state_reaches_the_screen(cx: &mut TestAppContext) {
     });
     model.read_with(cx, |model, _| assert!(model.state().is_none()));
 
-    let connecting =
-        BridgeBootstrapState { status: BridgeBootstrapStatus::Connecting, cancellable: true };
+    let connecting = BridgeBootstrapState {
+        status: BridgeBootstrapStatus::Connecting,
+        cancellable: true,
+        unanswered: false,
+    };
     host.bootstrap.state(connecting.clone());
     settling.wait(cx, |_| 0).unwrap();
     model.read_with(cx, |model, _| {
@@ -46,8 +49,11 @@ fn each_state_reaches_the_screen(cx: &mut TestAppContext) {
         model.cancel();
     });
 
-    let loading =
-        BridgeBootstrapState { status: BridgeBootstrapStatus::Loading, cancellable: false };
+    let loading = BridgeBootstrapState {
+        status: BridgeBootstrapStatus::Loading,
+        cancellable: false,
+        unanswered: false,
+    };
     host.bootstrap.state(loading.clone());
     settling.wait(cx, |_| 0).unwrap();
     model.read_with(cx, |model, _| {

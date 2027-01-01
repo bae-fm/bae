@@ -86,8 +86,8 @@ public struct BootstrapCodeView: View {
             }
             .formStyle(.grouped)
             .disabled(form.isRunning)
-            if let error = form.error {
-                MacNotice(error: error)
+            if form.error != nil {
+                MacWelcomeAttemptFailure(form: form)
                     .padding(.horizontal)
                     .padding(.bottom, ThemeSpace.related)
             }

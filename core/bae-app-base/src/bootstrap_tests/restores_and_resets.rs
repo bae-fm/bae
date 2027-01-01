@@ -333,7 +333,7 @@ fn removing_a_library_whose_restore_stopped_after_its_record_deletes_both_copies
             ),
         )
         .await;
-        let counted = unsent_before_removal(
+        let counted = before_removal(
             builder(),
             store,
             |_| (),

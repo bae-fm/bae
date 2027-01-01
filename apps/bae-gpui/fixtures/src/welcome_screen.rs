@@ -206,7 +206,11 @@ fn codes(host: &FakeBridgeHost) {
     host.bootstrap.code(PAIRING_CODE.into(), Ok(pairing));
     // Each setup says at once where it stands, as core's calls do once they run.
     let status = BridgeBootstrapStatus::Connecting;
-    host.bootstrap.first_state(BridgeBootstrapState { status, cancellable: true });
+    host.bootstrap.first_state(BridgeBootstrapState {
+        status,
+        cancellable: true,
+        unanswered: false,
+    });
 }
 
 /// Where a load from cloud storage stands, with `done` of 100 parts of the download.

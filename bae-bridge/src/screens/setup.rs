@@ -178,7 +178,9 @@ impl SetupSteps {
         status: impl Into<bae_app_base::BootstrapStatus>,
         cancellable: bool,
     ) {
-        let (status, step) = match status.into() {
+        let status = status.into();
+        let unanswered = matches!(status, bae_app_base::BootstrapStatus::Unanswered(_));
+        let (status, step) = match status {
             bae_app_base::BootstrapStatus::SigningIn { provider } => {
                 let provider = BridgeCloudProvider::from_core(provider);
                 (BridgeBootstrapStatus::SigningIn { provider }, None)
@@ -189,7 +191,7 @@ impl SetupSteps {
             }
         };
         if let Some((_, states)) = &self.shown {
-            states.say(BridgeBootstrapState { status, cancellable });
+            states.say(BridgeBootstrapState { status, cancellable, unanswered });
         }
         match step {
             Some(step) => self.set(BridgeFastValue::BootstrapStep { step }),

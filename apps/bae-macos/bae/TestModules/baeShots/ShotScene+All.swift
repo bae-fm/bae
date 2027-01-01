@@ -5,7 +5,8 @@ extension ShotScene {
     /// present only when it has a real staging; a missing scene is a
     /// deliberate omission, never a swallowed failure.
     static let all: [ShotScene] =
-        welcomeScenes + componentScenes + syncSettingsScenes
+        welcomeScenes + keptLibraryWelcomeScenes
+        + componentScenes + syncSettingsScenes
         + keptLibrarySettingsScenes
         + librarySettingsScenes
         + syncSetupScenes

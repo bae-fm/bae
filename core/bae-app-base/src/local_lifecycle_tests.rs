@@ -637,7 +637,7 @@ async fn unsent_work_of_a_closed_library_leaves_it_closed() {
     handle.close().await.unwrap();
     drop(handle);
 
-    let work = super::unsent_before_removal(
+    let before = super::before_removal(
         bae_store::test_devices::test_builder(&home.installation),
         id,
         |_| (),
@@ -646,7 +646,13 @@ async fn unsent_work_of_a_closed_library_leaves_it_closed() {
     )
     .await
     .unwrap();
-    assert!(work.is_empty(), "{work:?}");
+    assert_eq!(
+        before,
+        super::BeforeRemoval {
+            unsent: coven::UnsentWork { writes: 0, files: 0 },
+            computer_away: None
+        }
+    );
     let reopened = bae_store::configure_store(
         bae_store::test_devices::test_builder(&home.installation),
         crate::SCHEMA,
@@ -683,7 +689,7 @@ async fn a_library_whose_settings_cant_be_read_is_removed_without_opening() {
             && matches!(library.state, bae_app_dir::LibraryState::Unreadable(_))),
         "{listed:?}"
     );
-    super::unsent_before_removal(
+    super::before_removal(
         bae_store::test_devices::test_builder(&home.installation),
         id,
         |_| (),

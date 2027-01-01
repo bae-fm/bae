@@ -5,7 +5,7 @@ import os.log
 private let logger = Logger.bae("SystemSettingsPage")
 
 /// A page of System Settings that bae opens.
-enum SystemSettingsPage {
+public enum SystemSettingsPage {
     /// Where the person signs in to iCloud and manages its space. coven
     /// connects again by itself after a sign-in and retries full storage,
     /// so bae runs nothing when the person returns.
@@ -30,7 +30,7 @@ enum SystemSettingsPage {
 
     /// Open the page, and say so when System Settings did not open.
     @MainActor
-    func open(
+    public func open(
         _ openURL: OpenURLAction,
         onFailure: @escaping @MainActor (DisplayError) -> Void
     ) {

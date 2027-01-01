@@ -231,6 +231,7 @@ async fn a_reset_under_way_offers_no_cancel(_cx: &mut TestAppContext) {
         app.host.bootstrap.state(BridgeBootstrapState {
             status: BridgeBootstrapStatus::Committing,
             cancellable: false,
+            unanswered: false,
         });
         run_holding(app);
         assert!(shows(app, "Finishing…"));

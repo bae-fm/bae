@@ -142,7 +142,11 @@ fn a_restore_s_states_are_pulled_and_its_counts_are_streamed() {
     steps.bootstrap(coven::BootstrapStatus::Connecting, true);
     assert_eq!(
         next_state(),
-        Ok(BridgeBootstrapState { status: BridgeBootstrapStatus::Connecting, cancellable: true })
+        Ok(BridgeBootstrapState {
+            status: BridgeBootstrapStatus::Connecting,
+            cancellable: true,
+            unanswered: false
+        })
     );
     assert_eq!(stream.latest(Vec::new()), None, "connecting counts nothing");
 
@@ -158,7 +162,11 @@ fn a_restore_s_states_are_pulled_and_its_counts_are_streamed() {
     );
     assert_eq!(
         next_state(),
-        Ok(BridgeBootstrapState { status: BridgeBootstrapStatus::Loading, cancellable: true }),
+        Ok(BridgeBootstrapState {
+            status: BridgeBootstrapStatus::Loading,
+            cancellable: true,
+            unanswered: false
+        }),
         "two counts are one loading state"
     );
 
@@ -169,7 +177,11 @@ fn a_restore_s_states_are_pulled_and_its_counts_are_streamed() {
     assert_eq!(stream.latest(Vec::new()), None, "registering counts nothing");
     assert_eq!(
         next_state(),
-        Ok(BridgeBootstrapState { status: BridgeBootstrapStatus::Registering, cancellable: true }),
+        Ok(BridgeBootstrapState {
+            status: BridgeBootstrapStatus::Registering,
+            cancellable: true,
+            unanswered: false
+        }),
         "the count that moved woke no pull: the next is the next state"
     );
 }
@@ -205,12 +217,55 @@ fn a_reset_can_be_cancelled_only_while_it_signs_in() {
         Ok(BridgeBootstrapState {
             status: BridgeBootstrapStatus::SigningIn { provider: BridgeCloudProvider::Dropbox },
             cancellable: true,
+            unanswered: false,
         })
     );
 
     steps.reset(coven::BootstrapStatus::Connecting);
     assert_eq!(
         next_state(),
-        Ok(BridgeBootstrapState { status: BridgeBootstrapStatus::Connecting, cancellable: false })
+        Ok(BridgeBootstrapState {
+            status: BridgeBootstrapStatus::Connecting,
+            cancellable: false,
+            unanswered: false
+        })
     );
+}
+
+/// While the computer that keeps the library does not answer, the join's number
+/// stays on the screen: the computer shows the same number once it is back.
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "test code: the runtime it builds ends with the test"
+)]
+fn a_join_that_gets_no_answer_keeps_its_number() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let setup = library_setup(OperationRuntime::new(
+        runtime.handle().clone(),
+        bae_diagnostics::Diagnostics::noop(),
+    ));
+    let states = setup.subscribe_states();
+    let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
+    let next_state = || {
+        runtime.block_on(async {
+            tokio::time::timeout(HANG_GUARD, states.clone().next())
+                .await
+                .expect("a changed state is pulled")
+        })
+    };
+    let confirmation = coven::ConfirmationNumber(412_778);
+    let asked = coven::BootstrapStatus::WaitingForApproval { confirmation };
+    let waiting = |unanswered| BridgeBootstrapState {
+        status: BridgeBootstrapStatus::WaitingForApproval { confirmation: "412 778".into() },
+        cancellable: false,
+        unanswered,
+    };
+
+    steps.bootstrap(asked.clone(), false);
+    assert_eq!(next_state(), Ok(waiting(false)));
+    steps.bootstrap(bae_app_base::BootstrapStatus::Unanswered(asked.clone()), false);
+    assert_eq!(next_state(), Ok(waiting(true)));
+    steps.bootstrap(asked, false);
+    assert_eq!(next_state(), Ok(waiting(false)));
 }

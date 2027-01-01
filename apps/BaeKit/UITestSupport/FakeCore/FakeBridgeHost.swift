@@ -39,6 +39,8 @@
         public let openedHandle = Recorded<FakeAppHandle?>(nil)
         /// What a read of the libraries throws, when a test sets it.
         public let listLibrariesFailure = Recorded<BridgeError?>(nil)
+        /// Whether the system refuses bae the local network.
+        public let localNetworkRefused = Recorded<Bool>(false)
         /// What removals leave on this device.
         public let removals: FakeHostRemovals
         /// The restore codes saved in the keychain.
@@ -286,16 +288,31 @@
             try await removals.unfinished()
         }
 
-        /// Whether removing the closed library holds unsent changes, which
-        /// the fake answers as none. The read ends as cancelled once the app
-        /// cancels its task, as core's does.
-        open override func unsentBeforeRemoval(
+        /// What the person should know before removing the closed library,
+        /// `removals.before`. The read ends as cancelled once the app cancels
+        /// its task, as core's does.
+        open override func beforeRemoval(
             libraryId: String,
             opening: BridgeLibraryOpening
-        ) async throws -> Bool {
-            try await line.cancellableCall("unsentBeforeRemoval", libraryId) {
-                false
+        ) async throws -> BridgeBeforeRemoval {
+            try await line.cancellableCall("beforeRemoval", libraryId) {
+                removals.before.value
             }
+        }
+
+        // MARK: The local network
+
+        /// The app came to the front.
+        open override func cameToFront() { line.record("cameToFront") }
+
+        /// Whether the system refuses bae the local network, as
+        /// `localNetworkRefused` says when the app opens the read.
+        open override func subscribeLocalNetworkRefused()
+            -> LocalNetworkRefusedSubscription
+        {
+            let read = SilentLocalNetworkRefused(line: line)
+            read.values.owe(localNetworkRefused.value)
+            return read
         }
 
         /// The removal of a library that can't open, which leaves it out of

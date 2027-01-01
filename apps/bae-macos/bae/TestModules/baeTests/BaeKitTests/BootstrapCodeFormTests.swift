@@ -210,6 +210,7 @@ struct BootstrapCodeFormTests {
             unfinishedJoinFor: {
                 $0 == "library-1" ? joinUnderWay.value : nil
             },
+            localNetwork: LocalNetworkAccess(refused: false),
             bugReporter: bugReporter,
             onLibraryReady: { _, _ in
                 Issue.record("the recording host opens no library")
@@ -360,6 +361,7 @@ struct BootstrapCodeFormTests {
             },
             unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
+            localNetwork: LocalNetworkAccess(refused: false),
             bugReporter: .recording(),
             onLibraryReady: { _, _ in }
         )

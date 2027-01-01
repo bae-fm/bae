@@ -22,7 +22,10 @@ enum LibraryRemovalAlerts {
         return (
             MacAlertWords(
                 LibraryRemovalConfirmation.title(for: library),
-                message: LibraryRemovalConfirmation.warnsOfUnsent(loss)
+                message: LibraryRemovalConfirmation.warnsOfUnsent(
+                    loss,
+                    removing: library
+                )
                     ? String(
                         localized: "Unsent changes will be lost. \(message)",
                         comment:
@@ -31,9 +34,9 @@ enum LibraryRemovalAlerts {
                     : message
             ),
             [
-                // Removing loses nothing (the library stays in the cloud), so
-                // it is the plain default button; only a never-synced
-                // library's Delete is red.
+                // Removing loses nothing (the library stays in its storage), so
+                // it is the plain default button; only Delete, which deletes
+                // the last copy or the one other devices sync with, is red.
                 MacAlertButton(
                     ending.action,
                     role: ending == .delete ? .destructive : .regular

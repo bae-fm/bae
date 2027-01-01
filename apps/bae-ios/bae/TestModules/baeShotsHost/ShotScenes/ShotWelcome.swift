@@ -133,6 +133,7 @@ final class ShotWelcome {
             makeBootstrap: { preconditionFailure("a shot starts no restore or join") },
             unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
+            localNetwork: LocalNetworkAccess(refused: false),
             bugReporter: BugReports(CoreBugReporter()),
             onLibraryReady: { _, _ in }
         )
@@ -163,6 +164,7 @@ final class ShotWelcome {
             unfinishedJoinFor: { _ in throw UnservedRead() },
             discardUnfinishedInstallation: { _ in throw UnservedRead() },
             makeBootstrap: { preconditionFailure("a shot starts no restore or join") },
+            makeLocalNetwork: { LocalNetworkAccess(refused: false) },
             makeSetupSteps: { preconditionFailure("a shot runs no library setup") },
             bugReporter: BugReports(CoreBugReporter())
         )
@@ -184,7 +186,9 @@ final class ShotWelcome {
                 return LibraryClosingSteps(host: TemporaryHost.shared, at: step)
             },
             makeFinishingSteps: { preconditionFailure("a shot finishes no removal") },
-            unsentOfClosed: { [unsent] _, _ in try unsent.get() },
+            beforeRemoval: { [unsent] _, _ in
+                BridgeBeforeRemoval(holdsUnsent: try unsent.get(), computerAway: nil)
+            },
             removeClosed: { _, _, _ in
                 try await Task.sleep(for: .seconds(3_600))
                 throw UnservedRead()

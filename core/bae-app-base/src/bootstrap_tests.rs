@@ -1,5 +1,5 @@
 use super::*;
-use crate::{remove_unopenable_library, unsent_before_removal, UnfinishedRemoval};
+use crate::{before_removal, remove_unopenable_library, UnfinishedRemoval};
 use bae_app_dir::AppDir;
 use coven::Storage as _;
 

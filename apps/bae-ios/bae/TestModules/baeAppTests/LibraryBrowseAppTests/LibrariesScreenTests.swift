@@ -214,7 +214,7 @@ final class LibrariesScreenTests: HostedTestCase {
             .text("The library will remain in the cloud and on your other devices.")
         )
         XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "unsentBeforeRemoval" }.map(\.arguments),
+            library.line.calls.all.filter { $0.name == "beforeRemoval" }.map(\.arguments),
             ["library-2"]
         )
         XCTAssertFalse(library.line.calls.all.contains { $0.name == "removeLibrary" })
@@ -260,7 +260,7 @@ final class LibrariesScreenTests: HostedTestCase {
             1
         )
         XCTAssertEqual(
-            session.line.calls.all.filter { $0.name == "unsentBeforeRemoval" }.map(\.arguments),
+            session.line.calls.all.filter { $0.name == "beforeRemoval" }.map(\.arguments),
             ["library-1"]
         )
     }

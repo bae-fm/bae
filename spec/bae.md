@@ -9492,8 +9492,8 @@ its copy then fails, coven discards the closed copy without opening it, and the
 removal goes on to delete bae's files for it. Only if that discard fails too does the removal
 fail, saying the laptop left the library and its files are still on it.
 
-- **The confirmation.** On a Mac, Remove asks "Remove “Household” from this
-  Mac?", naming the library, and Delete asks "Delete “Household”?"; on Android
+- **The confirmation.** On a Mac, Remove asks "Remove Household from this
+  Mac?", naming the library, and Delete asks "Delete Household?"; on Android
   Remove asks "Remove “Household” from this device?", and on iOS "Remove
   “Household” from this iPhone?". Remove says
   "The library will remain in the cloud and on your other devices.", and names the
@@ -9969,7 +9969,7 @@ from this Mac, which stays in the library's list of devices.", after "Unsent
 changes will be lost." when there are some. It deletes the library from this
 device without leaving, as for a library that cannot open (§6.4). The keeping
 computer offers *Delete…* in place of *Remove…*, and its alert, "Delete
-“Household”?", says "Sync will end for your other devices, which keep what they
+Household?", says "Sync will end for your other devices, which keep what they
 have. Your audio files stay in their folders. bae will delete the files other
 computers sent to this Mac, and this library's restore code from iCloud
 Keychain." *Delete* takes the code too, because it can restore nothing once the

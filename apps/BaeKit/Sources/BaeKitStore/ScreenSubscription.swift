@@ -275,6 +275,7 @@ public struct PulledValues<Value: Sendable>: PulledSubscription {
 // Every bridge object a screen pulls from, read only through
 // `ScreenSubscription`. The fast values' streams conform in
 // `LatestValues.swift`.
+extension LocalNetworkRefusedSubscription: PulledSubscription {}
 extension PlaybackValuesSubscription: PulledSubscription {}
 extension PlaybackTimelineSubscription: PulledSubscription {}
 extension CastReceiversSubscription: PulledSubscription {}

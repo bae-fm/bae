@@ -70,6 +70,38 @@ enum InviteRouting {
     case asksName
 }
 
+/// Why a code screen has not reached the computer that keeps the code's
+/// library.
+public enum ComputerUnreached: Equatable, Sendable {
+    /// No address of it answered.
+    case noAnswer
+    /// The system refuses bae the local network, where the computer may be.
+    case localNetworkOff
+}
+
+/// Why an attempt stopped. It compares, so that clearing it again tells no
+/// screen of a change.
+private struct AttemptFailure: Equatable {
+    let shown: DisplayError
+    /// The computer that keeps the library did not answer.
+    var computerAway = false
+
+    init(shown: DisplayError) {
+        self.shown = shown
+    }
+
+    /// The failure of an attempt that threw `error`, shown as `shown`.
+    init(shown: DisplayError, of error: any Error) {
+        self.shown = shown
+        if let error = error as? BridgeError,
+            case .Diagnostic(.storage(failure: .computerNotReached), _, _) =
+                error
+        {
+            computerAway = true
+        }
+    }
+}
+
 /// One restore or join screen's state: the code typed, pasted or scanned (or
 /// the saved one it opened with), what that code decodes to, the S3 key a
 /// restore needs, and the running attempt. An invite asks the person's name
@@ -130,7 +162,10 @@ public final class BootstrapCodeForm {
     /// The running attempt, which reports its progress.
     private var bootstrap: LibraryBootstrap?
     public private(set) var isRunning = false
-    public private(set) var error: DisplayError?
+    private var failure: AttemptFailure?
+    /// Whether the system lets bae use the local network, followed while the
+    /// screen shows.
+    private let localNetwork: LocalNetworkAccess
 
     @ObservationIgnored
     private var task: Task<Void, Never>?
@@ -169,11 +204,13 @@ public final class BootstrapCodeForm {
         unfinishedJoinFor:
             @escaping @Sendable (_ libraryId: String) async throws
             -> BridgeUnfinishedJoin?,
+        localNetwork: LocalNetworkAccess,
         bugReporter: BugReports,
         unanswered: UnansweredCount? = nil,
         onLibraryReady:
             @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void
     ) {
+        self.localNetwork = localNetwork
         self.unanswered = unanswered
         self.unfinishedJoinFor = unfinishedJoinFor
         self.entry = entry
@@ -188,6 +225,18 @@ public final class BootstrapCodeForm {
         else {
             saved = nil
         }
+    }
+
+    /// Why the last attempt failed, or what was wrong with reading the code's
+    /// invite.
+    public var error: DisplayError? { failure?.shown }
+
+    /// Why the computer that keeps the library is not reached: while an attempt
+    /// that goes on trying gets no answer, and after one that stopped for it.
+    public var unreached: ComputerUnreached? {
+        guard failure?.computerAway ?? bootstrap?.computerAway ?? false
+        else { return nil }
+        return localNetwork.refused ? .localNetworkOff : .noAnswer
     }
 
     /// What the running attempt is doing, nil once it finished.
@@ -303,14 +352,14 @@ public final class BootstrapCodeForm {
     /// Show the diagnostic of a bug that the screen's or the form's own code
     /// hit.
     public func show(bug: BridgeError) {
-        error = DisplayError(bug)
+        failure = DisplayError(bug).map { AttemptFailure(shown: $0) }
     }
 
     /// Forget what the entered code read as: the text changed, or the person
     /// went back from the S3 key to the code.
     public func clearReading() {
         decoded = nil
-        error = nil
+        failure = nil
         routing.cancel()
         inviteRouting = .unread
     }
@@ -324,7 +373,7 @@ public final class BootstrapCodeForm {
 
     /// Read what the entered code is. Called whenever the code changes.
     public func decodeCode() {
-        error = nil
+        failure = nil
         let code = codeAsEntered(text: codeInput)
         guard !code.isEmpty else {
             decoded = nil
@@ -343,6 +392,7 @@ public final class BootstrapCodeForm {
     /// under way, or finishing a restore from what core kept. The screen
     /// calls it as it appears.
     public func begin() {
+        localNetwork.follow()
         guard !isRunning else { return }
         switch entry {
         case .resume:
@@ -375,6 +425,17 @@ public final class BootstrapCodeForm {
         }
     }
 
+    /// Run the attempt that failed again: the code's, or what the screen opened
+    /// to do.
+    public func tryAgain() {
+        if attempt == nil {
+            begin()
+        }
+        else {
+            start()
+        }
+    }
+
     /// Stop the running attempt while `cancellable`; its screen stays as it
     /// was.
     public func cancel() {
@@ -390,6 +451,7 @@ public final class BootstrapCodeForm {
     /// which keeps the join for bae's next start.
     public func leave() {
         task?.cancel()
+        localNetwork.stop()
     }
 }
 
@@ -468,10 +530,7 @@ extension BootstrapCodeForm {
             },
             onError: { [self] error in
                 inviteRouting = .unread
-                self.error = logger.failure(
-                    "listing the joins under way failed",
-                    error
-                )
+                fail("listing the joins under way failed", error)
             }
         )
     }
@@ -544,7 +603,7 @@ extension BootstrapCodeForm {
         else {
             pairing = false
         }
-        error = nil
+        failure = nil
         isRunning = true
         task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
@@ -561,9 +620,15 @@ extension BootstrapCodeForm {
                 logger.debug("bootstrap cancelled")
             }
             catch {
-                self.error = logger.failure("bootstrap failed", error)
+                fail("bootstrap failed", error)
             }
         }
+    }
+
+    /// Log and show that `what` happened, as `error` says.
+    private func fail(_ what: String, _ error: any Error) {
+        failure = logger.failure(what, error)
+            .map { AttemptFailure(shown: $0, of: error) }
     }
 
     /// A new attempt, the form's running one, told whether the waiting
@@ -666,10 +731,12 @@ extension BootstrapCodeForm {
                 showBroken("Library setup returned a saved-code result")
                 return
             }
-            error = DisplayError(
-                line: String(
-                    localized:
-                        "This restore code is no longer saved in iCloud Keychain."
+            failure = AttemptFailure(
+                shown: DisplayError(
+                    line: String(
+                        localized:
+                            "This restore code is no longer saved in iCloud Keychain."
+                    )
                 )
             )
         }

@@ -7,7 +7,8 @@ import SwiftUI
 /// The sheet over the first screen that asks for a restore code or an invite
 /// to a library. Continue reads the code: an invite joins, and a restore
 /// starts, or asks for the S3 key first. A code that doesn't read, or a
-/// restore or join that failed, says so under the field.
+/// restore or join that failed, says so under the field. After an attempt that
+/// did not reach the computer that keeps the library, Try again runs it again.
 struct MacWelcomeAddCodeEntering: View {
     @CountsBody(MacWelcomeAddCodeEntering.self)
     private var countsBody
@@ -46,27 +47,54 @@ struct MacWelcomeAddCodeEntering: View {
                 if let decodeError = form.decodeError {
                     MacNotice(error: decodeError)
                 }
-                if let error = form.error {
-                    MacNotice(error: error)
+                if form.error != nil {
+                    MacWelcomeAttemptFailure(form: form)
                 }
             }
         } footer: {
             MacSheetFooter {
                 MacButton("Cancel") { leaving = true }
                     .keyboardShortcut(.cancelAction)
-                if resumedJoin != nil {
-                    MacButton("Join", kind: .primary) { form.start() }
-                        .keyboardShortcut(.defaultAction)
-                }
-                else {
-                    MacButton("Continue", kind: .primary) {
-                        form.continueWithTypedCode()
-                    }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(isEmpty)
-                }
+                CodePrimaryAction(
+                    form: form,
+                    resumes: resumedJoin != nil,
+                    isEmpty: isEmpty
+                )
             }
         }
         .countsLayout(countsBody)
+    }
+}
+
+/// The sheet's primary button. It reads what an attempt ended in itself, so an
+/// attempt's start and end run this view and not the sheet around it.
+private struct CodePrimaryAction: View {
+    @CountsBody(CodePrimaryAction.self)
+    private var countsBody
+
+    let form: BootstrapCodeForm
+    /// The button goes on with the join that this device had under way.
+    let resumes: Bool
+    /// No code is typed.
+    let isEmpty: Bool
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if form.unreached != nil {
+            MacButton("Try again", kind: .primary) { form.tryAgain() }
+                .keyboardShortcut(.defaultAction)
+        }
+        else if resumes {
+            MacButton("Join", kind: .primary) { form.start() }
+                .keyboardShortcut(.defaultAction)
+        }
+        else {
+            MacButton("Continue", kind: .primary) {
+                form.continueWithTypedCode()
+            }
+            .keyboardShortcut(.defaultAction)
+            .disabled(isEmpty)
+        }
     }
 }

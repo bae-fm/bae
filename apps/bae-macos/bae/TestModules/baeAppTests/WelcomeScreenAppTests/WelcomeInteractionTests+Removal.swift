@@ -102,17 +102,17 @@ extension WelcomeInteractionTests {
             welcome in
             try await welcome.withKeyFocus {
                 let line = welcome.host.line
-                line.hold(call: "unsentBeforeRemoval")
+                line.hold(call: "beforeRemoval")
                 line.hold(call: "finishDeletion")
                 try await welcome.openLibraryMenu()
                 try OpenMenu.press("Delete…")
-                try await welcome.held("unsentBeforeRemoval")
+                try await welcome.held("beforeRemoval")
                 try await welcome.settle()
                 // The counting row has no menu, so this is the stopped one's.
                 try await welcome.openLibraryMenu()
                 try OpenMenu.press("Finish removing")
                 try await welcome.held("finishDeletion")
-                line.release(call: "unsentBeforeRemoval")
+                line.release(call: "beforeRemoval")
                 try await welcome.settle()
                 #expect(welcome.window.attachedSheet == nil)
                 line.release(call: "finishDeletion")
@@ -138,16 +138,16 @@ extension WelcomeInteractionTests {
             { welcome in
                 try await welcome.withKeyFocus {
                     let line = welcome.host.line
-                    line.hold(call: "unsentBeforeRemoval")
+                    line.hold(call: "beforeRemoval")
                     try await welcome.openLibraryMenu()
                     try OpenMenu.press("Delete…")
-                    try await welcome.held("unsentBeforeRemoval")
+                    try await welcome.held("beforeRemoval")
                     try await welcome.settle()
                     try welcome.press("Discard…")
                     try await welcome.settle {
                         welcome.window.attachedSheet != nil
                     }
-                    line.release(call: "unsentBeforeRemoval")
+                    line.release(call: "beforeRemoval")
                     try await welcome.settle()
                     try welcome.press("Cancel")
                     try await welcome.settle {

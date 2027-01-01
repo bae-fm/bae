@@ -35,8 +35,8 @@ struct MacWelcomeJoinName: View {
                     }
                 }
                 .frame(width: 400)
-                if let error = form.error {
-                    MacNotice(error: error)
+                if form.error != nil {
+                    MacWelcomeAttemptFailure(form: form)
                         .frame(maxWidth: WelcomeLayout.columnWidth)
                 }
                 MacStepActions {

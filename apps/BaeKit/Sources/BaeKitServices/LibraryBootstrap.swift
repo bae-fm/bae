@@ -21,6 +21,10 @@ public final class LibraryBootstrap {
     /// Whether Cancel can still stop the running attempt, as core says: false
     /// while no attempt runs and until core has said so.
     public var cancellable: Bool { following?.state?.cancellable ?? false }
+    /// Whether the computer that keeps the library does not answer the running
+    /// attempt, which goes on trying to reach it. `status` is the step it
+    /// reached before.
+    public var computerAway: Bool { following?.state?.unanswered ?? false }
     /// The counted step the running attempt runs, opening or loading, for
     /// the line that draws it; nil while no attempt runs.
     public var steps: LatestSource<BridgeBootstrapStep>? { following?.steps }

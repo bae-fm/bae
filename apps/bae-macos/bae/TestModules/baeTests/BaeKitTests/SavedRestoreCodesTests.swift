@@ -74,6 +74,7 @@ struct SavedRestoreCodesTests {
             makeBootstrap: {
                 preconditionFailure("the saved-code list starts no restore")
             },
+            makeLocalNetwork: { LocalNetworkAccess(refused: false) },
             makeSetupSteps: {
                 preconditionFailure("the saved-code list starts no setup call")
             },

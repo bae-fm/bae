@@ -63,6 +63,7 @@ final class WelcomeReads {
                     bugReporter: BugReports(CoreBugReporter())
                 )
             },
+            makeLocalNetwork: { LocalNetworkAccess(refused: false) },
             makeSetupSteps: { base.setupSteps() },
             bugReporter: BugReports(CoreBugReporter())
         )
@@ -152,6 +153,7 @@ extension ShotScene {
             },
             unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
+            localNetwork: LocalNetworkAccess(refused: false),
             bugReporter: BugReports(CoreBugReporter()),
             onLibraryReady: { _, _ in }
         )

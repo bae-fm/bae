@@ -184,6 +184,14 @@ impl ClosedDevice {
         KeptDevice::over(handle, installation, sources, at_relay, dir, providers).await
     }
 
+    /// What the person should know before removing the library.
+    pub async fn before_removal(&self) -> crate::BeforeRemoval {
+        let clock = self.sources.clock().clone();
+        crate::before_removal(self.builder(), self.store, |_| (), clock, &Diagnostics::noop())
+            .await
+            .unwrap()
+    }
+
     fn builder(&self) -> coven::CovenBuilder {
         self.at_relay.builder(&self.sources, &self.installation)
     }

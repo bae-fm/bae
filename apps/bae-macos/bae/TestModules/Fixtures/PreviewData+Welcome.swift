@@ -179,7 +179,7 @@ extension PreviewData {
                     bugReporter: BugReports(CoreBugReporter())
                 )
             },
-            unsentOfClosed: { _, _ in throw StubError.notImplemented },
+            beforeRemoval: { _, _ in throw StubError.notImplemented },
             removeClosed: { _, _, _ in
                 guard step != nil else { throw StubError.notImplemented }
                 try await Task.sleep(for: .seconds(3_600))

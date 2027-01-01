@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import uniffi.bae_bridge.BridgeBeforeRemoval
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeJoinControl
@@ -69,10 +70,10 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
 
     override suspend fun unfinishedRemoval(): BridgeUnfinishedRemoval? = unfaked("unfinishedRemoval")
 
-    override suspend fun unsentBeforeRemoval(
+    override suspend fun beforeRemoval(
         libraryId: String,
         opening: BridgeLibraryOpening,
-    ): Boolean = unfaked("unsentBeforeRemoval")
+    ): BridgeBeforeRemoval = unfaked("beforeRemoval")
 
     override suspend fun forgetSavedRestoreCode(libraryId: String) {
         unfaked("forgetSavedRestoreCode")

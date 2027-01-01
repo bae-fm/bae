@@ -46,6 +46,11 @@ pub struct BridgeBootstrapState {
     /// it signs in. A join that has found its approval opens the library
     /// whatever a cancel says.
     pub cancellable: bool,
+    /// The computer that keeps the library does not answer, and a join goes on
+    /// trying to reach it: `status` is the step it reached, and an approval it
+    /// waited for is still to come under the same number.
+    #[uniffi(default = false)]
+    pub unanswered: bool,
 }
 
 /// The counted step a restore, a join or a device reset runs while it opens

@@ -303,7 +303,7 @@ class WelcomeLibrariesTest {
         compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
 
         compose.onNodeWithText("Home Library").assertIsDisplayed()
-        assertEquals(listOf(ListLibraries, LifecycleCall.UnsentBeforeRemoval(synced.id)), fake.calls)
+        assertEquals(listOf(ListLibraries, LifecycleCall.BeforeRemoval(synced.id)), fake.calls)
     }
 
     @Test
@@ -325,7 +325,7 @@ class WelcomeLibrariesTest {
         assertEquals(
             listOf(
                 ListLibraries,
-                LifecycleCall.UnsentBeforeRemoval(synced.id),
+                LifecycleCall.BeforeRemoval(synced.id),
                 LifecycleCall.Open(synced.id, false),
                 LifecycleCall.Remove(synced.id),
                 LifecycleCall.Open(synced.id, false),
@@ -354,7 +354,7 @@ class WelcomeLibrariesTest {
         assertEquals(
             listOf(
                 ListLibraries,
-                LifecycleCall.UnsentBeforeRemoval(synced.id),
+                LifecycleCall.BeforeRemoval(synced.id),
                 LifecycleCall.Open(synced.id, false),
                 LifecycleCall.Remove(synced.id),
             ),

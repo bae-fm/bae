@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import uniffi.bae_bridge.BridgeBeforeRemoval
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryListing
@@ -67,10 +68,10 @@ internal open class FakeBridgeHost(
         }
 
     /** The fake has no unsent changes in any library it lists. */
-    override suspend fun unsentBeforeRemoval(
+    override suspend fun beforeRemoval(
         libraryId: String,
         opening: BridgeLibraryOpening,
-    ): Boolean = false
+    ): BridgeBeforeRemoval = BridgeBeforeRemoval(holdsUnsent = false, computerAway = null)
 
     override suspend fun unfinishedRemoval(): BridgeUnfinishedRemoval? = null
 }

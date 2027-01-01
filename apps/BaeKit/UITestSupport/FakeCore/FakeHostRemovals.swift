@@ -6,6 +6,10 @@
     /// The removals of a `FakeBridgeHost`: what a test says they leave on the
     /// device, and what the last calls received.
     public final class FakeHostRemovals: Sendable {
+        /// What the person should know before removing a closed library.
+        public let before = Recorded(
+            BridgeBeforeRemoval(holdsUnsent: false, computerAway: nil)
+        )
         private let line: OwedAnswers
         /// The removal an earlier run left unfinished, when a test sets one.
         public let left = Recorded<BridgeUnfinishedRemoval?>(nil)

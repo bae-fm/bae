@@ -261,30 +261,41 @@ pub(crate) fn keeping_computer_gone(error: &coven::StoreDeletionError) -> bool {
     )
 }
 
-/// What removing a library that isn't open would lose, read by opening its
-/// store just long enough to count, as
-/// [`crate::LibraryManager::unsent_before_removal`] does for an open
-/// one. The open reports its steps to `on_open_progress`, as any open does.
+/// What the person should know before removing a library from this device.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BeforeRemoval {
+    /// What the removal would lose.
+    pub unsent: coven::UnsentWork,
+    /// The name of the computer that keeps the library, when it last did not
+    /// answer: the removal then goes on without telling it.
+    pub computer_away: Option<String>,
+}
+
+/// What the person should know before removing a library that isn't open, read
+/// by opening its store for the read alone. The open reports its steps to
+/// `on_open_progress`, as any open does, and sync does not start, so whether
+/// the computer answers is what the last pass found.
 ///
 /// The open, and the store's calls, report a bug they carry back to
 /// `diagnostics`.
-pub async fn unsent_before_removal(
+pub async fn before_removal(
     builder: coven::CovenBuilder,
     store: coven::StoreId,
     on_open_progress: impl Fn(coven::Progress<coven::OpenStep>),
     clock: coven::ClockRef,
     diagnostics: &Diagnostics,
-) -> Result<coven::UnsentWork, LibraryError> {
+) -> Result<BeforeRemoval, LibraryError> {
     let handle = bae_store::configure_store(builder, crate::SCHEMA)
         .open(store, on_open_progress)
         .await
         .map_err(|error| bae_store::DbError::from(coven::task::reported(diagnostics, error)))?;
     let store = bae_store::Store::new(handle, clock, diagnostics.bug_sink());
     let unsent = store.unsent_before_removal().await;
+    let sync = store.read(|sql| bae_sync_status::sync_status_on(&sql)).await;
     let closed = store.close().await;
-    let unsent = unsent?;
+    let (unsent, sync) = (unsent?, sync?);
     closed?;
-    Ok(unsent)
+    Ok(BeforeRemoval { unsent, computer_away: sync.computer_away().map(str::to_string) })
 }
 
 /// One count of the files a removal deletes: coven's, in the store's

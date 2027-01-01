@@ -25,6 +25,25 @@ pub struct BridgeUnfinishedRemoval {
     pub can_retry: bool,
 }
 
+/// What the person should know before removing a library from this device.
+/// Both can hold at once.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeBeforeRemoval {
+    /// The removal would discard edits or files this device hasn't sent.
+    pub holds_unsent: bool,
+    /// The name of the computer that keeps the library, when it last did not
+    /// answer: this device then leaves the library without telling it, and
+    /// stays in the library's list of devices.
+    pub computer_away: Option<String>,
+}
+
+impl BridgeBeforeRemoval {
+    pub(crate) fn from_core(before: bae_app_base::BeforeRemoval) -> Self {
+        let bae_app_base::BeforeRemoval { unsent, computer_away } = before;
+        Self { holds_unsent: !unsent.is_empty(), computer_away }
+    }
+}
+
 impl BridgeLibraryRemoval {
     /// How a removal ended: done, stopped after the store was deleted with
     /// this device's files left, or failed with nothing deleted.

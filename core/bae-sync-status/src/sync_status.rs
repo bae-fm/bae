@@ -293,6 +293,17 @@ impl SyncStatusSnapshot {
         }
     }
 
+    /// The name of the computer that keeps the library, while it does not
+    /// answer.
+    pub fn computer_away(&self) -> Option<&str> {
+        match (&self.kept_by, &self.coven.state) {
+            (Some(KeptBy::Another(computer)), coven::SyncState::ComputerNotReached { .. }) => {
+                Some(&computer.name)
+            }
+            _ => None,
+        }
+    }
+
     /// A pass is moving, or a file is being sent or downloaded, as coven's
     /// sync state says.
     pub fn syncing(&self) -> bool {

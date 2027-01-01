@@ -117,7 +117,7 @@ private struct IosWelcomeRemove: View {
                 },
             ]
         ) {
-            if case .counted(holdsUnsent: true) = pending.loss {
+            if case .counted(holdsUnsent: true, _) = pending.loss {
                 IosNotice(
                     Text("Unsent changes will be lost"),
                     tone: .warning,

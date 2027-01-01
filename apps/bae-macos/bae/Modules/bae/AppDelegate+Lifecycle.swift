@@ -202,6 +202,9 @@ extension AppDelegate {
 
     func applicationDidBecomeActive(_: Notification) {
         guard runtime.startsApplicationServices else { return }
+        // Before the `appService` gate too: a join, a restore or a pairing in
+        // the welcome window looks for the computer that keeps the library.
+        requiredApplicationServices.host.cameToFront()
         // Before the `appService` gate: having no service is the whole state.
         retryOpenIfKeychainWasLocked(trigger: "app activation")
         // Refresh the library list so the Open Library submenu reflects
