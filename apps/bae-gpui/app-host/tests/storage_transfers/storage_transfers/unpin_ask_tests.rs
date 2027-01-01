@@ -84,7 +84,7 @@ async fn alert_has_its_names_and_starts_on_unpin(_cx: &mut TestAppContext) {
 #[gpui::test]
 fn alert_wording(cx: &mut TestAppContext) {
     let strings = cx.update(|cx| english().into_entity(cx));
-    let mut alert = |pending: PendingUnpin, home: LibraryHome| {
+    let alert = |pending: PendingUnpin, home: LibraryHome| {
         cx.update(|cx| {
             let home = cx.new(|_| home);
             let alert = unpin_confirmation(
