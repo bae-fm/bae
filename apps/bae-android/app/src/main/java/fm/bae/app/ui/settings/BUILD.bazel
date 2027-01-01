@@ -48,6 +48,7 @@ kt_jvm_library(
         "StorageSetupLine.kt",
         "StorageSetupRunner.kt",
         "StorageSignIn.kt",
+        "SyncCauseText.kt",
         "SyncStatusText.kt",
         "SyncStorageRows.kt",
     ],

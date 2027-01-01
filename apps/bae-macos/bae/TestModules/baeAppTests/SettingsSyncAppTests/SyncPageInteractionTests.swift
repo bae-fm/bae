@@ -267,7 +267,9 @@ struct SyncPageInteractionTests {
             _ = try settings.control("Update…", role: kAXButtonRole)
         }
     }
+}
 
+extension SyncPageInteractionTests {
     @Test("Replace key… opens the S3 key sheet with Save off")
     func replaceKeyOpensTheKeySheet() async throws {
         try await Self.open { settings in
@@ -303,7 +305,6 @@ struct SyncPageInteractionTests {
             }
         }
     }
-
 }
 
 extension SyncPageInteractionTests {

@@ -347,11 +347,11 @@ extension WorkBudgets {
         .restoreSavedCode: 329,
         .askToDeleteSavedCode: 0,
         .deleteSavedCode: 0,
-        .openWelcomeLibraryDetails: 55,
+        .welcomeLibrary(.openDetails): 55,
         // The busy row's ring is in two progress containers, as in
         // `.askToRemoveLibrary`.
-        .askToRemoveWelcomeLibrary: 200,
-        .removeWelcomeLibrary: 219,
+        .welcomeLibrary(.askToRemove): 200,
+        .welcomeLibrary(.remove): 219,
         .people(.openPeople): 186,
         .people(.addDeviceFromMenu): 221,
         .people(.inviteFromMenu): 423,

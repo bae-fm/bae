@@ -13,6 +13,11 @@ exceptions:
     active: true
 
 complexity:
+  # A function that is one `when` over a sealed class has a branch for each
+  # case. Splitting it by groups of cases would give each part a branch for the
+  # cases that it cannot be handed. `.swiftlint.yml` exempts the same switch.
+  CyclomaticComplexMethod:
+    ignoreSingleWhenExpression: true
   # @Composable functions take many parameters by design: Compose hoists state
   # and event callbacks into the parameter list, so the default threshold of 6
   # under-fits idiomatic Compose. Same Compose exemption already applied to

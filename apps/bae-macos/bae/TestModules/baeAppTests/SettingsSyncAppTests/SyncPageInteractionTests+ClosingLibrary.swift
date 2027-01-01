@@ -102,24 +102,7 @@ extension SyncPageInteractionTests {
     func resetFromCloudClosesTheLibraryBeforeItResets() async throws {
         try await Self.open(withMainWindow: true) { settings in
             let main = try #require(settings.main)
-            let libraryId = settings.app.service.libraryId
-            settings.app.host.bootstrapResult.change {
-                [line = settings.app.line] in
-                $0 = .opened(
-                    library: FakeOpenedLibrary(id: libraryId, line: line)
-                )
-            }
-            let reset = try await Self.offerFix(
-                .resetDevice(
-                    cause: .replaced,
-                    words: BridgeMessage(
-                        key: "core.sync.reset_from_cloud",
-                        args: []
-                    )
-                ),
-                named: "Reset from cloud…",
-                settings
-            )
+            let reset = try await Self.offerReset(settings)
             let replaced =
                 "Another copy of bae replaced this Mac in the library."
             try settings.click(reset)
@@ -191,5 +174,30 @@ extension SyncPageInteractionTests {
             try settings.nodes().contains { $0.controlName == name }
         }
         return try settings.control(name, role: kAXButtonRole)
+    }
+
+    /// Has the open Sync page offer a reset after which core opens the library
+    /// again, and returns its button.
+    private static func offerReset(
+        _ settings: SettingsInteractionWindow
+    ) async throws -> AccessibilityTree.Node {
+        let libraryId = settings.app.service.libraryId
+        settings.app.host.bootstrapResult.change {
+            [line = settings.app.line] in
+            $0 = .opened(
+                library: FakeOpenedLibrary(id: libraryId, line: line)
+            )
+        }
+        return try await offerFix(
+            .resetDevice(
+                cause: .replaced,
+                words: BridgeMessage(
+                    key: "core.sync.reset_from_cloud",
+                    args: []
+                )
+            ),
+            named: "Reset from cloud…",
+            settings
+        )
     }
 }

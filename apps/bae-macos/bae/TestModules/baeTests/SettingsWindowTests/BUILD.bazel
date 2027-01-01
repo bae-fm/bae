@@ -6,6 +6,7 @@ bae_swift_test_library(
         "AlbumDetailWriteTests.swift",
         "StorageFolderBrowserTests.swift",
         "StorageSetupRunTests.swift",
+        "SyncCauseWordsTests.swift",
         "SyncStatusStoreTests.swift",
     ],
     module_name = "SettingsWindowTests",

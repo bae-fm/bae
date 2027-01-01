@@ -238,7 +238,7 @@ final class WelcomeFlowTests: HostedTestCase {
     func testDetailsOnALibraryRowShowsItsStorage() async throws {
         let (screen, host) = try await practiceRow()
         let details = try await screen.element(.button("Details…"))
-        try await screen.checkWork(.openWelcomeLibraryDetails) {
+        try await screen.checkWork(.welcomeLibrary(.openDetails)) {
             try await screen.activate(details)
         }
         _ = try await screen.element(.text("Provider"))
@@ -252,7 +252,7 @@ final class WelcomeFlowTests: HostedTestCase {
     func testRemoveOnALibraryRowAsksBeforeRemovingIt() async throws {
         let (screen, host) = try await practiceRow()
         let remove = try await screen.element(.button("Remove…"))
-        try await screen.checkWork(.askToRemoveWelcomeLibrary) {
+        try await screen.checkWork(.welcomeLibrary(.askToRemove)) {
             try await screen.activate(remove)
         }
         _ = try await screen.element(.text("Remove Practice from this iPhone?"))
@@ -270,7 +270,7 @@ final class WelcomeFlowTests: HostedTestCase {
         // both happen before the library leaves the list, on every run.
         host.line.hold(call: "removeLibrary")
         let confirm = try await screen.element(.button("Remove"))
-        try await screen.checkWork(.removeWelcomeLibrary) {
+        try await screen.checkWork(.welcomeLibrary(.remove)) {
             try await screen.activate(confirm)
             try await screen.untilSettled("the removal to be under way")
             host.line.handOnHeld(call: "removeLibrary")

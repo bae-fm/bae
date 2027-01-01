@@ -230,12 +230,8 @@ enum Interaction: Hashable {
     case askToDeleteSavedCode
     /// Choosing Delete in the question deletes the saved code.
     case deleteSavedCode
-    /// Choosing Details… in a welcome row's menu opens the library's details.
-    case openWelcomeLibraryDetails
-    /// Choosing Remove… in a welcome row's menu asks whether to remove it.
-    case askToRemoveWelcomeLibrary
-    /// A tap on Remove in the question removes the library from this iPhone.
-    case removeWelcomeLibrary
+    /// An interaction with a library's row on the welcome.
+    case welcomeLibrary(WelcomeLibraryInteraction)
     /// An interaction with People and devices and the screens it opens.
     case people(PeopleInteraction)
     /// A tap on Playlists in the person's menu opens the Playlists screen.

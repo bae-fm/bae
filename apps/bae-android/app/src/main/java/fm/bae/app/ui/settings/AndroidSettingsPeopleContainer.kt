@@ -403,9 +403,9 @@ class InviteCallbacks(
 
 /**
  * One of this device's open invites: the address it shares with (the key's id on S3, and no name for a library that a
- * computer keeps), marked invited, which a tap opens; "Shares access once online" while its grant waits for this device to reach its storage; and why coven holds
- * its work, when it does. Once approval has begun the row is the person's name, marked joining, with the address under
- * it, and opens nothing: nothing is left to decide or cancel.
+ * computer keeps), marked invited, which a tap opens; "Shares access once online" while its grant waits for this device
+ * to reach its storage; and why coven holds its work, when it does. Once approval has begun the row is the person's
+ * name, marked joining, with the address under it, and opens nothing: nothing is left to decide or cancel.
  */
 @Composable
 internal fun InviteRow(

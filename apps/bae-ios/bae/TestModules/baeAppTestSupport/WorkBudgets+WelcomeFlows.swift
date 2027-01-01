@@ -156,7 +156,7 @@ extension WorkBudgets {
     )
 
     static let openWelcomeLibraryDetailsExceptions: [Exception] = exceptions(
-        of: .openWelcomeLibraryDetails,
+        of: .welcomeLibrary(.openDetails),
         [
             (
                 "the four rows run as the sheet is made, and one runs again as the standing arrives",
@@ -168,7 +168,7 @@ extension WorkBudgets {
     )
 
     static let askToRemoveWelcomeLibraryExceptions: [Exception] = exceptions(
-        of: .askToRemoveWelcomeLibrary,
+        of: .welcomeLibrary(.askToRemove),
         [
             (
                 "the rows dim while the unsent changes are counted and return as the question shows",
@@ -180,7 +180,7 @@ extension WorkBudgets {
     )
 
     static let removeWelcomeLibraryExceptions: [Exception] = exceptions(
-        of: .removeWelcomeLibrary,
+        of: .welcomeLibrary(.remove),
         [
             (
                 "the rows dim while the library is removed and return once it has left the list",

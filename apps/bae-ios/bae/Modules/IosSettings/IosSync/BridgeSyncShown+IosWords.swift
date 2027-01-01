@@ -18,118 +18,205 @@ extension BridgeSyncCause {
         case .message(let message, _):
             message.localizedLine
         case .awaitingFreshCopy:
-            String(
-                localized:
-                    "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one.",
-                comment:
-                    "Sync status line while this iPhone needs a fresh copy of the library that another of the person's devices has yet to save."
-            )
+            Self.iosFreshCopyLine
         case .offline(unsentChanges: false):
-            String(
-                localized: "Syncing resumes when this device reconnects.",
-                comment:
-                    "Sync status line while this iPhone cannot reach the storage provider, with no changes waiting to go out."
-            )
+            Self.iosOfflineLine
         case .offline(unsentChanges: true):
-            String(
-                localized:
-                    "Syncing resumes when this device reconnects. Your changes stay here until then.",
-                comment:
-                    "Sync status line while this iPhone cannot reach the storage provider and has changes waiting to go out."
-            )
+            Self.iosOfflineUnsentLine
         case .computerNotReached(let computer, let since, let unsentChanges):
-            [
-                BridgeMessage.computerNotReached(computer, since: since, now: now)
-                    .localizedLine,
-                String(
-                    localized: "Until it answers, this device plays what it has.",
-                    comment:
-                        "Sync status line while the computer that keeps the library does not answer this iPhone."
-                ),
-                unsentChanges
-                    ? localizedCoreString("core.sync.cause.unsent_until_it_answers") : nil,
-            ]
-            .compactMap { $0 }
-            .joined(separator: " ")
+            Self.iosNotReachedLine(
+                computer,
+                since: since,
+                unsentChanges: unsentChanges,
+                now: now
+            )
         case .localNetworkOff(let computer):
-            [
-                BridgeMessage.localNetworkOff(computer).localizedLine,
-                String(
-                    localized: "Turn on Local Network for bae in Settings.",
-                    comment: "Sync status line while iOS refuses bae the local network."
-                ),
-            ]
-            .joined(separator: " ")
+            Self.iosLocalNetworkOffLine(computer)
         case .noAccess(let provider):
             provider.iosNoAccessLine
         case .clockWrong:
-            String(
-                localized:
-                    "The storage service refuses this device’s requests because its clock is off. Set the date and time automatically in Settings.",
-                comment:
-                    "Sync status line while the storage service refuses this iPhone's requests because its clock is off."
-            )
+            Self.iosClockWrongLine
         case .removed(removal: .device):
-            String(
-                localized:
-                    "An admin removed this device from the library, so it no longer syncs. To reconnect, add this device from one of your other devices.",
-                comment:
-                    "Sync status line after an admin removed this iPhone from the library."
-            )
+            Self.iosDeviceRemovedLine
         case .removed(removal: .member):
-            String(
-                localized:
-                    "An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin to re-add you.",
-                comment:
-                    "Sync status line on this iPhone after an admin removed the person from the library."
-            )
+            Self.iosMemberRemovedLine
         case .deviceDiskFull:
-            String(
-                localized: "This device is out of space. Free some up and bae will try again.",
-                comment:
-                    "Sync failed: this iPhone's storage is full; bae retries once there is room."
-            )
+            Self.iosDiskFullLine
         case .deviceReplaced:
-            String(
-                localized: "Another copy of bae replaced this device in the library.",
-                comment:
-                    "Sync page, after another copy of bae took this iPhone's place in the library."
-            )
+            Self.iosReplacedLine
         case .deviceKeysUnreadable:
-            String(
-                localized: "bae could not read its saved keys on this device. Restart bae.",
-                comment: "Sync failed: bae can't read the keys it saved on this iPhone."
-            )
+            Self.iosKeysUnreadableLine
         // The three causes of a computer that keeps the library: no iPhone
         // keeps one.
         case .baeProblemOnDevice, .notReachable, .sharedCopyMissing, .sharedCopyRefused:
-            String(
-                localized:
-                    "bae ran into a problem on this device. If it does not clear, restart bae.",
-                comment:
-                    "Sync failed: bae ran into a problem of its own on this iPhone."
-            )
+            Self.iosBaeProblemLine
         case .enterNewRestoreCode(let madeOn):
-            [
-                madeOn?.localizedLine,
-                String(
-                    localized:
-                        "Enter the new restore code to restore the library on this device. The restore discards any changes this device has not sent.",
-                    comment:
-                        "Sync status line after another of the person's devices made a new restore code: entering it restores the library on this iPhone, and the restore loses what this iPhone had not sent."
-                ),
-            ]
-            .compactMap { $0 }
-            .joined(separator: " ")
+            Self.iosNewRestoreCodeLine(madeOn: madeOn)
         case .signedOut(let provider):
             provider.iosSignedOutLine
         case .iCloudAccountRefused:
-            String(
-                localized: "Sign in to iCloud in Settings to keep syncing.",
-                comment:
-                    "Sync status line while iCloud refuses this iPhone's account: the person signs in from the Settings app."
-            )
+            Self.iosICloudRefusedLine
         }
+    }
+}
+
+extension BridgeSyncCause {
+    /// That this iPhone waits for another device to save a copy of the library.
+    private static var iosFreshCopyLine: String {
+        String(
+            localized:
+                "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one.",
+            comment:
+                "Sync status line while this iPhone needs a fresh copy of the library that another of the person's devices has yet to save."
+        )
+    }
+
+    /// When an offline iPhone syncs again.
+    private static var iosOfflineLine: String {
+        String(
+            localized: "Syncing resumes when this device reconnects.",
+            comment:
+                "Sync status line while this iPhone cannot reach the storage provider, with no changes waiting to go out."
+        )
+    }
+
+    /// When an offline iPhone syncs again, and that its changes wait here.
+    private static var iosOfflineUnsentLine: String {
+        String(
+            localized:
+                "Syncing resumes when this device reconnects. Your changes stay here until then.",
+            comment:
+                "Sync status line while this iPhone cannot reach the storage provider and has changes waiting to go out."
+        )
+    }
+
+    /// That the computer that keeps the library does not answer, since when,
+    /// what this iPhone plays until it does, and what waits here to go out.
+    private static func iosNotReachedLine(
+        _ computer: String,
+        since: Date?,
+        unsentChanges: Bool,
+        now: Date
+    ) -> String {
+        [
+            BridgeMessage.computerNotReached(computer, since: since, now: now)
+                .localizedLine,
+            String(
+                localized: "Until it answers, this device plays what it has.",
+                comment:
+                    "Sync status line while the computer that keeps the library does not answer this iPhone."
+            ),
+            unsentChanges
+                ? localizedCoreString("core.sync.cause.unsent_until_it_answers") : nil,
+        ]
+        .compactMap { $0 }
+        .joined(separator: " ")
+    }
+
+    /// That the system refuses bae the local network, and where to allow it.
+    private static func iosLocalNetworkOffLine(
+        _ computer: String
+    ) -> String {
+        [
+            BridgeMessage.localNetworkOff(computer).localizedLine,
+            String(
+                localized: "Turn on Local Network for bae in Settings.",
+                comment: "Sync status line while iOS refuses bae the local network."
+            ),
+        ]
+        .joined(separator: " ")
+    }
+
+    /// Why the storage service refuses requests, and where to set the clock.
+    private static var iosClockWrongLine: String {
+        String(
+            localized:
+                "The storage service refuses this device’s requests because its clock is off. Set the date and time automatically in Settings.",
+            comment:
+                "Sync status line while the storage service refuses this iPhone's requests because its clock is off."
+        )
+    }
+
+    /// That an admin removed this iPhone, and how to reconnect.
+    private static var iosDeviceRemovedLine: String {
+        String(
+            localized:
+                "An admin removed this device from the library, so it no longer syncs. To reconnect, add this device from one of your other devices.",
+            comment:
+                "Sync status line after an admin removed this iPhone from the library."
+        )
+    }
+
+    /// That an admin removed the person, and how to reconnect.
+    private static var iosMemberRemovedLine: String {
+        String(
+            localized:
+                "An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin to re-add you.",
+            comment:
+                "Sync status line on this iPhone after an admin removed the person from the library."
+        )
+    }
+
+    /// That this iPhone has no space left.
+    private static var iosDiskFullLine: String {
+        String(
+            localized: "This device is out of space. Free some up and bae will try again.",
+            comment:
+                "Sync failed: this iPhone's storage is full; bae retries once there is room."
+        )
+    }
+
+    /// That another copy of bae replaced this iPhone in the library.
+    private static var iosReplacedLine: String {
+        String(
+            localized: "Another copy of bae replaced this device in the library.",
+            comment:
+                "Sync page, after another copy of bae took this iPhone's place in the library."
+        )
+    }
+
+    /// That bae cannot read its saved keys, and what to do.
+    private static var iosKeysUnreadableLine: String {
+        String(
+            localized: "bae could not read its saved keys on this device. Restart bae.",
+            comment: "Sync failed: bae can't read the keys it saved on this iPhone."
+        )
+    }
+
+    /// That bae ran into a problem of its own on this iPhone.
+    private static var iosBaeProblemLine: String {
+        String(
+            localized:
+                "bae ran into a problem on this device. If it does not clear, restart bae.",
+            comment:
+                "Sync failed: bae ran into a problem of its own on this iPhone."
+        )
+    }
+
+    /// Which device made the new restore code, and what entering it loses.
+    private static func iosNewRestoreCodeLine(
+        madeOn: BridgeMessage?
+    ) -> String {
+        [
+            madeOn?.localizedLine,
+            String(
+                localized:
+                    "Enter the new restore code to restore the library on this device. The restore discards any changes this device has not sent.",
+                comment:
+                    "Sync status line after another of the person's devices made a new restore code: entering it restores the library on this iPhone, and the restore loses what this iPhone had not sent."
+            ),
+        ]
+        .compactMap { $0 }
+        .joined(separator: " ")
+    }
+
+    /// Where to sign in to iCloud.
+    private static var iosICloudRefusedLine: String {
+        String(
+            localized: "Sign in to iCloud in Settings to keep syncing.",
+            comment:
+                "Sync status line while iCloud refuses this iPhone's account: the person signs in from the Settings app."
+        )
     }
 }
 

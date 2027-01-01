@@ -51,6 +51,13 @@ struct IosSyncStatusContainer: View {
 
     /// Where bae's iPhone builds come from: bae ships them on GitHub.
     private static let releases = URL(string: "https://github.com/bae-fm/bae/releases")!
+    /// bae's page in the Settings app. UIKit documents its string as a URL.
+    private static let appSettings: URL = {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
+            preconditionFailure("UIApplication.openSettingsURLString is not a URL")
+        }
+        return url
+    }()
 
     var body: some View {
         Group {
@@ -105,7 +112,7 @@ struct IosSyncStatusContainer: View {
             nil
         case .turnOnLocalNetwork:
             row(Text("Open Settings")) {
-                openURL(URL(string: UIApplication.openSettingsURLString)!)
+                openURL(Self.appSettings)
             }
         case .resetDevice(_, let words):
             row(

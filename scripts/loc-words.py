@@ -55,18 +55,19 @@ MENU_SOURCES = [
 # Names, and the words of names, that keep their capital mid-sentence:
 # products, services, companies, MusicBrainz's Disc ID, and Apple's, Android's
 # and Windows' names for their own places ("System Settings", the phones' "in
-# Settings", "iCloud Keychain", "Optional features"; Czech's "Klíčenka").
+# Settings", "Local Network", the "Trash", "iCloud Keychain", "Optional
+# features"; Czech's "Klíčenka").
 NAMES = {
     "Account", "AirPlay", "Amaray", "Amazon", "Android", "Apple", "Backblaze",
     "Cast", "Cloudflare", "Commons", "Disc", "Discogs", "Dropbox", "Edison", "Edisona",
-    "Feature", "Finder", "Google", "Keychain", "Klíčenk", "Mac", "Media", "Microsoft",
-    "MusicBrainz", "OneDrive", "Optional", "Pack", "Settings", "Subsonic", "System",
-    "Wikimedia", "Wikipedia", "Windows", "Едісона",
+    "Feature", "Finder", "Google", "Keychain", "Klíčenk", "Local", "Mac", "Media", "Microsoft",
+    "MusicBrainz", "Network", "OneDrive", "Optional", "Pack", "Settings", "Subsonic", "System",
+    "Trash", "Wikimedia", "Wikipedia", "Windows", "Едісона",
 }
 # These words are names only inside these phrases: alone they are ordinary
 # words.
-NAME_PHRASES = ("System Settings", "Windows Settings", "iCloud Keychain", "Apple Account", "Disc ID", "Wikimedia Commons", "Vikimedya Commons", "Media Feature Pack", "Optional features", "in Settings")
-PHRASE_ONLY = {"Settings", "System", "Account", "Keychain", "Disc", "Commons", "Media", "Feature", "Pack", "Optional"}
+NAME_PHRASES = ("System Settings", "Windows Settings", "iCloud Keychain", "Apple Account", "Disc ID", "Wikimedia Commons", "Vikimedya Commons", "Media Feature Pack", "Optional features", "Local Network", "in Settings")
+PHRASE_ONLY = {"Settings", "System", "Account", "Keychain", "Disc", "Commons", "Media", "Feature", "Pack", "Optional", "Local", "Network"}
 
 # Controls a string names by their label: a button whose label is an icon, so
 # no catalog value holds its name ("Press Play to continue"), and the setting

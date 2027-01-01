@@ -187,6 +187,23 @@ fn a_problem_of_baes_is_worded_for_the_computer() {
 }
 
 #[test]
+fn the_causes_of_a_kept_library_are_worded() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::LocalNetworkOff { computer: "Ana’s Mac".into() }),
+        "bae cannot look for Ana’s Mac on your local network."
+    );
+    assert_eq!(
+        computer_line(BridgeSyncCause::NotReachable),
+        "Devices cannot connect to this computer."
+    );
+    assert_eq!(
+        computer_line(BridgeSyncCause::SharedCopyMissing),
+        "The library’s shared copy is gone from this computer. Put its folder back from the Trash \
+         or a backup."
+    );
+}
+
+#[test]
 fn a_new_restore_code_says_what_the_computer_loses() {
     assert_eq!(
         computer_line(BridgeSyncCause::EnterNewRestoreCode { made_on: None }),

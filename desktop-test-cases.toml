@@ -5302,7 +5302,7 @@ reason = "The Mac checks this on the state behind the screen, and the GPUI app a
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/SyncStatusStoreTests.swift::accessClockAndRemovalAreWordedForTheMac",
+    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/SyncCauseWordsTests.swift::accessClockAndRemovalAreWordedForTheMac",
 ]
 gpui = [
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_removal_says_who_was_removed_and_how_to_reconnect",
@@ -5313,7 +5313,7 @@ reason = "The Mac's name says the Mac, and the GPUI app words these causes for a
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/SyncStatusStoreTests.swift::deviceCausesAreWordedForTheMac",
+    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/SyncCauseWordsTests.swift::deviceCausesAreWordedForTheMac",
 ]
 gpui = [
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_full_disk_is_worded_for_the_computer",

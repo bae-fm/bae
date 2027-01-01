@@ -42,10 +42,13 @@ class EnglishTest(unittest.TestCase):
         self.assertEqual(capitals("Signed in to this Apple Account."), [])
         self.assertEqual(capitals("Set the date and time automatically in Settings."), [])
         self.assertEqual(capitals("Add the Media Feature Pack under Optional features."), [])
+        self.assertEqual(capitals("Turn on Local Network for bae in System Settings."), [])
+        self.assertEqual(capitals("Put its folder back from the Trash or a backup."), [])
 
-    def test_settings_and_account_alone_are_ordinary_words(self):
+    def test_settings_account_and_network_alone_are_ordinary_words(self):
         self.assertEqual(capitals("Open Settings"), ["Settings"])
         self.assertEqual(capitals("The Account is gone"), ["Account"])
+        self.assertEqual(capitals("The Network is gone"), ["Network"])
 
     def test_a_command_named_in_a_sentence_keeps_its_capital(self):
         self.assertEqual(capitals("Formats appear in Save as… on tracks."), [])
