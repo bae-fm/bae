@@ -208,6 +208,11 @@ struct RestoreCode {
 
 impl RestoreCode {
     async fn open() -> Self {
+        Self::open_at(None).await
+    }
+
+    /// [`Self::open`], for a library stored at `location`.
+    async fn open_at(location: Option<BridgeStorageLocation>) -> Self {
         let groups: Vec<String> = CODE.split(' ').map(Into::into).collect();
         let mut masked_groups = vec!["••••".to_owned(); groups.len()];
         masked_groups[0].clone_from(&groups[0]);
@@ -231,7 +236,9 @@ impl RestoreCode {
                 let print = move |code: &str, _: &mut gpui::Window, _: &mut gpui::App| {
                     taken.borrow_mut().push(code.to_owned());
                 };
-                GpuiRestoreCode::new(shown, strings, theme, print, |_, _, _| (), cx)
+                let mut code = GpuiRestoreCode::new(shown, strings, theme, print, |_, _, _| (), cx);
+                code.location = location;
+                code
             })
         });
         let counter = app.cx.update(ViewWorkCounter::install);
@@ -296,6 +303,34 @@ async fn masked_code_copies_whole_without_being_read_out(_cx: &mut TestAppContex
     code.assert_masked();
     assert!(code.read_out().contains("Copied"));
     code.finish();
+}
+
+/// The notes of the code at `computer`, which keeps the library, contain `said`.
+async fn a_kept_librarys_code_says(computer: Option<&str>, said: &str) {
+    let computer = computer.map(Into::into);
+    let location = BridgeStorageLocation::OwnComputer { computer };
+    let mut code = RestoreCode::open_at(Some(location)).await;
+    let words = code.window.painted_words().join(" ").replace('\u{a0}', " ");
+    assert!(words.contains(said), "{words}");
+    code.finish();
+}
+
+mod a_kept_librarys_code_says_what_it_cannot_do {
+    use super::*;
+
+    #[gpui::test]
+    async fn on_this_computer(_cx: &mut TestAppContext) {
+        let said = "It adds a new device while this computer keeps this library. It cannot bring \
+                    the library back if you lose this computer.";
+        a_kept_librarys_code_says(None, said).await;
+    }
+
+    #[gpui::test]
+    async fn on_another_computer(_cx: &mut TestAppContext) {
+        let said = "It adds a new device while Ana’s Mac keeps this library. It cannot bring the \
+                    library back if you lose Ana’s Mac.";
+        a_kept_librarys_code_says(Some("Ana’s Mac"), said).await;
+    }
 }
 
 #[gpui::test]

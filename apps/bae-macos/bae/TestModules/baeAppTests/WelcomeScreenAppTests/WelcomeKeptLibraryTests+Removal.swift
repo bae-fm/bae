@@ -35,7 +35,7 @@ extension WelcomeKeptLibraryTests {
             ),
         ] as [(BridgeLibraryState, String)]
     )
-    func deletingTheKeptLibraryEndsSync(
+    func deletingTheKeptLibrarySaysThatSyncEnds(
         state: BridgeLibraryState,
         call: String
     ) async throws {

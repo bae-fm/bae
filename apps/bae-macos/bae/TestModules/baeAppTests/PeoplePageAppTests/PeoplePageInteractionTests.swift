@@ -229,7 +229,7 @@ extension PeoplePageInteractionTests {
 
     /// Presses Add device… on Your devices and returns its sheet once the
     /// pairing's code shows on it.
-    private static func openAddDevice(
+    static func openAddDevice(
         _ settings: SettingsInteractionWindow
     ) async throws -> NSWindow {
         try settings.click(

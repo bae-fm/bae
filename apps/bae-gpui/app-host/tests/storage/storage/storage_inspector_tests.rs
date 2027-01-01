@@ -474,8 +474,11 @@ async fn the_notice_of_a_missing_original_shows_it(_cx: &mut TestAppContext) {
     let release = inspector(Vec::new(), vec![file("one")]);
     let release = BridgeStorageInspector { unavailable: Some(missing), ..release };
     let mut test = InspectorTest::open(release).await;
-    let words = test.view.input.painted_words();
-    assert!(words.iter().any(|word| word.contains("one.flac")), "{words:?}");
+    let words = test.view.input.painted_words().join(" ");
+    let advice = "Put it back in its folder, or connect the drive it is on.";
+    for line in ["one.flac is missing", advice] {
+        assert!(words.contains(line), "{line:?} in {words}");
+    }
 
     test.view.input("Show the original", |window| window.click("storage-original-action"));
     assert_eq!(*test.shown_originals.borrow(), [(RELEASE.to_owned(), "one.flac".to_owned())]);

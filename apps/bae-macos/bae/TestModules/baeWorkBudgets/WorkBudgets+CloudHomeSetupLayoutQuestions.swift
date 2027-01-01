@@ -27,6 +27,7 @@ extension WorkBudgets {
         .cloudHomeSetup(.setUpFolderThatFails): 312,
         .cloudHomeSetup(.setUpThisMac): 332,
         .cloudHomeSetup(.setUpThisMacThatFails): 250,
+        .cloudHomeSetup(.cancelThisMacSetup): 90,
         .cloudHomeSetup(.continueToFailedList): 313,
         .cloudHomeSetup(.chooseFolder): 6,
         .cloudHomeSetup(.openFolder): 339,

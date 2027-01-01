@@ -13,6 +13,9 @@
             /// What an external address answers, when a test sets it.
             public let externalAddressOutcome =
                 Recorded<BridgeExternalAddressOutcome>(.saved)
+            /// What a change of how this Mac serves the library fails with, when
+            /// a test sets it.
+            public let keepingError = Recorded<BridgeError?>(nil)
 
             /// The answer the test gives the app's read of it, now or when
             /// the app opens it.
@@ -37,12 +40,14 @@
                     "setServedNetwork",
                     String(describing: network)
                 ) {
+                    if let error = keepingError.value { throw error }
                     changeKept { $0.network = network }
                 }
             }
 
             public override func setServingPort(port: UInt16) async throws {
                 try await line.cancellableWrite("setServingPort", "\(port)") {
+                    if let error = keepingError.value { throw error }
                     changeKept { $0.port = port }
                 }
             }
@@ -51,6 +56,7 @@
                 async throws -> BridgeExternalAddressOutcome
             {
                 try await line.cancellableWrite("setExternalAddress", address) {
+                    if let error = keepingError.value { throw error }
                     let outcome = externalAddressOutcome.value
                     if outcome == .saved {
                         changeKept {

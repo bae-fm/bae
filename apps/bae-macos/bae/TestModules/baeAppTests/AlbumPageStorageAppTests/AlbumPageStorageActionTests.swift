@@ -281,7 +281,30 @@ extension AlbumPageStorageActionTests {
                 try run.press(reveal)
             }
             #expect(run.panels.revealed == [place])
+            #expect(
+                run.calls("originalPlace") == [
+                    "\(PageAlbum.releaseId) 01 Harbor Lights.flac"
+                ]
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("The sheet names the computer that keeps the library")
+    func theSheetNamesTheComputerThatKeepsTheLibrary() async throws {
+        try await Self.open(
+            band(.inStorage(pinned: false), actions: [.pin])
+        ) { run, sheet in
+            #expect(try run.layerWords(in: sheet).contains("In cloud"))
+
+            run.app.handle.fakeSettings.deliverRecordedStorage(
+                .test(storage: .ownComputer(computer: "Ana’s Mac"))
+            )
+            try await run.settled("the sheet to name the computer") {
+                try run.layerWords(in: sheet).contains("On Ana’s Mac")
+            }
+            let words = try run.layerWords(in: sheet)
+            #expect(!words.contains("In cloud"), "\(words)")
         }
     }
 }

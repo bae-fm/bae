@@ -2,9 +2,12 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiWindowTheme, BridgeImportDestination, LibraryHome,
+    strings::Strings, theme::GpuiWindowTheme, BridgeDropboxLocation, BridgeImportDestination,
+    BridgeRecordedStorage, BridgeStorageLocation, LibraryHome,
 };
+use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_fake_core::{fake_config, fake_seed};
 use bae_gpui_release_editing::GpuiImportDestination;
 use gpui::{
     div, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Render, Styled,
@@ -130,4 +133,30 @@ async fn a_disabled_destination_opens_no_menu(_cx: &mut TestAppContext) {
     assert!(stage.nodes("MenuItemRadio").is_empty());
     assert!(stage.calls.take().is_empty());
     stage.layers.close();
+}
+
+/// The person chooses where an import goes, except on the computer that keeps the library, which
+/// has one place for it.
+#[gpui::test]
+fn an_import_stays_on_the_keeping_computer(cx: &mut TestAppContext) {
+    let chooses = |location: Option<BridgeStorageLocation>, cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            let recorded = BridgeRecordedStorage { location, access: None };
+            let store = ConfigStore::new(fake_config("import"), fake_seed().saving, recorded, cx);
+            store.chooses_import_destination(cx)
+        })
+    };
+    let dropbox = BridgeStorageLocation::Dropbox {
+        location: BridgeDropboxLocation::AppFolder,
+        account_label: None,
+        folder_label: None,
+    };
+    let kept = |computer: Option<&str>| {
+        let computer = computer.map(Into::into);
+        Some(BridgeStorageLocation::OwnComputer { computer })
+    };
+    assert!(chooses(Some(dropbox), cx));
+    assert!(chooses(kept(Some("Ana’s Mac")), cx));
+    assert!(!chooses(kept(None), cx));
+    assert!(!chooses(None, cx));
 }

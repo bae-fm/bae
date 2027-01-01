@@ -24,7 +24,7 @@ struct LibraryHomeTests {
     }
 
     @Test("a release there is named by the cloud, this Mac or the computer")
-    func words() {
+    func aHomeNamesWhereTheLibraryIsKept() {
         let homes: [LibraryHome] = [
             .cloud, .thisComputer, .computer("Studio Mac"),
         ]
@@ -33,14 +33,21 @@ struct LibraryHomeTests {
             homes.map(\.restingLine)
                 == ["In cloud", "On this Mac", "On Studio Mac"]
         )
-        let moving = LibraryHome.computer("Studio Mac")
-        #expect(moving.moveLabel == "Move to Studio Mac")
-        #expect(moving.moveFailedLabel == "Could not move to Studio Mac")
+        // The Mac that keeps the library moves nothing.
+        let moving: [LibraryHome] = [.cloud, .computer("Studio Mac")]
+        #expect(
+            moving.map(\.moveLabel) == ["Move to cloud", "Move to Studio Mac"]
+        )
+        #expect(
+            moving.map(\.moveFailedLabel) == [
+                "Could not move to the cloud", "Could not move to Studio Mac",
+            ]
+        )
     }
 
     @MainActor
     @Test("an import goes to one place in a library this Mac keeps")
-    func anImportStaysOnTheKeepingMac() {
+    func anImportStaysOnTheKeepingComputer() {
         func chooses(_ storage: BridgeStorageLocation) -> Bool {
             PreviewData.connectedConfigStore(storage: storage)
                 .choosesImportDestination

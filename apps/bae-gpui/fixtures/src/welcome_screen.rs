@@ -146,6 +146,16 @@ pub fn libraries_with_one_kept_here() -> FakeBridgeHost {
     listed(library, [odiles_records()])
 }
 
+/// [`libraries_with_one_kept_here`], where the first does not open.
+pub fn libraries_with_a_damaged_one_kept_here() -> FakeBridgeHost {
+    let mut library = home_music_left_closed();
+    let error = error(BridgeErrorCategory::DatabaseDamaged);
+    library.library.state = BridgeLibraryState::Unreadable { error };
+    library.library.kept_here = true;
+    library.library.offers_open = false;
+    listed(library, [odiles_records()])
+}
+
 /// The two libraries, the first of which Ana's Mac keeps.
 pub fn libraries_with_one_kept_on_another_computer() -> FakeBridgeHost {
     let mut library = home_music_left_closed();

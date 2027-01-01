@@ -41,6 +41,8 @@ enum CloudHomeSetupInteraction: Hashable, Sendable {
     case setUpThisMac
     /// Set up on This Mac, which core refuses, shows why.
     case setUpThisMacThatFails
+    /// Cancel while This Mac sets up shows the cancel under way.
+    case cancelThisMacSetup
     /// Continue to a provider whose folders can't be listed shows why.
     case continueToFailedList
     /// A click on a folder's row chooses it.

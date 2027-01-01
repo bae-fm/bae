@@ -90,6 +90,21 @@ fn came_to_front(app: &FakeApp) -> usize {
 }
 
 #[gpui::test]
+async fn core_hears_the_welcome_window_become_active(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    app.settle().unwrap();
+    app.window.visual.deactivate_window();
+    app.settle().unwrap();
+
+    let before = came_to_front(&app);
+    let budget = WorkBudget::discrete("Activate the welcome window")
+        .allow_draws(2, "A window draws its title bar as active");
+    app.counted(budget, |app| app.window.visual.update(|window, _| window.activate_window()));
+    assert_eq!(came_to_front(&app), before + 1);
+    app.finish();
+}
+
+#[gpui::test]
 async fn core_hears_each_window_become_active(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
     app.settle().unwrap();

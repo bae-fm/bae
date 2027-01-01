@@ -93,12 +93,15 @@ async fn a_library_that_this_computer_starts_to_keep_shows_each_release(_cx: &mu
     keep(&mut stage, LibraryHome::Computer("Ana’s Mac".into()));
     let words = stage.window.input.painted_words();
     assert!(words.iter().any(|word| word == "Ana’s Mac"), "{words:?}");
+    assert!(!words.iter().any(|word| word == "Cloud"), "{words:?}");
     stage.ask("Choose the computer's segment", |input| input.click("cloud"));
     assert_eq!(stage.shown_titles(), ["Album 02", "Album 03"]);
 
     keep(&mut stage, LibraryHome::ThisComputer);
     assert_eq!(stage.shown_titles(), ["Album 01", "Album 02", "Album 03", "Album 04"]);
-    assert!(stage.window.input.visual.debug_bounds("cloud").is_none());
+    for segment in ["all", "local", "cloud"] {
+        assert!(stage.window.input.visual.debug_bounds(segment).is_none(), "{segment}");
+    }
     stage.finish();
 }
 

@@ -47,7 +47,7 @@ struct RestoreCodePageTests {
     }
 
     @Test("a library on a computer has the computer's name, and no way back")
-    func aKeptLibrarysPageSaysWhatItCannotDo() async throws {
+    func restorePageOfAKeptLibrarySaysWhatTheCodeCannotDo() async throws {
         let lines = try await Self.lines(
             location: .ownComputer(computer: "Ana’s Mac"),
             locale: Locale(identifier: "en_US"),

@@ -16,12 +16,13 @@ import Testing
 /// the library's other devices*.
 extension SyncPageInteractionTests {
     @Test("The Mac that keeps the library shows where devices connect")
-    func theKeepingMacShowsWhereDevicesConnect() async throws {
+    func theKeepingComputerShowsWhereDevicesConnect() async throws {
         try await Self.openKept { settings in
             try settings.expectText("Kept on this Mac")
             try settings.expectText("Devices connect at")
             try settings.expectText("192.0.2.25:4610")
             let words = try Self.words(settings)
+            #expect(!words.contains("Cloud home"))
             #expect(!words.contains("Transfers"))
             #expect(words.contains("Library"))
         }
@@ -83,8 +84,45 @@ extension SyncPageInteractionTests {
         }
     }
 
+    @Test("A port that another app uses says so")
+    func aPortThatAnotherAppUsesSaysSo() async throws {
+        try await Self.openKept(.fake(.notRunning(reason: .portTaken))) {
+            settings in
+            try settings.expectText("Another app is using this port")
+            #expect(
+                try !Self.words(settings).contains("Devices connect at")
+            )
+        }
+    }
+
+    /// A change that core refuses leaves the setting as it was and says so over
+    /// the window.
+    @Test("A change that core refuses says so over the window")
+    func aRefusedChangeShowsItsError() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test write refusal"
+        )
+        try await Self.openKept { settings in
+            settings.app.handle.fakeSync.keepingError.change { $0 = refusal }
+            try await settings.withKeyFocus {
+                try await settings.fill("4700", in: "Port")
+                try settings.screen.key(.return)
+                try await settings.settled("the alert to open") {
+                    settings.window.attachedSheet != nil
+                }
+                #expect(settings.screen.calls("setServingPort") == ["4700"])
+                try await settings.screen.closeAlert(
+                    saying: #require(DisplayError(refusal)).line
+                )
+            }
+            // Core still serves the port it had.
+            try settings.expectText("192.0.2.25:4610")
+        }
+    }
+
     @Test("An external address that is none says what one looks like")
-    func textThatIsNoAddressSaysSo() async throws {
+    func aTextThatIsNoAddressSaysWhatOneLooksLike() async throws {
         try await Self.openKept { settings in
             settings.app.handle.fakeSync.externalAddressOutcome.change {
                 $0 = .notAnAddress
@@ -111,12 +149,42 @@ extension SyncPageInteractionTests {
                 try await settings.settled("the advice to leave") {
                     try !Self.words(settings).contains(advice)
                 }
+                #expect(
+                    settings.screen.calls("setExternalAddress") == ["my house"]
+                )
+            }
+        }
+    }
+
+    @Test("An external address that is none says so once the person leaves it")
+    func aTextThatIsNoAddressSaysSoOnceThePersonLeavesIt() async throws {
+        try await Self.openKept { settings in
+            settings.app.handle.fakeSync.externalAddressOutcome.change {
+                $0 = .notAnAddress
+            }
+            try await settings.withKeyFocus {
+                try await settings.fill("my house", in: "External address")
+                #expect(settings.screen.calls("setExternalAddress").isEmpty)
+
+                try settings.click(
+                    settings.control("Port", role: kAXTextFieldRole)
+                )
+                try await settings.settled("the advice to show") {
+                    try Self.words(settings)
+                        .contains(
+                            "Enter an address such as music.example.com or 203.0.113.5:4610."
+                        )
+                }
+                #expect(
+                    settings.screen.calls("setExternalAddress") == ["my house"]
+                )
+                try settings.expectField("External address", shows: "my house")
             }
         }
     }
 
     @Test("An external address that core saves stays in its field")
-    func anExternalAddressIsSaved() async throws {
+    func anAddressThatCoreSavesStaysInItsField() async throws {
         try await Self.openKept { settings in
             try await settings.withKeyFocus {
                 try await settings.fill(
@@ -210,7 +278,7 @@ extension SyncPageInteractionTests {
     }
 
     @Test("The chosen network stays when the networks could not be read")
-    func theChosenNetworkStaysWithoutTheList() async throws {
+    func theChosenNetworkStaysWhenTheNetworksCannotBeRead() async throws {
         let failed = BridgeServing.notRunning(
             reason: .failed(detail: "no interfaces")
         )
@@ -255,7 +323,7 @@ extension SyncPageInteractionTests {
     }
 
     @Test("A setup that makes this Mac keep the library closes Transfers")
-    func keepingTheLibraryClosesTransfers() async throws {
+    func keepingTheLibraryHereClosesTransfers() async throws {
         try await SettingsInteractionWindow.open(
             .transfers,
             seed: .withStorage(nil),
@@ -277,7 +345,7 @@ extension SyncPageInteractionTests {
             (.internet, "Over the internet"),
         ]
     )
-    func anotherMacSaysHowItConnects(
+    func anotherComputerSaysHowItConnects(
         route: BridgeComputerRoute,
         words: String
     ) async throws {
@@ -301,7 +369,9 @@ extension SyncPageInteractionTests {
             try await settings.settled("the connection to leave") {
                 try !Self.words(settings).contains(words)
             }
-            #expect(try !Self.words(settings).contains("Kept on Ana’s Mac"))
+            let left = try Self.words(settings)
+            #expect(!left.contains("Kept on Ana’s Mac"))
+            #expect(!left.contains("Connection"))
         }
     }
 }

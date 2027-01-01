@@ -87,6 +87,13 @@ reason = "SwiftUI mirrors the Mac's views in a right-to-left language, and each 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_file_manager_that_does_not_open_says_so",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_folder_line_tests.rs::a_second_press_drops_the_first_show",
+]
+reason = "NSWorkspace shows a folder in Finder and gives no answer, and the file managers of Windows and Linux answer later and can refuse."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_new_window_scale_measures_the_band_again",
 ]
 reason = "The GPUI sheet draws its band at a height it measured and measures again at a new window scale, and SwiftUI measures the Mac's band."
@@ -355,12 +362,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_folder_line_tests.rs::the_tab_then_the_folder_button_take_focus",
 ]
 reason = "SwiftUI orders the Mac's Tab stops by where the controls are, and the GPUI app gives each control its Tab stop itself."
-
-[[one_app]]
-tests = [
-    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_folder_line_tests.rs::a_second_press_drops_the_first_show",
-]
-reason = "NSWorkspace shows a folder in Finder and gives no answer, and the file managers of Windows and Linux answer later and can refuse."
 
 [[one_app]]
 tests = [
@@ -1210,6 +1211,14 @@ reason = "The Windows and Linux app keeps its appearance and restore choices in 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/kept_library_interaction_tests.rs::a_firewall_on_one_network_names_it_and_keeps_the_others",
+    "apps/bae-gpui/app-host/tests/settings/settings/kept_library_interaction_tests.rs::a_firewall_on_two_networks_names_both",
+    "apps/bae-gpui/app-host/tests/settings/settings/kept_library_interaction_tests.rs::a_firewall_that_blocks_bae_opens_windows_security",
+]
+reason = "Core reads which networks Windows Firewall blocks bae on, and the Mac app reads no such state of the macOS firewall."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_failed_membership_read_offers_no_rename_until_retry",
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::retry_reads_the_name_again_after_it_failed",
     "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::a_saved_key_that_cannot_be_read_offers_retry",
@@ -1628,6 +1637,12 @@ reason = "AppKit sends the Mac menu's Close key to the key window, and GPUI send
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/bae-kit-services/src/cloud_providers.rs::tests::the_app_offers_this_computer_after_the_cloud_providers",
+]
+reason = "iCloud is on Apple's devices alone, so the Windows and Linux app takes it out of core's list of places itself, and the Mac app shows that list as it is."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/bae-kit-views/src/css_shadow.rs::tests::gpui_gets_half_the_css_blur_radius",
 ]
 reason = "GPUI's shadow takes half of the blur that a board states, and Core Animation has a shadow of its own."
@@ -1658,6 +1673,13 @@ tests = [
     "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_session_locale_replaces_the_offset_snapshot",
 ]
 reason = "Foundation formats the Mac's times and follows the system's time zone, and the Windows and Linux app applies the zone's offsets itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/bae-kit/src/bridge_words/invite_words_tests.rs::an_invite_says_no_time_without_the_zone",
+    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_without_a_time_zone_has_no_date",
+]
+reason = "Foundation always gives the Mac a time zone, and the Windows and Linux app can fail to read the system's."
 
 [[one_app]]
 tests = [
@@ -1991,12 +2013,6 @@ tests = [
     "apps/bae-gpui/src/restore_page_tests.rs::restore_page_prints_one_job",
 ]
 reason = "macOS's print panel asks the person and prints the page, and the Windows and Linux app hands the page to the system's print dialog itself."
-
-[[one_app]]
-tests = [
-    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_without_a_time_zone_has_no_date",
-]
-reason = "Foundation always gives the Mac a time zone, and the Windows and Linux app can fail to read the system's."
 
 [[one_app]]
 tests = [
@@ -2532,6 +2548,13 @@ reason = "An NSAnimationContext group makes SwiftUI apply its updates, and the G
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests+KeptLibrary.swift::aRefusedLocalNetworkOpensItsPage",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeKeptLibraryTests.swift::openSystemSettingsOpensTheLocalNetworksPage",
+]
+reason = "macOS asks the person whether an app may use the local network, and Windows and Linux have no such permission."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::iCloudSignInOpensNothingFirst",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::openSystemSettingsSaysWhenNothingOpens",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::openSystemSettingsSetsNothingUp",
@@ -2569,6 +2592,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/WelcomeCodeInteractionTests.swift::deleteOnASavedCodeAsksFirst",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/WelcomeCodeInteractionTests.swift::restoreOnASavedCodeShowsItsStep",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeCodeAppTests/WelcomeCodeInteractionTests.swift::restoringASavedCodeCallsCore",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeKeptLibraryTests+Removal.swift::deletingASavedCodeNamesTheComputer",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SavedRestoreCodesTests.swift::confirmedDeleteRemovesRow",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SavedRestoreCodesTests.swift::confirmedDeleteRemovesUnreadableRow",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SavedRestoreCodesTests.swift::dismissDeletesNothing",
@@ -3227,6 +3251,15 @@ reason = "The GPUI app checks the page's request and the sheet it opens in two f
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageStorageAppTests/AlbumPageStorageActionTests.swift::revealsAChangedOriginal",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_missing_original_shows_its_place_in_the_file_manager",
+]
+reason = "The Mac app reveals the file in Finder, and the Windows and Linux app shows it in the system's file manager. One test has a changed original and the other a missing one."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageStorageAppTests/MacAlbumStorageTests.swift::theChipsProgressMovesItsFillAndRunsNoBody",
 ]
 gpui = [
@@ -3291,6 +3324,17 @@ gpui = [
     "apps/bae-gpui/src/input_tests.rs::pin_replace_and_disabled_focus",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/CameToFrontTests.swift::inTheWelcomeWindow",
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/CameToFrontTests.swift::withALibraryOpen",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/app/app_delegate_tests.rs::core_hears_each_window_become_active",
+    "apps/bae-gpui/app-host/tests/app/app_delegate_tests.rs::core_hears_the_welcome_window_become_active",
+]
+reason = "AppKit tells the Mac app that it became active, and GPUI tells each window that it did."
 
 [[pair]]
 mac = [
@@ -4047,6 +4091,16 @@ gpui = [
 reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests+KeptLibrary.swift::anInviteThatNamesNobodySaysWhenItEnds",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/membership/membership/kept_library_people_tests.rs::an_invite_that_names_nobody_says_when_it_ends",
+    "apps/bae-gpui/bae-kit/src/bridge_words/invite_words_tests.rs::an_invite_that_names_nobody_says_its_role_and_times",
+]
+reason = "The Mac checks the words on its screen, and the GPUI app also checks them in a test of their own."
+
+[[pair]]
 gpui = [
     "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::a_request_takes_the_place_of_the_code",
     "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::add_approves_the_device",
@@ -4452,6 +4506,21 @@ mac = [
 reason = "The GPUI app also checks the badge's words for a screen reader in a test of its own."
 
 [[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests+ThisMac.swift::aFullDiskStopsTheSetupOnThisMac",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests+ThisMac.swift::cancelWhileThisMacSetsUpBringsItsStepBack",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests+ThisMac.swift::setUpOnThisMacShowsTheRestoreCode",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests+ThisMac.swift::thisMacsStepSaysWhatToKnowAndCancelGoesBack",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_full_disk_says_that_this_computer_has_no_space",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::cancel_while_this_computer_sets_up_brings_its_step_back",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::set_up_on_this_computer_shows_the_restore_code",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::this_computers_step_says_what_to_know_and_cancel_goes_back",
+]
+reason = "The Mac app says this Mac, and the Windows and Linux app says this computer."
+
+[[pair]]
 gpui = [
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::cancel_on_a_providers_screen_goes_back",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::cancel_hands_back_to_the_caller",
@@ -4460,6 +4529,16 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests.swift::cancelOnAProvidersScreenGoesBack",
 ]
 reason = "One Mac test presses Cancel in the setup sheet, and the GPUI app also checks Cancel on the S3 form alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests+KeptLibrary.swift::aLibraryKeptElsewhereHasNoNotice",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/kept_library_interaction_tests.rs::a_cloud_library_has_no_notice_of_listening",
+    "apps/bae-gpui/app-host/tests/settings/settings/kept_library_interaction_tests.rs::a_library_kept_on_another_computer_has_no_notice_of_listening",
+]
+reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [
@@ -4621,6 +4700,16 @@ reason = "One Mac test types in the filter in the window, and the GPUI app also 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerListTests.swift::namesTheComputerThatKeepsTheLibrary",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerListTests.swift::theKeepingMacHasNoFilter",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_library_that_this_computer_starts_to_keep_shows_each_release",
+]
+reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerListTests.swift::showsCloudReleases",
 ]
 gpui = [
@@ -4736,6 +4825,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::cancel_gives_up_a_reset_s_sign_in_and_shows_its_failure_again",
 ]
 reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeKeptLibraryTests+Removal.swift::removeSaysThatTheComputerDoesNotAnswer",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_kept_library_tests.rs::remove_says_that_the_computer_does_not_answer",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_kept_library_tests.rs::remove_says_what_would_be_lost_beside_it",
+]
+reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [

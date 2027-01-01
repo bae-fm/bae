@@ -2,6 +2,7 @@
 
 mod fast_value_glide_tests;
 mod inspector_window;
+mod original_notice_words_tests;
 mod redundant_icons_hidden_tests;
 mod storage_footer_tests;
 mod storage_inspector_tests;

@@ -4,17 +4,18 @@ use std::time::Duration;
 
 use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeImportDestination, BridgeImportFastValue,
-    BridgeImportFastValueChange, BridgeSelectionActionProgress,
+    BridgeImportFastValueChange, BridgeRecordedStorage, BridgeSelectionActionProgress,
+    BridgeStorageLocation,
 };
 use bae_gpui_work_budgets::{WorkBudget, GLIDE_AT_120_HZ_DRAWS, GLIDE_AT_60_HZ_DRAWS};
 use gpui::{px, Modifiers, TestAppContext};
 
 use super::{synced, Bulk};
 
-/// Where imported files go is asked only for a library that syncs, by one pop-up on the *Import*
-/// row, which adds no row.
+/// Where imported files go is asked for a library that is kept elsewhere, by one pop-up on the
+/// *Import* row, which adds no row. The computer that keeps the library has one place for them.
 #[gpui::test]
-fn the_destination_follows_whether_the_library_syncs(cx: &mut TestAppContext) {
+fn the_destination_follows_where_the_library_is_kept(cx: &mut TestAppContext) {
     let mut bulk = Bulk::open(cx, 700.);
     assert!(bulk.window.visual.debug_bounds("bulk-import-destination").is_none());
     let alone = bulk.window.visual.debug_bounds("bulk-card").expect("the card is drawn");
@@ -25,6 +26,17 @@ fn the_destination_follows_whether_the_library_syncs(cx: &mut TestAppContext) {
     let grown = bulk.window.visual.debug_bounds("bulk-card").unwrap().size.height;
     let growth = grown - alone.size.height;
     assert!(growth >= px(0.) && growth < px(12.), "the pop-up adds no row: {growth:?}");
+
+    bulk.counted(
+        cx,
+        WorkBudget::discrete("This computer starts to keep the library"),
+        |bulk, cx| {
+            let location = Some(BridgeStorageLocation::OwnComputer { computer: None });
+            let kept_here = BridgeRecordedStorage { location, access: None };
+            cx.update(|cx| bulk.config.apply_recorded_storage_snapshot(kept_here, cx));
+        },
+    );
+    assert!(bulk.window.visual.debug_bounds("bulk-import-destination").is_none());
     bulk.close(cx);
 }
 

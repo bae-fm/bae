@@ -39,6 +39,7 @@ extension PeoplePageInteractionTests {
                     titled: "Member invite"
                 )
                 #expect(row.controlName?.contains("Ends Jan 7") == true)
+                #expect(try !settings.says("Invited"))
                 let sheet = try await PeoplePageWindow.openInviteCode(
                     settings,
                     of: Self.memberInvite,
@@ -55,7 +56,7 @@ extension PeoplePageInteractionTests {
     }
 
     @Test("The computer that keeps the library has no menu to remove it")
-    func theKeepingComputerHasNoRemoval() async throws {
+    func theComputerThatKeepsTheLibraryHasNoRemoval() async throws {
         try await PeoplePageWindow.openDevices { settings in
             var people = PreviewData.members(
                 reaching: .ownComputer(computer: "Phone")
@@ -63,19 +64,89 @@ extension PeoplePageInteractionTests {
             people.own?.membership.keepingComputer = "Phone"
             people.own?.membership.activeDevices[1].keepsLibrary = true
             people.own?.membership.activeDevices[1].canRemove = false
+            people.own?.membership.activeDevices
+                .append(
+                    BridgeActiveDevice(
+                        id: 8,
+                        name: "Tablet",
+                        isSelf: false,
+                        keepsLibrary: false,
+                        canRemove: true
+                    )
+                )
             settings.app.handle.fakeSettings.owePeople(people)
             try await settings.settled("the keeping computer's line to show") {
                 try settings.nodes()
                     .contains { $0.textWords == "Keeps this library" }
             }
+            // The tablet's menu alone.
             #expect(
-                try !settings.nodes().contains { $0.controlName == "More" }
+                try settings.nodes().filter { $0.controlName == "More" }.count
+                    == 1
             )
         }
     }
 
+    @Test("A code for a new device says that the keeping computer is away")
+    func aCodeSaysThatTheKeepingComputerDoesNotAnswer() async throws {
+        let notice = "Ana’s Mac does not answer"
+        let advice = "The new device cannot connect until it does."
+        try await PeoplePageWindow.open { settings in
+            try await settings.withKeyFocus {
+                settings.app.handle.deliverSyncStatus(Self.away)
+                let invite = try await PeoplePageWindow.openInviteCode(
+                    settings,
+                    of: Self.memberInvite,
+                    titled: "Member invite"
+                )
+                try settings.expectLabel(containing: notice, in: invite)
+                try settings.expectLabel(containing: advice, in: invite)
+                try settings.click(
+                    settings.control("Done", role: kAXButtonRole, in: invite),
+                    in: invite
+                )
+                try await settings.settled("the invite to close") {
+                    settings.window.attachedSheet == nil
+                }
+
+                try settings.click(
+                    #require(
+                        try settings.screen.element(
+                            startingWith: "Devices",
+                            as: .button
+                        )
+                    )
+                )
+                try await settings.settled("the devices to show") {
+                    try settings.nodes()
+                        .contains { $0.controlName == "Add device…" }
+                }
+                let code = try await Self.openAddDevice(settings)
+                try settings.expectLabel(containing: notice, in: code)
+                try settings.expectLabel(containing: advice, in: code)
+
+                // The computer answers, and the notice leaves.
+                settings.app.handle.deliverSyncStatus(.fakeSynced())
+                try await settings.settled("the notice to leave") {
+                    try !settings.says(advice, in: code)
+                }
+            }
+        }
+    }
+
+    /// The status while Ana's Mac, which keeps the library, does not answer.
+    private static var away: BridgeSyncStatusSnapshot {
+        var status = BridgeSyncStatusSnapshot.fakeSynced()
+        status.shown.cause = .computerNotReached(
+            computer: "Ana’s Mac",
+            since: nil,
+            unsentChanges: false
+        )
+        return status
+    }
+
     @Test("The page of the person whose computer keeps the library says so")
-    func theKeepingPersonHasNoRemoval() async throws {
+    func thePageOfTheKeepingComputersPersonSaysSo() async throws {
         try await PeoplePageWindow.openBen { settings in
             var people = PreviewData.members(
                 reaching: .ownComputer(computer: "Ben’s MacBook")

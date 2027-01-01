@@ -405,13 +405,13 @@ struct LibraryRemovalConfirmationTests {
         arguments: [openable] + unopenable,
         [RemovalLoss.counted(holdsUnsent: true), .uncounted]
     )
-    func keptHere(library: BridgeLibrary, loss: RemovalLoss) {
+    func deletingALibraryKeptHere(library: BridgeLibrary, loss: RemovalLoss) {
         var library = library
         library.keptHere = true
         #expect(LibraryRemovalConfirmation.Ending(of: library) == .delete)
         #expect(
             LibraryRemovalConfirmation.message(for: library, losing: loss)
-                .hasPrefix("Sync will end for your other devices")
+                == "Sync will end for your other devices, which keep what they have. Your audio files stay in their folders. bae will delete the files other computers sent to this Mac, and this library’s restore code from iCloud Keychain."
         )
         #expect(
             !LibraryRemovalConfirmation.warnsOfUnsent(loss, removing: library)
@@ -422,7 +422,7 @@ struct LibraryRemovalConfirmationTests {
         "a library that another computer keeps says where it remains, or that the computer does not answer",
         arguments: [false, true]
     )
-    func keptElsewhere(holdsUnsent: Bool) {
+    func aLibraryOnAnotherComputerStaysThere(holdsUnsent: Bool) {
         let library = library(
             .openable(storage: .ownComputer(computer: "Ana’s Mac"))
         )

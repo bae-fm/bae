@@ -286,7 +286,11 @@ async fn a_missing_original_shows_its_place_in_the_file_manager(_cx: &mut TestAp
     let mut sheet = missing_original(Ok(Some(b"/music/Low Tide Hours".to_vec()))).await;
     let words = sheet.words();
     assert!(words.iter().any(|word| word == "On this computer"), "{words:?}");
-    assert!(words.iter().any(|word| word.contains(ORIGINAL)), "{words:?}");
+    let words = words.join(" ");
+    let advice = "Put it back in its folder, or connect the drive it is on.";
+    for line in [format!("{ORIGINAL} is missing").as_str(), advice] {
+        assert!(words.contains(line), "{line:?} in {words}");
+    }
 
     sheet.click("Show the original", "storage-original-action");
     assert_eq!(sheet.arguments("original_place"), [format!("{RELEASE}, {ORIGINAL}")]);

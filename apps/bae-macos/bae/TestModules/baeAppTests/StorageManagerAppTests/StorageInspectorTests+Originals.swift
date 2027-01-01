@@ -23,7 +23,7 @@ extension StorageInspectorTests {
     )
 
     @Test("Reveal in Finder shows where the missing original was")
-    func revealsTheMissingOriginal() async throws {
+    func theNoticeOfAMissingOriginalShowsIt() async throws {
         let place = Data("/Music/Glass Harbor".utf8)
         try await Self.revealing(place) { run in
             let words = try run.layerWords(in: run.window)
@@ -51,7 +51,7 @@ extension StorageInspectorTests {
     }
 
     @Test("Reveal in Finder for a release that is gone says so")
-    func saysThatTheReleaseIsGone() async throws {
+    func anOriginalOfAReleaseThatLeftSaysSo() async throws {
         // The alert is a sheet, which takes the key focus.
         try await Self.revealing(nil, takesKey: true) { run in
             let over = try await run.overBudget(

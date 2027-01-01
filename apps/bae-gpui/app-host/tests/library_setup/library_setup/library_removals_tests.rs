@@ -478,18 +478,23 @@ fn kept_on() -> BridgeLibrary {
 
 #[gpui::test]
 fn a_library_on_another_computer_stays_there() {
-    let message = |loss| LibraryRemovalConfirmation::message(&kept_on(), &loss, &english());
-    assert_eq!(
-        message(RemovalLoss::Counted(before(false))),
-        "The library will remain on Ana’s Mac and on your other devices."
-    );
-    let away =
-        BridgeBeforeRemoval { holds_unsent: true, computer_away: Some("Ana’s Mac".into()) };
-    assert_eq!(
-        message(RemovalLoss::Counted(away)),
-        "Ana’s Mac does not answer. bae will remove the library from this computer, which stays in \
-         the library’s list of devices."
-    );
+    let library = kept_on();
+    assert_eq!(RemovalEnding::of(&library), RemovalEnding::Remove);
+    for holds_unsent in [false, true] {
+        let loss = RemovalLoss::Counted(before(holds_unsent));
+        assert_eq!(
+            LibraryRemovalConfirmation::message(&library, &loss, &english()),
+            "The library will remain on Ana’s Mac and on your other devices."
+        );
+        let computer_away = Some("Ana’s Mac".into());
+        let away = RemovalLoss::Counted(BridgeBeforeRemoval { holds_unsent, computer_away });
+        assert_eq!(
+            LibraryRemovalConfirmation::message(&library, &away, &english()),
+            "Ana’s Mac does not answer. bae will remove the library from this computer, which \
+             stays in the library’s list of devices."
+        );
+        assert_eq!(LibraryRemovalConfirmation::warns_of_unsent(&library, &away), holds_unsent);
+    }
 }
 
 fn deleting_a_library_kept_here((state, loss): (BridgeLibraryState, RemovalLoss)) {
@@ -508,5 +513,7 @@ for_each_case!(deleting_a_library_kept_here:
         let storage = Some(BridgeStorageLocation::OwnComputer { computer: None });
         (BridgeLibraryState::Openable { storage }, RemovalLoss::Counted(before(true)))
     },
-    a_library_that_does_not_open => (unreadable(), RemovalLoss::Uncounted),
+    an_unreadable_library => (unreadable(), RemovalLoss::Uncounted),
+    an_unfinished_replacement => (replacement_unfinished(), RemovalLoss::Uncounted),
+    an_unfinished_deletion => (deletion_unfinished(), RemovalLoss::Uncounted),
 );

@@ -78,13 +78,89 @@ extension CloudHomeSetupInteractionTests {
                         in: sheet
                     )
                     _ = try settings.control(
-                        "Set up",
+                        "Details",
                         role: kAXButtonRole,
                         in: sheet
                     )
                 }
+
+                settings.app.handle.fakeSync.setupError.change { $0 = nil }
+                try settings.click(
+                    settings.control("Set up", role: kAXButtonRole, in: sheet),
+                    in: sheet
+                )
+                try await settings.settled("the restore code to show") {
+                    try Self.find("Done", kAXButtonRole, settings, sheet) != nil
+                }
+                #expect(
+                    try !settings.says(
+                        "Could not create the shared copy",
+                        in: sheet
+                    )
+                )
             }
         )
+    }
+
+    @Test("Cancel on the step of This Mac goes back to the list")
+    func thisMacsStepSaysWhatToKnowAndCancelGoesBack() async throws {
+        try await Self.open { settings, sheet in
+            try await Self.continueToThisMac(settings, sheet)
+            try settings.expectText("Set up sync: This Mac", in: sheet)
+            for known in [
+                "this Mac is awake", "on this Mac alone",
+                "If you lose this Mac",
+            ] {
+                try settings.expectLabel(containing: known, in: sheet)
+            }
+            let cancel = try settings.control(
+                "Cancel",
+                role: kAXButtonRole,
+                in: sheet
+            )
+            try await settings.interact(.cloudHomeSetup(.leaveProviderScreen)) {
+                try settings.click(cancel, in: sheet)
+            } check: {
+                try Self.expectSelected(Self.thisMacSummary, settings, sheet)
+                #expect(settings.window.attachedSheet === sheet)
+            }
+        }
+    }
+
+    @Test("Cancel while This Mac sets up brings its step back")
+    func cancelWhileThisMacSetsUpBringsItsStepBack() async throws {
+        try await Self.open { settings, sheet in
+            let line = settings.app.line
+            try await Self.continueToThisMac(settings, sheet)
+            line.hold(call: "keepLibraryHere")
+            try settings.click(
+                settings.control("Set up", role: kAXButtonRole, in: sheet),
+                in: sheet
+            )
+            try await settings.settled("the setup to reach core") {
+                line.waitingCalls.contains { $0.name == "keepLibraryHere" }
+            }
+            let cancel = try settings.control(
+                "Cancel",
+                role: kAXButtonRole,
+                in: sheet
+            )
+            try await settings.interact(
+                .cloudHomeSetup(.cancelThisMacSetup),
+                calls: [RecordedCall("cancelStorageSetup")]
+            ) {
+                try settings.click(cancel, in: sheet)
+            } check: {
+                try settings.expectText("Cancelling…", in: sheet)
+            }
+            line.release(call: "keepLibraryHere")
+            try await settings.settled("the step to come back") {
+                try Self.find("Set up", kAXButtonRole, settings, sheet)?.enabled
+                    == true
+            }
+            try settings.expectText("Set up sync: This Mac", in: sheet)
+            #expect(try !settings.says("Cancelling…", in: sheet))
+        }
     }
 
     /// Continues to the step that makes this Mac keep the library.

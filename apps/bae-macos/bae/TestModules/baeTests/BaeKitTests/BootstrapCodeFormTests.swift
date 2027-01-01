@@ -35,6 +35,8 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
     var joinAnswer: BridgeBootstrapResult?
     /// What a resumed join answers, in place of ending as cancelled.
     var resumeAnswer: BridgeBootstrapResult?
+    /// What a resumed restore fails with.
+    var resumeRestoreError: any Error = CancellationError()
     private(set) var resumedRestoreCount = 0
 
     init() {
@@ -122,7 +124,7 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
     ) async throws -> BridgeBootstrapResult {
         resumedRestoreCount += 1
         recordResume.yield(ObjectIdentifier(restore))
-        throw CancellationError()
+        throw resumeRestoreError
     }
 }
 
@@ -439,6 +441,38 @@ struct BootstrapCodeFormTests {
         #expect(form.isRunning)
         var resumed = host.resumedRestores.makeAsyncIterator()
         #expect(await resumed.next() == ObjectIdentifier(restore))
+    }
+
+    /// The form goes on with the restore that did not reach the library's
+    /// computer, and not with another setup that is unfinished.
+    @Test("Try again on a resumed restore goes on with the same library")
+    func tryingAResumedRestoreAgainGoesOnWithItsLibrary() async throws {
+        func unfinished() -> BridgeUnfinishedRestore {
+            BridgeUnfinishedRestore(
+                noHandle: BridgeUnfinishedRestore.NoHandle()
+            )
+        }
+        host.resumeRestoreError = BridgeError.Diagnostic(
+            category: .storage(failure: .computerNotReached),
+            detail: "no answer"
+        )
+        let restore = unfinished()
+        let form = form(
+            reading: Self.restoreCode(s3Key: .held),
+            entry: .resumeRestore(restore),
+            unfinished: .restore(restore: unfinished())
+        )
+        form.begin()
+        try await Wait.until { !form.isRunning }
+        #expect(form.unreached != nil)
+
+        form.tryAgain()
+        try await Wait.until { !form.isRunning }
+
+        var resumed = host.resumedRestores.makeAsyncIterator()
+        #expect(await resumed.next() == ObjectIdentifier(restore))
+        #expect(await resumed.next() == ObjectIdentifier(restore))
+        #expect(host.resumedRestoreCount == 2)
     }
 
     @Test(

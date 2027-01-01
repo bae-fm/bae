@@ -6,7 +6,7 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_fixtures::{
     settings::kept_library::COMPUTER,
     welcome_screen::{
-        computer_not_reached, libraries_with_one_kept_here,
+        computer_not_reached, libraries_with_a_damaged_one_kept_here, libraries_with_one_kept_here,
         libraries_with_one_kept_on_another_computer, new_computer, INVITE_CODE, RESTORE_CODE,
     },
 };
@@ -148,21 +148,36 @@ fn ask_to_end(app: &mut FakeApp, title: &str) {
     app.settle().unwrap();
 }
 
-#[gpui::test]
-async fn deleting_the_kept_library_says_that_sync_ends(_cx: &mut TestAppContext) {
-    let mut app = welcome(libraries_with_one_kept_here()).await;
+/// Deletes the first library of `host`, which this computer keeps, with core's `call`.
+async fn deleting_the_kept_library(host: FakeBridgeHost, call: &str) {
+    let mut app = welcome(host).await;
     ask_to_end(&mut app, "Delete…");
     app.window.activate_accessibility();
     app.settle().unwrap();
     let message = app.window.alert_message().expect("the question shows");
     assert!(message.starts_with("Sync will end for your other devices"), "{message}");
-    assert!(app.host.line.arguments("remove_library").is_empty());
+    assert!(app.host.line.arguments(call).is_empty());
 
     let closes = "the press, the release, the alert as it closes, and the list without the library";
     press_within(&mut app, "alert-answer-0", "delete_the_kept_library", 5, closes);
-    assert_eq!(app.host.line.arguments("remove_library"), ["home-music"]);
+    assert_eq!(app.host.line.arguments(call), ["home-music"]);
     assert!(!has(&mut app, "library-more-home-music"));
     app.finish();
+}
+
+mod deleting_the_kept_library_says_that_sync_ends {
+    use super::*;
+
+    #[gpui::test]
+    async fn for_a_library_that_opens(_cx: &mut TestAppContext) {
+        deleting_the_kept_library(libraries_with_one_kept_here(), "remove_library").await;
+    }
+
+    #[gpui::test]
+    async fn for_a_damaged_library(_cx: &mut TestAppContext) {
+        let host = libraries_with_a_damaged_one_kept_here();
+        deleting_the_kept_library(host, "remove_unopenable_library").await;
+    }
 }
 
 async fn removing_while_the_computer_is_away(holds_unsent: bool) {
