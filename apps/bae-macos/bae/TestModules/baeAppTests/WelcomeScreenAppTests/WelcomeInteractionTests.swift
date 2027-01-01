@@ -92,7 +92,7 @@ struct WelcomeInteractionTests {
                 } until: {
                     welcome.popover != nil
                 }
-                let panel = try #require(welcome.popover)
+                let panel = try await welcome.openPopover()
                 let words = try welcome.words(in: panel)
                 // The popover's panel would stay key after the scope.
                 try HostedInput.dispatch(.escape, in: panel)

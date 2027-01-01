@@ -188,7 +188,7 @@ struct ImportListControlsTests {
                         localizedCoreString("ui.import.scan.activity")
                     )
                 }
-                let popover = try #require(run.popover)
+                let popover = try await run.openPopover()
                 // A folder the scan has not listed shows its name alone.
                 #expect(try run.layerWords(in: popover) == ["Imports"])
 
@@ -350,10 +350,7 @@ extension ImportListControlsTests {
                 Self.publishScans(in: run, scanning: true)
                 try await run.settled("the scan to start")
                 try run.press(localizedCoreString("ui.import.scan.activity"))
-                try await run.settled("the scan's popover to open") {
-                    run.popover != nil
-                }
-                let popover = try #require(run.popover)
+                let popover = try await run.openPopover()
 
                 Self.publishCount(in: run, read: 9, listed: 1000)
                 try await run.settled("the popover to follow the count")

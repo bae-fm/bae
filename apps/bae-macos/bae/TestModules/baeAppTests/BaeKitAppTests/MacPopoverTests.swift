@@ -109,6 +109,7 @@ struct MacPopoverTests {
             alignment: .center,
             content: Text(verbatim: text).themeText(.body).padding(20)
         ) { _, panel, _ in
+            try await Wait.untilListed(panel)
             let node = try #require(
                 try AccessibilityTree.read(of: panel, subject: "the popover")
                     .nodes.first { $0.textWords == text }
@@ -178,7 +179,7 @@ struct MacPopoverTests {
         layoutDirection: LayoutDirection = .leftToRight,
         alignment: TextAlignment = .leading,
         content: some View = HalfAccent(),
-        check: (NSWindow, NSWindow, ViewWorkCounter) throws -> Void
+        check: (NSWindow, NSWindow, ViewWorkCounter) async throws -> Void
     ) async throws {
         let counter = ViewWorkCounter()
         let presentation = PopoverPresentation()
@@ -224,7 +225,7 @@ struct MacPopoverTests {
         }
         let panel = try #require(window.childWindows?.first)
         try await SnapshotTestSupport.settle(try #require(panel.contentView))
-        try check(window, panel, counter)
+        try await check(window, panel, counter)
     }
 }
 

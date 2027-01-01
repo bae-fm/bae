@@ -144,6 +144,10 @@ extension HarnessWindow {
         _ what: String,
         _ find: () throws -> LayerControl?
     ) async throws -> LayerControl {
+        try await settled(what)
+        for layer in layers() where !layer.isSheet {
+            try await Wait.untilListed(layer)
+        }
         var control: LayerControl?
         try await settled(what) {
             control = try find()
@@ -174,6 +178,21 @@ extension HarnessWindow {
             parent.attachedSheet != nil
         }
         return try #require(parent.attachedSheet)
+    }
+
+    /// The popover over the window, once one shows and the accessibility API
+    /// lists it, so that a test can read it.
+    @discardableResult
+    func openPopover(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws -> NSWindow {
+        try await settled("a popover to open", file: file, line: line) {
+            popover != nil
+        }
+        let opened = try #require(popover)
+        try await Wait.untilListed(opened, file: file, line: line)
+        return opened
     }
 
     /// Gives the text field of `sheet` named `name` the keys.

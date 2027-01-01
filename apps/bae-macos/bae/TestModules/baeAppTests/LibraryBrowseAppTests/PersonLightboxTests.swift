@@ -38,10 +38,12 @@ struct PersonLightboxTests {
                 let opened = try await run.overBudget(
                     .personPage(.openPictures),
                     settling: "the main picture to open",
-                    until: { try run.captionReads(Self.keptCaption) }
+                    until: { run.popover != nil }
                 ) {
                     try run.pressPhoto()
                 }
+                try await run.openPopover()
+                #expect(try run.captionReads(Self.keptCaption))
                 #expect(run.calls("subscribePersonGallery") == [Self.personId])
                 #expect(run.shownPicture == "main")
 
@@ -415,6 +417,7 @@ extension HarnessWindow {
     /// says `words`.
     fileprivate func openLightbox(showing words: String) async throws {
         try pressPhoto()
+        try await openPopover()
         try await settled("the lightbox to say \(words)") {
             try lightboxSays(words)
         }

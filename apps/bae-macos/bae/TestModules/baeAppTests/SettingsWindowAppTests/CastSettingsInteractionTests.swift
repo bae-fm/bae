@@ -108,28 +108,30 @@ struct CastSettingsInteractionTests {
             try await settings.reveal("More", role: kAXPopUpButtonRole)
             let more = try settings.control("More", role: kAXPopUpButtonRole)
             try await settings.withKeyFocus {
+                var opened: NSWindow?
                 try await settings.interact(
                     .settings(.showSettingsReceiverDetails)
                 ) {
                     try settings.click(more)
                     try OpenMenu.press("Details…")
                 } check: {
-                    let keyChild = settings.window.childWindows?
+                    opened = settings.window.childWindows?
                         .first { $0.isKeyWindow }
-                    let popover = try #require(keyChild)
-                    let tree = try settings.nodes(in: popover)
-                    let words = tree.compactMap {
-                        $0.textWords ?? $0.controlName
-                    }
-                    for expected in [
-                        Self.receiver.name, "Chromecast", "Test Model",
-                        Self.receiver.address,
-                    ] {
-                        #expect(
-                            words.contains { $0.contains(expected) },
-                            "The Details popover should show \(expected). Its tree was \(tree)."
-                        )
-                    }
+                }
+                let popover = try #require(opened)
+                try await Wait.untilListed(popover)
+                let tree = try settings.nodes(in: popover)
+                let words = tree.compactMap {
+                    $0.textWords ?? $0.controlName
+                }
+                for expected in [
+                    Self.receiver.name, "Chromecast", "Test Model",
+                    Self.receiver.address,
+                ] {
+                    #expect(
+                        words.contains { $0.contains(expected) },
+                        "The Details popover should show \(expected). Its tree was \(tree)."
+                    )
                 }
             }
         }

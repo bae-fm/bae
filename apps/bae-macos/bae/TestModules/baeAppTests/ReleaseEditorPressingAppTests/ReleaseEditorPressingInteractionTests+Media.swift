@@ -310,7 +310,7 @@ extension ReleaseEditorPressingInteractionTests {
                 try run.press(image)
             }
             let picker = try #require(image.window.attachedSheet)
-            let viewer = try EditorMedia.lightbox(in: picker)
+            let viewer = try await EditorMedia.lightbox(in: picker)
             #expect(
                 try run.layerWords(in: viewer).contains(EditorMedia.back.name)
             )
@@ -331,7 +331,7 @@ extension ReleaseEditorPressingInteractionTests {
             try run.press(image)
             try await run.settled()
             let picker = try #require(image.window.attachedSheet)
-            let viewer = try EditorMedia.lightbox(in: picker)
+            let viewer = try await EditorMedia.lightbox(in: picker)
             #expect(
                 try run.layerWords(in: viewer).contains(EditorMedia.front.name)
             )
@@ -686,12 +686,16 @@ enum EditorMedia {
             }
     }
 
+    /// The lightbox over `picker`, once the accessibility API lists it, so
+    /// that a test can read it.
     @MainActor
-    static func lightbox(in picker: NSWindow) throws -> NSWindow {
-        try #require(
+    static func lightbox(in picker: NSWindow) async throws -> NSWindow {
+        let viewer = try #require(
             picker.childWindows?.first { $0 is NSPanel && $0.isVisible },
             "The selected picture should appear in a visible lightbox."
         )
+        try await Wait.untilListed(viewer)
+        return viewer
     }
 
     /// `handle`, whose catalog search answers with
@@ -730,7 +734,7 @@ enum EditorMedia {
         try run.press(image)
         try await run.settled()
         let picker = try #require(image.window.attachedSheet)
-        return (picker, try lightbox(in: picker))
+        return (picker, try await lightbox(in: picker))
     }
 
     /// Opens the back image of the release editor in the lightbox, and returns

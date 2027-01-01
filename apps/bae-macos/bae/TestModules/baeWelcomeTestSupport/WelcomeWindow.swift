@@ -197,6 +197,15 @@ final class WelcomeWindow {
         try await app.settle(condition)
     }
 
+    /// The popover over the window, once one shows and the accessibility API
+    /// lists it, so that a test can read it.
+    func openPopover() async throws -> NSWindow {
+        try await settle { popover != nil }
+        let opened = try #require(popover)
+        try await Wait.untilListed(opened)
+        return opened
+    }
+
     /// Runs `body` with the welcome window, or its sheet, as the active
     /// app's key window, and returns what `body` returns (`KeyFocusScope`).
     func withKeyFocus<Result>(_ body: () async throws -> Result)

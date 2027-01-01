@@ -551,6 +551,7 @@ extension EditorFixture {
         let panel = try #require(
             editor.childWindows?.first { $0 is NSPanel && $0.isVisible }
         )
+        try await Wait.untilListed(panel)
         let field = try #require(
             try AccessibilityTree.layerNodes(in: panel)
                 .first { $0.role == "AXTextField" }

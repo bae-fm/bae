@@ -226,6 +226,7 @@ extension PeoplePageLeavingTests {
         }
         let panel = try #require(main.childWindows?.first)
         try await SnapshotTestSupport.settle(#require(panel.contentView))
+        try await Wait.untilListed(panel)
         try settings.click(
             settings.control(
                 "Open Subsonic settings",

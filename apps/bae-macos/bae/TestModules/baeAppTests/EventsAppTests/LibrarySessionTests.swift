@@ -182,7 +182,7 @@ extension LibrarySessionTests {
                 ) {
                     welcome.popover != nil
                 }
-                let panel = try #require(welcome.popover)
+                let panel = try await welcome.openPopover()
                 #expect(
                     try welcome.words(in: panel).contains("Could not open")
                 )

@@ -184,7 +184,9 @@ struct PreviewOverlayTests {
                 try await run.settled("the preview to take the keys") {
                     NSApp.keyWindow !== run.window
                 }
-                try await body(run, try #require(NSApp.keyWindow))
+                let sheet = try #require(NSApp.keyWindow)
+                try await Wait.untilListed(sheet)
+                try await body(run, sheet)
             }
         }
     }

@@ -476,9 +476,7 @@ extension TitleBarInteractionTests {
             try run.element(named: "Activity", as: .button) != nil
         }
         try run.click(at: run.middle(of: "Activity", as: .button))
-        try await run.settled("the Activity panel to open") {
-            run.popover != nil
-        }
+        try await run.openPopover()
     }
 
     /// Core's word while it downloads metadata, or while the downloads wait

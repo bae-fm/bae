@@ -49,7 +49,7 @@ struct IdentifierBandTests {
             try await band.interact(.identifierBand(.listIsrcs)) {
                 try band.click("+10")
             }
-            #expect(try Self.listed(band).contains("XX0000000011"))
+            #expect(try await Self.listed(band).contains("XX0000000011"))
             #expect(pane.take() == [])
         }
     }
@@ -148,10 +148,10 @@ struct IdentifierBandTests {
 
             try band.click("+10")
             try await band.settle("the codes to be listed") {
-                try Self.listed(band).contains("XX0000000011")
+                band.window.childWindows?.isEmpty == false
             }
 
-            #expect(try Self.listed(band) == Self.codes)
+            #expect(try await Self.listed(band) == Self.codes)
         }
     }
 
@@ -289,9 +289,13 @@ struct IdentifierBandTests {
         nodes.flatMap(\.namesAndValueWords)
     }
 
-    /// The words a screen reader reads in the popover over the band.
-    private static func listed(_ band: HostedComponent) throws -> [String] {
-        guard let popover = band.window.childWindows?.first else { return [] }
+    /// The words a screen reader reads in the popover over the band, once the
+    /// accessibility API lists the popover.
+    private static func listed(_ band: HostedComponent) async throws
+        -> [String]
+    {
+        let popover = try #require(band.window.childWindows?.first)
+        try await Wait.untilListed(popover)
         return try read(
             AccessibilityTree.read(of: popover, subject: "the popover").nodes
         )
