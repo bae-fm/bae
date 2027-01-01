@@ -124,6 +124,7 @@ fn draw(storage: BridgeReleaseStorageBand, window: &mut Window, cx: &mut App) ->
         let actions = StorageBandActions {
             run: Rc::new(|_, _, _| ()),
             cancel_pin: Rc::new(|_, _| ()),
+            retry_pin: Rc::new(|_, _| ()),
             cancel_upload: Rc::new(|_, _| ()),
             export: Rc::new(|_, _| ()),
             save_as: Rc::new(|_, _| ()),

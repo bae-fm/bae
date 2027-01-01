@@ -3276,6 +3276,15 @@ homes = ["core/bae-records/src/release_storage.rs", "core/bae-records/src/releas
 tables = ["release_storage"]
 
 [[database.domains]]
+name = "unavailable originals"
+owner = "bae_records::unavailable_originals::UnavailableOriginalRows"
+homes = [
+    "core/bae-records/src/unavailable_originals.rs",
+    "core/bae-records/src/unavailable_originals.sql",
+]
+tables = ["unavailable_original"]
+
+[[database.domains]]
 name = "profiles"
 owner = "bae_members::profiles::Profiles"
 homes = ["core/bae-members/src/profiles.rs", "core/bae-members/src/profiles.sql", "core/bae-members/src/profiles/"]

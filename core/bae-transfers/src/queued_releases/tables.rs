@@ -8,6 +8,7 @@
 //! Its tables are `tables.sql`, and the statements that write them are in
 //! `writes`.
 
+use super::originals::UnreadOriginal;
 use super::rows;
 use super::writes::{self, QueueWrites};
 use crate::download_entry::DownloadKind;
@@ -69,6 +70,23 @@ pub trait QueuedPayload: QueueWrites + Clone + PartialEq + Send + Sync + 'static
     fn cancelling_in(_sql: &WriteContext<'_>, _release_id: &str) -> Result<(), DbError> {
         Ok(())
     }
+    /// Have the active entry, whose work couldn't read `original`, wait for it
+    /// in its place; `false` when it can't, and its failure fails it. An entry
+    /// of a queue that lets none wait fails.
+    #[doc(hidden)]
+    fn wait_for_original_on(
+        _sql: &WriteContext<'_>,
+        _release_id: &str,
+        _original: &UnreadOriginal,
+    ) -> Result<bool, DbError> {
+        Ok(false)
+    }
+    /// Let the worker take each entry that waits for an original, to try it
+    /// again; `true` when any did that it could not take before.
+    #[doc(hidden)]
+    fn try_waiting_on(_sql: &WriteContext<'_>) -> Result<bool, DbError> {
+        Ok(false)
+    }
     /// Whether the queue's entry for `release_id` still does what `self` says,
     /// asked in the write that starts it. An entry of this queue that keeps
     /// what it does as long as it is queued needs no look.
@@ -128,6 +146,23 @@ impl QueuedPayload for DownloadRequest {
             crate::storage_moves::unpin_files_on(sql, release_id)?;
         }
         Ok(())
+    }
+
+    fn wait_for_original_on(
+        sql: &WriteContext<'_>,
+        release_id: &str,
+        original: &UnreadOriginal,
+    ) -> Result<bool, DbError> {
+        let waits = writes::WaitForOriginalParams {
+            release: release_id,
+            file: &original.file,
+            problem: bae_store::original_problem::name(original.problem),
+        };
+        Ok(sql.run(&waits)? > 0)
+    }
+
+    fn try_waiting_on(sql: &WriteContext<'_>) -> Result<bool, DbError> {
+        Ok(sql.run(&writes::TryWaitingDownloadsParams {})? > 0)
     }
 
     /// A move-to-this-device takes a waiting pin's place, so a pin the worker
@@ -339,8 +374,9 @@ fn missing_releases_on(sql: &WriteContext<'_>, release_ids: &str) -> Result<Vec<
 
 /// Queue to pin, in the order given, each of `release_ids` not wholly pinned
 /// on this device, as its storage row says, in one write that decides which.
-/// The write skips one waiting or downloading, or already pinned, and queues
-/// one whose download failed again in its place, as a retry does. The write
+/// The write skips one queued or downloading, or already pinned, and queues
+/// one whose download failed or waits for an original again in its place, as a
+/// retry does. The write
 /// names each one the library no longer holds. Whether coven pins a release's
 /// files is coven's to say when the pin runs: it refuses a file not in the
 /// cloud, and the entry fails with its reason.
@@ -406,8 +442,8 @@ pub(crate) fn fail_active_release_on<P: QueuedPayload>(
     Ok(P::fail_active_on(sql, release_id, failure)? > 0)
 }
 
-/// Put the active entry back to queued, in its place: the computer that keeps
-/// the library stopped answering as its work ran. `false` when no entry is
+/// Put the active entry back in its place, to be taken again: the computer
+/// that keeps the library stopped answering as its work ran. `false` when no entry is
 /// active, this one having left the queue or gone back when a pause stopped
 /// its work.
 pub(crate) fn requeue_active_release_on<P: QueuedPayload>(
@@ -416,16 +452,16 @@ pub(crate) fn requeue_active_release_on<P: QueuedPayload>(
     Ok(P::requeue_active_on(sql)? > 0)
 }
 
-/// Queue every failed entry again, in its place; `true` when any had
-/// failed.
+/// Queue again, in its place, every entry that failed or waits for an original;
+/// `true` when any did.
 pub(crate) fn retry_failed_releases_on<P: QueuedPayload>(
     sql: &WriteContext<'_>,
 ) -> Result<bool, DbError> {
     Ok(P::retry_all_on(sql)? > 0)
 }
 
-/// Queue `release_id`'s failed entry again, in its place; `true` when it
-/// had failed.
+/// Queue `release_id`'s entry again, in its place, when it failed or waits for
+/// an original; `true` when it did.
 pub(crate) fn retry_failed_release_on<P: QueuedPayload>(
     sql: &WriteContext<'_>,
     release_id: &str,
@@ -434,7 +470,7 @@ pub(crate) fn retry_failed_release_on<P: QueuedPayload>(
 }
 
 /// Pause or resume the queue, saying whether it was paused. Pausing puts the
-/// active entry back to queued, in its place, since its work is stopped with
+/// active entry back in its place, to be taken again, since its work is stopped with
 /// the pause: resuming starts it again.
 pub(crate) fn set_release_queue_paused_on<P: QueuedPayload>(
     sql: &WriteContext<'_>,
@@ -505,10 +541,11 @@ fn queue_move_to_this_device_on(
 /// Empty the export and save queue and let it run: what the library opens
 /// with, since it does not outlive the process that ran it. The download
 /// queue and its pause are kept, as coven's upload pause is: the entry that
-/// was downloading runs again.
+/// was downloading runs again, and so does each that waits for an original.
 pub fn clear_transfers_on(sql: &WriteContext<'_>) -> Result<(), DbError> {
     sql.run(&writes::ClearOutputQueueParams {})?;
     sql.run(&writes::SetQueuePausedParams { queue: OutputRequest::QUEUE, paused: false })?;
+    DownloadRequest::try_waiting_on(sql)?;
     Ok(())
 }
 

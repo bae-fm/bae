@@ -15,11 +15,22 @@ use bae_store::ReadContext;
 use bae_store::{statement_row, DbError};
 
 // Each entry of the download queue, with its place in the order queued.
+// `storage_location` is where the library is, for an entry that waits for an
+// original of the computer there.
 coven::fragment!(
-    DownloadQueueRow complete { file_count: u64, total_size: u64, kind: crate::DownloadKind },
+    DownloadQueueRow complete {
+        file_count: u64,
+        total_size: u64,
+        kind: crate::DownloadKind,
+        storage_location: Option<coven::StorageConfig>,
+    },
     r#"
     SELECT kept.position, kept.release_id, kept.created_at, kept.file_count, kept.total_size,
-           kept.state, kept.category, kept.error, kept.kind, kept.target_dir
+           kept.state, kept.category, kept.error, kept.original_problem, kept.original_file,
+           CASE WHEN kept.state = 'waiting'
+                THEN (SELECT status.location FROM coven_sync_status AS status)
+           END AS storage_location,
+           kept.kind, kept.target_dir
     FROM download_queue AS kept
 "#
 );
@@ -58,22 +69,26 @@ coven::fragment!(
 // What the download worker looks at before each entry: the way to storage, and
 // the entry it takes next, unless the queue is paused, coven says the device
 // has no network, or the computer that keeps the library does not answer. It
-// takes the active entry if there is one, else the first queued. A network
-// coven cannot tell about does not hold the queue.
+// takes the active entry if there is one, else the first that is queued or that
+// waits for an original and may be tried again. A network coven cannot tell
+// about does not hold the queue. `waiting` says whether any entry waits for an
+// original.
 coven::read!(
-    NextDownload { network_usable: Option<bool>, computer_away: bool },
+    NextDownload { network_usable: Option<bool>, computer_away: bool, waiting: bool },
     r#"
-    SELECT way.network_usable, way.computer_away, entry.*
+    SELECT way.network_usable, way.computer_away,
+           EXISTS (SELECT 1 FROM download_queue AS held WHERE held.state = 'waiting') AS waiting,
+           entry.*
     FROM @bae_store::network::DownloadWay AS way
     LEFT JOIN @crate::queued_releases::rows::DownloadQueueRow AS entry
            ON entry.release_id = (
-               SELECT waiting.release_id FROM download_queue AS waiting
-               WHERE waiting.state IN ('active', 'queued')
+               SELECT next.release_id FROM download_queue AS next
+               WHERE (next.state IN ('active', 'queued') OR next.try_again)
                  AND NOT (SELECT pause.paused FROM release_queues AS pause
                           WHERE pause.queue = 'download')
                  AND way.network_usable IS NOT 0
                  AND NOT way.computer_away
-               ORDER BY waiting.state = 'active' DESC, waiting.position LIMIT 1)
+               ORDER BY next.state = 'active' DESC, next.position LIMIT 1)
 "#
 );
 
@@ -159,7 +174,8 @@ pub fn entry_phase(
 }
 
 /// An entry's phase from its stored `state`, `category` and `error`, or what
-/// of them no writer here stores together.
+/// of them no writer here stores together. A pin that waits for an original
+/// has none: [`crate::DownloadStep`] says where each download stands.
 fn phase(
     state: &str,
     category: Option<String>,
@@ -198,6 +214,10 @@ pub fn queued_release(
 pub struct NextUp<P: QueuedPayload> {
     /// The entry to take, if the queue has one it may take now.
     pub(crate) entry: Option<ReleaseQueueEntry<P>>,
+    /// Whether `entry` waits for an original, and is to be tried again.
+    pub(crate) tried_again: bool,
+    /// Whether any entry waits for an original.
+    pub(crate) waiting: bool,
     /// What the look saw of the way to storage.
     pub(crate) way: P::Way,
 }
@@ -210,7 +230,9 @@ fn unreadable_entry(release_id: &str, problem: String) -> DbError {
 pub(super) fn next_download_on(sql: &ReadContext<'_>) -> Result<NextUp<DownloadRequest>, DbError> {
     let row = statement_row(sql, &NextDownloadParams {})?;
     Ok(NextUp {
+        tried_again: row.entry.as_ref().is_some_and(|entry| entry.original_problem.is_some()),
         entry: row.entry.map(DownloadQueueRow::into_entry).transpose()?,
+        waiting: row.waiting,
         way: bae_store::network::StorageInReach {
             network_usable: row.network_usable,
             computer_away: row.computer_away,
@@ -224,7 +246,7 @@ pub(super) fn next_output_on(
     let entry = bae_store::statement_optional(sql, &NextOutputParams {})?
         .map(|row| row.entry.into_entry())
         .transpose()?;
-    Ok(NextUp { entry, way: () })
+    Ok(NextUp { entry, tried_again: false, waiting: false, way: () })
 }
 
 /// What every queue's row stores of an entry, whatever the entry carries.

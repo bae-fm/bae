@@ -145,16 +145,16 @@ fn copy_cue_flac_fixture(folder: &bae_util::test_files::TestFolder, dir: &Path) 
 /// Per-track tag values for `generate_tagged_album_files` — covers the
 /// fields the file-tag projection reads at import time. `track_person`
 /// empty rolls up to the album artist in the editor's convention.
-struct TaggedTrack<'a> {
-    filename: &'a str,
-    title: &'a str,
-    track_number: u32,
+pub(crate) struct TaggedTrack<'a> {
+    pub(crate) filename: &'a str,
+    pub(crate) title: &'a str,
+    pub(crate) track_number: u32,
 }
 
 /// Drop tagged FLAC files into `dir`, sharing the same album-level
 /// metadata across every file. The FLAC fixture itself carries no
 /// tags; lofty rewrites a Vorbis-comment block on top.
-fn generate_tagged_album_files(
+pub(crate) fn generate_tagged_album_files(
     folder: &bae_util::test_files::TestFolder,
     dir: &Path,
     album_title: &str,

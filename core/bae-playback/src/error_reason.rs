@@ -20,6 +20,9 @@ pub enum PlaybackErrorReason {
     /// A local release's original files are gone or changed on this device.
     /// Actionable, keyed.
     OriginalMissing,
+    /// The computer with this name keeps the library and can't read the original
+    /// that the audio of the track called `track` is in. Actionable, keyed.
+    OriginalUnavailable { track: String, computer: String, problem: coven::OriginalProblem },
     /// The audio output didn't start, for a reason of the device's or the
     /// speaker's. Actionable, keyed.
     AudioOutput { problem: AudioOutputProblem },

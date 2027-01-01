@@ -120,6 +120,11 @@ async fn each_change_reads_back_as_written() {
         }),
         PlaybackErrorReason::ComputerNotReached { computer: "Device D".to_string() },
         PlaybackErrorReason::OriginalMissing,
+        PlaybackErrorReason::OriginalUnavailable {
+            track: "Track One".to_string(),
+            computer: "Device D".to_string(),
+            problem: coven::OriginalProblem::Changed,
+        },
         PlaybackErrorReason::AudioOutput { problem: AudioOutputProblem::DeviceUnavailable },
         PlaybackErrorReason::AudioOutput { problem: AudioOutputProblem::UnsupportedFormat },
         PlaybackErrorReason::AudioOutput { problem: AudioOutputProblem::AirPlayRefused },

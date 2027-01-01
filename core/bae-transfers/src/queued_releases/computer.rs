@@ -6,6 +6,7 @@ use std::time::Duration;
 use bae_diagnostics::UiErrorCategory;
 use bae_store::Store;
 use bae_util::retry::RetryPolicy;
+use coven::FileReadError;
 use tracing::warn;
 
 use crate::transfers::TransferError;
@@ -24,12 +25,16 @@ impl LostAnswers {
     /// it looks at it again, or `None` when the failure is another one and the
     /// entry fails. coven runs a pass first, which says whether the computer
     /// answers and holds the queue while it doesn't, so no wait is needed then.
+    /// `tried_again` says that the entry waits for an original of the computer.
     pub(super) async fn wait_after(
         &mut self,
         store: &Store,
         error: &TransferError,
+        tried_again: bool,
     ) -> Option<Duration> {
-        if !lost_the_computer(store, error).await {
+        let lost =
+            (tried_again && found_no_connection(error)) || lost_the_computer(store, error).await;
+        if !lost {
             *self = Self::default();
             return None;
         }
@@ -55,6 +60,16 @@ impl LostAnswers {
     }
 }
 
+/// Whether a pin failed with `error` because this device isn't connected to the
+/// library's storage. The try then says nothing of the original that the pin
+/// waits for.
+fn found_no_connection(error: &TransferError) -> bool {
+    matches!(
+        error,
+        TransferError::FileRead { error, .. } if matches!(error.as_ref(), FileReadError::NoStorage)
+    )
+}
+
 /// Whether work that failed with `error` got no answer from the computer that
 /// keeps the library.
 async fn lost_the_computer(store: &Store, error: &TransferError) -> bool {
@@ -62,8 +77,8 @@ async fn lost_the_computer(store: &Store, error: &TransferError) -> bool {
     if !bae_store::network::computer_gave_no_answer(failure) {
         return false;
     }
-    match bae_store::network::kept_by_a_computer(store).await {
-        Ok(kept) => kept,
+    match bae_store::network::library_keeper(store).await {
+        Ok(keeper) => keeper.is_a_computer(),
         Err(error) => {
             warn!("whether a computer keeps the library can't be read: {error}");
             false

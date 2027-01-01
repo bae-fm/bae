@@ -1,11 +1,13 @@
 use bae_gpui_bae_kit::{
     bridge_words::{
-        queued_files_text, DisplayError, DownloadWords, LocalizedFailure, StatusTone, StorageWords,
+        queued_files_text, BridgeText, DisplayError, DownloadWords, LocalizedFailure, StatusTone,
+        StorageWords,
     },
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeDownloadKind, BridgeDownloadOp, BridgeError, BridgeInspectedRelease, BridgeMoveFailure,
+    BridgeAwaitedOriginal, BridgeDownloadKind, BridgeDownloadOp, BridgeError,
+    BridgeInspectedRelease, BridgeMoveFailure,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, GpuiDivider, GpuiNotice, NoticeAction, NoticeButtons,
@@ -23,6 +25,9 @@ use crate::{queue_row::row_line, MoveFailureNotice, QueueRow};
 pub enum FailedTransfer {
     /// A pin or a move to this computer that failed with `error`, and what Retry does.
     Download { operation: BridgeDownloadOp, error: BridgeError, retry: WindowAction },
+    /// A pin that waits for `original` on the computer that keeps the library, and what Retry
+    /// does.
+    PinWaiting { operation: BridgeDownloadOp, original: BridgeAwaitedOriginal, retry: WindowAction },
     /// An upload of `release` that waits for the file `missing`, whose original is gone, and
     /// what Restore source file does.
     UploadWaiting { release: BridgeInspectedRelease, missing: String, restore: WindowAction },
@@ -73,6 +78,10 @@ impl GpuiFailedTransferRow {
                 let title = op.title_text(strings).into_owned();
                 (icon, title, op.detail_text(strings), "storage-failed-download")
             }
+            FailedTransfer::PinWaiting { operation: op, .. } => {
+                let title = op.title_text(strings).into_owned();
+                ("keep.svg", title, op.detail_text(strings), "storage-waiting-pin")
+            }
             FailedTransfer::UploadWaiting { release, .. } => {
                 let files =
                     queued_files_text(release.file_count, release.total_size, None, strings);
@@ -113,7 +122,7 @@ impl GpuiFailedTransferRow {
         div().w_full().child(row).child(GpuiDivider::horizontal().element(theme, window))
     }
 
-    /// The failed download's notice, the waiting upload's, or the failed move's.
+    /// The notice of the failed download, the waiting pin, the waiting upload or the failed move.
     fn notice(
         &self,
         id: &'static str,
@@ -147,6 +156,14 @@ impl GpuiFailedTransferRow {
                     error.display_error(strings),
                 )
             }
+            FailedTransfer::PinWaiting { original, retry: press, .. } => (
+                StorageWords::waiting_to_pin(strings),
+                Some(original.text(strings).into()),
+                StatusTone::Warning,
+                NoticeButtons::Inline,
+                button(text!(strings, Localizable, "Retry"), press.clone()),
+                None,
+            ),
             FailedTransfer::UploadWaiting { missing, restore: press, .. } => {
                 let restore = text!(strings, Localizable, "Restore source file…");
                 (

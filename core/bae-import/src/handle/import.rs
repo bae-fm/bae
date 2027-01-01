@@ -188,6 +188,18 @@ impl ImportServiceHandle {
         }
     }
 
+    /// Where an import that starts now puts its files. A computer that keeps the
+    /// library has one place for them, whatever the stored choice says; a library
+    /// with no storage has this device alone.
+    async fn destination(&self) -> Result<bae_preferences::ImportDestination, bae_store::DbError> {
+        let store = &self.services.store;
+        if bae_store::network::library_keeper(store).await?.is_this_computer() {
+            return Ok(bae_preferences::ImportDestination::ThisDevice);
+        }
+        let chosen = bae_preferences::preferences(store).await?.import_destination;
+        Ok(chosen.with_storage(store.storage_config().await?.is_some()))
+    }
+
     async fn start_import_write(
         &self,
         candidate_key: &crate::CandidateKey,
@@ -277,10 +289,7 @@ impl ImportServiceHandle {
             source: candidate.source(),
             #[cfg(any(test, feature = "test-utils"))]
             selected_cover: None,
-            destination: bae_preferences::preferences(&self.services.store)
-                .await?
-                .import_destination
-                .with_storage(self.services.store.storage_config().await?.is_some()),
+            destination: self.destination().await?,
             #[cfg(any(test, feature = "test-utils"))]
             pick: None,
             #[cfg(any(test, feature = "test-utils"))]

@@ -129,6 +129,7 @@ extension ShotScene {
                 storage: StorageBandValues(band),
                 onAction: { _ in },
                 onCancelPin: {},
+                onRetryPin: {},
                 onCancelUpload: {},
                 onExport: {},
                 onSaveAs: {}

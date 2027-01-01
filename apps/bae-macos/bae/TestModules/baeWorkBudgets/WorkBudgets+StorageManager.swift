@@ -48,7 +48,8 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case cancelFailedPin
     /// Cancel upload on a failed move to the cloud ends the move.
     case cancelFailedMove
-    /// Retry on a failed pin queues the download again.
+    /// Retry on a pin that failed or waits for an original queues the
+    /// download again.
     case retryPin
     /// Shift-Down adds the next release to the selection.
     case extendSelectionByArrow

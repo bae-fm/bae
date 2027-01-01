@@ -1,5 +1,8 @@
 use super::*;
-use bae_bridge_shared::{BridgeFormerDeviceState, BridgeOtherDevice};
+use bae_bridge_shared::{
+    BridgeAwaitedOriginal, BridgeFormerDeviceState, BridgeOriginalProblem, BridgeOtherDevice,
+    BridgeUnavailableOriginals,
+};
 use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::ReleaseStorageState::*;
 use bae_store::{FormerDeviceState, OtherDevice};
@@ -21,6 +24,48 @@ fn failure(detail: &str) -> UiError {
 /// That failure as the bridge carries it.
 fn told(detail: &str) -> BridgeError {
     BridgeError::from_core(failure(detail))
+}
+
+/// A pin's step while it waits for an original on `Device B`.
+fn waiting_for_an_original() -> DownloadStep {
+    DownloadStep::Waiting(bae_transfers::AwaitedOriginal {
+        file_name: "track.flac".to_string(),
+        problem: coven::OriginalProblem::Changed,
+        computer: "Device B".to_string(),
+    })
+}
+
+/// That wait as the album page's control shows it.
+fn shown_wait() -> Status {
+    Status::Waiting {
+        original: BridgeAwaitedOriginal {
+            file_name: "track.flac".to_string(),
+            problem: BridgeOriginalProblem::Changed,
+            computer: "Device B".to_string(),
+        },
+    }
+}
+
+/// The computer that keeps the library says that a release is on it, with what
+/// is wrong with an original.
+#[test]
+fn the_state_on_the_keeping_computer_says_what_is_wrong() {
+    let state = |unavailable| BridgeReleaseStorageState::of(OnThisComputer { unavailable }, None);
+    assert_eq!(state(None), BridgeReleaseStorageState::OnThisComputer { unavailable: None });
+    let missing = bae_records::UnavailableOriginals {
+        problem: coven::OriginalProblem::Missing,
+        file_name: "track.flac".to_string(),
+        files: 2,
+    };
+    let shown = BridgeUnavailableOriginals {
+        problem: BridgeOriginalProblem::Missing,
+        file_name: "track.flac".to_string(),
+        files: 2,
+    };
+    assert_eq!(
+        state(Some(missing)),
+        BridgeReleaseStorageState::OnThisComputer { unavailable: Some(shown) }
+    );
 }
 
 /// The state of a release whose audio is on another device names that device
@@ -106,6 +151,8 @@ a_pin_entry_decides_the_control! {
     a_waiting_pin_decides_the_control_pinned: PINNED, DownloadStep::Queued => Status::Queued;
     a_running_pin_decides_the_control_unpinned: NOT_PINNED, DownloadStep::Running => Status::Downloading;
     a_running_pin_decides_the_control_pinned: PINNED, DownloadStep::Running => Status::Downloading;
+    a_pin_that_waits_for_an_original_decides_the_control: NOT_PINNED,
+        waiting_for_an_original() => shown_wait();
     a_failed_pin_decides_the_control_unpinned: NOT_PINNED,
         DownloadStep::Failed { error: failure("read failed") }
         => Status::Failed { error: told("read failed") };
@@ -190,6 +237,7 @@ transfer_lines! {
     the_transfer_lines_show_while_files_upload: true, None => true;
     the_transfer_lines_show_while_a_pin_waits: false, Some(Status::Queued) => true;
     the_transfer_lines_show_while_a_pin_runs: false, Some(Status::Downloading) => true;
+    the_transfer_lines_show_while_a_pin_waits_for_an_original: false, Some(shown_wait()) => true;
     the_transfer_lines_show_when_a_pin_failed: false, Some(Status::Failed { error: told("no") }) => true;
     the_transfer_lines_hide_with_nothing_to_show: false, None => false;
     the_transfer_lines_hide_for_an_available_pin: false, Some(Status::Available) => false;

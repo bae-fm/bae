@@ -12,12 +12,15 @@
 -- from its `release_media`; `created_at`, when the release was added; its
 -- files' count and total size, `stored`, `pinned_count` and
 -- `queued_count`, copied from its `release_storage` row; `download_queued`, 1 while this
--- device's download queue holds it waiting or downloading; `download_failed`,
+-- device's download queue holds it queued, downloading or waiting for an
+-- original on the computer that keeps the library; `download_failed`,
 -- 1 while that queue holds it failed; `move_failed`, 1 while its
 -- `release_storage` row names a file whose move failed because its original changed; and `storage_order`, where it sorts by
 -- storage, worked out from those in the same write: a failed download or move
 -- first (0), uploading (1), pinning (2) while the download queue brings its files
--- to this device, local (3), pinned (4), in the cloud only (5).
+-- to this device, local (3), pinned (4), in the cloud only (5). A release with
+-- an original that the computer keeping the library can't read sorts with the
+-- first ones, which the list's reads work out, since no table holds it.
 CREATE TABLE IF NOT EXISTS release_listing (
     release_id TEXT PRIMARY KEY REFERENCES releases (id) ON DELETE CASCADE,
     album_id TEXT NOT NULL,
@@ -186,7 +189,8 @@ BEGIN
            storage.pinned_count,
            storage.queued_count,
            EXISTS (SELECT 1 FROM download_queue download
-                   WHERE download.release_id = r.id AND download.state IN ('queued', 'active')),
+                   WHERE download.release_id = r.id
+                     AND download.state IN ('queued', 'active', 'waiting')),
            EXISTS (SELECT 1 FROM download_queue download
                    WHERE download.release_id = r.id AND download.state = 'failed'),
            storage.failed_move_file IS NOT NULL
@@ -321,20 +325,21 @@ END;
 
 -- A release joining, moving through or leaving this device's download queue
 -- moves its listing's `download_queued` and `download_failed` flags, in the
--- transaction that changes the queue: waiting or downloading sets the first,
+-- transaction that changes the queue: queued, downloading or waiting for an
+-- original sets the first,
 -- a failed download the second, and leaving the queue clears both. An entry names its release by id alone, so one whose
 -- release is gone, or not listed yet, moves nothing: the listing's refresh
 -- reads the queue as it writes the release's row.
 CREATE TRIGGER IF NOT EXISTS release_listing_pin_queued AFTER INSERT ON download_queue
 BEGIN
-    UPDATE release_listing SET download_queued = NEW.state IN ('queued', 'active'),
+    UPDATE release_listing SET download_queued = NEW.state IN ('queued', 'active', 'waiting'),
         download_failed = NEW.state = 'failed'
     WHERE release_id = NEW.release_id;
 END;
 
 CREATE TRIGGER IF NOT EXISTS release_listing_pin_changed AFTER UPDATE OF state ON download_queue
 BEGIN
-    UPDATE release_listing SET download_queued = NEW.state IN ('queued', 'active'),
+    UPDATE release_listing SET download_queued = NEW.state IN ('queued', 'active', 'waiting'),
         download_failed = NEW.state = 'failed'
     WHERE release_id = NEW.release_id;
 END;

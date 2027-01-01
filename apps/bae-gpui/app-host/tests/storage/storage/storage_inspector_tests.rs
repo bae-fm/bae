@@ -18,6 +18,7 @@ use super::inspector_window::{
     InspectorTest, RELEASE,
 };
 use super::window_stage::hand_on;
+use crate::storage_fixtures::missing_original;
 
 const FULL_DISK_CAUSE: &str = "No space left on device (os error 28)";
 /// What the app says of a read of the library that failed, under a list.
@@ -330,6 +331,16 @@ async fn retry_retries_a_failed_pin(_cx: &mut TestAppContext) {
     let failed = pin(BridgeDownloadState::Failed { error: full_disk() });
     let answers = FakeDownloadAnswers { retry: Some(Ok(())), ..Default::default() };
     press(failed, "storage-failed-download-action", "retry_download", answers).await;
+}
+
+#[gpui::test]
+async fn retry_asks_again_for_a_pin_that_waits_for_an_original(_cx: &mut TestAppContext) {
+    let waiting = pin(BridgeDownloadState::Waiting { original: missing_original() });
+    let answers = FakeDownloadAnswers { retry: Some(Ok(())), ..Default::default() };
+    let mut test = pressed(waiting, "storage-waiting-pin-action", "retry_download", answers).await;
+    assert!(test.view.paints("Waiting to pin"));
+    assert!(test.view.paints("01 Harbor Lights.flac is missing on Studio Mac."));
+    test.finish();
 }
 
 #[gpui::test]

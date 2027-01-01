@@ -29,11 +29,12 @@ pub trait QueueWrites: Sized {
     #[cfg(desktop)]
     fn insert_on(sql: &WriteContext<'_>, entry: &ReleaseQueueEntry<Self>)
         -> Result<usize, DbError>;
-    /// Start a queued or active entry, unless the queue is paused.
+    /// Start an entry that the worker may take, or the active one again, unless
+    /// the queue is paused.
     fn activate_on(sql: &WriteContext<'_>, release_id: &str) -> rusqlite::Result<usize>;
     /// Take out the active entry.
     fn finish_on(sql: &WriteContext<'_>, release_id: &str) -> rusqlite::Result<usize>;
-    /// Fail a queued or active entry with `failure`.
+    /// Fail the active entry, or one that the worker may take, with `failure`.
     fn fail_on(
         sql: &WriteContext<'_>,
         release_id: &str,
@@ -45,11 +46,12 @@ pub trait QueueWrites: Sized {
         release_id: &str,
         failure: &UiError,
     ) -> rusqlite::Result<usize>;
-    /// Queue every failed entry again.
+    /// Queue again every entry that stopped: one that failed, or waits for an
+    /// original.
     fn retry_all_on(sql: &WriteContext<'_>) -> rusqlite::Result<usize>;
-    /// Queue a failed entry again.
+    /// Queue again an entry that stopped.
     fn retry_on(sql: &WriteContext<'_>, release_id: &str) -> rusqlite::Result<usize>;
-    /// Put the active entry back to queued.
+    /// Put the active entry back in its place, to be taken again.
     fn requeue_active_on(sql: &WriteContext<'_>) -> rusqlite::Result<usize>;
     /// Take out an entry in any phase.
     fn delete_on(sql: &WriteContext<'_>, release_id: &str) -> rusqlite::Result<usize>;
@@ -242,8 +244,8 @@ coven::write!(
 );
 
 // Queue to pin, in the order of the JSON array `releases`, each release not
-// wholly pinned on this device, as its storage row says, turning a failed
-// entry into a queued pin in its place.
+// wholly pinned on this device, as its storage row says, turning an entry that
+// failed or waits for an original into a queued pin in its place.
 coven::write!(
     QueuePins(created_at: i64, releases: &'p str),
     r#"
@@ -255,15 +257,17 @@ coven::write!(
     WHERE NOT storage.pinned
     ORDER BY requested.key
     ON CONFLICT (release_id) DO UPDATE SET state = 'queued', category = NULL, error = NULL,
+        original_problem = NULL, original_file = NULL, try_again = 0,
         file_count = excluded.file_count, total_size = excluded.total_size,
         kind = 'pin', target_dir = NULL
-    WHERE download_queue.state = 'failed'
+    WHERE download_queue.state IN ('waiting', 'failed')
 "#
 );
 
 // Queue the release `release` to move to this device into `target_dir`, turning
 // an entry it has into this move in its place. The caller asks only for a
-// release that offers the move, whose entry is then a waiting or failed one.
+// release that offers the move, whose entry is then a queued or failed pin, or a
+// failed move.
 #[cfg(desktop)]
 coven::write!(
     QueueMoveToThisDevice(created_at: i64, release: &'p str, target_dir: Vec<u8>),
@@ -275,6 +279,7 @@ coven::write!(
     FROM @bae_records::release_storage::ReleaseStorage AS storage
     WHERE storage.release_id = :release
     ON CONFLICT (release_id) DO UPDATE SET state = 'queued', category = NULL, error = NULL,
+        original_problem = NULL, original_file = NULL, try_again = 0,
         file_count = excluded.file_count, total_size = excluded.total_size,
         kind = 'move_to_this_device', target_dir = excluded.target_dir
 "#
@@ -283,8 +288,8 @@ coven::write!(
 coven::write!(
     ActivateDownload(release: &'p str),
     r#"
-    UPDATE download_queue SET state = 'active'
-    WHERE release_id = :release AND state IN ('queued', 'active')
+    UPDATE download_queue SET state = 'active', try_again = 0
+    WHERE release_id = :release AND (state IN ('queued', 'active') OR try_again)
       AND NOT (SELECT pause.paused FROM release_queues AS pause WHERE pause.queue = 'download')
 "#
 );
@@ -311,8 +316,10 @@ coven::write!(
 coven::write!(
     FailDownload(release: &'p str, category: String, error: &'p str),
     r#"
-    UPDATE download_queue SET state = 'failed', category = :category, error = :error
-    WHERE release_id = :release AND state IN ('queued', 'active')
+    UPDATE download_queue
+    SET state = 'failed', category = :category, error = :error,
+        original_problem = NULL, original_file = NULL, try_again = 0
+    WHERE release_id = :release AND (state IN ('queued', 'active') OR try_again)
 "#
 );
 
@@ -327,7 +334,9 @@ coven::write!(
 coven::write!(
     FailActiveDownload(release: &'p str, category: String, error: &'p str),
     r#"
-    UPDATE download_queue SET state = 'failed', category = :category, error = :error
+    UPDATE download_queue
+    SET state = 'failed', category = :category, error = :error,
+        original_problem = NULL, original_file = NULL
     WHERE release_id = :release AND state = 'active'
 "#
 );
@@ -342,7 +351,12 @@ coven::write!(
 
 coven::write!(
     RetryFailedDownloads,
-    r#"UPDATE download_queue SET state = 'queued', category = NULL, error = NULL WHERE state = 'failed'"#
+    r#"
+    UPDATE download_queue
+    SET state = 'queued', category = NULL, error = NULL,
+        original_problem = NULL, original_file = NULL, try_again = 0
+    WHERE state IN ('waiting', 'failed')
+"#
 );
 
 coven::write!(
@@ -353,8 +367,10 @@ coven::write!(
 coven::write!(
     RetryFailedDownload(release: &'p str),
     r#"
-    UPDATE download_queue SET state = 'queued', category = NULL, error = NULL
-    WHERE release_id = :release AND state = 'failed'
+    UPDATE download_queue
+    SET state = 'queued', category = NULL, error = NULL,
+        original_problem = NULL, original_file = NULL, try_again = 0
+    WHERE release_id = :release AND state IN ('waiting', 'failed')
 "#
 );
 
@@ -366,9 +382,35 @@ coven::write!(
 "#
 );
 
+// The active pin of `release` waits for the original of its release's file whose
+// coven file is `file`. It changes no row when the release has no such file.
+coven::write!(
+    WaitForOriginal(release: &'p str, file: &'p str, problem: &'static str),
+    r#"
+    UPDATE download_queue
+    SET state = 'waiting', original_problem = :problem, original_file = awaited.original_filename
+    FROM @bae_records::records::spread_fragments::ReleaseFileRow AS awaited
+    WHERE download_queue.release_id = :release AND download_queue.state = 'active'
+      AND download_queue.kind = 'pin'
+      AND awaited.release_id = :release AND awaited.stored_file = :file
+"#
+);
+
+coven::write!(
+    TryWaitingDownloads,
+    r#"UPDATE download_queue SET try_again = 1 WHERE state = 'waiting' AND NOT try_again"#
+);
+
+// The active entry goes back to its place. A pin that last found an original
+// unreadable waits for that original again, and the worker may take it.
 coven::write!(
     RequeueActiveDownload,
-    r#"UPDATE download_queue SET state = 'queued' WHERE state = 'active'"#
+    r#"
+    UPDATE download_queue
+    SET state = CASE WHEN original_problem IS NULL THEN 'queued' ELSE 'waiting' END,
+        try_again = original_problem IS NOT NULL
+    WHERE state = 'active'
+"#
 );
 
 coven::write!(

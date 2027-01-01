@@ -13,13 +13,14 @@ use bae_util::timestamp::StoredTimestamp as _;
 
 impl Transfers {
     /// Enqueue releases to pin for offline, in one write. The write skips a
-    /// release already waiting, downloading or pinned, and queues one whose
-    /// download failed again in its place. The write passes over a release
+    /// release already queued, downloading or pinned, and queues one whose
+    /// download failed or waits for an original again in its place. The write passes over a release
     /// the library no longer holds (deleted meanwhile) and queues the rest,
     /// and `enqueue_pins` returns an error for the first such release. coven
     /// says whether it pins a release's files when the pin runs: a release
     /// whose files are not in the cloud fails its entry with coven's
-    /// reason. When the write fails, it queues nothing,
+    /// reason. The computer that keeps the library has every release whole,
+    /// so there the call fails and queues nothing. When the write fails, it queues nothing,
     /// and `enqueue_pins` reports the failure to diagnostics as a bug: the
     /// library's own rows failed to read. The entry names the release by id
     /// only; the Downloads pane reads its title, file count, and size from
@@ -27,6 +28,7 @@ impl Transfers {
     /// try the computer that keeps the library at once where it doesn't
     /// answer, since the person wants what it has.
     pub async fn enqueue_pins(&self, release_ids: Vec<String>) -> Result<(), TransferError> {
+        self.refuse_where_a_computer_keeps(ReleaseStorageAction::Pin).await?;
         let enqueued_at = bae_store::utc_now(self.clock.as_ref()).unix_timestamp_millis();
         let queued = match self.downloads.enqueue_pins(release_ids, enqueued_at).await {
             Ok(queued) => queued,
@@ -93,16 +95,24 @@ impl Transfers {
         Ok(self.downloads.cancel(release_id).await?)
     }
 
-    /// Flip every failed download back to queued and wake the worker to retry
-    /// them.
+    /// Flip every download that failed or waits for an original back to queued
+    /// and wake the worker to retry them.
     pub async fn retry_downloads(&self) -> Result<(), TransferError> {
         Ok(self.downloads.retry_failed().await?)
     }
 
-    /// Flip one release's failed download back to queued and wake the worker;
-    /// other failed downloads stay failed.
+    /// Flip one release's download, which failed or waits for an original, back
+    /// to queued and wake the worker; the other downloads stay as they are.
     pub async fn retry_download(&self, release_id: &str) -> Result<(), TransferError> {
         Ok(self.downloads.retry_failed_release(release_id).await?)
+    }
+
+    /// Have the worker try each pin that waits for an original again, in its
+    /// place: the app came to the front, and the person may have put the file
+    /// back on the computer that keeps the library, which nothing tells bae.
+    /// A pin whose original is as it was goes on waiting.
+    pub async fn try_waiting_pins(&self) -> Result<(), TransferError> {
+        Ok(self.downloads.try_waiting().await?)
     }
 
     /// The serial download worker: drains the download queue one release at a

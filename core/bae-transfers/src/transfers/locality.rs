@@ -16,7 +16,10 @@ impl Transfers {
     /// takes the release out of the queue. A
     /// failure or a cancel before that write removes every copy and folder the
     /// call made, and the release stays in the cloud. Wakes the parked
-    /// worker.
+    /// worker. In a library that a computer keeps the call fails and queues
+    /// nothing: the move would take the release from every other device, and
+    /// this one can't tell the person's own files on that computer from ones
+    /// that a computer sent there.
     #[cfg(desktop)]
     pub async fn move_releases_to_this_device(
         &self,
@@ -25,6 +28,7 @@ impl Transfers {
     ) -> Result<Vec<String>, TransferError> {
         use bae_util::timestamp::StoredTimestamp as _;
 
+        self.refuse_where_a_computer_keeps(ReleaseStorageAction::MoveToThisDevice).await?;
         let enqueued_at = bae_store::utc_now(self.clock.as_ref()).unix_timestamp_millis();
         let queued = self
             .downloads
@@ -38,6 +42,27 @@ impl Transfers {
             tracing::info!(%release_id, "release no longer offers a move to this device");
         }
         Ok(queued)
+    }
+
+    /// Fail where `action` doesn't apply because a computer keeps the library:
+    /// a move to this device on each device, and the others on that computer.
+    /// Asked before the work reads which releases offer the action, so that
+    /// the caller hears why none does.
+    pub async fn refuse_where_a_computer_keeps(
+        &self,
+        action: ReleaseStorageAction,
+    ) -> Result<(), TransferError> {
+        let keeper = bae_store::network::library_keeper(&self.store).await?;
+        let refused = match action {
+            ReleaseStorageAction::MoveToThisDevice => keeper.is_a_computer(),
+            ReleaseStorageAction::Upload
+            | ReleaseStorageAction::Pin
+            | ReleaseStorageAction::Unpin => keeper.is_this_computer(),
+        };
+        if refused {
+            return Err(TransferError::KeptByAComputer { action });
+        }
+        Ok(())
     }
 
     /// Start the move-to-this-device the download queue took up: list the copies it
@@ -156,11 +181,13 @@ impl Transfers {
     /// Unpin the releases of a selection that still offer Unpin, every one in
     /// one write, and return them: their files leave this device in that
     /// write, and play from the cloud again. No release shows a transition on
-    /// the way.
+    /// the way. On the computer that keeps the library nothing is pinned, and
+    /// the call fails.
     pub async fn unpin_releases(
         &self,
         release_ids: &[String],
     ) -> Result<Vec<String>, TransferError> {
+        self.refuse_where_a_computer_keeps(ReleaseStorageAction::Unpin).await?;
         let store = self.store.clone();
         let selection = release_ids.to_vec();
         let unpinned = self

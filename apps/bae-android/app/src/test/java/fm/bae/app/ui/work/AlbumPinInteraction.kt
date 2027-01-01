@@ -14,6 +14,9 @@ enum class AlbumPinInteraction : BudgetedInteraction {
     /** Retry on a failed pin queues the release to be pinned again. */
     RETRY_ALBUM_PIN,
 
+    /** Retry on a pin that waits for an original queues the release to be pinned again. */
+    RETRY_WAITING_ALBUM_PIN,
+
     /** Cancel on a failed pin takes the pin off. */
     CANCEL_FAILED_ALBUM_PIN,
 

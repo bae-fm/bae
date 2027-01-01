@@ -2,10 +2,13 @@
 //! storage state shows.
 
 use crate::types::{BridgeAlbum, BridgeReleaseSummary, BridgeStorageRowStatus};
-use bae_bridge_shared::{BridgeError, BridgeMediaCount, BridgeReleaseStorageAction};
+use bae_bridge_shared::{
+    BridgeError, BridgeMediaCount, BridgeOtherDevice, BridgeReleaseStorageAction,
+    BridgeUnavailableOriginals,
+};
 use bae_records::records::fragments::AlbumSummary;
 use bae_records::release_storage::ReleaseStorage;
-use bae_records::UploadStep;
+use bae_records::{ReleaseStorageState, UploadStep};
 use bae_store::DbError;
 use bae_transfers::download_entry::QueuedDownloadEntry;
 use bae_transfers::storage_actions::ReleaseStorageActions;
@@ -102,16 +105,28 @@ pub(crate) fn date_added(added: String) -> Result<std::time::SystemTime, DbError
         .map_err(|_unparsed| DbError::unreadable("when a release was added", &added))
 }
 
-/// What the row's storage state shows, from the place the listing's
-/// `storage_order` names, the release's download queue entry, the step of its
-/// upload and the file whose changed original made its move fail. A place that
-/// names a queue without the release in it is a row the listing and the queue
-/// disagree on.
+/// What the row's storage state shows. On the computer that keeps the library
+/// it is that computer or the other device that alone has the release's audio.
+/// Elsewhere it comes from the place the listing's `storage_order` names, the
+/// release's download queue entry, the step of its upload and the file whose
+/// changed original made its move fail. A place that names a queue without the
+/// release in it is a row the listing and the queue disagree on.
 pub(crate) fn status(
     storage_order: i64,
     download: Option<QueuedDownloadEntry>,
     storage: ReleaseStorage,
 ) -> Result<BridgeStorageRowStatus, DbError> {
+    match storage.state()? {
+        ReleaseStorageState::OnThisComputer { unavailable } => {
+            let unavailable = unavailable.map(BridgeUnavailableOriginals::from_core);
+            return Ok(BridgeStorageRowStatus::OnThisComputer { unavailable });
+        }
+        ReleaseStorageState::OnOtherDevice(device) => {
+            let device = BridgeOtherDevice::from_core(device);
+            return Ok(BridgeStorageRowStatus::OnOtherDevice { device });
+        }
+        ReleaseStorageState::OnOneDevice | ReleaseStorageState::InStorage { .. } => {}
+    }
     let download = download.map(|queued| queued.entry()).transpose()?;
     let upload = storage.upload()?.map(|raw| UploadStep::of_release(&raw));
     let failed_move_file = storage.failed_move().map(|(file, _cause)| file.to_string());
@@ -161,12 +176,13 @@ fn status_of(
             BridgeStorageRowStatus::from_change(ReleaseChange::Uploading { step })
         }
         (StoragePlace::Pinning, Some(DownloadEntry { kind, step }), _) => {
-            let Some(step) = step.pending() else {
+            let change = ReleaseChange::of_release(None, Some(&DownloadEntry { kind, step }));
+            let Some(change) = change else {
                 return Err(
                     "the listing says a download waits but the queue holds a failure".into()
                 );
             };
-            BridgeStorageRowStatus::from_change(ReleaseChange::Downloading { kind, step })
+            BridgeStorageRowStatus::from_change(change)
         }
         (StoragePlace::Pinning, ..) => {
             return Err("the listing says a download waits but the queue holds none".into())

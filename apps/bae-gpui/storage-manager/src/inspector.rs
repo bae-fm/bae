@@ -242,7 +242,10 @@ impl GpuiStorageInspector {
             matches!(
                 transfer,
                 BridgeStorageInspectorTransfer::Download { operation, summary: None }
-                    if !matches!(operation.state, BridgeDownloadState::Failed { .. })
+                    if matches!(
+                        operation.state,
+                        BridgeDownloadState::Queued | BridgeDownloadState::Active
+                    )
             )
         });
         let exporting = release.transfers.iter().any(|transfer| {
@@ -319,10 +322,10 @@ impl GpuiStorageInspector {
         }
     }
 
-    /// Core counts the files of every download that waits or runs, so one without counts is a
-    /// bug.
+    /// Core counts the files of each download that waits its turn or runs, so one without counts
+    /// is a bug.
     fn report_uncounted(&self, window: &Window, cx: &mut Context<Self>) {
-        let bug = "A download that waits or runs has no file counts";
+        let bug = "A download that waits its turn or runs has no file counts";
         (self.services.report_bug)(bug.into());
         let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, bug.to_owned());
         let window = window.window_handle().window_id();
@@ -382,6 +385,14 @@ impl GpuiStorageInspector {
                             retry: self.send(&commands.retry_download, &operation.release_id),
                         };
                         self.failed(failed, &self.focus.download, cancel, window, cx)
+                    }
+                    (BridgeDownloadState::Waiting { original }, _) => {
+                        let waiting = FailedTransfer::PinWaiting {
+                            operation: operation.clone(),
+                            original: original.clone(),
+                            retry: self.send(&commands.retry_download, &operation.release_id),
+                        };
+                        self.failed(waiting, &self.focus.download, cancel, window, cx)
                     }
                     (_, Some(summary)) => GpuiTransferSummary {
                         id: "storage-cancel-download".into(),

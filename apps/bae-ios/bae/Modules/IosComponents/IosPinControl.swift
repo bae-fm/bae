@@ -9,15 +9,20 @@ public enum IosPinState {
     case queued
     /// The release's files download; `progress` follows their bytes.
     case downloading(progress: LatestSource<BridgeDownloadTransferProgress>)
+    /// The pin waits for an original on the computer that keeps the library:
+    /// `line` says what is wrong with it, and `retry` asks for it again.
+    case waiting(line: String, retry: () -> Void)
     /// The pin failed: `details` opens why, and `retry` asks for it again.
     case failed(details: () -> Void, retry: () -> Void)
 }
 
 /// The album page's pin control for one release while a pin is under way or
 /// has failed, under the header: Queued to pin with Cancel; the bar over
-/// Pinning and its bytes with Cancel pinning; or the quiet notice Could not
-/// pin with Details and Retry, over Cancel. Cancel runs `onCancel`. The bar
-/// and the bytes follow each value of the download the stream hands them.
+/// Pinning and its bytes with Cancel pinning; the quiet notice Waiting to pin
+/// with the file the pin waits for and Retry, over Cancel pinning; or the quiet
+/// notice Could not pin with Details and Retry, over Cancel. Cancel runs
+/// `onCancel`. The bar and the bytes follow each value of the download the
+/// stream hands them.
 public struct IosPinControl: View {
     @CountsBody(IosPinControl.self)
     private var countsBody
@@ -64,6 +69,15 @@ public struct IosPinControl: View {
                 } button: {
                     IosButton(Text("Cancel pinning"), kind: .plain, action: onCancel)
                 }
+            case .waiting(let line, let retry):
+                IosNotice(
+                    Text(verbatim: BridgeAwaitedOriginal.waitingTitle),
+                    subtitle: Text(verbatim: line),
+                    tone: .warning,
+                    look: .quiet,
+                    primary: IosNoticeButton(label: Text("Retry"), action: retry)
+                )
+                IosButton(Text("Cancel pinning"), kind: .neutral, action: onCancel)
             case .failed(let details, let retry):
                 IosNotice(
                     Text("Could not pin"),

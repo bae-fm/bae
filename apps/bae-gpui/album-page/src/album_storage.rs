@@ -108,6 +108,10 @@ impl GpuiAlbumStorage {
                 let (runner, release_id) = (runner.clone(), release_id.clone());
                 move |window, cx| runner.cancel_pin(release_id.clone(), window, cx)
             }),
+            retry_pin: Rc::new({
+                let (runner, release_id) = (runner.clone(), release_id.clone());
+                move |window, cx| runner.retry_pin(release_id.clone(), window, cx)
+            }),
             cancel_upload: Rc::new({
                 let (runner, release_id) = (runner.clone(), release_id.clone());
                 move |window, cx| {

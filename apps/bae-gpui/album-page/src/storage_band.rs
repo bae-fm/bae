@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{LocalizedFailure, StatusTone, StorageActionWords, StorageWords},
+    bridge_words::{BridgeText, LocalizedFailure, StatusTone, StorageActionWords, StorageWords},
     strings::Strings,
     text,
     theme::{GpuiTheme, ThemeSpace},
@@ -13,8 +13,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize,
-    ButtonTone, GpuiButton, GpuiNotice, KeptMeasure, NoticeHeading, NoticeLook, Presentations,
-    WindowAction,
+    ButtonTone, GpuiButton, GpuiNotice, KeptMeasure, NoticeAction, NoticeHeading, NoticeLook,
+    Presentations, WindowAction,
 };
 use bae_gpui_storage_cells::{
     transfer_chip_box, GpuiStorageChip, StorageChipParts, StorageChipRelease,
@@ -35,6 +35,8 @@ pub(crate) type RunStorageAction = Rc<dyn Fn(BridgeReleaseStorageAction, &mut Wi
 pub struct StorageBandActions {
     pub run: RunStorageAction,
     pub cancel_pin: WindowAction,
+    /// Ask again for the pin that waits for an original.
+    pub retry_pin: WindowAction,
     /// End the release's failed move to the cloud.
     pub cancel_upload: WindowAction,
     pub export: WindowAction,
@@ -49,6 +51,7 @@ struct BandFocus {
     export: FocusHandle,
     save_as: FocusHandle,
     pin_failure: FocusHandle,
+    retry_pin: FocusHandle,
     move_failure: FocusHandle,
     cancel_upload: FocusHandle,
     upload_failure: FocusHandle,
@@ -90,6 +93,7 @@ impl GpuiStorageBand {
             export: cx.focus_handle(),
             save_as: cx.focus_handle(),
             pin_failure: cx.focus_handle(),
+            retry_pin: cx.focus_handle(),
             move_failure: cx.focus_handle(),
             cancel_upload: cx.focus_handle(),
             upload_failure: cx.focus_handle(),
@@ -144,9 +148,13 @@ impl GpuiStorageBand {
     }
 
     fn follow_transfer(&mut self, cx: &mut Context<Self>) {
-        let Some(status) = &self.storage.change else {
-            self.chip = None;
-            return;
+        let status = match &self.storage.change {
+            // The band's notice shows a pin that waits for an original.
+            None | Some(BridgeStorageRowStatus::WaitingToPin { .. }) => {
+                self.chip = None;
+                return;
+            }
+            Some(status) => status,
         };
         let parts = self.chips.clone();
         let chip = self.chip.get_or_insert_with(|| cx.new(|cx| GpuiStorageChip::new(parts, cx)));
@@ -207,6 +215,23 @@ impl GpuiStorageBand {
                     .element(theme, strings, cx),
             );
         }
+        if let Some(BridgeReleaseDownloadStatus::Waiting { original }) =
+            &self.storage.download_status
+        {
+            let heading = NoticeHeading::Titled {
+                title: StorageWords::waiting_to_pin(strings).into_owned().into(),
+                advice: Some(original.text(strings).into()),
+                listed: vec![],
+            };
+            let look = NoticeLook::Filled(Default::default());
+            let mut notice =
+                GpuiNotice::new("storage-pin-waiting", heading, StatusTone::Warning, look);
+            let retry = text!(strings, Localizable, "Retry").into_owned();
+            let retry = Control::new("storage-pin-waiting-action", retry, &self.focus.retry_pin);
+            let press = self.actions.retry_pin.clone();
+            notice.action = Some(NoticeAction::new(retry, move |window, cx| press(window, cx)));
+            notices.push(notice.element(theme, strings, cx));
+        }
         if let Some(BridgeReleaseDownloadStatus::Failed { error }) = &self.storage.download_status {
             let title = text!(strings, Localizable, "Could not pin").into_owned().into();
             let focus = &self.focus.pin_failure;
@@ -255,8 +280,8 @@ impl GpuiStorageBand {
         )
     }
 
-    /// The button of an action core offers. A pin that waits its turn offers its cancel in
-    /// place of the pin.
+    /// The button of an action core offers. A pin that waits its turn, or for an original,
+    /// offers its cancel in place of the pin.
     fn action(
         &self,
         action: BridgeReleaseStorageAction,
@@ -264,7 +289,10 @@ impl GpuiStorageBand {
         strings: &Strings,
         cx: &App,
     ) -> AnyElement {
-        let queued = self.storage.download_status == Some(BridgeReleaseDownloadStatus::Queued);
+        let queued = matches!(
+            self.storage.download_status,
+            Some(BridgeReleaseDownloadStatus::Queued | BridgeReleaseDownloadStatus::Waiting { .. })
+        );
         let (id, focus) = match action {
             BridgeReleaseStorageAction::Upload => ("storage-move-to-cloud", &self.focus.upload),
             BridgeReleaseStorageAction::Pin if queued => {

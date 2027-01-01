@@ -30,6 +30,8 @@ tracing = { workspace = true }
 [target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 # The machine's addresses, and the person's choice of the ones served on.
 bae-networks = { workspace = true }
+# The originals this computer can't read, as the library's reads find them.
+bae-records = { workspace = true }
 # The library's store, which serves its storage.
 bae-store = { workspace = true }
 # Whether this computer keeps the library, its setup, and the status that says

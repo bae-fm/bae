@@ -2,21 +2,17 @@
 //! beside its tracks by side and the storage actions it offers, and the
 //! storage actions of a release alone.
 
-use crate::automation::AutomationMoveFailure;
+use crate::automation::{AutomationMoveFailure, AutomationReleaseStorageState};
 use bae_store::{DbError, Store};
 
 // The release `release` with what records state of it (its columns, files,
-// catalog records, storage and cover), its tracks by side, the storage
-// actions it offers, and its failed move to the cloud; no row for a release
-// the library does not hold.
+// catalog records, storage and cover), its tracks by side, where its files
+// are, the storage actions it offers, and its failed move to the cloud; no row
+// for a release the library does not hold.
 coven::read!(
-    ReleaseOf(release: String) {
-        failed_move_file: Option<String>,
-        failed_move_cause: Option<String>,
-    },
+    ReleaseOf(release: String),
     r#"
-    SELECT detail.*, tracks.*, actions.*,
-           storage.failed_move_file, storage.failed_move_cause
+    SELECT detail.*, tracks.*, actions.*, storage.*
     FROM @bae_records::records::release_detail::ReleaseDetail AS detail
     JOIN @bae_records::records::release_detail::ReleaseTrackList(
         given: @bae_members::profiles::fragments::OwnTrackRatings) AS tracks
@@ -44,6 +40,7 @@ coven::read!(
 pub(crate) struct ReleaseRead {
     pub(crate) detail: bae_records::DbReleaseDetail,
     pub(crate) track_groups: Vec<bae_records::DbTrackGroup>,
+    pub(crate) storage_state: AutomationReleaseStorageState,
     pub(crate) actions: bae_transfers::DbStorageActions,
     pub(crate) move_failure: Option<AutomationMoveFailure>,
 }
@@ -58,12 +55,15 @@ pub(crate) async fn release(
         .next()
         .map(|row| {
             Ok(ReleaseRead {
+                storage_state: AutomationReleaseStorageState::from_core(row.storage.state()?),
                 detail: row.detail.decoded()?,
                 track_groups: row.tracks.track_groups()?,
                 actions: row.actions.actions(),
-                move_failure: row.failed_move_file.map(|changed| AutomationMoveFailure {
-                    changed,
-                    detail: row.failed_move_cause,
+                move_failure: row.storage.failed_move().map(|(changed, detail)| {
+                    AutomationMoveFailure {
+                        changed: changed.to_owned(),
+                        detail: detail.map(str::to_owned),
+                    }
                 }),
             })
         })

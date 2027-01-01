@@ -42,6 +42,10 @@ pub enum TrackReadError {
     /// since import.
     #[error("This release's original files are missing or changed on this device")]
     OriginalMissing,
+    /// The computer that keeps the library, which has this name, can't read the
+    /// original that the audio is in.
+    #[error("{computer} can't read the track's original file: {problem:?}")]
+    OriginalUnavailable { computer: String, problem: coven::OriginalProblem },
 }
 
 impl TypedError for TrackReadError {
@@ -57,6 +61,7 @@ impl TypedError for TrackReadError {
                 SyncDisconnected,
                 OnOtherDevice,
                 OriginalMissing,
+                OriginalUnavailable,
             }
         ));
         match self {
@@ -67,7 +72,8 @@ impl TypedError for TrackReadError {
             | Self::StorageUnreachable
             | Self::SyncDisconnected
             | Self::OnOtherDevice(_)
-            | Self::OriginalMissing => {}
+            | Self::OriginalMissing
+            | Self::OriginalUnavailable { .. } => {}
         }
     }
 }

@@ -5,9 +5,11 @@ import SwiftUI
 
 /// The Storage column: one word of what core says the row's storage shows,
 /// with no icon. Every state that stands still is a plain word in the row's
-/// text: Local, Pinned and Cloud at rest, Queued for a change that has not
-/// started, and, in their tone's colour, Error for a failure and Waiting for
-/// an upload that needs a missing original; the tooltip says which and why.
+/// text: Local, Pinned and Cloud at rest, This Mac on the Mac that keeps the
+/// library, the device that alone has the audio, Queued for a change that has
+/// not started, and, in their tone's colour, Error for a failure, Missing or
+/// Changed for an original this Mac can't read, and Waiting for an upload or a
+/// pin that needs an original; the tooltip says which and why.
 /// Only a release whose files upload, pin or move to This Mac shows a chip,
 /// filled by the share of bytes bae has transferred.
 ///
@@ -77,6 +79,19 @@ public struct MacStorageChip: View {
                         )
                         : Text("Moving")
                 )
+            case .waitingToPin(let original):
+                StorageWord("Waiting", tone: .warning)
+                    .help(original.localizedLine)
+            case .onThisComputer(unavailable: let unavailable?):
+                StorageWord(
+                    verbatim: unavailable.problem.localizedWord,
+                    tone: .warning
+                )
+                .help(unavailable.fileName)
+            case .onThisComputer(unavailable: nil):
+                StorageWord("This Mac")
+            case .onOtherDevice(let device):
+                StorageWord(verbatim: device.localizedLine)
             case .onOneDevice:
                 StorageWord("Local")
             case .pinned:
@@ -113,9 +128,9 @@ private struct StorageWord: View {
         self.tone = tone
     }
 
-    init(verbatim string: String) {
+    init(verbatim string: String, tone: StatusTone? = nil) {
         text = Text(verbatim: string)
-        tone = nil
+        self.tone = tone
     }
 
     var body: some View {

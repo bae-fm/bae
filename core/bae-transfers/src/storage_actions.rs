@@ -48,7 +48,9 @@ pub struct DbStorageActions {
 // waiting) offers none. A release not in storage offers Upload while storage
 // is connected, unless its move to storage failed: coven refuses another move
 // until the person cancels that one. A release in storage offers Pin or Unpin
-// by whether this device keeps every file, and Move to This Device. The other
+// by whether this device keeps every file, and Move to This Device. The
+// computer that keeps the library offers none of these for any release, and in
+// a library that a computer keeps no device offers Move to This Device. The other
 // refusals are coven's to give, and the app shows its reason: a move of a file
 // another device holds, or a pin or a move to this device with no storage.
 // coven queues a move with no storage connected rather than refusing it, so
@@ -66,21 +68,26 @@ coven::fragment!(
     r#"
     WITH offered AS (
         SELECT storage.release_id AS offered_release_id, storage.stored = 1 AS in_storage,
+               keeper.kept_here, keeper.kept_by_a_computer,
                storage.pinned, storage.failed_move_file IS NOT NULL AS move_failed,
                storage.queued_count > 0
                    OR COALESCE(queued.state = 'active'
                                OR (queued.kind = 'move_to_this_device'
                                    AND queued.state = 'queued'), 0) AS moving
         FROM @bae_records::release_storage::ReleaseStorage AS storage
+        CROSS JOIN @bae_store::network::LibraryKeeper AS keeper
         LEFT JOIN @crate::download_entry::QueuedDownloadEntry AS queued
                ON queued.release_id = storage.release_id)
     SELECT offered.offered_release_id AS actions_release_id,
            NOT offered.moving AND NOT offered.move_failed
                AND (SELECT sync.storage = 'connected' FROM coven_sync_status AS sync)
-               AND NOT offered.in_storage AS can_upload,
-           NOT offered.moving AND offered.in_storage AND NOT offered.pinned AS can_pin,
-           NOT offered.moving AND offered.in_storage AND offered.pinned AS can_unpin,
-           NOT offered.moving AND offered.in_storage AS can_move_to_this_device,
+               AND NOT offered.in_storage AND NOT offered.kept_here AS can_upload,
+           NOT offered.moving AND offered.in_storage AND NOT offered.pinned
+               AND NOT offered.kept_here AS can_pin,
+           NOT offered.moving AND offered.in_storage AND offered.pinned
+               AND NOT offered.kept_here AS can_unpin,
+           NOT offered.moving AND offered.in_storage
+               AND NOT offered.kept_by_a_computer AS can_move_to_this_device,
            offered.moving AS transitioning,
            offered.moving OR offered.move_failed AS cancel_only
     FROM offered

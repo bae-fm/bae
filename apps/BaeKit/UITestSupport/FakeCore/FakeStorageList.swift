@@ -302,8 +302,8 @@
 
     extension FakeStorageList {
         /// Whether `filter` keeps `row`: a release that is not in the cloud
-        /// yet (on one device, uploading or failing to move there) is
-        /// local, any other is in the cloud. A shot of a filtered list takes
+        /// (on one device, this computer's or another's, uploading or failing
+        /// to move there) is local, any other is in the cloud. A shot of a filtered list takes
         /// its rows from this too.
         public static func admits(
             _ filter: BridgeStorageFilter,
@@ -311,8 +311,11 @@
         ) -> Bool {
             let local: Bool
             switch row.status {
-            case .onOneDevice, .uploading, .moveFailed: local = true
+            case .onOneDevice, .onThisComputer, .onOtherDevice, .uploading,
+                .moveFailed:
+                local = true
             case .downloadFailed, .moveToThisDeviceFailed, .pinning,
+                .waitingToPin,
                 .movingToThisDevice, .pinned, .inStorage:
                 local = false
             }

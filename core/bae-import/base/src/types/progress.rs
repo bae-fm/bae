@@ -13,7 +13,9 @@
 //! An import always lands as a local, playable release. An
 //! import to the cloud
 //! ([`ImportDestination::Cloud`](super::ImportDestination::Cloud))
-//! then uploads to the cloud in the background.
+//! then uploads to the cloud in the background. An import on the computer that
+//! keeps the library uploads nothing: that computer serves the files from where
+//! they are.
 
 /// Progress updates during import
 #[derive(Debug, Clone)]

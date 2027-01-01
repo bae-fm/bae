@@ -261,8 +261,8 @@ fn spawn_fill(
 
 /// Preserve the actionable storage failure when opening or reading the coven
 /// file `file` through `release_files`: when the file is only on another device,
-/// report the device that coven's read error names, with its name and state
-/// from coven's registration of it.
+/// or the computer that keeps the library can't read its original, report the
+/// device that coven's read error names, as coven's registration names it.
 async fn read_error_for_file_read(
     release_files: &Arc<dyn bae_store::ReleaseFileSource>,
     file: coven::FileId,
@@ -280,6 +280,18 @@ async fn read_error_for_file_read(
                 Ok(device) => TrackReadError::OnOtherDevice(device),
                 Err(error) => TrackReadError::internal(format!(
                     "coven file {file} is on device {device:?} only, which bae couldn't name: {error}"
+                )),
+            }
+        }
+        coven::FileReadError::OriginalUnavailable { device, problem, .. } => {
+            match release_files.other_device(device).await {
+                Ok(device) => TrackReadError::OriginalUnavailable {
+                    computer: device.name().to_owned(),
+                    problem,
+                },
+                Err(error) => TrackReadError::internal(format!(
+                    "the original of coven file {file} is unavailable ({problem:?}) on device \
+                     {device:?}, which bae couldn't name: {error}"
                 )),
             }
         }

@@ -189,6 +189,7 @@ fun Context.displayError(reason: BridgePlaybackErrorReason): DisplayError =
         is BridgePlaybackErrorReason.OnOtherDevice,
         is BridgePlaybackErrorReason.ComputerNotReached,
         is BridgePlaybackErrorReason.OriginalMissing,
+        is BridgePlaybackErrorReason.OriginalUnavailable,
         is BridgePlaybackErrorReason.AudioOutput,
         -> {
             DisplayError(coreString(bridgePlaybackErrorReasonLine(reason)))

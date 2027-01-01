@@ -225,6 +225,26 @@ impl Store {
         self.reported(self.inner.handle.stop_serving().await)
     }
 
+    /// The person's originals that this computer, which keeps the library, can't
+    /// read, as coven last found them; none on another device.
+    #[cfg(desktop)]
+    pub async fn original_problems(&self) -> Result<Vec<coven::UnavailableOriginal>, DbError> {
+        Ok(self.reported(self.inner.handle.original_problems().await)?)
+    }
+
+    /// Check each original of [`Self::original_problems`] again, and return
+    /// the ones that still can't be read.
+    #[cfg(desktop)]
+    pub async fn check_originals(&self) -> Result<Vec<coven::UnavailableOriginal>, DbError> {
+        Ok(self.reported(self.inner.handle.check_originals().await)?)
+    }
+
+    /// Hear of each change of [`Self::original_problems`].
+    #[cfg(desktop)]
+    pub fn watch_original_problems(&self) -> coven::OriginalProblemWatch {
+        self.inner.handle.watch_original_problems()
+    }
+
     /// The person needs the computer that keeps the library now: coven tries
     /// it at once, whatever wait it was in. It does nothing for a library
     /// whose storage is elsewhere.

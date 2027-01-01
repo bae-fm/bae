@@ -213,12 +213,10 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
-            WHERE entry.storage_order < :key_0)
-         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
-            WHERE entry.storage_order = :key_0
-              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
-                  < (:key_1, :key_2, :key_3)) AS rows_before
+    SELECT COUNT(*) AS rows_before
+    FROM @crate::reads::storage_list::reads::StorageOrdered AS entry
+    WHERE (entry.storage_order, entry.album_title_sort_key, entry.created_at, entry.release_id)
+          < (:key_0, :key_1, :key_2, :key_3)
 "#
 );
 
@@ -233,12 +231,10 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
-            WHERE entry.sort_storage_back < :key_0)
-         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
-            WHERE entry.sort_storage_back = :key_0
-              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
-                  < (:key_1, :key_2, :key_3)) AS rows_before
+    SELECT COUNT(*) AS rows_before
+    FROM @crate::reads::storage_list::reads::StorageOrdered AS entry
+    WHERE (entry.sort_storage_back, entry.album_title_sort_key, entry.created_at, entry.release_id)
+          < (:key_0, :key_1, :key_2, :key_3)
 "#
 );
 
@@ -524,14 +520,11 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
-            WHERE entry.stored = :stored
-              AND entry.storage_order < :key_0)
-         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
-            WHERE entry.stored = :stored
-              AND entry.storage_order = :key_0
-              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
-                  < (:key_1, :key_2, :key_3)) AS rows_before
+    SELECT COUNT(*) AS rows_before
+    FROM @crate::reads::storage_list::reads::StorageOrdered AS entry
+    WHERE entry.stored = :stored
+      AND (entry.storage_order, entry.album_title_sort_key, entry.created_at, entry.release_id)
+          < (:key_0, :key_1, :key_2, :key_3)
 "#
 );
 
@@ -547,14 +540,11 @@ coven::read!(
         rows_before: u64
     },
     r#"
-    SELECT (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
-            WHERE entry.stored = :stored
-              AND entry.sort_storage_back < :key_0)
-         + (SELECT COUNT(*) FROM @bae_views::fragments::ReleaseListing AS entry
-            WHERE entry.stored = :stored
-              AND entry.sort_storage_back = :key_0
-              AND (entry.album_title_sort_key, entry.created_at, entry.release_id)
-                  < (:key_1, :key_2, :key_3)) AS rows_before
+    SELECT COUNT(*) AS rows_before
+    FROM @crate::reads::storage_list::reads::StorageOrdered AS entry
+    WHERE entry.stored = :stored
+      AND (entry.sort_storage_back, entry.album_title_sort_key, entry.created_at, entry.release_id)
+          < (:key_0, :key_1, :key_2, :key_3)
 "#
 );
 

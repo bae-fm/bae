@@ -2,6 +2,8 @@ package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,6 +16,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_shared.BridgeAwaitedOriginal
+import uniffi.bae_bridge_shared.BridgeOriginalProblem
 
 /**
  * Each interaction with the Pinning screen and its rows, in the app's own activity over a fake core that answers the
@@ -24,6 +28,14 @@ import org.robolectric.annotation.Config
 class DownloadsInteractionTest : InteractionOnFake() {
     private val release = "rel-run-album"
     private val pinning get() = handle.pinning
+
+    /** The original that the release's pin waits for, missing on the computer that keeps the library. */
+    private val original =
+        BridgeAwaitedOriginal(
+            fileName = "01 Harbor Lights.flac",
+            problem = BridgeOriginalProblem.MISSING,
+            computer = "Studio Mac",
+        )
 
     /** Opens the library with the run's album queued to pin while the queue is paused, so the Activity button shows it. */
     private fun queueAPausedPin() {
@@ -77,6 +89,24 @@ class DownloadsInteractionTest : InteractionOnFake() {
 
         compose.onNodeWithText(TWELVE_DISC_ALBUM).assertDoesNotExist()
         assertCalls(PinCall.SetDownloadsPaused(false))
+    }
+
+    @Test
+    fun retryQueuesAPinThatWaitsForAnOriginal() {
+        openPinning()
+        pinning.waitFor(original, release)
+        compose.waitForText("Waiting to pin")
+        compose.onNodeWithText("01 Harbor Lights.flac is missing on Studio Mac.").assertIsDisplayed()
+
+        perform(
+            Interaction.RETRY_WAITING_PIN,
+            // The screen's own Retry, for failed pins, is off.
+            action = { compose.onNode(hasText("Retry") and isEnabled()).performClick() },
+            shows = { compose.waitForText("Queued to pin") },
+        )
+
+        compose.onNodeWithText("Waiting to pin").assertDoesNotExist()
+        assertCalls(PinCall.RetryDownload(release))
     }
 
     @Test

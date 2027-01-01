@@ -4,6 +4,7 @@
 //! task and its progress live here, since neither outlives the process.
 
 mod computer;
+mod originals;
 pub mod rows;
 pub mod tables;
 mod writes;
@@ -87,6 +88,16 @@ impl<Extra: QueuedPayload> ActiveEntry<Extra> {
             Err(DbError::EntryCancelled { release_id: self.release_id.clone() })
         }
     }
+}
+
+/// How an entry whose work ended left `active`.
+enum Left {
+    /// It finished, or failed and stays listed.
+    Ended,
+    /// It waits for an original of its release's files.
+    Waits,
+    /// A cancel or a pause took it from the work before the work ended.
+    Cancelled,
 }
 
 /// That an operation ended its entry: only [`ActiveEntry::finish_on`] makes
@@ -267,7 +278,17 @@ where
         Ok(())
     }
 
-    /// Queue every failed entry again and wake the worker.
+    /// Have the worker try each entry that waits for an original again, in its
+    /// place.
+    pub async fn try_waiting(&self) -> Result<(), DbError> {
+        if self.store.call(|sql| Extra::try_waiting_on(sql)).await? {
+            self.wake();
+        }
+        Ok(())
+    }
+
+    /// Queue every entry that failed or waits for an original again and wake
+    /// the worker.
     pub async fn retry_failed(&self) -> Result<(), DbError> {
         if self.store.call(|sql| tables::retry_failed_releases_on::<Extra>(sql)).await? {
             self.wake();
@@ -275,8 +296,8 @@ where
         Ok(())
     }
 
-    /// Queue `release_id`'s failed entry again and wake the worker; any other
-    /// entry is left as it is.
+    /// Queue `release_id`'s entry again, which failed or waits for an original,
+    /// and wake the worker; any other entry is left as it is.
     pub async fn retry_failed_release(&self, release_id: &str) -> Result<(), DbError> {
         let retried = release_id.to_string();
         if self
@@ -437,11 +458,20 @@ where
     ///   back. Failure marks the entry failed and leaves it for retry. A `start` that fails marks it failed the same way — nothing was
     ///   spawned.
     /// - Work that got no answer from the computer that keeps the library puts
-    ///   the entry back to queued, in its place, in a queue that waits for the
+    ///   the entry back in its place, in a queue that waits for the
     ///   computer. The worker first has coven find out whether the computer
     ///   answers. When it doesn't, the next look finds the queue held. When it
     ///   does, and while sync is stopped, the worker tries the entry again
     ///   after a wait that grows with each try.
+    /// - A pin that fails because the computer that keeps the library can't
+    ///   read one of the release's originals waits for the original, and the
+    ///   worker goes on to the next entry. The worker takes it again, in its
+    ///   place, as the library opens, when the app comes to the front, once the
+    ///   way to storage changes, and after waits that grow. An original that is
+    ///   as it was leaves the entry waiting.
+    ///   An entry tried again that finds this device not connected to storage
+    ///   waits on with its reason, and the worker tries it again as it does work
+    ///   that lost the computer.
     /// - An entry whose `start`, work or `on_done` panics hands its bug to
     ///   `bug` and fails as any failure does; the worker goes on to the next
     ///   entry.
@@ -468,12 +498,35 @@ where
         };
         let store = &self.store;
         let mut lost = computer::LostAnswers::default();
+        let mut next_try = originals::NextTry::default();
+        // Whether the entries that wait for an original may be tried again.
+        let mut try_waiting = false;
         loop {
+            // A wait that ended while an entry ran.
+            tokio::select! {
+                biased;
+                () = next_try.due() => try_waiting = true,
+                () = std::future::ready(()) => {}
+            }
+            if std::mem::take(&mut try_waiting) {
+                if let Err(error) = store.call(|sql| Extra::try_waiting_on(sql)).await {
+                    store_failed(label, &error);
+                }
+            }
             #[cfg(any(test, feature = "test-utils"))]
             let wakes_heard = self.shared.wakes_sent.load(std::sync::atomic::Ordering::SeqCst);
-            let entry = match store.read(|sql| Extra::next_up_on(&sql)).await {
-                Ok(NextUp { entry: Some(entry), .. }) => entry,
-                Ok(NextUp { entry: None, way }) => {
+            let next = match store.read(|sql| Extra::next_up_on(&sql)).await {
+                Ok(next) => next,
+                Err(error) => {
+                    store_failed(label, &error);
+                    self.shared.wake.notified().await;
+                    continue;
+                }
+            };
+            next_try.looked(next.waiting, &store.clock());
+            let (entry, tried_again) = match next {
+                NextUp { entry: Some(entry), tried_again, .. } => (entry, tried_again),
+                NextUp { entry: None, way, .. } => {
                     #[cfg(any(test, feature = "test-utils"))]
                     self.shared.rest.send_modify(|rest| {
                         rest.parks += 1;
@@ -484,13 +537,9 @@ where
                     // it left waiting may be takeable now.
                     tokio::select! {
                         () = self.shared.wake.notified() => {}
-                        () = Extra::way_changed_from(store, way) => {}
+                        () = Extra::way_changed_from(store, way) => try_waiting = true,
+                        () = next_try.due() => try_waiting = true,
                     }
-                    continue;
-                }
-                Err(error) => {
-                    store_failed(label, &error);
-                    self.shared.wake.notified().await;
                     continue;
                 }
             };
@@ -550,7 +599,7 @@ where
             let result = caught(label, outcome).await.unwrap_or_else(|panic| Err(failed(panic)));
             let left_id = release_id.clone();
             if let (Err(error), true) = (&result, Extra::WAITS_FOR_COMPUTER) {
-                if let Some(wait) = lost.wait_after(store, error).await {
+                if let Some(wait) = lost.wait_after(store, error, tried_again).await {
                     let back =
                         store.call(|sql| tables::requeue_active_release_on::<Extra>(sql)).await;
                     self.unregister(&release_id);
@@ -575,25 +624,41 @@ where
             }
             let left = match &result {
                 // The operation's own write ended the entry.
-                Ok(Finished(())) => Ok(true),
+                Ok(Finished(())) => Ok(Left::Ended),
                 Err(error) => {
                     let failure = UiError::of(error.category(), error);
+                    let original = originals::UnreadOriginal::of(error);
                     store
                         .call(move |sql| {
-                            tables::fail_active_release_on::<Extra>(sql, &left_id, &failure)
+                            if let Some(original) = &original {
+                                if Extra::wait_for_original_on(sql, &left_id, original)? {
+                                    return Ok(Left::Waits);
+                                }
+                            }
+                            Ok(
+                                if tables::fail_active_release_on::<Extra>(sql, &left_id, &failure)?
+                                {
+                                    Left::Ended
+                                } else {
+                                    Left::Cancelled
+                                },
+                            )
                         })
                         .await
                 }
             };
             self.unregister(&release_id);
             match left {
-                Ok(true) => {
+                Ok(Left::Ended) => {
                     if let Err(error) = &result {
                         error!("{label} failed for release {release_id}: {error}");
                     }
                     done(&release_id, result.as_ref().map(|_| ()));
                 }
-                Ok(false) => {
+                Ok(Left::Waits) => {
+                    info!("{label} for {release_id} waits for an original of its files");
+                }
+                Ok(Left::Cancelled) => {
                     debug!("{label} for {release_id} ended after cancel; leaving queue as-is")
                 }
                 Err(store) => {

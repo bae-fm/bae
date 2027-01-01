@@ -24,7 +24,10 @@ mod transfers;
 mod upload_progress;
 mod upload_throughput;
 
-pub use download_entry::{DownloadEntry, DownloadKind, DownloadStep, PendingDownloadStep};
+pub use download_entry::{
+    AwaitedOriginal, DownloadEntry, DownloadKind, DownloadStep, PendingDownloadStep,
+    StoredDownloadStep,
+};
 pub use download_snapshot::{
     DownloadPhase, DownloadProgressError, DownloadRate, DownloadRequest, DownloadTransfer,
     DownloadTransferProgress, MoveToThisDeviceTransferProgress, MoveToThisDeviceTransfers,

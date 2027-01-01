@@ -364,6 +364,7 @@ extension AlbumDetailView {
                         )
                     },
                     onCancelPin: { cancelPin(releaseId: releaseId) },
+                    onRetryPin: { retryPin(releaseId: releaseId) },
                     onCancelUpload: { cancelUpload(releaseId: releaseId) },
                     onExport: { exportRelease(releaseId: releaseId) },
                     onSaveAs: { saveReleaseAs(releaseId: releaseId) },
@@ -520,6 +521,14 @@ extension AlbumDetailView {
         let downloads = downloads
         runStorageTransition {
             try await downloads.cancelDownload(releaseId)
+        }
+    }
+
+    /// Ask again for a pin that waits for an original.
+    private func retryPin(releaseId: String) {
+        let downloads = downloads
+        runStorageTransition {
+            try await downloads.retryDownload(releaseId)
         }
     }
 

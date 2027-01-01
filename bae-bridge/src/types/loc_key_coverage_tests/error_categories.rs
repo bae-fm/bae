@@ -26,6 +26,7 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::ChangedMeanwhile,
         BridgeErrorCategory::InvalidEdit { reason: BridgeValidationReason::EmptyPersonName },
         BridgeErrorCategory::WatchedFolderOverlap,
+        BridgeErrorCategory::KeptByAComputer,
         BridgeErrorCategory::FilenamePatternInvalid,
         BridgeErrorCategory::FolderPatternInvalid,
         BridgeErrorCategory::CandidateImportInProgress,

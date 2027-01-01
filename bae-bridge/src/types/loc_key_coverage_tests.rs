@@ -31,6 +31,7 @@ const DIRECT_KEYS: &[&str] = &[
     "core.queue.failed",
     "core.queue.queued_to_upload",
     "core.queue.queued_to_pin",
+    "core.queue.waiting_to_pin",
     "core.queue.stored",
     "core.queue.pinning",
     "core.queue.pinned",
@@ -424,6 +425,8 @@ fn produced_keys() -> Vec<String> {
     ] {
         keys.push(bridge_upload_step_key(step));
     }
+    keys.extend(awaited_original_lines().into_iter().map(|message| message.key));
+    keys.extend(ORIGINAL_PROBLEMS.map(bridge_original_problem_key));
     // BridgeOpenProgress — each step carries a key.
     for step in [BridgeOpenStep::Rebuilding, BridgeOpenStep::Migrating] {
         keys.push(BridgeOpenProgress::new(step, 0, 0).key);
@@ -683,6 +686,35 @@ fn playability_messages() -> Vec<BridgeMessage> {
     .collect()
 }
 
+/// What can be wrong with an original.
+const ORIGINAL_PROBLEMS: [BridgeOriginalProblem; 4] = [
+    BridgeOriginalProblem::Missing,
+    BridgeOriginalProblem::Changed,
+    BridgeOriginalProblem::PermissionDenied,
+    BridgeOriginalProblem::Unreadable,
+];
+
+/// The lines of a pin that waits for an original, and of a track whose original
+/// the computer that keeps the library can't read, one for each problem.
+fn awaited_original_lines() -> Vec<BridgeMessage> {
+    let computer = || "Device Name".to_string();
+    let pin = |problem| {
+        bridge_awaited_original_line(&BridgeAwaitedOriginal {
+            file_name: "01 Track.flac".to_string(),
+            problem,
+            computer: computer(),
+        })
+    };
+    let play = |problem| {
+        bridge_playback_error_reason_line(&BridgePlaybackErrorReason::OriginalUnavailable {
+            track: "Track One".to_string(),
+            computer: computer(),
+            problem,
+        })
+    };
+    ORIGINAL_PROBLEMS.into_iter().flat_map(|problem| [pin(problem), play(problem)]).collect()
+}
+
 /// The keyed playback failure lines: one for each actionable reason, a release
 /// on another device naming it.
 fn playback_error_reason_lines() -> Vec<BridgeMessage> {
@@ -816,6 +848,7 @@ fn message_arguments_follow_the_source_message() {
         .into_iter()
         .chain(playability_messages())
         .chain(playback_error_reason_lines())
+        .chain(awaited_original_lines())
         .chain(catalog_apply_step_lines())
         .chain(sync::messages())
     {

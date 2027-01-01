@@ -14,7 +14,9 @@ use bae_records::test_fixtures::storage_listing::*;
 use bae_records::test_fixtures::test_records;
 use bae_records::test_fixtures::{delete_release, RELEASE_Z};
 use bae_store::test_fixtures::kept_store::KeptSeeds;
-use bae_store::test_fixtures::query_plan::{sql_of, unbound_plan, unbound_plan_steps, PlanOf};
+use bae_store::test_fixtures::query_plan::{
+    sql_of, unbound_plan, unbound_plan_steps, PlanOf, PlanStep,
+};
 use bae_store::test_fixtures::temp_db;
 use bae_types::pressing::{MediaCount, Medium};
 
@@ -166,7 +168,9 @@ async fn the_storage_list_counts_and_sorts_by_files_as_they_change() {
 
 /// Whatever the list sorts by, whole or filtered, its window from a key or
 /// from the top reads the index of that sort in order: the statement sorts
-/// nothing.
+/// nothing. By storage, the releases whose originals this computer can't read
+/// join the ones from the index, and the statement sorts only those and the
+/// rows that it shows.
 #[tokio::test]
 async fn every_storage_sort_seeks_its_window_through_its_index() {
     use super::kept_window_reads::*;
@@ -233,16 +237,24 @@ async fn every_storage_sort_seeks_its_window_through_its_index() {
     ];
     for &(plan_of, name) in windows {
         let steps = unbound_plan_steps(&db, plan_of).await;
-        let own: Vec<&str> =
-            steps.iter().filter(|step| step.own()).map(|step| step.detail.as_str()).collect();
-        let first = own.first().expect("the statement has a plan");
         let index = format!("INDEX idx_release_listing_{name}");
-        let reads_index =
-            first.strip_suffix(&index).is_some_and(|read| read.starts_with("SCAN listing USING "))
-                || (first.starts_with("SEARCH listing USING ")
-                    && first.contains(&format!("{index} (")));
-        assert!(reads_index, "{steps:?}");
-        assert!(!own.iter().any(|step| step.starts_with("USE TEMP B-TREE")), "{name}: {steps:?}");
+        let reads_index = |step: &&PlanStep| {
+            let read = &step.detail;
+            read.strip_suffix(&index).is_some_and(|read| read.starts_with("SCAN listing USING "))
+                || (read.starts_with("SEARCH listing USING ")
+                    && read.contains(&format!("{index} (")))
+        };
+        let first = if name.contains("storage") {
+            steps.iter().find(reads_index)
+        } else {
+            steps.iter().find(|step| step.own()).filter(reads_index)
+        };
+        let first = first.unwrap_or_else(|| panic!("{name}: {steps:?}"));
+        let beside = steps.iter().filter(|step| step.parent == first.parent);
+        assert!(
+            !beside.into_iter().any(|step| step.detail.starts_with("USE TEMP B-TREE")),
+            "{name}: {steps:?}"
+        );
     }
 }
 
@@ -252,6 +264,7 @@ async fn every_storage_sort_seeks_its_window_through_its_index() {
 #[tokio::test]
 async fn a_searched_storage_read_never_scans_the_listing() {
     use super::found_reads::*;
+    use super::found_storage_reads::*;
     use bae_store::list_windows::SortValue;
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     for field in FIELDS {
@@ -260,30 +273,44 @@ async fn a_searched_storage_read_never_scans_the_listing() {
                 StorageList::new(&self::sort(field, direction), BridgeStorageFilter::All, "").lead;
             let key = || SortValue::Integer(0);
             let search = || Some("%".to_string());
-            let found = [
-                sql_of(&FoundWindowParams {
-                    sort,
-                    search: search(),
-                    stored: None,
-                    limit: 5,
-                    key_0: key(),
-                    key_1: key(),
-                    key_2: key(),
-                    key_3: key(),
-                }),
-                sql_of(&FoundTopParams { sort, search: search(), stored: None, limit: 5 }),
-                sql_of(&FoundBeforeParams {
-                    sort,
-                    search: search(),
-                    stored: None,
-                    key_0: key(),
-                    key_1: key(),
-                    key_2: key(),
-                    key_3: key(),
-                }),
-                sql_of(&FoundKeyAtParams { sort, search: search(), stored: None, position: 0 }),
-                FoundTotals::SQL,
-            ];
+            macro_rules! reads {
+                ($window:ident, $top:ident, $before:ident, $key_at:ident) => {
+                    [
+                        sql_of(&$window {
+                            sort,
+                            search: search(),
+                            stored: None,
+                            limit: 5,
+                            key_0: key(),
+                            key_1: key(),
+                            key_2: key(),
+                            key_3: key(),
+                        }),
+                        sql_of(&$top { sort, search: search(), stored: None, limit: 5 }),
+                        sql_of(&$before {
+                            sort,
+                            search: search(),
+                            stored: None,
+                            key_0: key(),
+                            key_1: key(),
+                            key_2: key(),
+                            key_3: key(),
+                        }),
+                        sql_of(&$key_at { sort, search: search(), stored: None, position: 0 }),
+                        FoundTotals::SQL,
+                    ]
+                };
+            }
+            let found = if sort.is_storage() {
+                reads!(
+                    FoundStorageWindowParams,
+                    FoundStorageTopParams,
+                    FoundStorageBeforeParams,
+                    FoundStorageKeyAtParams
+                )
+            } else {
+                reads!(FoundWindowParams, FoundTopParams, FoundBeforeParams, FoundKeyAtParams)
+            };
             for plan_of in found {
                 let steps = unbound_plan_steps(&db, plan_of).await;
                 assert!(
@@ -326,59 +353,7 @@ async fn every_storage_read_agrees_on_each_sort_s_order() {
     let (db, _tmp) = library().await;
     for field in FIELDS {
         for (field, direction) in both_ways(field) {
-            let sort = sort(field, direction);
-            let all = listed(&db, &sort, BridgeStorageFilter::All, "").await;
-            assert_eq!(all.len(), 300, "{field:?} {direction:?}");
-            // Every release of the library is local, and every title holds
-            // "album".
-            for (filter, search) in
-                [(BridgeStorageFilter::Local, ""), (BridgeStorageFilter::All, "album")]
-            {
-                let what = format!("{field:?} {direction:?} {filter:?} {search:?}");
-                assert_eq!(listed(&db, &sort, filter, search).await, all, "{what}");
-            }
-            for (filter, search) in [
-                (BridgeStorageFilter::All, ""),
-                (BridgeStorageFilter::Local, ""),
-                (BridgeStorageFilter::All, "album"),
-            ] {
-                let what = format!("{field:?} {direction:?} {filter:?} {search:?}");
-                let key = storage_key_at(&db, &sort, filter, search, 150)
-                    .await
-                    .unwrap()
-                    .expect("the list holds rows");
-                let mut window =
-                    subscribe_storage_window(&db, &sort, filter, search, window_of_five_from(key));
-                let read = window.next_inline().await.unwrap().result.unwrap();
-                assert_eq!(read.before.row, 150, "{what}");
-                assert_eq!(ids_of(&read), all[150..155], "{what}");
-                let between = storage_ids_between(&db, &sort, filter, search, &all[40], &all[20])
-                    .await
-                    .unwrap();
-                assert_eq!(between, all[20..=40], "{what}");
-                let middle = std::slice::from_ref(&all[150]);
-                for (upward, next) in [(false, 151), (true, 149)] {
-                    let found =
-                        storage_release_beside(&db, &sort, filter, search, middle, 0, upward)
-                            .await
-                            .unwrap()
-                            .expect("the list shows a release past the middle one");
-                    assert_eq!(
-                        (&found.release_id, found.position),
-                        (&all[next], next as u64),
-                        "{what}"
-                    );
-                }
-                let shown =
-                    storage_release_position(&db, &sort, filter, search, &all[150]).await.unwrap();
-                assert_eq!(shown, Some(150), "{what}");
-                let last = storage_key_at(&db, &sort, filter, search, 10_000).await.unwrap();
-                assert_eq!(
-                    last,
-                    storage_key_at(&db, &sort, filter, search, 299).await.unwrap(),
-                    "{what}"
-                );
-            }
+            agreed_order(&db, field, direction, &[150]).await;
         }
     }
     for (filter, search) in
@@ -387,6 +362,99 @@ async fn every_storage_read_agrees_on_each_sort_s_order() {
         assert!(listed(&db, &by_title(), filter, search).await.is_empty());
         assert_eq!(storage_key_at(&db, &by_title(), filter, search, 0).await.unwrap(), None);
     }
+}
+
+/// The releases with an original that can't be read come first under the
+/// Storage column, last when it descends, and each read of the list agrees on
+/// that order, where the two lists meet too.
+#[tokio::test]
+async fn every_storage_read_puts_an_unread_original_with_the_failures() {
+    let (db, _tmp) = library().await;
+    let records = test_records(&db);
+    let mut unread = Vec::new();
+    for release in [41, 151, 262].map(bulk_library::release_id) {
+        let files = records.get_files_for_release(&release).await.unwrap();
+        unread.push(coven::UnavailableOriginal {
+            path: release.clone().into(),
+            problem: coven::OriginalProblem::Missing,
+            files: vec![files.first().expect("the release has files").file],
+        });
+    }
+    bae_records::UnavailableOriginalRows::new(db.clone()).record(&unread).await.unwrap();
+    let mut lost: Vec<String> =
+        unread.iter().map(|original| original.path.display().to_string()).collect();
+    lost.sort();
+
+    let first = agreed_order(&db, Fields::Storage, Direction::Ascending, &[1, 2, 3, 150]).await;
+    let mut top = first[..3].to_vec();
+    top.sort();
+    assert_eq!(top, lost);
+    let last =
+        agreed_order(&db, Fields::Storage, Direction::Descending, &[150, 296, 297, 298]).await;
+    let mut end = last[297..].to_vec();
+    end.sort();
+    assert_eq!(end, lost);
+}
+
+/// The order of the 300 releases of `db` by `field` in `direction`, once each
+/// read of the list agrees on it, whole, filtered and searched, at each row of
+/// `middles`.
+async fn agreed_order(
+    db: &Store,
+    field: Fields,
+    direction: Direction,
+    middles: &[usize],
+) -> Vec<String> {
+    let sort = sort(field, direction);
+    let all = listed(db, &sort, BridgeStorageFilter::All, "").await;
+    assert_eq!(all.len(), 300, "{field:?} {direction:?}");
+    // Every release of the library is local, and every title holds "album".
+    for (filter, search) in [(BridgeStorageFilter::Local, ""), (BridgeStorageFilter::All, "album")]
+    {
+        let what = format!("{field:?} {direction:?} {filter:?} {search:?}");
+        assert_eq!(listed(db, &sort, filter, search).await, all, "{what}");
+    }
+    for (filter, search) in [
+        (BridgeStorageFilter::All, ""),
+        (BridgeStorageFilter::Local, ""),
+        (BridgeStorageFilter::All, "album"),
+    ] {
+        for &middle in middles {
+            let what = format!("{field:?} {direction:?} {filter:?} {search:?} {middle}");
+            let key = storage_key_at(db, &sort, filter, search, middle as u64)
+                .await
+                .unwrap()
+                .expect("the list holds rows");
+            let mut window =
+                subscribe_storage_window(db, &sort, filter, search, window_of_five_from(key));
+            let read = window.next_inline().await.unwrap().result.unwrap();
+            assert_eq!(read.before.row, middle as u64, "{what}");
+            assert_eq!(ids_of(&read), all[middle..(middle + 5).min(300)], "{what}");
+            let (from, to) = (middle - 1, (middle + 20).min(299));
+            let between =
+                storage_ids_between(db, &sort, filter, search, &all[to], &all[from]).await.unwrap();
+            assert_eq!(between, all[from..=to], "{what}");
+            let held = std::slice::from_ref(&all[middle]);
+            for (upward, next) in [(false, middle + 1), (true, middle - 1)] {
+                let found = storage_release_beside(db, &sort, filter, search, held, 0, upward)
+                    .await
+                    .unwrap()
+                    .expect("the list shows a release past the middle one");
+                assert_eq!(
+                    (&found.release_id, found.position),
+                    (&all[next], next as u64),
+                    "{what}"
+                );
+            }
+            let shown =
+                storage_release_position(db, &sort, filter, search, &all[middle]).await.unwrap();
+            assert_eq!(shown, Some(middle as u64), "{what}");
+        }
+        let what = format!("{field:?} {direction:?} {filter:?} {search:?}");
+        let last = storage_key_at(db, &sort, filter, search, 10_000).await.unwrap();
+        assert_eq!(last, storage_key_at(db, &sort, filter, search, 299).await.unwrap(), "{what}");
+    }
+    all
 }
 
 /// The count, the size and the list of a search under a filter agree: the

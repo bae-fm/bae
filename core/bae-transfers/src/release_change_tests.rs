@@ -33,6 +33,19 @@ fn a_waiting_or_running_download_is_on_its_way() {
 }
 
 #[test]
+fn a_pin_that_waits_for_an_original_says_which() {
+    let original = AwaitedOriginal {
+        file_name: "track.flac".to_string(),
+        problem: coven::OriginalProblem::Missing,
+        computer: "Device B".to_string(),
+    };
+    assert_eq!(
+        ReleaseChange::of_release(None, Some(&pin(DownloadStep::Waiting(original.clone())))),
+        Some(ReleaseChange::WaitingToPin { original })
+    );
+}
+
+#[test]
 fn a_failed_download_and_a_release_at_rest_have_no_change_on_its_way() {
     let failed = pin(DownloadStep::Failed {
         error: bae_diagnostics::UiError::diagnostic(

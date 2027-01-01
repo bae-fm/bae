@@ -12,11 +12,13 @@ coven::fragment!(
 );
 
 // How many entries of the download queue are in each phase, and whether it
-// holds any entry and any failed one.
+// holds any entry and any failed one. `waiting` counts the pins that wait for
+// an original on the computer that keeps the library.
 coven::fragment!(
     DownloadQueueTally {
         queued: sql,
         active: sql,
+        waiting: sql,
         failed: sql,
         has_entries: sql,
         has_failures: sql,
@@ -24,6 +26,7 @@ coven::fragment!(
     r#"
     SELECT COUNT(*) FILTER (WHERE kept.state = 'queued') AS queued,
            COUNT(*) FILTER (WHERE kept.state = 'active') AS active,
+           COUNT(*) FILTER (WHERE kept.state = 'waiting') AS waiting,
            COUNT(*) FILTER (WHERE kept.state = 'failed') AS failed,
            COUNT(*) > 0 AS has_entries,
            COUNT(*) FILTER (WHERE kept.state = 'failed') > 0 AS has_failures
@@ -31,8 +34,9 @@ coven::fragment!(
 "#
 );
 
-// What the download queue is doing: whether it holds an entry waiting or
-// running, the release it runs, whether the person paused it, and what holds
+// What the download queue is doing: whether it holds an entry that is queued or
+// runs, which a failed one and a pin that waits for an original don't count
+// for, the release it runs, whether the person paused it, and what holds
 // it back.
 coven::fragment!(
     DownloadQueueWork complete { download_working: bool },

@@ -170,7 +170,7 @@ public struct DisplayError: Equatable, Sendable {
                 )
         #endif
         case .syncDisconnected, .onOtherDevice, .originalMissing,
-            .audioOutput:
+            .originalUnavailable, .audioOutput:
             self.init(
                 line: bridgePlaybackErrorReasonLine(reason: failure)
                     .localizedLine

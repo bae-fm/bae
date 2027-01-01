@@ -357,7 +357,7 @@ impl FakeLibrary {
     /// is held back by the wait, or why the read failed.
     pub fn answer_download_counts(&self, answer: Result<Option<BridgeQueueWait>, BridgeError>) {
         let counts = answer.map(|wait| BridgeDownloadCounts {
-            total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },
+            total: BridgeDownloadProgress { queued: 0, active: 0, waiting: 0, failed: 0 },
             has_entries: false,
             has_failures: false,
             paused: wait == Some(BridgeQueueWait::Paused),
@@ -399,7 +399,7 @@ impl FakeLibrary {
             release_edit_apply_step: None,
             config_refusals: Arc::default(),
             download_counts: Mutex::new(SessionRead::new(Ok(BridgeDownloadCounts {
-                total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },
+                total: BridgeDownloadProgress { queued: 0, active: 0, waiting: 0, failed: 0 },
                 has_entries: false,
                 has_failures: false,
                 wait: None,

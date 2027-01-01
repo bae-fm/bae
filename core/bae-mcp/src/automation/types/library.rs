@@ -63,19 +63,67 @@ pub(crate) struct AutomationReleaseUpload {
     pub uploading: u32,
 }
 
-/// A release's storage state.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+/// Where a release's files are. This computer, when it keeps the library, has
+/// them, or the other device named has not sent them yet; elsewhere they are on
+/// one device alone or in the library's storage.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case", tag = "place")]
 pub(crate) enum AutomationReleaseStorageState {
+    /// `unavailable` is the release's originals that this computer can't read.
+    OnThisComputer {
+        unavailable: Option<AutomationUnavailableOriginals>,
+    },
+    OnOtherDevice {
+        device: String,
+    },
     OnOneDevice,
-    InStorage { pinned: bool },
+    InStorage {
+        pinned: bool,
+    },
+}
+
+/// A release's files whose originals this computer can't read: what is wrong
+/// with the first of them by name, that file's name, and how many files have the
+/// same problem.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct AutomationUnavailableOriginals {
+    pub problem: AutomationOriginalProblem,
+    pub file_name: String,
+    pub files: u32,
+}
+
+/// What is wrong with an original. Mirrors `coven::OriginalProblem`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum AutomationOriginalProblem {
+    Missing,
+    Changed,
+    PermissionDenied,
+    Unreadable,
+}
+
+mirror_enum! {
+    AutomationOriginalProblem = coven::OriginalProblem,
+    from_core: fn,
+    variants: { Missing, Changed, PermissionDenied, Unreadable },
 }
 
 impl AutomationReleaseStorageState {
     pub(crate) fn from_core(state: bae_records::ReleaseStorageState) -> Self {
+        use bae_records::ReleaseStorageState;
         match state {
-            bae_records::ReleaseStorageState::OnOneDevice => Self::OnOneDevice,
-            bae_records::ReleaseStorageState::InStorage { pinned } => Self::InStorage { pinned },
+            ReleaseStorageState::OnOtherDevice(device) => {
+                Self::OnOtherDevice { device: device.name().to_owned() }
+            }
+            ReleaseStorageState::OnThisComputer { unavailable } => Self::OnThisComputer {
+                unavailable: unavailable.map(|unavailable| AutomationUnavailableOriginals {
+                    problem: AutomationOriginalProblem::from_core(unavailable.problem),
+                    file_name: unavailable.file_name,
+                    files: unavailable.files,
+                }),
+            },
+            ReleaseStorageState::OnOneDevice => Self::OnOneDevice,
+            ReleaseStorageState::InStorage { pinned } => Self::InStorage { pinned },
         }
     }
 }

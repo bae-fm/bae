@@ -12,8 +12,9 @@ use bae_gpui_bae_kit::{
         AppearanceColor, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity,
         ThemeRadius, ThemeSpace,
     },
-    BridgeDownloadEntryStep, BridgeDownloadKind, BridgeError, BridgeReleaseStorageAction,
-    BridgeStorageRowStatus, BridgeUploadStep,
+    BridgeAwaitedOriginal, BridgeDownloadEntryStep, BridgeDownloadKind, BridgeError,
+    BridgeOtherDevice, BridgeReleaseStorageAction, BridgeStorageRowStatus,
+    BridgeUnavailableOriginals, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_store::{
     DownloadStore, FastValueArrival, FastValueGlide, LatestSource, OutboxStore,
@@ -56,6 +57,12 @@ enum Face {
 /// A word for a state that stands still.
 #[derive(Clone, PartialEq)]
 enum Word {
+    /// This computer keeps the library and has the files.
+    ThisComputer,
+    /// This computer keeps the library and can't read these originals.
+    Unavailable(BridgeUnavailableOriginals),
+    /// This device alone has the audio.
+    OtherDevice(BridgeOtherDevice),
     Local,
     Pinned,
     Cloud,
@@ -64,6 +71,8 @@ enum Word {
     QueuedDownload(BridgeDownloadKind),
     /// The upload waits for this file.
     Waiting(String),
+    /// The pin waits for this original on the computer that keeps the library.
+    WaitingForOriginal(BridgeAwaitedOriginal),
     Error(Failure),
 }
 
@@ -126,6 +135,18 @@ impl Face {
             BridgeStorageRowStatus::MovingToThisDevice {
                 step: BridgeDownloadEntryStep::Running,
             } => transfer(Transfer::MoveToThisDevice),
+            BridgeStorageRowStatus::WaitingToPin { original } => {
+                Self::Word(Word::WaitingForOriginal(original.clone()))
+            }
+            BridgeStorageRowStatus::OnThisComputer { unavailable: None } => {
+                Self::Word(Word::ThisComputer)
+            }
+            BridgeStorageRowStatus::OnThisComputer { unavailable: Some(unavailable) } => {
+                Self::Word(Word::Unavailable(unavailable.clone()))
+            }
+            BridgeStorageRowStatus::OnOtherDevice { device } => {
+                Self::Word(Word::OtherDevice(device.clone()))
+            }
             BridgeStorageRowStatus::OnOneDevice => Self::Word(Word::Local),
             BridgeStorageRowStatus::Pinned => Self::Word(Word::Pinned),
             BridgeStorageRowStatus::InStorage => Self::Word(Word::Cloud),
@@ -233,13 +254,18 @@ impl GpuiStorageChip {
 impl Word {
     fn text(&self, strings: &Strings) -> SharedString {
         match self {
+            Self::ThisComputer => StorageWords::destination(strings),
+            Self::Unavailable(unavailable) => unavailable.problem.text(strings).into(),
+            Self::OtherDevice(device) => strings.message(&device.line()),
             Self::Local => text!(strings, Localizable, "Local"),
             Self::Pinned => text!(strings, Localizable, "Pinned"),
             Self::Cloud => text!(strings, Localizable, "Cloud"),
             Self::Queued => text!(strings, Localizable, "Queued"),
             Self::QueuedToUpload => BridgeUploadStep::Queued.text(strings).into(),
             Self::QueuedDownload(kind) => StorageWords::queued_download(*kind, strings),
-            Self::Waiting(_) => text!(strings, Localizable, "Waiting"),
+            Self::Waiting(_) | Self::WaitingForOriginal(_) => {
+                text!(strings, Localizable, "Waiting")
+            }
             Self::Error(_) => text!(strings, Localizable, "Error"),
         }
         .into_owned()
@@ -248,7 +274,9 @@ impl Word {
 
     fn color(&self) -> AppearanceColor {
         match self {
-            Self::Waiting(_) => GpuiThemeColor::WARNING,
+            Self::Waiting(_) | Self::WaitingForOriginal(_) | Self::Unavailable(_) => {
+                GpuiThemeColor::WARNING
+            }
             Self::Error(_) => GpuiThemeColor::DANGER,
             _ => GpuiThemeColor::TEXT_PRIMARY,
         }
@@ -260,6 +288,8 @@ impl Word {
             Self::Waiting(file) => {
                 Some(text!(strings, Localizable, "Waiting for %@", file).into_owned().into())
             }
+            Self::WaitingForOriginal(original) => Some(original.text(strings).into()),
+            Self::Unavailable(unavailable) => Some(unavailable.file_name.clone().into()),
             Self::Error(failure) => failure.text(strings),
             _ => None,
         }

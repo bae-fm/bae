@@ -294,7 +294,8 @@ impl Automation {
     }
 
     /// Start an import of a candidate from what it stores, to where the stored
-    /// import destination says; while the release its run picked is read in full,
+    /// import destination says, or in place on the computer that keeps the
+    /// library; while the release its run picked is read in full,
     /// or that pick's cover is fetched, it imports once the pick is stored and
     /// the fetch has ended.
     pub(crate) async fn start_import(
@@ -316,7 +317,13 @@ impl Automation {
         let read = crate::reads::release::release(&self.store, &release_id)
             .await?
             .ok_or_else(|| release_not_found(&release_id))?;
-        Ok(automation_release(read.detail, read.track_groups, read.actions, read.move_failure))
+        Ok(automation_release(
+            read.detail,
+            read.track_groups,
+            read.storage_state,
+            read.actions,
+            read.move_failure,
+        ))
     }
 
     /// Enqueue a release to export its files verbatim to `target_dir`. Returns
@@ -338,7 +345,9 @@ impl Automation {
     /// core's answer, read off the release's own `storage_actions` — the list the
     /// desktop renders its menu from — so this refuses exactly what the UI hides
     /// (not syncing, already local, already pinned, a failed move to the cloud)
-    /// without deciding anything itself. Cancel is not gated: core dispatches it
+    /// without deciding anything itself. Where a computer keeps the library, core
+    /// says that the transition doesn't apply there before it says what the
+    /// release offers. Cancel is not gated: core dispatches it
     /// to whichever transition is running, ends a failed move, and does nothing
     /// when there is neither.
     pub(crate) async fn release_storage_action(
@@ -347,6 +356,9 @@ impl Automation {
         action: AutomationStorageAction,
     ) -> Result<AutomationStorageActionOutcome, AutomationError> {
         let offered = self.release_storage_actions(&release_id).await?;
+        if let Some(action) = action.transition() {
+            self.transfers.refuse_where_a_computer_keeps(action).await?;
+        }
         match action {
             AutomationStorageAction::Upload => {
                 require_action(

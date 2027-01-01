@@ -39,11 +39,15 @@ impl crate::types::BridgeMoveToThisDeviceProgress {
 }
 
 impl crate::types::BridgeDownloadState {
-    pub(crate) fn from_core(state: bae_transfers::DownloadPhase) -> Self {
-        match state {
-            bae_transfers::DownloadPhase::Queued => Self::Queued,
-            bae_transfers::DownloadPhase::Active { progress: () } => Self::Active,
-            bae_transfers::DownloadPhase::Failed { error } => {
+    pub(crate) fn from_core(step: bae_transfers::DownloadStep) -> Self {
+        use bae_transfers::DownloadStep;
+        match step {
+            DownloadStep::Queued => Self::Queued,
+            DownloadStep::Running => Self::Active,
+            DownloadStep::Waiting(original) => Self::Waiting {
+                original: bae_bridge_shared::BridgeAwaitedOriginal::from_core(original),
+            },
+            DownloadStep::Failed { error } => {
                 Self::Failed { error: bae_bridge_shared::BridgeError::from_core(error) }
             }
         }

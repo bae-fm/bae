@@ -38,6 +38,13 @@ impl OtherDevice {
         }
     }
 
+    /// The device's name.
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Active { name } | Self::Former { name, .. } => name,
+        }
+    }
+
     /// coven's state of the device.
     pub fn state(&self) -> coven::DeviceState {
         match self {

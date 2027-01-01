@@ -3,10 +3,10 @@
 
 use super::status_of;
 use crate::types::{BridgeDownloadEntryStep, BridgeStorageRowStatus, BridgeUploadStep};
-use bae_bridge_shared::BridgeError;
+use bae_bridge_shared::{BridgeAwaitedOriginal, BridgeError, BridgeOriginalProblem};
 use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::UploadStep;
-use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep};
+use bae_transfers::{AwaitedOriginal, DownloadEntry, DownloadKind, DownloadStep};
 use bae_views::fragments::StoragePlace;
 
 fn entry(kind: DownloadKind, step: DownloadStep) -> Option<DownloadEntry> {
@@ -130,6 +130,27 @@ fn a_failed_move_names_the_file_that_changed() {
         ),
         Ok(BridgeStorageRowStatus::DownloadFailed {
             error: BridgeError::from_core(failure("offline"))
+        })
+    );
+}
+
+/// A pin that waits for an original says what is wrong with it and where.
+#[test]
+fn a_pin_that_waits_for_an_original_says_why() {
+    let original = AwaitedOriginal {
+        file_name: "a.flac".to_string(),
+        problem: coven::OriginalProblem::Missing,
+        computer: "Device B".to_string(),
+    };
+    let waiting = entry(DownloadKind::Pin, DownloadStep::Waiting(original));
+    assert_eq!(
+        status_of(StoragePlace::Pinning, waiting, None, None),
+        Ok(BridgeStorageRowStatus::WaitingToPin {
+            original: BridgeAwaitedOriginal {
+                file_name: "a.flac".to_string(),
+                problem: BridgeOriginalProblem::Missing,
+                computer: "Device B".to_string(),
+            }
         })
     );
 }

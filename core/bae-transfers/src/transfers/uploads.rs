@@ -31,13 +31,15 @@ impl Transfers {
     /// transition on the way. Empty and duplicate selections are invalid
     /// commands. A release that cannot move changes nothing, and the method
     /// returns it with its album's title and the reason, beside the releases
-    /// that moved. When coven refused the move, the reason is
+    /// that moved. On the computer that keeps the library no release moves,
+    /// and the method fails. When coven refused the move, the reason is
     /// coven's. Once a move finishes, coven no longer reads the user's
     /// original; the source file itself remains untouched.
     pub async fn upload_releases(
         &self,
         release_ids: &[String],
     ) -> Result<UploadReleasesOutcome, TransferError> {
+        self.refuse_where_a_computer_keeps(ReleaseStorageAction::Upload).await?;
         if release_ids.is_empty() {
             return Err(TransferError::Validation("upload batch has no releases".to_string()));
         }

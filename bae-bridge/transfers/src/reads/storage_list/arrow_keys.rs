@@ -122,7 +122,8 @@ coven::read!(
               WHERE asked.count = 1
                 AND 1 = (SELECT ranged.shows_anchor FROM ranged LIMIT 1)
                 AND asked.release_id NOT IN (SELECT ranged.release_id FROM ranged)) AS counted
-        CROSS JOIN @bae_views::fragments::ReleaseListing AS at ON at.release_id = counted.release_id)
+        CROSS JOIN @crate::reads::storage_list::reads::SortedRelease AS at
+                ON at.release_id = counted.release_id)
     SELECT ranged.release_id, first.position + ranged.number - 1 AS position,
            ranged.release_id = ranged.picked_id AS is_picked, 0 AS left_behind
     FROM ranged

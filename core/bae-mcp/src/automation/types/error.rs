@@ -94,7 +94,9 @@ impl From<bae_transfers::TransferError> for AutomationError {
             error @ (E::Closed(_) | E::FileRead { .. } | E::MoveToThisDevice(_)) => {
                 Self::Unavailable(error.to_string())
             }
-            error @ E::StorageMove(_) => UiError::diagnostic(error.category(), error).into(),
+            error @ (E::StorageMove(_) | E::KeptByAComputer { .. }) => {
+                UiError::diagnostic(error.category(), error).into()
+            }
             E::Internal(e) => Self::Internal(e),
             error @ (E::Panicked(_) | E::Unfinished(_)) => Self::Internal(error.to_string()),
             E::Preferences(e) => Self::Internal(e.to_string()),
@@ -173,6 +175,7 @@ impl From<UiError> for AutomationError {
             | UiErrorCategory::UnreadablePicture
             | UiErrorCategory::InvalidEdit(_)
             | UiErrorCategory::WatchedFolderOverlap
+            | UiErrorCategory::KeptByAComputer
             | UiErrorCategory::FilenamePatternInvalid
             | UiErrorCategory::FolderPatternInvalid => Self::Validation(detail),
             UiErrorCategory::Internal => Self::Internal(detail),

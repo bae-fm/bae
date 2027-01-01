@@ -23,28 +23,44 @@ CREATE TABLE IF NOT EXISTS download_queue (
     -- the release and its files leave the library.
     file_count INTEGER NOT NULL CHECK (file_count >= 0),
     total_size INTEGER NOT NULL CHECK (total_size >= 0),
-    state      TEXT NOT NULL CHECK (state IN ('queued', 'active', 'failed')),
+    -- A pin is 'waiting' while the computer that keeps the library can't read
+    -- an original of its release; the entries behind it go on.
+    state      TEXT NOT NULL CHECK (state IN ('queued', 'active', 'waiting', 'failed')),
     -- Why a failed entry failed: the failure's category, as
     -- `bae_diagnostics::category_column` writes it, and its causes.
     category   TEXT,
     error      TEXT,
+    -- What a waiting entry waits for: what is wrong with the original, as
+    -- coven's `OriginalProblem` names it, and the file's name. An active entry
+    -- keeps what it waited for, so that one which is stopped or loses the
+    -- computer waits again with its reason.
+    original_problem TEXT CHECK (
+        original_problem IN ('Missing', 'Changed', 'PermissionDenied', 'Unreadable')),
+    original_file TEXT,
+    -- 1 while the worker may take a waiting entry to try it again.
+    try_again  INTEGER NOT NULL DEFAULT 0 CHECK (try_again IN (0, 1)),
     kind       TEXT NOT NULL CHECK (kind IN ('pin', 'move_to_this_device')),
     -- A move-to-this-device's folder, as coven's bytes for the path
     -- (`coven::path_bytes`); the release goes in a folder of its own below it.
     target_dir BLOB,
     CHECK ((state = 'failed') = (category IS NOT NULL)),
     CHECK ((state = 'failed') = (error IS NOT NULL)),
+    CHECK (state <> 'waiting' OR original_problem IS NOT NULL),
+    CHECK (state IN ('active', 'waiting') OR original_problem IS NULL),
+    CHECK ((original_problem IS NULL) = (original_file IS NULL)),
+    CHECK (state = 'waiting' OR try_again = 0),
+    CHECK (state <> 'waiting' OR kind = 'pin'),
     CHECK ((kind = 'move_to_this_device') = (target_dir IS NOT NULL))
 ) STRICT;
 CREATE UNIQUE INDEX IF NOT EXISTS download_queue_active
     ON download_queue (state) WHERE state = 'active';
--- The entries of each kind that wait or download, which decide whether the
--- kind's batch goes on.
-CREATE INDEX IF NOT EXISTS download_queue_waiting
+-- The entries of each kind that are queued or download, which decide whether
+-- the kind's batch goes on.
+CREATE INDEX IF NOT EXISTS download_queue_pending
     ON download_queue (kind) WHERE state IN ('queued', 'active');
 
 -- The releases the download queue has held of each kind since that kind last
--- had none waiting or downloading: what the Activity panel's Pinning and
+-- had none queued or downloading: what the Activity panel's Pinning and
 -- Moving to this device lines count. Only membership: whether a release is done is read
 -- from release_storage. Never synced.
 CREATE TABLE IF NOT EXISTS download_batch (
@@ -53,7 +69,7 @@ CREATE TABLE IF NOT EXISTS download_batch (
     PRIMARY KEY (kind, release_id)
 ) STRICT, WITHOUT ROWID;
 
--- An entry waiting or downloading is in its kind's batch: queued, retried, put
+-- An entry queued or downloading is in its kind's batch: queued, retried, put
 -- back by a pause, started, or queued again as the other kind in its place.
 CREATE TRIGGER IF NOT EXISTS download_batch_queued AFTER INSERT ON download_queue
 WHEN NEW.state IN ('queued', 'active') AND NOT EXISTS (
@@ -69,8 +85,9 @@ BEGIN
     INSERT INTO download_batch (release_id, kind) VALUES (NEW.release_id, NEW.kind);
 END;
 
--- A kind's batch ends once none of its entries waits or downloads: its last
--- one finished, was cancelled, failed, or was queued again as the other kind.
+-- A kind's batch ends once none of its entries is queued or downloads: its last
+-- one finished, was cancelled, failed, came to wait for an original, or was
+-- queued again as the other kind.
 -- The releases that left before then stay in the batch.
 CREATE TRIGGER IF NOT EXISTS download_batch_left AFTER DELETE ON download_queue
 WHEN NOT EXISTS (
@@ -80,7 +97,7 @@ BEGIN
 END;
 
 CREATE TRIGGER IF NOT EXISTS download_batch_stopped AFTER UPDATE OF state, kind ON download_queue
-WHEN (NEW.state = 'failed' OR NEW.kind <> OLD.kind) AND NOT EXISTS (
+WHEN (NEW.state IN ('waiting', 'failed') OR NEW.kind <> OLD.kind) AND NOT EXISTS (
     SELECT 1 FROM download_queue WHERE kind = OLD.kind AND state IN ('queued', 'active'))
 BEGIN
     DELETE FROM download_batch WHERE kind = OLD.kind;

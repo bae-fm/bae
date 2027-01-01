@@ -25,19 +25,21 @@ pub(crate) fn lister(listed: Arc<Mutex<Vec<NetworkAddress>>>) -> Arc<NetworkList
 
 /// Serve the library of `store` on this machine alone while this computer
 /// keeps it, announced nowhere, by the preferences in the file at `preferences`.
+/// `local_network` says when the app comes to the front.
 /// A test that serves sets a port of its own, so that tests run side by side.
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 pub async fn keeping_on_loopback(
     store: Store,
     sync_status: SyncStatus,
     preferences: PathBuf,
+    local_network: LocalNetwork,
 ) -> Keeping {
     Keeping::start(
         store,
         sync_status,
         preferences,
         lister(Arc::new(Mutex::new(vec![loopback()]))),
-        LocalNetwork::empty(Diagnostics::noop()),
+        local_network,
         tokio::runtime::Handle::current(),
         Diagnostics::noop(),
     )

@@ -11,6 +11,8 @@ mod finder;
 mod keeping;
 mod local_network;
 #[cfg(desktop)]
+mod originals;
+#[cfg(desktop)]
 mod preferences;
 #[cfg(desktop)]
 mod serving;

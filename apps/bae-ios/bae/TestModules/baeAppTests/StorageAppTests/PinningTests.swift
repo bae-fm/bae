@@ -38,7 +38,7 @@ final class PinningTests: HostedTestCase {
     }
 
     func testRetryInTheNavBarRetriesTheQueue() async throws {
-        let (library, screen) = try await openPinning(failed: true)
+        let (library, screen) = try await openPinning(.failed)
         let retry = try XCTUnwrap(screen.all(.button("Retry")).first)
         XCTAssertTrue(retry.isEnabled)
         try await screen.checkWork(.retryPinQueue) {
@@ -54,7 +54,7 @@ final class PinningTests: HostedTestCase {
     }
 
     func testRetryOnAFailedRowRetriesItsRelease() async throws {
-        let (library, screen) = try await openPinning(failed: true)
+        let (library, screen) = try await openPinning(.failed)
         let details = try await screen.element(.button("Details"))
         let retry = try XCTUnwrap(
             screen.all(.button("Retry")).first { abs($0.frame.midY - details.frame.midY) < 1 }
@@ -71,8 +71,32 @@ final class PinningTests: HostedTestCase {
         XCTAssertFalse(library.line.calls.all.contains { $0.name == "retryDownloads" })
     }
 
+    func testRetryOnAWaitingRowRetriesItsRelease() async throws {
+        let (library, screen) = try await openPinning(.waiting)
+        for shown in [
+            "1 waiting to pin", "Waiting to pin",
+            "01 Harbor Lights.flac is missing on Studio Mac.",
+        ] {
+            XCTAssertNotNil(
+                screen.find(.any(containing: shown)),
+                "\(shown): " + screen.elements.map(\.label).joined(separator: " / ")
+            )
+        }
+        // The screen's own Retry, for failed pins, is off.
+        let retry = try XCTUnwrap(screen.all(.button("Retry")).first(where: \.isEnabled))
+        try await screen.checkWork(.retryPin) {
+            try await screen.activate(retry)
+            try await screen.untilSettled()
+            oweQueuedPin(in: library)
+        }
+
+        XCTAssertNotNil(screen.find(.text("Queued to pin")))
+        XCTAssertFalse(screen.all(.button("Retry")).contains(where: \.isEnabled))
+        library.expectCall("retryDownload", "queued-release")
+    }
+
     func testDetailsShowsWhyThePinFailed() async throws {
-        let (_, screen) = try await openPinning(failed: true)
+        let (_, screen) = try await openPinning(.failed)
         let details = try await screen.element(.button("Details"))
         try await screen.checkWork(.showPinFailure) {
             try await screen.activate(details)
@@ -93,7 +117,7 @@ final class PinningTests: HostedTestCase {
         try await screen.checkWork(.cancelPin) {
             try await screen.activate(cancel)
             try await screen.untilSettled()
-            library.handle.fakeTransfers.oweDownloadCounts(counts(empty: true))
+            library.handle.fakeTransfers.oweDownloadCounts(counts(nil))
             library.handle.fakeTransfers.oweDownloadRows([])
         }
 
@@ -142,10 +166,17 @@ final class PinningTests: HostedTestCase {
         )
     }
 
-    private func openPinning(failed: Bool = false, wait: BridgeQueueWait? = nil)
+    /// Where the queue's one pin stands.
+    private enum Pin {
+        case queued
+        case waiting
+        case failed
+    }
+
+    private func openPinning(_ pin: Pin = .queued, wait: BridgeQueueWait? = nil)
         async throws -> (FakeLibrary, HostedScreen)
     {
-        let library = pinningLibrary(failed: failed, wait: wait)
+        let library = pinningLibrary(pin, wait: wait)
         let screen = try await HostedScreen.fakeView(
             IosStoragePinning(back: Text("Albums")),
             in: library,
@@ -156,11 +187,11 @@ final class PinningTests: HostedTestCase {
         return (library, screen)
     }
 
-    private func pinningLibrary(failed: Bool = false, wait: BridgeQueueWait? = nil) -> FakeLibrary {
+    private func pinningLibrary(_ pin: Pin = .queued, wait: BridgeQueueWait? = nil) -> FakeLibrary {
         FakeLibrary(
             transfers: .init(
-                downloads: [row(failed: failed)],
-                downloadCounts: counts(failed: failed, wait: wait)
+                downloads: [row(pin)],
+                downloadCounts: counts(pin, wait: wait)
             )
         )
     }
@@ -169,34 +200,47 @@ final class PinningTests: HostedTestCase {
 
     private func oweQueuedPin(in library: FakeLibrary) {
         library.handle.fakeTransfers.oweDownloadCounts(counts())
-        library.handle.fakeTransfers.oweDownloadRows([row(failed: false)])
+        library.handle.fakeTransfers.oweDownloadRows([row(.queued)])
     }
 
-    private func row(failed: Bool) -> BridgeDownloadOp {
-        BridgeDownloadOp(
+    private func row(_ pin: Pin) -> BridgeDownloadOp {
+        let state: BridgeDownloadState =
+            switch pin {
+            case .queued: .queued
+            case .waiting:
+                .waiting(
+                    original: BridgeAwaitedOriginal(
+                        fileName: "01 Harbor Lights.flac",
+                        problem: .missing,
+                        computer: "Studio Mac"
+                    )
+                )
+            case .failed:
+                .failed(error: .Diagnostic(category: .diskFull, detail: Self.fullDiskCause))
+            }
+        return BridgeDownloadOp(
             releaseId: "queued-release",
             kind: .pin,
             fileCount: 4,
             totalSize: 120_000_000,
             release: BridgeQueuedRelease(title: "The Window Above the Workshop"),
             createdAt: 1,
-            state: failed
-                ? .failed(error: .Diagnostic(category: .diskFull, detail: Self.fullDiskCause))
-                : .queued
+            state: state
         )
     }
 
-    private func counts(failed: Bool = false, wait: BridgeQueueWait? = nil, empty: Bool = false)
+    private func counts(_ pin: Pin? = .queued, wait: BridgeQueueWait? = nil)
         -> BridgeDownloadCounts
     {
         BridgeDownloadCounts(
             total: BridgeDownloadProgress(
-                queued: failed || empty ? 0 : 1,
+                queued: pin == .queued ? 1 : 0,
                 active: 0,
-                failed: failed ? 1 : 0
+                waiting: pin == .waiting ? 1 : 0,
+                failed: pin == .failed ? 1 : 0
             ),
-            hasEntries: !empty,
-            hasFailures: failed,
+            hasEntries: pin != nil,
+            hasFailures: pin == .failed,
             wait: wait,
             paused: wait == .paused
         )

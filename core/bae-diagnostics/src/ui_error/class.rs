@@ -38,6 +38,7 @@ pub enum UiErrorClass {
     ChangedMeanwhile,
     InvalidEdit,
     WatchedFolderOverlap,
+    KeptByAComputer,
     FilenamePatternInvalid,
     FolderPatternInvalid,
     GroupingBlocked,
@@ -84,7 +85,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 73] = [
+    const ALL: [Self; 74] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -116,6 +117,7 @@ impl UiErrorClass {
         Self::ChangedMeanwhile,
         Self::InvalidEdit,
         Self::WatchedFolderOverlap,
+        Self::KeptByAComputer,
         Self::FilenamePatternInvalid,
         Self::FolderPatternInvalid,
         Self::GroupingBlocked,
@@ -194,6 +196,7 @@ impl UiErrorClass {
             Self::ChangedMeanwhile => "changed_meanwhile",
             Self::InvalidEdit => "invalid_edit",
             Self::WatchedFolderOverlap => "watched_folder_overlap",
+            Self::KeptByAComputer => "kept_by_a_computer",
             Self::FilenamePatternInvalid => "filename_pattern_invalid",
             Self::FolderPatternInvalid => "folder_pattern_invalid",
             Self::GroupingBlocked => "grouping_blocked",
@@ -323,6 +326,7 @@ impl UiErrorClass {
             | Self::DiscogsKeyMissing
             | Self::NoCatalogAsked
             | Self::FilesAlreadyImported
+            | Self::KeptByAComputer
             | Self::AlbumGone
             | Self::PlaylistGone
             | Self::PlaylistEntryGone
@@ -392,6 +396,7 @@ impl UiErrorCategory {
             Self::ChangedMeanwhile => K::ChangedMeanwhile,
             Self::InvalidEdit(_) => K::InvalidEdit,
             Self::WatchedFolderOverlap => K::WatchedFolderOverlap,
+            Self::KeptByAComputer => K::KeptByAComputer,
             Self::FilenamePatternInvalid => K::FilenamePatternInvalid,
             Self::FolderPatternInvalid => K::FolderPatternInvalid,
             Self::GroupingBlocked(_) => K::GroupingBlocked,
@@ -468,6 +473,7 @@ impl UiErrorCategory {
             K::TrackDataWouldBeLost => Self::TrackDataWouldBeLost,
             K::ChangedMeanwhile => Self::ChangedMeanwhile,
             K::WatchedFolderOverlap => Self::WatchedFolderOverlap,
+            K::KeptByAComputer => Self::KeptByAComputer,
             K::FilenamePatternInvalid => Self::FilenamePatternInvalid,
             K::FolderPatternInvalid => Self::FolderPatternInvalid,
             K::Export => Self::Export,

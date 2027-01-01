@@ -65,7 +65,7 @@ struct StorageTransferControls: View {
                 }
             }
         case .download(let operation, nil):
-            failedDownload(operation)
+            stoppedDownload(operation)
         case .output(let operation):
             // The row's native label alone follows the percent the export
             // reaches.
@@ -93,9 +93,9 @@ struct StorageTransferControls: View {
         }
     }
 
-    /// A failed download: the row says why and offers its retry and its
-    /// cancel.
-    private func failedDownload(_ operation: BridgeDownloadOp) -> some View {
+    /// A download that failed, or a pin that waits for an original, neither of
+    /// which has counts: the row says why and offers its retry and its cancel.
+    private func stoppedDownload(_ operation: BridgeDownloadOp) -> some View {
         MacFailedTransferRow(
             entry: .download(
                 operation,

@@ -378,6 +378,7 @@ object BridgeFixtures {
     fun downloadCounts(
         queued: UInt = 0u,
         active: UInt = 0u,
+        waiting: UInt = 0u,
         failed: UInt = 0u,
         wait: BridgeQueueWait? = null,
     ): BridgeDownloadCounts =
@@ -386,9 +387,10 @@ object BridgeFixtures {
                 BridgeDownloadProgress(
                     queued = queued,
                     active = active,
+                    waiting = waiting,
                     failed = failed,
                 ),
-            hasEntries = queued + active + failed > 0u,
+            hasEntries = queued + active + waiting + failed > 0u,
             hasFailures = failed > 0u,
             wait = wait,
             paused = wait == BridgeQueueWait.Paused,

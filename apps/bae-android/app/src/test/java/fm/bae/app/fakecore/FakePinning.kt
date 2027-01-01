@@ -5,6 +5,7 @@ import fm.bae.app.ui.PreviewData
 import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_albums.BridgeReleaseStorageState
+import uniffi.bae_bridge_shared.BridgeAwaitedOriginal
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseStorageAction
@@ -64,6 +65,10 @@ internal class FakePinning(
     private val syncIndicator: FakeSyncIndicatorSubscription,
     private val pinningLine: FakePinningLineSubscription,
 ) {
+    /** Whether Retry queues the pin again: it failed, or waits for an original. */
+    private val BridgeDownloadState.stopped
+        get() = this is BridgeDownloadState.Failed || this is BridgeDownloadState.Waiting
+
     private class Entry(
         val releaseId: String,
         var state: BridgeDownloadState,
@@ -120,6 +125,17 @@ internal class FakePinning(
         }
     }
 
+    /** The queued pin of [releaseId] comes to wait for [original], as when the computer that keeps it can't read it. */
+    fun waitFor(
+        original: BridgeAwaitedOriginal,
+        releaseId: String,
+    ) {
+        synchronized(lock) {
+            queue.single { it.releaseId == releaseId }.state = BridgeDownloadState.Waiting(original)
+        }
+        changed()
+    }
+
     /** Pause or resume the queue without a call, as the person's pause on another screen or device does. */
     fun pause(paused: Boolean) {
         synchronized(lock) {
@@ -142,10 +158,7 @@ internal class FakePinning(
 
     fun retryDownload(releaseId: String) =
         change(PinCall.RetryDownload(releaseId)) {
-            queue.filter { it.releaseId == releaseId && it.state is BridgeDownloadState.Failed }.forEach {
-                it.state =
-                    BridgeDownloadState.Queued
-            }
+            queue.filter { it.releaseId == releaseId && it.state.stopped }.forEach { it.state = BridgeDownloadState.Queued }
             run()
         }
 
@@ -210,6 +223,7 @@ internal class FakePinning(
                     null -> if (isPinned) BridgeReleaseDownloadStatus.Downloaded else BridgeReleaseDownloadStatus.Available
                     BridgeDownloadState.Queued -> BridgeReleaseDownloadStatus.Queued
                     BridgeDownloadState.Active -> BridgeReleaseDownloadStatus.Downloading
+                    is BridgeDownloadState.Waiting -> BridgeReleaseDownloadStatus.Waiting(state.original)
                     is BridgeDownloadState.Failed -> BridgeReleaseDownloadStatus.Failed(state.error)
                 }
             val actions =
@@ -237,6 +251,7 @@ internal class FakePinning(
             BridgeFixtures.downloadCounts(
                 queued = queue.count { it.state == BridgeDownloadState.Queued }.toUInt(),
                 active = queue.count { it.state == BridgeDownloadState.Active }.toUInt(),
+                waiting = queue.count { it.state is BridgeDownloadState.Waiting }.toUInt(),
                 failed = queue.count { it.state is BridgeDownloadState.Failed }.toUInt(),
                 wait = if (paused) BridgeQueueWait.Paused else null,
             )
@@ -258,7 +273,7 @@ internal class FakePinning(
 
     private fun line(): BridgeDownloadQueueActivity? =
         synchronized(lock) {
-            if (queue.isEmpty()) {
+            if (queue.all { it.state.stopped }) {
                 null
             } else {
                 BridgeDownloadQueueActivity(

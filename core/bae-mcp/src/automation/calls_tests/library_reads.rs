@@ -152,3 +152,70 @@ async fn a_release_in_a_failed_move_says_why_it_offers_no_upload() {
     assert_eq!(cancelled["summary"]["move_failure"], serde_json::Value::Null);
     assert_eq!(cancelled["summary"]["storage_actions"], serde_json::json!(["upload"]));
 }
+
+/// On the computer that keeps the library a release is on that computer, with
+/// what is wrong with an original of it, and offers no action. An upload is
+/// refused with core's own words for it.
+#[test]
+fn a_release_on_the_keeping_computer_has_one_state_and_no_action() {
+    use bae_app_base::test_libraries::kept_computer::KeepingComputer;
+    bae_app_base::test_libraries::on_app_runtime(async {
+        let computer = KeepingComputer::new().await;
+        let folder = bae_util::test_files::TestFolder::new();
+        let release = bae_app_base::test_libraries::insert_local_release_with_files(
+            computer.device.library.records(),
+            &folder,
+            "kept",
+            "Album Title",
+            &[("a.flac", b"imported")],
+        )
+        .await;
+        let closed = computer.closed().await;
+        folder.write("kept/a.flac", b"changed since");
+        let computer = closed.opened().await;
+        let open = bae_app_base::test_libraries::start_services(&computer.device.library)
+            .await
+            .expect("the test library's services start");
+        let automation = tools_over(&open);
+        // coven checks the originals in the background as the library opens.
+        let params = crate::reads::release::ReleaseOfParams { release: release.id.clone() };
+        let mut unread = computer.device.library.store().subscribe(params).process(|rows| {
+            let storage = &rows.first().expect("the release").storage;
+            Ok::<_, bae_store::DbError>(matches!(
+                storage.state()?,
+                bae_records::ReleaseStorageState::OnThisComputer { unavailable: Some(_) }
+            ))
+        });
+        bae_app_base::followed::query_matching(&mut unread, |unread| *unread).await;
+
+        let detail = automation
+            .call_tool(
+                AutomationTool::ReleaseDetailGet,
+                serde_json::json!({ "release_id": release.id }),
+            )
+            .await
+            .expect("the release reads");
+        assert_eq!(
+            detail["summary"]["storage_state"],
+            serde_json::json!({
+                "place": "on_this_computer",
+                "unavailable": { "problem": "changed", "file_name": "a.flac", "files": 1 },
+            })
+        );
+        assert_eq!(detail["summary"]["storage_actions"], serde_json::json!([]));
+        let refusal = automation
+            .call_tool(
+                AutomationTool::ReleaseStorageAction,
+                serde_json::json!({ "release_id": release.id, "action": { "kind": "upload" } }),
+            )
+            .await
+            .expect_err("the keeping computer uploads nothing");
+        assert_eq!(refusal.kind(), "validation");
+        assert!(
+            refusal.message().contains("a computer keeps this library"),
+            "unexpected refusal: {}",
+            refusal.message()
+        );
+        computer.close().await;
+    });
+}

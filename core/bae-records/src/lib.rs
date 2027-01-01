@@ -18,6 +18,7 @@ pub mod source_audio;
 pub mod stated_format;
 pub mod stored_name;
 pub mod synced;
+pub mod unavailable_originals;
 mod upload_progress;
 
 #[cfg(any(test, feature = "test-utils"))]
@@ -64,6 +65,9 @@ pub use records::{
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use records::{SeededAlbum, SeededAudio, SeededPicture, SeededRelease, SeededWorks};
 pub use resolved_track_audio::TrackAudioError;
+#[cfg(desktop)]
+pub use unavailable_originals::UnavailableOriginalRows;
+pub use unavailable_originals::UnavailableOriginals;
 pub use upload_progress::{UploadActivity, UploadProgress, UploadStep};
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));

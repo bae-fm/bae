@@ -14,8 +14,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_shared.BridgeAwaitedOriginal
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOriginalProblem
 
 private const val FULL_DISK_CAUSE = "No space left on device (os error 28)"
 
@@ -28,6 +30,14 @@ private const val FULL_DISK_CAUSE = "No space left on device (os error 28)"
 class AlbumPinInteractionTest : InteractionOnFake() {
     private val release = "rel-run-album"
     private val pinning get() = handle.pinning
+
+    /** The original that the release's pin waits for, missing on the computer that keeps the library. */
+    private val original =
+        BridgeAwaitedOriginal(
+            fileName = "01 Harbor Lights.flac",
+            problem = BridgeOriginalProblem.MISSING,
+            computer = "Studio Mac",
+        )
 
     /** Opens the album's page with its release offered to pin, and [pinned] or not. */
     private fun openTheAlbumsPage(pinned: Boolean = false) {
@@ -132,6 +142,28 @@ class AlbumPinInteractionTest : InteractionOnFake() {
         resumePinning()
         menuOffers("Unpin")
         assertCalls(PinCall.QueuePins(listOf(release)), PinCall.RetryDownload(release))
+    }
+
+    @Test
+    fun retryPinsAReleaseThatWaitsForAnOriginal() {
+        openLibrary()
+        pinning.offer(release, TWELVE_DISC_ALBUM)
+        pinning.queued(release)
+        pinning.waitFor(original, release)
+        // A running pin changes state on its own time, so the count stops at the queued pin.
+        pausePinning()
+        compose.clickText(TWELVE_DISC_ALBUM)
+        compose.waitForText("Waiting to pin")
+        compose.onNodeWithText("01 Harbor Lights.flac is missing on Studio Mac.").assertIsDisplayed()
+        perform(
+            AlbumPinInteraction.RETRY_WAITING_ALBUM_PIN,
+            action = { compose.onNodeWithText("Retry").performClick() },
+            shows = {
+                compose.waitForText("Queued to pin")
+                compose.onNodeWithText("Waiting to pin").assertDoesNotExist()
+            },
+        )
+        assertCalls(PinCall.RetryDownload(release))
     }
 
     @Test

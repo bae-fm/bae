@@ -119,6 +119,10 @@ pub enum UiErrorCategory {
     /// A folder to watch holds, or lies in, a watched folder; the detail
     /// names both.
     WatchedFolderOverlap,
+    /// A computer keeps the library, so what was asked doesn't apply to its
+    /// releases on this device: an upload, a pin or an unpin on that computer,
+    /// or a move to this device on any; nothing changed.
+    KeptByAComputer,
     /// A save or export names its files by a file name pattern that can't make
     /// a name; nothing was written. The detail says why; Settings holds the
     /// pattern to fix.

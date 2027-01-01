@@ -17,7 +17,12 @@ struct MacSettingsTransfersTests {
         wait: BridgeQueueWait? = nil
     ) -> BridgeDownloadCounts {
         BridgeDownloadCounts(
-            total: BridgeDownloadProgress(queued: 0, active: 0, failed: 0),
+            total: BridgeDownloadProgress(
+                queued: 0,
+                active: 0,
+                waiting: 0,
+                failed: 0
+            ),
             hasEntries: false,
             hasFailures: false,
             wait: wait,

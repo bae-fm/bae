@@ -1,9 +1,11 @@
 //! The Storage Manager list's reads that depend on its order: its window, the
 //! rows before a key and the key at a position. Each is the compiled read of
-//! the list's sort and scope; a list a search narrows has one declaration of
-//! each, which takes the sort as a choice.
+//! the list's sort and scope; a list a search narrows has two declarations of
+//! each, one for the storage sorts and one for the others, which take the sort
+//! as a choice.
 
 use super::found_reads::*;
+use super::found_storage_reads::*;
 use super::kept_window_reads::*;
 use super::key_reads::*;
 use super::order::{StorageLead, StorageList, StorageScope};
@@ -53,27 +55,45 @@ fn storage_window_rows_read(
     let limit = sql_bound(window.limit);
     Ok(match (&list.scope, &window.from) {
         (StorageScope::Found { pattern, stored }, None) => {
-            let statement = FoundTopParams {
-                sort: list.lead,
-                search: Some(pattern.clone()),
-                stored: *stored,
-                limit,
-            };
-            keyed_rows!(statement, key_0, key_1, key_2, key_3)
+            macro_rules! found {
+                ($params:ident) => {{
+                    let statement = $params {
+                        sort: list.lead,
+                        search: Some(pattern.clone()),
+                        stored: *stored,
+                        limit,
+                    };
+                    keyed_rows!(statement, key_0, key_1, key_2, key_3)
+                }};
+            }
+            if list.lead.is_storage() {
+                found!(FoundStorageTopParams)
+            } else {
+                found!(FoundTopParams)
+            }
         }
         (StorageScope::Found { pattern, stored }, Some(from)) => {
             let [key_0, key_1, key_2, key_3] = StorageList::values_of(from)?;
-            let statement = FoundWindowParams {
-                sort: list.lead,
-                search: Some(pattern.clone()),
-                stored: *stored,
-                limit,
-                key_0,
-                key_1,
-                key_2,
-                key_3,
-            };
-            keyed_rows!(statement, key_0, key_1, key_2, key_3)
+            macro_rules! found {
+                ($params:ident) => {{
+                    let statement = $params {
+                        sort: list.lead,
+                        search: Some(pattern.clone()),
+                        stored: *stored,
+                        limit,
+                        key_0,
+                        key_1,
+                        key_2,
+                        key_3,
+                    };
+                    keyed_rows!(statement, key_0, key_1, key_2, key_3)
+                }};
+            }
+            if list.lead.is_storage() {
+                found!(FoundStorageWindowParams)
+            } else {
+                found!(FoundWindowParams)
+            }
         }
         (StorageScope::All, None) => {
             macro_rules! top {
@@ -219,16 +239,25 @@ pub(crate) fn storage_rows_before_read(
     Ok(match &list.scope {
         StorageScope::Found { pattern, stored } => {
             let [key_0, key_1, key_2, key_3] = StorageList::values_of(key)?;
-            let statement = FoundBeforeParams {
-                sort: list.lead,
-                search: Some(pattern.clone()),
-                stored: *stored,
-                key_0,
-                key_1,
-                key_2,
-                key_3,
-            };
-            coven::ReadAs::new(statement, |row| row.rows_before)
+            macro_rules! found {
+                ($params:ident) => {{
+                    let statement = $params {
+                        sort: list.lead,
+                        search: Some(pattern.clone()),
+                        stored: *stored,
+                        key_0,
+                        key_1,
+                        key_2,
+                        key_3,
+                    };
+                    coven::ReadAs::new(statement, |row| row.rows_before)
+                }};
+            }
+            if list.lead.is_storage() {
+                found!(FoundStorageBeforeParams)
+            } else {
+                found!(FoundBeforeParams)
+            }
         }
         StorageScope::All => match list.lead {
             StorageLead::Title => before!(AllBeforeTitleParams {}),
@@ -293,13 +322,23 @@ pub(crate) fn storage_key_at_on(
     }
     Ok(match &list.scope {
         StorageScope::Found { pattern, stored } => {
-            let statement = FoundKeyAtParams {
-                sort: list.lead,
-                search: Some(pattern.clone()),
-                stored: *stored,
-                position,
-            };
-            statement_optional(sql, &statement)?.map(|row| key_of!(row, key_0, key_1, key_2, key_3))
+            macro_rules! found {
+                ($params:ident) => {{
+                    let statement = $params {
+                        sort: list.lead,
+                        search: Some(pattern.clone()),
+                        stored: *stored,
+                        position,
+                    };
+                    statement_optional(sql, &statement)?
+                        .map(|row| key_of!(row, key_0, key_1, key_2, key_3))
+                }};
+            }
+            if list.lead.is_storage() {
+                found!(FoundStorageKeyAtParams)
+            } else {
+                found!(FoundKeyAtParams)
+            }
         }
         StorageScope::All => match list.lead {
             StorageLead::Title => key_at!(AllKeyAtTitleParams {}),

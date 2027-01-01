@@ -95,7 +95,13 @@ pub enum BridgeOutboxFeeds {
 pub enum BridgeDownloadState {
     Queued,
     Active,
-    Failed { error: bae_bridge_shared::BridgeError },
+    /// A pin that waits for an original on the computer that keeps the library.
+    Waiting {
+        original: bae_bridge_shared::BridgeAwaitedOriginal,
+    },
+    Failed {
+        error: bae_bridge_shared::BridgeError,
+    },
 }
 
 /// Byte progress for the active download, and how fast it has gone since it
@@ -170,8 +176,8 @@ mirror_enum! {
 #[cfg(not(desktop))]
 #[uniffi::export]
 pub fn bridge_pin_summary_parts(total: BridgeDownloadProgress) -> Vec<BridgeCountLabel> {
-    let BridgeDownloadProgress { queued, active, failed } = total;
-    bae_transfers::ReleaseQueueProgress { queued, active, failed }.pin_summary_parts()
+    let BridgeDownloadProgress { queued, active, waiting, failed } = total;
+    bae_transfers::ReleaseQueueProgress { queued, active, failed }.pin_summary_parts(waiting)
 }
 
 /// Per-state counts for the download queue, per release or overall.
@@ -179,6 +185,8 @@ pub fn bridge_pin_summary_parts(total: BridgeDownloadProgress) -> Vec<BridgeCoun
 pub struct BridgeDownloadProgress {
     pub queued: u32,
     pub active: u32,
+    /// Pins that wait for an original on the computer that keeps the library.
+    pub waiting: u32,
     pub failed: u32,
 }
 

@@ -20,7 +20,7 @@ coven::fragment!(
     },
     r#"
     SELECT failed.failure, failed.failure_problem, failed.failure_detail, failed.failure_device,
-           failed.failure_device_state, failed.failure_receiver_id, failed.failure_receiver_name,
+           failed.failure_device_state, failed.failure_track, failed.failure_receiver_id, failed.failure_receiver_name,
            failed.failure_receiver_kind, failed.failure_receiver_model,
            failed.failure_receiver_address, failed.failure_receiver_takes_volume
     FROM playback_failure AS failed
@@ -58,6 +58,7 @@ struct FailureColumns<'a> {
     detail: Option<&'a str>,
     device: Option<&'a str>,
     device_state: Option<coven::DeviceState>,
+    track: Option<&'a str>,
     receiver: Option<&'a CastReceiver>,
 }
 
@@ -78,25 +79,26 @@ impl<'a> FailureColumns<'a> {
             detail: None,
             device: None,
             device_state: None,
+            track: None,
             receiver: None,
         };
         match reason {
             PlaybackErrorReason::SyncDisconnected => columns("sync_disconnected"),
-            PlaybackErrorReason::OnOtherDevice(device) => {
-                let name = match device {
-                    bae_store::OtherDevice::Active { name }
-                    | bae_store::OtherDevice::Former { name, .. } => name,
-                };
-                Self {
-                    device: Some(name),
-                    device_state: Some(device.state()),
-                    ..columns("on_other_device")
-                }
-            }
+            PlaybackErrorReason::OnOtherDevice(device) => Self {
+                device: Some(device.name()),
+                device_state: Some(device.state()),
+                ..columns("on_other_device")
+            },
             PlaybackErrorReason::ComputerNotReached { computer } => {
                 Self { device: Some(computer), ..columns("computer_not_reached") }
             }
             PlaybackErrorReason::OriginalMissing => columns("original_missing"),
+            PlaybackErrorReason::OriginalUnavailable { track, computer, problem } => Self {
+                problem: Some(bae_store::original_problem::name(*problem)),
+                device: Some(computer),
+                track: Some(track),
+                ..columns("original_unavailable")
+            },
             PlaybackErrorReason::AudioOutput { problem } => Self {
                 problem: Some(match problem {
                     AudioOutputProblem::DeviceUnavailable => "device_unavailable",
@@ -137,6 +139,7 @@ pub(super) fn failure_row(reason: &PlaybackErrorReason) -> Vec<Value> {
         text(columns.detail),
         text(columns.device),
         text(columns.device_state.map(coven::DeviceState::name)),
+        text(columns.track),
     ];
     row.extend(ReceiverValues::of(columns.receiver).into_columns());
     row
@@ -159,6 +162,14 @@ impl PlaybackFailure {
                 computer: required(self.failure_device.clone(), "playback_failure.failure_device")?,
             },
             "original_missing" => PlaybackErrorReason::OriginalMissing,
+            "original_unavailable" => PlaybackErrorReason::OriginalUnavailable {
+                track: required(self.failure_track.clone(), "playback_failure.failure_track")?,
+                computer: required(self.failure_device.clone(), "playback_failure.failure_device")?,
+                problem: bae_store::original_problem::named(
+                    "playback_failure.failure_problem",
+                    &required(self.failure_problem.clone(), "playback_failure.failure_problem")?,
+                )?,
+            },
             "audio_output" => {
                 let problem =
                     required(self.failure_problem.as_deref(), "playback_failure.failure_problem")?;

@@ -77,6 +77,7 @@ coven::read!(
     DownloadCountsShown {
         queued: u32,
         active: u32,
+        waiting: u32,
         failed: u32,
         has_entries: bool,
         has_failures: bool,
@@ -84,22 +85,27 @@ coven::read!(
     }
     record Option<BridgeDownloadCounts> {
         total: crate::types::BridgeDownloadProgress =
-            crate::reads::download_queue::progress(queued, active, failed),
+            crate::reads::download_queue::progress(queued, active, waiting, failed),
         has_entries,
         has_failures,
         wait: Option<crate::types::BridgeQueueWait> = crate::reads::download_queue::wait(hold)?,
         paused,
     },
     r#"
-    SELECT tally.queued, tally.active, tally.failed, tally.has_entries, tally.has_failures,
-           hold.download_paused AS paused, hold.*
+    SELECT tally.queued, tally.active, tally.waiting, tally.failed, tally.has_entries,
+           tally.has_failures, hold.download_paused AS paused, hold.*
     FROM @bae_transfers::queue_counts::DownloadQueueTally AS tally
     JOIN @bae_transfers::queue_counts::DownloadQueueHold AS hold ON 1
 "#
 );
 
-pub(crate) fn progress(queued: u32, active: u32, failed: u32) -> BridgeDownloadProgress {
-    BridgeDownloadProgress { queued, active, failed }
+pub(crate) fn progress(
+    queued: u32,
+    active: u32,
+    waiting: u32,
+    failed: u32,
+) -> BridgeDownloadProgress {
+    BridgeDownloadProgress { queued, active, waiting, failed }
 }
 
 pub(crate) fn wait(hold: DownloadQueueHold) -> Result<Option<BridgeQueueWait>, DbError> {

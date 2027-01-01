@@ -1,6 +1,7 @@
 //! The window, the rows before a key and the key at a position of the Storage
 //! Manager list a search narrows. Each reads the releases of the albums the
-//! search finds, and takes the sort as a choice of the column it orders by.
+//! search finds, and takes the sort as a choice of the column it orders by. The
+//! storage sorts have reads of their own (`found_storage_reads`).
 
 // The window of the list a search narrows: the releases from the window's
 // first key on, in the sort's order, each with its key and its row. `entry`

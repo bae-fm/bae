@@ -4,7 +4,9 @@
 use crate::types::{BridgeDownloadState, BridgeQueuedRelease};
 use bae_records::records::fragments::{AlbumTitle, ReleaseAlbum};
 use bae_store::DbError;
+use bae_transfers::download_entry::StoredDownloadStep;
 use bae_transfers::queued_releases::rows;
+use bae_transfers::DownloadStep;
 
 // Each entry of the download queue: the release, how much of it there is, what
 // the download does, the release's album title while the library holds it, and
@@ -20,6 +22,9 @@ coven::fragment!(
         entry_state: String,
         entry_category: Option<String>,
         entry_error: Option<String>,
+        awaited_problem: Option<String>,
+        awaited_file: Option<String>,
+        storage_location: Option<coven::StorageConfig>,
     }
     record BridgeDownloadOp {
         release_id,
@@ -36,13 +41,17 @@ coven::fragment!(
                 entry_state,
                 entry_category,
                 entry_error,
+                awaited_problem,
+                awaited_file,
+                storage_location,
             )?,
     },
     r#"
     SELECT entry.position AS queued_place, entry.release_id, entry.file_count, entry.total_size,
            entry.created_at, entry.kind AS download_kind,
            entry.state AS entry_state, entry.category AS entry_category,
-           entry.error AS entry_error, held.*, album.*
+           entry.error AS entry_error, entry.original_problem AS awaited_problem,
+           entry.original_file AS awaited_file, entry.storage_location, held.*, album.*
     FROM @bae_transfers::queued_releases::rows::DownloadQueueRow AS entry
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS held
            ON held.release_id = entry.release_id
@@ -67,6 +76,17 @@ pub(crate) fn download_state(
     state: String,
     category: Option<String>,
     error: Option<String>,
+    original_problem: Option<String>,
+    original_file: Option<String>,
+    storage_location: Option<coven::StorageConfig>,
 ) -> Result<BridgeDownloadState, DbError> {
-    Ok(BridgeDownloadState::from_core(rows::entry_phase(&release_id, &state, category, error)?))
+    let stored = StoredDownloadStep {
+        state,
+        category,
+        error,
+        original_problem,
+        original_file,
+        storage_location,
+    };
+    Ok(BridgeDownloadState::from_core(DownloadStep::stored(&release_id, stored)?))
 }

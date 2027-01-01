@@ -4,12 +4,12 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeFile, BridgeFileKind, BridgeHeldStorageSelection,
-    BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
-    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
-    BridgeSortDirection, BridgeStorageFailure, BridgeStorageFilter, BridgeStorageRow,
-    BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease, BridgeStorageSort,
-    BridgeStorageSortField,
+    BridgeAwaitedOriginal, BridgeError, BridgeErrorCategory, BridgeFile, BridgeFileKind,
+    BridgeHeldStorageSelection, BridgeOriginalProblem, BridgeReleaseFileColumn,
+    BridgeReleaseFileOrder, BridgeReleaseFilesRequest, BridgeReleaseStorageAction,
+    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeSortDirection, BridgeStorageFailure,
+    BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection,
+    BridgeStorageSoleRelease, BridgeStorageSort, BridgeStorageSortField,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_fake_core::{fake_storage_row, Ranges};
@@ -43,6 +43,15 @@ pub fn storage_row(id: &str) -> BridgeStorageRow {
     let mut row = fake_storage_row(id, "Album", "Artist", BridgeStorageRowStatus::OnOneDevice);
     row.release.storage_actions = vec![BridgeReleaseStorageAction::Upload];
     row
+}
+
+/// The original that a pin waits for, missing on the computer that keeps the library.
+pub fn missing_original() -> BridgeAwaitedOriginal {
+    BridgeAwaitedOriginal {
+        file_name: "01 Harbor Lights.flac".into(),
+        problem: BridgeOriginalProblem::Missing,
+        computer: "Studio Mac".into(),
+    }
 }
 
 /// Core's answer to a range over a list of `rows`: the releases from one end to the other, in

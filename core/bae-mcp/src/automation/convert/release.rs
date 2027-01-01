@@ -4,11 +4,13 @@
 use super::*;
 use bae_records::{DbFile, DbReleaseDetail, DbTrackGroup, DbTrackWithPeople};
 
-/// The release `detail` with its tracks `groups`, the storage `actions` it
-/// offers and its failed move to the cloud.
+/// The release `detail` with its tracks `groups`, where its files are
+/// (`storage_state`), the storage `actions` it offers and its failed move to the
+/// cloud.
 pub(crate) fn automation_release(
     detail: DbReleaseDetail,
     groups: Vec<DbTrackGroup>,
+    storage_state: AutomationReleaseStorageState,
     actions: bae_transfers::DbStorageActions,
     move_failure: Option<AutomationMoveFailure>,
 ) -> AutomationRelease {
@@ -17,8 +19,8 @@ pub(crate) fn automation_release(
         total_duration_ms,
         files,
         records,
-        pinned,
-        remote,
+        pinned: _,
+        remote: _,
         upload,
         cover,
         release_number,
@@ -39,9 +41,7 @@ pub(crate) fn automation_release(
         id: release.id.clone(),
         album_id: release.album_id.clone(),
         media: release.pressing.facts.media.clone(),
-        storage_state: AutomationReleaseStorageState::from_core(bae_records::storage_state(
-            remote, pinned,
-        )),
+        storage_state,
         storage_actions: actions
             .offered
             .list()

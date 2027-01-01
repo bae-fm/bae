@@ -132,6 +132,7 @@ impl FailureColumns {
             | K::ChangedMeanwhile
             | K::InvalidEdit
             | K::WatchedFolderOverlap
+            | K::KeptByAComputer
             | K::FilenamePatternInvalid
             | K::FolderPatternInvalid
             | K::GroupingBlocked

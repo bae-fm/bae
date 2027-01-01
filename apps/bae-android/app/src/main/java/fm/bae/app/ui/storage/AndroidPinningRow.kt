@@ -32,8 +32,11 @@ import fm.bae.app.ui.components.AndroidPlaceholderRow
 import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.PlaceholderLine
+import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
+import uniffi.bae_bridge_shared.BridgeAwaitedOriginal
+import uniffi.bae_bridge_shared.bridgeAwaitedOriginalLine
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
 import uniffi.bae_bridge_transfers.BridgeDownloadState
 import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
@@ -130,6 +133,10 @@ private fun DownloadRowState(
             )
         }
 
+        is BridgeDownloadState.Waiting -> {
+            PinWaitNotice(state.original, onRetry, modifier = Modifier.countsLayout("DownloadRowState"))
+        }
+
         is BridgeDownloadState.Failed -> {
             AndroidNotice(
                 title = stringResource(R.string.pin_failed),
@@ -141,6 +148,24 @@ private fun DownloadRowState(
             )
         }
     }
+}
+
+/** "Waiting to pin", what is wrong with the [original] the pin waits for and Retry, shown on a pin's row and the album-detail control. */
+@Composable
+fun PinWaitNotice(
+    original: BridgeAwaitedOriginal,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AndroidNotice(
+        title = LocalContext.current.coreString("ui.storage.waiting_to_pin"),
+        advice = LocalContext.current.coreString(bridgeAwaitedOriginalLine(original)),
+        error = null,
+        action = ErrorAction(stringResource(R.string.retry), onClick = onRetry),
+        tone = StatusTone.WARNING,
+        look = NoticeLook.QUIET,
+        modifier = modifier.countsLayout("PinWaitNotice"),
+    )
 }
 
 /** "Queued to pin", shown on a queued row and the album-detail control. */

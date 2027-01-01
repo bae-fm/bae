@@ -28,6 +28,11 @@ coven::choice!(StorageLead {
 });
 
 impl StorageLead {
+    /// Whether the sort is by storage, one way or the other.
+    pub(crate) fn is_storage(self) -> bool {
+        matches!(self, Self::Storage | Self::StorageBack)
+    }
+
     fn of(sort: &BridgeStorageSort) -> Self {
         use BridgeSortDirection::{Ascending, Descending};
         use BridgeStorageSortField::{

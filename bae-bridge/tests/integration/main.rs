@@ -9,6 +9,7 @@ mod test_album_people;
 mod test_album_ratings;
 mod test_album_sort;
 mod test_album_while_importing;
+mod test_kept_storage;
 mod test_live_reads;
 mod test_storage_inspector;
 mod test_storage_state_machine;

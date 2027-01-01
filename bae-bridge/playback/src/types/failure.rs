@@ -1,7 +1,10 @@
 //! Why playback couldn't start or continue.
 
 use super::BridgeCastReceiver;
-use bae_bridge_shared::{bridge_error_category_key, BridgeErrorCategory, BridgeMessage};
+use bae_bridge_shared::{
+    bridge_error_category_key, BridgeErrorCategory, BridgeMessage, BridgeMessageArg,
+    BridgeOriginalProblem,
+};
 
 /// Why playback couldn't start or continue. Each failure has a line
 /// (`bridge_playback_error_reason_line`). The cases where this device can't reach
@@ -22,6 +25,13 @@ pub enum BridgePlaybackErrorReason {
     ComputerNotReached { computer: String },
     /// A local release's original files are gone or changed on this device.
     OriginalMissing,
+    /// The computer with this name keeps the library and can't read the original
+    /// that the audio of the track called `track` is in.
+    OriginalUnavailable {
+        track: String,
+        computer: String,
+        problem: bae_bridge_shared::BridgeOriginalProblem,
+    },
     /// The audio output didn't start, for a reason of the device's or the
     /// speaker's.
     AudioOutput { problem: BridgeAudioOutputProblem },
@@ -82,9 +92,25 @@ pub fn bridge_playback_error_reason_line(reason: &BridgePlaybackErrorReason) -> 
         BridgePlaybackErrorReason::OnOtherDevice { device } => device.line(),
         BridgePlaybackErrorReason::ComputerNotReached { computer } => BridgeMessage {
             key: "core.playback.error.computer_not_reached".to_string(),
-            args: vec![bae_bridge_shared::BridgeMessageArg::new("computer", computer.clone())],
+            args: vec![BridgeMessageArg::new("computer", computer.clone())],
         },
         BridgePlaybackErrorReason::OriginalMissing => keyed("core.release.original_missing"),
+        BridgePlaybackErrorReason::OriginalUnavailable { track, computer, problem } => {
+            BridgeMessage {
+                key: match problem {
+                    BridgeOriginalProblem::Missing => "core.playback.error.original_missing",
+                    BridgeOriginalProblem::Changed => "core.playback.error.original_changed",
+                    BridgeOriginalProblem::PermissionDenied | BridgeOriginalProblem::Unreadable => {
+                        "core.playback.error.original_unreadable"
+                    }
+                }
+                .to_string(),
+                args: vec![
+                    BridgeMessageArg::new("track", track.clone()),
+                    BridgeMessageArg::new("computer", computer.clone()),
+                ],
+            }
+        }
         BridgePlaybackErrorReason::AudioOutput { problem } => keyed(match problem {
             BridgeAudioOutputProblem::DeviceUnavailable => {
                 "core.playback.error.audio_device_unavailable"
@@ -115,6 +141,10 @@ impl BridgePlaybackErrorReason {
                 Self::ComputerNotReached { computer }
             }
             PlaybackErrorReason::OriginalMissing => Self::OriginalMissing,
+            PlaybackErrorReason::OriginalUnavailable { track, computer, problem } => {
+                let problem = BridgeOriginalProblem::from_core(problem);
+                Self::OriginalUnavailable { track, computer, problem }
+            }
             PlaybackErrorReason::AudioOutput { problem } => {
                 Self::AudioOutput { problem: BridgeAudioOutputProblem::from_core(problem) }
             }

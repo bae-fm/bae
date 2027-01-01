@@ -136,24 +136,21 @@ pub fn transfer_summary<const N: usize>(
 }
 
 impl ReleaseQueueProgress {
-    /// The summary parts for a release queue: its active verb (`active_key`,
-    /// e.g. pinning vs uploading), then failed, then queued (`queued_key`) —
-    /// each part dropped when its count is zero. The order and the drop rule
-    /// are the decision; only the two verbs differ by queue, so the caller
-    /// names them.
+    /// The Pinning screen's line for a queue of pins, of which `waiting` more
+    /// wait for an original on the computer that keeps the library: the pins
+    /// that run, failed, wait and are queued, each part dropped when its count
+    /// is zero.
     #[cfg(any(not(desktop), test, feature = "test-utils"))]
-    pub fn summary_parts(&self, active_key: &str, queued_key: &str) -> Vec<CountLabel> {
-        [(active_key, self.active), ("core.queue.failed", self.failed), (queued_key, self.queued)]
-            .into_iter()
-            .filter_map(|(key, count)| CountLabel::nonzero(key, count.into()))
-            .collect()
-    }
-
-    /// The Pinning screen's line: the summary parts of a queue of pins, in
-    /// pinning's words.
-    #[cfg(any(not(desktop), test, feature = "test-utils"))]
-    pub fn pin_summary_parts(&self) -> Vec<CountLabel> {
-        self.summary_parts("core.queue.pinning", "core.queue.queued_to_pin")
+    pub fn pin_summary_parts(&self, waiting: u32) -> Vec<CountLabel> {
+        [
+            ("core.queue.pinning", self.active),
+            ("core.queue.failed", self.failed),
+            ("core.queue.waiting_to_pin", waiting),
+            ("core.queue.queued_to_pin", self.queued),
+        ]
+        .into_iter()
+        .filter_map(|(key, count)| CountLabel::nonzero(key, count.into()))
+        .collect()
     }
 }
 

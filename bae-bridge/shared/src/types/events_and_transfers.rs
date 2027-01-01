@@ -27,9 +27,44 @@ impl BridgeMoveFailure {
     }
 }
 
+/// A release's files whose originals this computer, which keeps the library,
+/// can't read. Mirrors `bae_records::UnavailableOriginals`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeUnavailableOriginals {
+    /// What is wrong with the first of them, in the order of their names.
+    pub problem: crate::BridgeOriginalProblem,
+    /// That file's name.
+    pub file_name: String,
+    /// How many of the release's files have the same problem.
+    pub files: u32,
+}
+
+mirror_struct! {
+    BridgeUnavailableOriginals = bae_records::UnavailableOriginals,
+    from_core: pub fn,
+    fields: { problem: (crate::BridgeOriginalProblem), file_name, files },
+}
+
+/// The original a pin waits for, which the computer that keeps the library
+/// can't read. Mirrors `bae_transfers::AwaitedOriginal`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeAwaitedOriginal {
+    /// The file's name.
+    pub file_name: String,
+    pub problem: crate::BridgeOriginalProblem,
+    /// The name of the computer that keeps the library.
+    pub computer: String,
+}
+
+mirror_struct! {
+    BridgeAwaitedOriginal = bae_transfers::AwaitedOriginal,
+    from_core: pub fn,
+    fields: { file_name, problem: (crate::BridgeOriginalProblem), computer },
+}
+
 /// A release's storage state, as its Storage Manager row shows it: where its
-/// files are, in the order the list sorts by storage, or what its queues hold
-/// of it. Its Storage sheet states the change on its way as one of these.
+/// files are, or what its queues hold of it. Its Storage sheet states the
+/// change on its way as one of these.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeStorageRowStatus {
     /// The download queue holds a pin of it failed, with why.
@@ -55,6 +90,20 @@ pub enum BridgeStorageRowStatus {
     /// The download queue holds a move-to-this-device of it, waiting or downloading.
     MovingToThisDevice {
         step: BridgeDownloadEntryStep,
+    },
+    /// The download queue holds a pin of it that waits for an original on the
+    /// computer that keeps the library.
+    WaitingToPin {
+        original: BridgeAwaitedOriginal,
+    },
+    /// This computer keeps the library and has the release's files, except the
+    /// `unavailable` originals, which it can't read.
+    OnThisComputer {
+        unavailable: Option<BridgeUnavailableOriginals>,
+    },
+    /// This other device alone has its audio.
+    OnOtherDevice {
+        device: crate::BridgeOtherDevice,
     },
     OnOneDevice,
     Pinned,
@@ -91,6 +140,9 @@ impl crate::BridgeStorageRowStatus {
                     DownloadKind::Pin => Self::Pinning { step },
                     DownloadKind::MoveToThisDevice => Self::MovingToThisDevice { step },
                 }
+            }
+            ReleaseChange::WaitingToPin { original } => {
+                Self::WaitingToPin { original: BridgeAwaitedOriginal::from_core(original) }
             }
         }
     }
@@ -136,6 +188,44 @@ mirror_struct! {
         label,
         stage: (BridgeTransferStage),
     },
+}
+
+/// The line that says why a pin waits, naming the file and the computer. Its
+/// arguments are in the order of the English words, which Apple's catalog takes
+/// them in.
+#[uniffi::export]
+pub fn bridge_awaited_original_line(original: &BridgeAwaitedOriginal) -> crate::BridgeMessage {
+    use crate::{BridgeMessageArg, BridgeOriginalProblem};
+    let file = BridgeMessageArg::new("file", original.file_name.clone());
+    let computer = BridgeMessageArg::new("computer", original.computer.clone());
+    let (key, args) = match original.problem {
+        BridgeOriginalProblem::Missing => {
+            ("core.queue.wait.original_missing", vec![file, computer])
+        }
+        BridgeOriginalProblem::Changed => {
+            ("core.queue.wait.original_changed", vec![file, computer])
+        }
+        BridgeOriginalProblem::PermissionDenied | BridgeOriginalProblem::Unreadable => {
+            ("core.queue.wait.original_unreadable", vec![computer, file])
+        }
+    };
+    crate::BridgeMessage { key: key.to_string(), args }
+}
+
+/// Localization key for the word that states a release with originals that the
+/// computer that keeps the library can't read. The UI resolves the key against
+/// the `Core` table.
+#[uniffi::export]
+pub fn bridge_original_problem_key(problem: crate::BridgeOriginalProblem) -> String {
+    use crate::BridgeOriginalProblem;
+    match problem {
+        BridgeOriginalProblem::Missing => "core.release.unavailable_original.missing",
+        BridgeOriginalProblem::Changed => "core.release.unavailable_original.changed",
+        BridgeOriginalProblem::PermissionDenied | BridgeOriginalProblem::Unreadable => {
+            "core.release.unavailable_original.unreadable"
+        }
+    }
+    .to_string()
 }
 
 /// Localization key for the words of one release's upload step alone, beside

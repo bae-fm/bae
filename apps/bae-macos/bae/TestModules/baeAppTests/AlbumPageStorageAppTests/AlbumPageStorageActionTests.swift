@@ -79,6 +79,52 @@ struct AlbumPageStorageActionTests {
         }
     }
 
+    @Test("Retry asks again for a pin that waits for an original")
+    func retryAsksAgainForAWaitingPin() async throws {
+        let original = BridgeAwaitedOriginal(
+            fileName: "01 Harbor Lights.flac",
+            problem: .missing,
+            computer: "Studio Mac"
+        )
+        try await Self.open(
+            band(
+                .inStorage(pinned: false),
+                actions: [.pin],
+                download: .waiting(original: original),
+                change: .waitingToPin(original: original)
+            ),
+            then: band(
+                .inStorage(pinned: false),
+                actions: [.pin],
+                download: .queued,
+                change: .pinning(step: .queued)
+            )
+        ) { run, sheet in
+            let words = try run.layerWords(in: sheet)
+            for line in [
+                "Waiting to pin",
+                "01 Harbor Lights.flac is missing on Studio Mac.",
+            ] {
+                #expect(words.contains(line), "\(line): \(words)")
+            }
+            // The notice alone shows the state, so no chip repeats it.
+            #expect(!words.contains("Waiting"), "\(words)")
+            let retry = try await run.layerControl(named: "Retry", "Retry")
+            let over = try await run.overBudget(
+                .storageAction(.retryWaitingPin),
+                settling: "the pin to queue",
+                until: { !run.calls("retryDownload").isEmpty }
+            ) {
+                try run.press(retry)
+            }
+            #expect(run.calls("retryDownload") == [PageAlbum.releaseId])
+            let after = try run.layerWords(in: sheet)
+            #expect(!after.contains("Waiting to pin"), "\(after)")
+            #expect(after.contains("Queued to pin"), "\(after)")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("Unpin asks before it removes the release's files from this Mac")
     func unpinAsksFirst() async throws {
         try await Self.open(

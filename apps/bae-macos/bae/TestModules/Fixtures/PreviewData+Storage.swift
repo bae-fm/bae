@@ -707,7 +707,7 @@ extension PreviewData {
     }
 
     /// What core's inspector read delivers for the release of `row`: its
-    /// `files` beside its queue entries. While its download waits or runs,
+    /// `files` beside its queue entries. While its download is queued or runs,
     /// its images are kept, and its audio downloads while the download runs
     /// and waits while it waits its turn, as core counts them.
     private static func storageInspector(
@@ -722,7 +722,7 @@ extension PreviewData {
         switch download?.state {
         case .active: (pinning, downloading) = (true, true)
         case .queued: (pinning, downloading) = (true, false)
-        case .failed, nil: (pinning, downloading) = (false, false)
+        case .waiting, .failed, nil: (pinning, downloading) = (false, false)
         }
         let pin = { (file: BridgeFile) -> BridgeFileDownload? in
             guard pinning else { return nil }
@@ -762,7 +762,7 @@ extension PreviewData {
         )
     }
 
-    /// The inspector's entry for `download`. While it waits or runs, its
+    /// The inspector's entry for `download`. While it is queued or runs, its
     /// summary counts the release's one image as kept and its one audio file
     /// as downloading or waiting; core leaves out a zero count.
     private static func inspectorDownload(_ download: BridgeDownloadOp)
@@ -772,7 +772,7 @@ extension PreviewData {
             switch download.state {
             case .active: ("core.queue.pinning", .moving)
             case .queued: ("core.queue.queued_to_pin", .waiting)
-            case .failed: nil
+            case .waiting, .failed: nil
             }
         return .download(
             operation: download,

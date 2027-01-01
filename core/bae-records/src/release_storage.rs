@@ -2,6 +2,9 @@
 //! table, which triggers keep from the release's files, coven's records of
 //! them, pins and the upload queue.
 
+use crate::unavailable_originals::unavailable_of_json;
+use crate::ReleaseStorageState;
+
 // Each release's storage row, and what a read says from it:
 //
 // - `pinned`: this device keeps every file of the release pinned and whole.
@@ -18,6 +21,12 @@
 //   row names as holding one, in hex, and coven's registration of it: its
 //   name, its state, whether a member removed its person from the library and
 //   whether it is this device, or `null` when coven registers no such device.
+// - `kept_here`: whether this computer keeps the library, so that the
+//   release's files are on it unless another device alone holds them.
+// - `unavailable`: the JSON text `null` when this computer can read each of the
+//   release's originals, and otherwise a JSON array of what is wrong with the
+//   first one it can't read, by name, that file's name, and how many of the
+//   release's files have that problem.
 coven::fragment!(
     ReleaseStorage complete {
         pinned: bool,
@@ -26,6 +35,8 @@ coven::fragment!(
         stored_files: i64,
         bytes_stored: i64,
         elsewhere: String,
+        kept_here: bool,
+        unavailable: String,
     },
     r#"
     SELECT kept.release_id, kept.file_count, kept.total_size, kept.stored,
@@ -54,14 +65,27 @@ coven::fragment!(
                     FROM coven_devices AS device
                     JOIN coven_members AS member ON member.member = device.member
                     WHERE device.device = kept.audio_elsewhere_device)))
-           END AS elsewhere
+           END AS elsewhere,
+           EXISTS (
+               SELECT 1 FROM @bae_store::network::LibraryKeeper AS keeper
+               WHERE keeper.kept_here) AS kept_here,
+           COALESCE((
+               SELECT json_array(first.problem, first.original_filename, (
+                   SELECT COUNT(*)
+                   FROM @crate::unavailable_originals::UnavailableReleaseFile AS alike
+                   WHERE alike.release_id = first.release_id AND alike.problem = first.problem))
+               FROM @crate::unavailable_originals::UnavailableReleaseFile AS first
+               WHERE first.release_id = kept.release_id
+               ORDER BY first.original_filename COLLATE natural_order, first.file_id
+               LIMIT 1), 'null') AS unavailable
     FROM release_storage AS kept
 "#
 );
 
 // What a release's storage read and the album page take of its storage row:
 // whether it is in storage and pinned, its files in the upload queue, its
-// failed move and the other device its audio is on (see [`ReleaseStorage`]).
+// failed move, the other device its audio is on, whether this computer keeps
+// the library and the originals it can't read (see [`ReleaseStorage`]).
 coven::fragment!(
     ReleaseBandStorage complete {
         pinned: bool,
@@ -69,12 +93,15 @@ coven::fragment!(
         sending_files: i64,
         stored_files: i64,
         elsewhere: String,
+        kept_here: bool,
+        unavailable: String,
     },
     r#"
     SELECT storage.release_id, storage.stored, storage.pinned, storage.queued_count,
            storage.waiting_files, storage.sending_files, storage.stored_files,
            storage.failed_move_file, storage.failed_move_cause,
-           storage.missing_original_file, storage.elsewhere
+           storage.missing_original_file, storage.elsewhere, storage.kept_here,
+           storage.unavailable
     FROM @crate::release_storage::ReleaseStorage AS storage
 "#
 );
@@ -172,6 +199,23 @@ impl ReleaseStorage {
     pub fn failed_move(&self) -> Option<(&str, Option<&str>)> {
         failed_move(&self.failed_move_file, &self.failed_move_cause)
     }
+
+    /// The other device the release's audio is on, as
+    /// [`ReleaseBandStorage::other_device`] reads it.
+    pub fn other_device(&self) -> Result<Option<bae_store::OtherDevice>, bae_store::DbError> {
+        elsewhere_of_json(&self.elsewhere)
+    }
+
+    /// Where the release's files are, as [`ReleaseBandStorage::state`] reads it.
+    pub fn state(&self) -> Result<ReleaseStorageState, bae_store::DbError> {
+        state_of(
+            self.kept_here,
+            self.other_device()?,
+            &self.unavailable,
+            self.stored()?,
+            self.pinned,
+        )
+    }
 }
 
 impl ReleaseBandStorage {
@@ -195,6 +239,19 @@ impl ReleaseBandStorage {
     /// device alone holds an audio file of it.
     pub fn other_device(&self) -> Result<Option<bae_store::OtherDevice>, bae_store::DbError> {
         elsewhere_of_json(&self.elsewhere)
+    }
+
+    /// Where the release's files are. On the computer that keeps the library
+    /// each release has one state, unless another computer has not sent it
+    /// yet.
+    pub fn state(&self) -> Result<ReleaseStorageState, bae_store::DbError> {
+        state_of(
+            self.kept_here,
+            self.other_device()?,
+            &self.unavailable,
+            self.stored()?,
+            self.pinned,
+        )
     }
 }
 
@@ -235,6 +292,26 @@ fn failed_move<'row>(
     cause: &'row Option<String>,
 ) -> Option<(&'row str, Option<&'row str>)> {
     Some((file.as_deref()?, cause.as_deref()))
+}
+
+/// Where a release's files are, from its storage row's columns and the other
+/// device that alone has its audio (`elsewhere`). The computer that keeps the
+/// library has the files, or `elsewhere` has not sent them yet; on each other
+/// device the files are in storage or not.
+fn state_of(
+    kept_here: bool,
+    elsewhere: Option<bae_store::OtherDevice>,
+    unavailable: &str,
+    stored: bool,
+    pinned: bool,
+) -> Result<ReleaseStorageState, bae_store::DbError> {
+    Ok(match elsewhere {
+        Some(device) if kept_here => ReleaseStorageState::OnOtherDevice(device),
+        None if kept_here => {
+            ReleaseStorageState::OnThisComputer { unavailable: unavailable_of_json(unavailable)? }
+        }
+        _ => crate::storage_state(stored, pinned),
+    })
 }
 
 /// A storage row's `stored` column as a flag.

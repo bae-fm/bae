@@ -226,7 +226,7 @@ coven::read!(
     r#"
     SELECT entry.storage_order AS key_0, entry.album_title_sort_key AS key_1,
            entry.created_at AS key_2, entry.release_id AS key_3
-    FROM @bae_views::fragments::ReleaseListing AS entry
+    FROM @crate::reads::storage_list::reads::StorageOrdered AS entry
     ORDER BY entry.storage_order, entry.album_title_sort_key,
              entry.created_at, entry.release_id
     LIMIT 1 OFFSET min(:position,
@@ -247,7 +247,7 @@ coven::read!(
     r#"
     SELECT entry.sort_storage_back AS key_0, entry.album_title_sort_key AS key_1,
            entry.created_at AS key_2, entry.release_id AS key_3
-    FROM @bae_views::fragments::ReleaseListing AS entry
+    FROM @crate::reads::storage_list::reads::StorageOrdered AS entry
     ORDER BY entry.sort_storage_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
     LIMIT 1 OFFSET min(:position,
@@ -541,7 +541,7 @@ coven::read!(
     r#"
     SELECT entry.storage_order AS key_0, entry.album_title_sort_key AS key_1,
            entry.created_at AS key_2, entry.release_id AS key_3
-    FROM @bae_views::fragments::ReleaseListing AS entry
+    FROM @crate::reads::storage_list::reads::StorageOrdered AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.storage_order, entry.album_title_sort_key,
              entry.created_at, entry.release_id
@@ -564,7 +564,7 @@ coven::read!(
     r#"
     SELECT entry.sort_storage_back AS key_0, entry.album_title_sort_key AS key_1,
            entry.created_at AS key_2, entry.release_id AS key_3
-    FROM @bae_views::fragments::ReleaseListing AS entry
+    FROM @crate::reads::storage_list::reads::StorageOrdered AS entry
     WHERE entry.stored = :stored
     ORDER BY entry.sort_storage_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id

@@ -98,6 +98,9 @@ pub enum BridgeErrorCategory {
     /// A folder to watch holds, or lies in, a watched folder; the detail
     /// names both.
     WatchedFolderOverlap,
+    /// A computer keeps the library, so what was asked doesn't apply to its
+    /// releases on this device; nothing changed.
+    KeptByAComputer,
     /// A save names its files by a file name pattern that can't make a name;
     /// nothing was written.
     FilenamePatternInvalid,
@@ -325,6 +328,7 @@ fn category_line(category: BridgeErrorCategory) -> CategoryLine {
         BridgeErrorCategory::ChangedMeanwhile => "core.error.changed_meanwhile",
         BridgeErrorCategory::InvalidEdit { reason } => reason.loc_key(),
         BridgeErrorCategory::WatchedFolderOverlap => "core.error.watched_folder_overlap",
+        BridgeErrorCategory::KeptByAComputer => "core.error.kept_by_a_computer",
         BridgeErrorCategory::FilenamePatternInvalid => "core.error.filename_pattern_invalid",
         BridgeErrorCategory::FolderPatternInvalid => "core.error.folder_pattern_invalid",
         BridgeErrorCategory::Export => "core.error.category.export",
@@ -506,6 +510,7 @@ mirror_enum! {
         ChangedMeanwhile,
         InvalidEdit(reason: (BridgeValidationReason)),
         WatchedFolderOverlap,
+        KeptByAComputer,
         FilenamePatternInvalid,
         FolderPatternInvalid,
         GroupingBlocked(reason: (BridgeGroupingBlock)),

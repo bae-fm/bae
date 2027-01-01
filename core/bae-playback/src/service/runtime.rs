@@ -260,11 +260,10 @@ impl PlaybackService {
                     track_id = %cur.prepared.track_id,
                     "read failed for the playing track; halting playback"
                 );
+                let track_id = cur.prepared.track_id.clone();
                 self.telemetry_playback_failed(PlaybackOperation::Read);
-                emit_progress(
-                    &self.progress_tx,
-                    PlaybackProgress::PlaybackError { reason: crate::read_failure_reason(&error) },
-                );
+                let reason = self.why_read_failed(&track_id, &error).await;
+                emit_progress(&self.progress_tx, PlaybackProgress::PlaybackError { reason });
                 return;
             }
         }
@@ -272,6 +271,30 @@ impl PlaybackService {
         if !self.drop_failed_preload(buffer_id) {
             debug!("ignoring read failure on a buffer that left the pipeline: {error}");
         }
+    }
+
+    /// Why the read of the track `track_id` failed. An original that the
+    /// computer that keeps the library can't read is one track's, so its reason
+    /// has the track's title.
+    async fn why_read_failed(
+        &self,
+        track_id: &str,
+        error: &bae_track_audio::TrackReadError,
+    ) -> crate::PlaybackErrorReason {
+        if let bae_track_audio::TrackReadError::OriginalUnavailable { computer, problem } = error {
+            match crate::tables::track_display(&self.store, track_id).await {
+                Ok(Some(display)) => {
+                    return crate::PlaybackErrorReason::OriginalUnavailable {
+                        track: display.title,
+                        computer: computer.clone(),
+                        problem: *problem,
+                    };
+                }
+                Ok(None) => warn!("track {track_id}, whose read failed, left the library"),
+                Err(error) => warn!("the title of track {track_id} can't be read: {error}"),
+            }
+        }
+        crate::read_failure_reason(error)
     }
 
     /// Discard the preloaded next track when it reads the buffer whose read

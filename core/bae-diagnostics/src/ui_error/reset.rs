@@ -63,6 +63,7 @@ impl UiErrorCategory {
             | Self::TrackDataWouldBeLost
             | Self::InvalidEdit(..)
             | Self::WatchedFolderOverlap
+            | Self::KeptByAComputer
             | Self::FilenamePatternInvalid
             | Self::FolderPatternInvalid
             | Self::Export

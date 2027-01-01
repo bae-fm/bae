@@ -12,6 +12,7 @@ use bae_gpui_work_budgets::{storage_sheet_press, WorkBudget};
 use gpui::TestAppContext;
 
 use super::storage_sheet_stage::{band, Sheet};
+use crate::storage_fixtures::missing_original;
 
 const RELEASES: &str = r#"["release-1"]"#;
 
@@ -54,6 +55,30 @@ async fn cancel_pinning_ends_the_queued_pin(_cx: &mut TestAppContext) {
     assert_eq!(sheet.arguments("cancel_download"), ["release-1"]);
     sheet.answer_band(Some(band(CLOUD, &[BridgeReleaseStorageAction::Pin])));
     assert!(sheet.shows("storage-pin"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn retry_asks_again_for_a_pin_that_waits_for_an_original(_cx: &mut TestAppContext) {
+    let original = missing_original();
+    let waiting = BridgeReleaseStorageBand {
+        change: Some(BridgeStorageRowStatus::WaitingToPin { original: original.clone() }),
+        ..pin_standing_at(BridgeReleaseDownloadStatus::Waiting { original })
+    };
+    let mut sheet = Sheet::open(waiting).await;
+    let words = sheet.words();
+    for shown in ["Waiting to pin", "01 Harbor Lights.flac is missing on Studio Mac."] {
+        let shows = |word: &String| word.replace('\u{a0}', " ") == shown;
+        assert!(words.iter().any(shows), "{shown}: {words:?}");
+    }
+    // The notice alone shows the state, so no chip repeats it.
+    assert!(!words.iter().any(|word| word == "Waiting"), "{words:?}");
+    sheet.actions.library.answer_downloads(|answers| answers.retry = Some(Ok(())));
+    sheet.click("Press Retry", "storage-pin-waiting-action");
+    assert_eq!(sheet.arguments("retry_download"), ["release-1"]);
+    sheet.answer_band(Some(pin_queued()));
+    assert!(!sheet.shows("storage-pin-waiting-action"));
+    assert!(sheet.words().iter().any(|word| word == "Queued to pin"));
     sheet.finish();
 }
 

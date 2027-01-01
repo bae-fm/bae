@@ -35,11 +35,22 @@ impl ReleaseName {
     }
 }
 
-/// Where a release's files are: on the one device that holds its originals,
-/// or in storage, where every device reads them, with whether this device
-/// keeps its own copy of every file (pinned).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Where a release's files are: on this computer, when it keeps the library,
+/// or on the other device that has not sent it them yet; elsewhere, on the one device that holds its originals, or in storage, where every
+/// device reads them, with whether this device keeps its own copy of every
+/// file (pinned).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReleaseStorageState {
+    /// This computer, which keeps the library, has the files: the person's
+    /// originals, and the ones that another computer sent. Every other device
+    /// reads them from it.
+    OnThisComputer {
+        /// The files whose originals this computer can't read.
+        unavailable: Option<crate::UnavailableOriginals>,
+    },
+    /// This computer keeps the library, and this other device alone has the
+    /// release's audio, which it has not sent yet.
+    OnOtherDevice(bae_store::OtherDevice),
     /// A file storage doesn't hold yet: the release plays from its originals
     /// on the device that holds them, uploading or not.
     OnOneDevice,
@@ -50,8 +61,10 @@ pub enum ReleaseStorageState {
     },
 }
 
-/// The state a release's listing gives: whether storage holds every file,
-/// and whether this device pins every file. Only a file in storage is
+/// The state of a release whose files this device doesn't keep for the library:
+/// whether storage holds every file, and whether this device pins every file.
+/// [`ReleaseStorage::state`](crate::release_storage::ReleaseStorage::state)
+/// gives the state wherever the library is. Only a file in storage is
 /// pinned, so a release storage lacks a file of is never pinned whole.
 pub fn storage_state(stored: bool, pinned: bool) -> ReleaseStorageState {
     if stored {

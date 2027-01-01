@@ -4,7 +4,9 @@
 use serde::{Deserialize, Serialize};
 
 /// Where an import's files go: the one choice a person last made in an import
-/// pane or in settings. Device-local.
+/// pane or in settings. Device-local. An import on the computer that keeps the
+/// library leaves its files in place whatever the choice says, and that computer
+/// serves them to the other devices.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ImportDestination {
     /// The files stay in place on this device and are never uploaded.

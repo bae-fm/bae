@@ -22,24 +22,23 @@ fn a_transfer_summary_leaves_out_zero_counts() {
     );
 }
 
-/// The summary parts read active-then-failed-then-queued, drop any zero, and
-/// take the active verb the caller names — so every queue line shares this
-/// one decision and differs only in that verb.
+/// The Pinning screen's line counts the pins that run, then the failed ones,
+/// then the ones that wait for an original, then the queued ones, and leaves
+/// out each zero.
 #[test]
-fn summary_parts_order_drop_and_active_verb() {
+fn the_pinning_line_orders_its_parts_and_drops_zeros() {
     let progress = ReleaseQueueProgress { queued: 3, active: 2, failed: 0 };
     assert_eq!(
-        progress.pin_summary_parts(),
+        progress.pin_summary_parts(1),
         vec![
             CountLabel { key: "core.queue.pinning".to_string(), count: 2 },
+            CountLabel { key: "core.queue.waiting_to_pin".to_string(), count: 1 },
             CountLabel { key: "core.queue.queued_to_pin".to_string(), count: 3 },
         ],
-        "failed is zero and drops; the active verb is the caller's"
+        "failed is zero and drops"
     );
     assert!(
-        ReleaseQueueProgress::default()
-            .summary_parts("core.queue.uploading", "core.queue.queued_to_upload")
-            .is_empty(),
+        ReleaseQueueProgress::default().pin_summary_parts(0).is_empty(),
         "an idle queue has no parts"
     );
 }

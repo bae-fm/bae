@@ -157,10 +157,43 @@ pub fn pass_reached_no_computer(outcome: &coven::RetryOutcome) -> bool {
     )
 }
 
-/// Whether a computer keeps the library, and not the cloud.
-pub async fn kept_by_a_computer(store: &Store) -> Result<bool, DbError> {
-    let way = store.read_row(ComputerAwayParams {}).await?;
-    Ok(matches!(way.storage_location, Some(coven::StorageConfig::OwnComputer { .. })))
+// Whether a computer keeps the library, and whether this one does: one row.
+// coven gives no way to the library's storage on the computer that keeps it,
+// and one to each other device.
+coven::fragment!(
+    LibraryKeeper complete { kept_by_a_computer: bool, kept_here: bool },
+    r#"
+    SELECT json_extract(CAST(status.location AS TEXT), '$.OwnComputer') IS NOT NULL
+               AS kept_by_a_computer,
+           (json_extract(CAST(status.location AS TEXT), '$.OwnComputer') IS NOT NULL
+               AND status.route IS NULL) AS kept_here
+    FROM coven_sync_status AS status
+"#
+);
+
+impl LibraryKeeper {
+    /// Whether a computer keeps the library, and not the cloud.
+    pub fn is_a_computer(&self) -> bool {
+        self.kept_by_a_computer
+    }
+
+    /// Whether this computer keeps the library.
+    pub fn is_this_computer(&self) -> bool {
+        self.kept_here
+    }
+}
+
+coven::read!(
+    CurrentLibraryKeeper,
+    r#"
+    SELECT keeper.*
+    FROM @crate::network::LibraryKeeper AS keeper
+"#
+);
+
+/// Whether a computer keeps the library, and whether this one does.
+pub async fn library_keeper(store: &Store) -> Result<LibraryKeeper, DbError> {
+    Ok(store.read_row(CurrentLibraryKeeperParams {}).await?.keeper)
 }
 
 /// The name of the computer that keeps a library at `location`, as this device

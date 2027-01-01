@@ -30,6 +30,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.storage.DownloadProgress
 import fm.bae.app.ui.storage.PinQueuedText
+import fm.bae.app.ui.storage.PinWaitNotice
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus
@@ -62,8 +63,9 @@ internal fun AndroidDownloadControlContainer(
 
 /**
  * A pin under way or failed: Queued to pin with Cancel, Pinning with its bar and Cancel pinning, or
- * Could not pin with Retry and Cancel. A release that is not pinned, or is pinned, shows nothing here:
- * the album's menu offers Pin or Unpin for it.
+ * Could not pin with Retry and Cancel. A pin that waits for an original on the computer that keeps the library
+ * says Waiting to pin and what is wrong with it, with Retry and Cancel pinning. A release that is not pinned, or is
+ * pinned, shows nothing here: the album's menu offers Pin or Unpin for it.
  */
 @Composable
 fun AndroidPinControl(
@@ -98,6 +100,16 @@ fun AndroidPinControl(
                     gap = ThemeSpace.compact,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                CancelPinButton(stringResource(R.string.pin_cancel), onCancel)
+            }
+        }
+
+        is BridgeReleaseDownloadStatus.Waiting -> {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
+                modifier = modifier.countsLayout("AndroidPinControl"),
+            ) {
+                PinWaitNotice(status.original, onRetry)
                 CancelPinButton(stringResource(R.string.pin_cancel), onCancel)
             }
         }

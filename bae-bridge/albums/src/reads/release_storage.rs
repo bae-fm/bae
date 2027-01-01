@@ -6,7 +6,9 @@
 use crate::types::{
     BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageState,
 };
-use bae_bridge_shared::{BridgeError, BridgeMoveFailure, BridgeStorageRowStatus};
+use bae_bridge_shared::{
+    BridgeAwaitedOriginal, BridgeError, BridgeMoveFailure, BridgeStorageRowStatus,
+};
 use bae_records::release_storage::ReleaseBandStorage;
 use bae_records::UploadStep;
 use bae_store::{DbError, Store};
@@ -29,9 +31,13 @@ coven::read!(
             crate::reads::release_storage::change(storage, download)?,
         transitioning: bool = crate::reads::release_storage::transitioning(actions),
         shows_transfer_lines: bool =
-            crate::reads::release_storage::shows_transfer_lines(storage, actions, download)?,
+            crate::reads::release_storage::shows_transfer_lines(
+                storage, actions, download,
+            )?,
         download_status: Option<crate::types::BridgeReleaseDownloadStatus> =
-            crate::reads::release_storage::download_status(storage, actions, download)?,
+            crate::reads::release_storage::download_status(
+                storage, actions, download,
+            )?,
         move_to_this_device_error: Option<bae_bridge_shared::BridgeError> =
             crate::reads::release_storage::move_to_this_device_error(download)?,
         move_failure: Option<bae_bridge_shared::BridgeMoveFailure> =
@@ -53,15 +59,10 @@ fn entry(download: Option<QueuedDownloadEntry>) -> Result<Option<DownloadEntry>,
     download.map(|queued| queued.entry()).transpose()
 }
 
-/// Where the release's files are.
-fn state_of(storage: &ReleaseBandStorage) -> Result<bae_records::ReleaseStorageState, DbError> {
-    Ok(bae_records::storage_state(storage.stored()?, storage.pinned()))
-}
-
 pub(crate) fn storage_state(
     storage: ReleaseBandStorage,
 ) -> Result<BridgeReleaseStorageState, DbError> {
-    Ok(BridgeReleaseStorageState::of(state_of(&storage)?, storage.other_device()?))
+    Ok(BridgeReleaseStorageState::of(storage.state()?, storage.other_device()?))
 }
 
 pub(crate) fn storage_actions(actions: ReleaseStorageActions) -> Vec<BridgeReleaseStorageAction> {
@@ -90,7 +91,7 @@ pub(crate) fn download_status(
     download: Option<QueuedDownloadEntry>,
 ) -> Result<Option<BridgeReleaseDownloadStatus>, DbError> {
     Ok(release_download_status(
-        state_of(&storage)?,
+        storage.state()?,
         &actions.actions().offered.list(),
         entry(download)?.as_ref(),
     ))
@@ -129,6 +130,7 @@ fn transfer_lines_show(uploading: bool, download: Option<&BridgeReleaseDownloadS
             Some(
                 BridgeReleaseDownloadStatus::Queued
                     | BridgeReleaseDownloadStatus::Downloading
+                    | BridgeReleaseDownloadStatus::Waiting { .. }
                     | BridgeReleaseDownloadStatus::Failed { .. }
             )
         )
@@ -165,6 +167,9 @@ fn release_download_status(
         Some(DownloadEntry { kind: DownloadKind::Pin, step }) => Some(match step {
             DownloadStep::Queued => BridgeReleaseDownloadStatus::Queued,
             DownloadStep::Running => BridgeReleaseDownloadStatus::Downloading,
+            DownloadStep::Waiting(original) => BridgeReleaseDownloadStatus::Waiting {
+                original: BridgeAwaitedOriginal::from_core(original.clone()),
+            },
             DownloadStep::Failed { error } => {
                 BridgeReleaseDownloadStatus::Failed { error: BridgeError::from_core(error.clone()) }
             }

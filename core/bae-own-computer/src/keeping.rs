@@ -66,7 +66,8 @@ type Read = Result<ServingPreferences, ServingPreferencesError>;
 
 /// Keeps the open library on this computer, where it does. Each open library
 /// of a desktop has one, started and shut down by the composition root, which
-/// does nothing while the library is elsewhere.
+/// does nothing while the library is elsewhere. It also keeps the record of
+/// the person's originals that this computer can't read.
 #[derive(Clone)]
 pub struct Keeping {
     shared: Arc<Shared>,
@@ -154,6 +155,22 @@ impl Keeping {
             store.undelivered_changes(),
         );
         let front = local_network.front();
+        keeping
+            .shared
+            .tasks
+            .spawn_to_end(
+                "follow the originals that can't be read",
+                crate::originals::follow(
+                    store.clone(),
+                    local_network.front(),
+                    keeping.shared.tasks.stop_token(),
+                    diagnostics.clone(),
+                ),
+                // The panic hook reported it. The releases go on showing what
+                // was recorded last.
+                |_bug| {},
+            )
+            .expect("a set just made takes tasks");
         let server =
             Server::new(store, sync_status, networks.clone(), local_network, diagnostics.clone());
         let served = keeping.shared.clone();

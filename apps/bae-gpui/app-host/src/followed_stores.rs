@@ -102,7 +102,7 @@ pub fn idle_sources<A: FastStream<Change = BridgeFastValueChange>>(
         transfers: TransferSources {
             uploads_paused: fixed_value(false),
             download_counts: fixed_value(BridgeDownloadCounts {
-                total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },
+                total: BridgeDownloadProgress { queued: 0, active: 0, waiting: 0, failed: 0 },
                 has_entries: false,
                 has_failures: false,
                 wait: None,

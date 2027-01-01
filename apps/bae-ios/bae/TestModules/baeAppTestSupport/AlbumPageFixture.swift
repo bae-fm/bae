@@ -251,7 +251,7 @@ enum AlbumPageFixture {
         let showsStatus: Bool
         switch status {
         case .available, .downloaded: showsStatus = false
-        case .queued, .failed, .downloading: showsStatus = true
+        case .queued, .waiting, .failed, .downloading: showsStatus = true
         }
         return BridgeReleaseStorageBand(
             storageState: .inStorage(pinned: false),

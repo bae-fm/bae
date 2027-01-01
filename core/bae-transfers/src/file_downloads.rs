@@ -22,8 +22,8 @@ impl rusqlite::types::FromSql for FileDownloadStage {
     }
 }
 
-// Each file of a release with a queued or active download: the entry's kind,
-// and where the file stands. A pin checks coven's pinned and downloading files.
+// Each file of a release whose download waits its turn or runs: the entry's
+// kind, and where the file stands. A pin checks coven's pinned and downloading files.
 // A move checks the copies coven has placed and the one it is downloading into
 // the chosen folder.
 coven::fragment!(
@@ -49,7 +49,7 @@ coven::fragment!(
            END AS download_stage
     FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
     JOIN @crate::download_entry::QueuedDownloadEntry AS queued
-      ON queued.release_id = file.release_id AND queued.state <> 'failed'
+      ON queued.release_id = file.release_id AND queued.state IN ('queued', 'active')
     LEFT JOIN coven_pins AS pin ON queued.kind = 'pin' AND pin.file = file.stored_file
     LEFT JOIN coven_downloading AS downloading
            ON queued.kind = 'pin' AND downloading.file = file.stored_file
@@ -60,7 +60,7 @@ coven::fragment!(
 "#
 );
 
-// Each file of the release `release` with a queued or active download.
+// Each file of the release `release` while its download waits its turn or runs.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     FileDownloadsOfRelease(release: String) {

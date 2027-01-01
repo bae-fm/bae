@@ -1,7 +1,7 @@
 //! The change on its way for a release: its upload, pin or move to this
 //! device.
 
-use crate::{DownloadEntry, DownloadKind, PendingDownloadStep};
+use crate::{AwaitedOriginal, DownloadEntry, DownloadKind, DownloadStep, PendingDownloadStep};
 use bae_records::UploadStep;
 
 /// The one change on its way for a release.
@@ -9,8 +9,10 @@ use bae_records::UploadStep;
 pub enum ReleaseChange {
     /// Files of it wait in this device's upload queue.
     Uploading { step: UploadStep },
-    /// The download queue holds it, waiting or downloading.
+    /// The download queue holds it, queued or downloading.
     Downloading { kind: DownloadKind, step: PendingDownloadStep },
+    /// The download queue holds a pin of it that waits for an original.
+    WaitingToPin { original: AwaitedOriginal },
 }
 
 impl ReleaseChange {
@@ -25,7 +27,15 @@ impl ReleaseChange {
             return Some(Self::Uploading { step });
         }
         let DownloadEntry { kind, step } = download?;
-        Some(Self::Downloading { kind: *kind, step: step.pending()? })
+        let step = match step {
+            DownloadStep::Queued => PendingDownloadStep::Queued,
+            DownloadStep::Running => PendingDownloadStep::Running,
+            DownloadStep::Waiting(original) => {
+                return Some(Self::WaitingToPin { original: original.clone() });
+            }
+            DownloadStep::Failed { .. } => return None,
+        };
+        Some(Self::Downloading { kind: *kind, step })
     }
 }
 

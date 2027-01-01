@@ -10,7 +10,9 @@ pub enum BridgeStorageSortField {
     Media,
     FileCount,
     TotalSize,
-    /// Uploading, pinning, local, pinned, then in the cloud only, ascending.
+    /// Ascending: a failed download or move, and an original that the
+    /// computer keeping the library can't read, then uploading, pinning,
+    /// local, pinned, then in the cloud only.
     Storage,
     /// When the release was added, oldest first ascending.
     DateAdded,

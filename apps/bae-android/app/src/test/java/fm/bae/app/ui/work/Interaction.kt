@@ -205,6 +205,9 @@ enum class Interaction(
     /** The close button on a queued row takes the pin out of the queue. */
     CANCEL_PIN,
 
+    /** Retry on the row of a pin that waits for an original queues the pin again. */
+    RETRY_WAITING_PIN,
+
     /** A count under Pins at once on the Pinning screen sets how many pins run at once. */
     SET_PINS_AT_ONCE_ON_PINNING,
 

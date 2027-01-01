@@ -41,6 +41,8 @@ struct MacStorageBand: View {
     let storage: StorageBandValues
     let onAction: (BridgeReleaseStorageAction) -> Void
     let onCancelPin: () -> Void
+    /// Ask again for the pin that waits for an original.
+    let onRetryPin: () -> Void
     /// End the release's failed move to the cloud.
     let onCancelUpload: () -> Void
     let onExport: () -> Void
@@ -62,6 +64,15 @@ struct MacStorageBand: View {
                     tone: .warning
                 )
             }
+            if case .waiting(let original) = storage.downloadStatus {
+                MacNotice(
+                    title: BridgeAwaitedOriginal.waitingTitle,
+                    advice: original.localizedLine,
+                    error: nil,
+                    tone: .warning,
+                    action: ErrorAction(perform: onRetryPin)
+                )
+            }
             failure
             if !storage.transitioning {
                 transferActions
@@ -75,10 +86,13 @@ struct MacStorageBand: View {
     /// The one change on its way: files uploading or waiting to upload, the
     /// release being pinned or moving to This Mac, each waiting its turn or
     /// moving. An upload held by a missing original shows as the queued upload
-    /// beside the warning notice that names the file.
+    /// beside the warning notice that names the file. A pin that waits for an
+    /// original shows its notice alone.
     @ViewBuilder
     private var pill: some View {
-        if let change = storage.change {
+        switch storage.change {
+        case nil, .waitingToPin: EmptyView()
+        case let change?:
             MacStorageChip(
                 releaseId: releaseId,
                 status: change,
@@ -111,10 +125,13 @@ struct MacStorageBand: View {
         }
     }
 
-    /// Whether the release's pin waits its turn, which Cancel pinning ends.
+    /// Whether the release's pin waits its turn or an original, which Cancel
+    /// pinning ends.
     private var pinQueued: Bool {
-        if case .queued = storage.downloadStatus { return true }
-        return false
+        switch storage.downloadStatus {
+        case .queued, .waiting: true
+        case .available, .downloading, .downloaded, .failed, nil: false
+        }
     }
 
     private var transferActions: some View {

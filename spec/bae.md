@@ -4958,7 +4958,9 @@ Ana clicks Import. bae:
    import's progress counts
    the bytes read. The upload of an import to storage checks what it sends against
    those hashes, and so does a local release's later move to storage (§4.2),
-   which reads nothing again. A file whose size or modification time is no
+   which reads nothing again. On the computer that keeps the library, the import
+   has nothing to upload, and it is complete once bae writes the release (§6.5).
+   A file whose size or modification time is no
    longer what the scan recorded fails the import before any row is
    written.
 3. **Measures loudness** by decoding every track: its EBU R128 integrated
@@ -5390,7 +5392,10 @@ the person last chose (§4.2). The picker labels the local destination *This Mac
 on macOS and *This computer* on Windows and Linux. Both use *Cloud* for cloud
 storage. Either import records where its files go in the same transaction as
 its rows. A cloud import queues the upload in that transaction, so the choice
-is saved without a connection.
+is saved without a connection. On the computer that keeps the library, each
+import stays there, whatever choice bae has stored, and the other devices play
+it from there (§6.5). The editor, a bulk import, an automatic import and MCP's
+`import_start` ask one function of bae's core where the files go.
 
 **Automatic identification and import.** By default, each release a scan finds
 for the first time is identified on its own, in the background, behind
@@ -6116,7 +6121,9 @@ storage. A library opened offline still opens.
 
 ### 4.2 Local and uploaded releases
 
-A release is *local*, or *uploaded* so other devices can play it.
+A release is *local*, or *uploaded* so other devices can play it. In a library
+that a computer keeps, that computer is the library's storage, and a release
+there has a state of its own (*On the computer that keeps the library*, below).
 
 Ana imports her CD rip to her laptop only. The release is local: its files are
 her own, at their path on her laptop. Its rows sync like any release's, so
@@ -6144,6 +6151,25 @@ coven:
 - the file is on another device only: it isn't here. Another device has it,
   keeping it local or still moving it to storage.
 
+**On the computer that keeps the library** (§6.5), a release has one state: it is
+on that computer. The state covers the releases imported there, whose files are
+the person's originals, and the ones that another computer sent, whose files are
+encrypted objects in the library's folder. The other devices read both from that
+computer. bae shows no local, uploaded, cloud or pinned state for a release
+there. A release whose audio another computer has not finished sending has that
+computer's name, in the forms below. No release there offers Upload, Pin, Unpin
+or Move to This Device, one that another computer has not sent included. A call
+that asks for one fails with `KeptByAComputer` (Appendix G.1) before bae reads
+what the release offers, and it writes no queue entry. Export and Save as work
+for the originals and for the files that another computer sent (§4.6). When a
+library with releases on this computer starts to be kept here, its other devices
+can play those releases, and each upload and pin that waited is gone.
+
+On each other device, a release that the computer has counts as uploaded, and
+the rest of this section applies with the computer in place of the cloud.
+Moving one to this device is the exception: bae neither offers nor does it
+(§4.4).
+
 A release with any audio file on another device only cannot play here. Every
 device shows it, and bae has no setting that hides it. Its album and release
 views show the words *Not on this device* in place of *Play*, and name that
@@ -6166,7 +6192,8 @@ from the library, or whose person was, reads "Only on Ana's Mac, a
 removed device", and one replaced when it was reset reads "Only on Ana's Mac, a
 replaced device":
 its files stay on it, and no device can move them to storage any more. Such
-a release still offers moving it to storage here, and coven refuses the move,
+a release still offers moving it to storage here, except on the computer that
+keeps the library, and coven refuses the move,
 the app showing coven's reason that another device holds the file; it offers
 no pinning, since not every file of it is in storage (§4.3). Playing it fails
 with the same line, naming the device that holds the file with the name and
@@ -6179,7 +6206,8 @@ what reads it, when it reads it: playing a track says its original files are
 missing or changed, moving the release to storage fails as it reads the
 file (one already moving waits or fails as below), and an export fails. On a
 computer that keeps the library, bae also marks the release and says what the
-person can do (§6.5).
+person can do (§6.5). Another device that plays or pins such a release learns
+from that computer which file it cannot read and why (§4.3, §7.6).
 
 A release is *uploaded* once every one of its files is in storage.
 In the apps' words the library's place in storage is *the cloud*: a release
@@ -6302,10 +6330,12 @@ releases whose album library search finds
 the shown list's count and total size, leaving out a total of zero, and says there are no matches when the
 text narrows it to none. It sorts by album title (ignoring ASCII
 case), artist (§2.3), media (a release stating none last), file count, size,
-storage — a failed download first, then uploading, then pinning: files
-coming to this device, waiting or downloading in the download queue (§4.3),
-then local, pinned, and in cloud only — or when the release was added, either way, ties going by album
-title, then when the release was added, then id. On desktop the list is a table
+storage, or when the release was added, either way, ties going by album
+title, then when the release was added, then id. The storage sort puts a
+missing, changed or unreadable original on the computer that keeps the library
+first (§6.5), then a failed download, then uploading, then pinning (files coming
+to this device, queued, downloading or waiting for an original in the download
+queue, §4.3), then local, pinned, and in cloud only. On desktop the list is a table
 with a column for each of these. The media column shows a dash for a release
 that states no media. The person can drag a column to resize or
 reorder it, double-click its separator to fit its heading and visible rows,
@@ -6342,7 +6372,8 @@ move, make local or delete files. Each row shows the release's album title, its
 credits and its files' total size, and its state: *Pinned* when this phone
 keeps every file whole, *Pinning* while the pin runs, *Only on Ana's Mac*,
 naming the device, when an audio file of it is on one other device only, and *In
-cloud* otherwise, which includes a release with no files and one whose picture
+cloud* (the name of the computer that keeps the library, where one does, §6.5)
+otherwise, which includes a release with no files and one whose picture
 alone is on another device (a phone never has a release's files as local). A
 segmented control filters the list: *All*, *Pinned* (the releases this phone
 keeps whole) or *Not pinned* (every other release). Under the control a line
@@ -6352,8 +6383,8 @@ of the Storage manager's columns shows. A
 phone pins and unpins from the album page (§4.3), and its Pinning screen shows
 the pin queue; neither is a control of this list.
 
-At rest, the album page says where a release's files are: on one
-device, or in storage, pinned here or not. Only a
+At rest, the album page says where a release's files are: on the computer that
+keeps the library, on one device, or in storage, pinned here or not. Only a
 file in storage is pinned, so no release reads as both on one device and
 pinned.
 
@@ -6383,7 +6414,7 @@ included; no screen shows one file's rate. A file that only waits has no
 rate, and a pause ends every measurement. While its files wait, or a download
 holds it, the release offers no storage action but cancelling, which would
 race it otherwise. A release offers each action its place allows (upload, pin,
-unpin, move to this device), and when coven refuses one, the app shows coven's
+unpin, move to this device), none on the computer that keeps the library, and when coven refuses one, the app shows coven's
 reason. Upload alone also waits for storage to be connected, since coven
 queues a move with no storage rather than refusing it, and a release whose
 move to storage failed offers no Upload until the person cancels that move,
@@ -6406,14 +6437,17 @@ release never shows a download its files have finished.
 
 Each row's storage state is the place it sorts by. The Storage column
 names the state: *Error*, first, for a failed pin or move to the cloud or
-This Mac; *Waiting* for an upload held by a missing original; *Uploading*
+This Mac; *Missing*, *Changed* or *Unreadable*, also first, for an original on the
+computer that keeps the library (§6.5);
+*Waiting* for an upload held by a missing original, or for a pin that waits for
+an original on the computer that keeps the library (§4.3); *Uploading*
 while bae sends files, with byte progress; *Pinning* with download
 progress; *Moving* with download progress for a move to This Mac (§4.4);
 *Queued* for an upload, pin or move that waits its turn; *Local*, *Pinned*
-or *Cloud* at rest.
+or *Cloud* at rest; and, in a library that a computer keeps, the words of §6.5.
 On desktop, the help tag of *Error* shows the failure's line (§9.6), and for a
 move to the cloud names the file whose original changed after import, and the
-help tag of *Waiting* names the file the upload waits for.
+help tag of *Waiting* names the file that the upload or the pin waits for.
 The inspector says the rest for the selected
 release: how many files are queued, moving or done, with Cancel; for a failed
 pin, *Could not pin*, and for a failed move to This Mac, *Could not move to
@@ -6439,8 +6473,10 @@ resumes the whole queue. A queue with no rate to show, such as pins while the
 queue runs a move to this device, shows none. The upload queue shows Paused while the person paused
 it and also while sync isn't running, and its control offers Resume only while
 the person paused it. The upload queue shows Retrying at the earliest time
-coven gives a file's retry or a provider's cooldown to end. A queue holding
-only failed entries shows nothing.
+coven gives a file's retry or a provider's cooldown to end. A queue whose
+entries have each failed, or wait for an original on the computer that keeps the
+library (§4.3), shows nothing: each release shows its own state in its row and its
+Storage sheet.
 
 Each of the three queues is its own live query, apart from the list, its count
 and its selection, and each returns a row only while its queue holds work, so a
@@ -6451,11 +6487,11 @@ what holds their queue back, whether the person paused it and the release it
 runs. The footer shows a queue exactly while its read returns a row.
 
 On desktop, a release's Storage sheet says where its files are (*Local*,
-*Pinned*, *In cloud*, or, when another device alone has its audio, that device:
+*Pinned*, *In cloud*, the words of §6.5 where a computer keeps the library, or, when another device alone has its audio, that device:
 *Only on Ana's Mac*, or its forms for a device that was removed or replaced),
 with at most one chip for the change on its way: an
 upload, a pin or a move to this computer, waiting or running. A notice names an
-original that the upload waits for, and another says that a pin or a move to
+original that the upload or the pin waits for, and another says that a pin or a move to
 this computer failed, with the reason behind *Details*. For a failed move to
 the cloud the notice is the Storage Manager's: *Could not move to the cloud*,
 naming the file whose original changed since import, with *Details* when coven
@@ -6478,7 +6514,8 @@ Pin shows only for a release whose files are all in storage. coven refuses
 to pin a file on one device only, on every device, the one it is on included
 ([coven §17.8](https://github.com/bae-fm/coven/blob/main/spec/coven.md#178-cache-and-pinning)),
 so a local release offers no pin anywhere, and one moving to storage offers
-it once its last file is stored.
+it once its last file is stored. The computer that keeps the library has each
+file whole, so no release offers a pin there (§4.2).
 
 Ben's phone holds little. When he plays Ana's album, the chunks he plays are
 fetched and kept in the cache. Before a flight he pins it: the phone downloads
@@ -6622,11 +6659,29 @@ that keeps the library stopped answering goes back to its place and waits with
 the rest. When sync still reaches the computer, and while sync is stopped, bae
 tries the pin again, waiting longer after each try, up to 30 seconds. An entry
 that the queue takes before the device has connected to the library's storage
-stays active, and downloads once the device connects. The phones' Pinning screen
-offers Pause
+stays active, and downloads once the device connects.
+
+A pin also waits when the computer that keeps the library cannot read an
+original of the release, because the file is missing there, changed since its
+import or does not open (§6.5). Such a pin does not fail. Its entry keeps its
+place and states the file and what is wrong with it, as in "01 Harbor Lights.flac
+is missing on Ana's Mac.", and the queue goes on to the releases behind it. The
+entry and its reason stay across restarts. bae tries the pin again when the
+library opens, when the app comes to the front, when the way to the computer
+changes, as when the connection comes back, when the person presses *Retry* or
+pins the release again, and by itself after waits that grow from about one minute to
+at most one hour. When the computer answers as before, the entry goes on waiting.
+It also goes on waiting, with its reason, when a try finds that the device has no
+connection to the computer, and bae tries it again as it does a pin that lost the
+computer. bae never pins part of the release. The Storage Manager and the phones' Pinning
+screen show the entry as *Waiting to pin*, with its reason, *Retry* and *Cancel
+pinning*, and so do the release's Storage sheet and its page on the phones.
+
+The phones' Pinning screen offers Pause
 while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, each count from 1 up to the
 limit with the chosen one raised, then a quiet heading that sums
-up the queue and what holds it back ("1 pinning · 2 queued to pin · Paused"),
+up the queue and what holds it back ("1 pinning · 2 queued to pin · Paused"), with
+the pins that wait for an original counted apart ("1 waiting to pin"),
 then each entry in the order queued. On iOS, Cancel on a row cancels its pin.
 A failed row offers Details, which opens an alert, and Retry, which queues
 that release again. An empty queue says "Nothing to pin". Each entry keeps
@@ -6635,7 +6690,7 @@ the library removes the release, its row on the Mac's transfer queues and
 the phones' Pinning screen still says *Release no longer in library* and
 "4 files · 120 MB". While a release's pin waits, its storage band offers Cancel pinning in Pin's place, which takes the entry out of
 the queue and removes what it downloaded. A failed download shows on its
-release in Storage Manager, whose *Retry* queues the release's pin again; nothing retries it on its own. A read that fails, as a
+release in Storage Manager, whose *Retry* queues the release's pin again; nothing retries a failed pin on its own. A read that fails, as a
 track plays, leaves no record: its failure goes to whatever read it. A release
 becomes pinned only once every file lands. The
 queue is kept on the device across restarts, entries and pause: a release that
@@ -6667,9 +6722,9 @@ unpins, as Unpin with the box ticked does. With the setting off, Unpin
 unpins at once. The MCP tool's unpin never asks.
 
 Asking to pin several releases queues, in the order asked and in one write,
-each that can be: one already waiting or downloading, or pinned, needs
-nothing, and the write queues again, in its place, one whose pin failed, as
-retrying queues it. bae refuses a release that
+each that can be: one already queued or downloading, or pinned, needs
+nothing, and the write queues again, in its place, one whose pin failed or
+waits for an original, as retrying queues it. bae refuses a release that
 someone deleted meanwhile and queues the rest, and the person sees the refusal.
 A release whose files are not in the cloud queues too: coven refuses its pin
 when the pin runs, and the entry fails with coven's reason. If the write
@@ -6680,7 +6735,13 @@ as a bug.
 
 Making an uploaded release local again brings its files into a folder the
 person picks, and leaves them on this device only. Only the desktop apps offer it. They
-do not offer it for a release that a computer keeping the library has (§6.5).
+do not offer it for a release that a computer keeping the library has (§6.5),
+on that computer or on another, and a call that asks for it in such a library
+fails with `KeptByAComputer` (Appendix G.1) and queues nothing. The move would
+take the release from each other device, and the keeping computer could not play
+a release whose own files it has. Another computer cannot tell the person's
+originals there from the files that a computer sent, so bae refuses both. The
+person can export the release instead (§4.6).
 The move names the local destination as the import picker does. The action
 reads *Move to This Mac…* on macOS and *Move to This computer…* on Windows
 and Linux.
@@ -6953,7 +7014,8 @@ again.*, with the category's line and the causes behind *Details* (§9.6) and a
 that breaks on a bug fails the same way, reported as one, and the queue goes on
 to the next. A save keeps the format and save settings it was
 queued with, so editing them changes nothing already queued. Either reads files
-from wherever they are: the person's own path, the cache, or storage.
+from wherever they are: the person's own path, the cache, or storage, which on
+the computer that keeps the library is its own folder.
 
 
 ### 4.7 What a device keeps
@@ -6977,7 +7039,9 @@ appears. The categories appear in this order.
 - **From before the reset**: the installation a reset of this device kept
   (§6.4), while one is here. Nothing uses it.
 
-Releases imported as local stay in their folders, and bae does not count them.
+Releases imported as local, and the ones imported on the computer that keeps the
+library, stay in their folders, and bae does not count them. Library counts the
+files that other computers sent to this computer, which are in its shared copy.
 
 On a desktop, bae keeps each catalog image it downloads, or the answer that
 an address serves no image, in the same local cache as the tiles (§4.3), as a
@@ -7045,7 +7109,7 @@ iOS.
   deletion is refused and writes nothing, and asking again deletes what now
   stands.
 - **A device with no storage** has only local releases; moving to storage
-  needs it set up.
+  needs it set up. The computer that keeps a library is that library's storage.
 
 ---
 
@@ -8840,8 +8904,11 @@ counts its own batch: the releases queued to pin, or to make local, since none
 of that kind waited or downloaded. Uploading counts the releases with files
 queued to upload; a cover or picture on its way adds nothing to that count, and
 shows under Syncing changes. A release
-that leaves its batch without finishing, cancelled, failed or removed from the
-library, stays in the count and never counts as done. A queue's hold (Paused,
+that leaves its batch without finishing, cancelled, failed, removed from the
+library or waiting for an original on the computer that keeps it (§4.3), stays in
+the count and does not count as done. A pin queue left with failed pins and pins
+that wait for an original shows no line, and each release shows its own state
+(§4.3). A queue's hold (Paused,
 Waiting for network, for downloads Waiting for Ana's Mac, and for uploads
 Waiting for Wi-Fi or Retrying at its time)
 stands in place of its count, as on the Storage manager's list (§4.2): the
@@ -9673,21 +9740,27 @@ time when the library opens, and again when this computer or another device
 reads it. It checks the ones with a problem again when the person comes back to
 bae. So a mark appears after one of these checks and goes away after one that
 finds the file as bae imported it. The mark has no *Retry*. Such a release sorts
-with the failures, first (§4.2). The Storage column says *Missing* or *Changed*.
-The Storage sheet and the inspector name the file, or count several:
+with the failures, first (§4.2). The Storage column says *Missing*, *Changed*,
+or *Unreadable* for a file that bae cannot open, such as one that this computer's
+account has no permission to read. When a release has several such files, the
+column speaks of the first by file name, and the count is of the files with the
+same problem. The Storage sheet and the inspector name the file, or count several:
 
 - *01 Harbor Lights.flac is missing* / *Put it back in its folder, or connect the
   drive it is on.*
 - *01 Harbor Lights.flac has changed* / *Put the original file back, or delete
   this release and import it again.*
+- *bae cannot open 01 Harbor Lights.flac* / *Check that your account on this
+  computer may read the file.*
 
-Both have *Reveal in Finder* (*Show in file manager* on Windows and Linux). bae
+Each has *Reveal in Finder* (*Show in file manager* on Windows and Linux). bae
 does not say that the release waits, and has no upload to cancel. Another device
 that plays the track says "Harbor Lights cannot play. Its file is missing on Ana's
-Mac.", or *has changed* in place of *is missing*. A pin there does not fail. It
+Mac.", "Its file has changed on Ana's Mac.", or "Ana's Mac cannot open its
+file." after the same first sentence. A pin there does not fail. It
 shows *Waiting to pin* with "01 Harbor Lights.flac is missing on Ana's Mac.",
-*Retry* and *Cancel pinning*, lets the pins behind it go on, and goes on by itself
-once the file is back.
+*Retry* and *Cancel pinning*, lets the pins behind it go on, and goes on at the
+first try after the file is back (§4.3).
 
 **Storage on the other devices.** A release that the keeping computer has reads
 *Ana's Mac* in the Storage column and *On Ana's Mac* in the Storage sheet, on
@@ -10220,7 +10293,8 @@ Playback plays files on this device, or streams them from storage.
 
 A track's file is read through coven: from the original on this device for a
 local release, imported here or moved to this device again (§4.4), moving to storage
-or not, from the cache or a pin for an uploaded one, and otherwise fetched from
+or not, and for a release imported on this computer when it keeps the library
+(§6.5), from the cache or a pin for an uploaded one, and otherwise fetched from
 storage a range at a time
 ([coven §17.7](https://github.com/bae-fm/coven/blob/main/spec/coven.md#177-reading-a-file)).
 Reading ahead keeps playback from waiting on the network, and a seek fetches
@@ -10403,9 +10477,14 @@ Each kind of storage works the same way.
   because another try can't mend it: a provider that limits requests, a full
   account, no storage connected, a refused sign-in or permission, a missing
   object, bucket or folder, a device clock that S3 rejects, a file that only a
-  newer bae reads, a file that is on another device or missing, a failed integrity
+  newer bae reads, a file that is on another device or missing, an original that
+  the computer that keeps the library cannot read, a failed integrity
   check, a failure of this device's disk or database, a closed library, and a
   bug.
+- **An original that the computer cannot read.** A play of a track whose original
+  is missing, changed or unreadable on the computer that keeps the library stops
+  with the track's title, that computer's name and what is wrong with the file, in
+  the words of §6.5.
 - **What the person sees.** Nothing, while bae has audio to play. When the audio
   runs out, the track loads, with the arc, and plays on by itself from the same
   place once bae has decoded as much audio as a start needs.
@@ -14754,7 +14833,7 @@ makes them, and no trigger follows them.
 | `playback_context` | entry of what's playing from: its track, its place in the list's own order and its place in the shuffled order |
 | `playback_state` | the one row of what this device was playing (§7.8) |
 | `playback_now` | the one row of what this device's playback is doing: track and phase, whether a load waits on storage, pause prompt, volume, mute, receiver and its kind, and preview (§9.4) |
-| `playback_failure` | why this device's playback last failed, while it stands, at most one row: the reason, with the other device that has the audio, the computer that keeps the library and does not answer, or the AirPlay receiver that no longer accepts this device (§9.4) |
+| `playback_failure` | why this device's playback last failed, while it stands, at most one row: the reason, with the other device that has the audio, the computer that keeps the library and does not answer, that computer with the title of the track whose original it cannot read and what is wrong with the file, or the AirPlay receiver that no longer accepts this device (§9.4) |
 | `playback_level` | the one row of the volume and mute this device's playback resumes at (§9.4) |
 | `playback_timeline` | the one row of where this device's playback is, for every surface that shows it: the playing track's line and the preview's, each a position, the moment it was true, whether it moves on from there and how many of the seek bar's seeks playback has taken (§9.4) |
 | `cast_receiver` | receiver the Play on picker lists, as discovery last found it: its id, name, kind (Cast, UPnP or AirPlay) and whether it takes a volume |
@@ -14891,11 +14970,12 @@ order.
 | Table | Holds |
 |---|---|
 | `release_queues` | whether the pin queue and the export and save queue are paused |
-| `download_queue` | release queued to pin or to move to this device, in the order queued: pin or move to this device, with a move-to-this-device's folder, a BLOB of coven's bytes for its path, and the release's file count and total size when it was queued; and queued, downloading, or failed with its category and causes, with an index by kind of the entries that wait or download (§4.3, §4.4) |
-| `download_batch` | release and kind the download queue has held since that kind last had none waiting or downloading, keyed by the kind and the release, which the Activity panel's Pinning and Moving to This Mac lines count (§6.4) |
+| `download_queue` | release queued to pin or to move to this device, in the order queued: pin or move to this device, with a move-to-this-device's folder, a BLOB of coven's bytes for its path, and the release's file count and total size when it was queued; and queued, downloading, waiting (a pin alone, with the name of the original it waits for, what is wrong with that file on the computer that keeps the library, and whether the queue may try it again now), or failed with its category and causes, with an index by kind of the entries that are queued or download (§4.3, §4.4) |
+| `download_batch` | release and kind the download queue has held since that kind last had none queued or downloading, keyed by the kind and the release, which the Activity panel's Pinning and Moving to This Mac lines count (§6.4) |
 | `output_queue` | release queued to export or save, in the order queued: its folder, a BLOB of coven's bytes for its path, export or save with its format and save settings captured whole, the release's file count and total size when it was queued, and queued, writing, or failed with its category and causes (§4.6) |
 
-The download queue keeps its entries and its pause across restarts; the export
+The download queue keeps its entries, with what a waiting one waits for, and its
+pause across restarts; the export
 queue opens empty and running.
 
 ### A.10 Settings
@@ -14931,6 +15011,16 @@ Never synced (§4.3, §4.7).
 | Table | One row per |
 |---|---|
 | `cached_entry` | file or folder in the local cache's folders, keyed by its kind and its name: kind `tiles`, a folder in the tile cache's folder, named by the SHA-256 of what names the picture's bytes (a release file's id, an embedded picture's id, a cover's version, a catalog image's address, or an import picture's file and version or embedded hash), with the picture's width and height upright and the format of its tiles (JPEG, or PNG for a picture with transparency); kind `image`, a file in the catalog image cache's folder, named by the SHA-256 of the image's address, with none of those three. Each row has its size in bytes and its place in the order of its kind: for `tiles`, the cache's cuts and viewers opening the folder; for `image`, the cache's reads and writes, one past the highest each time bae writes or reads the file. Each kind's eviction removes the lowest of its own kind first |
+
+### A.13 Unavailable originals (bae-records)
+
+Never synced (§6.5). The table is a host table, as those of A.11 are. coven finds
+the problems again each time the library opens, so bae writes them in no durable
+table, and the reads of a release join this one.
+
+| Table | Holds |
+|---|---|
+| `unavailable_original` | file whose original this computer, which keeps the library, cannot read, as coven last found it: the coven file, and whether its original is missing, changed, not permitted or unreadable; empty on each other device |
 
 ---
 
@@ -15100,7 +15190,7 @@ which reads only the concern it uses.
 | `library_full_width` | off | the Mac's Full-Width Library command lets the library page use the full available window width |
 | `album_head_detail` | less | the desktop Detail setting in Appearance. More shows the release's edition and copy lines below the artist and year in the album header. Less hides those lines. The More sketch uses a sample country code and CD. While the Appearance pane stays open, the choice marks the selected level while bae writes it, then follows the stored setting. A person who opens the pane again sees the stored setting marked. |
 | `ask_before_unpinning` | on | Unpin asks first; the dialog's Don't show this again turns it off, Settings → Storage turns it back on |
-| `import_destination` | cloud | where an import goes: this device or the cloud. The import editor and bulk import both offer this choice. Settings offers it as Import to and disables it while automatic import is off. Where another computer keeps the library, the second choice has that computer's name. With no sync, and on the computer that keeps the library, imports stay on this device and the app hides the choice. |
+| `import_destination` | cloud | where an import goes: this device or the cloud. The import editor and bulk import both offer this choice. Settings offers it as Import to and disables it while automatic import is off. Where another computer keeps the library, the second choice has that computer's name. With no sync, and on the computer that keeps the library, imports stay on this device, whatever choice is stored, and the app hides the choice. |
 | `identify_automatically` | on | identifying found releases on their own |
 | `import_when_identified` | off | importing what a final answer picks unattended |
 | `musicbrainz_server`, `discogs_server` | the mirror; in baeium the official service | the server each catalog is asked at (§3.4, which says what baeium still asks of a catalog that is `off`): `mirror`, `official` or `off`, and NULL while the person has not chosen. bae writes `mirror` and `official`, and reads NULL and `off` as the mirror. baeium, which has no mirrors, writes `official` and `off`, and reads NULL and `mirror` as the official service |
@@ -15419,10 +15509,10 @@ Each is served at `/rest/<name>` and `/rest/<name>.view`.
 | `import_candidate_album_set` | pick the library album it joins, or leave it to its records |
 | `import_candidate_pressing_fact_set` | choose its area, status or packaging, add or remove one Discogs detail, or set one medium's count: zero removes the medium, a medium the draft lacks is added after the others, and the other counts stay |
 | `import_candidate_cover_set` | choose its cover; a catalog cover whose address is not an http or https address is refused |
-| `import_start` | import a candidate as stored, or once the pick its run is reading is stored |
-| `release_detail_get` | read a library release, with its failed move to the cloud |
+| `import_start` | import a candidate as stored, or once the pick its run is reading is stored, to where `import_destination` says (Appendix C); on the computer that keeps the library the files stay where they are |
+| `release_detail_get` | read a library release, with its failed move to the cloud. `storage_state` says where its files are: `on_this_computer`, on the computer that keeps the library, with the originals it cannot read; `on_other_device`, on that computer too, with the name of the device that alone has the audio; `on_one_device`; or `in_storage`, pinned here or not. `storage_actions` is empty on the computer that keeps the library |
 | `release_export` | queue an export of a release's files |
-| `release_storage_action` | move to storage, pin, unpin, queue a move-to-this-device, or cancel |
+| `release_storage_action` | move to storage, pin, unpin, queue a move-to-this-device, or cancel; where a computer keeps the library, the actions that do not apply fail with core's `KeptByAComputer` (Appendix G.1), as a `validation` error |
 | `output_status` | read the export queue |
 | `release_reidentify` | re-identify a release as a MusicBrainz or Discogs release: apply its every value to a form of its own and save it, records and album with it, into the album its records name or a library album given over them |
 | `release_album_set` | move a release into a library album, which keeps its own title and artists, as the editor's album picker does |
@@ -15477,6 +15567,7 @@ detail:
 | `S3VersioningUnknown`, `S3VersioningUnsupported` | uses S3 storage whose versioning coven can read and work with |
 | `StorageLocationChangeUnsupported` | keeps the library's storage location; it can't move |
 | `StoreOwnerAccount` | signs in with the account that holds the library's storage: setting up its storage again or restoring it as the person whose account holds it, under another account, is refused, since their access can't move to another account ([coven §20.9](https://github.com/bae-fm/coven/blob/main/spec/coven.md#209-sharing-with-accounts)) |
+| `KeptByAComputer` | does nothing, or exports the release: a computer keeps the library, so what they asked does not apply there, an upload, a pin or an unpin on that computer or a move to this device on each device, and nothing changed (§4.2, §4.4) |
 | `Credentials` | fixes the storage settings |
 | `Network` | retries; when bae paused a track because it couldn't reach storage (§7.6), presses Play |
 | `Keyring`, `KeyringLocked` | fixes the keyring, or unlocks and is asked again |
@@ -15505,7 +15596,7 @@ These show their line alone, without the detail (§9.6): `SyncUpdateRequired`,
 `TypedRowGone`,
 `MetadataTrackCount`, `TiedMediums`,
 `ReleaseChangedSinceOpened`, `TrackDataWouldBeLost`, `ChangedMeanwhile`, `InvalidEdit`,
-`StorageLocationChangeUnsupported`, `KeychainEntitlementMissing`,
+`StorageLocationChangeUnsupported`, `KeptByAComputer`, `KeychainEntitlementMissing`,
 `SavedRestoreCodesFull`, `SavedRestoreCodeTooLarge`, `StoreOwnerAccount`,
 `ReplacementUnfinished`, `RestoreRegistered`, `MemberKeysReplaced`,
 `StorageSetupFinishing`, `DeletionUnfinished` and `DeletionSignInRequired`.
@@ -15523,6 +15614,11 @@ keeps the library not answering or not having the object (§6.5), throttling, a 
 an expired session, an object not there yet, a read a transfer changed, the
 provider's quota, a local file, or catching up first. A cancellation, a
 library that isn't there, and every other category offer none.
+
+An original that the computer that keeps the library cannot read has no category
+of its own. That computer shows it as the release's state (§6.5). A play on
+another device fails with a reason that names the track, the computer and what is
+wrong with the file (§7.6), and a pin there waits with the same reason (§4.3).
 
 ### G.2 Why a found release isn't picked
 

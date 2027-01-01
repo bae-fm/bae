@@ -82,6 +82,10 @@ synced = { tables = "crate::synced::synced_tables", namespaces = "crate::synced:
 [[part]]
 sql = ["src/release_storage.sql"]
 
+# The unavailable originals' part.
+[[part]]
+host_tables = ["src/unavailable_originals.sql"]
+
 # Release cover lists' part.
 [[part]]
 sql = ["src/release_cover_lists.sql"]

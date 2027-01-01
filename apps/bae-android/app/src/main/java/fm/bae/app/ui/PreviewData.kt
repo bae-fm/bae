@@ -181,7 +181,7 @@ object PreviewData {
         wait: BridgeQueueWait? = null,
     ): BridgeDownloadCounts =
         BridgeDownloadCounts(
-            total = BridgeDownloadProgress(queued = queued, active = active, failed = failed),
+            total = BridgeDownloadProgress(queued = queued, active = active, waiting = 0u, failed = failed),
             hasEntries = queued + active + failed > 0u,
             hasFailures = failed > 0u,
             wait = wait,

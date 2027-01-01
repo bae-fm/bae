@@ -341,13 +341,18 @@ coven::read!(
     SELECT entry.storage_order AS key_0, entry.album_title_sort_key AS key_1,
            entry.created_at AS key_2, entry.release_id AS key_3,
            shown.*
-    FROM @bae_views::fragments::ReleaseListing AS entry
+    FROM (SELECT listed.storage_order, listed.album_title_sort_key, listed.created_at,
+                 listed.release_id
+          FROM @crate::reads::storage_list::reads::StorageOrdered AS listed
+          WHERE listed.stored = :stored
+            AND (listed.storage_order, listed.album_title_sort_key,
+                 listed.created_at, listed.release_id)
+                >= (:key_0, :key_1, :key_2, :key_3)
+          ORDER BY listed.storage_order, listed.album_title_sort_key, listed.created_at,
+                   listed.release_id
+          LIMIT :limit) AS entry
     CROSS JOIN @crate::reads::storage_row::StorageListRow AS shown
             ON shown.row_release_id = entry.release_id
-    WHERE entry.stored = :stored
-      AND (entry.storage_order, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          >= (:key_0, :key_1, :key_2, :key_3)
     ORDER BY entry.storage_order, entry.album_title_sort_key,
              entry.created_at, entry.release_id
     LIMIT :limit
@@ -373,13 +378,18 @@ coven::read!(
     SELECT entry.sort_storage_back AS key_0, entry.album_title_sort_key AS key_1,
            entry.created_at AS key_2, entry.release_id AS key_3,
            shown.*
-    FROM @bae_views::fragments::ReleaseListing AS entry
+    FROM (SELECT listed.sort_storage_back, listed.album_title_sort_key, listed.created_at,
+                 listed.release_id
+          FROM @crate::reads::storage_list::reads::StorageOrdered AS listed
+          WHERE listed.stored = :stored
+            AND (listed.sort_storage_back, listed.album_title_sort_key,
+                 listed.created_at, listed.release_id)
+                >= (:key_0, :key_1, :key_2, :key_3)
+          ORDER BY listed.sort_storage_back, listed.album_title_sort_key, listed.created_at,
+                   listed.release_id
+          LIMIT :limit) AS entry
     CROSS JOIN @crate::reads::storage_row::StorageListRow AS shown
             ON shown.row_release_id = entry.release_id
-    WHERE entry.stored = :stored
-      AND (entry.sort_storage_back, entry.album_title_sort_key,
-           entry.created_at, entry.release_id)
-          >= (:key_0, :key_1, :key_2, :key_3)
     ORDER BY entry.sort_storage_back, entry.album_title_sort_key,
              entry.created_at, entry.release_id
     LIMIT :limit

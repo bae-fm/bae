@@ -250,6 +250,74 @@ async fn a_paused_queue_offers_nothing_to_start() {
     );
 }
 
+/// The one file of [`RELEASE_A`], which this imports.
+async fn file_of_release_a(db: &Store, tmp: &bae_util::test_files::TestFolder) -> coven::FileId {
+    let flac = bae_util::content_type::ContentType::Flac;
+    storage_listing::import_file(db, tmp, RELEASE_A, "track.flac", flac).await;
+    test_records(db).get_files_for_release(RELEASE_A).await.unwrap()[0].file
+}
+
+/// The queued pin of [`RELEASE_A`] starts, and waits for the missing `file`.
+async fn wait_for_missing(db: &Store, file: coven::FileId) {
+    assert!(activate_queued_release::<DownloadRequest>(db, RELEASE_A).await.unwrap());
+    let lost = crate::queued_releases::originals::UnreadOriginal {
+        file: file.to_string(),
+        problem: coven::OriginalProblem::Missing,
+    };
+    assert!(db
+        .call(move |sql| DownloadRequest::wait_for_original_on(sql, RELEASE_A, &lost))
+        .await
+        .unwrap());
+}
+
+/// A pin that waited for an original is tried again and fails for another
+/// reason. It reads as failed with that reason, and the pin behind it is next.
+#[tokio::test]
+async fn a_pin_that_waited_can_fail_for_another_reason() {
+    let (db, tmp) = library_of_releases().await;
+    let file = file_of_release_a(&db, &tmp).await;
+    enqueue_releases(&db, vec![download(RELEASE_A), download(RELEASE_B)]).await.unwrap();
+    wait_for_missing(&db, file).await;
+    assert!(db.call(|sql| DownloadRequest::try_waiting_on(sql)).await.unwrap());
+    assert!(activate_queued_release::<DownloadRequest>(&db, RELEASE_A).await.unwrap());
+
+    let full = refused("disk full");
+    let failed = db
+        .call(move |sql| tables::fail_active_release_on::<DownloadRequest>(sql, RELEASE_A, &full));
+    assert!(failed.await.unwrap());
+    assert_eq!(
+        downloads(&db).await,
+        [
+            (RELEASE_A.to_string(), ReleaseQueueState::Failed { error: refused("disk full") }),
+            (RELEASE_B.to_string(), ReleaseQueueState::Queued),
+        ]
+    );
+    let next = next_queued_release::<DownloadRequest>(&db).await.unwrap().unwrap();
+    assert_eq!(next.release_id, RELEASE_B);
+}
+
+/// A pin that waits for an original is tried again, and a pause stops it
+/// before the computer answers. The pin goes on waiting for that original, and
+/// may be taken again.
+#[tokio::test]
+async fn a_pin_stopped_while_it_is_tried_again_goes_on_waiting() {
+    let (db, tmp) = library_of_releases().await;
+    let file = file_of_release_a(&db, &tmp).await;
+    enqueue_releases(&db, vec![download(RELEASE_A)]).await.unwrap();
+    wait_for_missing(&db, file).await;
+    let look = || db.read(|sql| DownloadRequest::next_up_on(&sql));
+    let waits = look().await.unwrap();
+    assert!(waits.waiting && waits.entry.is_none(), "nothing takes the pin yet");
+
+    assert!(db.call(|sql| DownloadRequest::try_waiting_on(sql)).await.unwrap());
+    assert!(activate_queued_release::<DownloadRequest>(&db, RELEASE_A).await.unwrap());
+    set_release_queue_paused::<DownloadRequest>(&db, true).await.unwrap();
+    set_release_queue_paused::<DownloadRequest>(&db, false).await.unwrap();
+    let stopped = look().await.unwrap();
+    assert!(stopped.waiting, "the pin keeps what it waits for");
+    assert_eq!(stopped.entry.unwrap().release_id, RELEASE_A);
+}
+
 /// Cancelling takes an entry out in any phase.
 #[tokio::test]
 async fn cancelling_takes_entries_out() {

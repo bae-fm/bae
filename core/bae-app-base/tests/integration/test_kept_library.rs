@@ -17,6 +17,8 @@ use bae_util::test_ports::ReservedPort;
 use coven::Clock;
 use std::sync::Arc;
 
+mod album_files;
+
 const TRACKS: [&str; 2] = ["01 Test Track 1.flac", "02 Test Track 2.flac"];
 /// The title that each file's own tags give it, in the order of [`TRACKS`].
 const TAGGED_TITLES: [&str; 2] = ["Tagged One", "Tagged Two"];
@@ -33,6 +35,12 @@ struct Household {
 
 impl Household {
     async fn new() -> Self {
+        Self::importing_to(bae_preferences::ImportDestination::default()).await
+    }
+
+    /// The library of a person who had chosen `destination` for imports before
+    /// the computer came to keep the library.
+    async fn importing_to(destination: bae_preferences::ImportDestination) -> Self {
         let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
         let listed =
             fakes.seed_discogs_test_release(bae_catalogs::test_releases::discogs_test_release(
@@ -46,6 +54,7 @@ impl Household {
             music.write(name, bae_import::test_fixtures::tagged_flac_bytes(title));
         }
         let library = &computer.device.library;
+        library.preferences().set_import_destination(destination).await.unwrap();
         let release = library.import_folder(music.path(), listed).await;
         let tracks = library.records().get_tracks_for_release(&release).await.unwrap();
         let first_track = tracks[0].id.clone();
@@ -177,15 +186,14 @@ fn a_pin_waits_while_the_computer_is_away_and_goes_on_when_it_is_back() {
         let pins = laptop.library.transfers();
         pins.enqueue_pins(vec![household.release.clone()]).await.unwrap();
         download_wait(&laptop, Some(&QueueWait::Computer(name))).await;
-        let queue = pins.subscribe_download_snapshot().next_inline().await.unwrap().unwrap();
-        assert!(
+        let mut queue = pins.subscribe_download_snapshot();
+        query_matching(&mut queue, |queue| {
             matches!(
                 queue.rows.as_slice(),
                 [row] if matches!(row.op.state, bae_transfers::DownloadPhase::Queued)
-            ),
-            "{:?}",
-            queue.rows
-        );
+            )
+        })
+        .await;
 
         let computer = closed.opened().await;
         // The app comes to the front on the laptop.

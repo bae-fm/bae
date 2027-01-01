@@ -54,6 +54,8 @@ struct ReleaseTransferLines: View {
             .queued
         case .downloading:
             .downloading(progress: downloadStore.downloadProgress(forRelease: releaseId))
+        case .waiting(let original):
+            .waiting(line: original.localizedLine, retry: retry)
         case .failed(let error):
             .failed(
                 details: { messages.show(error) },

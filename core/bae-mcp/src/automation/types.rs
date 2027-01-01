@@ -754,6 +754,21 @@ pub(crate) enum AutomationStorageAction {
     Cancel,
 }
 
+impl AutomationStorageAction {
+    /// The release storage action it runs; `None` for a cancel, which ends
+    /// whichever runs.
+    pub(crate) fn transition(&self) -> Option<bae_types::release_storage::ReleaseStorageAction> {
+        use bae_types::release_storage::ReleaseStorageAction;
+        Some(match self {
+            Self::Upload => ReleaseStorageAction::Upload,
+            Self::Pin => ReleaseStorageAction::Pin,
+            Self::Unpin => ReleaseStorageAction::Unpin,
+            Self::MoveToThisDevice { .. } => ReleaseStorageAction::MoveToThisDevice,
+            Self::Cancel => return None,
+        })
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub(crate) struct ReleaseStorageActionInput {
     pub release_id: String,

@@ -17,6 +17,8 @@ enum StorageActionInteraction: Hashable, Sendable {
     case confirmMoveReleaseToCloud
     /// Pin on a release whose pin failed queues the pin again.
     case retryFailedPin
+    /// Retry on a pin that waits for an original queues the pin again.
+    case retryWaitingPin
     /// Details on a failed pin's notice opens the alert with its causes.
     case showPinFailureDetails
     /// Cancel upload on a failed move to the cloud ends the move.

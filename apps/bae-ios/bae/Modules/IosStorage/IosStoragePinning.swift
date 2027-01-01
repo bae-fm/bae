@@ -193,15 +193,19 @@ private struct IosStoragePinningRows: View {
             .queued
         case .active:
             .active(downloadStore.downloadProgress(forRelease: op.releaseId))
+        case .waiting(let original):
+            .waiting(line: original.localizedLine, onRetry: { retry(op) })
         case .failed(let error):
             .failed(
                 onDetails: { messages.show(error) },
-                onRetry: {
-                    messages.perform("retry download") {
-                        try await downloads.retryDownload(op.releaseId)
-                    }
-                }
+                onRetry: { retry(op) }
             )
+        }
+    }
+
+    private func retry(_ op: BridgeDownloadOp) {
+        messages.perform("retry download") {
+            try await downloads.retryDownload(op.releaseId)
         }
     }
 }

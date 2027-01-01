@@ -80,20 +80,43 @@ extension StorageInspectorTests {
         )
     }
 
+    @Test("Retry on a pin that waits for an original asks for it again")
+    func retryRetriesAWaitingPin() async throws {
+        let original = BridgeAwaitedOriginal(
+            fileName: "01 Harbor Lights.flac",
+            problem: .missing,
+            computer: "Studio Mac"
+        )
+        try await Self.press(
+            "Retry",
+            on: Self.pin(.waiting(original: original)),
+            showing: [
+                "Waiting to pin",
+                "01 Harbor Lights.flac is missing on Studio Mac.",
+            ],
+            sends: "retryDownload",
+            leaving: [Self.pin(.queued)],
+            counting: .retryPin
+        )
+    }
+
     /// The failure of the transfers whose buttons these tests press.
     private static let lost = BridgeError.Diagnostic(
         category: .network,
         detail: "Lost"
     )
 
-    /// The release's pin in `state`, with its counts while it waits or runs.
+    /// The release's pin in `state`, with its counts while it waits its turn
+    /// or runs.
     private static func pin(_ state: BridgeDownloadState)
         -> BridgeStorageInspectorTransfer
     {
         let release = StorageManagerFixture.local
-        let failed =
-            if case .failed = state { true }
-            else { false }
+        let counted =
+            switch state {
+            case .queued, .active: true
+            case .waiting, .failed: false
+            }
         return .download(
             operation: BridgeDownloadOp(
                 releaseId: release.id,
@@ -104,18 +127,20 @@ extension StorageInspectorTests {
                 createdAt: 0,
                 state: state
             ),
-            summary: failed ? nil : []
+            summary: counted ? [] : nil
         )
     }
 
     /// Shows the first release's inspector with `transfer`, clicks its button
     /// named `button`, and answers with `leaving` as the transfers that core
-    /// then has: the button leaves the window, and core was sent `call` about
+    /// then has: the window says each line of `showing` before the press, the
+    /// button leaves the window, and core was sent `call` about
     /// the release once. Of two buttons of that name, such as a failed
     /// export's, the upper one is the row's.
     private static func press(
         _ button: String,
         on transfer: BridgeStorageInspectorTransfer,
+        showing lines: [String] = [],
         sends call: String,
         leaving: [BridgeStorageInspectorTransfer] = [],
         counting interaction: StorageManagerInteraction
@@ -131,6 +156,10 @@ extension StorageInspectorTests {
             )
             try await run.settled("the inspector to offer \(button)") {
                 try run.element(named: button, as: .button) != nil
+            }
+            let words = try run.layerWords(in: run.window)
+            for line in lines {
+                #expect(words.contains(line), "\(line): \(words)")
             }
             let pressed = try #require(
                 run.elements(of: .button)

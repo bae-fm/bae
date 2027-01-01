@@ -2605,6 +2605,7 @@ dependencies = [
  "bae-diagnostics",
  "bae-local-discovery",
  "bae-networks",
+ "bae-records",
  "bae-store",
  "bae-sync-status",
  "bae-util",

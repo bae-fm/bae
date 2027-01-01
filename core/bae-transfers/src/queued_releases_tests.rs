@@ -331,6 +331,103 @@ async fn a_download_waits_for_no_computer_in_a_library_that_none_keeps() {
     ));
 }
 
+/// A queue with pins of two releases, and the coven file of the first one's one
+/// file.
+async fn two_pins(
+) -> (QueuedReleases<DownloadRequest, u8>, bae_util::test_files::TestFolder, String) {
+    let (queue, tmp) = queue().await;
+    bae_records::test_fixtures::storage_listing::import_file(
+        &queue.store,
+        &tmp,
+        RELEASE_A,
+        "track.flac",
+        bae_util::content_type::ContentType::Flac,
+    )
+    .await;
+    let records = bae_records::test_fixtures::test_records(&queue.store);
+    let file = records.get_files_for_release(RELEASE_A).await.unwrap()[0].file;
+    queue.enqueue_all(vec![entry(RELEASE_A), entry(RELEASE_B)]).await.unwrap();
+    (queue, tmp, file.to_string())
+}
+
+/// The failure of a pin whose `file` the computer that keeps the library can't
+/// find.
+fn missing_original(store: &Store, file: &str) -> TransferError {
+    let error = coven::FileReadError::OriginalUnavailable {
+        id: file.to_string(),
+        device: store.device_id(),
+        problem: coven::OriginalProblem::Missing,
+    };
+    TransferError::file_read("pin release", error)
+}
+
+/// Work that fails with `failure`, or ends its entry when there is none.
+fn ends_with(
+    failure: Option<TransferError>,
+    ending: Ending,
+) -> RunningOp<std::pin::Pin<Box<dyn Future<Output = Result<Finished, TransferError>> + Send>>> {
+    let task = bae_util::test_spawn::task(async {});
+    match failure {
+        Some(error) => RunningOp::new(task.abort_handle(), async { Err(error) }).boxed(),
+        None => ending.spawned(task).boxed(),
+    }
+}
+
+/// A pin whose original the computer that keeps the library can't read waits in
+/// its place while the next one downloads. It is tried again as the queue is
+/// asked to, and ends once it can be read.
+#[tokio::test]
+async fn a_pin_that_waits_for_an_original_lets_the_next_one_go_on() {
+    let (queue, _tmp, file) = two_pins().await;
+    let back = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let readable = back.clone();
+    let store = queue.store.clone();
+    let (task, done) = worker(&queue, move |entry, ending| {
+        let missing = (entry.release_id == RELEASE_A
+            && !readable.load(std::sync::atomic::Ordering::SeqCst))
+        .then(|| missing_original(&store, &file));
+        std::future::ready(Ok((0, ends_with(missing, ending))))
+    });
+
+    assert_eq!(reported(&done, 1).await, [(RELEASE_B.to_string(), Ok(()))]);
+    back.store(true, std::sync::atomic::Ordering::SeqCst);
+    queue.try_waiting().await.unwrap();
+    let outcomes = reported(&done, 2).await;
+    task.abort();
+    assert_eq!(outcomes[1], (RELEASE_A.to_string(), Ok(())));
+}
+
+/// A pin that waits for an original and is tried while this device isn't
+/// connected to storage is tried again, where a pin that waits for none fails.
+#[tokio::test]
+async fn a_pin_that_waits_for_an_original_outlasts_a_lost_connection() {
+    let (queue, _tmp, file) = two_pins().await;
+    let tries = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let (counted, store) = (tries.clone(), queue.store.clone());
+    let (task, done) = worker(&queue, move |entry, ending| {
+        let no_storage =
+            || TransferError::file_read("pin release", coven::FileReadError::NoStorage);
+        let failure = if entry.release_id == RELEASE_B {
+            Some(no_storage())
+        } else {
+            match counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst) {
+                0 => Some(missing_original(&store, &file)),
+                1 => Some(no_storage()),
+                _ => None,
+            }
+        };
+        std::future::ready(Ok((0, ends_with(failure, ending))))
+    });
+
+    let outcomes = reported(&done, 1).await;
+    assert!(matches!(outcomes.as_slice(), [(release, Err(_))] if release == RELEASE_B));
+    queue.try_waiting().await.unwrap();
+    let outcomes = reported(&done, 2).await;
+    task.abort();
+    assert_eq!(outcomes[1], (RELEASE_A.to_string(), Ok(())));
+    assert_eq!(tries.load(std::sync::atomic::Ordering::SeqCst), 3);
+}
+
 /// A cancel landing between the worker picking a release and starting it
 /// stops the work just spawned, and the entry is neither failed nor
 /// re-added.

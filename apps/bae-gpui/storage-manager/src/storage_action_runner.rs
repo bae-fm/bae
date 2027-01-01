@@ -241,6 +241,12 @@ where
         self.call(cancelling, self.transfer_failures(window, cx), cx);
     }
 
+    /// Ask again for the release's pin, which waits for an original.
+    pub fn retry_pin(&self, release_id: String, window: &Window, cx: &mut App) {
+        let retrying = self.services.downloads.clone().retry_download(release_id);
+        self.call(retrying, self.transfer_failures(window, cx), cx);
+    }
+
     /// Cancel each release's pin, upload or move, which leaves it where it was.
     pub fn cancel_transitions(&self, release_ids: Vec<String>, window: &Window, cx: &mut App) {
         let sync = self.services.sync.clone();

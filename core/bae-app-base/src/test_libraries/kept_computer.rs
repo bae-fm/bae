@@ -20,6 +20,8 @@ pub struct KeptDevice {
     dir: TestFolder,
     /// The catalogs the library asks.
     providers: Providers,
+    /// Which says when the app comes to the front.
+    local_network: LocalNetwork,
 }
 
 impl KeptDevice {
@@ -39,7 +41,14 @@ impl KeptDevice {
         )
         .await;
         library.manager().start().unwrap();
-        Self { library, installation, sources, dir, providers }
+        let local_network = LocalNetwork::empty(Diagnostics::noop());
+        library.manager().follow_local_network(&local_network).unwrap();
+        Self { library, installation, sources, dir, providers, local_network }
+    }
+
+    /// The app comes to the front on this device.
+    pub fn comes_to_front(&self) {
+        self.local_network.came_to_front();
     }
 
     /// The installation that runs the library.
@@ -57,7 +66,11 @@ impl KeptDevice {
     /// before the device has connected to the computer.
     pub async fn sync(&self) {
         self.library.manager().attach_and_start_sync().await.unwrap();
-        self.until_synced().await;
+        // The state says how the last pass went, which can be one from before
+        // the library opened.
+        let passed = async { self.library.store().retry_now().await.unwrap().await };
+        let pass = tokio::time::timeout(HANG_GUARD, passed).await.expect("a pass ends");
+        assert!(matches!(pass, coven::RetryOutcome::Synced { .. }), "{pass:?}");
     }
 
     /// Wait until coven's state is synced, which it can be before the device
@@ -75,7 +88,7 @@ impl KeptDevice {
 
     /// Close the library, and open it again on the same device.
     pub async fn reopened(self) -> Self {
-        let Self { library, installation, sources, dir, providers } = self;
+        let Self { library, installation, sources, dir, providers, local_network: _ } = self;
         let store = library.store().store_id();
         library.manager().close().await.unwrap();
         drop(library);
@@ -140,7 +153,9 @@ impl KeepingComputer {
             device.app_dir().serving_preferences(&device.library.store().store_id().to_string());
         let store = device.library.store().clone();
         let sync_status = device.library.sync_status().clone();
-        let keeping = keeping_on_loopback(store, sync_status, preferences).await;
+        let keeping =
+            keeping_on_loopback(store, sync_status, preferences, device.local_network.clone())
+                .await;
         Self { device, keeping, port }
     }
 
@@ -154,7 +169,8 @@ impl KeepingComputer {
     pub async fn closed(self) -> ClosedComputer {
         let Self { device, keeping, port } = self;
         keeping.shutdown().await;
-        let KeptDevice { library, installation, sources, dir, providers } = device;
+        let KeptDevice { library, installation, sources, dir, providers, local_network: _ } =
+            device;
         let store = library.store().store_id();
         library.manager().close().await.unwrap();
         ClosedComputer { installation, sources, dir, providers, store, port }

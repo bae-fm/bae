@@ -226,7 +226,8 @@ pub(super) fn waiting_for(
 
 /// The release's pin in `state`, with its counts while it waits or runs.
 pub(super) fn pin(state: BridgeDownloadState) -> BridgeStorageInspectorTransfer {
-    let summary = (!matches!(state, BridgeDownloadState::Failed { .. })).then(Vec::new);
+    let counted = matches!(state, BridgeDownloadState::Queued | BridgeDownloadState::Active);
+    let summary = counted.then(Vec::new);
     let operation = BridgeDownloadOp {
         release_id: RELEASE.into(),
         kind: BridgeDownloadKind::Pin,

@@ -207,7 +207,7 @@ fn the_upload_pause_and_download_pause_reach_their_stores(cx: &mut TestAppContex
     let uploads_paused = PullQueue::new(&line, "subscribe_uploads_paused");
     let download_counts = PullQueue::new(&line, "subscribe_download_counts");
     let counts = |wait| BridgeDownloadCounts {
-        total: BridgeDownloadProgress { queued: 1, active: 0, failed: 0 },
+        total: BridgeDownloadProgress { queued: 1, active: 0, waiting: 0, failed: 0 },
         has_entries: true,
         has_failures: false,
         paused: wait == Some(BridgeQueueWait::Paused),

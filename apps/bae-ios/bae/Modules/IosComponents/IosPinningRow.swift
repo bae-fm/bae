@@ -11,6 +11,9 @@ public enum IosPinningRowState {
     /// Pinning now: a bar filled to the share of its bytes done over the
     /// bytes so far, both following each value of the release's stream.
     case active(LatestSource<BridgeDownloadTransferProgress>)
+    /// Waiting for an original on the computer that keeps the library: `line`
+    /// says what is wrong with it, with Retry.
+    case waiting(line: String, onRetry: () -> Void)
     /// Its pin failed: Could not pin, with Details and Retry.
     case failed(onDetails: () -> Void, onRetry: () -> Void)
 }
@@ -99,6 +102,14 @@ public struct IosPinningRow: View {
                 .foregroundStyle(Theme.textSecondary)
         case .active(let progress):
             PinningProgress(source: progress)
+        case .waiting(let line, let onRetry):
+            IosNotice(
+                Text(verbatim: BridgeAwaitedOriginal.waitingTitle),
+                subtitle: Text(verbatim: line),
+                tone: .warning,
+                look: .quiet,
+                primary: IosNoticeButton(label: Text("Retry"), action: onRetry)
+            )
         case .failed(let onDetails, let onRetry):
             IosNotice(
                 Text("Could not pin"),

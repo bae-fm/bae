@@ -2,9 +2,11 @@ use std::borrow::Cow;
 
 use bae_bridge::BridgeActivityLine;
 use bae_bridge_shared::{
-    bridge_metadata_wait_key, bridge_queue_wait_key, bridge_transfer_action_key,
-    bridge_upload_queue_wait_key, bridge_upload_step_key, BridgeCountLabel, BridgeMetadataWait,
-    BridgeQueueWait, BridgeReleaseStorageAction, BridgeUploadQueueWait, BridgeUploadStep,
+    bridge_awaited_original_line, bridge_metadata_wait_key, bridge_original_problem_key,
+    bridge_queue_wait_key, bridge_transfer_action_key, bridge_upload_queue_wait_key,
+    bridge_upload_step_key, BridgeAwaitedOriginal, BridgeCountLabel, BridgeMetadataWait,
+    BridgeOriginalProblem, BridgeQueueWait, BridgeReleaseStorageAction, BridgeUploadQueueWait,
+    BridgeUploadStep,
 };
 use bae_bridge_sync::{BridgeMetadataActivity, BridgeTransferBatch};
 use bae_bridge_transfers::{
@@ -37,6 +39,11 @@ impl StorageWords {
 
     pub fn failed(strings: &Strings) -> Cow<'static, str> {
         text!(strings, Core, "ui.gpui.storage.failed")
+    }
+
+    /// The state of a pin that waits for an original, over the line that says which.
+    pub fn waiting_to_pin(strings: &Strings) -> Cow<'static, str> {
+        text!(strings, Core, "ui.storage.waiting_to_pin")
     }
 
     pub fn count(label: &BridgeCountLabel, strings: &Strings) -> Cow<'static, str> {
@@ -159,6 +166,20 @@ impl MetadataActivityText for BridgeMetadataActivity {
 impl BridgeText for BridgeUploadStep {
     fn text(&self, strings: &Strings) -> String {
         strings.core(&bridge_upload_step_key(self.clone()), &[]).into_owned()
+    }
+}
+
+/// The word for a release whose original this computer can't read.
+impl BridgeText for BridgeOriginalProblem {
+    fn text(&self, strings: &Strings) -> String {
+        strings.core(&bridge_original_problem_key(*self), &[]).into_owned()
+    }
+}
+
+/// The line that says which original a pin waits for, and on which computer.
+impl BridgeText for BridgeAwaitedOriginal {
+    fn text(&self, strings: &Strings) -> String {
+        strings.message(&bridge_awaited_original_line(self)).into_owned()
     }
 }
 

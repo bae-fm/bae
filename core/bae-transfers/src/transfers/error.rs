@@ -53,6 +53,12 @@ pub enum TransferError {
     /// what asked for it, whose line the refusal shows under.
     #[error("release {release_id} is not in the library")]
     ReleaseMissing { release_id: String, work: TransferWork },
+    /// A computer keeps the library, so `action` doesn't apply to its releases
+    /// on this device. That computer has each release in one state, with
+    /// nothing to upload, pin or unpin, and no device moves a release out of
+    /// it, where the library's other devices read it. Nothing changed.
+    #[error("a computer keeps this library, so bae can't {} this device", action_words(*.action))]
+    KeptByAComputer { action: bae_types::release_storage::ReleaseStorageAction },
     /// The file name pattern a save names its files by can't make a name;
     /// nothing was written.
     #[error("the file name pattern can't make a name: {0}")]
@@ -140,6 +146,7 @@ impl TransferError {
                 // the internal one.
                 TransferWork::Transfer => C::Internal,
             },
+            Self::KeptByAComputer { .. } => C::KeptByAComputer,
             Self::FilenamePattern(_) => C::FilenamePatternInvalid,
             Self::FolderPattern(_) => C::FolderPatternInvalid,
             Self::Export(_) => C::Export,
@@ -155,6 +162,18 @@ impl TransferError {
             | Self::Panicked(_)
             | Self::Unfinished(_) => C::Internal,
         }
+    }
+}
+
+/// What `action` does between a library's releases and this device, as the
+/// refusal of it says.
+fn action_words(action: bae_types::release_storage::ReleaseStorageAction) -> &'static str {
+    use bae_types::release_storage::ReleaseStorageAction as A;
+    match action {
+        A::Upload => "upload its releases from",
+        A::Pin => "pin its releases on",
+        A::Unpin => "unpin its releases on",
+        A::MoveToThisDevice => "move its releases to",
     }
 }
 
@@ -199,6 +218,7 @@ impl TypedError for TransferError {
                 Database,
                 Io,
                 ReleaseMissing,
+                KeptByAComputer,
                 FilenamePattern,
                 FolderPattern,
                 Export,
@@ -232,6 +252,7 @@ impl TypedError for TransferError {
             Self::Panicked(bug) => bug.record(fields),
             Self::Unfinished(failed) => failed.record(fields),
             Self::ReleaseMissing { .. }
+            | Self::KeptByAComputer { .. }
             | Self::Export(_)
             | Self::Save(_)
             | Self::TrackMapping(_)

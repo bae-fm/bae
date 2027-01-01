@@ -32,6 +32,7 @@ pub use list_windows::{ListPage, ListWindow, SortDirection, WindowRead};
 pub mod live_query;
 pub mod live_results;
 pub mod network;
+pub mod original_problem;
 pub mod path_column;
 pub mod query;
 mod read_statement;

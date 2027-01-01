@@ -138,7 +138,7 @@ impl AutomationTool {
         AutomationToolDescriptor {
             tool: AutomationTool::ImportStart,
             name: "import_start",
-            description: "Start an import of a candidate from what it stores: its pick, its metadata edits, its track rows and its cover, to where the stored import destination says. While the release the candidate's run picked is read in full, or that pick's cover is fetched, the candidate imports once the pick is stored and the fetch has ended, whether the cover arrived or not",
+            description: "Start an import of a candidate from what it stores: its pick, its metadata edits, its track rows and its cover, to where the stored import destination says. On the computer that keeps the library the files stay where they are, and that computer serves them to the other devices. While the release the candidate's run picked is read in full, or that pick's cover is fetched, the candidate imports once the pick is stored and the fetch has ended, whether the cover arrived or not",
             schema: Some(schema_object::<CandidateKeyInput>),
         },
         AutomationToolDescriptor {
@@ -156,7 +156,7 @@ impl AutomationTool {
         AutomationToolDescriptor {
             tool: AutomationTool::ReleaseStorageAction,
             name: "release_storage_action",
-            description: "Run a release storage transition: upload (optionally pinned), pin, unpin, detach audio, or cancel the one in flight or a failed move to the cloud",
+            description: "Run a release storage transition: upload, pin, unpin, detach audio, or cancel the one in flight or a failed move to the cloud. On the computer that keeps the library, releases have no transitions. On its other devices a release has no move to this device",
             schema: Some(schema_object::<ReleaseStorageActionInput>),
         },
         AutomationToolDescriptor {
