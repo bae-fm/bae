@@ -6,6 +6,7 @@ bae_swift_test_library(
         "CloudHomeSetupInteractionTests.swift",
         "CloudHomeSetupInteractionTests+Folders.swift",
         "CloudHomeSetupInteractionTests+S3Form.swift",
+        "CloudHomeSetupInteractionTests+ThisMac.swift",
         "MacCloudHomeTests.swift",
         "MacFolderPickerAccessibilityTests.swift",
         "SyncPageInteractionTests.swift",
