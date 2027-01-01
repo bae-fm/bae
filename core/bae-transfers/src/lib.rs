@@ -46,7 +46,7 @@ pub use output_snapshot::{
 };
 pub use queued_releases::tables;
 use queued_releases::QueuedReleases;
-pub use queued_releases::{ActiveEntry, Finished, RunningOp};
+pub use queued_releases::{ActiveEntry, BoxedOp, Finished, RunningOp};
 pub use release_change::ReleaseChange;
 pub use release_queue::{
     transfer_summary, QueueWait, QueuedRelease, ReleaseQueueCounts, ReleaseQueueOp,

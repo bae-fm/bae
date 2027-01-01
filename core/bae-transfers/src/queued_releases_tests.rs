@@ -365,7 +365,7 @@ fn missing_original(store: &Store, file: &str) -> TransferError {
 fn ends_with(
     failure: Option<TransferError>,
     ending: Ending,
-) -> RunningOp<std::pin::Pin<Box<dyn Future<Output = Result<Finished, TransferError>> + Send>>> {
+) -> BoxedOp<Result<Finished, TransferError>> {
     let task = bae_util::test_spawn::task(async {});
     match failure {
         Some(error) => RunningOp::new(task.abort_handle(), async { Err(error) }).boxed(),

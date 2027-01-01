@@ -34,6 +34,10 @@ pub struct RunningOp<Fut> {
     outcome: Fut,
 }
 
+/// A running operation whose outcome is boxed, as [`RunningOp::boxed`] makes
+/// it.
+pub type BoxedOp<T> = RunningOp<std::pin::Pin<Box<dyn Future<Output = T> + Send>>>;
+
 impl<Fut> RunningOp<Fut> {
     pub fn new(abort: tokio::task::AbortHandle, outcome: Fut) -> Self {
         Self { abort, outcome }
@@ -41,7 +45,7 @@ impl<Fut> RunningOp<Fut> {
 
     /// The same operation with its outcome boxed, for a worker whose entries
     /// run different futures.
-    pub fn boxed(self) -> RunningOp<std::pin::Pin<Box<dyn Future<Output = Fut::Output> + Send>>>
+    pub fn boxed(self) -> BoxedOp<Fut::Output>
     where
         Fut: Future + Send + 'static,
     {

@@ -278,7 +278,7 @@ async fn a_pin_that_waited_can_fail_for_another_reason() {
     let file = file_of_release_a(&db, &tmp).await;
     enqueue_releases(&db, vec![download(RELEASE_A), download(RELEASE_B)]).await.unwrap();
     wait_for_missing(&db, file).await;
-    assert!(db.call(|sql| DownloadRequest::try_waiting_on(sql)).await.unwrap());
+    assert!(db.call(DownloadRequest::try_waiting_on).await.unwrap());
     assert!(activate_queued_release::<DownloadRequest>(&db, RELEASE_A).await.unwrap());
 
     let full = refused("disk full");
@@ -309,7 +309,7 @@ async fn a_pin_stopped_while_it_is_tried_again_goes_on_waiting() {
     let waits = look().await.unwrap();
     assert!(waits.waiting && waits.entry.is_none(), "nothing takes the pin yet");
 
-    assert!(db.call(|sql| DownloadRequest::try_waiting_on(sql)).await.unwrap());
+    assert!(db.call(DownloadRequest::try_waiting_on).await.unwrap());
     assert!(activate_queued_release::<DownloadRequest>(&db, RELEASE_A).await.unwrap());
     set_release_queue_paused::<DownloadRequest>(&db, true).await.unwrap();
     set_release_queue_paused::<DownloadRequest>(&db, false).await.unwrap();

@@ -76,17 +76,7 @@ impl Transfers {
         folder: std::path::PathBuf,
         entry: crate::ActiveEntry<crate::DownloadRequest>,
     ) -> Result<
-        (
-            crate::DownloadTransfer,
-            crate::RunningOp<
-                std::pin::Pin<
-                    Box<
-                        dyn std::future::Future<Output = Result<crate::Finished, TransferError>>
-                            + Send,
-                    >,
-                >,
-            >,
-        ),
+        (crate::DownloadTransfer, crate::BoxedOp<Result<crate::Finished, TransferError>>),
         TransferError,
     > {
         let release =
