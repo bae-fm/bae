@@ -1,5 +1,5 @@
 use super::*;
-use crate::advert::{ServiceAdvert, ServiceChange};
+use crate::advert::{ChangeSource, ServiceAdvert, ServiceChange};
 use crate::test_network::{exclusive_port, found_at, TestNetwork, FIRST, SECOND, SERVED};
 use crate::ServiceBrowser;
 use bae_diagnostics::Diagnostics;
@@ -12,37 +12,53 @@ fn one(interface: &str) -> ChosenNetwork {
     ChosenNetwork::Interface(interface.to_string())
 }
 
-/// What a stranger's browse for computers hears first.
-async fn overheard(network: &TestNetwork) -> ServiceAdvert {
-    let (browser, sources) =
-        ServiceBrowser::start("test", &[COMPUTER], &network.transport(), &Diagnostics::noop())
-            .unwrap();
-    let (_, changes) = sources.into_iter().next().unwrap();
-    let change = tokio::time::timeout(
-        bae_util::test_channels::HANG_GUARD,
-        Diagnostics::noop().blocking("overhear an announcement", changes),
-    )
-    .await
-    .expect("the announcement is heard")
-    .unwrap();
-    browser.stop();
-    match change {
-        Some(ServiceChange::Resolved(advert)) => advert,
-        other => panic!("expected an announced computer, got {other:?}"),
+/// A stranger's browse for computers.
+struct Stranger {
+    browser: ServiceBrowser,
+    changes: ChangeSource,
+}
+
+impl Stranger {
+    /// Listen on `network`, for what is announced from now on.
+    fn listens(network: &TestNetwork) -> Self {
+        let (browser, sources) =
+            ServiceBrowser::start("test", &[COMPUTER], &network.transport(), &Diagnostics::noop())
+                .unwrap();
+        let (_, changes) = sources.into_iter().next().unwrap();
+        // One computer's few events fit in the channel that nobody reads yet.
+        browser.has_begun().unwrap();
+        Self { browser, changes }
+    }
+
+    /// What the stranger hears first.
+    async fn hears(self) -> ServiceAdvert {
+        let change = tokio::time::timeout(
+            bae_util::test_channels::HANG_GUARD,
+            Diagnostics::noop().blocking("overhear an announcement", self.changes),
+        )
+        .await
+        .expect("the announcement is heard")
+        .unwrap();
+        self.browser.stop();
+        match change {
+            Some(ServiceChange::Resolved(advert)) => advert,
+            other => panic!("expected an announced computer, got {other:?}"),
+        }
     }
 }
 
 #[tokio::test]
 async fn a_search_finds_a_computer_follows_its_addresses_and_loses_it() {
     let network = TestNetwork::new(&[("en0", FIRST)]);
-    let mut announcement = network.announce(&key(), ChosenNetwork::Every).await.unwrap();
     let mut search = network.search(&key());
+    let stranger = Stranger::listens(&network);
+    let mut announcement = network.announce(&key(), ChosenNetwork::Every).await.unwrap();
     found_at(&mut search, &[FIRST]).await;
 
     network.list(Ok(vec![("en0", FIRST), ("en1", SECOND)]));
     announcement.networks_changed().await.unwrap();
     found_at(&mut search, &[FIRST, SECOND]).await;
-    let advert = overheard(&network).await;
+    let advert = stranger.hears().await;
     assert_eq!(advert.fullname, format!("{}._bae._tcp.local.", key().label()));
 
     network.list(Ok(vec![("en0", FIRST)]));
@@ -57,9 +73,10 @@ async fn a_search_finds_a_computer_follows_its_addresses_and_loses_it() {
 #[tokio::test]
 async fn an_announcement_says_the_hash_of_the_key_and_no_name() {
     let network = TestNetwork::new(&[("en0", FIRST)]);
+    let stranger = Stranger::listens(&network);
     let announcement = network.announce(&key(), ChosenNetwork::Every).await.unwrap();
 
-    let advert = overheard(&network).await;
+    let advert = stranger.hears().await;
 
     // The SHA-256 of the key's bytes, as another program computes it.
     let hash = "7b85bcb42554c04032aa762896844a73476d957ac00ef463658a5bb09d2de2b5".to_string();
@@ -74,9 +91,10 @@ async fn an_announcement_says_the_hash_of_the_key_and_no_name() {
 #[tokio::test]
 async fn one_network_is_announced_alone() {
     let network = TestNetwork::new(&[("en0", FIRST), ("en1", SECOND)]);
+    let stranger = Stranger::listens(&network);
     let _announcement = network.announce(&key(), one("en0")).await.unwrap();
 
-    assert_eq!(overheard(&network).await.addresses, [IpAddr::V4(FIRST)]);
+    assert_eq!(stranger.hears().await.addresses, [IpAddr::V4(FIRST)]);
 }
 
 #[tokio::test]
@@ -173,8 +191,8 @@ fn a_send_that_macos_refuses_is_told_apart_from_other_failures() {
 #[tokio::test]
 async fn unread_addresses_withdraw_the_announcement_until_they_are_read() {
     let network = TestNetwork::new(&[("en0", FIRST)]);
-    let mut announcement = network.announce(&key(), ChosenNetwork::Every).await.unwrap();
     let mut search = network.search(&key());
+    let mut announcement = network.announce(&key(), ChosenNetwork::Every).await.unwrap();
     found_at(&mut search, &[FIRST]).await;
 
     network.list(Err("the system refused"));
@@ -196,8 +214,9 @@ async fn an_announcement_that_ends_by_itself_says_so_and_starts_again() {
     let ended = announcement.ended().await;
     assert!(matches!(ended, AnnounceError::Ended), "{ended:?}");
 
+    let mut search = network.search(&key());
     announcement.networks_changed().await.unwrap();
-    found_at(&mut network.search(&key()), &[FIRST]).await;
+    found_at(&mut search, &[FIRST]).await;
 }
 
 /// The addresses are the same, and nobody waited for the end.
@@ -209,7 +228,8 @@ async fn an_end_nobody_has_heard_of_is_not_taken_for_an_announcement() {
     announcement.end_by_itself();
     while ended.recv_async().await.is_ok() {}
 
+    let mut search = network.search(&key());
     announcement.networks_changed().await.unwrap();
 
-    found_at(&mut network.search(&key()), &[FIRST]).await;
+    found_at(&mut search, &[FIRST]).await;
 }

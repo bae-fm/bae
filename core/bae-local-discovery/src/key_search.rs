@@ -53,23 +53,35 @@ impl KeySearch {
                 panicked.send_replace(BTreeSet::new());
             },
         );
-        match reader {
-            Ok(reader) => Ok(Self {
-                found,
-                told: BTreeSet::new(),
-                running: Some((browser, reader)),
-                // After the browse has started, which is what makes macOS ask
-                // the person the first time.
-                #[cfg(desktop)]
-                not_allowed: crate::mdns::not_allowed(transport),
-                #[cfg(not(any(desktop, system_bonjour)))]
-                not_allowed: false,
-            }),
+        let reader = match reader {
+            Ok(reader) => reader,
             Err(error) => {
                 browser.stop();
-                Err(TransportError::Thread(error))
+                return Err(TransportError::Thread(error));
             }
-        }
+        };
+        let search = Self {
+            found,
+            told: BTreeSet::new(),
+            // After the browse has started, which is what makes macOS ask the
+            // person the first time.
+            #[cfg(desktop)]
+            not_allowed: crate::mdns::not_allowed(transport),
+            #[cfg(not(any(desktop, system_bonjour)))]
+            not_allowed: false,
+            running: Some((browser, reader)),
+        };
+        #[cfg(not(system_bonjour))]
+        search.has_begun()?;
+        Ok(search)
+    }
+
+    /// Wait until the search hears each announcement from then on. Its reader
+    /// runs, so the browse has somebody to tell.
+    #[cfg(not(system_bonjour))]
+    fn has_begun(&self) -> Result<(), TransportError> {
+        let (browser, _) = self.running.as_ref().expect("a search that hasn't dropped runs");
+        browser.has_begun()
     }
 
     /// Wait until the addresses the computer answers at differ from the ones

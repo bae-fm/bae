@@ -35,17 +35,9 @@ impl TestNetwork {
     }
 
     pub(crate) fn local_network(&self) -> LocalNetwork {
-        self.local_network_with(None)
-    }
-
-    /// The network as a device sees it that holds `multicast` for each search.
-    pub(crate) fn local_network_with(
-        &self,
-        multicast: Option<Arc<dyn crate::MulticastLock>>,
-    ) -> LocalNetwork {
         let port = MdnsPort(self.mdns.local_addr().unwrap().port());
         let interfaces = Interfaces::At(vec![Ipv4Addr::LOCALHOST]);
-        LocalNetwork::over(Some(Transport { port, interfaces }), Diagnostics::noop(), multicast)
+        LocalNetwork::over(Some(Transport { port, interfaces }), Diagnostics::noop(), None)
     }
 }
 
@@ -123,13 +115,16 @@ impl Kept {
         .expect("the page never showed it")
     }
 
-    /// Take the computer off `network` and bring it back, so that it announces
-    /// itself anew.
-    pub(crate) async fn reconnects(&mut self, network: &TestNetwork) {
-        let listed = std::mem::take(&mut *network.listed.lock().unwrap());
+    /// Take the computer off `network`, which hears it leave.
+    pub(crate) async fn leaves(&mut self, network: &TestNetwork) {
+        network.listed.lock().unwrap().clear();
         self.keeping.networks_changed();
         self.shows(|now| now.status == ServingStatus::NotRunning(NotRunning::NoNetwork)).await;
-        *network.listed.lock().unwrap() = listed;
+    }
+
+    /// Bring the computer back to `network`, where it announces itself.
+    pub(crate) async fn comes_back(&mut self, network: &TestNetwork) {
+        network.listed.lock().unwrap().push(loopback());
         self.keeping.networks_changed();
         self.shows(running).await;
     }

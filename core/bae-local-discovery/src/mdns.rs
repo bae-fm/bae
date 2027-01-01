@@ -9,7 +9,7 @@ use std::sync::Arc;
 use bae_diagnostics::Diagnostics;
 #[cfg(desktop)]
 use mdns_sd::{DaemonEvent, ServiceInfo};
-use mdns_sd::{IfKind, IfPredicate, Receiver, ServiceDaemon, ServiceEvent};
+use mdns_sd::{DaemonStatus, IfKind, IfPredicate, Receiver, ServiceDaemon, ServiceEvent};
 use tracing::{debug, warn};
 
 use crate::advert::{ChangeSource, ServiceChange, ServiceType};
@@ -52,6 +52,16 @@ impl Daemon {
     /// The events of a browse for `service_type`.
     fn browse(&self, service_type: ServiceType) -> mdns_sd::Result<Receiver<ServiceEvent>> {
         self.0.browse(&service_type.in_local_domain())
+    }
+
+    /// Wait until the browses that were asked for have begun. The daemon does
+    /// what it is told in turn, so once it answers this as running it has
+    /// begun them. It fails for a daemon that has ended.
+    fn has_browsed(&self) -> mdns_sd::Result<()> {
+        match self.0.status()?.recv() {
+            Ok(DaemonStatus::Running) => Ok(()),
+            _ => Err(mdns_sd::Error::DaemonShutdown),
+        }
     }
 
     /// Announce `service`, and return the daemon's news once it has. The news
@@ -234,7 +244,7 @@ struct Ending {
 /// a browse for each type.
 pub struct MdnsBrowse {
     /// Runs the browses until this drops.
-    _daemon: Daemon,
+    daemon: Daemon,
     ending: Arc<Ending>,
 }
 
@@ -264,8 +274,17 @@ impl MdnsBrowse {
         }
         match refused {
             Some(error) if sources.is_empty() => Err(error.into()),
-            _ => Ok((Self { _daemon: daemon, ending }, sources)),
+            _ => Ok((Self { daemon, ending }, sources)),
         }
+    }
+
+    /// Wait until the browses have begun: each announcement from then on
+    /// reaches them.
+    ///
+    /// The sources have to be read meanwhile. The daemon waits for room to tell
+    /// a source of an event, and does nothing else until it has it.
+    pub(crate) fn has_begun(&self) -> Result<(), TransportError> {
+        Ok(self.daemon.has_browsed()?)
     }
 
     /// Whether the browse has ended by itself. Its sources end once they have
@@ -281,7 +300,7 @@ impl MdnsBrowse {
 
     #[cfg(test)]
     pub(crate) fn end_by_itself(&self) {
-        self._daemon.end_by_itself();
+        self.daemon.end_by_itself();
     }
 }
 
