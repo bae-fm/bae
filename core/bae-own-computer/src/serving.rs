@@ -176,6 +176,7 @@ impl Server {
                 .collect(),
             external: preferences.external.clone(),
             name: wanted.here.name.clone(),
+            relay: false,
         };
         let serving = match (self.store.serving(), &self.served) {
             (Some(serving), Some(served)) if *served == options => serving,

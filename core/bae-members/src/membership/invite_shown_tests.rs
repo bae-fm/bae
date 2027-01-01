@@ -4,8 +4,9 @@ fn invite(id: &str, operation: i64) -> coven::Invite {
     coven::Invite {
         id: coven::InviteId(id.parse().unwrap()),
         member: coven::MemberId("00000000-0000-4000-8000-000000000009".parse().unwrap()),
-        admits: coven::InviteAdmits::NewPerson,
+        admits: coven::Invitee::NewPerson { role: coven::MemberRole::Member },
         access: coven::MemberAccess::ProviderAccount("dan@example.com".into()),
+        made_at: std::time::UNIX_EPOCH,
         expires_at: std::time::UNIX_EPOCH,
         operation: coven::OperationId(operation),
         stage: coven::InviteStage::Granting,

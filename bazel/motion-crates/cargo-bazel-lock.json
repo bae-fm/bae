@@ -1,5 +1,5 @@
 {
-  "checksum": "57d84614c546bdf9898f665494fc0aa70cb451a49ec11e9acc7675de29f3b39b",
+  "checksum": "4abab4f2e06fddbf95398e2b575f5c54a6dad09f9b92d338c51839c5c485cdf8",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -7219,7 +7219,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -7304,7 +7304,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -7391,7 +7391,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -7546,7 +7546,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -7594,7 +7594,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -7686,7 +7686,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/base"
@@ -7770,7 +7770,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/domains"
@@ -7870,7 +7870,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/owners"
@@ -7954,7 +7954,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/transactions"
@@ -8022,7 +8022,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -8159,7 +8159,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -8230,7 +8230,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -8290,7 +8290,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-kept-objects"
@@ -8334,7 +8334,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -8401,7 +8401,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -8510,6 +8510,10 @@
               "target": "tokio_rustls"
             },
             {
+              "id": "tokio-tungstenite 0.30.0",
+              "target": "tokio_tungstenite"
+            },
+            {
               "id": "tracing 0.1.44",
               "target": "tracing"
             },
@@ -8595,7 +8599,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -8695,7 +8699,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -8789,7 +8793,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -8865,7 +8869,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -8949,7 +8953,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/history"
@@ -9041,7 +9045,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/invites"
@@ -9143,7 +9147,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/keys"
@@ -9247,7 +9251,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/loop"
@@ -9323,7 +9327,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -9419,7 +9423,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/operations"
@@ -9511,7 +9515,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/retention"
@@ -9599,7 +9603,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -13645,8 +13649,8 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_10_1",
-                "id": "rand 0.10.1",
+                "alias": "rand_0_10_5",
+                "id": "rand 0.10.5",
                 "target": "rand"
               },
               {
@@ -14190,6 +14194,11 @@
                 "target": "tokio_stream"
               },
               {
+                "alias": "tokio_tungstenite_0_30_0",
+                "id": "tokio-tungstenite 0.30.0",
+                "target": "tokio_tungstenite"
+              },
+              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -14258,6 +14267,11 @@
                 "alias": "ttf_parser_0_25_1",
                 "id": "ttf-parser 0.25.1",
                 "target": "ttf_parser"
+              },
+              {
+                "alias": "tungstenite_0_30_0",
+                "id": "tungstenite 0.30.0",
+                "target": "tungstenite"
               },
               {
                 "alias": "typeid_1_0_3",
@@ -17624,8 +17638,8 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_10_1",
-                "id": "rand 0.10.1",
+                "alias": "rand_0_10_5",
+                "id": "rand 0.10.5",
                 "target": "rand"
               },
               {
@@ -18229,6 +18243,11 @@
                 "target": "tokio_stream"
               },
               {
+                "alias": "tokio_tungstenite_0_30_0",
+                "id": "tokio-tungstenite 0.30.0",
+                "target": "tokio_tungstenite"
+              },
+              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -18287,6 +18306,11 @@
                 "alias": "ttf_parser_0_25_1",
                 "id": "ttf-parser 0.25.1",
                 "target": "ttf_parser"
+              },
+              {
+                "alias": "tungstenite_0_30_0",
+                "id": "tungstenite 0.30.0",
+                "target": "tungstenite"
               },
               {
                 "alias": "typeid_1_0_3",
@@ -29118,7 +29142,7 @@
             ],
             "cfg(target_os = \"windows\")": [
               {
-                "id": "windows-core 0.57.0",
+                "id": "windows-core 0.61.2",
                 "target": "windows_core"
               }
             ],
@@ -39308,7 +39332,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -41759,7 +41783,7 @@
       ],
       "version": "6.0.0"
     },
-    "rand 0.10.1": {
+    "rand 0.10.5": {
       "common_attrs": {
         "crate_features": [
           "alloc",
@@ -41796,8 +41820,8 @@
       "package_url": "https://github.com/rust-random/rand",
       "repository": {
         "Http": {
-          "sha256": "d2e8e8bcc7961af1fdac401278c6a831614941f6164ee3bf4ce61b7edb162207",
-          "url": "https://static.crates.io/crates/rand/0.10.1/download"
+          "sha256": "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7",
+          "url": "https://static.crates.io/crates/rand/0.10.5/download"
         }
       },
       "targets": [
@@ -41808,7 +41832,7 @@
           }
         }
       ],
-      "version": "0.10.1"
+      "version": "0.10.5"
     },
     "rand 0.8.7": {
       "common_attrs": {
@@ -43623,7 +43647,7 @@
               "target": "pin_project_lite"
             },
             {
-              "id": "rand 0.10.1",
+              "id": "rand 0.10.5",
               "target": "rand"
             },
             {
@@ -48357,7 +48381,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -48486,7 +48510,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -48533,7 +48557,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -48597,7 +48621,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -50726,6 +50750,55 @@
       ],
       "version": "0.1.18"
     },
+    "tokio-tungstenite 0.30.0": {
+      "common_attrs": {
+        "crate_features": [
+          "handshake"
+        ],
+        "deps": [
+          {
+            "id": "futures-util 0.3.34",
+            "target": "futures_util"
+          },
+          {
+            "id": "log 0.4.34",
+            "target": "log"
+          },
+          {
+            "id": "tokio 1.53.3",
+            "target": "tokio"
+          },
+          {
+            "id": "tungstenite 0.30.0",
+            "target": "tungstenite"
+          }
+        ],
+        "edition": "2018"
+      },
+      "library_target_name": "tokio_tungstenite",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "license_ids": [
+        "MIT"
+      ],
+      "name": "tokio-tungstenite",
+      "package_url": "https://github.com/snapview/tokio-tungstenite",
+      "repository": {
+        "Http": {
+          "sha256": "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71",
+          "url": "https://static.crates.io/crates/tokio-tungstenite/0.30.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "tokio_tungstenite",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.30.0"
+    },
     "tokio-util 0.7.18": {
       "common_attrs": {
         "crate_features": {
@@ -52037,6 +52110,76 @@
         }
       ],
       "version": "0.25.1"
+    },
+    "tungstenite 0.30.0": {
+      "common_attrs": {
+        "crate_features": [
+          "data-encoding",
+          "handshake",
+          "http",
+          "httparse",
+          "sha1"
+        ],
+        "deps": [
+          {
+            "id": "bytes 1.12.1",
+            "target": "bytes"
+          },
+          {
+            "id": "data-encoding 2.11.1",
+            "target": "data_encoding"
+          },
+          {
+            "id": "http 1.5.0",
+            "target": "http"
+          },
+          {
+            "id": "httparse 1.10.1",
+            "target": "httparse"
+          },
+          {
+            "id": "log 0.4.34",
+            "target": "log"
+          },
+          {
+            "id": "rand 0.10.5",
+            "target": "rand"
+          },
+          {
+            "id": "sha1 0.11.0",
+            "target": "sha1"
+          },
+          {
+            "id": "thiserror 2.0.21",
+            "target": "thiserror"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "tungstenite",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "LICENSE-APACHE",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "tungstenite",
+      "package_url": "https://github.com/snapview/tungstenite-rs",
+      "repository": {
+        "Http": {
+          "sha256": "e48ac77174b19c110a50ab2128b24215ac9cb40e0e12e093fb602d175c569d22",
+          "url": "https://static.crates.io/crates/tungstenite/0.30.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "tungstenite",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.30.0"
     },
     "typeid 1.0.3": {
       "build_script_attrs": {
@@ -57244,7 +57387,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "33c3b975fd301702d4daf74a7643e4de7efeea7c"
+            "Rev": "b1e0752ff1dcc5f47b28b4c4647be1306d12c3ee"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -62892,7 +63035,7 @@
     "quote 1.0.47",
     "rand 0.8.7",
     "rand 0.9.5",
-    "rand 0.10.1",
+    "rand 0.10.5",
     "rand_chacha 0.3.1",
     "rand_chacha 0.9.0",
     "rand_core 0.6.4",
@@ -63034,6 +63177,7 @@
     "tokio-macros 2.7.2",
     "tokio-rustls 0.26.6",
     "tokio-stream 0.1.18",
+    "tokio-tungstenite 0.30.0",
     "tokio-util 0.7.18",
     "toml 1.1.8+spec-1.1.0",
     "toml_datetime 1.1.2+spec-1.1.0",
@@ -63056,6 +63200,7 @@
     "tracing-subscriber 0.3.22",
     "try-lock 0.2.5",
     "ttf-parser 0.25.1",
+    "tungstenite 0.30.0",
     "typeid 1.0.3",
     "typenum 1.20.1",
     "unicode-bidi 0.3.18",

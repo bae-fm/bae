@@ -131,7 +131,7 @@ fn an_invite_is_for_a_new_person_and_lasts_the_lifetime_chosen() {
                 panic!("one open invite: {open:?}");
             };
             let lasts = std::time::Duration::from_secs(days * 24 * 60 * 60);
-            assert_eq!(invite.admits, coven::InviteAdmits::NewPerson);
+            assert_eq!(invite.admits, coven::Invitee::NewPerson { role: coven::MemberRole::Admin });
             assert!(invite.expires_at >= before + lasts, "{:?}", invite.expires_at);
             assert!(
                 invite.expires_at <= before + lasts + std::time::Duration::from_secs(60),
