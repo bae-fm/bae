@@ -10,24 +10,34 @@ struct DeleteAlbumConfirmation: ViewModifier {
     @Binding
     var albumId: String?
     let onDelete: (String) -> Void
+    @Environment(\.libraryHome)
+    private var home
 
     func body(content: Content) -> some View {
         content.macAlert(item: $albumId) { albumId in
-            Self.alert { onDelete(albumId) }
+            Self.alert(home: home) { onDelete(albumId) }
         }
     }
 
-    /// The alert; Delete runs `onDelete`.
+    /// The alert, in a library kept at `home`; Delete runs `onDelete`. Where a
+    /// computer keeps the library, another of the person's computers may have
+    /// imported the files.
     static func alert(
+        home: LibraryHome,
         onDelete: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
                 String(localized: "Delete album"),
-                message: String(
-                    localized:
-                        "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
-                )
+                message: home == .cloud
+                    ? String(
+                        localized:
+                            "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
+                    )
+                    : String(
+                        localized:
+                            "bae will permanently delete every release of this album from your devices, and keep the original files in the folders they were imported from."
+                    )
             ),
             [
                 MacAlertButton(
@@ -43,17 +53,25 @@ struct DeleteAlbumConfirmation: ViewModifier {
 
 /// The alert that asks before one release of an album is deleted.
 public enum DeleteReleaseConfirmation {
-    /// The alert; Delete runs `onDelete`.
+    /// The alert, in a library kept at `home`; Delete runs `onDelete`. Where a
+    /// computer keeps the library, another of the person's computers may have
+    /// imported the files.
     public static func alert(
+        home: LibraryHome,
         onDelete: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
                 String(localized: "Delete release"),
-                message: String(
-                    localized:
-                        "bae will permanently delete this release from your devices and the cloud, and keep the original files in your folders."
-                )
+                message: home == .cloud
+                    ? String(
+                        localized:
+                            "bae will permanently delete this release from your devices and the cloud, and keep the original files in your folders."
+                    )
+                    : String(
+                        localized:
+                            "bae will permanently delete this release from your devices, and keep the original files in the folders they were imported from."
+                    )
             ),
             [
                 MacAlertButton(

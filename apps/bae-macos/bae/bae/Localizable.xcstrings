@@ -200824,6 +200824,1398 @@
           }
         }
       }
+    },
+    "On %@" : {
+      "comment" : "In an album’s Storage sheet, where a release’s files are when another computer keeps the library. The value is that computer’s name, such as Ana’s Mac",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "على %@"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na zařízení %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf %@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Στο %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laitteella %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ב-%@"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na uređaju %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itt: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 있음"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na urządzeniu %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na zariadení %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üzerinde"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 上"
+          }
+        }
+      }
+    },
+    "Move to %@" : {
+      "comment" : "Storage action: move a local release to the computer that keeps the library. The value is that computer’s name, such as Ana’s Mac",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقل إلى %@"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Премести на %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přesunout na zařízení %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flyt til %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf %@ verschieben"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μετακίνηση στο %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a %@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siirrä laitteelle %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer vers %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העבר ל-%@"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premjesti na uređaj %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Áthelyezés ide: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta su %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ へ移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(으)로 이동"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytt til %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar %@ verplaatsen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś na urządzenie %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mută pe %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presunúť na zariadenie %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytta till %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cihazına taşı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемістити на %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到 %@"
+          }
+        }
+      }
+    },
+    "Could not move to %@" : {
+      "comment" : "Storage Manager inspector and a release’s Storage sheet: a release’s move to the computer that keeps the library failed because the original of one of its files changed since it was imported. The value is that computer’s name, such as Ana’s Mac",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذر النقل إلى %@"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не можа да се премести на %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepodařilo se přesunout na zařízení %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke flytte til %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konnte nicht auf %@ verschoben werden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η μετακίνηση στο %@ απέτυχε"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not move to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo mover a %@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siirtäminen laitteelle %@ epäonnistui"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de déplacer vers %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן להעביר ל-%@"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nije uspjelo premjestiti na uređaj %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült áthelyezni ide: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile spostare su %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ へ移動できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(으)로 이동하지 못함"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke flyttes til %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kon niet naar %@ worden verplaatst"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się przenieść na urządzenie %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível mover para %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível mover para %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu s-a putut muta pe %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepodarilo sa presunúť na zariadenie %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte flyttas till %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cihazına taşınamadı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося перемістити на %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法移到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法移到 %@"
+          }
+        }
+      }
+    },
+    "bae will remove its files from this Mac now. The release stays on %@ and plays from there while it answers." : {
+      "comment" : "Unpin alert message for one release, when another computer keeps the library. The value is that computer’s name, such as Ana’s Mac; the release plays from it while that computer answers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيزيل bae ملفاته من هذا الـ Mac الآن. يبقى الإصدار على %@، ويشغّله bae منه ما دام يستجيب."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ще премахне файловете му от този Mac сега. Изданието остава на %@ и bae го възпроизвежда оттам, докато той отговаря."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae hned odstraní jeho soubory z tohoto Macu. Vydání zůstane na zařízení %@ a dokud odpovídá, bae ho odtud přehrává."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil fjerne dens filer fra denne Mac nu. Udgivelsen bliver på %@, og bae afspiller den derfra, mens den svarer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae wird ihre Dateien jetzt von diesem Mac entfernen. Die Veröffentlichung bleibt auf %@, und bae spielt sie von dort ab, solange dieser Computer antwortet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae θα αφαιρέσει τώρα τα αρχεία της από αυτό το Mac. Η κυκλοφορία παραμένει στο %@ και το bae την αναπαράγει από εκεί όσο απαντά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae will remove its files from this Mac now. The release stays on %@ and plays from there while it answers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae eliminará sus archivos de este Mac ahora mismo. La edición sigue en %@ y bae la reproduce desde ahí mientras responda."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae poistaa sen tiedostot tästä Macista nyt. Julkaisu pysyy laitteella %@, ja bae toistaa sen sieltä, kun laite vastaa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae supprimera ses fichiers de ce Mac dès maintenant. L’édition reste sur %@, et bae la lit depuis cet ordinateur tant qu’il répond."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae יסיר את הקבצים שלה מה‑Mac הזה עכשיו. המהדורה נשארת ב-%@, ו‑bae מנגן אותה משם כל עוד המחשב עונה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae će odmah ukloniti njegove datoteke s ovog Maca. Izdanje ostaje na uređaju %@, a bae ga reproducira odatle dok uređaj odgovara."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae most törli a fájljait erről a Macről. A kiadás itt marad: %@, és a bae onnan játssza le, amíg a számítógép válaszol."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae rimuoverà subito i suoi file da questo Mac. La pubblicazione resta su %@ e bae la riproduce da lì finché il computer risponde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は、このリリースのファイルを今すぐこの Mac から削除します。リリースは %@ に残り、応答している間は bae がそこから再生します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 지금 이 Mac에서 이 릴리스의 파일을 제거합니다. 릴리스는 %@에 남으며, 그 컴퓨터가 응답하는 동안 bae가 거기에서 재생합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil fjerne filene fra denne Macen nå. Utgivelsen blir værende på %@, og bae spiller den av derfra mens den svarer."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae zal de bestanden nu van deze Mac verwijderen. De release blijft op %@, en bae speelt hem daarvandaan af zolang die computer antwoordt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae usunie teraz jego pliki z tego Maca. Wydanie pozostanie na urządzeniu %@, a bae będzie je stamtąd odtwarzać, dopóki urządzenie odpowiada."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai remover os arquivos dele deste Mac agora. O lançamento continua em %@, e o bae o reproduz de lá enquanto esse computador responder."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai remover os ficheiros da edição deste Mac agora. A edição continua em %@, e o bae reprodu-la a partir de lá enquanto esse computador responder."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae va elimina acum fișierele ei de pe acest Mac. Ediția rămâne pe %@, iar bae o redă de acolo cât timp computerul răspunde."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae hneď odstráni jeho súbory z tohto Macu. Vydanie zostane na zariadení %@ a bae ho odtiaľ bude prehrávať, kým odpovedá."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kommer att ta bort dess filer från den här Macen nu. Utgåvan ligger kvar på %@, och bae spelar upp den därifrån medan datorn svarar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae, dosyalarını şimdi bu Mac’ten kaldıracak. Yayın %@ üzerinde kalır ve o bilgisayar yanıt verdiği sürece bae onu oradan oynatır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae одразу видалить його файли з цього Mac. Реліз залишиться на %@, і bae відтворюватиме його звідти, поки той комп’ютер відповідає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 将立即从这台 Mac 上移除它的文件。该版本会保留在 %@ 上，只要那台电脑有应答，bae 就会从那里播放它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 將立即從這部 Mac 移除它的檔案。該發行會保留在 %@ 上，只要那部電腦有回應，bae 就會從那裡播放它。"
+          }
+        }
+      }
+    },
+    "bae will remove their files from this Mac now. The releases stay on %@ and play from there while it answers." : {
+      "comment" : "Unpin alert message for several releases, when another computer keeps the library. The value is that computer’s name, such as Ana’s Mac; the releases play from it while that computer answers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيزيل bae ملفاتها من هذا الـ Mac الآن. تبقى الإصدارات على %@، ويشغّلها bae منه ما دام يستجيب."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ще премахне файловете им от този Mac сега. Изданията остават на %@ и bae ги възпроизвежда оттам, докато той отговаря."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae hned odstraní jejich soubory z tohoto Macu. Vydání zůstanou na zařízení %@ a dokud odpovídá, bae je odtud přehrává."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil fjerne deres filer fra denne Mac nu. Udgivelserne bliver på %@, og bae afspiller dem derfra, mens den svarer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae wird ihre Dateien jetzt von diesem Mac entfernen. Die Veröffentlichungen bleiben auf %@, und bae spielt sie von dort ab, solange dieser Computer antwortet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae θα αφαιρέσει τώρα τα αρχεία τους από αυτό το Mac. Οι κυκλοφορίες παραμένουν στο %@ και το bae τις αναπαράγει από εκεί όσο απαντά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae will remove their files from this Mac now. The releases stay on %@ and play from there while it answers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae eliminará sus archivos de este Mac ahora mismo. Las ediciones siguen en %@ y bae las reproduce desde ahí mientras responda."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae poistaa niiden tiedostot tästä Macista nyt. Julkaisut pysyvät laitteella %@, ja bae toistaa ne sieltä, kun laite vastaa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae supprimera leurs fichiers de ce Mac dès maintenant. Les éditions restent sur %@, et bae les lit depuis cet ordinateur tant qu’il répond."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae יסיר את הקבצים שלהן מה‑Mac הזה עכשיו. המהדורות נשארות ב-%@, ו‑bae מנגן אותן משם כל עוד המחשב עונה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae će odmah ukloniti njihove datoteke s ovog Maca. Izdanja ostaju na uređaju %@, a bae ih reproducira odatle dok uređaj odgovara."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae most törli a fájljaikat erről a Macről. A kiadások itt maradnak: %@, és a bae onnan játssza le őket, amíg a számítógép válaszol."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae rimuoverà subito i loro file da questo Mac. Le pubblicazioni restano su %@ e bae le riproduce da lì finché il computer risponde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は、これらのリリースのファイルを今すぐこの Mac から削除します。リリースは %@ に残り、応答している間は bae がそこから再生します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 지금 이 Mac에서 이 릴리스들의 파일을 제거합니다. 릴리스들은 %@에 남으며, 그 컴퓨터가 응답하는 동안 bae가 거기에서 재생합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil fjerne filene deres fra denne Macen nå. Utgivelsene blir værende på %@, og bae spiller dem av derfra mens den svarer."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae zal hun bestanden nu van deze Mac verwijderen. De releases blijven op %@, en bae speelt ze daarvandaan af zolang die computer antwoordt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae usunie teraz ich pliki z tego Maca. Wydania pozostaną na urządzeniu %@, a bae będzie je stamtąd odtwarzać, dopóki urządzenie odpowiada."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai remover os arquivos deles deste Mac agora. Os lançamentos continuam em %@, e o bae os reproduz de lá enquanto esse computador responder."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai remover os ficheiros das edições deste Mac agora. As edições continuam em %@, e o bae reprodu-las a partir de lá enquanto esse computador responder."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae va elimina acum fișierele lor de pe acest Mac. Edițiile rămân pe %@, iar bae le redă de acolo cât timp computerul răspunde."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae hneď odstráni ich súbory z tohto Macu. Vydania zostanú na zariadení %@ a bae ich odtiaľ bude prehrávať, kým odpovedá."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kommer att ta bort deras filer från den här Macen nu. Utgåvorna ligger kvar på %@, och bae spelar upp dem därifrån medan datorn svarar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae, bunların dosyalarını şimdi bu Mac’ten kaldıracak. Yayınlar %@ üzerinde kalır ve o bilgisayar yanıt verdiği sürece bae onları oradan oynatır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae одразу видалить їхні файли з цього Mac. Релізи залишаться на %@, і bae відтворюватиме їх звідти, поки той комп’ютер відповідає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 将立即从这台 Mac 上移除它们的文件。这些版本会保留在 %@ 上，只要那台电脑有应答，bae 就会从那里播放它们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 將立即從這部 Mac 移除它們的檔案。這些發行會保留在 %@ 上，只要那部電腦有回應，bae 就會從那裡播放它們。"
+          }
+        }
+      }
+    },
+    "bae will permanently delete every release of this album from your devices, and keep the original files in the folders they were imported from." : {
+      "comment" : "Album grid and album detail: what deleting an album deletes and keeps in a library that a computer keeps. Another of the person’s computers may have imported the files",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيحذف bae كل إصدارات هذا الألبوم نهائيًا من أجهزتك، ويُبقي الملفات الأصلية في المجلدات التي استُوردت منها."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ще изтрие завинаги всички издания на този албум от вашите устройства и ще запази оригиналните файлове в папките, от които са импортирани."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae trvale smaže všechna vydání tohoto alba z vašich zařízení a ponechá původní soubory ve složkách, ze kterých byly importovány."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil slette alle udgivelser af dette album permanent fra dine enheder og beholde de originale filer i de mapper, de blev importeret fra."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae wird alle Veröffentlichungen dieses Albums endgültig von deinen Geräten löschen und die Originaldateien in den Ordnern behalten, aus denen sie importiert wurden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae θα διαγράψει οριστικά όλες τις κυκλοφορίες αυτού του άλμπουμ από τις συσκευές σας και θα κρατήσει τα αρχικά αρχεία στους φακέλους από όπου εισήχθησαν."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae will permanently delete every release of this album from your devices, and keep the original files in the folders they were imported from."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae eliminará de forma permanente todas las ediciones de este álbum de tus dispositivos y conservará los archivos originales en las carpetas desde las que se importaron."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae poistaa kaikki tämän albumin julkaisut pysyvästi laitteiltasi ja säilyttää alkuperäiset tiedostot kansioissa, joista ne tuotiin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae supprimera définitivement toutes les éditions de cet album de vos appareils, et conservera les fichiers originaux dans les dossiers d’où ils ont été importés."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ימחק לצמיתות את כל המהדורות של האלבום הזה מהמכשירים שלך, וישאיר את הקבצים המקוריים בתיקיות שמהן יובאו."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae će trajno izbrisati sva izdanja ovog albuma s vaših uređaja te zadržati izvorne datoteke u mapama iz kojih su uvezene."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae véglegesen törli az album összes kiadását az eszközeidről, az eredeti fájlokat pedig megtartja azokban a mappákban, amelyekből importálva lettek."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae eliminerà definitivamente tutte le pubblicazioni di questo album dai tuoi dispositivi, e manterrà i file originali nelle cartelle da cui sono stati importati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は、このアルバムのすべてのリリースをお使いのデバイスから完全に削除し、元のファイルは読み込み元のフォルダに残します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 이 앨범의 모든 릴리스를 내 기기에서 영구적으로 삭제하고, 원본 파일은 가져온 폴더에 그대로 둡니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil slette alle utgivelser av dette albumet permanent fra enhetene dine, og beholde originalfilene i mappene de ble importert fra."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae zal alle releases van dit album definitief van je apparaten verwijderen, en de originele bestanden bewaren in de mappen waaruit ze zijn geïmporteerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae trwale usunie wszystkie wydania tego albumu z Twoich urządzeń, a oryginalne pliki zachowa w folderach, z których zostały zaimportowane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai excluir permanentemente todos os lançamentos deste álbum dos seus dispositivos e manter os arquivos originais nas pastas de onde foram importados."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai eliminar permanentemente todas as edições deste álbum dos seus dispositivos e manter os ficheiros originais nas pastas de onde foram importados."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae va șterge definitiv toate edițiile acestui album de pe dispozitivele tale și va păstra fișierele originale în dosarele din care au fost importate."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae natrvalo odstráni všetky vydania tohto albumu z tvojich zariadení a ponechá pôvodné súbory v priečinkoch, z ktorých boli importované."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kommer att radera alla utgåvor av det här albumet permanent från dina enheter och behålla originalfilerna i mapparna de importerades från."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae, bu albümün tüm yayınlarını cihazlarınızdan kalıcı olarak silecek ve özgün dosyaları içe aktarıldıkları klasörlerde koruyacak."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae остаточно видалить усі релізи цього альбому з ваших пристроїв та збереже оригінальні файли в теках, з яких їх імпортовано."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 将从你的设备永久删除此专辑的所有版本，并将原始文件保留在导入时所在的文件夹中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 將從你的裝置永久刪除此專輯的所有發行，並將原始檔案保留在匯入時所在的資料夾中。"
+          }
+        }
+      }
+    },
+    "bae will permanently delete this release from your devices, and keep the original files in the folders they were imported from." : {
+      "comment" : "Album detail: what deleting a release deletes and keeps in a library that a computer keeps. Another of the person’s computers may have imported the files",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيحذف bae هذا الإصدار نهائيًا من أجهزتك، ويُبقي الملفات الأصلية في المجلدات التي استُوردت منها."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ще изтрие завинаги това издание от вашите устройства и ще запази оригиналните файлове в папките, от които са импортирани."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae trvale smaže toto vydání z vašich zařízení a ponechá původní soubory ve složkách, ze kterých byly importovány."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil slette denne udgivelse permanent fra dine enheder og beholde de originale filer i de mapper, de blev importeret fra."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae wird diese Veröffentlichung endgültig von deinen Geräten löschen und die Originaldateien in den Ordnern behalten, aus denen sie importiert wurden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae θα διαγράψει οριστικά αυτή την κυκλοφορία από τις συσκευές σας και θα κρατήσει τα αρχικά αρχεία στους φακέλους από όπου εισήχθησαν."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae will permanently delete this release from your devices, and keep the original files in the folders they were imported from."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae eliminará de forma permanente esta edición de tus dispositivos y conservará los archivos originales en las carpetas desde las que se importaron."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae poistaa tämän julkaisun pysyvästi laitteiltasi ja säilyttää alkuperäiset tiedostot kansioissa, joista ne tuotiin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae supprimera définitivement cette édition de vos appareils, et conservera les fichiers originaux dans les dossiers d’où ils ont été importés."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ימחק לצמיתות את המהדורה הזו מהמכשירים שלך, וישאיר את הקבצים המקוריים בתיקיות שמהן יובאו."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae će trajno izbrisati ovo izdanje s vaših uređaja te zadržati izvorne datoteke u mapama iz kojih su uvezene."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae véglegesen törli ezt a kiadást az eszközeidről, az eredeti fájlokat pedig megtartja azokban a mappákban, amelyekből importálva lettek."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae eliminerà definitivamente questa pubblicazione dai tuoi dispositivi, e manterrà i file originali nelle cartelle da cui sono stati importati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は、このリリースをお使いのデバイスから完全に削除し、元のファイルは読み込み元のフォルダに残します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 이 릴리스를 내 기기에서 영구적으로 삭제하고, 원본 파일은 가져온 폴더에 그대로 둡니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil slette denne utgivelsen permanent fra enhetene dine, og beholde originalfilene i mappene de ble importert fra."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae zal deze release definitief van je apparaten verwijderen, en de originele bestanden bewaren in de mappen waaruit ze zijn geïmporteerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae trwale usunie to wydanie z Twoich urządzeń, a oryginalne pliki zachowa w folderach, z których zostały zaimportowane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai excluir permanentemente este lançamento dos seus dispositivos e manter os arquivos originais nas pastas de onde foram importados."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai eliminar permanentemente esta edição dos seus dispositivos e manter os ficheiros originais nas pastas de onde foram importados."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae va șterge definitiv această ediție de pe dispozitivele tale și va păstra fișierele originale în dosarele din care au fost importate."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae natrvalo odstráni toto vydanie z tvojich zariadení a ponechá pôvodné súbory v priečinkoch, z ktorých boli importované."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kommer att radera den här utgåvan permanent från dina enheter och behålla originalfilerna i mapparna de importerades från."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae, bu yayını cihazlarınızdan kalıcı olarak silecek ve özgün dosyaları içe aktarıldıkları klasörlerde koruyacak."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae остаточно видалить цей реліз з ваших пристроїв та збереже оригінальні файли в теках, з яких їх імпортовано."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 将从你的设备永久删除此版本，并将原始文件保留在导入时所在的文件夹中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 將從你的裝置永久刪除此發行，並將原始檔案保留在匯入時所在的資料夾中。"
+          }
+        }
+      }
+    },
+    "bae keeps covers and pictures here, and downloads them again when you open them." : {
+      "comment" : "Note under the Cached files row on Settings → Storage, on the Mac that keeps the library, which plays tracks from their own files",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحتفظ bae هنا بالأغلفة والصور، ويعيد تنزيلها عندما تفتحها."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae пази тук обложките и снимките и ги изтегля отново, когато ги отворите."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae tu uchovává obálky a obrázky a znovu je stáhne, když je otevřete."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae gemmer covers og billeder her og henter dem igen, når du åbner dem."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae speichert hier Cover und Bilder und lädt sie erneut, wenn du sie öffnest."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae κρατά εδώ τα εξώφυλλα και τις εικόνες, και τα κατεβάζει ξανά όταν τα ανοίγετε."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae keeps covers and pictures here, and downloads them again when you open them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae guarda aquí las portadas y las imágenes, y las vuelve a descargar cuando las abres."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae säilyttää kansikuvat ja kuvat täällä ja lataa ne uudelleen, kun avaat ne."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae conserve ici les pochettes et les images, et les télécharge de nouveau quand vous les ouvrez."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae שומר כאן עטיפות ותמונות, ומוריד אותן שוב כשאתה פותח אותן."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ovdje čuva omote i slike te ih ponovno preuzima kada ih otvorite."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae itt tárolja a borítókat és a képeket, és újra letölti őket, amikor megnyitod őket."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae conserva qui le copertine e le immagini, e le scarica di nuovo quando le apri."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は、カバーと画像をここに保存し、開いたときに再びダウンロードします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae는 커버와 이미지를 여기에 보관하고, 열 때 다시 다운로드합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae lagrer omslag og bilder her, og laster dem ned igjen når du åpner dem."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae bewaart hier hoezen en afbeeldingen, en downloadt ze opnieuw wanneer je ze opent."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae przechowuje tu okładki i obrazy oraz pobiera je ponownie, gdy je otwierasz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae guarda aqui as capas e as imagens, e as baixa de novo quando você as abre."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae guarda aqui as capas e as imagens, e transfere-as novamente quando as abre."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae păstrează aici coperțile și imaginile și le descarcă din nou când le deschizi."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae tu uchováva obaly a obrázky a znova ich stiahne, keď ich otvoríš."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae sparar omslag och bilder här, och laddar ner dem igen när du öppnar dem."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae, kapakları ve görselleri burada saklar ve açtığınızda yeniden indirir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae зберігає тут обкладинки й зображення та знову завантажує їх, коли ви їх відкриваєте."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 在这里保存封面和图片，并在你打开时重新下载。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 在這裡保存封面和圖片，並在你開啟時重新下載。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

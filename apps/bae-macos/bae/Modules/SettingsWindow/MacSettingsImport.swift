@@ -387,7 +387,7 @@ private struct MacImportWhenIdentifiedSection: View {
         MacSection {
             MacImportWhenIdentifiedRows(
                 isOn: configStore.config.importWhenIdentified,
-                destination: configStore.syncs
+                destination: configStore.choosesImportDestination
                     ? configStore.config.importDestination : nil,
                 set: turning.keep { enabled in
                     write {

@@ -47,6 +47,27 @@ extension ShotScene {
         ) {
             albumStorageStage(.askingToUnpin)
         },
+        ShotScene(
+            id: "mac.album.storage.kept-here",
+            size: albumStorageSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumStorageStage(.keptHere)
+        },
+        ShotScene(
+            id: "mac.album.storage.kept-on",
+            size: albumStorageSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumStorageStage(.keptOnAnasMac)
+        },
+        ShotScene(
+            id: "mac.album.storage.kept-on-original-missing",
+            size: albumStorageSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumStorageStage(.pinWaitsForOriginal)
+        },
     ]
 
     private enum AlbumStorageStage {
@@ -55,6 +76,23 @@ extension ShotScene {
         case uploading
         case moveFailed
         case askingToUnpin
+        case keptHere
+        case keptOnAnasMac
+        /// The library is on Ana's Mac, where the original of a file to pin
+        /// is missing.
+        case pinWaitsForOriginal
+
+        /// Where the library is kept.
+        var library: BridgeStorageLocation {
+            switch self {
+            case .cloud, .onAnotherMac, .uploading, .moveFailed,
+                .askingToUnpin:
+                PreviewData.previewStorage
+            case .keptHere: .ownComputer(computer: nil)
+            case .keptOnAnasMac, .pinWaitsForOriginal:
+                .ownComputer(computer: "Ana’s Mac")
+            }
+        }
     }
 
     private static let albumStorageSize = CGSize(width: 1_200, height: 1_020)
@@ -99,6 +137,7 @@ extension ShotScene {
                             releaseIds: [release.id],
                             naming: .release(title: title)
                         ),
+                        home: .cloud,
                         dontShowAgain: .constant(false)
                     ) { _ in },
                     over: sheet
@@ -114,6 +153,11 @@ extension ShotScene {
             backing: backing,
             playbackStore: boardPlayback(),
             images: images,
+            configStore: PreviewData.makeConfigStore(
+                libraryFullWidth: false,
+                castEnabled: true,
+                storage: stage.library
+            ),
             outbox: stage == .uploading
                 ? albumStorageOutbox(release.id) : nil,
             size: albumStorageSize
@@ -148,6 +192,21 @@ extension ShotScene {
         case .askingToUnpin:
             storage.storageState = .inStorage(pinned: true)
             storage.storageActions = [.unpin, .moveToThisDevice]
+        case .keptHere:
+            storage.storageState = .onThisComputer(unavailable: nil)
+        case .keptOnAnasMac:
+            storage.storageState = .inStorage(pinned: false)
+            storage.storageActions = [.pin]
+        case .pinWaitsForOriginal:
+            let original = BridgeAwaitedOriginal(
+                fileName: PreviewData.lowTideHoursTracks[0].file,
+                problem: .missing,
+                computer: "Ana’s Mac"
+            )
+            storage.storageState = .inStorage(pinned: false)
+            storage.storageActions = [.pin]
+            storage.change = .waitingToPin(original: original)
+            storage.downloadStatus = .waiting(original: original)
         }
         return storage
     }

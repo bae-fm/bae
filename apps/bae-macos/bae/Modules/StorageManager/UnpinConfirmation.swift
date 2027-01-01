@@ -33,14 +33,26 @@ public struct PendingUnpin: Equatable {
         }
     }
 
-    var alertMessage: String {
-        switch naming {
-        case .release:
+    /// What the alert says of the releases, in a library kept at `home`. The
+    /// Mac that keeps the library pins none.
+    func alertMessage(home: LibraryHome) -> String {
+        switch (naming, home) {
+        case (.release, .computer(let name)):
+            String(
+                localized:
+                    "bae will remove its files from this Mac now. The release stays on \(name) and plays from there while it answers."
+            )
+        case (.releases, .computer(let name)):
+            String(
+                localized:
+                    "bae will remove their files from this Mac now. The releases stay on \(name) and play from there while it answers."
+            )
+        case (.release, _):
             String(
                 localized:
                     "bae will remove its files from this Mac now. The release stays in the cloud and plays from there while you are online."
             )
-        case .releases:
+        case (.releases, _):
             String(
                 localized:
                     "bae will remove their files from this Mac now. The releases stay in the cloud and play from there while you are online."
@@ -53,6 +65,9 @@ public struct PendingUnpin: Equatable {
 /// with a box that stops it asking. It shows while `pending` names releases;
 /// either button clears `pending`, and `onAnswer` hears how it closed.
 struct UnpinConfirmation: ViewModifier {
+    @Environment(\.libraryHome)
+    private var home
+
     @Binding
     var pending: PendingUnpin?
     let onAnswer: (PendingUnpin, UnpinAsk.Answer) -> Void
@@ -77,23 +92,25 @@ struct UnpinConfirmation: ViewModifier {
             ) { pending in
                 Self.alert(
                     for: pending,
+                    home: home,
                     dontShowAgain: $dontShowAgain,
                     onAnswer: { onAnswer(pending, $0) }
                 )
             }
     }
 
-    /// The alert for `pending`. Unpin answers `.unpin` with the box as it
+    /// The alert for `pending`, in a library kept at `home`. Unpin answers `.unpin` with the box as it
     /// stands; Cancel answers `.cancel`.
     static func alert(
         for pending: PendingUnpin,
+        home: LibraryHome,
         dontShowAgain: Binding<Bool>,
         onAnswer: @escaping @MainActor (UnpinAsk.Answer) -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
                 pending.alertTitle,
-                message: pending.alertMessage,
+                message: pending.alertMessage(home: home),
                 suppression: MacAlertWords.Suppression(
                     String(localized: "Do not show this again"),
                     isOn: dontShowAgain

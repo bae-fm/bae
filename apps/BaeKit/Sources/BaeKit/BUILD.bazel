@@ -145,6 +145,7 @@ baekit_swift_library(
         "ImageSlot.swift",
         "ImageTurn.swift",
         "InsetTextFieldCell.swift",
+        "LibraryHome.swift",
         "LightboxDiscogsLine.swift",
         "LineClock.swift",
         "NSTextView+Accent.swift",

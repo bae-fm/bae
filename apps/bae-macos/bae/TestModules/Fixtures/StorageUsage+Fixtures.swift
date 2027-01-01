@@ -20,6 +20,12 @@ extension BridgeDeviceStorage {
         ]
     )
 
+    /// The library on the computer that keeps it, which pins nothing and
+    /// caches pictures alone.
+    public static let previewKeptHere = make(
+        [(.cache, 280_000_000), (.library, 1_800_000_000)]
+    )
+
     /// A library with nothing pinned.
     public static let previewNothingPinned = make(
         [(.cache, 1_800_000_000), (.library, 420_000_000)]

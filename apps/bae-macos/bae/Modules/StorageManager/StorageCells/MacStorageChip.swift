@@ -1,11 +1,13 @@
 import BaeKit
 import BaeKitStore
 import BaeKitViews
+import MacServices
 import SwiftUI
 
 /// The Storage column: one word of what core says the row's storage shows,
 /// with no icon. Every state that stands still is a plain word in the row's
-/// text: Local, Pinned and Cloud at rest, This Mac on the Mac that keeps the
+/// text: Local, Pinned and the library's home at rest (Cloud, or the name of
+/// the computer that keeps the library), This Mac on the Mac that keeps the
 /// library, the device that alone has the audio, Queued for a change that has
 /// not started, and, in their tone's colour, Error for a failure, Missing or
 /// Changed for an original this Mac can't read, and Waiting for an upload or a
@@ -21,6 +23,9 @@ import SwiftUI
 public struct MacStorageChip: View {
     @CountsBody(MacStorageChip.self)
     private var countsBody
+
+    @Environment(\.libraryHome)
+    private var home
 
     let releaseId: String
     let status: BridgeStorageRowStatus
@@ -97,7 +102,7 @@ public struct MacStorageChip: View {
             case .pinned:
                 StorageWord("Pinned")
             case .inStorage:
-                StorageWord("Cloud")
+                StorageWord(verbatim: home.name)
             }
         }
         .countsLayout(countsBody)

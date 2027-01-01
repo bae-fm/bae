@@ -45,6 +45,9 @@ struct MacFailedTransferRow: View {
         )
     }
 
+    @Environment(\.libraryHome)
+    private var home
+
     let entry: Entry
     let onCancel: () -> Void
 
@@ -149,6 +152,7 @@ struct MacFailedTransferRow: View {
         case .moveFailed(_, _, _, let failure):
             MacNotice(
                 moveFailure: failure,
+                home: home,
                 look: .quiet,
                 onCancel: onCancel
             )

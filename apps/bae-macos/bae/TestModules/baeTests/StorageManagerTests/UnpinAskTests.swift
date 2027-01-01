@@ -75,7 +75,10 @@ struct UnpinAskTests {
             naming: .releases(count: 3)
         )
         #expect(several.alertTitle == "Unpin 3 releases?")
-        #expect(one.alertMessage != several.alertMessage)
+        #expect(
+            one.alertMessage(home: .cloud)
+                != several.alertMessage(home: .cloud)
+        )
     }
 
     private actor Sent {

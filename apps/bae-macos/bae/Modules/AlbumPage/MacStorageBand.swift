@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import MacServices
 import StorageCells
 import StorageManager
 import SwiftUI
@@ -36,6 +37,9 @@ struct StorageBandValues: Sendable {
 struct MacStorageBand: View {
     @CountsBody(MacStorageBand.self)
     private var countsBody
+
+    @Environment(\.libraryHome)
+    private var home
 
     let releaseId: String
     let storage: StorageBandValues
@@ -107,7 +111,11 @@ struct MacStorageBand: View {
     @ViewBuilder
     private var failure: some View {
         if let failed = storage.moveFailure {
-            MacNotice(moveFailure: failed, onCancel: onCancelUpload)
+            MacNotice(
+                moveFailure: failed,
+                home: home,
+                onCancel: onCancelUpload
+            )
         }
         if case .failed(let error) = storage.downloadStatus {
             MacNotice(
@@ -144,7 +152,9 @@ struct MacStorageBand: View {
                     )
                 }
                 else {
-                    MacButton(verbatim: action.label) { onAction(action) }
+                    MacButton(verbatim: action.label(home: home)) {
+                        onAction(action)
+                    }
                 }
             }
             // Export and Save As change no state, so every release offers them.

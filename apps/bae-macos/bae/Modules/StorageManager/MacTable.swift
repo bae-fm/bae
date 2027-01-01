@@ -56,6 +56,8 @@ struct MacTable: NSViewRepresentable {
     private var layoutDirection
     @Environment(\.commandCount)
     private var commandCount
+    @Environment(\.libraryHome)
+    private var home
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -71,6 +73,7 @@ struct MacTable: NSViewRepresentable {
             outboxStore: outboxStore,
             bugReports: bugReports,
             appearance: appearance,
+            home: home,
             layoutDirection: layoutDirection,
             counting: commandCount
         )
@@ -173,12 +176,16 @@ struct MacTable: NSViewRepresentable {
             downloadStore: downloadStore,
             outboxStore: outboxStore,
         )
-        let appearanceChanged = coordinator.updateAppearance(appearance)
+        let appearanceChanged = coordinator.updateAppearance(
+            appearance,
+            home: home
+        )
         coordinator.layoutDirection = layoutDirection
 
         // A new generation or changed length means the rows changed identity or
         // length, so the table must reload from the list; each cell follows
-        // the row at its position on its own. A changed tone or accent redraws
+        // the row at its position on its own. A changed tone, accent or home
+        // of the library redraws
         // the cells, which host their content apart from the window and so
         // don't follow it on their own.
         let rowsChanged = coordinator.syncRows(
@@ -248,6 +255,8 @@ extension MacTable {
         /// The tone and accent of the window the table is in, which its
         /// hosted cells draw in.
         private(set) var appearance: HostedAppearance
+        /// Where the library is kept, which the cells and the menus name.
+        private(set) var home: LibraryHome
         /// The layout direction of the window the table is in, which its
         /// menus open in.
         var layoutDirection: LayoutDirection
@@ -285,6 +294,7 @@ extension MacTable {
             outboxStore: OutboxStore,
             bugReports: BugReports,
             appearance: HostedAppearance,
+            home: LibraryHome,
             layoutDirection: LayoutDirection,
             counting commandCount: UnansweredCount?
         ) {
@@ -303,6 +313,7 @@ extension MacTable {
             self.outboxStore = outboxStore
             self.bugReports = bugReports
             self.appearance = appearance
+            self.home = home
             self.layoutDirection = layoutDirection
             table = StorageTable()
         }
@@ -330,11 +341,16 @@ extension MacTable {
             self.outboxStore = outboxStore
         }
 
-        /// Take the window's tone and accent. Returns whether either changed,
-        /// which the drawn cells must be redrawn for.
-        func updateAppearance(_ appearance: HostedAppearance) -> Bool {
-            let changed = appearance != self.appearance
+        /// Take the window's tone and accent and the library's home. Returns
+        /// whether one of them changed, which the drawn cells must be redrawn
+        /// for.
+        func updateAppearance(
+            _ appearance: HostedAppearance,
+            home: LibraryHome
+        ) -> Bool {
+            let changed = appearance != self.appearance || home != self.home
             self.appearance = appearance
+            self.home = home
             return changed
         }
 
@@ -529,8 +545,9 @@ extension MacTable.Coordinator {
 
     /// SwiftUI content for a cell, wrapped with the environment values the
     /// hosted cell views read at the leaf (`Artwork` needs `ImageStore`;
-    /// the storage chip reads `DownloadStore` and `OutboxStore`), and the
-    /// window's tone and accent, which a hosted cell doesn't inherit.
+    /// the storage chip reads `DownloadStore`, `OutboxStore` and the library's
+    /// home), and the window's tone and accent, which a hosted cell doesn't
+    /// inherit.
     @ViewBuilder
     func content(
         forRow row: Int,
@@ -541,6 +558,7 @@ extension MacTable.Coordinator {
             .environment(downloadStore)
             .environment(outboxStore)
             .environment(bugReports)
+            .environment(\.libraryHome, home)
             .hostedAppearance(appearance)
     }
 
@@ -639,7 +657,8 @@ extension MacTable.Coordinator {
         for action in targets.actions {
             entries.append(
                 .item(
-                    MacMenuItem(verbatim: action.label) { [runner] in
+                    MacMenuItem(verbatim: action.label(home: home)) {
+                        [runner] in
                         runner.run(
                             action,
                             releaseIds: releaseIds,

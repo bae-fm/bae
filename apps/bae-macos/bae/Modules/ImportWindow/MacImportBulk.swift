@@ -47,7 +47,7 @@ struct MacImportBulk: View {
                     selection.summary
                 ),
                 isRunning: selection.isRunning,
-                showsStorageChoices: configStore.syncs,
+                showsStorageChoices: configStore.choosesImportDestination,
                 importDestination: { configStore.config.importDestination },
                 onSelectDestination: onSelectDestination,
                 onPerform: onPerform

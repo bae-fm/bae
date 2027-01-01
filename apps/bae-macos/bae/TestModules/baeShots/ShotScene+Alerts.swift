@@ -30,7 +30,7 @@ extension ShotScene {
                 frame: .window(title: "bae", titleBar: .hidden)
             ) {
                 libraryAlertStage(
-                    DeleteAlbumConfirmation.alert {},
+                    DeleteAlbumConfirmation.alert(home: .cloud) {},
                     height: 1_020,
                     openAlbum: true
                 )
@@ -41,7 +41,7 @@ extension ShotScene {
                 frame: .window(title: "bae", titleBar: .hidden)
             ) {
                 libraryAlertStage(
-                    DeleteReleaseConfirmation.alert {},
+                    DeleteReleaseConfirmation.alert(home: .cloud) {},
                     height: 1_020,
                     openAlbum: true
                 )
@@ -636,6 +636,7 @@ extension ShotScene {
                     releaseIds: pinned.sorted(),
                     naming: .releases(count: Int64(pinned.count))
                 ),
+                home: .cloud,
                 dontShowAgain: .constant(false)
             ) { _ in }
             return ShotStage(
@@ -698,7 +699,7 @@ extension ShotScene {
                 )
             return ShotStage(
                 OverWindow.alert(
-                    MoveToCloudConfirmation.alert {},
+                    MoveToCloudConfirmation.alert(home: .cloud) {},
                     over: manager
                 ),
                 images: images

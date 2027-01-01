@@ -97,6 +97,7 @@ extension ShotScenes {
                     // Set before the album preview's own default, since the
                     // environment nearest the content wins.
                     .environment(config)
+                    .libraryHome(of: config)
                     .environment(history)
                     .environment(membership)
                     .environment(syncStatus)

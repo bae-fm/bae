@@ -469,5 +469,6 @@ extension AppService {
             .environment(castStore)
             .environment(bugReports)
             .environment(\.commandCount, unanswered)
+            .libraryHome(of: configStore)
     }
 }

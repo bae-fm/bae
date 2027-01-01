@@ -20,14 +20,14 @@ import Testing
 struct MacImportBulkTests {
     private static let paneSize = NSSize(width: 900, height: 700)
 
-    /// Where imported files go is a question only for a library with a cloud
-    /// home, and it belongs to the import row: one pop-up in the card, before
+    /// Where imported files go is a question for a library whose home is
+    /// elsewhere, in the cloud or on another computer, and it belongs to the import row: one pop-up in the card, before
     /// the row's count, which takes the clicks over it and adds no row.
     @Test(
-        "the destination pop-up is drawn only for a library that syncs",
+        "the destination pop-up is drawn for a library kept elsewhere",
         AppHost.foreground
     )
-    func theDestinationFollowsWhetherTheLibrarySyncs() async throws {
+    func theDestinationFollowsWhereTheLibraryIsKept() async throws {
         try await Self.withHostedPane(configStore: PreviewData.configStore()) {
             _,
             host in
@@ -48,6 +48,15 @@ struct MacImportBulkTests {
                 try HostedMenus.opens(popUp, in: host),
                 "a click on the pop-up reaches it, not the row around it"
             )
+        }
+        // The Mac that keeps the library has one place for an import.
+        try await Self.withHostedPane(
+            configStore: PreviewData.connectedConfigStore(
+                storage: .ownComputer(computer: nil)
+            )
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            #expect(try Self.popUps(in: host).isEmpty)
         }
         // The pop-up is a little taller than the count beside it, so the row
         // grows by that, never by a row of its own.

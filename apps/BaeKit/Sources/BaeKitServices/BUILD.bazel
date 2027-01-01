@@ -65,6 +65,7 @@ baekit_swift_library(
         "Library.swift",
         "LibraryBootstrap.swift",
         "LibraryClosingSteps.swift",
+        "LibraryHomeReader.swift",
         "LibraryListReads.swift",
         "LibraryListing.swift",
         "LibraryOpenProgress.swift",

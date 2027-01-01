@@ -384,7 +384,8 @@ extension ShotScene {
     /// under the title bar, with the real inspector when `inspector`. It is
     /// ready once its list is on screen and the fixture has answered the
     /// reads it counts, among them the selection's, which a row's menu offers
-    /// its actions from, and the inspector's, which follows it.
+    /// its actions from, and the inspector's, which follows it. `storage` is
+    /// where the library is kept, and `queues` replaces the boards' two.
     @MainActor
     static func storageManagerStage(
         width: CGFloat,
@@ -408,7 +409,9 @@ extension ShotScene {
         uploadsWait: BridgeUploadQueueWait? = nil,
         streams replaced: BoardTransferStreams? = nil,
         pinning: String = "rel-row-6",
-        contextMenu: StorageContextMenu? = nil
+        contextMenu: StorageContextMenu? = nil,
+        storage: BridgeStorageLocation? = nil,
+        queues: PreviewData.PreviewStorageQueues? = nil
     ) -> ShotStage {
         let answers = UnansweredCount()
         let fixture = StorageManagerPreviewFixture(
@@ -422,10 +425,11 @@ extension ShotScene {
             answers: answers,
             loading: loading,
             unloadedSize: unloadedSize,
-            queues: boardStorageQueues(
-                pinning: pinning,
-                uploadsWait: uploadsWait
-            ),
+            queues: queues
+                ?? boardStorageQueues(
+                    pinning: pinning,
+                    uploadsWait: uploadsWait
+                ),
             files: files,
             inspectors: inspectors,
             inspectorFailure: inspectorFailure,
@@ -452,7 +456,11 @@ extension ShotScene {
                 downloads: streams.downloads,
                 outputs: streams.outputs,
                 outbox: streams.outbox,
-                images: images
+                images: images,
+                configStore: PreviewData.makeConfigStore(
+                    libraryFullWidth: false,
+                    storage: storage
+                )
             )
             .defaultAppStorage(columnPreferences(columns))
             .frame(width: width, height: height)

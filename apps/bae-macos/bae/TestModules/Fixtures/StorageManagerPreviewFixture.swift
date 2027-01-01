@@ -82,13 +82,15 @@ struct StorageManagerPreviewFixture {
 
     /// The environment the Storage Manager's views read, as the app's window
     /// installs it, over this fixture's stores unless `downloads`, `outputs`
-    /// or `outbox` replace the transfer streams.
+    /// or `outbox` replace the transfer streams. `configStore` says where the
+    /// library is kept.
     func environment(
         of view: some View,
         downloads: DownloadStore? = nil,
         outputs: OutputStore? = nil,
         outbox: OutboxStore? = nil,
-        images: ImageStore = .stub()
+        images: ImageStore = .stub(),
+        configStore: ConfigStore = PreviewData.configStore()
     ) -> some View {
         view
             .environment(library)
@@ -99,7 +101,8 @@ struct StorageManagerPreviewFixture {
             .environment(Sync.stub())
             .environment(Downloads.stub())
             .environment(Outputs.stub())
-            .environment(PreviewData.configStore())
+            .environment(configStore)
+            .libraryHome(of: configStore)
             .environment(Importer.stub())
             .environment(uiStore)
             .environment(SettingsNavigation())

@@ -32,6 +32,7 @@ bae_swift_test_library(
         "ImportStorePickTests.swift",
         "ImporterChangesTests.swift",
         "InvalidCandidateSelectionTests.swift",
+        "LibraryHomeTests.swift",
         "LibraryRemovalsTests.swift",
         "MacQRScannerTests.swift",
         "MacSettingsLibraryTests.swift",

@@ -140,6 +140,17 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.import.several.kept-here",
+            size: CGSize(width: 1_400, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            try importPaneStage(
+                .several,
+                size: CGSize(width: 1_400, height: 900),
+                storage: .ownComputer(computer: nil)
+            )
+        },
+        ShotScene(
             id: "mac.import.several.identifying",
             size: CGSize(width: 1_400, height: 900),
             frame: .window(title: "bae", titleBar: .hidden)
@@ -285,12 +296,13 @@ extension ShotScene {
     ]
 
     /// The main window on Import as `board` draws it, in a library that
-    /// can ask Discogs when `discogsUsable`.
+    /// can ask Discogs when `discogsUsable` and is kept at `storage`.
     @MainActor
     private static func importPaneStage(
         _ board: PreviewData.ImportBoard,
         size: CGSize,
         discogsUsable: Bool = true,
+        storage: BridgeStorageLocation = PreviewData.previewStorage,
         releaseEditor: ReleaseEditor? = nil,
         isDrawn: @escaping @MainActor (NSView) -> Bool = { _ in true }
     ) throws -> ShotStage {
@@ -302,6 +314,7 @@ extension ShotScene {
                 images: images,
                 size: size,
                 discogsUsable: discogsUsable,
+                storage: storage,
                 releaseEditor: releaseEditor
             ),
             images: images,
@@ -318,6 +331,7 @@ extension ShotScene {
         images: ImageStore,
         size: CGSize,
         discogsUsable: Bool = true,
+        storage: BridgeStorageLocation = PreviewData.previewStorage,
         releaseEditor: ReleaseEditor? = nil,
         window: AnyView = AnyView(MacMainWindowContainer())
     ) throws -> some View {
@@ -333,12 +347,12 @@ extension ShotScene {
             candidateRuntimes: scene.runtimes,
             images: images,
             // The boards' library syncs, so the pane offers where an
-            // import goes.
+            // import goes, unless this Mac keeps it.
             configStore: PreviewData.makeConfigStore(
                 libraryFullWidth: false,
                 castEnabled: true,
                 discogsUsable: discogsUsable,
-                storage: PreviewData.previewStorage
+                storage: storage
             ),
             releaseEditor: releaseEditor,
             outbox: scene.outbox,

@@ -33,7 +33,8 @@ struct ImportCommitControls: Equatable {
 }
 
 /// The identify bar's trailing controls on an import's card: how many rows
-/// nobody has named, where the import goes when the library syncs, and Import.
+/// nobody has named, where the import goes when the person chooses it, and
+/// Import.
 struct ImportCommitRow: View {
     @CountsBody(ImportCommitRow.self)
     private var countsBody
@@ -55,7 +56,7 @@ struct ImportCommitRow: View {
                 .themeText(.detail)
                 .foregroundStyle(Theme.warning)
             }
-            if configStore.syncs {
+            if configStore.choosesImportDestination {
                 StoredImportDestination(select: commit.selectDestination)
             }
             ImportConfirmationCardAction(

@@ -16,11 +16,12 @@ final class StorageContextMenu {
     /// The menu's top-left, from the window's.
     @ObservationIgnored
     let origin: CGPoint
+    /// The line under the pointer, when it is over one.
     @ObservationIgnored
-    let highlighted: Int
+    let highlighted: Int?
     private(set) var entries: [MacMenuEntry]?
 
-    init(row: Int, origin: CGPoint, highlighted: Int) {
+    init(row: Int, origin: CGPoint, highlighted: Int? = nil) {
         self.row = row
         self.origin = origin
         self.highlighted = highlighted
@@ -74,6 +75,33 @@ extension ShotScene {
         },
     ]
 
+    /// The first release's inspector, which no transfer moves.
+    static var blueRoomInspector: BridgeStorageInspector {
+        BridgeStorageInspector(
+            releaseId: "rel-row-1",
+            transfers: [],
+            waitingFile: nil,
+            hasFiles: true,
+            files: [
+                inspectorFile("01 Blue Room.flac", 34_100_000),
+                inspectorFile("02 Window Seat.flac", 36_800_000),
+                inspectorFile("03 Last Set.flac", 31_500_000),
+                inspectorFile("04 Quarter Past.flac", 39_400_000),
+                inspectorFile("05 Side Door.flac", 37_200_000),
+                inspectorFile("06 Coat Check.flac", 40_100_000),
+                inspectorFile("07 Slow Ferry.flac", 42_600_000),
+                inspectorFile("08 Upstairs.flac", 35_800_000),
+                inspectorFile("09 Two Lamps.flac", 38_300_000),
+                inspectorFile("10 Closing Time.flac", 36_900_000),
+                inspectorFile(
+                    "11 Blue Room (Late Take).flac",
+                    38_100_000
+                ),
+                inspectorFile("cover.jpg", 1_200_000),
+            ]
+        )
+    }
+
     /// The menu of the first release, in the cloud, with Move to This Mac
     /// under the pointer.
     private static func releaseMenuStage() -> ShotStage {
@@ -91,29 +119,7 @@ extension ShotScene {
             inspector: true,
             rows: rows,
             inspectors: [
-                "rel-row-1": BridgeStorageInspector(
-                    releaseId: "rel-row-1",
-                    transfers: [],
-                    waitingFile: nil,
-                    hasFiles: true,
-                    files: [
-                        inspectorFile("01 Blue Room.flac", 34_100_000),
-                        inspectorFile("02 Window Seat.flac", 36_800_000),
-                        inspectorFile("03 Last Set.flac", 31_500_000),
-                        inspectorFile("04 Quarter Past.flac", 39_400_000),
-                        inspectorFile("05 Side Door.flac", 37_200_000),
-                        inspectorFile("06 Coat Check.flac", 40_100_000),
-                        inspectorFile("07 Slow Ferry.flac", 42_600_000),
-                        inspectorFile("08 Upstairs.flac", 35_800_000),
-                        inspectorFile("09 Two Lamps.flac", 38_300_000),
-                        inspectorFile("10 Closing Time.flac", 36_900_000),
-                        inspectorFile(
-                            "11 Blue Room (Late Take).flac",
-                            38_100_000
-                        ),
-                        inspectorFile("cover.jpg", 1_200_000),
-                    ]
-                )
+                "rel-row-1": blueRoomInspector
             ],
             contextMenu: StorageContextMenu(
                 row: 0,

@@ -11,6 +11,9 @@ struct MacBulkActionRow: View {
     @CountsBody(MacBulkActionRow.self)
     private var countsBody
 
+    @Environment(\.libraryHome)
+    private var home
+
     let offer: ImportCandidateActionOffer
     /// Reads where an import goes, for the Import row while the library
     /// syncs; `nil` for every other row.
@@ -36,7 +39,7 @@ struct MacBulkActionRow: View {
                     .modifier(
                         NamedByLabelAndCount(
                             offer: offer,
-                            destination: importDestination.title
+                            destination: importDestination.title(home: home)
                         )
                     )
                     // The board's button holds only the name, and a spacer of its own

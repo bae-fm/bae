@@ -13,10 +13,11 @@ extension ShotScene {
         + storageSettingsScenes + storageManagerScenes
         + storageManagerWindowScenes
         + storageManagerStateScenes + storageManagerTransferScenes
-        + storageManagerMenuScenes
+        + storageManagerMenuScenes + keptLibraryStorageScenes
         + saveAsSettingsScenes
         + alertScenes + activityPanelScenes + [
-            importSettingsScene, importNoKeyScene, importDiscogsConnectedScene,
+            importSettingsScene, importSettingsKeptHereScene,
+            importNoKeyScene, importDiscogsConnectedScene,
             importSettingsCheckingKeyScene, importSettingsKeyRejectedScene,
             importSettingsKeyUnvalidatedScene,
             importSettingsKeyUnreadableScene, importSettingsBaeiumScene,

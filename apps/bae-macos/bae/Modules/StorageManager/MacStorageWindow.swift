@@ -40,6 +40,8 @@ public struct MacStorageWindow<Inspector: View>: View {
 
     @Environment(\.filePanels)
     private var filePanels
+    @Environment(\.libraryHome)
+    private var home
     @Environment(StorageManagerStore.self)
     private var storageManagerStore
     @Environment(ReleaseEditor.self)
@@ -188,6 +190,11 @@ public struct MacStorageWindow<Inspector: View>: View {
         }
         .onChange(of: selection.ids) { _, ids in
             storageManagerStore.select(ids)
+        }
+        .onChange(of: home, initial: true) {
+            // The Mac that keeps the library has no filter to choose another
+            // storage with, so the window shows each release.
+            if home == .thisComputer { query.filter = .all }
         }
         .onChange(of: query.filter) { _, _ in
             // Selection is scoped to the visible tab.

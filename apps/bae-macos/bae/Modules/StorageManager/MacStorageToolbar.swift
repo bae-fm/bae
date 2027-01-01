@@ -2,10 +2,13 @@ import BaeKit
 import BaeKitViews
 import FormFields
 import MacComponents
+import MacServices
 import SwiftUI
 
-/// The Storage Manager window's toolbar: the All / Local / Cloud control,
-/// the Filter field and the Inspector button.
+/// The Storage Manager window's toolbar: the All / Local / Cloud control, whose
+/// last segment is the name of the computer that keeps the library where one
+/// does, the Filter field and the Inspector button. The Mac that keeps the
+/// library has each release in one place, so its toolbar has no such control.
 public struct MacStorageToolbar: ViewModifier {
     /// What the toolbar's controls act on.
     public enum Controls {
@@ -23,6 +26,9 @@ public struct MacStorageToolbar: ViewModifier {
         )
     }
 
+    @Environment(\.libraryHome)
+    private var home
+
     let controls: Controls
 
     public init(controls: Controls) {
@@ -32,27 +38,26 @@ public struct MacStorageToolbar: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    MacSegmentedControl(
-                        selectedIndex: controls.selectedSegment,
-                        segments: [
-                            .init(
-                                label: String(localized: "All"),
-                                systemImage: nil
-                            ),
-                            .init(
-                                label: String(localized: "Local"),
-                                systemImage: nil
-                            ),
-                            .init(
-                                label: String(localized: "Cloud"),
-                                systemImage: nil
-                            ),
-                        ],
-                        off: controls.isUnavailable
-                    )
+                if home != .thisComputer {
+                    ToolbarItem(placement: .principal) {
+                        MacSegmentedControl(
+                            selectedIndex: controls.selectedSegment,
+                            segments: [
+                                .init(
+                                    label: String(localized: "All"),
+                                    systemImage: nil
+                                ),
+                                .init(
+                                    label: String(localized: "Local"),
+                                    systemImage: nil
+                                ),
+                                .init(label: home.name, systemImage: nil),
+                            ],
+                            off: controls.isUnavailable
+                        )
+                    }
+                    .unboxed()
                 }
-                .unboxed()
                 ToolbarItem(placement: .primaryAction) {
                     StorageFilterField(edits: controls.search)
                         .disabled(controls.isUnavailable)

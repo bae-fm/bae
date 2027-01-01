@@ -25,6 +25,24 @@ extension ShotScene {
         }
     }
 
+    /// Import settings on the Mac that keeps the library, where an import
+    /// stays in its folder.
+    static var importSettingsKeptHereScene: ShotScene {
+        ShotScene(
+            id: "mac.settings.import.kept-here",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            importStage(
+                config: importConfig(
+                    discogs: .mirror,
+                    status: .notConfigured,
+                    storage: .ownComputer(computer: nil)
+                )
+            )
+        }
+    }
+
     /// Import settings with discogs.com picked, no key saved and automatic
     /// import off.
     static var importNoKeyScene: ShotScene {
@@ -162,11 +180,12 @@ extension ShotScene {
     }
 
     /// The library of the Import boards, which has the mirrors, with Discogs
-    /// asked at `discogs` and its key as `status`.
+    /// asked at `discogs` and its key as `status`, kept at `storage`.
     static func importConfig(
         discogs: BridgeCatalogServer,
         status: BridgeDiscogsTokenStatus,
-        importWhenIdentified: Bool = false
+        importWhenIdentified: Bool = false,
+        storage: BridgeStorageLocation = PreviewData.previewStorage
     ) -> ConfigStore {
         PreviewData.makeConfigStore(
             libraryFullWidth: false,
@@ -175,7 +194,7 @@ extension ShotScene {
             discogsTokenStatus: status,
             mirrors: true,
             importWhenIdentified: importWhenIdentified,
-            storage: PreviewData.previewStorage
+            storage: storage
         )
     }
 
@@ -234,6 +253,7 @@ extension ShotScene {
     ) -> some View {
         SettingsWindowShot(
             on: .import,
+            keptHere: config.home == .thisComputer,
             page: MacSettingsImport()
                 .environment(config)
                 .environment(discogs)

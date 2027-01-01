@@ -8,7 +8,10 @@ import Testing
 struct MoveToThisMacWaitingWordsTests {
     @Test("a queued, counted or failed move names This Mac")
     func desktopMoveWords() {
-        #expect(BridgeImportDestination.thisDevice.title == "This Mac")
+        #expect(
+            BridgeImportDestination.thisDevice.title(home: .cloud)
+                == "This Mac"
+        )
         #expect(
             BridgeDownloadKind.moveToThisDevice.queuedLabel
                 == "Queued to move to This Mac"

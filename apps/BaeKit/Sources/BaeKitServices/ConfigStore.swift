@@ -22,6 +22,15 @@ public class ConfigStore {
 
     public var syncs: Bool { storage != nil }
 
+    /// Where the library is kept.
+    public var home: LibraryHome { LibraryHome(storage) }
+
+    /// Whether the person says where an import goes: to this device or to the
+    /// library's home. The computer that keeps the library is both.
+    public var choosesImportDestination: Bool {
+        syncs && home != .thisComputer
+    }
+
     public init(
         config: Config,
         saving: BridgeSaving,

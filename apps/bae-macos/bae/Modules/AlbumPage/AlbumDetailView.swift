@@ -23,6 +23,8 @@ public struct AlbumDetailView: View, Equatable {
     let library: Library
     @Environment(\.filePanels)
     private var filePanels
+    @Environment(\.libraryHome)
+    private var home
     @Environment(Playback.self)
     var playback
     @Environment(Queue.self)
@@ -216,7 +218,7 @@ public struct AlbumDetailView: View, Equatable {
             editTask.cancel()
         }
         .macAlert(item: $releaseIdPendingDelete) { releaseId in
-            DeleteReleaseConfirmation.alert {
+            DeleteReleaseConfirmation.alert(home: home) {
                 let deleteRelease = releaseEditor.deleteRelease
                 delete { try await deleteRelease(releaseId) }
             }

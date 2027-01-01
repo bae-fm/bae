@@ -1,4 +1,5 @@
 import BaeKit
+import MacServices
 import Testing
 
 /// The Mac says Move to This Mac for the release action that detaches a
@@ -9,7 +10,7 @@ struct MoveToThisMacWordsTests {
     @Test("the release action reads Move to This Mac")
     func actionLabel() {
         #expect(
-            BridgeReleaseStorageAction.moveToThisDevice.label
+            BridgeReleaseStorageAction.moveToThisDevice.label(home: .cloud)
                 == "Move to This Mac…"
         )
     }

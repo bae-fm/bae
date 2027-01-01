@@ -74,6 +74,54 @@ struct StorageManagerListTests {
         }
     }
 
+    @Test("A library on another computer names it as the last filter")
+    func namesTheComputerThatKeepsTheLibrary() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await Self.keep(on: "Studio Mac", in: run)
+            #expect(try run.element(named: "Cloud", as: .tab) == nil)
+
+            try run.press("Studio Mac", as: .tab)
+            try await run.settled("the list to keep Studio Mac's releases") {
+                table.numberOfRows == 2
+            }
+            #expect(
+                try StorageManagerFixture.shownTitles(in: run) == [
+                    "Album 02", "Album 03",
+                ]
+            )
+        }
+    }
+
+    @Test("The Mac that keeps the library lists each release, with no filter")
+    func theKeepingMacHasNoFilter() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try run.press("Cloud", as: .tab)
+            try await run.settled("the list to keep the cloud's releases") {
+                table.numberOfRows == 2
+            }
+
+            try await Self.keep(on: nil, in: run)
+
+            try await run.settled("the list to show each release") {
+                table.numberOfRows == 4
+            }
+            #expect(try run.element(named: "All", as: .tab) == nil)
+            #expect(try run.element(named: "Local", as: .tab) == nil)
+        }
+    }
+
+    /// Core records that `computer` keeps the library, this Mac when nil.
+    private static func keep(
+        on computer: String?,
+        in run: HarnessWindow
+    ) async throws {
+        try #require(run.fake).handle.fakeSettings
+            .deliverRecordedStorage(
+                .test(storage: .ownComputer(computer: computer))
+            )
+        try await run.settled()
+    }
+
     @Test("Cloud over a library with nothing in the cloud says No releases")
     func saysNoReleasesInTheCloud() async throws {
         try await StorageManagerFixture.open(

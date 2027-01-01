@@ -87,10 +87,15 @@ struct MacSettingsStorage: View {
 
 /// The Storage pane's form. It does nothing itself. The Ask before unpinning
 /// row and the parts about the data from before a reset are the parts of it
-/// that read app state.
+/// that read app state. The Mac that keeps the library plays tracks from their
+/// own files, so its cache has none, and it pins nothing and has no local
+/// releases.
 struct StorageSettingsForm: View {
     @CountsBody(StorageSettingsForm.self)
     private var countsBody
+
+    @Environment(\.libraryHome)
+    private var home
 
     /// What the device keeps, or why it could not be read; before core's
     /// first value only the Unpin switch shows.
@@ -118,6 +123,15 @@ struct StorageSettingsForm: View {
 
     private var storage: BridgeDeviceStorage? { measurement.value }
 
+    private var keptHere: Bool { home == .thisComputer }
+
+    /// What the cache has, and when bae downloads it again.
+    private var cacheNote: LocalizedStringKey {
+        keptHere
+            ? "bae keeps covers and pictures here, and downloads them again when you open them."
+            : "bae keeps tracks you played, covers and pictures here, and downloads them again when you play or open them."
+    }
+
     private var form: some View {
         Form {
             if let failure = measurement.failure {
@@ -139,8 +153,7 @@ struct StorageSettingsForm: View {
                     } label: {
                         SettingsStorageRowWords(
                             title: "Cached files",
-                            note:
-                                "bae keeps tracks you played, covers and pictures here, and downloads them again when you play or open them."
+                            note: cacheNote
                         )
                     }
                     MacRow("Keep up to") {
@@ -159,27 +172,30 @@ struct StorageSettingsForm: View {
                     }
                 }
             }
-            MacSection {
-                AskBeforeUnpinningRow(
-                    configStore: configStore,
-                    set: onAskBeforeUnpinning
-                )
-            } header: {
-                Text("Pinned")
-            } footer: {
-                VStack(alignment: .leading, spacing: ThemeSpace.related) {
-                    Text(
-                        "Pinned releases stay whole on this Mac to play offline, and do not count toward the cache."
+            if !keptHere {
+                MacSection {
+                    AskBeforeUnpinningRow(
+                        configStore: configStore,
+                        set: onAskBeforeUnpinning
                     )
-                    PinnedLocalReleasesNote(
-                        deletion: deletion,
-                        measured: storage?.beforeReset
-                    )
+                } header: {
+                    Text("Pinned")
+                } footer: {
+                    VStack(alignment: .leading, spacing: ThemeSpace.related) {
+                        Text(
+                            "Pinned releases stay whole on this Mac to play offline, and do not count toward the cache."
+                        )
+                        PinnedLocalReleasesNote(
+                            deletion: deletion,
+                            measured: storage?.beforeReset
+                        )
+                    }
                 }
             }
             BeforeResetSection(
                 deletion: deletion,
                 measured: storage?.beforeReset,
+                hasLocalReleases: !keptHere,
                 onDelete: onDeleteBeforeReset
             )
         }
@@ -257,6 +273,8 @@ private struct BeforeResetSection: View {
 
     let deletion: DeviceStorageStore
     let measured: UInt64?
+    /// Releases can be local to this Mac, which the section's note is about.
+    let hasLocalReleases: Bool
     let onDelete: (UInt64) -> Void
 
     var body: some View {
@@ -288,7 +306,7 @@ private struct BeforeResetSection: View {
             } header: {
                 Text("From before the reset")
             } footer: {
-                LocalReleasesNote()
+                if hasLocalReleases { LocalReleasesNote() }
             }
         }
     }

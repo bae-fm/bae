@@ -30,6 +30,23 @@ extension ShotScene {
                 ) { store.storage != nil }
             },
             ShotScene(
+                id: "mac.settings.storage.kept-here",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                let store = DeviceStorageStore.staging(.previewKeptHere)
+                return ShotStage(
+                    SettingsWindowShot(
+                        on: .storage,
+                        keptHere: true,
+                        page: storageSettingsPreview(
+                            store,
+                            storage: .ownComputer(computer: nil)
+                        )
+                    )
+                ) { store.storage != nil }
+            },
+            ShotScene(
                 id: "mac.settings.storage.from-before-reset",
                 size: CGSize(width: 690, height: 600),
                 frame: .window(title: "Settings", titleBar: .hidden)

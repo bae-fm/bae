@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitStore
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 
 /// One file in the storage inspector, on one line: a mark for where its
@@ -15,6 +16,9 @@ import SwiftUI
 struct MacFileRow: View {
     @CountsBody(MacFileRow.self)
     private var countsBody
+
+    @Environment(\.libraryHome)
+    private var home
 
     let row: BridgeStorageInspectorFile
 
@@ -105,7 +109,7 @@ struct MacFileRow: View {
     /// What a stopped file's mark says; why a waiting upload waits, as coven
     /// says; otherwise the file's name, which the row may cut short.
     private var help: String {
-        row.problem?.words ?? waitingReason ?? row.originalFilename
+        row.problem?.words(home: home) ?? waitingReason ?? row.originalFilename
     }
 
     /// What a screen reader reads after the row's name: why a waiting upload
@@ -170,6 +174,9 @@ private struct StorageFileMark: View {
     @CountsBody(StorageFileMark.self)
     private var countsBody
 
+    @Environment(\.libraryHome)
+    private var home
+
     enum State {
         case stored
         case stopped(BridgeFileProblem)
@@ -185,7 +192,10 @@ private struct StorageFileMark: View {
             case .stored:
                 Color.clear.accessibilityHidden(true)
             case .stopped(let problem):
-                StatusGlyph(problem.tone, name: Text(verbatim: problem.words))
+                StatusGlyph(
+                    problem.tone,
+                    name: Text(verbatim: problem.words(home: home))
+                )
             case .queued(let label):
                 Circle()
                     .inset(by: ProgressRingLayers.lineWidth)
@@ -238,11 +248,11 @@ extension BridgeFileProblem {
     }
 
     /// What the mark says: the words of the inspector's notice for the same
-    /// file.
-    fileprivate var words: String {
+    /// file, where the library's `home` is what a move goes to.
+    fileprivate func words(home: LibraryHome) -> String {
         switch self {
         case .originalMissing: String(localized: "Waiting for a file")
-        case .originalChanged: String(localized: "Could not move to the cloud")
+        case .originalChanged: home.moveFailedLabel
         }
     }
 }

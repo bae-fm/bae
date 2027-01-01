@@ -93,7 +93,7 @@ public struct MacSettingsWindow: View {
 
     public var body: some View {
         let pages = SettingsPage.pages(
-            keptHere: configStore.storage == .ownComputer(computer: nil)
+            keptHere: configStore.home == .thisComputer
         )
         SettingsWindowLayout(navigation: navigation, pages: pages) {
             pane(for: navigation.selectedPage)

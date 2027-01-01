@@ -26,6 +26,7 @@ bae_swift_test_library(
         "ShotScene+ImportPane.swift",
         "ShotScene+KeptLibraryPeople.swift",
         "ShotScene+KeptLibrarySettings.swift",
+        "ShotScene+KeptLibraryStorage.swift",
         "ShotScene+KeptLibraryWelcome.swift",
         "ShotScene+LackedAlbum.swift",
         "ShotScene+LackedWork.swift",

@@ -649,6 +649,9 @@ mac.album.lightbox.no-stored-list
 mac.album.lightbox.zoom-failed
 mac.album.record-sides
 mac.album.storage
+mac.album.storage.kept-here
+mac.album.storage.kept-on
+mac.album.storage.kept-on-original-missing
 mac.album.storage.move-failed
 mac.album.storage.on-another-mac
 mac.album.storage.unpin
@@ -681,6 +684,7 @@ mac.import.list.failed
 mac.import.list.folder-not-watched
 mac.import.several
 mac.import.several.identifying
+mac.import.several.kept-here
 mac.album.menu
 mac.library.albums
 mac.library.albums.album-not-on-this-device
@@ -758,6 +762,7 @@ mac.settings.import
 mac.settings.import.baeium
 mac.settings.import.checking-key
 mac.settings.import.discogs-connected
+mac.settings.import.kept-here
 mac.settings.import.key-rejected
 mac.settings.import.key-unvalidated
 mac.settings.import.no-key
@@ -815,6 +820,7 @@ mac.settings.storage
 mac.settings.storage.delete-from-before-reset
 mac.settings.storage.deleting-before-reset
 mac.settings.storage.from-before-reset
+mac.settings.storage.kept-here
 mac.settings.subsonic.every-network
 mac.settings.subsonic.network-gone
 mac.settings.subsonic.network-menu
@@ -916,6 +922,8 @@ mac.settings.your-name.save-failed
 mac.settings.your-name.saved
 mac.storage.move-to-cloud
 mac.storage.release-menu
+mac.storage.release-menu.kept-here
+mac.storage.release-menu.kept-on
 mac.storage.release-menu.move-failed
 mac.storage.unpin-several
 mac.storage.window
@@ -929,6 +937,8 @@ mac.storage.window.file-selected
 mac.storage.window.filter-no-match
 mac.storage.window.inspector-empty
 mac.storage.window.inspector-failed
+mac.storage.window.kept-here
+mac.storage.window.kept-on
 mac.storage.window.loading
 mac.storage.window.move-failed
 mac.storage.window.move-to-this-device-failed
