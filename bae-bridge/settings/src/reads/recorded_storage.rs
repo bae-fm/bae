@@ -27,7 +27,7 @@ coven::read!(
     }
     record Option<BridgeRecordedStorage> {
         location: Option<bae_bridge_shared::BridgeStorageLocation> =
-            crate::reads::recorded_storage::location(location, kept_here),
+            crate::reads::recorded_storage::location(location, kept_here)?,
         access: Option<crate::types::BridgeMemberAccess> =
             crate::reads::recorded_storage::access(account, access_key_id)?,
     },
@@ -42,11 +42,11 @@ coven::read!(
 pub(crate) fn location(
     location: Option<coven::StorageConfig>,
     kept_here: bool,
-) -> Option<BridgeStorageLocation> {
+) -> Result<Option<BridgeStorageLocation>, DbError> {
     if kept_here {
-        return Some(BridgeStorageLocation::KEPT_HERE);
+        return Ok(Some(BridgeStorageLocation::KEPT_HERE));
     }
-    location.map(BridgeStorageLocation::from_core)
+    location.map(BridgeStorageLocation::from_core).transpose()
 }
 
 pub(crate) fn access(

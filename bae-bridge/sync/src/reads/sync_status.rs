@@ -42,7 +42,7 @@ pub(crate) fn subscribe_sync_status(
         Ok(BridgeSyncStatusSnapshot {
             shown: BridgeSyncShown::from_core(snapshot.shown()),
             setup_running: setup_runs(&snapshot.storage_setup),
-            cloud_home: BridgeCloudHome::from_core(snapshot.cloud_home()),
+            cloud_home: BridgeCloudHome::from_core(snapshot.cloud_home())?,
             undone_setup: undone(snapshot.storage_setup),
         })
     })

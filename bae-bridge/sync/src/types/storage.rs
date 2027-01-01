@@ -6,11 +6,11 @@ pub struct BridgeStorageSetup {
     pub restore_code: String,
 }
 impl BridgeStorageSetup {
-    pub(crate) fn from_core(value: coven::StorageSetup) -> Self {
-        Self {
-            location: BridgeStorageLocation::from_core(value.connection.storage),
+    pub(crate) fn from_core(value: coven::StorageSetup) -> Result<Self, bae_store::DbError> {
+        Ok(Self {
+            location: BridgeStorageLocation::from_core(value.connection.storage)?,
             restore_code: value.restore_code.as_str().to_string(),
-        }
+        })
     }
 }
 
@@ -40,7 +40,7 @@ pub struct BridgeStorageFolder {
 }
 #[cfg(feature = "oauth-providers")]
 impl BridgeStorageFolder {
-    pub(crate) fn from_core(value: coven::StorageFolder) -> Self {
-        Self { name: value.name, location: BridgeStorageLocation::from_core(value.storage) }
+    pub(crate) fn from_core(value: coven::StorageFolder) -> Result<Self, bae_store::DbError> {
+        Ok(Self { name: value.name, location: BridgeStorageLocation::from_core(value.storage)? })
     }
 }

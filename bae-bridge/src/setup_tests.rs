@@ -61,3 +61,26 @@ fn a_library_whose_name_cant_be_read_has_no_name() {
     assert_eq!(library.name, None);
     assert!(matches!(library.state, crate::BridgeLibraryState::NameUnreadable));
 }
+
+/// A record of another computer that lacks its name is damaged. Its library is
+/// listed as one that bae can't read, and never as one that this computer keeps.
+#[test]
+fn a_library_on_a_computer_without_a_name_cant_be_read() {
+    let key = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+    let nameless = coven::StorageConfig::kept_by(key.to_owned().try_into().unwrap());
+    let library = BridgeLibrary::from_core_info(bae_app_dir::LibraryInfo {
+        id: "library".into(),
+        name: Some("Household".into()),
+        path: "/libraries/library".into(),
+        is_active: false,
+        state: bae_app_dir::LibraryState::Openable(Some(nameless)),
+        kept_here: false,
+    })
+    .unwrap();
+    assert!(
+        matches!(library.state, crate::BridgeLibraryState::Unreadable { .. }),
+        "{:?}",
+        library.state
+    );
+    assert!(!library.offers_open);
+}

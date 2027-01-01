@@ -32,7 +32,7 @@ impl BridgeSync {
             .await
             .map_err(bae_app_base::LibraryError::from)?;
         self.connected(coven::CloudProvider::S3);
-        Ok(BridgeStorageSetup::from_core(setup))
+        Ok(BridgeStorageSetup::from_core(setup)?)
     }
 
     /// Report that the library's storage connected to `provider`.
@@ -96,7 +96,7 @@ forward! {
     BridgeSync: save this => {
         fn use_cloudkit(setup: Option<Arc<BridgeStorageSetupRun>>) -> crate::BridgeStorageSetup {
             let steps = StorageSetupFeed::new(setup).steps();
-            Ok(crate::BridgeStorageSetup::from_core(this.use_cloudkit_storage(&|progress| steps.storage(progress)).await?))
+            Ok(crate::BridgeStorageSetup::from_core(this.use_cloudkit_storage(&|progress| steps.storage(progress)).await?)?)
         }
     }
 }
@@ -108,11 +108,11 @@ forward! {
         }
         fn sign_in_again(setup: Option<Arc<BridgeStorageSetupRun>>) -> crate::BridgeStorageSetup {
             let steps = StorageSetupFeed::new(setup).steps();
-            Ok(crate::BridgeStorageSetup::from_core(this.sign_in_again_storage(&|progress| steps.storage(progress)).await?))
+            Ok(crate::BridgeStorageSetup::from_core(this.sign_in_again_storage(&|progress| steps.storage(progress)).await?)?)
         }
         fn setup_oauth_storage(location: bae_bridge_shared::BridgeStorageLocation, setup: Option<Arc<BridgeStorageSetupRun>>) -> crate::BridgeStorageSetup {
             let steps = StorageSetupFeed::new(setup).steps();
-            Ok(crate::BridgeStorageSetup::from_core(this.set_up_oauth(location.into_core()?, &|progress| steps.storage(progress)).await?))
+            Ok(crate::BridgeStorageSetup::from_core(this.set_up_oauth(location.into_core()?, &|progress| steps.storage(progress)).await?)?)
         }
     }
 }
@@ -121,19 +121,19 @@ forward! {
     #[cfg(feature = "oauth-providers")]
     BridgeSync: read this => {
         fn onedrive_root() -> crate::BridgeStorageFolder {
-            Ok(crate::BridgeStorageFolder::from_core(this.library.store().onedrive_root().await.map_err(bae_app_base::LibraryError::from)?))
+            Ok(crate::BridgeStorageFolder::from_core(this.library.store().onedrive_root().await.map_err(bae_app_base::LibraryError::from)?)?)
         }
         fn onedrive_folders(parent: bae_bridge_shared::BridgeStorageLocation) -> Vec<crate::BridgeStorageFolder> {
-            Ok(this.library.store().onedrive_folders(&parent.into_core()?).await.map_err(bae_app_base::LibraryError::from)?.into_iter().map(crate::BridgeStorageFolder::from_core).collect())
+            Ok(this.library.store().onedrive_folders(&parent.into_core()?).await.map_err(bae_app_base::LibraryError::from)?.into_iter().map(crate::BridgeStorageFolder::from_core).collect::<Result<_, _>>()?)
         }
         fn create_onedrive_folder(parent: bae_bridge_shared::BridgeStorageLocation, name: String) -> crate::BridgeStorageFolder {
-            Ok(crate::BridgeStorageFolder::from_core(this.library.store().create_onedrive_folder(&parent.into_core()?, &name).await.map_err(bae_app_base::LibraryError::from)?))
+            Ok(crate::BridgeStorageFolder::from_core(this.library.store().create_onedrive_folder(&parent.into_core()?, &name).await.map_err(bae_app_base::LibraryError::from)?)?)
         }
         fn dropbox_shared_folders() -> Vec<crate::BridgeStorageFolder> {
-            Ok(this.library.store().dropbox_shared_folders().await.map_err(bae_app_base::LibraryError::from)?.into_iter().map(crate::BridgeStorageFolder::from_core).collect())
+            Ok(this.library.store().dropbox_shared_folders().await.map_err(bae_app_base::LibraryError::from)?.into_iter().map(crate::BridgeStorageFolder::from_core).collect::<Result<_, _>>()?)
         }
         fn create_dropbox_shared_folder(name: String) -> crate::BridgeStorageFolder {
-            Ok(crate::BridgeStorageFolder::from_core(this.library.store().create_dropbox_shared_folder(&name).await.map_err(bae_app_base::LibraryError::from)?))
+            Ok(crate::BridgeStorageFolder::from_core(this.library.store().create_dropbox_shared_folder(&name).await.map_err(bae_app_base::LibraryError::from)?)?)
         }
     }
 }

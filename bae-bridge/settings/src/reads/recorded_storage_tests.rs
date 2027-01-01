@@ -31,6 +31,16 @@ async fn a_computer_that_keeps_the_library_has_its_name_on_the_other_devices_alo
     computer.close().await;
 }
 
+/// A record of another computer that lacks its name is damaged: read as this
+/// computer, it would hide what a library kept elsewhere offers.
+#[test]
+fn a_computer_without_a_name_is_not_this_one() {
+    let key = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+    let nameless = coven::StorageConfig::kept_by(key.to_owned().try_into().unwrap());
+    assert!(location(Some(nameless.clone()), false).is_err());
+    assert_eq!(location(Some(nameless), true).unwrap(), Some(BridgeStorageLocation::KEPT_HERE));
+}
+
 #[test]
 fn the_recorded_location_and_access_cross_to_the_apps() {
     let dropbox = coven::StorageConfig::Dropbox {
@@ -38,7 +48,7 @@ fn the_recorded_location_and_access_cross_to_the_apps() {
         account_label: Some("Account Name".into()),
         folder_label: None,
     };
-    let location = location(Some(dropbox), false);
+    let location = location(Some(dropbox), false).unwrap();
     assert!(matches!(
         location,
         Some(BridgeStorageLocation::Dropbox { account_label: Some(label), .. })

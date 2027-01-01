@@ -35,11 +35,12 @@ mod conversion_roundtrip {
             },
         ];
         for location in locations {
-            let crossed = BridgeStorageLocation::from_core(location.clone()).into_core().unwrap();
+            let crossed =
+                BridgeStorageLocation::from_core(location.clone()).unwrap().into_core().unwrap();
             assert!(crossed.same_location(&location));
             assert_eq!(
-                BridgeStorageLocation::from_core(crossed),
-                BridgeStorageLocation::from_core(location),
+                BridgeStorageLocation::from_core(crossed).unwrap(),
+                BridgeStorageLocation::from_core(location).unwrap(),
             );
         }
     }
@@ -73,7 +74,7 @@ mod conversion_roundtrip {
         ];
         let crossed: Vec<_> = labelled
             .iter()
-            .map(|location| match BridgeStorageLocation::from_core(location.clone()) {
+            .map(|location| match BridgeStorageLocation::from_core(location.clone()).unwrap() {
                 BridgeStorageLocation::Dropbox { folder_label, .. }
                 | BridgeStorageLocation::OneDrive { folder_label, .. } => folder_label,
                 other => panic!("a Dropbox or OneDrive location crossed as {other:?}"),
@@ -93,7 +94,8 @@ mod conversion_roundtrip {
             ]
         );
         for location in labelled {
-            let back = BridgeStorageLocation::from_core(location.clone()).into_core().unwrap();
+            let back =
+                BridgeStorageLocation::from_core(location.clone()).unwrap().into_core().unwrap();
             assert!(back.same_location(&location));
             assert!(matches!(
                 back,

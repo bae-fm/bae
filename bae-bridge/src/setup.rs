@@ -54,55 +54,56 @@ impl crate::BridgeLibraryListing {
 impl BridgeLibrary {
     pub(crate) fn from_core_info(info: bae_app_dir::LibraryInfo) -> Result<Self, BridgeError> {
         let bae_app_dir::LibraryInfo { id, name, path, is_active, state, kept_here } = info;
+        let offered = state.offers_open();
         let path = path
             .to_str()
             .ok_or_else(|| {
                 BridgeError::config(format!("Library path is not UTF-8: {}", path.display()))
             })?
             .to_owned();
-        Ok(Self {
-            id,
-            name,
-            path,
-            is_active,
-            offers_open: state.offers_open(),
-            kept_here,
-            state: match state {
-                bae_app_dir::LibraryState::Openable(storage) => {
-                    crate::types::BridgeLibraryState::Openable {
-                        storage: if kept_here {
-                            Some(BridgeStorageLocation::KEPT_HERE)
-                        } else {
-                            storage.map(BridgeStorageLocation::from_core)
-                        },
-                    }
+        let state = match state {
+            bae_app_dir::LibraryState::Openable(_) if kept_here => {
+                crate::types::BridgeLibraryState::Openable {
+                    storage: Some(BridgeStorageLocation::KEPT_HERE),
                 }
-                bae_app_dir::LibraryState::Unreadable(error) => {
-                    crate::types::BridgeLibraryState::Unreadable {
-                        error: BridgeError::from_core(error),
-                    }
+            }
+            // One library's damaged record leaves the others listed.
+            bae_app_dir::LibraryState::Openable(storage) => {
+                match storage.map(BridgeStorageLocation::from_core).transpose() {
+                    Ok(storage) => crate::types::BridgeLibraryState::Openable { storage },
+                    Err(error) => crate::types::BridgeLibraryState::Unreadable {
+                        error: BridgeError::from(error),
+                    },
                 }
-                bae_app_dir::LibraryState::NameUnreadable => {
-                    crate::types::BridgeLibraryState::NameUnreadable
+            }
+            bae_app_dir::LibraryState::Unreadable(error) => {
+                crate::types::BridgeLibraryState::Unreadable {
+                    error: BridgeError::from_core(error),
                 }
-                bae_app_dir::LibraryState::ReplacementUnfinished(by) => {
-                    let by = bae_bridge_shared::BridgeReplacedBy::from_core(by);
-                    crate::types::BridgeLibraryState::ReplacementUnfinished {
-                        line_key: bae_bridge_shared::bridge_error_category_key(
-                            bae_bridge_shared::BridgeErrorCategory::ReplacementUnfinished { by },
-                        ),
-                        by,
-                    }
+            }
+            bae_app_dir::LibraryState::NameUnreadable => {
+                crate::types::BridgeLibraryState::NameUnreadable
+            }
+            bae_app_dir::LibraryState::ReplacementUnfinished(by) => {
+                let by = bae_bridge_shared::BridgeReplacedBy::from_core(by);
+                crate::types::BridgeLibraryState::ReplacementUnfinished {
+                    line_key: bae_bridge_shared::bridge_error_category_key(
+                        bae_bridge_shared::BridgeErrorCategory::ReplacementUnfinished { by },
+                    ),
+                    by,
                 }
-                bae_app_dir::LibraryState::DeletionUnfinished => {
-                    crate::types::BridgeLibraryState::DeletionUnfinished {
-                        line_key: bae_bridge_shared::bridge_error_category_key(
-                            bae_bridge_shared::BridgeErrorCategory::DeletionUnfinished,
-                        ),
-                    }
+            }
+            bae_app_dir::LibraryState::DeletionUnfinished => {
+                crate::types::BridgeLibraryState::DeletionUnfinished {
+                    line_key: bae_bridge_shared::bridge_error_category_key(
+                        bae_bridge_shared::BridgeErrorCategory::DeletionUnfinished,
+                    ),
                 }
-            },
-        })
+            }
+        };
+        let offers_open =
+            offered && !matches!(state, crate::types::BridgeLibraryState::Unreadable { .. });
+        Ok(Self { id, name, path, is_active, offers_open, kept_here, state })
     }
 }
 
@@ -136,16 +137,16 @@ bae_mirror::mirror_enum! {
     variants: { Unused, Held, Typed },
 }
 impl BridgeCodeMetadata {
-    pub(crate) fn from_core(value: coven::CodeMetadata) -> Self {
+    pub(crate) fn from_core(value: coven::CodeMetadata) -> Result<Self, BridgeError> {
         let s3_key = BridgeCodeS3Key::from_core(bae_app_base::sync::CodeS3Key::of(&value));
-        Self {
+        Ok(Self {
             library_id: value.store_id.to_string(),
             member_id: value.member.to_string(),
             provider: BridgeCloudProvider::from_core(value.cloud_provider),
-            location: BridgeStorageLocation::from_core(value.location),
+            location: BridgeStorageLocation::from_core(value.location)?,
             s3_key,
             oauth_access: value.oauth_access.map(BridgeOAuthAccess::from_core),
-        }
+        })
     }
 }
 
@@ -173,12 +174,12 @@ pub struct BridgeInviteInfo {
     pub inviter: String,
 }
 impl BridgeInviteInfo {
-    pub(crate) fn from_core(value: coven::InviteInfo) -> Self {
-        Self {
-            metadata: BridgeCodeMetadata::from_core(value.metadata),
+    pub(crate) fn from_core(value: coven::InviteInfo) -> Result<Self, BridgeError> {
+        Ok(Self {
+            metadata: BridgeCodeMetadata::from_core(value.metadata)?,
             library_name: value.store_name,
             inviter: value.inviter,
-        }
+        })
     }
 }
 #[uniffi::export]
@@ -198,13 +199,13 @@ pub fn decode_code_info_for(
     })?;
     Ok(match info {
         coven::CodeInfo::Pairing(pairing) => {
-            BridgeCodeInfo::Pairing { metadata: BridgeCodeMetadata::from_core(pairing.metadata) }
+            BridgeCodeInfo::Pairing { metadata: BridgeCodeMetadata::from_core(pairing.metadata)? }
         }
         coven::CodeInfo::Restore(metadata) => {
-            BridgeCodeInfo::Restore { metadata: BridgeCodeMetadata::from_core(metadata) }
+            BridgeCodeInfo::Restore { metadata: BridgeCodeMetadata::from_core(metadata)? }
         }
         coven::CodeInfo::Invite(invite) => {
-            BridgeCodeInfo::Invite { invite: BridgeInviteInfo::from_core(invite) }
+            BridgeCodeInfo::Invite { invite: BridgeInviteInfo::from_core(invite)? }
         }
     })
 }

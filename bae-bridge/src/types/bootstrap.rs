@@ -260,7 +260,18 @@ impl BridgeSavedRestoreEntry {
     pub(crate) fn from_core(value: coven::SavedRestoreEntry) -> Self {
         match value {
             coven::SavedRestoreEntry::Readable(saved) => {
-                Self::Readable { code: Arc::new(BridgeSavedRestoreCode { saved }) }
+                match BridgeStorageLocation::from_core(saved.location.clone()) {
+                    Ok(location) => Self::Readable {
+                        code: Arc::new(BridgeSavedRestoreCode { saved, location }),
+                    },
+                    Err(error) => {
+                        tracing::warn!(store = %saved.store_id, %error, "a saved restore code can't be read");
+                        Self::Unreadable {
+                            library_id: saved.store_id.to_string(),
+                            reason: BridgeUnreadableSavedCode::Format,
+                        }
+                    }
+                }
             }
             coven::SavedRestoreEntry::Unreadable { store_id, reason } => Self::Unreadable {
                 library_id: store_id.to_string(),
@@ -294,6 +305,7 @@ impl BridgeUnreadableSavedCode {
 #[derive(uniffi::Object)]
 pub struct BridgeSavedRestoreCode {
     pub(crate) saved: coven::SavedRestoreCode,
+    location: BridgeStorageLocation,
 }
 #[derive(Clone, uniffi::Record)]
 pub struct BridgeSavedRestoreCodeInfo {
@@ -313,7 +325,7 @@ impl BridgeSavedRestoreCode {
         BridgeSavedRestoreCodeInfo {
             name: self.saved.name.clone(),
             library_id: self.saved.store_id.to_string(),
-            location: BridgeStorageLocation::from_core(self.saved.location.clone()),
+            location: self.location.clone(),
             oauth_access: self
                 .saved
                 .location
@@ -331,11 +343,17 @@ impl BridgeSavedRestoreCode {
 #[derive(uniffi::Object)]
 pub struct BridgeUnfinishedJoin {
     pub(crate) join: coven::InviteInfo,
+    info: crate::BridgeInviteInfo,
+}
+impl BridgeUnfinishedJoin {
+    pub(crate) fn from_core(join: coven::InviteInfo) -> Result<Self, BridgeError> {
+        Ok(Self { info: crate::BridgeInviteInfo::from_core(join.clone())?, join })
+    }
 }
 #[uniffi::export]
 impl BridgeUnfinishedJoin {
     pub fn info(&self) -> crate::BridgeInviteInfo {
-        crate::BridgeInviteInfo::from_core(self.join.clone())
+        self.info.clone()
     }
 }
 
@@ -348,15 +366,15 @@ pub enum BridgeUnfinishedSetup {
 }
 
 impl BridgeUnfinishedSetup {
-    pub(crate) fn from_core(setup: bae_app_base::UnfinishedSetup) -> Self {
-        match setup {
+    pub(crate) fn from_core(setup: bae_app_base::UnfinishedSetup) -> Result<Self, BridgeError> {
+        Ok(match setup {
             bae_app_base::UnfinishedSetup::Join(join) => {
-                Self::Join { join: std::sync::Arc::new(BridgeUnfinishedJoin { join }) }
+                Self::Join { join: Arc::new(BridgeUnfinishedJoin::from_core(join)?) }
             }
             bae_app_base::UnfinishedSetup::Restore(restore) => {
-                Self::Restore { restore: std::sync::Arc::new(BridgeUnfinishedRestore { restore }) }
+                Self::Restore { restore: Arc::new(BridgeUnfinishedRestore::from_core(restore)?) }
             }
-        }
+        })
     }
 }
 
@@ -365,11 +383,17 @@ impl BridgeUnfinishedSetup {
 #[derive(uniffi::Object)]
 pub struct BridgeUnfinishedRestore {
     pub(crate) restore: coven::CodeMetadata,
+    info: crate::BridgeCodeMetadata,
+}
+impl BridgeUnfinishedRestore {
+    fn from_core(restore: coven::CodeMetadata) -> Result<Self, BridgeError> {
+        Ok(Self { info: crate::BridgeCodeMetadata::from_core(restore.clone())?, restore })
+    }
 }
 #[uniffi::export]
 impl BridgeUnfinishedRestore {
     pub fn info(&self) -> crate::BridgeCodeMetadata {
-        crate::BridgeCodeMetadata::from_core(self.restore.clone())
+        self.info.clone()
     }
 }
 

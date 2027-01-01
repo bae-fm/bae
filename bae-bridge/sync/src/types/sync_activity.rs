@@ -49,19 +49,19 @@ impl BridgeComputerRoute {
 }
 
 impl BridgeCloudHome {
-    pub(crate) fn from_core(value: bae_sync_status::CloudHome) -> Self {
-        match value {
+    pub(crate) fn from_core(value: bae_sync_status::CloudHome) -> Result<Self, bae_store::DbError> {
+        Ok(match value {
             bae_sync_status::CloudHome::Absent => Self::Absent,
             bae_sync_status::CloudHome::SettingUp => Self::SettingUp,
             bae_sync_status::CloudHome::Recorded(location) => {
-                Self::Recorded { location: BridgeStorageLocation::from_core(location) }
+                Self::Recorded { location: BridgeStorageLocation::from_core(location)? }
             }
             bae_sync_status::CloudHome::KeptHere => Self::KeptHere,
             bae_sync_status::CloudHome::KeptOn(computer) => {
                 let bae_sync_status::KeepingComputer { name, route } = computer;
                 Self::KeptOn { computer: name, route: BridgeComputerRoute::from_core(route) }
             }
-        }
+        })
     }
 }
 

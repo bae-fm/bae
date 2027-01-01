@@ -45,9 +45,11 @@ impl BridgeStorageLocation {
     /// On this computer, which keeps the library.
     pub const KEPT_HERE: Self = Self::OwnComputer { computer: None };
 
-    /// Where a library that this device doesn't keep is stored.
-    pub fn from_core(value: coven::StorageConfig) -> Self {
-        match value {
+    /// Where a library that this device doesn't keep is stored. A record of
+    /// another computer without its name is damaged, and never reads as this
+    /// one.
+    pub fn from_core(value: coven::StorageConfig) -> Result<Self, bae_store::DbError> {
+        Ok(match value {
             coven::StorageConfig::S3 { bucket, region, endpoint, profile } => Self::S3 {
                 bucket,
                 region,
@@ -72,10 +74,11 @@ impl BridgeStorageLocation {
             coven::StorageConfig::CloudKit { container, owner, zone } => {
                 Self::CloudKit { container, owner, zone }
             }
-            coven::StorageConfig::OwnComputer { key: _, addresses } => {
-                Self::OwnComputer { computer: addresses.map(|list| list.name().to_string()) }
+            computer @ coven::StorageConfig::OwnComputer { .. } => {
+                let name = bae_store::network::keeping_computer_name(&computer)?;
+                Self::OwnComputer { computer: Some(name.to_owned()) }
             }
-        }
+        })
     }
 
     // Read only by the OAuth storage calls and by the tests of the crossing.
