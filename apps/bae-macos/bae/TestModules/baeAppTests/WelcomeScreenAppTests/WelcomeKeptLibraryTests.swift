@@ -117,6 +117,40 @@ struct WelcomeKeptLibraryTests {
         )
     }
 
+    @Test("Try again joins under the name that the person already typed")
+    func tryAgainJoinsUnderTheNameAlreadyTyped() async throws {
+        try await WelcomeWindow.with(
+            prepare: { host in
+                host.codes.change { $0 = Codes.codes }
+                host.bootstrapError.change { $0 = Self.computerNotReached }
+            },
+            { welcome in
+                let join = "\(Codes.inviteCode), Ines"
+                try await welcome.withKeyFocus {
+                    try await Self.enter(Codes.inviteCode, into: welcome)
+                    try await welcome.settle {
+                        try welcome.control("Join") != nil
+                    }
+                    try await welcome.fill("Your name", "Ines")
+                    try await welcome.settle {
+                        try welcome.control("Join")?.enabled == true
+                    }
+                    try welcome.press("Join")
+                    try await welcome.settle {
+                        try welcome.control("Try again") != nil
+                    }
+                    #expect(try welcome.shows(Self.notReached))
+                    #expect(welcome.calls("joinWithInvite") == [join])
+
+                    try welcome.press("Try again")
+                    try await welcome.settle {
+                        welcome.calls("joinWithInvite") == [join, join]
+                    }
+                }
+            }
+        )
+    }
+
     @Test(
         "Open System Settings… opens the local network's page, or says that it did not open",
         arguments: [true, false]

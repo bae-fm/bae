@@ -7,7 +7,8 @@ import SwiftUI
 
 /// The step after an invite's code reads: it asks the joining person's name,
 /// which their join request carries, then joins. Cancel returns to the first
-/// screen. A name core refuses shows as the step's error.
+/// screen. A name core refuses shows as the step's error. After a join that did
+/// not reach the computer that keeps the library, Try again joins once more.
 struct MacWelcomeJoinName: View {
     @CountsBody(MacWelcomeJoinName.self)
     private var countsBody
@@ -43,12 +44,18 @@ struct MacWelcomeJoinName: View {
                     MacButton("Cancel", kind: .borderless, action: onCancel)
                         .neutral()
                         .keyboardShortcut(.cancelAction)
-                    MacButton("Join", kind: .primary, action: form.join)
+                    joinButton
                         .keyboardShortcut(.defaultAction)
                         .disabled(!form.canJoin)
                 }
             }
         }
         .countsLayout(countsBody)
+    }
+
+    private var joinButton: some View {
+        form.stoppedUnreached == nil
+            ? MacButton("Join", kind: .primary, action: form.join)
+            : MacButton("Try again", kind: .primary, action: form.join)
     }
 }

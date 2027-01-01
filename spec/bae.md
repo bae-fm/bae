@@ -9909,7 +9909,9 @@ this release is not pinned to this Mac." once no audio has come for 60 seconds
 A device that a person adds with a code while the computer does not answer keeps
 the code as typed and says *The computer that keeps this library does not
 answer* / *Check that it is awake and that the library is open there in bae.*,
-with *Try again*. On Android the code comes back in the *Enter code* dialog, and
+with *Try again*. After an invite's join, a Mac shows this on the step that asks
+the name, where *Try again* takes the place of *Join* and joins under the name
+typed there. On Android the code comes back in the *Enter code* dialog, and
 once the person changes it the notice leaves and the button reads *Continue*. A
 saved code has no screen where it stays typed: on iOS, an alert over the welcome
 says the same with *Cancel* and *Try again*, and on Android the welcome shows
