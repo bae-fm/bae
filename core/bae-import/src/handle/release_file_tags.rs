@@ -67,7 +67,7 @@ impl ImportServiceHandle {
         let reader = self.services.file_tags.clone();
         let stop = self.tasks.stop_token();
         let records = records.clone();
-        let runtime = tokio::runtime::Handle::current();
+        let runtime = self.runtime_handle.clone();
         let (values, units) = self
             .services
             .diagnostics

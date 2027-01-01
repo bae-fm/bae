@@ -82,6 +82,9 @@ pub struct ImportServiceHandle {
     /// The work the service runs on the library's runtime, which its stop
     /// ends: the import worker closes the set as it exits.
     tasks: bae_diagnostics::OwnedTasks,
+    /// The library's runtime, on which a blocking read of a stored file waits
+    /// for coven.
+    runtime_handle: tokio::runtime::Handle,
     /// The typed search whose lookups are under way for each candidate.
     searches: search::SearchLookups,
     /// The catalogs whose picked server the live work has not started again
@@ -155,9 +158,11 @@ impl ImportServiceHandle {
         extraction: crate::extraction::ExtractionService,
         pictures: crate::pictures::ImportPictures,
         tasks: bae_diagnostics::OwnedTasks,
+        runtime_handle: tokio::runtime::Handle,
     ) -> Self {
         Self {
             tasks,
+            runtime_handle,
             searches: search::SearchLookups::new(),
             restarts_owed: Default::default(),
             pictures,

@@ -132,7 +132,7 @@ impl ImportService {
 
         let tasks = bae_diagnostics::OwnedTasks::new(
             diagnostics.clone(),
-            runtime_handle,
+            runtime_handle.clone(),
             tokio_util::sync::CancellationToken::new(),
         );
         let tasks_for_worker = tasks.clone();
@@ -223,6 +223,7 @@ impl ImportService {
             extraction,
             pictures,
             tasks,
+            runtime_handle,
         )
     }
 }
