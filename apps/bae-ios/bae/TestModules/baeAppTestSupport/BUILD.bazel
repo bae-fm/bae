@@ -48,6 +48,7 @@ bae_ios_swift_test_library(
         "PersonPageFixture.swift",
         "PlayerFixture.swift",
         "StorageInteraction.swift",
+        "UnreachedComputerInteraction.swift",
         "WelcomeLibraryInteraction.swift",
         "WorkBudgets.swift",
         "WorkBudgets+AlbumPageReadAgain.swift",

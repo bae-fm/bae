@@ -23,6 +23,18 @@ final class StorageReleasesTests: HostedTestCase {
         expectFilter(.all, since: callsBeforeTap, in: library)
     }
 
+    func testAReleaseNotOnThisIPhoneNamesTheComputerThatKeepsTheLibrary() async throws {
+        let (_, screen) = try await openReleases(
+            keptIn: BridgeRecordedStorage(
+                location: .ownComputer(computer: "Study Mac"),
+                access: nil
+            )
+        )
+        assertRows(on: screen, summary: "2 releases · 150 MB", pinned: true, unpinned: true)
+        XCTAssertNotNil(screen.find(.any(containing: "On Study Mac")))
+        XCTAssertNil(screen.find(.any(containing: "In cloud")))
+    }
+
     func testPinnedShowsThePinnedRowsAndTheirTotal() async throws {
         let (library, screen) = try await openReleases()
         let pinned = try await screen.element(.button("Pinned"))
@@ -84,7 +96,7 @@ final class StorageReleasesTests: HostedTestCase {
     private static let pinnedTitle = "A Lantern Behind the Kiln"
     private static let unpinnedTitle = "The Unmarked Clay Shelf"
 
-    private func releasesLibrary() -> FakeLibrary {
+    private func releasesLibrary(keptIn storage: BridgeRecordedStorage? = nil) -> FakeLibrary {
         let pinned = BridgePhoneReleaseRow(
             releaseId: "pinned",
             title: Self.pinnedTitle,
@@ -104,7 +116,8 @@ final class StorageReleasesTests: HostedTestCase {
         return FakeLibrary(
             transfers: .init(releases: [
                 .all: [pinned, unpinned], .pinned: [pinned], .notPinned: [unpinned],
-            ])
+            ]),
+            recordedStorage: storage
         )
     }
 
@@ -139,8 +152,10 @@ final class StorageReleasesTests: HostedTestCase {
         return (library, screen)
     }
 
-    private func openReleases() async throws -> (FakeLibrary, HostedScreen) {
-        let library = releasesLibrary()
+    private func openReleases(
+        keptIn storage: BridgeRecordedStorage? = nil
+    ) async throws -> (FakeLibrary, HostedScreen) {
+        let library = releasesLibrary(keptIn: storage)
         let screen = try await HostedScreen.fakeView(
             IosStorageReleases(back: Text("Storage")),
             in: library,

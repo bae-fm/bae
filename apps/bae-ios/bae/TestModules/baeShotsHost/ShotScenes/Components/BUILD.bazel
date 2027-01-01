@@ -30,6 +30,7 @@ bae_ios_swift_test_library(
         "IosFullPlayer.swift",
         "IosInvite.swift",
         "IosInviteFields.swift",
+        "IosKeptOn.swift",
         "IosKeptPictures.swift",
         "IosLibraryRow.swift",
         "IosLibraryScreen.swift",

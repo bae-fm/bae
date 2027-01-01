@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import IosComponents
@@ -8,8 +9,9 @@ import SwiftUI
 /// tell the code to, over the code and the line it waits on: no date, no
 /// countdown and no Cancel, since its request may be sent. In every other
 /// state, the library's name over what the join is doing, with Cancel while
-/// it can be cancelled. Back leaves the screen, and the join goes on at
-/// bae's next start.
+/// it can be cancelled. While the computer that keeps the library does not
+/// answer, a notice under either says so, and the join keeps trying. Back
+/// leaves the screen, and the join goes on at bae's next start.
 struct IosWelcomeJoinWaiting: View {
     @CountsBody(IosWelcomeJoinWaiting.self)
     private var countsBody
@@ -18,6 +20,8 @@ struct IosWelcomeJoinWaiting: View {
     let status: BridgeBootstrapStatus?
     let steps: LatestSource<BridgeBootstrapStep>?
     let error: DisplayError?
+    /// Why the computer that keeps the library is not reached now.
+    var unreached: ComputerUnreached?
     let cancellable: Bool
     let onCancel: () -> Void
     let onBack: () -> Void
@@ -30,6 +34,7 @@ struct IosWelcomeJoinWaiting: View {
                         confirmation,
                         waiting: Text("Waiting for \(invite.inviter) to let you in…")
                     )
+                    unreachedNotice
                 }
             }
             else {
@@ -38,6 +43,7 @@ struct IosWelcomeJoinWaiting: View {
                     if let error {
                         IosNotice(Text(verbatim: error.line), tone: .danger, look: .quiet)
                     }
+                    unreachedNotice
                     if cancellable {
                         IosButton(Text("Cancel"), kind: .tinted, action: onCancel)
                     }
@@ -46,6 +52,13 @@ struct IosWelcomeJoinWaiting: View {
         }
         .iosBack(onBack)
         .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private var unreachedNotice: some View {
+        if let unreached {
+            IosWelcomeUnreachedNotice(unreached: unreached, keepsTrying: true)
+        }
     }
 }
 

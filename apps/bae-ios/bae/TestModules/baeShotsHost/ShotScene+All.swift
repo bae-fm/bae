@@ -33,6 +33,7 @@ extension ShotScene {
             iosThumbnailStripScenes,
             iosInviteFieldsScenes,
             iosInviteScenes,
+            iosKeptOnScenes,
             iosKeptPicturesScenes,
             iosLibraryRowScenes,
             iosLibraryScreenScenes,

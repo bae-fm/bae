@@ -200,12 +200,16 @@ final class HostedScreen {
     static func viewOnFakeHost(
         _ root: some View,
         over host: FakeBridgeHost = FakeBridgeHost(),
+        openURL: (@MainActor (URL) -> Void)? = nil,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         return try await shown(
             root,
             fake: host.line,
-            installed: { AnyView(HostedApp.installed($0, over: host)) },
+            installed: {
+                let root = environment(openURL: openURL, debounceClock: nil)($0)
+                return AnyView(HostedApp.installed(root, over: host))
+            },
             for: test
         )
     }
@@ -214,6 +218,7 @@ final class HostedScreen {
     static func welcome(
         over host: FakeBridgeHost,
         onLibraryReady: @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void = { _, _ in },
+        openURL: (@MainActor (URL) -> Void)? = nil,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         let screen = try await viewOnFakeHost(
@@ -227,6 +232,7 @@ final class HostedScreen {
                 )
             },
             over: host,
+            openURL: openURL,
             for: test
         )
         try await screen.untilSettled("the welcome to list its library")

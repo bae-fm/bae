@@ -164,11 +164,11 @@ private struct RecoveryScreen: View {
                 // The board draws no back button; the edge swipe leaves without
                 // resetting, as Back does on Android.
                 .iosBack(holder.leaveRecovery)
-            case .restoreOffered(let libraryId):
+            case .restoreOffered(let libraryId, let home):
                 RestoreOverScreen(
                     form: form(.restoreOver(libraryId: libraryId)),
                     title: String(localized: "Restore this library"),
-                    message: localizedCoreString("core.sync.restore_device.warning"),
+                    message: home.restoreWarning,
                     // Going back opens the library again as it was.
                     onBack: { holder.openLibrary(libraryId) }
                 )
@@ -210,6 +210,21 @@ private struct RecoveryScreen: View {
     private func form(_ entry: BootstrapCodeForm.Entry) -> BootstrapCodeForm {
         setup.bootstrapForm(entry: entry) { library, warning in
             holder.openBootstrapped(library, warning: warning, notice: nil)
+        }
+    }
+}
+
+extension LibraryHome {
+    /// What restoring a library kept here over this iPhone's copy does.
+    fileprivate var restoreWarning: String {
+        switch self {
+        case .computer(let name):
+            String(
+                localized:
+                    "Restoring loads the library from \(name) again with your current restore code, and discards edits on this device that have not synced."
+            )
+        case .cloud, .thisComputer:
+            localizedCoreString("core.sync.restore_device.warning")
         }
     }
 }

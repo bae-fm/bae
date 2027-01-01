@@ -347,6 +347,180 @@
         }
       }
     },
+    "%@ does not answer. bae will remove the library from this iPhone, which stays in the library’s list of devices." : {
+      "comment" : "Library removal: body of the confirmation while the computer that keeps the library does not answer. %@ is that computer’s name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستجيب %@. سيزيل bae المكتبة من جهاز iPhone هذا، الذي يبقى في قائمة أجهزة المكتبة."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не отговаря. bae ще премахне библиотеката от този iPhone, който остава в списъка с устройства на библиотеката."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ neodpovídá. bae odebere knihovnu z tohoto iPhonu, který zůstane v seznamu zařízení knihovny."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ svarer ikke. bae fjerner biblioteket fra denne iPhone, som bliver stående på bibliotekets liste over enheder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ antwortet nicht. bae entfernt die Bibliothek von diesem iPhone, das in der Geräteliste der Bibliothek bleibt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο υπολογιστής %@ δεν απαντά. Το bae θα αφαιρέσει τη βιβλιοθήκη από αυτό το iPhone, το οποίο παραμένει στη λίστα συσκευών της βιβλιοθήκης."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ does not answer. bae will remove the library from this iPhone, which stays in the library’s list of devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no responde. bae quitará la biblioteca de este iPhone, que seguirá en la lista de dispositivos de la biblioteca."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ei vastaa. bae poistaa kirjaston tältä iPhonelta, joka jää kirjaston laiteluetteloon."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne répond pas. bae retirera la bibliothèque de cet iPhone, qui reste dans la liste des appareils de la bibliothèque."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ לא עונה. bae יסיר את הספרייה מה-iPhone הזה, שיישאר ברשימת המכשירים של הספרייה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne odgovara. bae će ukloniti fonoteku s ovog iPhonea, koji ostaje na popisu uređaja fonoteke."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nem válaszol. A bae eltávolítja a könyvtárat erről az iPhone-ról, amely a könyvtár eszközlistáján marad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non risponde. bae rimuoverà la libreria da questo iPhone, che resta nell’elenco dei dispositivi della libreria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が応答しません。bae はこの iPhone からライブラリを取り除きますが、この iPhone はライブラリのデバイス一覧に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@이(가) 응답하지 않습니다. bae가 이 iPhone에서 라이브러리를 제거하지만, 이 iPhone은 라이브러리의 기기 목록에 남습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ svarer ikke. bae fjerner biblioteket fra denne iPhonen, som blir stående på bibliotekets liste over enheter."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ antwoordt niet. bae verwijdert de bibliotheek van deze iPhone, die in de apparatenlijst van de bibliotheek blijft staan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie odpowiada. bae usunie bibliotekę z tego iPhone’a, który pozostanie na liście urządzeń biblioteki."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não responde. O bae removerá a biblioteca deste iPhone, que continua na lista de dispositivos da biblioteca."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não responde. O bae vai remover a biblioteca deste iPhone, que continua na lista de dispositivos da biblioteca."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nu răspunde. bae va elimina biblioteca de pe acest iPhone, care rămâne în lista de dispozitive a bibliotecii."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ neodpovedá. bae odstráni knižnicu z tohto iPhonu, ktorý zostane v zozname zariadení knižnice."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ svarar inte. bae tar bort biblioteket från den här iPhonen, som finns kvar i bibliotekets lista över enheter."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yanıt vermiyor. bae kitaplığı bu iPhone’dan kaldıracak; bu iPhone kitaplığın cihaz listesinde kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не відповідає. bae вилучить бібліотеку з цього iPhone, який залишиться в списку пристроїв бібліотеки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@没有应答。bae 会从这台 iPhone 移除资料库，而这台 iPhone 仍会留在资料库的设备列表中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@沒有回應。bae 會從這支 iPhone 移除資料庫，而這支 iPhone 仍會留在資料庫的裝置列表中。"
+          }
+        }
+      }
+    },
     "%@ hearted it" : {
       "comment" : "The More menu's heading under Heart: another person who put a heart on the album.",
       "localizations" : {
@@ -9136,6 +9310,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bae 還原碼"
+          }
+        }
+      }
+    },
+    "bae will remove its files from this iPhone now. The release stays on %@ and plays from there while it answers." : {
+      "comment" : "The question before a release is unpinned, in a library that a computer keeps. %@ is that computer’s name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيزيل bae ملفاته من هذا الـ iPhone الآن. يبقى الإصدار على %@، ويشغّله bae منه ما دام يستجيب."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ще премахне файловете му от този iPhone сега. Изданието остава на %@ и bae го възпроизвежда оттам, докато той отговаря."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae hned odstraní jeho soubory z tohoto iPhonu. Vydání zůstane na zařízení %@ a dokud odpovídá, bae ho odtud přehrává."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil fjerne dens filer fra denne iPhone nu. Udgivelsen bliver på %@, og bae afspiller den derfra, mens den svarer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae wird ihre Dateien jetzt von diesem iPhone entfernen. Die Veröffentlichung bleibt auf %@, und bae spielt sie von dort ab, solange dieser Computer antwortet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae θα αφαιρέσει τώρα τα αρχεία της από αυτό το iPhone. Η κυκλοφορία παραμένει στο %@ και το bae την αναπαράγει από εκεί όσο απαντά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae will remove its files from this iPhone now. The release stays on %@ and plays from there while it answers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae eliminará sus archivos de este iPhone ahora mismo. La edición sigue en %@ y bae la reproduce desde ahí mientras responda."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae poistaa sen tiedostot tästä iPhonesta nyt. Julkaisu pysyy laitteella %@, ja bae toistaa sen sieltä, kun laite vastaa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae supprimera ses fichiers de cet iPhone dès maintenant. L’édition reste sur %@, et bae la lit depuis cet ordinateur tant qu’il répond."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae יסיר את הקבצים שלה מה‑iPhone הזה עכשיו. המהדורה נשארת ב-%@, ו‑bae מנגן אותה משם כל עוד המחשב עונה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae će odmah ukloniti njegove datoteke s ovog iPhonea. Izdanje ostaje na uređaju %@, a bae ga reproducira odatle dok uređaj odgovara."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae most törli a fájljait erről az iPhone-ról. A kiadás itt marad: %@, és a bae onnan játssza le, amíg a számítógép válaszol."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae rimuoverà subito i suoi file da questo iPhone. La pubblicazione resta su %@ e bae la riproduce da lì finché il computer risponde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は、このリリースのファイルを今すぐこの iPhone から削除します。リリースは %@ に残り、応答している間は bae がそこから再生します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae가 지금 이 iPhone에서 이 릴리스의 파일을 제거합니다. 릴리스는 %@에 남으며, 그 컴퓨터가 응답하는 동안 bae가 거기에서 재생합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae vil fjerne filene fra denne iPhonen nå. Utgivelsen blir værende på %@, og bae spiller den av derfra mens den svarer."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae zal de bestanden nu van deze iPhone verwijderen. De release blijft op %@, en bae speelt hem daarvandaan af zolang die computer antwoordt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae usunie teraz jego pliki z tego iPhone’a. Wydanie pozostanie na urządzeniu %@, a bae będzie je stamtąd odtwarzać, dopóki urządzenie odpowiada."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai remover os arquivos dele deste iPhone agora. O lançamento continua em %@, e o bae o reproduz de lá enquanto esse computador responder."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae vai remover os ficheiros da edição deste iPhone agora. A edição continua em %@, e o bae reprodu-la a partir de lá enquanto esse computador responder."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae va elimina acum fișierele ei de pe acest iPhone. Ediția rămâne pe %@, iar bae o redă de acolo cât timp computerul răspunde."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae hneď odstráni jeho súbory z tohto iPhonu. Vydanie zostane na zariadení %@ a bae ho odtiaľ bude prehrávať, kým odpovedá."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kommer att ta bort dess filer från den här iPhonen nu. Utgåvan ligger kvar på %@, och bae spelar upp den därifrån medan datorn svarar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae, dosyalarını şimdi bu iPhone’dan kaldıracak. Yayın %@ üzerinde kalır ve o bilgisayar yanıt verdiği sürece bae onu oradan oynatır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae одразу видалить його файли з цього iPhone. Реліз залишиться на %@, і bae відтворюватиме його звідти, поки той комп’ютер відповідає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 将立即从这台 iPhone 上移除它的文件。该版本会保留在 %@ 上，只要那台电脑有应答，bae 就会从那里播放它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 將立即從這支 iPhone 移除它的檔案。該發行會保留在 %@ 上，只要那部電腦有回應，bae 就會從那裡播放它。"
           }
         }
       }
@@ -25386,6 +25734,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Its releases are still on your devices and in the cloud."
+          }
+        }
+      }
+    },
+    "Its releases are still on your devices." : {
+      "comment" : "Under “Album not deleted”, in a library that a computer keeps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا تزال إصداراته على أجهزتك."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изданията му са все още на устройствата ви."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeho vydání jsou stále ve vašich zařízeních."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dets udgivelser er stadig på dine enheder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Veröffentlichungen sind weiterhin auf deinen Geräten."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι κυκλοφορίες του είναι ακόμα στις συσκευές σας."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its releases are still on your devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus ediciones siguen en tus dispositivos."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sen julkaisut ovat yhä laitteillasi."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses éditions sont toujours sur vos appareils."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המהדורות שלו עדיין במכשירים שלך."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Njegova izdanja još su na vašim uređajima."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kiadásai továbbra is az eszközeiden vannak."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sue pubblicazioni sono ancora sui tuoi dispositivi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアルバムのリリースは、引き続きお使いのデバイスにあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범의 릴리스는 기기에 그대로 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utgivelsene er fortsatt på enhetene dine."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De releases staan nog op je apparaten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jego wydania nadal są na twoich urządzeniach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os lançamentos dele continuam nos seus dispositivos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As edições do álbum continuam nos seus dispositivos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edițiile lui sunt încă pe dispozitivele tale."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeho vydania sú stále na tvojich zariadeniach."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dess utgåvor finns kvar på dina enheter."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayınları hâlâ cihazlarınızda."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Його релізи досі на ваших пристроях."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的版本仍在你的设备上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的發行仍在你的裝置上。"
           }
         }
       }
@@ -45093,6 +45615,179 @@
         }
       }
     },
+    "Restoring loads the library from %@ again with your current restore code, and discards edits on this device that have not synced." : {
+      "comment" : "Shown before restoring a library that a computer keeps over this iPhone’s copy with the person’s restore code. %@ is that computer’s name.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تؤدي الاستعادة إلى تحميل المكتبة من %@ مجددًا باستخدام رمز الاستعادة الحالي، وتتجاهل التعديلات على هذا الجهاز التي لم تُزامَن."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Възстановяването зарежда отново библиотеката от %@ с текущия ви код за възстановяване и отхвърля промените на това устройство, които не са синхронизирани."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovení znovu načte knihovnu ze zařízení %@ pomocí vašeho aktuálního kódu pro obnovení a zahodí úpravy na tomto zařízení, které nebyly synchronizovány."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gendannelsen indlæser biblioteket fra %@ igen med din nuværende gendannelseskode og kasserer ændringer på denne enhed, som ikke er synkroniseret."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Wiederherstellen wird die Mediathek mit deinem aktuellen Wiederherstellungscode erneut von %@ geladen, und Änderungen auf diesem Gerät, die noch nicht synchronisiert wurden, werden verworfen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η επαναφορά φορτώνει ξανά τη βιβλιοθήκη από τον υπολογιστή %@ με τον τρέχοντα κωδικό επαναφοράς σας και απορρίπτει τις επεξεργασίες σε αυτή τη συσκευή που δεν έχουν συγχρονιστεί."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restoring loads the library from %@ again with your current restore code, and discards edits on this device that have not synced."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al restaurar se vuelve a cargar la biblioteca desde %@ con tu código de restauración actual y se descartan los cambios de este dispositivo que no se hayan sincronizado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palauttaminen lataa kirjaston tietokoneelta %@ uudelleen nykyisellä palautuskoodillasi ja hylkää tällä laitteella tehdyt muokkaukset, joita ei ole synkronoitu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La restauration recharge la bibliothèque depuis %@ avec votre code de restauration actuel et supprime les modifications de cet appareil qui n’ont pas été synchronisées."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השחזור טוען שוב את הספרייה מ-%@ עם קוד השחזור הנוכחי שלך, ומבטל עריכות במכשיר זה שלא סונכרנו."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraćanje ponovno učitava fonoteku s računala %@ s vašim trenutačnim kodom za vraćanje i odbacuje izmjene na ovom uređaju koje nisu sinkronizirane."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A visszaállítás a jelenlegi visszaállítási kódoddal újra betölti a könyvtárat innen: %@, és elveti az ezen az eszközön végzett, még nem szinkronizált módosításokat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ripristino ricarica la libreria da %@ con il tuo codice di ripristino attuale e scarta le modifiche di questo dispositivo non ancora sincronizzate."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復元すると、現在の復元コードで%@からライブラリが再度読み込まれ、このデバイスで同期されていない編集は破棄されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복원하면 현재 복원 코드로 %@에서 라이브러리를 다시 불러오며, 이 기기에서 동기화되지 않은 편집은 삭제됩니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjenoppretting laster inn biblioteket fra %@ på nytt med den gjeldende gjenopprettingskoden din og forkaster endringer på denne enheten som ikke er synkronisert."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstellen laadt de bibliotheek opnieuw vanaf %@ met je huidige herstelcode en verwijdert bewerkingen op dit apparaat die nog niet zijn gesynchroniseerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywracanie ponownie wczytuje bibliotekę z komputera %@ przy użyciu bieżącego kodu przywracania i odrzuca zmiany na tym urządzeniu, które nie zostały zsynchronizowane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A restauração carrega a biblioteca de %@ novamente com seu código de restauração atual e descarta as alterações deste dispositivo que não foram sincronizadas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O restauro volta a carregar a biblioteca de %@ com o seu código de restauração atual e descarta as alterações deste dispositivo que não foram sincronizadas."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurarea reîncarcă biblioteca de pe %@ cu codul tău de restaurare actual și renunță la modificările de pe acest dispozitiv care nu au fost sincronizate."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovenie znova načíta knižnicu z počítača %@ pomocou vášho aktuálneho kódu na obnovenie a zahodí úpravy na tomto zariadení, ktoré neboli synchronizované."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återställningen läser in biblioteket från %@ igen med din nuvarande återställningskod och tar bort ändringar på den här enheten som inte har synkroniserats."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri yükleme, kitaplığı geçerli geri yükleme kodunuzla %@ bilgisayarından yeniden yükler ve bu cihazda eşitlenmemiş düzenlemeleri atar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновлення знову завантажує бібліотеку з комп’ютера %@ за вашим поточним кодом відновлення й відкидає зміни на цьому пристрої, які не синхронізовано."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复会使用你当前的恢复码从%@重新载入音乐库，并丢弃此设备上尚未同步的编辑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原會使用你目前的還原碼從%@重新載入音樂庫，並捨棄此裝置上尚未同步的編輯。"
+          }
+        }
+      }
+    },
     "Resume" : {
       "comment" : "A transfer line's button that resumes its paused queue.",
       "localizations" : {
@@ -54266,175 +54961,176 @@
         }
       }
     },
-    "This library cannot be opened, so any changes on this iPhone that were not sent are lost. Its copy on this iPhone is deleted; if the library is kept in the cloud, it stays there." : {
+    "This library cannot be opened, so any changes on this iPhone that were not sent are lost. Its copy on this iPhone is deleted; if the library is kept in the cloud or on a computer, it stays there." : {
       "comment" : "The message of the question before removing a library that cannot open",
+      "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا يمكن فتح هذه المكتبة، لذا تُفقد أي تغييرات على هذا الـ iPhone لم تُرسل. تُحذف نسختها على هذا الـ iPhone؛ وإن كانت المكتبة محفوظة في السحابة فهي تبقى هناك."
+            "value" : "لا يمكن فتح هذه المكتبة، لذا تُفقد أي تغييرات على هذا الـ iPhone لم تُرسل. تُحذف نسختها على هذا الـ iPhone؛ وإن كانت المكتبة محفوظة في السحابة أو على كمبيوتر فهي تبقى هناك."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тази библиотека не може да бъде отворена, затова всички промени на този iPhone, които не са изпратени, се губят. Копието ѝ на този iPhone се изтрива; ако библиотеката се пази в облака, тя остава там."
+            "value" : "Тази библиотека не може да бъде отворена, затова всички промени на този iPhone, които не са изпратени, се губят. Копието ѝ на този iPhone се изтрива; ако библиотеката се пази в облака или на компютър, тя остава там."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tuto knihovnu nelze otevřít, takže všechny změny na tomto iPhonu, které nebyly odeslány, budou ztraceny. Její kopie na tomto iPhonu se smaže; pokud je knihovna uložena v cloudu, zůstane tam."
+            "value" : "Tuto knihovnu nelze otevřít, takže všechny změny na tomto iPhonu, které nebyly odeslány, budou ztraceny. Její kopie na tomto iPhonu se smaže; pokud je knihovna uložena v cloudu nebo na počítači, zůstane tam."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dette bibliotek kan ikke åbnes, så alle ændringer på denne iPhone, der ikke er sendt, går tabt. Dets kopi på denne iPhone slettes; hvis biblioteket ligger i skyen, bliver det der."
+            "value" : "Dette bibliotek kan ikke åbnes, så alle ændringer på denne iPhone, der ikke er sendt, går tabt. Dets kopi på denne iPhone slettes; hvis biblioteket ligger i skyen eller på en computer, bliver det der."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Bibliothek lässt sich nicht öffnen, daher gehen alle nicht gesendeten Änderungen auf diesem iPhone verloren. Ihre Kopie auf diesem iPhone wird gelöscht; liegt die Bibliothek in der Cloud, bleibt sie dort."
+            "value" : "Diese Bibliothek lässt sich nicht öffnen, daher gehen alle nicht gesendeten Änderungen auf diesem iPhone verloren. Ihre Kopie auf diesem iPhone wird gelöscht; liegt die Bibliothek in der Cloud oder auf einem Computer, bleibt sie dort."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Αυτή η βιβλιοθήκη δεν μπορεί να ανοίξει, οπότε όσες αλλαγές σε αυτό το iPhone δεν στάλθηκαν χάνονται. Το αντίγραφό της σε αυτό το iPhone διαγράφεται· αν η βιβλιοθήκη φυλάσσεται στο cloud, παραμένει εκεί."
+            "value" : "Αυτή η βιβλιοθήκη δεν μπορεί να ανοίξει, οπότε όσες αλλαγές σε αυτό το iPhone δεν στάλθηκαν χάνονται. Το αντίγραφό της σε αυτό το iPhone διαγράφεται· αν η βιβλιοθήκη φυλάσσεται στο cloud ή σε υπολογιστή, παραμένει εκεί."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This library cannot be opened, so any changes on this iPhone that were not sent are lost. Its copy on this iPhone is deleted; if the library is kept in the cloud, it stays there."
+            "value" : "This library cannot be opened, so any changes on this iPhone that were not sent are lost. Its copy on this iPhone is deleted; if the library is kept in the cloud or on a computer, it stays there."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta biblioteca no se puede abrir, así que se pierden los cambios de este iPhone que no se enviaron. Se elimina su copia en este iPhone; si la biblioteca se guarda en la nube, sigue ahí."
+            "value" : "Esta biblioteca no se puede abrir, así que se pierden los cambios de este iPhone que no se enviaron. Se elimina su copia en este iPhone; si la biblioteca se guarda en la nube o en un ordenador, sigue ahí."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tätä kirjastoa ei voi avata, joten kaikki tämän iPhonen muutokset, joita ei ole lähetetty, menetetään. Sen kopio poistetaan tästä iPhonesta; jos kirjasto on pilvessä, se säilyy siellä."
+            "value" : "Tätä kirjastoa ei voi avata, joten kaikki tämän iPhonen muutokset, joita ei ole lähetetty, menetetään. Sen kopio poistetaan tästä iPhonesta; jos kirjasto on pilvessä tai tietokoneella, se säilyy siellä."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette bibliothèque ne peut pas être ouverte : les modifications de cet iPhone qui n’ont pas été envoyées sont donc perdues. Sa copie sur cet iPhone est supprimée ; si la bibliothèque est conservée dans le cloud, elle y reste."
+            "value" : "Cette bibliothèque ne peut pas être ouverte : les modifications de cet iPhone qui n’ont pas été envoyées sont donc perdues. Sa copie sur cet iPhone est supprimée ; si la bibliothèque est conservée dans le cloud ou sur un ordinateur, elle y reste."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לא ניתן לפתוח את הספרייה הזו, ולכן שינויים ב‑iPhone הזה שלא נשלחו יאבדו. העותק שלה ב‑iPhone הזה יימחק; אם הספרייה שמורה בענן, היא נשארת שם."
+            "value" : "לא ניתן לפתוח את הספרייה הזו, ולכן שינויים ב‑iPhone הזה שלא נשלחו יאבדו. העותק שלה ב‑iPhone הזה יימחק; אם הספרייה שמורה בענן או במחשב, היא נשארת שם."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ova se fonoteka ne može otvoriti pa se gube sve promjene na ovom iPhoneu koje nisu poslane. Njezina se kopija na ovom iPhoneu briše; ako je fonoteka u oblaku, tamo i ostaje."
+            "value" : "Ova se fonoteka ne može otvoriti pa se gube sve promjene na ovom iPhoneu koje nisu poslane. Njezina se kopija na ovom iPhoneu briše; ako je fonoteka u oblaku ili na računalu, tamo i ostaje."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ez a könyvtár nem nyitható meg, ezért az iPhone-on lévő, el nem küldött módosítások elvesznek. A könyvtár másolata törlődik erről az iPhone-ról; ha a könyvtár a felhőben van, ott is marad."
+            "value" : "Ez a könyvtár nem nyitható meg, ezért az iPhone-on lévő, el nem küldött módosítások elvesznek. A könyvtár másolata törlődik erről az iPhone-ról; ha a könyvtár a felhőben vagy egy számítógépen van, ott is marad."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa libreria non può essere aperta, quindi le modifiche su questo iPhone non inviate vanno perse. La sua copia su questo iPhone viene eliminata; se la libreria è nel cloud, resta lì."
+            "value" : "Questa libreria non può essere aperta, quindi le modifiche su questo iPhone non inviate vanno perse. La sua copia su questo iPhone viene eliminata; se la libreria è nel cloud o su un computer, resta lì."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このライブラリは開けないため、この iPhone 上で送信されていない変更はすべて失われます。この iPhone 上のコピーは削除されます。ライブラリがクラウドにある場合は、そのまま残ります。"
+            "value" : "このライブラリは開けないため、この iPhone 上で送信されていない変更はすべて失われます。この iPhone 上のコピーは削除されます。ライブラリがクラウドまたはコンピュータにある場合は、そのまま残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 라이브러리를 열 수 없으므로 이 iPhone에서 전송되지 않은 변경 사항은 모두 사라집니다. 이 iPhone의 사본은 삭제되며, 라이브러리가 클라우드에 있다면 그대로 남습니다."
+            "value" : "이 라이브러리를 열 수 없으므로 이 iPhone에서 전송되지 않은 변경 사항은 모두 사라집니다. 이 iPhone의 사본은 삭제되며, 라이브러리가 클라우드나 컴퓨터에 있다면 그대로 남습니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dette biblioteket kan ikke åpnes, så endringer på denne iPhonen som ikke er sendt, går tapt. Kopien på denne iPhonen slettes; hvis biblioteket ligger i skyen, blir det værende der."
+            "value" : "Dette biblioteket kan ikke åpnes, så endringer på denne iPhonen som ikke er sendt, går tapt. Kopien på denne iPhonen slettes; hvis biblioteket ligger i skyen eller på en datamaskin, blir det værende der."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze bibliotheek kan niet worden geopend, dus wijzigingen op deze iPhone die niet zijn verzonden, gaan verloren. De kopie op deze iPhone wordt verwijderd; staat de bibliotheek in de cloud, dan blijft die daar."
+            "value" : "Deze bibliotheek kan niet worden geopend, dus wijzigingen op deze iPhone die niet zijn verzonden, gaan verloren. De kopie op deze iPhone wordt verwijderd; staat de bibliotheek in de cloud of op een computer, dan blijft die daar."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie można otworzyć tej biblioteki, więc wszystkie niewysłane zmiany na tym iPhonie zostaną utracone. Jej kopia na tym iPhonie zostanie usunięta; jeśli biblioteka jest w chmurze, tam pozostanie."
+            "value" : "Nie można otworzyć tej biblioteki, więc wszystkie niewysłane zmiany na tym iPhonie zostaną utracone. Jej kopia na tym iPhonie zostanie usunięta; jeśli biblioteka jest w chmurze lub na komputerze, tam pozostanie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta biblioteca não pode ser aberta, então as alterações deste iPhone que não foram enviadas são perdidas. A cópia dela neste iPhone é excluída; se a biblioteca é mantida na nuvem, ela continua lá."
+            "value" : "Esta biblioteca não pode ser aberta, então as alterações deste iPhone que não foram enviadas são perdidas. A cópia dela neste iPhone é excluída; se a biblioteca é mantida na nuvem ou em um computador, ela continua lá."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta biblioteca não pode ser aberta, por isso as alterações deste iPhone que não foram enviadas perdem-se. A sua cópia neste iPhone é eliminada; se a biblioteca for guardada na nuvem, continua lá."
+            "value" : "Esta biblioteca não pode ser aberta, por isso as alterações deste iPhone que não foram enviadas perdem-se. A sua cópia neste iPhone é eliminada; se a biblioteca for guardada na nuvem ou num computador, continua lá."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Această bibliotecă nu poate fi deschisă, așa că modificările de pe acest iPhone care nu au fost trimise se pierd. Copia ei de pe acest iPhone este ștearsă; dacă biblioteca este păstrată în cloud, rămâne acolo."
+            "value" : "Această bibliotecă nu poate fi deschisă, așa că modificările de pe acest iPhone care nu au fost trimise se pierd. Copia ei de pe acest iPhone este ștearsă; dacă biblioteca este păstrată în cloud sau pe un computer, rămâne acolo."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Túto knižnicu nemožno otvoriť, takže všetky zmeny na tomto iPhone, ktoré neboli odoslané, sa stratia. Jej kópia na tomto iPhone sa vymaže; ak je knižnica uložená v cloude, zostane tam."
+            "value" : "Túto knižnicu nemožno otvoriť, takže všetky zmeny na tomto iPhone, ktoré neboli odoslané, sa stratia. Jej kópia na tomto iPhone sa vymaže; ak je knižnica uložená v cloude alebo na počítači, zostane tam."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det här biblioteket kan inte öppnas, så ändringar på den här iPhonen som inte har skickats går förlorade. Dess kopia på den här iPhonen raderas; om biblioteket finns i molnet ligger det kvar där."
+            "value" : "Det här biblioteket kan inte öppnas, så ändringar på den här iPhonen som inte har skickats går förlorade. Dess kopia på den här iPhonen raderas; om biblioteket finns i molnet eller på en dator ligger det kvar där."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu kitaplık açılamıyor, bu nedenle bu iPhone’da gönderilmemiş tüm değişiklikler kaybolur. Bu iPhone’daki kopyası silinir; kitaplık bulutta tutuluyorsa orada kalır."
+            "value" : "Bu kitaplık açılamıyor, bu nedenle bu iPhone’da gönderilmemiş tüm değişiklikler kaybolur. Bu iPhone’daki kopyası silinir; kitaplık bulutta veya bir bilgisayarda tutuluyorsa orada kalır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цю бібліотеку не вдається відкрити, тому всі не надіслані зміни на цьому iPhone буде втрачено. Її копію на цьому iPhone буде видалено; якщо бібліотека зберігається у хмарі, вона там і залишиться."
+            "value" : "Цю бібліотеку не вдається відкрити, тому всі не надіслані зміни на цьому iPhone буде втрачено. Її копію на цьому iPhone буде видалено; якщо бібліотека зберігається у хмарі або на комп’ютері, вона там і залишиться."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此库无法打开，因此此 iPhone 上尚未发送的更改都会丢失。此 iPhone 上的副本将被删除；如果该库保存在云端，它会保留在那里。"
+            "value" : "此库无法打开，因此此 iPhone 上尚未发送的更改都会丢失。此 iPhone 上的副本将被删除；如果该库保存在云端或某台电脑上，它会保留在那里。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此資料庫無法開啟，因此此 iPhone 上尚未傳送的變更都會遺失。此 iPhone 上的副本將被刪除；如果該資料庫保存在雲端，它會留在那裡。"
+            "value" : "此資料庫無法開啟，因此此 iPhone 上尚未傳送的變更都會遺失。此 iPhone 上的副本將被刪除；如果該資料庫保存在雲端或某部電腦上，它會留在那裡。"
           }
         }
       }
@@ -54958,175 +55654,350 @@
         }
       }
     },
-    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud." : {
-      "comment" : "The message of the question before deleting a saved restore code bae cannot read",
+    "This removes the restore code for %@ from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or on the computer that keeps the library." : {
+      "comment" : "The question before a saved restore code is deleted, for a library that a computer keeps. %@ is the library’s name",
+      "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يؤدي هذا إلى إزالة رمز الاستعادة من سلسلة مفاتيح iCloud على جميع أجهزة Apple لديك. لا يحذف المكتبة، ولا أي شيء على جهاز iPhone هذا أو في السحابة."
+            "value" : "يؤدي هذا إلى إزالة رمز الاستعادة الخاص بـ %@ من سلسلة مفاتيح iCloud على جميع أجهزة Apple لديك. لا يحذف المكتبة، ولا أي شيء على جهاز iPhone هذا أو على الكمبيوتر الذي يحفظ المكتبة."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Това премахва кода за възстановяване от Ключодържателя на iCloud на всички ваши устройства на Apple. Не изтрива библиотеката, нито нещо на този iPhone или в облака."
+            "value" : "Това премахва кода за възстановяване за %@ от Ключодържателя на iCloud на всички ваши устройства на Apple. Не изтрива библиотеката, нито нещо на този iPhone или на компютъра, който съхранява библиотеката."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tímto odstraníte kód pro obnovení z iCloud Klíčenky na všech svých zařízeních Apple. Knihovna ani nic na tomto iPhonu nebo v cloudu se nesmaže."
+            "value" : "Tímto odstraníte kód pro obnovení knihovny %@ z iCloud Klíčenky na všech svých zařízeních Apple. Knihovna ani nic na tomto iPhonu nebo na počítači, na kterém je knihovna uložená, se nesmaže."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dette fjerner gendannelseskoden fra iCloud-nøglering på alle dine Apple-enheder. Det sletter ikke biblioteket eller noget på denne iPhone eller i skyen."
+            "value" : "Dette fjerner gendannelseskoden for %@ fra iCloud-nøglering på alle dine Apple-enheder. Det sletter ikke biblioteket eller noget på denne iPhone eller på den computer, der opbevarer biblioteket."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dadurch wird der Wiederherstellungscode auf allen deinen Apple-Geräten aus dem iCloud-Schlüsselbund entfernt. Die Bibliothek wird nicht gelöscht, ebenso wenig etwas auf diesem iPhone oder in der Cloud."
+            "value" : "Dadurch wird der Wiederherstellungscode für %@ auf allen deinen Apple-Geräten aus dem iCloud-Schlüsselbund entfernt. Die Bibliothek wird nicht gelöscht, ebenso wenig etwas auf diesem iPhone oder auf dem Computer, auf dem die Bibliothek liegt."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Έτσι αφαιρείται ο κωδικός επαναφοράς από το Μπρελόκ iCloud σε όλες τις συσκευές Apple σας. Δεν διαγράφεται η βιβλιοθήκη ούτε τίποτα σε αυτό το iPhone ή στο cloud."
+            "value" : "Έτσι αφαιρείται ο κωδικός επαναφοράς για %@ από το Μπρελόκ iCloud σε όλες τις συσκευές Apple σας. Δεν διαγράφεται η βιβλιοθήκη ούτε τίποτα σε αυτό το iPhone ή στον υπολογιστή που φυλάσσει τη βιβλιοθήκη."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
+            "value" : "This removes the restore code for %@ from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or on the computer that keeps the library."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto elimina el código de restauración del llavero de iCloud en todos tus dispositivos Apple. No elimina la biblioteca ni nada de este iPhone ni de la nube."
+            "value" : "Esto elimina el código de restauración de %@ del llavero de iCloud en todos tus dispositivos Apple. No elimina la biblioteca ni nada de este iPhone ni del ordenador que guarda la biblioteca."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tämä poistaa palautuskoodin iCloud-avainnipusta kaikilla Apple-laitteillasi. Se ei poista kirjastoa eikä mitään tästä iPhonesta tai pilvestäsi."
+            "value" : "Tämä poistaa kirjaston %@ palautuskoodin iCloud-avainnipusta kaikilla Apple-laitteillasi. Se ei poista kirjastoa eikä mitään tältä iPhonelta tai tietokoneelta, jolla kirjastoa säilytetään."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette action supprime le code de restauration du trousseau iCloud sur tous vos appareils Apple. Elle ne supprime ni la bibliothèque, ni quoi que ce soit sur cet iPhone ou dans le cloud."
+            "value" : "Cette action supprime le code de restauration de « %@ » du trousseau iCloud sur tous vos appareils Apple. Elle ne supprime ni la bibliothèque, ni quoi que ce soit sur cet iPhone ou sur l’ordinateur qui conserve la bibliothèque."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "פעולה זו מסירה את קוד השחזור ממחזיק המפתחות של iCloud בכל מכשירי Apple שלך. היא לא מוחקת את הספרייה, ולא שום דבר ב-iPhone הזה או בענן."
+            "value" : "פעולה זו מסירה את קוד השחזור של ״%@״ ממחזיק המפתחות של iCloud בכל מכשירי Apple שלך. היא לא מוחקת את הספרייה, ולא שום דבר ב-iPhone הזה או במחשב ששומר את הספרייה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Time se kod za vraćanje uklanja iz iCloud privjeska ključeva na svim vašim Apple uređajima. Ne briše se fonoteka ni išta na ovom iPhoneu ili u oblaku."
+            "value" : "Time se kod za vraćanje za %@ uklanja iz iCloud privjeska ključeva na svim vašim Apple uređajima. Ne briše se fonoteka ni išta na ovom iPhoneu ili na računalu na kojem se fonoteka čuva."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ez eltávolítja a visszaállítási kódot az iCloud-kulcstartóból az összes Apple-eszközödön. Nem törli a könyvtárat, sem semmit ezen az iPhone-on vagy a felhőben."
+            "value" : "Ez eltávolítja a(z) %@ visszaállítási kódját az iCloud-kulcstartóból az összes Apple-eszközödön. Nem törli a könyvtárat, sem semmit ezen az iPhone-on vagy a könyvtárat tároló számítógépen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il codice di ripristino verrà rimosso dal portachiavi iCloud su tutti i tuoi dispositivi Apple. Non verrà eliminata la libreria, né nulla su questo iPhone o nel cloud."
+            "value" : "Il codice di ripristino di %@ verrà rimosso dal portachiavi iCloud su tutti i tuoi dispositivi Apple. Non verrà eliminata la libreria, né nulla su questo iPhone o sul computer che conserva la libreria."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "復元コードを、すべてのAppleデバイスのiCloudキーチェーンから削除します。ライブラリや、このiPhoneおよびクラウド上のものは削除されません。"
+            "value" : "%@の復元コードを、すべてのAppleデバイスのiCloudキーチェーンから削除します。ライブラリや、このiPhoneおよびライブラリを保管しているコンピュータ上のものは削除されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모든 Apple 기기의 iCloud 키체인에서 복원 코드를 제거합니다. 라이브러리나 이 iPhone 또는 클라우드에 있는 항목은 삭제되지 않습니다."
+            "value" : "모든 Apple 기기의 iCloud 키체인에서 %@의 복원 코드를 제거합니다. 라이브러리나 이 iPhone 또는 라이브러리를 보관하는 컴퓨터에 있는 항목은 삭제되지 않습니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dette fjerner gjenopprettingskoden fra iCloud-nøkkelringen på alle Apple-enhetene dine. Det sletter ikke biblioteket eller noe på denne iPhonen eller i skyen."
+            "value" : "Dette fjerner gjenopprettingskoden for %@ fra iCloud-nøkkelringen på alle Apple-enhetene dine. Det sletter ikke biblioteket eller noe på denne iPhonen eller på datamaskinen som oppbevarer biblioteket."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiermee wordt de herstelcode verwijderd uit de iCloud-sleutelhanger op al je Apple-apparaten. De bibliotheek wordt niet verwijderd, en ook niets op deze iPhone of in de cloud."
+            "value" : "Hiermee wordt de herstelcode voor ‘%@’ verwijderd uit de iCloud-sleutelhanger op al je Apple-apparaten. De bibliotheek wordt niet verwijderd, en ook niets op deze iPhone of op de computer die de bibliotheek bewaart."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spowoduje to usunięcie kodu przywracania z pęku kluczy iCloud na wszystkich Twoich urządzeniach Apple. Nie usuwa to biblioteki ani niczego na tym iPhonie ani w chmurze."
+            "value" : "Spowoduje to usunięcie kodu przywracania dla %@ z pęku kluczy iCloud na wszystkich Twoich urządzeniach Apple. Nie usuwa to biblioteki ani niczego na tym iPhonie ani na komputerze, który przechowuje bibliotekę."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isso remove o código de restauração das Chaves do iCloud em todos os seus dispositivos Apple. Não exclui a biblioteca nem nada neste iPhone ou na nuvem."
+            "value" : "Isso remove o código de restauração de %@ das Chaves do iCloud em todos os seus dispositivos Apple. Não exclui a biblioteca nem nada neste iPhone ou no computador que mantém a biblioteca."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isto remove o código de restauração do Porta-chaves iCloud em todos os seus dispositivos Apple. Não elimina a biblioteca nem nada neste iPhone ou na nuvem."
+            "value" : "Isto remove o código de restauração de %@ do Porta-chaves iCloud em todos os seus dispositivos Apple. Não elimina a biblioteca nem nada neste iPhone ou no computador que mantém a biblioteca."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Astfel, codul de restaurare este eliminat din brelocul iCloud de pe toate dispozitivele tale Apple. Biblioteca nu este ștearsă și nici nimic de pe acest iPhone sau din cloud."
+            "value" : "Astfel, codul de restaurare pentru %@ este eliminat din brelocul iCloud de pe toate dispozitivele tale Apple. Biblioteca nu este ștearsă și nici nimic de pe acest iPhone sau de pe computerul care păstrează biblioteca."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Týmto sa kód na obnovenie odstráni z kľúčenky iCloud na všetkých tvojich zariadeniach Apple. Neodstráni sa knižnica ani nič na tomto iPhone alebo v cloude."
+            "value" : "Týmto sa kód na obnovenie pre %@ odstráni z kľúčenky iCloud na všetkých tvojich zariadeniach Apple. Neodstráni sa knižnica ani nič na tomto iPhone alebo na počítači, na ktorom je knižnica uložená."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detta tar bort återställningskoden från iCloud-nyckelringen på alla dina Apple-enheter. Biblioteket raderas inte, och inte heller något på den här iPhonen eller i molnet."
+            "value" : "Detta tar bort återställningskoden för %@ från iCloud-nyckelringen på alla dina Apple-enheter. Biblioteket raderas inte, och inte heller något på den här iPhonen eller på datorn som har biblioteket."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu işlem, geri yükleme kodunu tüm Apple cihazlarınızdaki iCloud Anahtar Zinciri’nden kaldırır. Kitaplığı veya bu iPhone’daki ya da buluttaki hiçbir şeyi silmez."
+            "value" : "Bu işlem, %@ için geri yükleme kodunu tüm Apple cihazlarınızdaki iCloud Anahtar Zinciri’nden kaldırır. Kitaplığı veya bu iPhone’daki ya da kitaplığı tutan bilgisayardaki hiçbir şeyi silmez."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Це вилучить код відновлення із В’язки ключів iCloud на всіх ваших пристроях Apple. Бібліотеку, а також усе на цьому iPhone і у хмарі, не буде видалено."
+            "value" : "Це вилучить код відновлення для %@ із В’язки ключів iCloud на всіх ваших пристроях Apple. Бібліотеку, а також усе на цьому iPhone і на комп’ютері, на якому зберігається бібліотека, не буде видалено."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会从你所有 Apple 设备上的 iCloud 钥匙串中移除该恢复码。不会删除该库，也不会删除这部 iPhone 上或云端中的任何内容。"
+            "value" : "这会从你所有 Apple 设备上的 iCloud 钥匙串中移除%@的恢复码。不会删除该库，也不会删除这台 iPhone 上或保存该库的电脑上的任何内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這會從你所有 Apple 裝置上的 iCloud 鑰匙圈中移除該還原碼。不會刪除該資料庫，也不會刪除這部 iPhone 上或雲端中的任何內容。"
+            "value" : "這會從你所有 Apple 裝置上的 iCloud 鑰匙圈中移除%@的還原碼。不會刪除該資料庫，也不會刪除這支 iPhone 上或保存該資料庫的電腦上的任何內容。"
+          }
+        }
+      }
+    },
+    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library." : {
+      "comment" : "The question before a saved restore code is deleted that bae cannot read, so it does not say which library it is for or where that library is kept",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يؤدي هذا إلى إزالة رمز الاستعادة من سلسلة مفاتيح iCloud على جميع أجهزة Apple لديك. لا يحذف المكتبة."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Това премахва кода за възстановяване от Ключодържателя на iCloud на всички ваши устройства на Apple. Не изтрива библиотеката."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tímto odstraníte kód pro obnovení z iCloud Klíčenky na všech svých zařízeních Apple. Knihovna se nesmaže."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette fjerner gendannelseskoden fra iCloud-nøglering på alle dine Apple-enheder. Det sletter ikke biblioteket."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dadurch wird der Wiederherstellungscode auf allen deinen Apple-Geräten aus dem iCloud-Schlüsselbund entfernt. Die Bibliothek wird nicht gelöscht."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έτσι αφαιρείται ο κωδικός επαναφοράς από το Μπρελόκ iCloud σε όλες τις συσκευές Apple σας. Δεν διαγράφεται η βιβλιοθήκη."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto elimina el código de restauración del llavero de iCloud en todos tus dispositivos Apple. No elimina la biblioteca."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä poistaa palautuskoodin iCloud-avainnipusta kaikilla Apple-laitteillasi. Se ei poista kirjastoa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette action supprime le code de restauration du trousseau iCloud sur tous vos appareils Apple. Elle ne supprime pas la bibliothèque."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פעולה זו מסירה את קוד השחזור ממחזיק המפתחות של iCloud בכל מכשירי Apple שלך. היא לא מוחקת את הספרייה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time se kod za vraćanje uklanja iz iCloud privjeska ključeva na svim vašim Apple uređajima. Fonoteka se ne briše."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez eltávolítja a visszaállítási kódot az iCloud-kulcstartóból az összes Apple-eszközödön. Nem törli a könyvtárat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il codice di ripristino verrà rimosso dal portachiavi iCloud su tutti i tuoi dispositivi Apple. Non verrà eliminata la libreria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復元コードを、すべてのAppleデバイスのiCloudキーチェーンから削除します。ライブラリは削除されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 Apple 기기의 iCloud 키체인에서 복원 코드를 제거합니다. 라이브러리는 삭제되지 않습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette fjerner gjenopprettingskoden fra iCloud-nøkkelringen på alle Apple-enhetene dine. Det sletter ikke biblioteket."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiermee wordt de herstelcode verwijderd uit de iCloud-sleutelhanger op al je Apple-apparaten. De bibliotheek wordt niet verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spowoduje to usunięcie kodu przywracania z pęku kluczy iCloud na wszystkich Twoich urządzeniach Apple. Nie usuwa to biblioteki."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isso remove o código de restauração das Chaves do iCloud em todos os seus dispositivos Apple. Não exclui a biblioteca."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isto remove o código de restauração do Porta-chaves iCloud em todos os seus dispositivos Apple. Não elimina a biblioteca."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astfel, codul de restaurare este eliminat din brelocul iCloud de pe toate dispozitivele tale Apple. Biblioteca nu este ștearsă."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Týmto sa kód na obnovenie odstráni z kľúčenky iCloud na všetkých tvojich zariadeniach Apple. Knižnica sa neodstráni."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detta tar bort återställningskoden från iCloud-nyckelringen på alla dina Apple-enheter. Biblioteket raderas inte."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu işlem, geri yükleme kodunu tüm Apple cihazlarınızdaki iCloud Anahtar Zinciri’nden kaldırır. Kitaplığı silmez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це вилучить код відновлення із В’язки ключів iCloud на всіх ваших пристроях Apple. Бібліотеку не буде видалено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会从你所有 Apple 设备上的 iCloud 钥匙串中移除该恢复码。不会删除该库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這會從你所有 Apple 裝置上的 iCloud 鑰匙圈中移除該還原碼。不會刪除該資料庫。"
           }
         }
       }
@@ -55992,6 +56863,179 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "傳輸"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "comment" : "Runs again a restore or join that did not reach the computer that keeps the library.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة المحاولة"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опитайте отново"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkusit znovu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prøv igen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δοκιμάστε ξανά"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yritä uudelleen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ניסיון חוזר"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokušaj ponovno"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próbáld újra"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 시도"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prøv på nytt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw proberen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj ponownie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentar novamente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentar novamente"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Încearcă din nou"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skúsiť znova"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Försök igen"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar dene"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спробувати ще раз"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試一次"
           }
         }
       }

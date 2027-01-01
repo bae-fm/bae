@@ -759,10 +759,11 @@ extension AppSessionHolder {
         guard let open = current, open.libraryId == libraryId else {
             preconditionFailure("the Sync page asks for a restore only while its library is open")
         }
+        let home = open.libraryHome
         current = nil
         runCommand { [self] in
             closeFailure = await closeShowing(open)
-            screen = .recovery(.restoreOffered(libraryId: libraryId))
+            screen = .recovery(.restoreOffered(libraryId: libraryId, home: home))
         }
     }
 

@@ -8280,7 +8280,9 @@ than the one it's saved under, or, in iCloud Keychain, saved more than once. The
 still shows it, as a row saying the code can't be used and why, with the
 library's id and the reason, since the entry has no name to show. Its menu
 holds **Delete…** only, which asks and deletes as for any saved code; there is nothing to
-restore from. One such entry never hides the codes beside it. When one of
+restore from. On iOS the question says that deleting the code does not delete the
+library, and names no place, since bae cannot read where that library is kept.
+One such entry never hides the codes beside it. When one of
 Carol's devices opens the library, or applies a rename to it, it replaces the
 entry with the library's current name and its own current code, so the row
 becomes an ordinary one; a device whose keys another device replaced has no
@@ -9885,14 +9887,16 @@ this release is not pinned to this Mac." once no audio has come for 60 seconds
 (§7.6), with *this computer* on Windows and Linux and *this device* on a phone.
 
 A device that a person adds with a code while the computer does not answer keeps
-the code as typed and says *The computer that keeps this library does not answer*
-/ *Check that it is awake and that the library is open there in bae.*, with *Try
-again*. A device that waits for an approval keeps its code and *Waiting for Ana to
-let you in…* and adds the same notice, with *bae keeps trying.* bae waits longer
-after each try, up to a minute, and tries at once when the person comes back to
-bae. A person who opens
-Add a device or an invite on another device gets the code, with the notice *Ana's
-Mac does not answer* / *The new device cannot connect until it does.*
+the code as typed and says *The computer that keeps this library does not
+answer* / *Check that it is awake and that the library is open there in bae.*,
+with *Try again*. A saved code has no screen where it stays typed: on iOS, an
+alert over the welcome says the same with *Cancel* and *Try again*. A device
+that waits for an approval keeps its code and *Waiting for Ana to let you in…*
+and adds the same notice, with *bae keeps trying.* bae waits longer after each
+try, up to a minute, and tries at once when the person comes back to bae. A
+person who opens Add a device or an invite on another device gets the code, with
+the notice *Ana's Mac does not answer* / *The new device cannot connect until it
+does.*
 
 **Local network access.** macOS and iOS ask the person before bae may connect to
 a local address, at the first such connection, which can come while the person
@@ -9902,10 +9906,11 @@ look for Ana's Mac on your local network. Turn on Local Network for bae in
 System Settings." and *Open System Settings…* (on iOS, *Settings* and *Open
 Settings*). The code's screen says *bae cannot use your local network* / *The
 computer that keeps this library may be on it. Turn on Local Network for bae in
-System Settings.*, with the same button. macOS and iOS do not tell an app whether
-the person refused. bae takes a search that macOS lets send nothing, or that iOS
-ends for its policy, as a refusal, until a later search runs. Android, Windows
-and Linux ask the person nothing.
+System Settings.*, with the same button beside *Try again*. In the alert for a
+saved code on iOS, the button takes the place of *Try again*. macOS and iOS do
+not tell an app whether the person refused. bae takes a search that macOS lets
+send nothing, or that iOS ends for its policy, as a refusal, until a later
+search runs. Android, Windows and Linux ask the person nothing.
 
 **The other sync states** have the words of §6.4 with the computer's name in
 place of the provider's, and these differ:
@@ -9933,6 +9938,8 @@ place of the provider's, and these differ:
   from Ana's Mac…*. The keeping computer says *in the shared copy* and offers
   *Reset from shared copy…*.
 - A failure that says "Could not reach the cloud." names the computer.
+- The warning before a restore over this device's copy says on iOS that the
+  restore loads the library *from Ana's Mac*.
 
 **Resetting a device.** Each word of the reset in §5.6 and §6.4 that names the
 cloud names Ana's Mac on the other devices: *Reset from Ana's Mac…* where a

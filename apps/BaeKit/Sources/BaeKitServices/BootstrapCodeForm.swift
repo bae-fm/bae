@@ -234,9 +234,19 @@ public final class BootstrapCodeForm {
     /// Why the computer that keeps the library is not reached: while an attempt
     /// that goes on trying gets no answer, and after one that stopped for it.
     public var unreached: ComputerUnreached? {
-        guard failure?.computerAway ?? bootstrap?.computerAway ?? false
-        else { return nil }
-        return localNetwork.refused ? .localNetworkOff : .noAnswer
+        failure?.computerAway ?? bootstrap?.computerAway ?? false
+            ? whyUnreached : nil
+    }
+
+    /// Why the last attempt stopped without reaching the computer that keeps
+    /// the library. A view that shows no running attempt reads it rather than
+    /// `unreached`, which would run the view again at each state of an attempt.
+    public var stoppedUnreached: ComputerUnreached? {
+        failure?.computerAway == true ? whyUnreached : nil
+    }
+
+    private var whyUnreached: ComputerUnreached {
+        localNetwork.refused ? .localNetworkOff : .noAnswer
     }
 
     /// What the running attempt is doing, nil once it finished.

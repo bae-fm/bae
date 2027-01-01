@@ -115,6 +115,8 @@ private struct ReleaseRows: View {
 
     let list: PaginatedList<BridgePhoneReleaseRow>
 
+    @Environment(\.libraryHome)
+    private var home
     @State
     private var rows = ShortestRow()
 
@@ -138,7 +140,7 @@ private struct ReleaseRows: View {
                 subtitle: FactList.joined([
                     release.artistLine.text, release.totalSize.fileSizeText,
                 ]),
-                trailing: release.place.words,
+                trailing: release.place.words(in: home),
                 art: .cover(release.cover.map(ImageContent.libraryImage)),
                 action: nil
             )
@@ -161,12 +163,18 @@ extension BridgePhoneReleaseFilter {
 }
 
 extension BridgePhoneReleasePlace {
-    /// Where the release's files are, in words.
-    fileprivate var words: String {
+    /// Where the release's files are, in words, in a library kept at `home`.
+    fileprivate func words(in home: LibraryHome) -> String {
         switch self {
         case .pinned: String(localized: "Pinned")
         case .pinning: String(localized: "Pinning")
-        case .inCloud: String(localized: "In cloud")
+        case .inCloud:
+            if case .computer(let name) = home {
+                KeptLibraryWords.on(name)
+            }
+            else {
+                String(localized: "In cloud")
+            }
         case .onAnotherDevice(let device): device.localizedLine
         }
     }

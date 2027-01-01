@@ -131,6 +131,8 @@ private struct AlbumScreen: View {
     // which every push and pop changes.
     @Environment(\.closeDeletedPage)
     private var closeDeletedPage
+    @Environment(\.libraryHome)
+    private var home
     /// A heart the person chose, shown until its write returns. The menu
     /// and the page's head read it, so a choice redraws only them.
     @State
@@ -176,9 +178,7 @@ private struct AlbumScreen: View {
                 .confirmation(
                     IosConfirmation(
                         Text("Delete this album?"),
-                        message: Text(
-                            "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
-                        ),
+                        message: Text(verbatim: deletionLine),
                         confirm: Text("Delete"),
                         isPresented: $asksToDelete,
                         onConfirm: delete
@@ -236,14 +236,35 @@ private struct AlbumScreen: View {
         .countsLayout(countsBody)
     }
 
+    /// What deleting the album deletes and keeps.
+    private var deletionLine: String {
+        home == .cloud
+            ? String(
+                localized:
+                    "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
+            )
+            : KeptLibraryWords.albumDeletion
+    }
+
+    /// What unpinning a release removes and keeps.
+    private var unpinLine: String {
+        if case .computer(let name) = home {
+            return String(
+                localized:
+                    "bae will remove its files from this iPhone now. The release stays on \(name) and plays from there while it answers."
+            )
+        }
+        return String(
+            localized:
+                "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
+        )
+    }
+
     /// Asks before the release's files leave this iPhone.
     private func unpinAlert(_ releaseId: String) -> some View {
         IosAlert(
             String(localized: "Unpin this release?"),
-            message: String(
-                localized:
-                    "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
-            ),
+            message: unpinLine,
             isPresented: Binding(
                 get: { unpinAsked != nil },
                 set: { if !$0 { unpinAsked = nil } }
@@ -266,7 +287,9 @@ private struct AlbumScreen: View {
         if let deleteFailure {
             IosNotice(
                 Text("Album not deleted"),
-                subtitle: Text("Its releases are still on your devices and in the cloud."),
+                subtitle: home == .cloud
+                    ? Text("Its releases are still on your devices and in the cloud.")
+                    : Text("Its releases are still on your devices."),
                 tone: .danger,
                 primary: IosNoticeButton(label: Text("Retry"), action: delete),
                 secondary: IosNoticeButton(label: Text("Details")) {

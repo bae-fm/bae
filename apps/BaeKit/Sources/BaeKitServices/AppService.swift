@@ -225,6 +225,9 @@ open class AppService: @unchecked Sendable, Observable {
     public var libraryId: String { configStore.config.libraryId }
     public var libraryPath: String { configStore.config.libraryPath }
 
+    /// Where the library is kept.
+    public var libraryHome: LibraryHome { configStore.home }
+
     /// Close the library so nothing of this process holds its store: save
     /// where playback was, stop its services and sync, close the store, and
     /// shut the core's runtime down, off the main actor, writing each step to

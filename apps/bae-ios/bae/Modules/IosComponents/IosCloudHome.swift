@@ -3,14 +3,13 @@ import BaeKitViews
 import SwiftUI
 
 /// The library's cloud home on the Sync page: the Cloud home section over
-/// where `location` keeps its data. Its provider, or the name of the computer
-/// that keeps the library; on S3 the endpoint, region
+/// where `location` keeps its data: its provider; on S3 the endpoint, region
 /// and bucket, then, when the library records one for the person, the
 /// access key this iPhone uses (`keyId`) and Replace key; on Dropbox and
 /// OneDrive the account and the folder, each once coven has recorded it, and
 /// Open in browser with the folder. `notice` goes under the list, such as
 /// the line after a key was replaced that asks the person to delete the old
-/// one.
+/// one. `IosKeptOn` shows a library that a computer keeps.
 public struct IosCloudHome<Notice: View>: View {
     @CountsBody(IosCloudHome.self)
     private var countsBody

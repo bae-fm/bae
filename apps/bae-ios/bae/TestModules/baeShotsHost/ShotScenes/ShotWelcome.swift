@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import FakeCore
 import SwiftUI
 
 @testable import IosComponents
@@ -121,19 +122,32 @@ final class ShotWelcome {
         )
     }
 
-    /// A code form that reads every code as `info`, and starts no restore
-    /// or join.
-    func codeForm(reading info: BridgeCodeInfo? = nil) -> BootstrapCodeForm {
+    /// A code form that reads every code as `info`, and restores over `host`,
+    /// or starts no restore or join when there is none. iOS refuses bae the
+    /// local network when `localNetworkRefused`.
+    func codeForm(
+        reading info: BridgeCodeInfo? = nil,
+        restoringOver host: FakeBridgeHost? = nil,
+        localNetworkRefused: Bool = false
+    ) -> BootstrapCodeForm {
         BootstrapCodeForm(
             entry: .code,
             decodeCode: { _ in
                 guard let info else { throw UnservedRead() }
                 return info
             },
-            makeBootstrap: { preconditionFailure("a shot starts no restore or join") },
+            makeBootstrap: {
+                guard let host else {
+                    preconditionFailure("the scene starts no restore or join")
+                }
+                return host.bootstrap(
+                    deviceName: "iPhone",
+                    bugReporter: BugReports(CoreBugReporter())
+                )
+            },
             unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
-            localNetwork: LocalNetworkAccess(refused: false),
+            localNetwork: LocalNetworkAccess(refused: localNetworkRefused),
             bugReporter: BugReports(CoreBugReporter()),
             onLibraryReady: { _, _ in }
         )

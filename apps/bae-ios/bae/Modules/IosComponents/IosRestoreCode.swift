@@ -5,16 +5,16 @@ import SwiftUI
 /// The library's restore code on the Sync page: the code in a list, hidden
 /// but for its first two groups and its last until the person shows it
 /// (`shown`), with Show code (Hide once shown), Copy and Print as rows under
-/// it, and what the code is for in the note under the list. `s3` adds that
-/// an S3 library also needs its key. `groups` is the code as the list shows
-/// it: core's masked groups, or the whole code in groups of four.
+/// it, and what the code is for in the note under the list, which depends on
+/// where the library is kept (`location`). `groups` is the code as the list
+/// shows it: core's masked groups, or the whole code in groups of four.
 public struct IosRestoreCode: View {
     @CountsBody(IosRestoreCode.self)
     private var countsBody
 
     private let groups: String
     private let isShown: Bool
-    private let isS3: Bool
+    private let location: BridgeStorageLocation
     private let onShow: () -> Void
     private let onHide: () -> Void
     private let onCopy: () -> Void
@@ -23,7 +23,7 @@ public struct IosRestoreCode: View {
     public init(
         groups: String,
         shown: Bool,
-        s3: Bool,
+        location: BridgeStorageLocation,
         onShow: @escaping () -> Void,
         onHide: @escaping () -> Void,
         onCopy: @escaping () -> Void,
@@ -31,7 +31,7 @@ public struct IosRestoreCode: View {
     ) {
         self.groups = groups
         self.isShown = shown
-        self.isS3 = s3
+        self.location = location
         self.onShow = onShow
         self.onHide = onHide
         self.onCopy = onCopy
@@ -80,14 +80,17 @@ public struct IosRestoreCode: View {
         }
     }
 
-    /// What the code is for, then on S3 that the key is needed too, as one
-    /// note.
+    /// What the code is for, then on S3 that the key is needed too, which the
+    /// code doesn't carry, as one note.
     private var note: Text {
+        if case .computer(let name) = LibraryHome(location) {
+            return Text(verbatim: KeptLibraryWords.restoreCodeUse(name))
+        }
         let use = String(
             localized:
                 "Print this code or save it in a password manager. It gets you back into your library if you lose all your devices."
         )
-        guard isS3 else { return Text(verbatim: use) }
+        guard case .s3 = location else { return Text(verbatim: use) }
         let key = String(localized: "You will also need your S3 access key and secret.")
         return Text(verbatim: "\(use) \(key)")
     }

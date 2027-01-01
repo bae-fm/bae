@@ -12,10 +12,12 @@ private let logger = Logger.bae("IosSettingsInviteCode")
 /// with the address, a bar saying so, or what keeps it waiting; while that
 /// waits for this device to reach its storage, that the code shows once it is
 /// online and the library is shared; then the code to scan or enter on their
-/// device. Cancel invite sits under it and asks first (`onCancelInvite`).
-/// While the sheet shows, this device syncs every few seconds, so the invite's
-/// request arrives soon after it is sent. While bae can't read the invite, the
-/// sheet says why in the code's place. The sheet closes when the invite ends.
+/// device, and under it that the computer that keeps the library does not
+/// answer, while it doesn't. Cancel invite sits under it and asks first
+/// (`onCancelInvite`). While the sheet shows, this device syncs every few
+/// seconds, so the invite's request arrives soon after it is sent. While bae
+/// can't read the invite, the sheet says why in the code's place. The sheet
+/// closes when the invite ends.
 struct IosSettingsInviteCode: View {
     @CountsBody(IosSettingsInviteCode.self)
     private var countsBody
@@ -57,6 +59,7 @@ struct IosSettingsInviteCode: View {
                 else if let invite, let storage = configStore.storage {
                     IosInvite(stage: stage(invite, storage), onCancel: { onCancelInvite(invite) }) {
                         keyNotes(invite)
+                        if case .code = invite.shown { IosComputerAwayNotice() }
                     }
                 }
             }

@@ -7,14 +7,15 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `IosInviteFields` for S3 with their key, with this device's key, and
-    /// for Dropbox and OneDrive. The fields start unfocused so the shot
+    /// `IosInviteFields` for S3 with their key, with this device's key, for
+    /// Dropbox and OneDrive, and for a library that a computer keeps. The fields start unfocused so the shot
     /// shows the role and lifetime rows.
     static let iosInviteFieldsScenes: [ShotScene] = [
         inviteFields("ios.component.invite-fields.s3-their-key", storage: .s3),
         inviteFields("ios.component.invite-fields.s3-my-key", storage: .s3, usesOwnKey: true),
         inviteFields("ios.component.invite-fields.dropbox", storage: .dropbox),
         inviteFields("ios.component.invite-fields.onedrive", storage: .oneDrive),
+        inviteFields("ios.component.invite-fields.kept-on-a-computer", storage: .ownComputer),
     ]
 
     private static func inviteFields(

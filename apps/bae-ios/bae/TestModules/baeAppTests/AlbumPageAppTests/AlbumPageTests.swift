@@ -256,6 +256,57 @@ extension AlbumPageTests {
         try await screen.closeMenu()
     }
 
+    /// A library that a computer keeps, which no cloud has.
+    private static let keptOnAComputer = BridgeRecordedStorage(
+        location: .ownComputer(computer: "Studio Mac"),
+        access: nil
+    )
+
+    @objc
+    func testUnpinSaysThatTheReleaseStaysOnTheComputerThatKeepsTheLibrary() async throws {
+        let (_, screen) = try await albumScreen(
+            pages: [
+                AlbumPageFixture.page(
+                    storage: AlbumPageFixture.storage(.downloaded, actions: [.unpin])
+                )
+            ],
+            keptIn: Self.keptOnAComputer
+        )
+        try await screen.tap(Self.options)
+        try await screen.settledTap(.button("Unpin"))
+        _ = try await screen.element(
+            .any(
+                containing:
+                    "The release stays on Studio Mac and plays from there while it answers."
+            )
+        )
+    }
+
+    @objc
+    func testDeletingAnAlbumOfALibraryThatAComputerKeepsNamesNoCloud() async throws {
+        let error = BridgeError.Diagnostic(
+            category: .database,
+            detail: "The album cannot be deleted."
+        )
+        let (_, screen) = try await albumScreen(
+            change: .refuseDelete(error),
+            keptIn: Self.keptOnAComputer
+        )
+        try await screen.tap(Self.options)
+        try await screen.settledTap(.button("Delete album…"))
+        _ = try await screen.element(
+            .any(
+                containing:
+                    "bae will permanently delete every release of this album from your devices, and keep"
+            )
+        )
+        try await screen.settledTap(.button("Delete"))
+        let notice = try await screen.element(
+            .any(containing: "Its releases are still on your devices.")
+        )
+        XCTAssertFalse(notice.label.contains("cloud"), notice.label)
+    }
+
     @objc
     func testRetryPinReplacesTheFailureWithTheQueuedStatus() async throws {
         let (library, screen) = try await albumScreen(
@@ -652,6 +703,7 @@ extension AlbumPageTests {
     private func albumScreen(
         pages: [FakeAlbumPage] = [AlbumPageFixture.page()],
         change: FakeAlbumChange? = nil,
+        keptIn storage: BridgeRecordedStorage? = nil,
         gallery: (@Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery)? = nil,
         pictureBytes: Data? = nil,
         tileLevels: BridgePictureTiles? = nil,
@@ -672,7 +724,8 @@ extension AlbumPageTests {
                 gallery: gallery,
                 pictureBytes: pictureBytes,
                 tileLevels: tileLevels
-            )
+            ),
+            recordedStorage: storage
         )
         let screen = try await HostedScreen.fakeLibrary(
             library,

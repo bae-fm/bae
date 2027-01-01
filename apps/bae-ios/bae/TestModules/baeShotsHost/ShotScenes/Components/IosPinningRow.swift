@@ -8,7 +8,8 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosPinningRow` across 402 points: queued, pinning 35% along, after
-    /// a failed pin, and of a release the library no longer holds.
+    /// a failed pin, of a release the library no longer holds, and waiting for
+    /// an original that is missing on the computer that keeps the library.
     static var iosPinningRowScenes: [ShotScene] {
         [
             component("ios.component.pinning-row.queued") {
@@ -30,6 +31,15 @@ extension ShotScene {
             },
             component("ios.component.pinning-row.release-removed") {
                 pinningRow(title: nil, state: .queued)
+            },
+            component("ios.component.pinning-row.waiting-original-missing") {
+                pinningRow(
+                    title: "Late Arrivals",
+                    state: .waiting(
+                        line: BoardSync.missingOriginal.localizedLine,
+                        onRetry: {}
+                    )
+                )
             },
         ]
     }

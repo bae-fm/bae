@@ -8,6 +8,7 @@ import SwiftUI
 
 /// Your devices: this device first, "This device" under its name, then each
 /// other device by name with its menu, which offers Remove…, then Add device;
+/// the computer that keeps the library says so and has no menu;
 /// and the removed devices in their own list. Add device opens the Add a
 /// device sheet over the screen, which also opens at once when `adding`.
 public struct IosSettingsDevices: View {
@@ -90,7 +91,7 @@ struct DeviceRows: View {
             else {
                 IosRow(
                     Text(verbatim: device.name),
-                    subtitle: device.isSelf ? Text("This device") : nil
+                    subtitle: device.note.map { Text(verbatim: $0) }
                 )
             }
         }

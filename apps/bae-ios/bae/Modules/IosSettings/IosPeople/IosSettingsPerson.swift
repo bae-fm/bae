@@ -8,7 +8,8 @@ import SwiftUI
 
 /// A person's page, titled with their name: the role changes this iPhone
 /// asked for, their role, which an admin changes, removing them from the
-/// library, which asks first, the id of their S3 access key, and their
+/// library, which asks first, the id of their S3 access key, or why an admin
+/// cannot remove the person whose computer keeps the library, and their
 /// devices with the removed ones in a closed list. The page closes once the
 /// person has left the library.
 public struct IosSettingsPerson: View {
@@ -77,13 +78,24 @@ private struct PersonPage: View {
     private var sync
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(MembershipStore.self)
+    private var membership
 
     private var member: BridgeMember { person.membership }
+
+    private var note: String? {
+        if let keyLine = member.access?.keyLine { return keyLine }
+        guard membership.selfIsAdmin, let computer = member.keepingComputer else { return nil }
+        return KeptLibraryWords.cannotRemove(
+            person.profile?.name ?? String(localized: "No name yet"),
+            computer: computer
+        )
+    }
 
     var body: some View {
         Group {
             AdminChangesList(place: .member(member: member.id))
-            IosSection(note: member.access?.keyLine.map { Text(verbatim: $0) }) {
+            IosSection(note: note.map { Text(verbatim: $0) }) {
                 IosList {
                     IosRow(Text("Role"), value: Text(verbatim: member.role.label)) {
                         if let change = member.roleChange {

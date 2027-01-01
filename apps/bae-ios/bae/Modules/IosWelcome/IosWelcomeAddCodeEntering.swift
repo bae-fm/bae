@@ -9,8 +9,10 @@ import SwiftUI
 /// invite then asks the person's name while a restore starts, or asks for
 /// the S3 key first. The field shows the code in groups of four. A code that
 /// doesn't read, and a restore or join that failed, say so under the field.
-/// A join this iPhone had under way, whose code bae kept, offers Join while
-/// the field is empty, which resumes it.
+/// One that did not reach the computer that keeps the library offers Try
+/// again in Continue's place, until the person changes the code, and opens with
+/// the keyboard down. A join this iPhone had under way, whose code bae kept,
+/// offers Join while the field is empty, which resumes it.
 struct IosWelcomeAddCodeEntering: View {
     @CountsBody(IosWelcomeAddCodeEntering.self)
     private var countsBody
@@ -33,34 +35,52 @@ struct IosWelcomeAddCodeEntering: View {
         form.codeInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// The sheet's height, as the board draws it.
-    private static var height: CGFloat { 400 }
+    /// The sheet's height, as the boards draw it: above the keyboard, and
+    /// with the keyboard down, taller, while it says that the computer does
+    /// not answer.
+    private var height: IosSheetHeight {
+        form.stoppedUnreached == nil
+            ? IosSheetHeight(points: 400, aboveKeyboard: true)
+            : IosSheetHeight(points: 440)
+    }
 
     var body: some View {
         IosSheet(
             Text("Enter code"),
             end: action,
-            height: IosSheetHeight(points: Self.height, aboveKeyboard: true)
+            height: height
         ) {
             ScrollView {
-                IosSection(note: Text("Enter your restore code, or an invite to a library.")) {
-                    IosList {
-                        if let resumedJoin {
-                            IosRow(Text("Library"), value: Text(verbatim: resumedJoin.libraryName))
+                VStack(spacing: 0) {
+                    IosSection(note: Text("Enter your restore code, or an invite to a library.")) {
+                        IosList {
+                            if let resumedJoin {
+                                IosRow(
+                                    Text("Library"),
+                                    value: Text(verbatim: resumedJoin.libraryName)
+                                )
+                            }
+                            IosTextField(
+                                text: $form.typedCode,
+                                placeholder: Text("Restore code or invite"),
+                                label: Text("Restore code or invite"),
+                                kind: .code
+                            )
+                            .focused($focused)
+                            .onAppear { focused = form.stoppedUnreached == nil }
                         }
-                        IosTextField(
-                            text: $form.typedCode,
-                            placeholder: Text("Restore code or invite"),
-                            label: Text("Restore code or invite"),
-                            kind: .code
-                        )
-                        .focused($focused)
-                        .onAppear { focused = true }
+                    }
+                    if let unreached = form.stoppedUnreached {
+                        IosSection {
+                            IosWelcomeUnreachedNotice(unreached: unreached)
+                        }
                     }
                 }
-                ForEach(notices, id: \.line) { error in
-                    IosNotice(Text(verbatim: error.line), tone: .danger, look: .quiet)
-                        .padding(.horizontal, ThemeSpace.page)
+                if form.stoppedUnreached == nil {
+                    ForEach(notices, id: \.line) { error in
+                        IosNotice(Text(verbatim: error.line), tone: .danger, look: .quiet)
+                            .padding(.horizontal, ThemeSpace.page)
+                    }
                 }
             }
         }
@@ -73,6 +93,9 @@ struct IosWelcomeAddCodeEntering: View {
     }
 
     private var action: IosSheetEnd {
+        if form.stoppedUnreached != nil {
+            return .action(Text("Try again"), off: false) { form.tryAgain() }
+        }
         if resumedJoin != nil {
             return .action(Text("Join"), off: false) { form.start() }
         }

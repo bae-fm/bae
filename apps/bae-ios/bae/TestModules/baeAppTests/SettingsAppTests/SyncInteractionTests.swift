@@ -232,10 +232,45 @@ final class SyncInteractionTests: HostedTestCase {
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.any(containing: BridgeRestoreCodeShare.fake.code))
     }
+
+    func testTheSyncPageNamesTheComputerThatKeepsTheLibrary() async throws {
+        let computer = "Study Mac"
+        let location = BridgeStorageLocation.ownComputer(computer: computer)
+        let sync = try await SyncFixture.open(
+            for: self,
+            recordedStorage: BridgeRecordedStorage(location: location, access: nil),
+            cloudHome: .keptOn(computer: computer, route: .localNetwork)
+        )
+        let screen = sync.screen
+        _ = try await screen.element(.any(containing: "Kept on \(computer)"))
+        _ = try await screen.element(.any(containing: "On your local network"))
+        _ = try await screen.element(
+            .any(containing: "It cannot bring the library back if you lose \(computer).")
+        )
+        XCTAssertNil(screen.find(.button("Replace key")))
+
+        // The computer stops answering, and the page says so.
+        var shown = BridgeSyncShown.fixtureOffline
+        shown.cause = .computerNotReached(computer: computer, since: nil, unsentChanges: false)
+        shown.fix = .retryNow
+        sync.library.handle.deliverSyncStatus(
+            BridgeSyncStatusSnapshot(
+                shown: shown,
+                setupRunning: false,
+                cloudHome: .keptOn(computer: computer, route: nil),
+                undoneSetup: nil
+            )
+        )
+        try await screen.untilSettled("the page to offer to retry") {
+            screen.find(.button(containing: "Retry")) != nil
+        }
+        XCTAssertNil(screen.find(.any(containing: "On your local network")))
+        XCTAssertNil(screen.find(.any(containing: "Kept on \(computer)")))
+    }
 }
 
-/// A library over the fake core with the Sync page open: S3 storage, a
-/// synced status and a restore code.
+/// A library over the fake core with the Sync page open: S3 storage unless a
+/// test names another, a synced status and a restore code.
 @MainActor
 struct SyncFixture {
     static let keyId = "AKIAFAKEKEY"
@@ -257,11 +292,13 @@ struct SyncFixture {
     static func open(
         for test: HostedTestCase,
         shown: BridgeSyncShown = .fixtureSynced,
+        recordedStorage: BridgeRecordedStorage = .fakeS3(keyId: keyId),
+        cloudHome: BridgeCloudHome = .recorded(location: .fakeS3),
         onSyncPage: Bool = true,
         openURL: (@MainActor (URL) -> Void)? = nil,
         clock: ShownClock? = nil
     ) async throws -> SyncFixture {
-        let library = FakeLibrary(recordedStorage: .fakeS3(keyId: keyId), restoreCode: .fake)
+        let library = FakeLibrary(recordedStorage: recordedStorage, restoreCode: .fake)
         let settings = library.handle.fakeSettings
         settings.libraryName = SettingsFixture.libraryName
         settings.ratingSystems = .fake(canChange: true)
@@ -277,7 +314,7 @@ struct SyncFixture {
             BridgeSyncStatusSnapshot(
                 shown: shown,
                 setupRunning: false,
-                cloudHome: .recorded(location: .fakeS3),
+                cloudHome: cloudHome,
                 undoneSetup: nil
             )
         )

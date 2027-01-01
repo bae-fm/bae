@@ -26,6 +26,16 @@ enum BoardWelcome {
         offersOpen: true
     )
 
+    /// Home music, kept on Ana's Mac.
+    static let keptHomeMusic = BridgeLibrary(
+        id: homeMusic.id,
+        name: homeMusic.name,
+        path: homeMusic.path,
+        state: .openable(storage: BoardSync.keptOn),
+        isActive: false,
+        offersOpen: true
+    )
+
     /// Odile’s records, which never synced.
     static let odilesRecords = BridgeLibrary(
         id: "records",
@@ -118,6 +128,23 @@ enum BoardWelcome {
         ),
         libraryName: "Home music",
         inviter: "Ana"
+    )
+
+    /// Ana's invite to Home music, kept on Ana's Mac.
+    static let keptInvite = BridgeInviteInfo(
+        metadata: keptMetadata,
+        libraryName: "Home music",
+        inviter: "Ana"
+    )
+
+    /// What a code of the library on Ana's Mac says: a code names no computer.
+    static let keptMetadata = BridgeCodeMetadata(
+        libraryId: "home",
+        memberId: "ana",
+        provider: .ownComputer,
+        location: .ownComputer(computer: nil),
+        oauthAccess: nil,
+        s3Key: .unused
     )
 
     /// The code a join or a pairing shows both devices.

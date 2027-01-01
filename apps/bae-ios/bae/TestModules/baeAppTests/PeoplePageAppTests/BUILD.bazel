@@ -6,6 +6,7 @@ bae_ios_swift_test_library(
         "DeviceCutOffFlowTests.swift",
         "DeviceFlowTests.swift",
         "InviteFlowTests.swift",
+        "KeptLibraryPeopleTests.swift",
         "PeopleFlowFixture.swift",
         "PeopleFlowTests.swift",
         "PeopleLeavingTests.swift",

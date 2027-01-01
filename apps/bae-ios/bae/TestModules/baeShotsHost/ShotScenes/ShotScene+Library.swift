@@ -182,6 +182,20 @@ extension ShotScene {
             shot.playbackStore.failure = .syncDisconnected
             return albumsScreen(shot)
         },
+        ShotScene(id: "ios.errors.alert.play-no-answer") {
+            let shot = albumsLibrary(BoardLibrary.albums)
+            shot.playbackStore.failure = .computerNotReached(computer: BoardSync.computer)
+            return albumsScreen(shot)
+        },
+        ShotScene(id: "ios.errors.alert.play-original-missing") {
+            let shot = albumsLibrary(BoardLibrary.albums)
+            shot.playbackStore.failure = .originalUnavailable(
+                track: "Harbor Lights",
+                computer: BoardSync.computer,
+                problem: .missing
+            )
+            return albumsScreen(shot)
+        },
         // The problem the Activity sheet listed, opened from the sheet as an
         // alert with its causes.
         ShotScene(id: "ios.activity.sheet.problem-open") {

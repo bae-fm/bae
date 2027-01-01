@@ -9,7 +9,9 @@ extension ShotScene {
     /// The Sync page (`ios.settings.sync.`): on S3, Dropbox and OneDrive,
     /// with the code shown, waiting with its countdown, signed out of Dropbox
     /// and of S3, and the S3 key sheet open empty, filled, refused and
-    /// checking, and after the key was replaced.
+    /// checking, and after the key was replaced; and of a library that Ana's
+    /// Mac keeps, connected on the local network, with no answer, and with the
+    /// local network off.
     static let syncScenes: [ShotScene] = [
         ShotScene(id: "ios.settings.sync.s3") {
             syncPage(BoardSync.s3)
@@ -94,16 +96,34 @@ extension ShotScene {
                 line: .saved(oldKey: BoardSync.oldKey)
             )
         },
+        ShotScene(id: "ios.settings.sync.kept-on") {
+            syncPage(BoardSync.keptOn, route: .localNetwork)
+        },
+        ShotScene(id: "ios.settings.sync.kept-on-no-answer") {
+            syncPage(BoardSync.keptOn, shown: BoardSync.noAnswer)
+        },
+        ShotScene(id: "ios.settings.sync.kept-on-local-network-off") {
+            syncPage(
+                BoardSync.keptOn,
+                shown: shown(
+                    key: "core.sync.status.local_network_off",
+                    cause: .localNetworkOff(computer: BoardSync.computer),
+                    fix: .turnOnLocalNetwork,
+                    lastSynced: BaeShotLook.clock.addingTimeInterval(-2 * 3_600)
+                )
+            )
+        },
     ]
 
     /// The Sync page of a library kept in `location`, whose status is
-    /// `shown`, with the S3 key sheet showing `sheet` and its fields holding
+    /// `shown`, connected by `route` when a computer keeps it, with the S3 key sheet showing `sheet` and its fields holding
     /// `typed`, or the page showing `line` after a key was replaced. The
     /// scene waits for the restore code, and for the caret when the sheet
     /// shows its fields.
     private static func syncPage(
         _ location: BridgeStorageLocation,
         shown: BridgeSyncShown = .fixtureSynced,
+        route: BridgeComputerRoute? = nil,
         keyId: String = BoardSync.oldKey,
         sheet: S3KeyReplacement.Sheet? = nil,
         line: S3KeyReplacement.Line? = nil,
@@ -121,7 +141,7 @@ extension ShotScene {
             BridgeSyncStatusSnapshot(
                 shown: shown,
                 setupRunning: false,
-                cloudHome: .recorded(location: BoardSync.dropbox),
+                cloudHome: BoardSync.cloudHome(of: location, route: route),
                 undoneSetup: nil
             )
         )

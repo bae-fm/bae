@@ -487,6 +487,9 @@ enum Interaction: Hashable {
     case setMainPersonPicture
     /// An interaction with the screen that restores over this iPhone's copy.
     case restoreOver(RestoreOverInteraction)
+    /// An interaction with the welcome while the computer that keeps the
+    /// code's library does not answer.
+    case unreachedComputer(UnreachedComputerInteraction)
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -686,6 +689,7 @@ enum WorkBudgets: WorkBudgetTable {
             openPlaylistExceptions,
             openWorkPartExceptions,
             openWorkReleaseExceptions,
+            unreachedComputerExceptions,
         ]
         .flatMap { $0 } + transferExceptions + welcomeExceptions
 

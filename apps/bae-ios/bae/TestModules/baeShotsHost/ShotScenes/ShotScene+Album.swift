@@ -70,6 +70,11 @@ extension ShotScene {
                 )
             )
         },
+        ShotScene(id: "ios.album.page.pin-waiting-original-missing") {
+            albumPage(
+                BoardAlbum.lowTideHours.pinning(.waiting(original: BoardSync.missingOriginal))
+            )
+        },
         ShotScene(id: "ios.album.page.upload-queued") {
             albumPage(BoardAlbum.lowTideHours.uploading())
         },
@@ -150,7 +155,8 @@ extension ShotScene {
                 BoardAlbum.lowTideHours.changingRelease { release in
                     release.playability = .onOtherDevice(device: .active(name: "Ana’s Mac"))
                     release.offersPlayback = false
-                }
+                },
+                in: ShotLibrary(elapsed: 88, track: .northbound)
             )
         },
     ]

@@ -108,6 +108,13 @@ final class ShotLibrary {
         playbackStore.apply(.playing(track: BoardAlbum.playingTrack(track, cover: cover)))
     }
 
+    /// Keep the library on the boards' computer, as its settings record it.
+    func keptOnComputer() {
+        configStore.applyRecordedStorageSnapshot(
+            BridgeRecordedStorage(location: BoardSync.keptOn, access: nil)
+        )
+    }
+
     /// `list`, which the scene waits for until its first rows reach the
     /// screen.
     func awaited<Row: Sendable>(
@@ -236,6 +243,7 @@ final class ShotLibrary {
                 .environment(syncActivity)
                 .environment(syncStatus)
                 .environment(configStore)
+                .libraryHome(of: configStore)
                 .environment(iPhone.setup)
                 .environment(iPhone.removals)
                 .environment(iPhone.bugReports)

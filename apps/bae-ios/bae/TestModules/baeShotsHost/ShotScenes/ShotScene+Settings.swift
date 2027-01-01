@@ -104,17 +104,15 @@ extension ShotScene {
             storagePage(BoardStorage.usual, deleting: (540_000_000, 0.6))
         },
         ShotScene(id: "ios.storage.releases") {
+            releasesPage(BoardSettings.phoneReleases(otherDevice: BoardSync.computer))
+        },
+        ShotScene(id: "ios.storage.releases.kept-on") {
             let shot = ShotLibrary()
-            let totalSize = BoardSettings.phoneReleases.reduce(UInt64(0)) { $0 + $1.totalSize }
-            let list = shot.awaited(
-                BridgeListQueries.fixed(
-                    BoardSettings.phoneReleases,
-                    answers: shot.answers,
-                    extra: .transfers(.storage(totalSize: totalSize, searching: false))
-                )
+            shot.keptOnComputer()
+            return releasesPage(
+                BoardSettings.phoneReleases(otherDevice: "Ben’s MacBook"),
+                in: shot
             )
-            shot.settings = BoardSettings.calls(phoneReleaseList: { _ in list })
-            return shot.stage(IosStorageReleases(back: Text("Storage")))
         },
         ShotScene(id: "ios.storage.pinning") {
             pinningScreen(
@@ -125,6 +123,12 @@ extension ShotScene {
         },
         ShotScene(id: "ios.storage.pinning.failed") {
             pinningScreen(BoardSettings.failedPinCounts, queue: BoardSettings.failedPinQueue)
+        },
+        ShotScene(id: "ios.storage.pinning.kept-on-no-answer") {
+            pinningScreen(
+                BoardSettings.waitingPinCounts,
+                queue: BoardSettings.waitingPinQueue
+            )
         },
         ShotScene(id: "ios.storage.pinning.none") {
             pinningScreen(BoardSettings.noPinCounts, queue: [])
@@ -206,6 +210,24 @@ extension ShotScene {
             shot.deviceStorage.showDeleting(size: deleting.size)
         }
         return shot.stage(IosSettingsStorage(back: Text("Settings")))
+    }
+
+    /// The Releases page listing `releases`, opened from Storage in the
+    /// library `shot`.
+    private static func releasesPage(
+        _ releases: [BridgePhoneReleaseRow],
+        in shot: ShotLibrary = ShotLibrary()
+    ) -> ShotStage {
+        let totalSize = releases.reduce(UInt64(0)) { $0 + $1.totalSize }
+        let list = shot.awaited(
+            BridgeListQueries.fixed(
+                releases,
+                answers: shot.answers,
+                extra: .transfers(.storage(totalSize: totalSize, searching: false))
+            )
+        )
+        shot.settings = BoardSettings.calls(phoneReleaseList: { _ in list })
+        return shot.stage(IosStorageReleases(back: Text("Storage")))
     }
 
     /// The Pinning screen, opened from the library screen's Activity sheet,

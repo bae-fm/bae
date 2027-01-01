@@ -407,14 +407,24 @@ private struct SavedCodeOptions: View {
     private static func deleteMessage(_ entry: SavedRestoreEntry) -> String {
         switch entry {
         case .readable(let saved):
-            String(
-                localized:
-                    "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
-            )
+            switch saved.info.location {
+            // A code made before the computer first served the library names no
+            // location.
+            case .ownComputer, nil:
+                String(
+                    localized:
+                        "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or on the computer that keeps the library."
+                )
+            case .s3, .dropbox, .oneDrive, .cloudKit:
+                String(
+                    localized:
+                        "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
+                )
+            }
         case .unreadable:
             String(
                 localized:
-                    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
+                    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library."
             )
         }
     }

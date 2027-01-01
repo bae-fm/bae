@@ -74,10 +74,12 @@ private struct AddDeviceSheetModifier: ViewModifier {
 }
 
 /// The Add a device sheet, with Cancel and Done, which both close Add device:
-/// a spinner while bae makes the code; then the code to scan, with Copy code and Share, which hand out the code
-/// to type; "Adding <name>…" once the person added a new device, then that
-/// it was added; or that the code ended or the request was refused. It says
-/// why when the code can't be made or the pairing's status can't be read.
+/// a spinner while bae makes the code; then the code to scan, with Copy code
+/// and Share, which hand out the code to type, and under it that the computer
+/// that keeps the library does not answer, while it doesn't; "Adding <name>…"
+/// once the person added a new device, then that it was added; or that the code
+/// ended or the request was refused. It says why when the code can't be made or
+/// the pairing's status can't be read.
 struct IosSettingsAddDevice: View {
     @CountsBody(IosSettingsAddDevice.self)
     private var countsBody
@@ -131,11 +133,14 @@ struct IosSettingsAddDevice: View {
                     // Copy code and Share hand out the code to type; on S3
                     // the QR code holds the key too, so a device that scans
                     // it asks for none.
-                    IosScanCode(
-                        Text("Scan or enter the code on the new device."),
-                        qr: started.adding.qrText,
-                        code: started.adding.code
-                    )
+                    VStack(spacing: 0) {
+                        IosScanCode(
+                            Text("Scan or enter the code on the new device."),
+                            qr: started.adding.qrText,
+                            code: started.adding.code
+                        )
+                        IosComputerAwayNotice()
+                    }
                     .padding(.vertical, ThemeSpace.section)
                     .padding(.horizontal, ThemeSpace.edge)
                 }

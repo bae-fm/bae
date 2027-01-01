@@ -9,6 +9,7 @@ bae_ios_swift_test_library(
         "RecoveryInteractionTests.swift",
         "RestoreOverInteractionTests.swift",
         "WelcomeFlowTests.swift",
+        "WelcomeKeptLibraryTests.swift",
         "WelcomeScreenTests.swift",
     ],
     module_name = "WelcomeScreenAppTests",

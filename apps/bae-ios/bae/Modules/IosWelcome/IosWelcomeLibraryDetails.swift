@@ -28,14 +28,18 @@ public struct IosWelcomeLibraryDetails: View {
         self.readStanding = readStanding
     }
 
-    /// The sheet's height, as the board draws it.
-    private static var height: CGFloat { 520 }
+    /// The sheet's height, as the boards draw it: less for a library that a
+    /// computer keeps, whose storage is one row.
+    private var height: CGFloat {
+        if case .openable(storage: .ownComputer) = library.state { return 400 }
+        return 520
+    }
 
     public var body: some View {
         IosSheet(
             Text(verbatim: library.title),
             end: .done,
-            height: IosSheetHeight(points: Self.height, orLarge: true)
+            height: IosSheetHeight(points: height, orLarge: true)
         ) {
             ScrollView {
                 IosSection {

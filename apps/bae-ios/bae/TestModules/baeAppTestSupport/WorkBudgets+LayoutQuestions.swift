@@ -342,6 +342,14 @@ extension WorkBudgets {
         .restoreOver(.back): 0,
         .restoreOver(.backBySwipe): 0,
         .restoreOver(.failFinish): 84,
+        .unreachedComputer(.followJoin): 33,
+        .unreachedComputer(.tryCodeAgain): 109,
+        .unreachedComputer(.trySavedCodeAgain): 99,
+        .unreachedComputer(.tryRestoreOverAgain): 102,
+        .unreachedComputer(.openSettingsFromCode): 0,
+        // The welcome takes the flow's place and lists its saved codes.
+        .unreachedComputer(.openSettingsFromSavedCode): 260,
+        .unreachedComputer(.cancelSavedCode): 260,
         // Under the flow, the welcome draws its libraries and saved codes for
         // the frame before the restore's running step takes the screen.
         .restoreSavedCode: 329,

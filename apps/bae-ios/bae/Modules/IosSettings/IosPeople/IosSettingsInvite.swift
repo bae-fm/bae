@@ -140,11 +140,11 @@ struct IosSettingsInvite: View {
     }
 
     private func focusFirstField(for storage: InviteStorage) {
-        if storage == .s3 {
-            keyFocus = usesOwnKey ? nil : .id
-        }
-        else {
-            emailFocused = true
+        switch storage {
+        case .s3: keyFocus = usesOwnKey ? nil : .id
+        case .dropbox, .oneDrive, .iCloud: emailFocused = true
+        // An invite to a library that a computer keeps has nothing to type.
+        case .ownComputer: break
         }
     }
 

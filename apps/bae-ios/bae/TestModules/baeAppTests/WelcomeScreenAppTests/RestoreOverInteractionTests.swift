@@ -140,6 +140,36 @@ final class RestoreOverInteractionTests: HostedTestCase {
     }
 
     @MainActor
+    func testTryAgainRunsARestoreThatDidNotReachTheComputer() async throws {
+        let host = Self.restoringHost()
+        host.line.release(call: "restoreReplacingDevice")
+        host.bootstrapError.change {
+            $0 = .Diagnostic(
+                category: .storage(failure: .computerNotReached),
+                detail: "no address answered"
+            )
+        }
+        let (screen, _) = try await typed(Fixture.restoreCode, over: host)
+        try await screen.settledTap(.button("Restore"))
+        let notice = HostedQuery.any(
+            containing: "The computer that keeps this library does not answer"
+        )
+        _ = try await screen.element(notice)
+        XCTAssertNil(screen.find(.button("Restore")))
+
+        host.line.hold(call: "restoreReplacingDevice")
+        try await screen.checkWork(
+            .unreachedComputer(.tryRestoreOverAgain),
+            activating: .button("Try again")
+        )
+        XCTAssertNil(screen.find(notice))
+        XCTAssertEqual(
+            host.line.calls.all.map(\.name),
+            ["restoreReplacingDevice", "restoreReplacingDevice"]
+        )
+    }
+
+    @MainActor
     func testRestoreOnACodeWithoutAKeyAsksForTheS3Key() async throws {
         let host = Fixture.host()
         let (screen, _) = try await typed(Fixture.restoreCodeWithoutKey, over: host)

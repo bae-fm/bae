@@ -17,8 +17,9 @@ private let logger = Logger.bae("IosWelcomeAddCode")
 /// check. A join or pairing that ends without letting this iPhone in takes
 /// it with one step that says so. A restore or join that stops, or a code
 /// that doesn't read, says so on the sheet; a saved code's restore that
-/// stops says so in an alert. Cancel on the sheet, or leaving the scanner,
-/// closes the flow (`onClose`).
+/// stops says so in an alert. One that did not reach the computer that keeps
+/// the library says so there, with Try again. Cancel on the sheet, or leaving
+/// the scanner, closes the flow (`onClose`).
 struct IosWelcomeAddCode<Background: View>: View {
     @CountsBody(IosWelcomeAddCode.self)
     private var countsBody
@@ -65,6 +66,7 @@ struct IosWelcomeAddCode<Background: View>: View {
                     libraryName: invite.libraryName,
                     name: $form.joinName,
                     error: form.error,
+                    unreached: form.stoppedUnreached,
                     canJoin: form.canJoin,
                     onJoin: form.join,
                     onBack: onClose
@@ -112,6 +114,11 @@ struct IosWelcomeAddCode<Background: View>: View {
             ) {
                 sheet
                     .failureAlert($cameraFailure)
+            }
+        }
+        else if let unreached = form.stoppedUnreached {
+            background.overlay {
+                IosWelcomeUnreachedAlert(form: form, unreached: unreached, onClose: onClose)
             }
         }
         else {
@@ -173,7 +180,9 @@ struct IosWelcomeAddCode<Background: View>: View {
 /// copy, after another of their devices replaced their keys, or finishes
 /// such a restore that stopped partway, which begins at once from what core
 /// kept. Restore reads the code, off until the field holds something; the
-/// running restore takes the screen. Back leaves (`onBack`).
+/// running restore takes the screen. After one that did not reach the
+/// computer that keeps the library, Try again is in Restore's place. Back
+/// leaves (`onBack`).
 public struct RestoreOverScreen: View {
     @CountsBody(RestoreOverScreen.self)
     private var countsBody
@@ -214,15 +223,21 @@ public struct RestoreOverScreen: View {
                                 )
                             }
                         }
-                        ForEach(notices, id: \.line) { error in
-                            IosNotice(Text(verbatim: error.line), tone: .danger, look: .quiet)
+                        if let unreached = form.stoppedUnreached {
+                            IosWelcomeUnreachedNotice(unreached: unreached)
+                            IosButton(Text("Try again"), large: true, action: form.tryAgain)
                         }
-                        IosButton(
-                            Text("Restore"),
-                            large: true,
-                            off: !form.canContinue,
-                            action: form.submit
-                        )
+                        else {
+                            ForEach(notices, id: \.line) { error in
+                                IosNotice(Text(verbatim: error.line), tone: .danger, look: .quiet)
+                            }
+                            IosButton(
+                                Text("Restore"),
+                                large: true,
+                                off: !form.canContinue,
+                                action: form.submit
+                            )
+                        }
                     }
                 }
                 .iosBack(onBack)

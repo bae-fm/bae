@@ -37,6 +37,13 @@ extension ShotScene {
         ) {
             ShotWelcome(standing: BoardWelcome.standing(unsent: true)).firstScreen()
         },
+        ShotScene(
+            id: "ios.welcome.library-details.kept-on",
+            touches: ["Options for Home music", "Details…"]
+        ) {
+            ShotWelcome(libraries: [BoardWelcome.keptHomeMusic, BoardWelcome.odilesRecords])
+                .firstScreen()
+        },
         ShotScene(id: "ios.welcome.libraries.none") {
             ShotWelcome(libraries: []).firstScreen()
         },
@@ -273,6 +280,21 @@ extension ShotScene {
                     )
                 )
         },
+        ShotScene(id: "ios.welcome.join.waiting-no-answer") {
+            ShotWelcome()
+                .stage(
+                    IosWelcomeJoinWaiting(
+                        invite: BoardWelcome.keptInvite,
+                        status: .waitingForApproval(confirmation: BoardWelcome.confirmation),
+                        steps: nil,
+                        error: nil,
+                        unreached: .noAnswer,
+                        cancellable: false,
+                        onCancel: {},
+                        onBack: {}
+                    )
+                )
+        },
         ShotScene(id: "ios.welcome.join.ended") {
             ShotWelcome()
                 .stage(
@@ -316,6 +338,12 @@ extension ShotScene {
             form.edit(code: BoardWelcome.restoreCode)
             return shot.codeEntry(form, isDrawn: { $0.windowHoldsFocus })
         },
+        ShotScene(id: "ios.welcome.add-code.no-answer") {
+            unreachedCode(localNetworkRefused: false)
+        },
+        ShotScene(id: "ios.welcome.add-code.local-network-off") {
+            unreachedCode(localNetworkRefused: true)
+        },
         ShotScene(id: "ios.welcome.add-code.s3-key-needed") {
             let shot = ShotWelcome(libraries: [])
             let form = shot.codeForm(reading: BoardWelcome.s3RestoreCode)
@@ -324,6 +352,22 @@ extension ShotScene {
             return shot.codeEntry(form, isDrawn: { $0.windowHoldsFocus })
         },
     ]
+
+    /// Enter code after a restore that did not reach the computer that keeps
+    /// the library, whose code stays in the field.
+    private static func unreachedCode(localNetworkRefused: Bool) -> ShotStage {
+        let shot = ShotWelcome(libraries: [])
+        let form = shot.codeForm(
+            reading: .restore(metadata: BoardWelcome.keptMetadata),
+            restoringOver: UnreachedHost(libraries: []),
+            localNetworkRefused: localNetworkRefused
+        )
+        form.acceptCode(BoardWelcome.restoreCode)
+        return shot.codeEntry(
+            form,
+            isDrawn: { _ in form.unreached != nil && !form.isRunning }
+        )
+    }
 
     /// A reset that failed because Dropbox refused the saved sign-in.
     private static var refusedReset: ScreenFailure? {
@@ -342,6 +386,23 @@ extension ShotScene {
             preconditionFailure("a scene's failure is no cancellation")
         }
         return shown
+    }
+}
+
+/// A host whose restore ends at once without reaching the computer that keeps
+/// the library.
+private final class UnreachedHost: FakeBridgeHost, @unchecked Sendable {
+    override func restoreFromCode(
+        code: String,
+        credentials: BridgeS3Credentials?,
+        deviceName: String,
+        setup: BridgeLibrarySetup,
+        cancellation: BridgeCancellation
+    ) async throws -> BridgeBootstrapResult {
+        throw BridgeError.Diagnostic(
+            category: .storage(failure: .computerNotReached),
+            detail: "no address of the computer answered"
+        )
     }
 }
 

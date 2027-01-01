@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import IosComponents
 import SwiftUI
@@ -6,7 +7,8 @@ import SwiftUI
 /// The step after an invite's code reads: it asks the joining person's name,
 /// which their join request carries, then joins; Join is off while the name
 /// is blank. Back returns to the welcome. A name core refuses shows as the
-/// step's error.
+/// step's error, and so does a computer that keeps the library and did not
+/// answer.
 struct IosWelcomeJoinName: View {
     @CountsBody(IosWelcomeJoinName.self)
     private var countsBody
@@ -15,6 +17,8 @@ struct IosWelcomeJoinName: View {
     @Binding
     var name: String
     let error: DisplayError?
+    /// Why the last Join did not reach the computer that keeps the library.
+    var unreached: ComputerUnreached?
     let canJoin: Bool
     let onJoin: () -> Void
     let onBack: () -> Void
@@ -36,7 +40,10 @@ struct IosWelcomeJoinName: View {
                         .onSubmit { if canJoin { onJoin() } }
                     }
                 }
-                if let error {
+                if let unreached {
+                    IosWelcomeUnreachedNotice(unreached: unreached)
+                }
+                else if let error {
                     IosNotice(Text(verbatim: error.line), tone: .danger, look: .quiet)
                 }
                 IosButton(Text("Join"), large: true, off: !canJoin, action: onJoin)

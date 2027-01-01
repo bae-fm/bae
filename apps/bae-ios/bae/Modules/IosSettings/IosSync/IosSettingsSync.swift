@@ -11,7 +11,8 @@ private let logger = Logger.bae("IosSettingsSync")
 
 /// The Sync page: the state sync is in, with its cause, its fix and when
 /// sync last finished, and the notices of what a fix runs; then the
-/// library's cloud home, with Replace key on S3, and its restore code. bae
+/// library's cloud home, with Replace key on S3, or how this iPhone is
+/// connected to the computer that keeps it, and its restore code. bae
 /// makes the code as the page opens and drops it as the page closes. Replace
 /// key and Sign in to S3 open the S3 key sheet.
 public struct IosSettingsSync: View {
@@ -77,7 +78,12 @@ public struct IosSettingsSync: View {
                     )
                     SyncNotices(signIns: signIns, failure: failure)
                     if let location = configStore.storage {
-                        cloudHome(location)
+                        if case .ownComputer = location {
+                            KeptOn()
+                        }
+                        else {
+                            cloudHome(location)
+                        }
                         IosRestoreCodeContainer(reveal: reveal, location: location)
                     }
                 }
@@ -143,6 +149,25 @@ public struct IosSettingsSync: View {
 @MainActor
 final class SyncPagePresence {
     var isShown = false
+}
+
+/// How this iPhone is connected to the computer that keeps the library. While
+/// it isn't, the page's status says so, and there is no section.
+private struct KeptOn: View {
+    @CountsBody(KeptOn.self)
+    private var countsBody
+
+    @Environment(SyncStatusStore.self)
+    private var status
+
+    var body: some View {
+        Group {
+            if case .keptOn(let computer, let route?) = status.snapshot?.cloudHome {
+                IosKeptOn(computer, route: route)
+            }
+        }
+        .countsLayout(countsBody)
+    }
 }
 
 /// The notices under the sync status: a storage setup that ended undone,

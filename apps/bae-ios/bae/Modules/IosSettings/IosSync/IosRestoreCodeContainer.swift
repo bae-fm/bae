@@ -76,7 +76,7 @@ struct IosRestoreCodeContainer: View {
         IosRestoreCode(
             groups: groups,
             shown: shown,
-            s3: isS3,
+            location: location,
             onShow: reveal.show,
             onHide: reveal.hide,
             onCopy: { Pasteboard.copy(share.code) },
@@ -92,13 +92,6 @@ struct IosRestoreCodeContainer: View {
                 ) { printFailure = $0 }
             }
         )
-    }
-
-    /// An S3 library's storage opens only with an access key, which the code
-    /// doesn't carry.
-    private var isS3: Bool {
-        if case .s3 = location { return true }
-        return false
     }
 }
 

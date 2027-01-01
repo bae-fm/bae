@@ -44,11 +44,20 @@ enum BoardSettings {
         )
     )
 
-    private static func snapshot(_ shown: BridgeSyncShown) -> BridgeSyncStatusSnapshot {
+    /// The library on Ana's Mac, which does not answer.
+    @MainActor
+    static var noAnswer: BridgeSyncStatusSnapshot {
+        snapshot(BoardSync.noAnswer, home: BoardSync.cloudHome(of: BoardSync.keptOn))
+    }
+
+    private static func snapshot(
+        _ shown: BridgeSyncShown,
+        home: BridgeCloudHome = .recorded(location: BoardSync.dropbox)
+    ) -> BridgeSyncStatusSnapshot {
         BridgeSyncStatusSnapshot(
             shown: shown,
             setupRunning: false,
-            cloudHome: .recorded(location: BoardSync.dropbox),
+            cloudHome: home,
             undoneSetup: nil
         )
     }
@@ -166,6 +175,19 @@ enum BoardSettings {
 
     static let noPinCounts = counts([])
 
+    /// The board's three releases queued while the computer that keeps the
+    /// library does not answer.
+    static let waitingPinQueue = pinQueue.map { op in
+        var waiting = op
+        waiting.state = .queued
+        return waiting
+    }
+
+    static let waitingPinCounts = counts(
+        [BridgeCountLabel(key: "core.queue.queued_to_pin", count: 3)],
+        wait: .computer(computer: BoardSync.computer)
+    )
+
     private static func pin(
         _ id: String,
         _ title: String?,
@@ -184,35 +206,46 @@ enum BoardSettings {
         )
     }
 
-    private static func counts(_ pinSummary: [BridgeCountLabel], hasFailures: Bool = false)
-        -> BridgeDownloadCounts
-    {
+    private static func counts(
+        _ pinSummary: [BridgeCountLabel],
+        hasFailures: Bool = false,
+        wait: BridgeQueueWait? = nil
+    ) -> BridgeDownloadCounts {
         BridgeDownloadCounts(
             pinSummary: pinSummary,
             hasEntries: !pinSummary.isEmpty,
             hasFailures: hasFailures,
-            wait: nil,
+            wait: wait,
             paused: false
         )
     }
 
-    /// The releases the Releases page lists, in the board's order.
-    static let phoneReleases: [BridgePhoneReleaseRow] = [
-        release("copper-sky", "Copper Sky", "Odile Fen", megabytes: 388, .pinned),
-        release("driftwood", "Driftwood", "Mara Quill", megabytes: 301, .pinned),
-        release("ember-fields", "Ember Fields", "Mara Quill", megabytes: 453, .pinned),
-        release("glass-harbor", "Glass Harbor", "Ines Varga Trio", megabytes: 356, .inCloud),
-        release("late-arrivals", "Late Arrivals", "The Cold Assassins", megabytes: 344, .pinned),
-        release("low-tide-hours", "Low Tide Hours", "Mara Quill", megabytes: 402, .pinned),
-        release("salt-meridian", "Salt Meridian", "Odile Fen", megabytes: 512, .pinned),
-        release(
-            "winter-kitchen",
-            "Winter Kitchen",
-            "Odile Fen",
-            megabytes: 331,
-            .onAnotherDevice(device: .active(name: "Ana’s Mac"))
-        ),
-    ]
+    /// The releases the Releases page lists, in the board's order, the last
+    /// of them only on `otherDevice`.
+    static func phoneReleases(otherDevice: String) -> [BridgePhoneReleaseRow] {
+        [
+            release("copper-sky", "Copper Sky", "Odile Fen", megabytes: 388, .pinned),
+            release("driftwood", "Driftwood", "Mara Quill", megabytes: 301, .pinned),
+            release("ember-fields", "Ember Fields", "Mara Quill", megabytes: 453, .pinned),
+            release("glass-harbor", "Glass Harbor", "Ines Varga Trio", megabytes: 356, .inCloud),
+            release(
+                "late-arrivals",
+                "Late Arrivals",
+                "The Cold Assassins",
+                megabytes: 344,
+                .pinned
+            ),
+            release("low-tide-hours", "Low Tide Hours", "Mara Quill", megabytes: 402, .pinned),
+            release("salt-meridian", "Salt Meridian", "Odile Fen", megabytes: 512, .pinned),
+            release(
+                "winter-kitchen",
+                "Winter Kitchen",
+                "Odile Fen",
+                megabytes: 331,
+                .onAnotherDevice(device: .active(name: otherDevice))
+            ),
+        ]
+    }
 
     private static func release(
         _ id: String,

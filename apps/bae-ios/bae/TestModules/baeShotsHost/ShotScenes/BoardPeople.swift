@@ -4,7 +4,8 @@ import Foundation
 
 /// What the People and devices boards show: Ana, an admin with an iPhone
 /// and a laptop, and Ben, who has a tablet and a picture; and the invites
-/// the boards list.
+/// the boards list. In the library that Ana's Mac keeps, that Mac is one of
+/// Ana's devices too.
 enum BoardPeople {
     static let benId = "member-ben"
 
@@ -59,6 +60,44 @@ enum BoardPeople {
             )
         )
     }
+
+    /// Ana with the Mac that keeps the library, between the iPhone and the
+    /// laptop.
+    static func anaKeepingLibrary(removedDevices: Bool = false) -> BridgeLibraryMember {
+        var ana = ana(removedDevices: removedDevices)
+        ana.membership.keepingComputer = BoardSync.computer
+        ana.membership.activeDevices.insert(anasMac, at: 1)
+        ana.membership.activeDeviceCount += 1
+        return ana
+    }
+
+    /// Ana as Ben sees her page: an admin with a tablet, and with the Mac that
+    /// keeps the library, so Ben cannot remove Ana.
+    static var otherAdminKeepingLibrary: BridgeLibraryMember {
+        var ana = ana()
+        ana.membership.isSelf = false
+        ana.membership.keepingComputer = BoardSync.computer
+        ana.membership.roleChange = BridgeMemberRoleChange(role: .member, enabled: true)
+        ana.membership.activeDevices = [
+            anasMac,
+            BridgeActiveDevice(
+                id: 7,
+                name: "Tablet",
+                isSelf: false,
+                keepsLibrary: false,
+                canRemove: true
+            ),
+        ]
+        return ana
+    }
+
+    private static let anasMac = BridgeActiveDevice(
+        id: 6,
+        name: BoardSync.computer,
+        isSelf: false,
+        keepsLibrary: true,
+        canRemove: false
+    )
 
     /// Ben, a member unless `role` says otherwise, with a tablet and a
     /// picture, holding an S3 key when `keyId` names it.
@@ -131,6 +170,30 @@ enum BoardPeople {
     /// An invite whose person hasn't answered yet.
     static func waiting(_ address: String) -> BridgeInvite {
         invite(address, shown: .code(code: code, progress: .waiting))
+    }
+
+    /// An invite to the library that Ana's Mac keeps, which names nobody,
+    /// made on Dec 31 at 2:14 PM and ending a week later.
+    static var keptLibraryInvite: BridgeInvite {
+        let calendar = Calendar.current
+        guard
+            let made = calendar.date(
+                from: DateComponents(year: 2026, month: 12, day: 31, hour: 14, minute: 14)
+            ),
+            let ends = calendar.date(byAdding: .day, value: 7, to: made)
+        else { preconditionFailure("the board's day is a date") }
+        return BridgeInvite(
+            id: "12",
+            member: "member-invited",
+            label: nil,
+            labelInitials: nil,
+            role: .member,
+            madeAt: made,
+            endsAt: ends,
+            access: .keepingComputer,
+            shown: .code(code: code, progress: .waiting),
+            held: nil
+        )
     }
 
     /// An invite whose access sync has not granted.

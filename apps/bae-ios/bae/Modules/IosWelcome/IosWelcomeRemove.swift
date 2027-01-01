@@ -103,15 +103,15 @@ private struct IosWelcomeRemove: View {
     private func question(_ pending: PendingRemoval) -> some View {
         IosAlert(
             String(localized: "Remove \(pending.library.title) from this iPhone?"),
-            message: message(pending.loss),
+            message: message(pending),
             isPresented: Binding(
                 get: { true },
                 set: { if !$0 { removal.answered() } }
             ),
             buttons: [
                 IosAlertButton(String(localized: "Cancel")),
-                // Removing loses nothing, since the library stays in the
-                // cloud, so it is the accent's preferred button.
+                // Removing loses nothing, since the library stays where it is
+                // kept, so it is the accent's preferred button.
                 IosAlertButton(String(localized: "Remove"), preferred: true) {
                     remove(pending)
                 },
@@ -127,16 +127,28 @@ private struct IosWelcomeRemove: View {
         }
     }
 
-    /// What removing loses: nothing in the cloud, or, for a library that
-    /// can't open, whatever this iPhone hadn't sent, uncounted.
-    private func message(_ loss: RemovalLoss) -> String {
-        switch loss {
-        case .counted:
-            String(localized: "The library will remain in the cloud and on your other devices.")
+    /// What removing loses: nothing in the cloud or on the computer that keeps
+    /// the library, or, for a library that can't open, whatever this iPhone
+    /// hadn't sent, uncounted. While that computer does not answer, this
+    /// iPhone leaves without telling it.
+    private func message(_ pending: PendingRemoval) -> String {
+        switch pending.loss {
+        case .counted(_, let computer?):
+            String(
+                localized:
+                    "\(computer) does not answer. bae will remove the library from this iPhone, which stays in the library’s list of devices."
+            )
+        case .counted(_, nil):
+            if case .openable(storage: .ownComputer(let computer?)) = pending.library.state {
+                KeptLibraryWords.remains(on: computer)
+            }
+            else {
+                String(localized: "The library will remain in the cloud and on your other devices.")
+            }
         case .uncounted:
             String(
                 localized:
-                    "This library cannot be opened, so any changes on this iPhone that were not sent are lost. Its copy on this iPhone is deleted; if the library is kept in the cloud, it stays there."
+                    "This library cannot be opened, so any changes on this iPhone that were not sent are lost. Its copy on this iPhone is deleted; if the library is kept in the cloud or on a computer, it stays there."
             )
         }
     }

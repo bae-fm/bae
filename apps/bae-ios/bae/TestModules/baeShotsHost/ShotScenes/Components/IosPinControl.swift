@@ -7,7 +7,8 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `IosPinControl`: queued, downloading and failed.
+    /// `IosPinControl`: queued, downloading, failed, and waiting for an
+    /// original that is missing on the computer that keeps the library.
     static let iosPinControlScenes: [ShotScene] = [
         component("ios.component.pin-control.queued") {
             IosPinControl(.queued) {}
@@ -27,6 +28,11 @@ extension ShotScene {
         },
         component("ios.component.pin-control.failed") {
             IosPinControl(.failed(details: {}, retry: {})) {}
+        },
+        component("ios.component.pin-control.waiting-original-missing") {
+            IosPinControl(
+                .waiting(line: BoardSync.missingOriginal.localizedLine, retry: {})
+            ) {}
         },
     ]
 }
