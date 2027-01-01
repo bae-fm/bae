@@ -51,6 +51,14 @@ forward! { BridgeSync: save this => {
         }
     }
 
+    /// Have devices also reach this computer through bae's relay, or end that.
+    /// Turning it off closes the computer's connection to the relay, and phones
+    /// keep their vouches for the next time. A build that has no relay saves
+    /// the choice and serves without one.
+    fn set_relay(on: bool) -> () {
+        this.keeping.set_relay(on).await.map_err(|error| refused(&error))
+    }
+
     /// Try again to serve the library and to announce this computer, whichever
     /// of them failed.
     fn retry_serving() -> () {

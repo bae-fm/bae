@@ -77,6 +77,7 @@ async fn library(network: &TestNetwork) -> (Store, SyncStatus, Keeping, TestFold
         path,
         lister(network.listed.clone()),
         network.local_network(),
+        false,
         tokio::runtime::Handle::current(),
         Diagnostics::noop(),
     )
@@ -300,6 +301,7 @@ async fn a_library_opens_when_bae_cannot_read_where_it_is_kept() {
         directory.join("serving.json"),
         lister(Arc::new(Mutex::new(vec![loopback()]))),
         TestNetwork::new().local_network(),
+        false,
         tokio::runtime::Handle::current(),
         Diagnostics::noop(),
     );
@@ -328,6 +330,7 @@ async fn a_bug_in_serving_says_that_no_device_can_connect() {
         directory.join("serving.json"),
         Arc::new(|| panic!("the networks broke")),
         TestNetwork::new().local_network(),
+        false,
         tokio::runtime::Handle::current(),
         Diagnostics::noop(),
     )

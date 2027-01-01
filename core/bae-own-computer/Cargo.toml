@@ -15,6 +15,8 @@ path = "src/lib.rs"
 bae-desktop-cfg = { workspace = true }
 
 [dependencies]
+# The traits of the phone's key, whose calls the app answers later.
+async-trait = { workspace = true }
 # Where a failure and a bug are reported, and the thread a search starts on.
 bae-diagnostics = { workspace = true }
 # The search for the computer that keeps a library, and its announcement.
@@ -23,8 +25,13 @@ bae-local-discovery = { workspace = true }
 coven = { workspace = true }
 # The stream of the addresses a search finds.
 futures-util = { workspace = true }
-# The signals of the app coming to the front and of a refused local network.
-tokio = { workspace = true, features = ["sync"] }
+# The phone's key for the relay and the serving preferences, as they are kept.
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+# The signals of the app coming to the front and of a refused local network, and
+# the lock on the phone's key and the task that uses it.
+tokio = { workspace = true, features = ["rt", "sync"] }
 tracing = { workspace = true }
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
@@ -39,10 +46,6 @@ bae-store = { workspace = true }
 bae-sync-status = { workspace = true }
 # How often a taken port is tried again.
 bae-util = { workspace = true }
-# The serving preferences as their file keeps them.
-serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
-thiserror = { workspace = true }
 tokio-util = { workspace = true }
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dev-dependencies]
@@ -54,6 +57,7 @@ coven = { workspace = true, features = ["test-utils"] }
 socket2 = { workspace = true }
 
 [dev-dependencies]
+bae-diagnostics = { workspace = true, features = ["recording-bug-reporter"] }
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }
 
 [features]

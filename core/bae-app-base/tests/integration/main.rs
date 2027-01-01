@@ -39,6 +39,7 @@ mod test_members;
 mod test_open_failure;
 mod test_open_progress;
 mod test_playback_behavior;
+mod test_relay;
 mod test_release_edit_commands;
 mod test_release_edit_validation;
 mod test_restore_resume;

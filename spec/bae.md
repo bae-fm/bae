@@ -616,8 +616,9 @@ iOS yet.
 
 bae builds in two editions from one source:
 
-- **bae** signs in to Dropbox and OneDrive, uses iCloud on Apple
-  devices, sends typed telemetry (§11.2), and asks MusicBrainz and Discogs
+- **bae** signs in to Dropbox and OneDrive, uses iCloud on Apple devices, can
+  reach a library on one of the person's own computers through bae's relay
+  (§6.5, §12), sends typed telemetry (§11.2), and asks MusicBrainz and Discogs
   at bae's mirrors of them (§10) unless the person picks a catalog's own
   service (§3.4).
 - **baeium** uses S3-compatible storage or one of the person's own computers
@@ -9709,21 +9710,85 @@ until a read succeeds.
 - **Sleep.** bae does not keep the computer awake for the other devices. A
   transfer that the computer's sleep cuts off goes on once it wakes, from the
   bytes it has.
-- **The choices stay on this computer.** The network, the port and the external
-  address never sync. They are in a file beside the library and not in its
-  database, so a reset and a restore over this device's copy keep them: otherwise
-  the codes and the devices that know the external address would lose the
-  computer. bae writes the file before the setup, and deletes it when the setup
-  fails. When bae cannot read the file, no device can connect, and the notice *bae
+- **The choices stay on this computer.** The network, the port, the external
+  address and whether the relay is on never sync. They are in a file beside the
+  library and not in its database, so a reset and a restore over this device's
+  copy keep them: otherwise the codes, the devices that know the external
+  address and the phones that come through the relay would lose the computer.
+  bae writes the file before the setup, and deletes it when the setup fails.
+  When bae cannot read the file, no device can connect, and the notice *bae
   could not start listening for devices* says why. The page then shows the
-  choices that a new library starts with. When the person changes one, bae reads
-  the file again. It saves the three choices when the file is gone or damaged,
-  and leaves the file and says why when it still cannot be read, since the file
-  may have the person's choices.
+  choices that a new library starts with. When the person changes one, bae
+  reads the file again. It saves the four choices when the file is gone or
+  damaged, and leaves the file and says why when it still cannot be read, since
+  the file may have the person's choices.
 - **The external address** can have a port. Without one it takes the port that
   bae listens on, also after the person changes that port. An IPv6 address with a
   port is in brackets, as in `[2001:db8::5]:4610`. An empty field takes the address
   back.
+
+**The relay.** Where no address of the computer answers, a device can reach the
+computer through bae's relay (§12). Ana turns the relay on for the library on
+the computer that keeps it, where it is off until she does. Her other devices
+then hear from the computer that they may use the relay. They try the
+computer's addresses first and go on trying them while the relay carries their
+connection. A restore, a join, a pairing and a reset work through the relay
+too. bae gives each library the relay's address as it opens or adds the
+library. A build that has no relay, such as baeium, keeps Ana's choice, serves
+the computer's addresses alone, and shows nothing of the relay. So does bae
+while no relay runs.
+
+Turning the relay off closes the computer's connection to it, and the other
+devices hear that the relay is off. Phones keep their vouches, and a vouch that
+has not ended by its date counts as soon as the relay is on again.
+
+- **Who vouches.** The relay passes bytes for a computer while a phone vouches
+  for the computer (§12.1). Each iPhone and Android phone that has the library
+  vouches by itself once it has heard that the relay is on and has a connection
+  to the computer, directly or through the relay on another phone's vouch. This
+  holds for a phone that came before the relay was on and for one that came
+  after, and the phone goes on after bae starts again. A phone renews its vouch
+  by itself. A phone that left the library and came back vouches at once.
+- **The phone's key.** The phone's hardware has one key for the relay, and the
+  libraries on the phone share it, since the relay counts the computers of a
+  phone by its key. bae keeps one value for the key among this device's
+  secrets, beside the pairings with AirPlay receivers: the key's id, and how
+  far the key came at the relay. Removing or resetting a library leaves the
+  value. The libraries use the key one after the other. When the phone's
+  hardware gives no answer in 2 minutes, bae goes on without one and tries
+  again later. When bae cannot read the value, as in a locked keychain, it
+  makes no other key and reads the value again at the next try.
+- **How the computer stands with the relay.** bae shows one of these states on
+  the computer: the relay is off; the computer connects to the relay now, after
+  the library opened or Ana turned the relay on; no phone vouches yet; it runs;
+  the relay has blocked the computer; the computer has used up what the relay
+  carries in a day, with the time at which the limit ends; or the relay is on
+  and the computer has no connection to it. The last state also covers a
+  computer that no device can connect to, since the computer connects to the
+  relay while it listens for devices, and a copy of this computer that took its
+  place at the relay.
+- **How a phone stands as one that vouches.** bae shows one of these states on
+  the phone: it vouches; it asks the relay now; it has to connect to the
+  computer once, such as at home, because the computer does not know its key;
+  nobody could answer, which is so when the relay, the computer, the phone or
+  its maker's service does not answer, or when the relay refuses for now; the
+  phone vouches for as many computers as the relay takes of one; or the phone
+  cannot prove itself to the relay. Beside the state are the date on which the
+  phone's vouch ends, which a failed renewal leaves, and the time of the next
+  try where a time decides that. The relay may refuse at that time again. While
+  the relay is off, the phone shows none of this.
+- **A phone that cannot prove itself.** When the phone's own system says so,
+  bae asks the system again each time bae starts. When the relay says so, bae
+  keeps the answer for each library on the phone, and asks the relay again in
+  another version of bae and once 7 days after each such answer. A phone whose
+  maker revoked its keys counts as such a phone.
+- **The other devices.** bae shows on a device that the relay carries its
+  connection. A device that the relay turns away, because no phone vouches, the
+  computer is blocked or a limit is reached, says *Waiting for Ana's Mac*, as
+  when the computer sleeps. The computer shows the cause.
+
+None of these states stops or delays sync. A phone that does not vouch uses the
+relay on the vouch of another phone.
 
 **What the keeping computer leaves out.** Its albums have one state, so bae
 shows no import destination on the import screens or in Settings, no *Local* and
@@ -12466,7 +12531,7 @@ composition root work.
 | bae-mirror | shared | the macros that write field-for-field conversions |
 | bae-networks | shared | the networks this machine is on: its addresses, the notice that one changed, and the person's choice of the networks a server is reached on (this machine alone, one network or every network) with the addresses the choice gives. The preferences keep the choice for the Subsonic server, bae-own-computer keeps it for the library's other devices, and the apps read the networks' names from the system |
 | bae-local-discovery | shared | browsing the local network for the service types a caller names, which bae-cast finds Cast and AirPlay receivers through; announcing a computer of the person's there, on the desktop alone; and finding that computer's addresses. An announcement contains a port, addresses and a hash of the computer's public key, and its names come from the hash, so a stranger on the network learns no name of the computer, the person or the library. bae-own-computer makes the announcements and the searches for a computer |
-| bae-own-computer | domain | a library that a computer keeps (§6.5). On the computer: the file of its serving preferences, the setup that makes it the keeping one, and the task that serves the open library and announces the computer. On each device: the source of found addresses that coven asks, whether the system refused bae the local network, and the events that start a search again |
+| bae-own-computer | domain | a library that a computer keeps (§6.5). On the computer: the file of its serving preferences, the setup that makes it the keeping one, and the task that serves the open library and announces the computer. On each device: the source of found addresses that coven asks, whether the system refused bae the local network, and the events that start a search again. On a phone: the value that bae keeps for the phone's key at the relay, and the lending of that key to one library at a time |
 | bae-text | shared | the function that drops case and diacritics from text before bae compares it, and the list of stop words, such as "the" and "and", which don't tell one album or artist from another. bae-text depends on no other bae crate, so the catalog service's WebAssembly module can use it, as bae-types does |
 | bae-catalog-service | catalog service | the code that answers the service's requests (§10) and the format of its files, with the reads of storage and the count of requests behind one trait |
 | bae-catalog-worker | catalog service | that code as a WebAssembly module, and the Worker's JavaScript that reads storage and counts requests for it |
@@ -14255,8 +14320,8 @@ rows in a larger library takes longer there:
 A person can keep a library on a computer of their own. The relay passes
 encrypted bytes between that computer and the person's other devices when they
 cannot reach each other directly. The relay is a web service of bae's with a
-domain name of its own, outside bae.fm. No app uses the relay yet, and baeium
-has no address of it (§1.2).
+domain name of its own, outside bae.fm. The bae edition uses it for a library
+that a computer keeps (§6.5), and baeium has no address of it (§1.2).
 
 A device and the computer speak TLS with each other through the relay, from end
 to end, so the relay reads none of their bytes. The relay has no web address for
@@ -14316,7 +14381,8 @@ close is the reason's name, and after a space the time from which the relay
 accepts again, if there is one: `day-limit 1798848000`. A connection that ends
 with no code of that table ended with a restart of the relay, a new version of
 it, or the network. The side connects again after a second, and doubles that
-wait each time up to a minute.
+wait each time up to a minute. A device that has no work may wait longer than a
+minute before it connects again.
 
 ### 12.3 What each side signs
 
@@ -15003,6 +15069,7 @@ no trigger follows them.
 | `full_disk` | the causes of the first write that a full disk stopped with nobody waiting for it, at most one row, until the library closes (§6.4) |
 | `sync_unreachable` | that no device can connect to this computer, which keeps the library, at most one row, while that holds (§6.5) |
 | `sync_local_network_refused` | that the system refused bae the local network, at most one row, from a search that the system refused until one that it let run (§6.5) |
+| `sync_relay` | whether the person has the relay on for the library that this computer keeps, one row while this computer keeps the library and this build of bae has a relay (§6.5) |
 
 ### A.12 Local cache (bae-local-cache)
 
@@ -15199,7 +15266,7 @@ which reads only the concern it uses.
 | `mcp_enabled`, `mcp_port` | off, 47777 | the MCP server; its token is in the keyring |
 | `subsonic_enabled`, `_port`, `_username`, `_network` | off, 4533, none, this machine only | the Subsonic server; `_network` is this machine only, one network by its interface, or every network; its password is in the keyring |
 
-A computer that keeps the library has three more settings, in a file and not in
+A computer that keeps the library has four more settings, in a file and not in
 the row, so that they survive a reset and a restore over this device's copy
 (§6.5):
 
@@ -15208,6 +15275,7 @@ the row, so that they survive a reset and a restore over this device's copy
 | `network` | every network | the networks that devices connect on: one network by its interface, or every network |
 | `port` | 4610 | the port that devices connect to, 1 to 65535 |
 | `external` | none | the address that devices use away from home: a host name or an IP address, with a port where it differs from `port` |
+| `relay` | off | whether the library's other devices also reach the computer through bae's relay, in a build that has one |
 
 A save format holds a name and a codec: FLAC, WAV or AIFF at the source's
 depth or at 16 bits; MP3 at one of the 14 bitrates its encoder writes at a
@@ -15635,6 +15703,21 @@ wrong with the file (§7.6), and a pin there waits with the same reason (§4.3).
 A release read from several folders can't be worked on when a folder it reads
 changed or is gone, its parent folder's files go with another release or are
 claimed by several, or a download into that folder is still running.
+
+### G.4 A phone at the relay
+
+What a phone shows of its vouch (§6.5), by the answer that the phone got. The
+codes are the relay's (§12.9).
+
+| State | Answer |
+|---|---|
+| needs a connection to the computer | 4036, and the phone had no connection to give the computer its key's id on |
+| nobody could answer | no answer or a failure: of the relay, the computer, the phone or its maker's service; too many enrollments or requests (4020, 4032); an old copy of Google's lists (4022); a computer that is not connected, does not answer, or disagrees though it has the key's id (4035, 4037, 4036); and bae's own faults (4000, 4031), which the log names |
+| too many computers | 4033, 4034 |
+| cannot prove itself | the phone's system cannot attest a key, or the relay refused the phone for good (4021, 4023 to 4027) |
+
+After one 4023, the phone attests another key and shows no state of it. An
+enrolled phone that gets 4030 enrolls another key.
 
 ---
 

@@ -40,6 +40,7 @@ fn setting_up_s3_storage_writes_its_steps() {
         services.sync_status().clone(),
         root.path().join("serving.json"),
         bae_own_computer::LocalNetwork::empty(bae_diagnostics::Diagnostics::noop()),
+        &bae_own_computer::test_fixtures::TestMachine::new(false),
     ));
     let sync = BridgeSync::new(
         services.clone(),

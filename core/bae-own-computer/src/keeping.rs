@@ -17,7 +17,7 @@ use bae_sync_status::{KeepingHere, SetupCallError, SyncStatus};
 use bae_util::server::RETRY_EVERY;
 use tokio::sync::{watch, Notify};
 use tokio_util::sync::CancellationToken;
-use tracing::warn;
+use tracing::{info, warn};
 
 use crate::local_network::LocalNetwork;
 use crate::preferences::{
@@ -95,15 +95,18 @@ struct Shared {
 
 impl Keeping {
     /// Serve the library of `store` while this computer keeps it, by the
-    /// preferences in the file at `preferences`. Returns once the server has
+    /// preferences in the file at `preferences`. `has_relay` says whether the
+    /// builder that opened the store has a relay. Returns once the server has
     /// settled, so that the library opens with devices able to connect, or
     /// with why they can't.
+    #[expect(clippy::too_many_arguments, reason = "the parts of one library and its machine")]
     pub async fn start(
         store: Store,
         sync_status: SyncStatus,
         preferences: PathBuf,
         networks: Arc<NetworkLister>,
         local_network: LocalNetwork,
+        has_relay: bool,
         runtime: tokio::runtime::Handle,
         diagnostics: Diagnostics,
     ) -> Self {
@@ -115,6 +118,7 @@ impl Keeping {
             preferences,
             networks,
             local_network,
+            has_relay,
             runtime,
             diagnostics,
         )
@@ -130,6 +134,7 @@ impl Keeping {
         preferences: PathBuf,
         networks: Arc<NetworkLister>,
         local_network: LocalNetwork,
+        has_relay: bool,
         runtime: tokio::runtime::Handle,
         diagnostics: Diagnostics,
     ) -> Self {
@@ -148,6 +153,9 @@ impl Keeping {
                 tasks,
             }),
         };
+        if has_relay {
+            keeping.log_relay(&diagnostics, store.undelivered_changes());
+        }
         let here = LiveValues::new(
             here,
             keeping.shared.tasks.stop_token(),
@@ -171,8 +179,14 @@ impl Keeping {
                 |_bug| {},
             )
             .expect("a set just made takes tasks");
-        let server =
-            Server::new(store, sync_status, networks.clone(), local_network, diagnostics.clone());
+        let server = Server::new(
+            store,
+            sync_status,
+            networks.clone(),
+            local_network,
+            has_relay,
+            diagnostics.clone(),
+        );
         let served = keeping.shared.clone();
         let failed = keeping.shared.clone();
         keeping
@@ -188,6 +202,33 @@ impl Keeping {
             .expect("a set just made takes tasks");
         keeping.settled(|_| true).await;
         keeping
+    }
+
+    /// Log how this computer stands with the relay, by coven's own names, as that
+    /// changes: the page shows several of them as one.
+    fn log_relay(&self, diagnostics: &Diagnostics, undelivered: UndeliveredChanges) {
+        let tasks = &self.shared.tasks;
+        let standing = LiveValues::new(
+            self.shared.sync_status.follow_serving_at_relay(),
+            tasks.stop_token(),
+            diagnostics.bug_sink(),
+            undelivered,
+        );
+        let log = async move {
+            loop {
+                match standing.next().await {
+                    Ok(Some(serving)) => info!("this computer at the relay: {serving:?}"),
+                    Ok(None) => {}
+                    Err(LiveQueryError::Query(error)) => {
+                        warn!("how this computer stands with the relay could not be read: {error}");
+                    }
+                    Err(LiveQueryError::Cancelled) => break,
+                }
+            }
+        };
+        tasks
+            .spawn_supervised("log how this computer stands with the relay", log, |_| {})
+            .expect("a set just made takes tasks");
     }
 
     /// Make this computer the one that keeps the library, telling `steps` each
@@ -258,6 +299,11 @@ impl Keeping {
             text => Some(text.parse()?),
         };
         self.change(|preferences| preferences.external = external).await
+    }
+
+    /// Have devices also reach this computer through bae's relay, or end that.
+    pub async fn set_relay(&self, on: bool) -> Result<(), ServingPreferencesError> {
+        self.change(|preferences| preferences.relay = on).await
     }
 
     /// Save a change to the preferences, which the server then follows. Ones

@@ -27,7 +27,8 @@ pub use servers::{DesktopConfigError, DesktopServices};
 /// [`bae_app_base::bootstrap`], with the desktop's servers started over the
 /// open library before `compose` takes it. The open fails, closing what it
 /// opened, when the base's does; a server that can't run says so in its status
-/// and leaves the library open.
+/// and leaves the library open. `has_relay` says whether the library's builder
+/// has a relay.
 pub fn bootstrap<T, F>(
     source: LibrarySource,
     app_dir: bae_app_dir::AppDir,
@@ -36,6 +37,7 @@ pub fn bootstrap<T, F>(
     playback_output: PlaybackOutput,
     discovery: ReceiverDiscovery,
     local_network: bae_own_computer::LocalNetwork,
+    has_relay: bool,
     installation: &coven::Coven,
     diagnostics: Diagnostics,
     clock: coven::ClockRef,
@@ -66,8 +68,14 @@ where
         files,
         ids,
         move |library, runtime| {
-            let desktop =
-                DesktopLibrary::start(library, &served_from, announced_on, &runtime, reporter)?;
+            let desktop = DesktopLibrary::start(
+                library,
+                &served_from,
+                announced_on,
+                has_relay,
+                &runtime,
+                reporter,
+            )?;
             compose(desktop, runtime)
         },
     )
@@ -85,13 +93,15 @@ pub struct DesktopLibrary {
 impl DesktopLibrary {
     /// Start the servers over `library`, which is open on `runtime` and
     /// registered under `app_dir`. A library that this computer keeps is
-    /// announced on `local_network`. A server
+    /// announced on `local_network`, and served through the relay as well where
+    /// `has_relay` says that the library's builder has one. A server
     /// that can't run says so in its status. A bug that stops the start closes
     /// the library, which no one else holds to close.
     pub fn start(
         library: OpenLibrary,
         app_dir: &bae_app_dir::AppDir,
         local_network: bae_own_computer::LocalNetwork,
+        has_relay: bool,
         runtime: &tokio::runtime::Runtime,
         diagnostics: Diagnostics,
     ) -> Result<Self, BootstrapError> {
@@ -101,6 +111,7 @@ impl DesktopLibrary {
                 &library,
                 app_dir.serving_preferences(&library.store().store_id().to_string()),
                 local_network,
+                has_relay,
                 runtime.handle().clone(),
                 diagnostics.clone(),
             ),
