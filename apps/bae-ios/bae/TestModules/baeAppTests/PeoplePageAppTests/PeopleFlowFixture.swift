@@ -36,11 +36,18 @@ enum PeopleFlowFixture {
                 canRemove: false,
                 roleChange: nil,
                 activeDevices: [
-                    BridgeActiveDevice(id: 1, name: "iPhone", isSelf: true, canRemove: false),
+                    BridgeActiveDevice(
+                        id: 1,
+                        name: "iPhone",
+                        isSelf: true,
+                        keepsLibrary: false,
+                        canRemove: false
+                    ),
                     BridgeActiveDevice(
                         id: 2,
                         name: otherDevice,
                         isSelf: false,
+                        keepsLibrary: false,
                         canRemove: true
                     ),
                 ],
@@ -74,6 +81,7 @@ enum PeopleFlowFixture {
                         id: 4,
                         name: "Kitchen phone",
                         isSelf: false,
+                        keepsLibrary: false,
                         canRemove: false
                     )
                 ],
@@ -94,6 +102,9 @@ enum PeopleFlowFixture {
             member: "member-3",
             label: address,
             labelInitials: "S",
+            role: .member,
+            madeAt: Date(timeIntervalSince1970: 0),
+            endsAt: Date(timeIntervalSince1970: 604_800),
             access: .providerAccount(email: address),
             shown: held == nil ? .code(code: "INVI-TE0001", progress: progress) : .granting,
             held: held

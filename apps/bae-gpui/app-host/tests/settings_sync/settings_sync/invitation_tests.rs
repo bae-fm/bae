@@ -6,8 +6,9 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeInvite, BridgeInviteProgress,
-    BridgeInviteShown, BridgeJoinRequest, BridgeMemberAccess, BridgePendingReason,
-    BridgePendingWait, BridgeStorageFailure, BridgeStorageLocation, RecordingBugReporter,
+    BridgeInviteShown, BridgeJoinRequest, BridgeMemberAccess, BridgeMemberRole,
+    BridgePendingReason, BridgePendingWait, BridgeStorageFailure, BridgeStorageLocation,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     InviteStorage, LibrarySessionHandle, MembershipStore, PreparedLibrary,
@@ -342,6 +343,9 @@ fn invite(shown: BridgeInviteShown) -> BridgeInvite {
         member: "invitee".into(),
         label: Some(EMAIL.into()),
         label_initials: Some("D".into()),
+        role: Some(BridgeMemberRole::Member),
+        made_at: std::time::UNIX_EPOCH,
+        ends_at: std::time::UNIX_EPOCH,
         access: BridgeMemberAccess::ProviderAccount { email: EMAIL.into() },
         shown,
         held: None,

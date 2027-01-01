@@ -3,7 +3,7 @@
 
 use crate::types::{
     BridgeInvite, BridgeInviteEntry, BridgeInviteProgress, BridgeInviteShown, BridgeMemberAccess,
-    BridgeRefusedInvite,
+    BridgeMemberRole, BridgeRefusedInvite,
 };
 use bae_bridge_shared::BridgeSharingRefusal;
 use bae_members::membership::{InviteProgress, InviteShown};
@@ -200,6 +200,12 @@ impl ShownInvite {
             member: invite.member.0.to_string(),
             label_initials: label.as_deref().map(bae_members::profiles::initials),
             label,
+            role: match invite.admits {
+                coven::Invitee::NewPerson { role } => Some(BridgeMemberRole::from_core(role)),
+                coven::Invitee::MemberKeys => None,
+            },
+            made_at: invite.made_at,
+            ends_at: invite.expires_at,
             access: BridgeMemberAccess::from_core(invite.access),
             shown,
             held: held.map(bae_bridge_shared::BridgePendingWait::from_core),

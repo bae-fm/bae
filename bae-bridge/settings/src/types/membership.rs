@@ -32,6 +32,8 @@ pub struct BridgeActiveDevice {
     pub id: u64,
     pub name: String,
     pub is_self: bool,
+    /// It is the computer that keeps the library, which nobody can remove.
+    pub keeps_library: bool,
     pub can_remove: bool,
 }
 /// A removed or replaced device, which no longer has access.
@@ -168,6 +170,13 @@ pub struct BridgeInvite {
     pub label: Option<String>,
     /// The letters an avatar draws for the invite's label.
     pub label_initials: Option<String>,
+    /// The role the new person gets. None for an invite that gives a member new
+    /// keys, who keeps the role they have.
+    pub role: Option<BridgeMemberRole>,
+    /// When the person made it, on this device's clock.
+    pub made_at: std::time::SystemTime,
+    /// When it ends by itself, on the same clock.
+    pub ends_at: std::time::SystemTime,
     /// The access the invite grants; on S3 the id of the key it carries.
     pub access: BridgeMemberAccess,
     pub shown: BridgeInviteShown,

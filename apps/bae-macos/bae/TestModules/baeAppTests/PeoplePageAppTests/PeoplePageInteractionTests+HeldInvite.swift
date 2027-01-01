@@ -25,6 +25,9 @@ extension PeoplePageInteractionTests {
             member: "member-held",
             label: address,
             labelInitials: "S",
+            role: .member,
+            madeAt: Date(timeIntervalSince1970: 0),
+            endsAt: Date(timeIntervalSince1970: 604_800),
             access: .providerAccount(email: address),
             shown: .granting,
             held: BridgePendingWait(

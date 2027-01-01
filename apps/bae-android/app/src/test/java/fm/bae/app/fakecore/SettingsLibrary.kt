@@ -54,6 +54,7 @@ import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
+import java.time.Instant
 
 /** A library with cloud storage, one member, and the releases and receivers its settings show. */
 internal object SettingsLibrary {
@@ -560,7 +561,7 @@ internal class SettingsLibraryReads(
                     info.member,
                     BridgeMemberRole.MEMBER,
                     pending.access,
-                    BridgeActiveDevice(id = 10uL, name = info.deviceName, isSelf = false, canRemove = true),
+                    BridgeActiveDevice(id = 10uL, name = info.deviceName, isSelf = false, keepsLibrary = false, canRemove = true),
                 )
             publishInvite(null)
             others[info.member] = BridgeLibraryMember(profile = null, membership = member)
@@ -587,6 +588,9 @@ internal class SettingsLibraryReads(
                     member = "fixture-invited-member",
                     label = SettingsLibrary.ACCESS_KEY,
                     labelInitials = "FA",
+                    role = BridgeMemberRole.MEMBER,
+                    madeAt = Instant.EPOCH,
+                    endsAt = Instant.EPOCH,
                     access = BridgeMemberAccess.S3AccessKey(SettingsLibrary.ACCESS_KEY),
                     shown = BridgeInviteShown.Code("CVI1 TEST", BridgeInviteProgress.Waiting),
                     held = null,

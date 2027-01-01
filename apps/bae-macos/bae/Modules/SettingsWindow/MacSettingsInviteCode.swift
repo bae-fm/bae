@@ -26,6 +26,8 @@ public struct MacSettingsInviteCode: View {
     private var store
     @Environment(Sync.self)
     private var sync
+    @Environment(SyncStatusStore.self)
+    private var syncStatus
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(UiStore.self)
@@ -80,6 +82,7 @@ public struct MacSettingsInviteCode: View {
                     invite: invite,
                     providerName: storage.displayName,
                     error: error,
+                    computerAway: syncStatus.shown?.computerAway,
                     busy: isCancelling,
                     onCancelInvite: { confirmingCancel = true },
                     onDone: onDismiss
@@ -179,7 +182,7 @@ enum InviteCancelAlert {
         let line =
             invite.label.map {
                 String(localized: "\($0) will not be able to use this invite.")
-            } ?? localizedCoreString("core.invite.cancel_confirm.nobody")
+            } ?? invite.cancelLine
         guard let forgetLine = invite.access.forgetLine else { return line }
         return "\(line)\n\n\(forgetLine)"
     }

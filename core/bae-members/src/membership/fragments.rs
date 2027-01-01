@@ -17,7 +17,8 @@ coven::fragment!(
 // remove anyone but themself. Another current member has a target role, which
 // only an admin may set. An admin may remove any member's device and a
 // member their own, and never this device, which leaves by removing the library
-// from it instead.
+// from it instead. Nobody removes the computer that keeps the library, or its
+// person: the other devices would lose the place they sync with.
 coven::fragment!(
     Member complete {
         member_id: coven::MemberId,
@@ -29,7 +30,9 @@ coven::fragment!(
         viewer_is_admin: bool,
         account: Option<String>,
         access_key_id: Option<String>,
-        struct ActiveDeviceDocument { id: hex, name: String, is_self: bool, can_remove: bool }
+        struct ActiveDeviceDocument {
+            id: hex, name: String, is_self: bool, keeps_library: bool, can_remove: bool
+        }
         active_devices: json<Vec<ActiveDeviceDocument>>,
         struct FormerDeviceDocument { id: hex, name: String, state: String }
         former_devices: json<Vec<FormerDeviceDocument>>,
@@ -38,7 +41,10 @@ coven::fragment!(
     },
     r#"
     SELECT m.member AS member_id, m.removed, m.role, m.is_self,
-           viewer.self_is_admin AND NOT m.is_self AS can_remove,
+           viewer.self_is_admin AND NOT m.is_self
+               AND NOT EXISTS (SELECT 1 FROM coven_devices AS keeper
+                               WHERE keeper.member = m.member AND keeper.state = 'active'
+                                 AND keeper.keeps_store) AS can_remove,
            CASE WHEN NOT m.is_self AND NOT m.removed
                 THEN CASE m.role WHEN 'admin' THEN 'member' WHEN 'member' THEN 'admin' END
            END AS role_change_target,
@@ -47,8 +53,9 @@ coven::fragment!(
            (SELECT json_group_array(json_object(
                        'id', hex(d.device), 'name', d.name,
                        'is_self', json(CASE WHEN d.is_self THEN 'true' ELSE 'false' END),
+                       'keeps_library', json(CASE WHEN d.keeps_store THEN 'true' ELSE 'false' END),
                        'can_remove', json(CASE WHEN (viewer.self_is_admin OR m.is_self)
-                                                    AND NOT d.is_self
+                                                    AND NOT d.is_self AND NOT d.keeps_store
                                                THEN 'true' ELSE 'false' END))
                        ORDER BY d.is_self DESC, d.device)
             FROM coven_devices AS d

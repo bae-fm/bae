@@ -30,7 +30,7 @@ extension ShotScene {
         + castingScenes
         + settingsPlaybackScenes + settingsAppearanceScenes
         + subsonicSettingsScenes + automationSettingsScenes
-        + peopleScenes + peopleNameScenes
+        + peopleScenes + peopleNameScenes + keptLibraryPeopleScenes
         + albumLightboxScenes + playbackScenes
         + albumEditorScenes + pickedTracksScenes
         + albumRatingScenes + albumMoreDetailScenes + albumCreditsScenes

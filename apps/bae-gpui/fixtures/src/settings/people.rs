@@ -22,7 +22,13 @@ const ANA: &str = "member-1";
 pub const BEN: &str = "4a1f2c3d-0000-4000-8000-000000000002";
 
 fn device(id: u64, name: &str) -> BridgeActiveDevice {
-    BridgeActiveDevice { id, name: name.into(), is_self: false, can_remove: true }
+    BridgeActiveDevice {
+        id,
+        name: name.into(),
+        is_self: false,
+        keeps_library: false,
+        can_remove: true,
+    }
 }
 
 fn member(
@@ -213,6 +219,9 @@ pub fn invite(address: &str, initials: &str, shown: BridgeInviteShown) -> Bridge
         member: "member-9".into(),
         label: Some(address.into()),
         label_initials: Some(initials.into()),
+        role: Some(BridgeMemberRole::Member),
+        made_at: std::time::UNIX_EPOCH,
+        ends_at: std::time::UNIX_EPOCH,
         access: BridgeMemberAccess::ProviderAccount { email: address.into() },
         shown,
         held: None,

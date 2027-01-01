@@ -16,6 +16,8 @@ struct MacInvite: View {
     /// The name of the storage provider the library is shared through.
     let providerName: String
     let error: DisplayError?
+    /// The computer that keeps the library, while it does not answer.
+    var computerAway: String?
     let busy: Bool
     let onCancelInvite: () -> Void
     let onDone: () -> Void
@@ -39,7 +41,11 @@ struct MacInvite: View {
                     // on.
                     case .waitingForStorage:
                         if invite.label == nil { granting }
-                    case .code(let code, _): shown(code)
+                    case .code(let code, _):
+                        shown(code)
+                        if let computerAway {
+                            ComputerAwayNotice(computer: computerAway)
+                        }
                     }
                     if let error {
                         MacNotice(error: error, look: .quiet)

@@ -18,7 +18,9 @@ import uniffi.bae_bridge_settings.BridgeInviteShown
 import uniffi.bae_bridge_settings.BridgeJoinRequest
 import uniffi.bae_bridge_settings.BridgeJoinRequestInfo
 import uniffi.bae_bridge_settings.BridgeMemberAccess
+import uniffi.bae_bridge_settings.BridgeMemberRole
 import uniffi.bae_bridge_settings.NoHandle
+import java.time.Instant
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = SettingsFakeApp::class, qualifiers = "w411dp-h914dp")
@@ -91,6 +93,9 @@ class JoinRequestInteractionTest : SettingsInteraction() {
                 member = request.info().member,
                 label = INVITE_LABEL,
                 labelInitials = "AK",
+                role = BridgeMemberRole.MEMBER,
+                madeAt = Instant.EPOCH,
+                endsAt = Instant.EPOCH,
                 access = BridgeMemberAccess.S3AccessKey(INVITE_LABEL),
                 shown = BridgeInviteShown.Code("CVI1 TEST", BridgeInviteProgress.Deciding(request)),
                 held = null,

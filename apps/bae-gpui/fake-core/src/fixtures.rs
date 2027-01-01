@@ -210,6 +210,7 @@ pub fn fake_with_other_person() -> BridgeMembersView {
         id: 9,
         name: "Other device".into(),
         is_self: false,
+        keeps_library: false,
         can_remove: true,
     });
     view.members = 2;

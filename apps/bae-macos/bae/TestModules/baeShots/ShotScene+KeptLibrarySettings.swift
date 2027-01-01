@@ -219,7 +219,7 @@ extension ShotScene {
     }
 
     /// Ana's Mac has not answered for two hours.
-    private static let noAnswer = BridgeSyncShown(
+    static let noAnswer = BridgeSyncShown(
         status: aboutComputer("core.sync.status.waiting_for_computer"),
         shortStatus: aboutComputer("core.sync.status.waiting_for_computer"),
         tone: .neutral,

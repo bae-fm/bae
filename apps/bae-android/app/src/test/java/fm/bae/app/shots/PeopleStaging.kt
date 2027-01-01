@@ -34,6 +34,7 @@ import uniffi.bae_bridge_settings.BridgeMemberRoleChange
 import uniffi.bae_bridge_settings.BridgeMembersView
 import uniffi.bae_bridge_settings.BridgeRefusedInvite
 import uniffi.bae_bridge_shared.BridgeFormerDeviceState
+import java.time.Instant
 
 // The people the People and devices boards show: Ana reads the page, Ben is the other person, Dan is invited.
 
@@ -109,6 +110,9 @@ internal fun invitation(
     member = member,
     label = address,
     labelInitials = address.take(1).uppercase(),
+    role = BridgeMemberRole.MEMBER,
+    madeAt = Instant.EPOCH,
+    endsAt = Instant.EPOCH,
     access = BridgeMemberAccess.ProviderAccount(address),
     shown = shown,
     held = null,
@@ -121,8 +125,8 @@ internal fun ana(
     history: BridgeHistorySharing = BridgeHistorySharing.PRIVATE,
     devices: List<BridgeActiveDevice> =
         listOf(
-            BridgeActiveDevice(1uL, "Phone", isSelf = true, canRemove = false),
-            BridgeActiveDevice(2uL, "Laptop", isSelf = false, canRemove = true),
+            BridgeActiveDevice(1uL, "Phone", isSelf = true, keepsLibrary = false, canRemove = false),
+            BridgeActiveDevice(2uL, "Laptop", isSelf = false, keepsLibrary = false, canRemove = true),
         ),
     formerDevices: List<BridgeFormerDevice> = emptyList(),
     picture: Boolean = false,
@@ -152,7 +156,7 @@ internal fun ben(role: BridgeMemberRole = BridgeMemberRole.MEMBER): BridgeLibrar
         name = "Ben",
         role = role,
         isSelf = false,
-        devices = listOf(BridgeActiveDevice(5uL, "Tablet", isSelf = false, canRemove = true)),
+        devices = listOf(BridgeActiveDevice(5uL, "Tablet", isSelf = false, keepsLibrary = false, canRemove = true)),
         picture = true,
     )
 

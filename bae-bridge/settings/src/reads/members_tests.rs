@@ -156,6 +156,46 @@ fn a_person_may_remove_their_own_other_device() {
     });
 }
 
+/// Nobody removes the computer that keeps the library, or its person: the other
+/// devices sync with it. Its person's other devices and every other person can
+/// be removed as in a library in a cloud.
+#[test]
+fn nobody_can_remove_the_computer_that_keeps_the_library() {
+    use bae_app_base::test_libraries::kept_computer::{KeepingComputer, NewDevice};
+
+    on_app_runtime(async {
+        let computer = KeepingComputer::new().await;
+        let laptop = NewDevice::new().restored(&computer.restore_code().await).await;
+        let rowans = computer.joined_by_rowan(coven::MemberRole::Admin).await;
+        for device in [&computer.device, &laptop, &rowans] {
+            let mut members = subscribe_members(device.library.store());
+            let members = query_matching(&mut members, |members| {
+                members.members.iter().map(|member| member.active_devices.len()).sum::<usize>() == 3
+            })
+            .await;
+            assert!(members.self_is_admin);
+            for member in &members.members {
+                let keeps = member.active_devices.iter().filter(|device| device.keeps_library);
+                let keeps = keeps.count();
+                // The person has the computer and the laptop, and Rowan one
+                // device.
+                assert_eq!(keeps, member.active_devices.len() - 1, "{member:?}");
+                assert_eq!(member.can_remove, !member.is_self && keeps == 0, "{member:?}");
+                for device in &member.active_devices {
+                    assert_eq!(
+                        device.can_remove,
+                        !device.is_self && !device.keeps_library,
+                        "{device:?}"
+                    );
+                }
+            }
+        }
+        rowans.close().await;
+        laptop.close().await;
+        computer.close().await;
+    });
+}
+
 /// The people list lists the other people by their profiles' names in the
 /// device's language, and lists them again when the language changes: the
 /// root order puts Östen before Zoe, and Swedish puts ö after z.

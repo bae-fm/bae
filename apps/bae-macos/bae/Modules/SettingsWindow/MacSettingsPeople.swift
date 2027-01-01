@@ -473,6 +473,11 @@ extension MacSettingsPeople {
                 Text(verbatim: keyLine)
                     .textSelection(.enabled)
             }
+            if store.selfIsAdmin, let computer = member.keepingComputer {
+                Text(
+                    "\(computer.name) keeps this library, so you cannot remove \(displayName(person))."
+                )
+            }
         }
         devicesSections(person)
     }
@@ -497,11 +502,12 @@ extension MacSettingsPeople {
                         .disabled(task != nil)
                     }
                 } label: {
-                    // This Mac's row says so on its second line.
+                    // The second line says which row is this Mac, and which
+                    // computer keeps the library.
                     VStack(alignment: .leading, spacing: ThemeSpace.inline) {
                         Text(verbatim: device.name)
-                        if device.isSelf {
-                            Text("This device")
+                        if let note = device.note {
+                            Text(verbatim: note)
                                 .themeText(.detail)
                                 .foregroundStyle(Theme.textSecondary)
                         }
@@ -711,7 +717,10 @@ private struct PageLinkRow: View {
     var avatar: Avatar?
     var tag: String?
     let value: String
-    /// Why the row's invite waits, in the danger tone under its name.
+    /// What the row's second line says while nothing is wrong.
+    var note: String?
+    /// Why the row's invite waits, in the danger tone under its name, in place
+    /// of the note.
     var problem: String?
     var opens = true
     let action: () -> Void
@@ -732,6 +741,7 @@ private struct PageLinkRow: View {
         avatar: Avatar?,
         tag: String? = nil,
         value: String,
+        note: String? = nil,
         problem: String? = nil,
         opens: Bool,
         action: @escaping () -> Void
@@ -741,6 +751,7 @@ private struct PageLinkRow: View {
         self.avatar = avatar
         self.tag = tag
         self.value = value
+        self.note = note
         self.problem = problem
         self.opens = opens
         self.action = action
@@ -764,7 +775,10 @@ private struct PageLinkRow: View {
             }
         }
         .value(value)
-        .note(problem.map { Text(verbatim: $0) }, tone: .danger)
+        .note(
+            (problem ?? note).map { Text(verbatim: $0) },
+            tone: problem == nil ? nil : .danger
+        )
         .chip(tag)
         .strong(verbatimTitle != nil)
         .pressing(opens ? .opens(action) : nil)
@@ -804,7 +818,8 @@ private struct RefusedInviteRow: View {
 /// id on S3), marked invited, which a tap opens; "Shares access once online"
 /// while its grant waits for this Mac to reach its storage; and why coven holds
 /// its work, when it does. An invite to a library that a computer keeps names
-/// nobody and has no picture. Once approval has begun the row is the person's
+/// nobody and has no picture: its row says which role it gives, when the person
+/// made it and when it ends. Once approval has begun the row is the person's
 /// name, marked joining, with the address beside it, and opens nothing:
 /// nothing is left to decide or cancel.
 private struct InviteRow: View {
@@ -827,14 +842,27 @@ private struct InviteRow: View {
                 action: {}
             )
         }
-        else {
+        else if let label = invite.label {
             PageLinkRow(
-                title: invite.label ?? localizedCoreString("core.invite.open"),
+                title: label,
                 avatar: invite.labelInitials.map {
                     Avatar(initials: $0, size: 28)
                 },
                 tag: String(localized: "Invited"),
                 value: storageWait,
+                problem: invite.held.map {
+                    localizedCoreString($0.reason.key)
+                },
+                opens: true,
+                action: onOpen
+            )
+        }
+        else {
+            PageLinkRow(
+                title: invite.roleLine,
+                avatar: nil,
+                value: storageWait,
+                note: invite.lifetimeLine,
                 problem: invite.held.map {
                     localizedCoreString($0.reason.key)
                 },

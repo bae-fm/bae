@@ -299,7 +299,13 @@ extension ShotScene {
         var ana = BoardPeople.ana()
         if case .ended(.added(let name)) = status {
             ana.membership.activeDevices.append(
-                BridgeActiveDevice(id: 3, name: name, isSelf: false, canRemove: true)
+                BridgeActiveDevice(
+                    id: 3,
+                    name: name,
+                    isSelf: false,
+                    keepsLibrary: false,
+                    canRemove: true
+                )
             )
             ana.membership.activeDeviceCount += 1
         }

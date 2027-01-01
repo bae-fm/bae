@@ -188,6 +188,9 @@ extension ShotScene {
                     member: "4a1f2c3d-0000-4000-8000-000000000009",
                     label: "dan@example.com",
                     labelInitials: "D",
+                    role: .member,
+                    madeAt: Date(timeIntervalSince1970: 0),
+                    endsAt: Date(timeIntervalSince1970: 604_800),
                     access: .providerAccount(email: "dan@example.com"),
                     shown: .code(code: "invite-code", progress: .waiting),
                     held: nil

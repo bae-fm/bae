@@ -20,6 +20,8 @@ public struct MacSettingsAddDevice: View {
     private var store
     @Environment(Sync.self)
     private var sync
+    @Environment(SyncStatusStore.self)
+    private var syncStatus
     @Environment(\.commandCount)
     private var commandCount
     let pairing: AddDevicePairing
@@ -39,6 +41,7 @@ public struct MacSettingsAddDevice: View {
             face: pairing.face,
             busy: { pairing.isDeciding },
             error: pairing.decisionError,
+            computerAway: syncStatus.shown?.computerAway,
             onApprove: {
                 pairing.decide(
                     with: sync.addDevice.approve,
@@ -76,6 +79,8 @@ struct MacSettingsAddDeviceContent: View {
     /// Whether a decision on the request runs, which Decline and Add read.
     let busy: () -> Bool
     let error: DisplayError?
+    /// The computer that keeps the library, while it does not answer.
+    var computerAway: String?
     let onApprove: () -> Void
     let onDecline: () -> Void
     let onDismiss: () -> Void
@@ -149,6 +154,9 @@ struct MacSettingsAddDeviceContent: View {
                     qr: started.adding.qrText,
                     code: started.adding.code
                 )
+                if let computerAway {
+                    ComputerAwayNotice(computer: computerAway)
+                }
             case .failed(let error):
                 MacNotice(error: error, look: .quiet)
             }

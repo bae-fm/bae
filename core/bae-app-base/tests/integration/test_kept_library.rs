@@ -7,7 +7,6 @@ use bae_app_base::test_libraries::{loaded, on_app_runtime, start_capture_playbac
 use bae_app_base::BootstrapStatus;
 use bae_catalogs::providers::Providers;
 use bae_diagnostics::Diagnostics;
-use bae_members::membership::{InviteProgress, InviteShown};
 use bae_own_computer::test_fixtures::{served_at, Finds};
 use bae_own_computer::LocalNetwork;
 use bae_store::test_devices::SYNC_OFTEN;
@@ -482,7 +481,7 @@ fn a_restore_with_a_dead_address_reaches_the_computer_it_finds() {
 fn a_join_goes_on_when_the_computer_comes_back() {
     on_app_runtime(async {
         let computer = KeepingComputer::new().await;
-        let code = invite(&computer).await;
+        let code = computer.invite(coven::MemberRole::Member).await;
         let phone = NewDevice::new();
         let (told, mut tells) =
             tokio::sync::watch::channel(BootstrapStatus::Coven(coven::BootstrapStatus::Connecting));
@@ -514,7 +513,7 @@ fn a_join_goes_on_when_the_computer_comes_back() {
                 .unwrap();
             let computer = closed.opened().await;
             local_network.came_to_front();
-            approve(&computer).await;
+            computer.approve().await;
             computer
         };
         let both = async { tokio::join!(Box::pin(joining), approving) };
@@ -535,7 +534,7 @@ fn a_phone_reads_each_code_of_a_library_that_a_computer_keeps() {
         let _often = computer.device.library.store().sync_often(SYNC_OFTEN);
         let restore = computer.restore_code().await;
         let adding = computer.device.library.membership().add_device().await.unwrap();
-        let invite = invite(&computer).await;
+        let invite = computer.invite(coven::MemberRole::Member).await;
 
         let usable = [coven::CloudProvider::S3, coven::CloudProvider::OwnComputer];
         let read = |code: &str| bae_app_base::sync::decode_code_info(code, &usable).unwrap();
@@ -555,39 +554,6 @@ fn a_phone_reads_each_code_of_a_library_that_a_computer_keeps() {
         }
         computer.close().await;
     });
-}
-
-/// An invite's code, once the computer has made it.
-async fn invite(computer: &KeepingComputer) -> String {
-    let membership = computer.device.library.membership();
-    membership
-        .invite_member(
-            coven::MemberRole::Member,
-            coven::InviteAccess::KeepingComputer,
-            coven::InviteLifetime::SevenDays,
-        )
-        .await
-        .unwrap();
-    let mut invites = computer.device.library.store().subscribe(coven::Invite::live());
-    let code = |invite: &coven::Invite| match bae_members::membership::invite_shown(invite) {
-        InviteShown::Code { code, .. } => Some(code),
-        InviteShown::Granting => None,
-    };
-    let made = query_matching(&mut invites, |invites| invites.iter().any(|i| code(i).is_some()));
-    made.await.iter().find_map(code).unwrap()
-}
-
-/// Approve the request that waits at the computer, once one does.
-async fn approve(computer: &KeepingComputer) {
-    let mut invites = computer.device.library.store().subscribe(coven::Invite::live());
-    let request = |invite: &coven::Invite| match bae_members::membership::invite_shown(invite) {
-        InviteShown::Code { progress: InviteProgress::Deciding(request), .. } => Some(request),
-        _ => None,
-    };
-    let asked =
-        query_matching(&mut invites, |invites| invites.iter().any(|i| request(i).is_some()));
-    let request = asked.await.iter().find_map(request).unwrap();
-    computer.device.library.membership().approve_join_request(&request).await.unwrap();
 }
 
 /// The person removes the library from a device while the computer that keeps

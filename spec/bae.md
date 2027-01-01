@@ -9942,9 +9942,11 @@ this device "or on the computer that keeps the library".
 S3 key or a provider. No access has to be shared, so the code shows at once, and
 the states of §5.6 for sharing the library with an address do not occur. An open
 invite has no address to name. Its row says *Member invite* or *Admin invite*
-with when the person made it and when it ends, as in "Made Dec 31, 2:14 PM ·
-Ends Jan 7", and *Cancel this invite?* says "The member invite that ends Jan 7
-will stop working." Removing a person or a device has nothing left to do at a
+with when the person made it and when it ends, as in "Made Dec 31 at 2:14 PM ·
+Ends Jan 7" on macOS and iOS and "Made Dec 31, 2:14 PM · Ends Jan 7" on the
+others. Each system writes the day and the time in its own form for the person's
+language. *Cancel this invite?* says "The member invite that ends Jan 7 will stop
+working." Removing a person or a device has nothing left to do at a
 provider. *Your devices* says *Keeps this library* under the keeping computer.
 That computer has no *Remove…*, there or on its person's page, since the other
 devices would lose the place they sync with. For the same reason that person's

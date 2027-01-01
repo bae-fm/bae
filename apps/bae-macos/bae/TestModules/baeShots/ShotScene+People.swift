@@ -440,6 +440,7 @@ extension ShotScene {
                         id: 8,
                         name: "Tablet",
                         isSelf: false,
+                        keepsLibrary: false,
                         canRemove: true
                     )
                 )
@@ -466,6 +467,7 @@ extension ShotScene {
                     id: 5,
                     name: "Tablet",
                     isSelf: false,
+                    keepsLibrary: false,
                     canRemove: true
                 )
             ]
@@ -526,6 +528,9 @@ extension ShotScene {
         member: "4a1f2c3d-0000-4000-8000-000000000009",
         label: "another@example.com",
         labelInitials: "A",
+        role: .member,
+        madeAt: Date(timeIntervalSince1970: 0),
+        endsAt: Date(timeIntervalSince1970: 604_800),
         access: .providerAccount(email: "another@example.com"),
         shown: .code(code: "invite-code", progress: .waiting),
         held: nil
@@ -538,6 +543,9 @@ extension ShotScene {
         member: "4a1f2c3d-0000-4000-8000-000000000009",
         label: "dan@example.com",
         labelInitials: "D",
+        role: .member,
+        madeAt: Date(timeIntervalSince1970: 0),
+        endsAt: Date(timeIntervalSince1970: 604_800),
         access: .providerAccount(email: "dan@example.com"),
         // Shaped as the Add device scene's code, so both QR codes hold 25
         // modules, as the boards draw them.
@@ -554,6 +562,9 @@ extension ShotScene {
         member: "4a1f2c3d-0000-4000-8000-000000000009",
         label: "dan@example.com",
         labelInitials: "D",
+        role: .member,
+        madeAt: Date(timeIntervalSince1970: 0),
+        endsAt: Date(timeIntervalSince1970: 604_800),
         access: .providerAccount(email: "dan@example.com"),
         shown: .granting,
         held: nil
@@ -572,6 +583,9 @@ extension ShotScene {
         member: "4a1f2c3d-0000-4000-8000-000000000009",
         label: "dan@example.com",
         labelInitials: "D",
+        role: .member,
+        madeAt: Date(timeIntervalSince1970: 0),
+        endsAt: Date(timeIntervalSince1970: 604_800),
         access: .providerAccount(email: "dan@example.com"),
         shown: .code(
             code: "invite-code",
@@ -581,12 +595,13 @@ extension ShotScene {
     )
 
     /// The shot people's other person.
-    private static let otherMemberId = "4a1f2c3d-0000-4000-8000-000000000002"
+    static let otherMemberId = "4a1f2c3d-0000-4000-8000-000000000002"
 
     /// The Settings window on the Library pane, showing People and devices
     /// `subpage` with `sheet`, when there is one, laid over it as the boards
-    /// draw it.
-    private static func peopleStage(
+    /// draw it. `edit` changes the boards' people, and `keptHere` says that
+    /// this Mac keeps the library, whose sidebar has fewer pages.
+    static func peopleStage(
         subpage: MacSettingsPeople.Subpage = .people,
         asAdmin: Bool = true,
         ownPicture: Bool = false,
@@ -599,6 +614,8 @@ extension ShotScene {
         invites: [BridgeInvite] = [],
         refusedInvites: [BridgeRefusedInvite] = [],
         shown: BridgeSyncShown = .fixtureSynced,
+        keptHere: Bool = false,
+        edit: (inout BridgeMembersView) -> Void = { _ in },
         sheet: (@MainActor () -> AnyView)? = nil,
         menu: (@MainActor () -> AnyView)? = nil,
         isDrawn: @escaping @MainActor (NSView) -> Bool = { _ in true }
@@ -620,6 +637,7 @@ extension ShotScene {
         if !asAdmin {
             people.own?.membership.role = .member
         }
+        edit(&people)
         let membership = MembershipStore.stub(
             people: people,
             selfIsAdmin: asAdmin,
@@ -628,6 +646,7 @@ extension ShotScene {
         )
         let window = SettingsWindowShot(
             shown: shown,
+            keptHere: keptHere,
             page: MacSettingsPeople(path: .constant([]), subpage: subpage)
                 .environment(PreviewData.previewSync())
                 .environment(
@@ -680,7 +699,7 @@ extension ShotScene {
 
     /// The invite form for `storage`, filled in for dan@example.com, as the
     /// boards draw it.
-    private static func inviteForm(
+    static func inviteForm(
         _ storage: InviteStorage,
         usesOwnKey: Bool = false
     ) -> AnyView {
@@ -717,7 +736,7 @@ extension ShotScene {
     }
 
     /// The pairing the Add device sheets show.
-    private static let addingDevice = BridgeAddDevice(
+    static let addingDevice = BridgeAddDevice(
         id: "6f1f0ab0-0000-4000-8000-000000000001",
         code: "CVP1 ABCD EFGH IJKL MNOP QRST UVWX YZ23 4567",
         qrText: "CVP1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"

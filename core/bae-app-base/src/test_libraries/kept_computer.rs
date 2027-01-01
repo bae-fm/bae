@@ -6,6 +6,7 @@ use std::sync::Arc;
 use super::{TestLibrary, TestSources};
 use bae_catalogs::providers::Providers;
 use bae_diagnostics::Diagnostics;
+use bae_members::membership::{invite_shown, InviteProgress, InviteShown};
 use bae_own_computer::test_fixtures::{keeping_on_loopback, TestMachine, TestPhone};
 use bae_own_computer::{Keeping, LocalNetwork, PhoneKey};
 use bae_util::test_channels::HANG_GUARD;
@@ -330,6 +331,49 @@ impl KeepingComputer {
     pub async fn key(&self) -> coven::ComputerKey {
         let kept = self.device.library.sync_status().keeping_here().await.unwrap();
         kept.expect("this computer keeps the library").key
+    }
+
+    /// The code of an invite for `role`, once the computer has made it.
+    pub async fn invite(&self, role: coven::MemberRole) -> String {
+        let access = coven::InviteAccess::KeepingComputer;
+        let lifetime = coven::InviteLifetime::SevenDays;
+        self.device.library.membership().invite_member(role, access, lifetime).await.unwrap();
+        self.in_an_invite(|invite| match invite_shown(invite) {
+            InviteShown::Code { code, .. } => Some(code),
+            InviteShown::Granting => None,
+        })
+        .await
+    }
+
+    /// Approve the request that waits at the computer, once one does.
+    pub async fn approve(&self) {
+        let request = self
+            .in_an_invite(|invite| match invite_shown(invite) {
+                InviteShown::Code { progress: InviteProgress::Deciding(request), .. } => {
+                    Some(request)
+                }
+                _ => None,
+            })
+            .await;
+        self.device.library.membership().approve_join_request(&request).await.unwrap();
+    }
+
+    /// What `read` finds in an open invite, once it finds something in one.
+    async fn in_an_invite<T>(&self, read: impl Fn(&coven::Invite) -> Option<T>) -> T {
+        let mut invites = self.device.library.store().subscribe(coven::Invite::live());
+        let found = crate::followed::query_matching(&mut invites, |invites| {
+            invites.iter().any(|invite| read(invite).is_some())
+        });
+        found.await.iter().find_map(&read).unwrap()
+    }
+
+    /// Rowan's device, which joined the library as a person with `role`.
+    pub async fn joined_by_rowan(&self, role: coven::MemberRole) -> KeptDevice {
+        let code = self.invite(role).await;
+        let device = NewDevice::new();
+        let joining = device.join(&code, LocalNetwork::empty(Diagnostics::noop()), |_| ());
+        let (joined, ()) = tokio::join!(Box::pin(joining), self.approve());
+        device.opened(super::loaded(joined.unwrap().unwrap())).await
     }
 
     /// Stop serving and close the library, as the app does when it quits. The

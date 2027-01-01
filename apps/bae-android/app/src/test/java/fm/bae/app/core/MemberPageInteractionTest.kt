@@ -150,6 +150,6 @@ internal fun otherMember(
             OTHER_MEMBER_ID,
             role,
             access,
-            BridgeActiveDevice(OTHER_DEVICE_ID, "Other phone", isSelf = false, canRemove = true),
+            BridgeActiveDevice(OTHER_DEVICE_ID, "Other phone", isSelf = false, keepsLibrary = false, canRemove = true),
         ),
 )

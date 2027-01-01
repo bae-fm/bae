@@ -32,6 +32,7 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePendingReason
 import uniffi.bae_bridge_shared.BridgePendingWait
+import java.time.Instant
 
 /** Each interaction with inviting a person: the form, the invite's dialog and the invite's row, in the app's own activity. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -189,6 +190,9 @@ class InviteInteractionTest : SettingsInteraction() {
         member = "member-held",
         label = "ari-key",
         labelInitials = "AK",
+        role = BridgeMemberRole.MEMBER,
+        madeAt = Instant.EPOCH,
+        endsAt = Instant.EPOCH,
         access = BridgeMemberAccess.S3AccessKey("ari-key"),
         shown = shown,
         held = held,

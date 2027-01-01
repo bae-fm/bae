@@ -742,6 +742,7 @@ mac.settings.about
 mac.settings.add-device
 mac.settings.add-device.added
 mac.settings.add-device.ended
+mac.settings.add-device.no-answer
 mac.settings.add-device.request
 mac.settings.appearance
 mac.settings.automation.off
@@ -752,6 +753,7 @@ mac.settings.devices.cut-off
 mac.settings.devices.cut-off-not-here
 mac.settings.devices.cut-off-other
 mac.settings.devices.cut-off-running
+mac.settings.devices.kept-here
 mac.settings.import
 mac.settings.import.baeium
 mac.settings.import.checking-key
@@ -765,6 +767,7 @@ mac.settings.invite.code
 mac.settings.invite.dropbox
 mac.settings.invite.icloud
 mac.settings.invite.joining
+mac.settings.invite.kept-here
 mac.settings.invite.no-code-yet
 mac.settings.invite.onedrive
 mac.settings.invite.request
@@ -784,10 +787,12 @@ mac.settings.listening-history.choosing
 mac.settings.people
 mac.settings.people.invite-failed
 mac.settings.people.invite-listed
+mac.settings.people.invite-listed-kept-here
 mac.settings.people.invite-waiting
 mac.settings.people.member
 mac.settings.person
 mac.settings.person.admin
+mac.settings.person.kept-on
 mac.settings.person.make-admin-done
 mac.settings.person.make-admin-waiting
 mac.settings.person.s3

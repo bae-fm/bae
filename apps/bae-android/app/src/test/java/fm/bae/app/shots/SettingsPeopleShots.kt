@@ -172,7 +172,7 @@ class SettingsPeopleShots : BaeBoardShot() {
     @Test
     fun androidSettingsAddDeviceAdded() =
         shot("android.settings.add-device.added") {
-            val tablet = BridgeActiveDevice(6uL, "Tablet", isSelf = false, canRemove = true)
+            val tablet = BridgeActiveDevice(6uL, "Tablet", isSelf = false, keepsLibrary = false, canRemove = true)
             InPlaceDialogScene(behind = { DevicesPageScene(ana(devices = ana().membership.activeDevices + tablet)) }) {
                 addDeviceParts(
                     adding = { null },

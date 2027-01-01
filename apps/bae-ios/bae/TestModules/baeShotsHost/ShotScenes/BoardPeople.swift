@@ -33,8 +33,20 @@ enum BoardPeople {
                 canRemove: false,
                 roleChange: nil,
                 activeDevices: [
-                    BridgeActiveDevice(id: 1, name: "iPhone", isSelf: true, canRemove: false),
-                    BridgeActiveDevice(id: 2, name: "Laptop", isSelf: false, canRemove: true),
+                    BridgeActiveDevice(
+                        id: 1,
+                        name: "iPhone",
+                        isSelf: true,
+                        keepsLibrary: false,
+                        canRemove: false
+                    ),
+                    BridgeActiveDevice(
+                        id: 2,
+                        name: "Laptop",
+                        isSelf: false,
+                        keepsLibrary: false,
+                        canRemove: true
+                    ),
                 ],
                 formerDevices: removedDevices
                     ? [
@@ -70,7 +82,13 @@ enum BoardPeople {
                 canRemove: true,
                 roleChange: roleChange,
                 activeDevices: [
-                    BridgeActiveDevice(id: 5, name: "Tablet", isSelf: false, canRemove: true)
+                    BridgeActiveDevice(
+                        id: 5,
+                        name: "Tablet",
+                        isSelf: false,
+                        keepsLibrary: false,
+                        canRemove: true
+                    )
                 ],
                 formerDevices: [],
                 activeDeviceCount: 1,
@@ -95,6 +113,9 @@ enum BoardPeople {
             member: "member-invited",
             label: address,
             labelInitials: String(address.prefix(1)).uppercased(),
+            role: .member,
+            madeAt: Date(timeIntervalSince1970: 0),
+            endsAt: Date(timeIntervalSince1970: 604_800),
             access: .providerAccount(email: address),
             shown: shown,
             held: nil

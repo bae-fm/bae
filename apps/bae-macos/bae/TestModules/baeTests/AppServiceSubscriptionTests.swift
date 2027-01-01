@@ -448,6 +448,9 @@ extension InvitesSubscriptionTests {
             member: "member-1",
             label: "dan@example.com",
             labelInitials: "D",
+            role: .member,
+            madeAt: Date(timeIntervalSince1970: 0),
+            endsAt: Date(timeIntervalSince1970: 604_800),
             access: .providerAccount(email: "dan@example.com"),
             shown: .code(code: "invite-code", progress: .waiting),
             held: nil

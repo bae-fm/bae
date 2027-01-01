@@ -13,7 +13,9 @@ use bae_store::{exactly_one, DbError, Store};
 // them, with their devices.
 coven::fragment!(
     ListedMember {
-        struct ActiveDeviceShown { id: hex, name: String, is_self: bool, can_remove: bool }
+        struct ActiveDeviceShown {
+            id: hex, name: String, is_self: bool, keeps_library: bool, can_remove: bool
+        }
         struct FormerDeviceShown { id: hex, name: String, state: String }
         member_id: coven::MemberId,
         removed: sql,
@@ -249,6 +251,7 @@ pub(crate) fn shown_active_devices(
                 id: device_id(&device.id)?,
                 name: device.name,
                 is_self: device.is_self,
+                keeps_library: device.keeps_library,
                 can_remove: device.can_remove,
             })
         })

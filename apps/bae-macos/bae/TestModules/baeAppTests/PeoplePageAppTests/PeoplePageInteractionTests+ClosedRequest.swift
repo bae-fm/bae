@@ -23,6 +23,9 @@ extension PeoplePageInteractionTests {
             member: "member-4",
             label: address,
             labelInitials: "D",
+            role: .member,
+            madeAt: Date(timeIntervalSince1970: 0),
+            endsAt: Date(timeIntervalSince1970: 604_800),
             access: .providerAccount(email: address),
             shown: .code(
                 code: "INVI-TE0002",

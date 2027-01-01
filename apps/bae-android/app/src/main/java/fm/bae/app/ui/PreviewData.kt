@@ -269,8 +269,20 @@ object PreviewData {
             roleChange = null,
             activeDevices =
                 listOf(
-                    BridgeActiveDevice(id = 1uL, name = "Phone", isSelf = isSelf, canRemove = !isSelf),
-                    BridgeActiveDevice(id = 2uL, name = "Laptop", isSelf = false, canRemove = true),
+                    BridgeActiveDevice(
+                        id = 1uL,
+                        name = "Phone",
+                        isSelf = isSelf,
+                        keepsLibrary = false,
+                        canRemove = !isSelf,
+                    ),
+                    BridgeActiveDevice(
+                        id = 2uL,
+                        name = "Laptop",
+                        isSelf = false,
+                        keepsLibrary = false,
+                        canRemove = true,
+                    ),
                 ),
             formerDevices =
                 listOf(

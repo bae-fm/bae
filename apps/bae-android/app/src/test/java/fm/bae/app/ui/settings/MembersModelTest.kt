@@ -29,6 +29,7 @@ import uniffi.bae_bridge_settings.BridgeInviteProgress
 import uniffi.bae_bridge_settings.BridgeInviteShown
 import uniffi.bae_bridge_settings.BridgeLibraryMember
 import uniffi.bae_bridge_settings.BridgeMemberAccess
+import uniffi.bae_bridge_settings.BridgeMemberRole
 import uniffi.bae_bridge_settings.BridgeMembersView
 import uniffi.bae_bridge_settings.BridgeRefusedInvite
 import uniffi.bae_bridge_shared.BridgeErrorCategory
@@ -36,6 +37,7 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgeSharingRefusal
 import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
+import java.time.Instant
 
 /**
  * A failed read of the library's people ends the spinner with the failure, and
@@ -162,6 +164,9 @@ class MembersModelTest {
                 member = "member-1",
                 label = "dan@example.com",
                 labelInitials = "D",
+                role = BridgeMemberRole.MEMBER,
+                madeAt = Instant.EPOCH,
+                endsAt = Instant.EPOCH,
                 access = BridgeMemberAccess.ProviderAccount("dan@example.com"),
                 shown = BridgeInviteShown.Code(code = "invite-code", progress = BridgeInviteProgress.Waiting),
                 held = null,
@@ -199,6 +204,9 @@ class MembersModelTest {
                 member = "member-1",
                 label = "dan@example.com",
                 labelInitials = "D",
+                role = BridgeMemberRole.MEMBER,
+                madeAt = Instant.EPOCH,
+                endsAt = Instant.EPOCH,
                 access = BridgeMemberAccess.ProviderAccount("dan@example.com"),
                 shown = BridgeInviteShown.Code(code = "invite-code", progress = BridgeInviteProgress.Waiting),
                 held = null,
@@ -261,6 +269,9 @@ class MembersModelTest {
                 member = "member-1",
                 label = "dan@example.com",
                 labelInitials = "D",
+                role = BridgeMemberRole.MEMBER,
+                madeAt = Instant.EPOCH,
+                endsAt = Instant.EPOCH,
                 access = BridgeMemberAccess.ProviderAccount("dan@example.com"),
                 shown = BridgeInviteShown.Code(code = "invite-code", progress = BridgeInviteProgress.Waiting),
                 held = null,

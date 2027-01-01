@@ -224,6 +224,24 @@ fn an_invite_is_named_by_its_key_id_or_its_address() {
     );
 }
 
+/// An invite says which role it gives, when the person made it and when it ends
+/// by itself: the boards' words for one that names nobody.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_invite_of_a_kept_library_says_its_role_and_when_it_ends() {
+    use bae_app_base::test_libraries::kept_computer::KeepingComputer;
+
+    let computer = KeepingComputer::new().await;
+    computer.invite(coven::MemberRole::Admin).await;
+    let mut listed = subscribe_invites(computer.device.library.store());
+    let listed =
+        bae_app_base::followed::query_matching(&mut listed, |listed| !listed.is_empty()).await;
+    let invite = open(&listed[0]);
+    assert_eq!((&invite.label, invite.role), (&None, Some(BridgeMemberRole::Admin)));
+    let lasts = invite.ends_at.duration_since(invite.made_at).unwrap();
+    assert_eq!(lasts, std::time::Duration::from_secs(7 * 24 * 60 * 60));
+    computer.close().await;
+}
+
 /// Open invites and the ones a sharing refusal ended are one list, in the
 /// order coven started their operations, which leaves out operations of any
 /// other kind or with any other outcome. A refused invite lists its

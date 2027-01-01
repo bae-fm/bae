@@ -131,6 +131,9 @@ enum PeoplePageWindow {
             member: "member-3",
             label: address,
             labelInitials: "S",
+            role: .member,
+            madeAt: Date(timeIntervalSince1970: 0),
+            endsAt: Date(timeIntervalSince1970: 604_800),
             access: .providerAccount(email: address),
             shown: .code(code: "INVI-TE0001", progress: .waiting),
             held: nil
@@ -138,12 +141,14 @@ enum PeoplePageWindow {
     }
 
     /// Gives the open page `invite`, clicks its row and returns the sheet
-    /// of its code once it shows the invite.
+    /// of its code once it shows the invite. The row of an invite that names
+    /// nobody starts with `title`.
     static func openInviteCode(
         _ settings: SettingsInteractionWindow,
-        of invite: BridgeInvite = invite
+        of invite: BridgeInvite = invite,
+        titled title: String? = nil
     ) async throws -> NSWindow {
-        let row = try await listInvite(settings, invite)
+        let row = try await listInvite(settings, invite, titled: title)
         try settings.click(row)
         try await settings.settled("the invite's sheet to open") {
             try settings.window.attachedSheet.map {
@@ -155,15 +160,17 @@ enum PeoplePageWindow {
     }
 
     /// Gives the open page `invite`, whose reads answer it, and returns its
-    /// row once it shows.
+    /// row once it shows. The row of an invite that names nobody starts with
+    /// `title`.
     static func listInvite(
         _ settings: SettingsInteractionWindow,
-        _ invite: BridgeInvite = invite
+        _ invite: BridgeInvite = invite,
+        titled title: String? = nil
     ) async throws -> AccessibilityTree.Node {
         let members = settings.app.handle.fakeSettings
         members.openInvite = invite
         members.deliverInvites([invite])
-        let label = try #require(invite.label)
+        let label = try #require(title ?? invite.label)
         func row() throws -> AccessibilityTree.Node? {
             try settings.screen.element(
                 startingWith: label,

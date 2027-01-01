@@ -100,12 +100,14 @@ extension PreviewData {
                         id: 3,
                         name: "This Mac",
                         isSelf: true,
+                        keepsLibrary: false,
                         canRemove: false
                     ),
                     BridgeActiveDevice(
                         id: 6,
                         name: "Phone",
                         isSelf: false,
+                        keepsLibrary: false,
                         canRemove: true
                     ),
                 ],
@@ -149,6 +151,7 @@ extension PreviewData {
                         id: 2,
                         name: "Tablet",
                         isSelf: false,
+                        keepsLibrary: false,
                         canRemove: true
                     )
                 ],

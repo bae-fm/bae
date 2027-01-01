@@ -2,8 +2,8 @@ use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeAddDevice, BridgeAdminChangePlace, BridgeError, BridgeInvite,
-    BridgeInviteEntry, BridgeInviteShown, BridgeMemberAccess, BridgeRefusedInvite,
-    BridgeSharingRefusal, RecordingBugReporter,
+    BridgeInviteEntry, BridgeInviteShown, BridgeMemberAccess, BridgeMemberRole,
+    BridgeRefusedInvite, BridgeSharingRefusal, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, MembershipStore, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -89,6 +89,9 @@ fn invite(id: &str) -> BridgeInvite {
         member: "member-1".into(),
         label: Some("test@example.test".into()),
         label_initials: Some("T".into()),
+        role: Some(BridgeMemberRole::Member),
+        made_at: std::time::UNIX_EPOCH,
+        ends_at: std::time::UNIX_EPOCH,
         access: BridgeMemberAccess::ProviderAccount { email: "test@example.test".into() },
         shown: BridgeInviteShown::Granting,
         held: None,

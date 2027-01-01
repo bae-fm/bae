@@ -7,7 +7,13 @@ use bae_gpui_bae_kit::{
 use bae_gpui_fake_core::{fake_alone, FakeLibrary};
 
 fn device(id: u64, name: &str, is_self: bool) -> BridgeActiveDevice {
-    BridgeActiveDevice { id, name: name.into(), is_self, can_remove: !is_self }
+    BridgeActiveDevice {
+        id,
+        name: name.into(),
+        is_self,
+        keeps_library: false,
+        can_remove: !is_self,
+    }
 }
 
 /// The people of a library on this computer's Laptop and its person's Phone, with `more` devices

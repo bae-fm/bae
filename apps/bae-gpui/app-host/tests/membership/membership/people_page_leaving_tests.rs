@@ -3,6 +3,7 @@
 use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_bae_kit::{
     BridgeInvite, BridgeInviteEntry, BridgeInviteProgress, BridgeInviteShown, BridgeMemberAccess,
+    BridgeMemberRole,
 };
 use bae_gpui_fixtures::settings::people;
 use bae_gpui_work_budgets::WorkBudget;
@@ -28,6 +29,9 @@ async fn cancelling_goes_on_after_done(_cx: &mut TestAppContext) {
         member: "member-3".into(),
         label: Some(address.into()),
         label_initials: Some("S".into()),
+        role: Some(BridgeMemberRole::Member),
+        made_at: std::time::UNIX_EPOCH,
+        ends_at: std::time::UNIX_EPOCH,
         access: BridgeMemberAccess::ProviderAccount { email: address.into() },
         shown: BridgeInviteShown::Code {
             code: "INVI-TE0001".into(),
