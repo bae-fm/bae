@@ -77,6 +77,20 @@ class SettingsPeopleShots : BaeBoardShot() {
             }
         }
 
+    /** The open invite of a library that Ana’s Mac keeps, which names no person. */
+    @Test
+    fun androidSettingsPeopleInviteListedKeptOn() =
+        shot("android.settings.people.invite-listed-kept-on") {
+            ScreenScene { PeoplePageScene(anaAndBen(ana(devices = anasDevicesWithTheMac)), invites = listOf(openInvite())) }
+        }
+
+    /** Ana's page, as another admin sees it, while her Mac keeps the library: no Remove, and why. */
+    @Test
+    fun androidSettingsPersonKeptOn() =
+        shot("android.settings.person.kept-on") {
+            ScreenScene { PersonPageScene(anaWhoseMacKeepsTheLibrary(), BridgeMemberRole.MEMBER) }
+        }
+
     /** Ben's page as an admin sees it: his role with Make admin, Remove from library, his device. */
     @Test
     fun androidSettingsPerson() = shot("android.settings.person") { ScreenScene { PersonPageScene(ben(), BridgeMemberRole.ADMIN) } }
@@ -115,6 +129,13 @@ class SettingsPeopleShots : BaeBoardShot() {
     @Test
     fun androidSettingsDevices() =
         shot("android.settings.devices") { ScreenScene { DevicesPageScene(ana(formerDevices = removedDevices)) } }
+
+    /** Ana's own devices, one of them the Mac that keeps the library. */
+    @Test
+    fun androidSettingsDevicesKeptOn() =
+        shot("android.settings.devices.kept-on") {
+            ScreenScene { DevicesPageScene(ana(devices = anasDevicesWithTheMac, formerDevices = removedDevices)) }
+        }
 
     /** A device of the person's is removed: where to cut it off at the provider, with I cut off this device. */
     @Test
@@ -159,6 +180,24 @@ class SettingsPeopleShots : BaeBoardShot() {
             InPlaceDialogScene(behind = { DevicesPageScene(ana()) }) {
                 addDeviceParts(
                     adding = { addingDevice },
+                    computerAway = { null },
+                    face = { AddDeviceFace.Code },
+                    error = { null },
+                    onApprove = {},
+                    onDecline = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+    /** Add device while Ana’s Mac, which keeps the library, does not answer: the code over what it waits for. */
+    @Test
+    fun androidSettingsAddDeviceNoAnswer() =
+        shot("android.settings.add-device.no-answer") {
+            InPlaceDialogScene(behind = { DevicesPageScene(ana(devices = anasDevicesWithTheMac)) }) {
+                addDeviceParts(
+                    adding = { addingDevice },
+                    computerAway = { KeptLibrary.COMPUTER },
                     face = { AddDeviceFace.Code },
                     error = { null },
                     onApprove = {},
@@ -176,6 +215,7 @@ class SettingsPeopleShots : BaeBoardShot() {
             InPlaceDialogScene(behind = { DevicesPageScene(ana(devices = ana().membership.activeDevices + tablet)) }) {
                 addDeviceParts(
                     adding = { null },
+                    computerAway = { null },
                     face = { AddDeviceFace.Added("Tablet") },
                     error = { null },
                     onApprove = {},
@@ -192,6 +232,7 @@ class SettingsPeopleShots : BaeBoardShot() {
             InPlaceDialogScene(behind = { DevicesPageScene(ana()) }) {
                 addDeviceParts(
                     adding = { null },
+                    computerAway = { null },
                     face = { AddDeviceFace.Expired },
                     error = { null },
                     onApprove = {},
@@ -208,6 +249,7 @@ class SettingsPeopleShots : BaeBoardShot() {
             InPlaceDialogScene(behind = { DevicesPageScene(ana()) }) {
                 addDeviceParts(
                     adding = { null },
+                    computerAway = { null },
                     face = { AddDeviceFace.Request("Tablet", "412 778") },
                     error = { null },
                     onApprove = {},

@@ -39,6 +39,7 @@
     <string name="delete_album">Slet album…</string>
     <string name="delete_album_confirm_title">Slet dette album?</string>
     <string name="delete_album_confirm_body">bae vil slette alle udgivelser af dette album permanent fra dine enheder og fra skyen og beholde de originale filer i dine mapper.</string>
+    <string name="delete_album_confirm_body_on_computer">bae vil slette alle udgivelser af dette album permanent fra dine enheder og beholde de originale filer i de mapper, de blev importeret fra.</string>
     <string name="delete_album_confirm">Slet</string>
     <string name="now_playing">Afspilles nu</string>
     <string name="paused">På pause</string>
@@ -158,6 +159,8 @@
     <string name="hide">Skjul</string>
     <string name="library_remove_confirm_title">Vil du fjerne %1$s fra denne enhed?</string>
     <string name="settings_remove_library_confirm_body">Biblioteket forbliver i skyen og på dine andre enheder.</string>
+    <string name="settings_remove_library_on_computer">Biblioteket forbliver på %1$s og på dine andre enheder.</string>
+    <string name="settings_remove_library_computer_away">%1$s svarer ikke. bae fjerner biblioteket fra denne enhed, som bliver stående på bibliotekets liste over enheder.</string>
     <string name="settings_remove">Fjern</string>
     <string name="onboarding_libraries_title">Dine biblioteker</string>
     <string name="library_unsent_changes_lost">Ændringer, der ikke er sendt, går tabt</string>
@@ -166,7 +169,7 @@
     <string name="library_remove_menu">Fjern…</string>
     <string name="library_last_synced">Senest synkroniseret</string>
     <string name="library_unsent_changes">Usendte ændringer</string>
-    <string name="removal_uncounted_body">Dette bibliotek kan ikke åbnes, så alle ændringer på denne enhed, der ikke er sendt, går tabt. Dets kopi på denne enhed slettes; hvis biblioteket ligger i skyen, bliver det der.</string>
+    <string name="removal_uncounted_body">bae kan ikke åbne dette bibliotek, så du mister de ændringer på denne enhed, som bae ikke har sendt. bae sletter kopien på denne enhed. Et bibliotek i skyen eller på en computer bliver der.</string>
     <string name="settings_provider">Udbyder</string>
     <string name="settings_kept_on">Opbevares på</string>
     <string name="settings_account">Konto</string>
@@ -198,6 +201,7 @@
     <string name="releases_load_failed">Kunne ikke læse udgivelserne.</string>
     <string name="release_place_pinned">Fastgjort</string>
     <string name="release_place_in_cloud">I skyen</string>
+    <string name="release_place_on_computer">På %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d udgivelse</item>
         <item quantity="other">%1$d udgivelser</item>
@@ -220,6 +224,8 @@
     <string name="people_your_devices">Dine enheder</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Opbevarer dette bibliotek</string>
+    <string name="person_keeps_library">%1$s opbevarer dette bibliotek, så du kan ikke fjerne %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d enhed</item>
@@ -247,6 +253,7 @@
     <string name="unpin">Frigør</string>
     <string name="unpin_confirm_title">Frigør denne udgivelse?</string>
     <string name="unpin_confirm_body">bae vil fjerne dens filer fra denne telefon nu. Udgivelsen bliver i skyen, og bae streamer den derfra, mens du er online.</string>
+    <string name="unpin_confirm_body_on_computer">bae vil fjerne dens filer fra denne telefon nu. Udgivelsen bliver på %1$s, og bae afspiller den derfra, mens den svarer.</string>
     <string name="dont_show_again">Vis ikke dette igen</string>
     <string name="pinning">Fastgør</string>
     <string name="pin_cancel">Annuller fastgørelse</string>
@@ -318,6 +325,10 @@
     <string name="reset_device">Nulstil fra skyen…</string>
     <string name="library_data_wrong">Der er noget galt med dette biblioteks data.</string>
     <string name="reset_device_confirm_title">Nulstil fra skyen?</string>
+    <string name="reset_from_computer_confirm_title">Nulstil fra %1$s?</string>
+    <string name="reset_from_computer_failed">Kunne ikke nulstille fra %1$s</string>
+    <string name="copy_reset_from_computer">En anden installation af denne enhed havde nyere ændringer, så bae nulstillede denne enheds kopi fra %1$s.</string>
+    <string name="restore_from_computer_warning">Gendannelsen indlæser biblioteket fra %1$s igen med din nuværende gendannelseskode og kasserer ændringer på denne enhed, som ikke er synkroniseret.</string>
     <string name="reset_device_confirm">Nulstil</string>
     <string name="restore_device_title">Gendan dette bibliotek</string>
     <string name="finish_restore_title">Fuldfør gendannelsen af dette bibliotek</string>
@@ -352,10 +363,12 @@
     <string name="loading_closing_library">Lukker biblioteket…</string>
     <string name="loading_removing_library">Forlader biblioteket…</string>
     <string name="loading_resetting_device">Nulstiller fra skyen…</string>
+    <string name="loading_resetting_from_computer">Nulstiller fra %1$s…</string>
     <string name="progress_loading">Indlæser</string>
     <string name="pending_update_no_store">Ingen appbutik på denne enhed kan opdatere bae.</string>
     <string name="restore_code_title">Gendannelseskode</string>
     <string name="restore_code_explanation">Udskriv denne kode, eller gem den i en adgangskodeadministrator. Den får dig tilbage til dit bibliotek, hvis du mister alle dine enheder.</string>
+    <string name="restore_code_explanation_kept_on">Udskriv denne kode, eller gem den i en adgangskodeadministrator. Den tilføjer en ny enhed, så længe %1$s opbevarer dette bibliotek. Den kan ikke bringe biblioteket tilbage, hvis du mister %1$s.</string>
     <string name="restore_code_s3_key">Du skal også bruge din S3-adgangsnøgle og den hemmelige nøgle.</string>
     <string name="restore_code_making">Laver gendannelseskoden…</string>
     <string name="restore_code_show">Vis kode</string>
@@ -364,6 +377,7 @@
     <string name="restore_code_print_title">bae-gendannelseskode</string>
     <string name="restore_code_printed">Udskrevet %1$s</string>
     <string name="restore_code_print_keep">Hvis du mister alle dine enheder, skal du åbne bae på en ny enhed og vælge Scan en kode for at scanne dette eller Indtast en kode for at skrive koden. Alle, der har denne side og adgang til din sky, kan åbne dit bibliotek: opbevar den et privat sted.</string>
+    <string name="restore_code_print_keep_kept_on">Hvis du vil tilføje en enhed, skal du åbne bae på den og vælge Scan en kode for at scanne dette eller Indtast en kode for at skrive koden. Den nye enhed opretter forbindelse til %1$s, så denne kode kan ikke bringe dit bibliotek tilbage, hvis du mister %1$s. Alle, der har denne side og kan oprette forbindelse til %1$s, kan åbne dit bibliotek: opbevar den et privat sted.</string>
     <string name="done">Færdig</string>
     <string name="members_you">Dig</string>
     <string name="members_unnamed">Intet navn endnu</string>
@@ -433,7 +447,8 @@
     <string name="onboarding_saved_code_delete_menu">Slet…</string>
     <string name="onboarding_saved_code_delete_title">Vil du slette denne gendannelseskode?</string>
     <string name="onboarding_saved_code_delete_body">Dette fjerner gendannelseskoden til %1$s kun fra denne enhed. Det sletter ikke biblioteket eller noget i skyen.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Dette fjerner gendannelseskoden kun fra denne enhed. Det sletter ikke biblioteket eller noget i skyen.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Dette fjerner gendannelseskoden til %1$s kun fra denne enhed. Det sletter ikke biblioteket eller noget på den computer, der opbevarer biblioteket.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Dette fjerner gendannelseskoden kun fra denne enhed. Det sletter ikke biblioteket.</string>
     <string name="onboarding_saved_code_delete_failed">Kunne ikke slette gendannelseskoden</string>
     <string name="onboarding_saved_code_removed">Denne gendannelseskode er ikke længere gemt på denne enhed.</string>
     <string name="onboarding_saved_library">Bibliotek</string>
@@ -468,6 +483,10 @@
     <string name="sync_status">Status</string>
     <string name="sync_last_synced">Senest synkroniseret: %1$s</string>
     <string name="sync_cloud_home">Skyhjem</string>
+    <string name="kept_on_computer">Opbevares på %1$s</string>
+    <string name="sync_connection">Forbindelse</string>
+    <string name="sync_connection_local">På dit lokale netværk</string>
+    <string name="sync_connection_internet">Via internettet</string>
     <string name="sync_fix_update">Opdater</string>
     <string name="sync_fix_sign_in">Log ind på %1$s</string>
     <string name="sync_fix_remove">Fjern fra denne enhed</string>
@@ -519,6 +538,14 @@
     <string name="invite_offline">Koden vises her, når denne enhed er online, og %1$s har delt biblioteket med %2$s.</string>
     <string name="invite_scan_instruction">Scan eller indtast koden på deres enhed.</string>
     <string name="invite_cancel_message">%1$s kan ikke bruge denne invitation.</string>
+    <string name="invite_open_member">Medlemsinvitation</string>
+    <string name="invite_open_admin">Administratorinvitation</string>
+    <string name="invite_made">Oprettet %1$s</string>
+    <string name="invite_ends">Udløber %1$s</string>
+    <string name="invite_cancel_member">Medlemsinvitationen, der udløber %1$s, holder op med at virke.</string>
+    <string name="invite_cancel_admin">Administratorinvitationen, der udløber %1$s, holder op med at virke.</string>
+    <string name="computer_no_answer">%1$s svarer ikke</string>
+    <string name="computer_no_answer_new_device">Den nye enhed kan ikke oprette forbindelse, før den svarer.</string>
     <string name="qr_code">QR-kode</string>
     <string name="add_device_request_match">Tilføj den, hvis skærmen viser denne kode:</string>
     <string name="add_device_adding">Tilføjer %1$s…</string>

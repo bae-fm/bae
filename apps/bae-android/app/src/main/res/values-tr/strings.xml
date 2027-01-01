@@ -39,6 +39,7 @@
     <string name="delete_album">Albümü sil…</string>
     <string name="delete_album_confirm_title">Bu albüm silinsin mi?</string>
     <string name="delete_album_confirm_body">bae, bu albümün tüm yayınlarını cihazlarınızdan ve buluttan kalıcı olarak silecek ve klasörlerinizdeki özgün dosyaları koruyacak.</string>
+    <string name="delete_album_confirm_body_on_computer">bae, bu albümün tüm yayınlarını cihazlarınızdan kalıcı olarak silecek ve özgün dosyaları içe aktarıldıkları klasörlerde koruyacak.</string>
     <string name="delete_album_confirm">Sil</string>
     <string name="now_playing">Çalıyor</string>
     <string name="paused">Duraklatıldı</string>
@@ -154,6 +155,8 @@
     <string name="hide">Gizle</string>
     <string name="library_remove_confirm_title">%1$s bu cihazdan kaldırılsın mı?</string>
     <string name="settings_remove_library_confirm_body">Kitaplık bulutta ve diğer cihazlarınızda kalır.</string>
+    <string name="settings_remove_library_on_computer">Kitaplık %1$s üzerinde ve diğer cihazlarınızda kalır.</string>
+    <string name="settings_remove_library_computer_away">%1$s yanıt vermiyor. bae kitaplığı bu cihazdan kaldıracak; bu cihaz kitaplığın cihaz listesinde kalır.</string>
     <string name="settings_remove">Kaldır</string>
     <string name="onboarding_libraries_title">Arşivleriniz</string>
     <string name="library_unsent_changes_lost">Gönderilmemiş değişiklikler kaybolacak</string>
@@ -162,7 +165,7 @@
     <string name="library_remove_menu">Kaldır…</string>
     <string name="library_last_synced">Son eşitleme</string>
     <string name="library_unsent_changes">Gönderilmemiş değişiklikler</string>
-    <string name="removal_uncounted_body">Bu kitaplık açılamıyor, bu nedenle bu cihazda gönderilmemiş tüm değişiklikler kaybolur. Bu cihazdaki kopyası silinir; kitaplık bulutta tutuluyorsa orada kalır.</string>
+    <string name="removal_uncounted_body">bae bu kitaplığı açamıyor, bu nedenle bu cihazda bae’nin göndermediği değişiklikleri kaybedeceksiniz. bae bu cihazdaki kopyayı silecek. Buluttaki veya bir bilgisayardaki kitaplık orada kalacak.</string>
     <string name="settings_provider">Sağlayıcı</string>
     <string name="settings_kept_on">Tutulduğu yer</string>
     <string name="settings_account">Hesap</string>
@@ -194,6 +197,7 @@
     <string name="releases_load_failed">Yayınlar okunamadı.</string>
     <string name="release_place_pinned">Sabitlenen</string>
     <string name="release_place_in_cloud">Bulutta</string>
+    <string name="release_place_on_computer">%1$s üzerinde</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d yayın</item>
         <item quantity="other">%1$d yayın</item>
@@ -216,6 +220,8 @@
     <string name="people_your_devices">Cihazlarınız</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Bu kitaplığı tutuyor</string>
+    <string name="person_keeps_library">Bu kitaplığı %1$s tutuyor, bu nedenle %2$s adlı kişiyi kaldıramazsınız.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d cihaz</item>
@@ -244,6 +250,7 @@
     <string name="unpin">Sabitlemeyi kaldır</string>
     <string name="unpin_confirm_title">Bu yayının sabitlemesi kaldırılsın mı?</string>
     <string name="unpin_confirm_body">bae, dosyalarını şimdi bu telefondan kaldıracak. Yayın bulutta kalır ve çevrimiçi olduğunuzda bae onu oradan akışla oynatır.</string>
+    <string name="unpin_confirm_body_on_computer">bae, dosyalarını şimdi bu telefondan kaldıracak. Yayın %1$s üzerinde kalır ve o bilgisayar yanıt verdiği sürece bae onu oradan oynatır.</string>
     <string name="dont_show_again">Bunu bir daha gösterme</string>
     <string name="pinning">Sabitleniyor</string>
     <string name="pin_cancel">Sabitlemeyi iptal et</string>
@@ -320,6 +327,10 @@
     <string name="reset_device">Buluttan sıfırla…</string>
     <string name="library_data_wrong">Bu kitaplığın verilerinde bir sorun var.</string>
     <string name="reset_device_confirm_title">Buluttan sıfırlansın mı?</string>
+    <string name="reset_from_computer_confirm_title">%1$s bilgisayarından sıfırlansın mı?</string>
+    <string name="reset_from_computer_failed">%1$s bilgisayarından sıfırlanamadı</string>
+    <string name="copy_reset_from_computer">Bu cihazın başka bir kurulumunda daha yeni değişiklikler vardı, bu yüzden bae bu cihazın kopyasını %1$s bilgisayarından sıfırladı.</string>
+    <string name="restore_from_computer_warning">Geri yükleme, kitaplığı geçerli geri yükleme kodunuzla %1$s bilgisayarından yeniden yükler ve bu cihazda eşitlenmemiş düzenlemeleri atar.</string>
     <string name="reset_device_confirm">Sıfırla</string>
     <string name="restore_device_title">Bu kitaplığı geri yükle</string>
     <string name="finish_restore_title">Bu kitaplığın geri yüklenmesini tamamla</string>
@@ -354,10 +365,12 @@
     <string name="loading_closing_library">Kitaplık kapatılıyor…</string>
     <string name="loading_removing_library">Kitaplıktan ayrılınıyor…</string>
     <string name="loading_resetting_device">Buluttan sıfırlanıyor…</string>
+    <string name="loading_resetting_from_computer">%1$s bilgisayarından sıfırlanıyor…</string>
     <string name="progress_loading">Yükleniyor</string>
     <string name="pending_update_no_store">Bu cihazdaki hiçbir uygulama mağazası bae’yi güncelleyemiyor.</string>
     <string name="restore_code_title">Geri yükleme kodu</string>
     <string name="restore_code_explanation">Bu kodu yazdırın veya bir parola yöneticisine kaydedin. Tüm cihazlarınızı kaybederseniz sizi kitaplığınıza geri getirir.</string>
+    <string name="restore_code_explanation_kept_on">Bu kodu yazdırın veya bir parola yöneticisine kaydedin. %1$s bu kitaplığı sakladığı sürece yeni bir aygıt ekler. %1$s kaybolursa kitaplığı geri getiremez.</string>
     <string name="restore_code_s3_key">S3 erişim anahtarınıza ve gizli anahtarınıza da ihtiyacınız olacak.</string>
     <string name="restore_code_making">Geri yükleme kodunuz oluşturuluyor…</string>
     <string name="restore_code_show">Kodu göster</string>
@@ -366,6 +379,7 @@
     <string name="restore_code_print_title">bae geri yükleme kodu</string>
     <string name="restore_code_printed">Yazdırılma tarihi: %1$s</string>
     <string name="restore_code_print_keep">Tüm cihazlarınızı kaybederseniz yeni bir cihazda bae’yi açın ve bunu taramak için Kod tara’yı, kodu yazmak için Kod gir’i seçin. Bu sayfaya ve bulutunuza erişimi olan herkes kitaplığınızı açabilir: özel bir yerde saklayın.</string>
+    <string name="restore_code_print_keep_kept_on">Aygıt eklemek için o aygıtta bae’yi açın ve bunu taramak için Kod tara’yı, kodu yazmak için Kod gir’i seçin. Yeni cihaz %1$s bilgisayarına bağlanır, bu nedenle %1$s bilgisayarını kaybederseniz bu kod kitaplığınızı geri getiremez. Bu sayfaya sahip olan ve %1$s bilgisayarına bağlanabilen herkes kitaplığınızı açabilir: özel bir yerde saklayın.</string>
     <string name="done">Bitti</string>
     <string name="members_you">Siz</string>
     <string name="members_unnamed">Henüz ad yok</string>
@@ -435,7 +449,8 @@
     <string name="onboarding_saved_code_delete_menu">Sil…</string>
     <string name="onboarding_saved_code_delete_title">Bu geri yükleme kodu silinsin mi?</string>
     <string name="onboarding_saved_code_delete_body">Bu işlem %1$s geri yükleme kodunu yalnızca bu cihazdan kaldırır. Kitaplığı veya buluttaki hiçbir şeyi silmez.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Bu işlem geri yükleme kodunu yalnızca bu cihazdan kaldırır. Kitaplığı veya buluttaki hiçbir şeyi silmez.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Bu işlem %1$s geri yükleme kodunu yalnızca bu cihazdan kaldırır. Kitaplığı veya kitaplığı tutan bilgisayardaki hiçbir şeyi silmez.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Bu işlem geri yükleme kodunu yalnızca bu cihazdan kaldırır. Kitaplığı silmez.</string>
     <string name="onboarding_saved_code_delete_failed">Geri yükleme kodu silinemedi</string>
     <string name="onboarding_saved_code_removed">Bu geri yükleme kodu artık bu cihazda kayıtlı değil.</string>
     <string name="onboarding_saved_library">Kitaplık</string>
@@ -470,6 +485,10 @@
     <string name="sync_status">Durum</string>
     <string name="sync_last_synced">Son eşitleme: %1$s</string>
     <string name="sync_cloud_home">Bulut evi</string>
+    <string name="kept_on_computer">Tutulduğu yer: %1$s</string>
+    <string name="sync_connection">Bağlantı</string>
+    <string name="sync_connection_local">Yerel ağınızda</string>
+    <string name="sync_connection_internet">İnternet üzerinden</string>
     <string name="sync_fix_update">Güncelle</string>
     <string name="sync_fix_sign_in">%1$s hesabında oturum aç</string>
     <string name="sync_fix_remove">Bu cihazdan kaldır</string>
@@ -521,6 +540,14 @@
     <string name="invite_offline">Bu cihaz çevrimiçi olduğunda ve %1$s kitaplığı %2$s ile paylaştığında kod burada görünür.</string>
     <string name="invite_scan_instruction">Kodu onların cihazında tarayın veya girin.</string>
     <string name="invite_cancel_message">%1$s bu daveti kullanamayacak.</string>
+    <string name="invite_open_member">Üye daveti</string>
+    <string name="invite_open_admin">Yönetici daveti</string>
+    <string name="invite_made">Oluşturulma: %1$s</string>
+    <string name="invite_ends">Bitiş: %1$s</string>
+    <string name="invite_cancel_member">%1$s tarihinde sona eren üye daveti artık çalışmayacak.</string>
+    <string name="invite_cancel_admin">%1$s tarihinde sona eren yönetici daveti artık çalışmayacak.</string>
+    <string name="computer_no_answer">%1$s yanıt vermiyor</string>
+    <string name="computer_no_answer_new_device">Yanıt verene kadar yeni aygıt bağlanamaz.</string>
     <string name="qr_code">QR kodu</string>
     <string name="add_device_request_match">Ekranında bu kod görünüyorsa ekleyin:</string>
     <string name="add_device_adding">%1$s ekleniyor…</string>

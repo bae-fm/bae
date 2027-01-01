@@ -289,8 +289,8 @@ class WelcomeLibrariesTest {
         compose.onNodeWithText("Unsent changes will be lost").assertDoesNotExist()
         compose
             .onNodeWithText(
-                "This library cannot be opened, so any changes on this device that were not sent are lost. " +
-                    "Its copy on this device is deleted; if the library is kept in the cloud, it stays there.",
+                "bae cannot open this library, so you will lose any changes on this device that it has not sent. " +
+                    "bae will delete the copy on this device. A library in the cloud or on a computer will stay there.",
             ).assertIsDisplayed()
     }
 

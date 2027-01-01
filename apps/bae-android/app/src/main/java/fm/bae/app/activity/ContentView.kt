@@ -31,6 +31,7 @@ import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
 import fm.bae.app.data.CastStart
 import fm.bae.app.data.SessionMessage
+import fm.bae.app.data.homeNow
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.DeviceResetRun
@@ -248,7 +249,7 @@ private fun RecoveryScreen(
 
         is AppScreen.RestoreOffered -> {
             RestoreOverScreen(
-                offeredRestore(context, libraryId, scope, onScreen),
+                offeredRestore(context, libraryId, current.from, scope, onScreen),
                 oauthProvidersError,
                 scope,
                 modifier = root,
@@ -398,7 +399,7 @@ private fun Routing.sessionActions(
     switchLibrary = { library -> openListed(library) },
     resetDevice = { reset ->
         scope.launch {
-            val run = DeviceResetRun(session.libraryId) { setup -> reset.confirm(setup) }
+            val run = DeviceResetRun(session.libraryId, session.configStore.homeNow) { setup -> reset.confirm(setup) }
             AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
         }
     },

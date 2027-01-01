@@ -147,6 +147,7 @@ private fun MemberPage(
         AndroidSettingsPerson(
             member = { member.value },
             name = { name.value },
+            selfIsAdmin = { model.selfIsAdmin },
             adminChanges = { changes.value },
             callbacks = callbacks,
             error = { model.error },

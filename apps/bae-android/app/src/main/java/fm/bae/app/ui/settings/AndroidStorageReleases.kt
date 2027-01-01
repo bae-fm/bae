@@ -27,8 +27,11 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.creditLineText
+import fm.bae.app.data.ConfigStore
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.PhoneReleasePageStore
+import fm.bae.app.data.libraryHome
 import fm.bae.app.factsLine
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.FollowPageRows
@@ -77,13 +80,16 @@ fun AndroidStorageReleasesContainer(
     AndroidStorageReleases(selected = selected, onSelect = {
         selected = it
     }, onBack = onBack, modifier = modifier.countsLayout("AndroidStorageReleasesContainer")) {
-        ReleasesBody(page)
+        ReleasesBody(page, session.configStore)
     }
 }
 
 /** The list, or why there is none: a failed read, an empty list; nothing until the list's count returns. */
 @Composable
-private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
+private fun BoxScope.ReleasesBody(
+    page: PhoneReleasePageStore,
+    config: ConfigStore,
+) {
     val shown = page.state
     when {
         shown is ListPageState.Failed -> {
@@ -106,6 +112,7 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
             val storage = page.transfersCountExtra as? BridgeTransfersListCountExtra.Storage
             storage?.let {
                 AndroidReleaseList(
+                    home = config.libraryHome(),
                     count = page.totalCount,
                     positions = { page.positionCount },
                     totalSize = it.totalSize,
@@ -147,9 +154,10 @@ fun AndroidStorageReleases(
     }
 }
 
-/** The summary line, then the [count] releases, each drawn once [row] has read it. */
+/** The summary line, then the [count] releases of the library at [home], each drawn once [row] has read it. */
 @Composable
 fun AndroidReleaseList(
+    home: LibraryHome,
     count: Int,
     positions: () -> Int,
     totalSize: ULong,
@@ -186,7 +194,7 @@ fun AndroidReleaseList(
                 AndroidLibraryRow(
                     title = release.title,
                     subtitle = releaseFacts(context, release, format),
-                    trailing = release.place.words(),
+                    trailing = release.place.words(home),
                     art = release.cover,
                 )
             }
@@ -194,14 +202,28 @@ fun AndroidReleaseList(
     }
 }
 
-/** Where the release's files are on this phone, in words. */
+/** Where the release's files are, in words: on this phone, at the library's [home] or on another device. */
 @Composable
-private fun BridgePhoneReleasePlace.words(): String =
+private fun BridgePhoneReleasePlace.words(home: LibraryHome): String =
     when (this) {
-        BridgePhoneReleasePlace.Pinned -> stringResource(R.string.release_place_pinned)
-        BridgePhoneReleasePlace.Pinning -> stringResource(R.string.pinning)
-        BridgePhoneReleasePlace.InCloud -> stringResource(R.string.release_place_in_cloud)
-        is BridgePhoneReleasePlace.OnAnotherDevice -> LocalContext.current.coreString(bridgeOtherDeviceLine(device))
+        BridgePhoneReleasePlace.Pinned -> {
+            stringResource(R.string.release_place_pinned)
+        }
+
+        BridgePhoneReleasePlace.Pinning -> {
+            stringResource(R.string.pinning)
+        }
+
+        BridgePhoneReleasePlace.InCloud -> {
+            when (home) {
+                LibraryHome.Cloud -> stringResource(R.string.release_place_in_cloud)
+                is LibraryHome.Computer -> stringResource(R.string.release_place_on_computer, home.name)
+            }
+        }
+
+        is BridgePhoneReleasePlace.OnAnotherDevice -> {
+            LocalContext.current.coreString(bridgeOtherDeviceLine(device))
+        }
     }
 
 /** The line under a release's title: its credits, then its files' size. */

@@ -39,6 +39,7 @@
     <string name="delete_album">앨범 삭제…</string>
     <string name="delete_album_confirm_title">이 앨범을 삭제할까요?</string>
     <string name="delete_album_confirm_body">bae가 이 앨범의 모든 릴리스를 내 기기와 클라우드에서 영구적으로 삭제하고, 내 폴더의 원본 파일은 그대로 둡니다.</string>
+    <string name="delete_album_confirm_body_on_computer">bae가 이 앨범의 모든 릴리스를 내 기기에서 영구적으로 삭제하고, 원본 파일은 가져온 폴더에 그대로 둡니다.</string>
     <string name="delete_album_confirm">삭제</string>
     <string name="now_playing">지금 재생 중</string>
     <string name="paused">일시 정지됨</string>
@@ -151,6 +152,8 @@
     <string name="hide">가리기</string>
     <string name="library_remove_confirm_title">이 기기에서 %1$s을(를) 제거할까요?</string>
     <string name="settings_remove_library_confirm_body">라이브러리는 클라우드와 다른 기기에 그대로 남습니다.</string>
+    <string name="settings_remove_library_on_computer">라이브러리는 %1$s와(과) 다른 기기에 그대로 남습니다.</string>
+    <string name="settings_remove_library_computer_away">%1$s이(가) 응답하지 않습니다. bae가 이 기기에서 라이브러리를 제거하지만, 이 기기는 라이브러리의 기기 목록에 남습니다.</string>
     <string name="settings_remove">제거</string>
     <string name="onboarding_libraries_title">내 라이브러리</string>
     <string name="library_unsent_changes_lost">보내지 않은 변경 사항이 사라집니다</string>
@@ -159,7 +162,7 @@
     <string name="library_remove_menu">제거…</string>
     <string name="library_last_synced">마지막 동기화</string>
     <string name="library_unsent_changes">보내지 않은 변경 사항</string>
-    <string name="removal_uncounted_body">이 라이브러리를 열 수 없으므로 이 기기에서 전송되지 않은 변경 사항은 모두 사라집니다. 이 기기의 사본은 삭제되며, 라이브러리가 클라우드에 있다면 그대로 남습니다.</string>
+    <string name="removal_uncounted_body">bae가 이 라이브러리를 열 수 없으므로 이 기기에서 bae가 전송하지 않은 변경 사항은 사라집니다. bae가 이 기기의 사본을 삭제합니다. 클라우드나 컴퓨터에 있는 라이브러리는 그대로 남습니다.</string>
     <string name="settings_provider">제공자</string>
     <string name="settings_kept_on">보관 위치</string>
     <string name="settings_account">계정</string>
@@ -191,6 +194,7 @@
     <string name="releases_load_failed">릴리스를 읽을 수 없습니다.</string>
     <string name="release_place_pinned">고정됨</string>
     <string name="release_place_in_cloud">클라우드에 있음</string>
+    <string name="release_place_on_computer">%1$s에 있음</string>
     <plurals name="releases_count">
         <item quantity="other">%1$d개 릴리스</item>
     </plurals>
@@ -212,6 +216,8 @@
     <string name="people_your_devices">내 기기</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">이 보관함을 보관함</string>
+    <string name="person_keeps_library">%1$s에서 이 보관함을 보관하므로 %2$s 님을 제거할 수 없습니다.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="other">기기 %1$d대</item>
@@ -239,6 +245,7 @@
     <string name="unpin">고정 해제</string>
     <string name="unpin_confirm_title">이 릴리스의 고정을 해제할까요?</string>
     <string name="unpin_confirm_body">bae가 지금 이 휴대전화에서 이 릴리스의 파일을 제거합니다. 릴리스는 클라우드에 남으며, 온라인일 때 bae가 클라우드에서 스트리밍합니다.</string>
+    <string name="unpin_confirm_body_on_computer">bae가 지금 이 휴대전화에서 이 릴리스의 파일을 제거합니다. 릴리스는 %1$s에 남으며, 그 컴퓨터가 응답하는 동안 bae가 거기에서 재생합니다.</string>
     <string name="dont_show_again">다시 표시하지 않음</string>
     <string name="pinning">고정 중</string>
     <string name="pin_cancel">고정 취소</string>
@@ -313,6 +320,10 @@
     <string name="reset_device">클라우드에서 초기화…</string>
     <string name="library_data_wrong">이 보관함의 데이터에 문제가 있습니다.</string>
     <string name="reset_device_confirm_title">클라우드에서 초기화할까요?</string>
+    <string name="reset_from_computer_confirm_title">%1$s에서 초기화할까요?</string>
+    <string name="reset_from_computer_failed">%1$s에서 초기화할 수 없습니다</string>
+    <string name="copy_reset_from_computer">이 기기의 다른 설치본에 더 최근 변경 사항이 있어서 bae가 %1$s에서 이 기기의 사본을 초기화했습니다.</string>
+    <string name="restore_from_computer_warning">복원하면 현재 복원 코드로 %1$s에서 라이브러리를 다시 불러오며, 이 기기에서 동기화되지 않은 편집은 삭제됩니다.</string>
     <string name="reset_device_confirm">초기화</string>
     <string name="restore_device_title">이 라이브러리 복원</string>
     <string name="finish_restore_title">이 라이브러리 복원 완료하기</string>
@@ -347,10 +358,12 @@
     <string name="loading_closing_library">라이브러리를 닫는 중…</string>
     <string name="loading_removing_library">라이브러리에서 나가는 중…</string>
     <string name="loading_resetting_device">클라우드에서 초기화하는 중…</string>
+    <string name="loading_resetting_from_computer">%1$s에서 초기화하는 중…</string>
     <string name="progress_loading">불러오는 중</string>
     <string name="pending_update_no_store">이 기기에는 bae를 업데이트할 수 있는 앱 스토어가 없습니다.</string>
     <string name="restore_code_title">복원 코드</string>
     <string name="restore_code_explanation">이 코드를 인쇄하거나 비밀번호 관리자에 저장하세요. 모든 기기를 잃어버렸을 때 라이브러리로 돌아갈 수 있습니다.</string>
+    <string name="restore_code_explanation_kept_on">이 코드를 인쇄하거나 비밀번호 관리자에 저장하세요. %1$s이(가) 이 라이브러리를 보관하는 동안 새 기기를 추가합니다. %1$s을(를) 잃어버리면 이 코드로 라이브러리를 되찾을 수 없습니다.</string>
     <string name="restore_code_s3_key">S3 액세스 키와 비밀 키도 필요합니다.</string>
     <string name="restore_code_making">복원 코드를 만드는 중…</string>
     <string name="restore_code_show">코드 보기</string>
@@ -359,6 +372,7 @@
     <string name="restore_code_print_title">bae 복원 코드</string>
     <string name="restore_code_printed">인쇄일: %1$s</string>
     <string name="restore_code_print_keep">모든 기기를 잃어버렸다면, 새 기기에서 bae를 열고 코드 스캔을 선택해 이것을 스캔하거나 코드 입력을 선택해 코드를 입력하세요. 이 페이지와 클라우드 접근 권한이 있는 사람은 누구나 라이브러리를 열 수 있으니 안전한 곳에 보관하세요.</string>
+    <string name="restore_code_print_keep_kept_on">기기를 추가하려면 그 기기에서 bae를 열고 코드 스캔을 선택해 이것을 스캔하거나 코드 입력을 선택해 코드를 입력하세요. 새 기기는 %1$s에 연결하므로 %1$s을(를) 잃어버리면 이 코드로 라이브러리를 되찾을 수 없습니다. 이 페이지가 있고 %1$s에 연결할 수 있는 사람은 누구나 라이브러리를 열 수 있으니 안전한 곳에 보관하세요.</string>
     <string name="done">완료</string>
     <string name="members_you">나</string>
     <string name="members_unnamed">아직 이름 없음</string>
@@ -427,7 +441,8 @@
     <string name="onboarding_saved_code_delete_menu">삭제…</string>
     <string name="onboarding_saved_code_delete_title">이 복원 코드를 삭제할까요?</string>
     <string name="onboarding_saved_code_delete_body">’%1$s’의 복원 코드를 이 기기에서만 제거합니다. 라이브러리나 클라우드의 내용은 삭제되지 않습니다.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">복원 코드를 이 기기에서만 제거합니다. 라이브러리나 클라우드의 내용은 삭제되지 않습니다.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">’%1$s’의 복원 코드를 이 기기에서만 제거합니다. 라이브러리나 라이브러리를 보관하는 컴퓨터에 있는 항목은 삭제되지 않습니다.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">복원 코드를 이 기기에서만 제거합니다. 라이브러리는 삭제되지 않습니다.</string>
     <string name="onboarding_saved_code_delete_failed">복원 코드를 삭제할 수 없습니다</string>
     <string name="onboarding_saved_code_removed">이 복원 코드는 더 이상 이 기기에 저장되어 있지 않습니다.</string>
     <string name="onboarding_saved_library">라이브러리</string>
@@ -462,6 +477,10 @@
     <string name="sync_status">상태</string>
     <string name="sync_last_synced">마지막 동기화: %1$s</string>
     <string name="sync_cloud_home">클라우드 홈</string>
+    <string name="kept_on_computer">%1$s에서 보관</string>
+    <string name="sync_connection">연결</string>
+    <string name="sync_connection_local">로컬 네트워크로 연결됨</string>
+    <string name="sync_connection_internet">인터넷으로 연결됨</string>
     <string name="sync_fix_update">업데이트</string>
     <string name="sync_fix_sign_in">%1$s에 로그인</string>
     <string name="sync_fix_remove">이 기기에서 제거</string>
@@ -512,6 +531,14 @@
     <string name="invite_offline">이 기기가 온라인 상태가 되고 %1$s에서 라이브러리를 %2$s에 공유하면 여기에 코드가 표시됩니다.</string>
     <string name="invite_scan_instruction">상대방의 기기에서 코드를 스캔하거나 입력하세요.</string>
     <string name="invite_cancel_message">이 초대는 %1$s에서 사용할 수 없게 됩니다.</string>
+    <string name="invite_open_member">구성원 초대</string>
+    <string name="invite_open_admin">관리자 초대</string>
+    <string name="invite_made">생성: %1$s</string>
+    <string name="invite_ends">만료: %1$s</string>
+    <string name="invite_cancel_member">%1$s에 만료되는 구성원 초대가 더 이상 작동하지 않습니다.</string>
+    <string name="invite_cancel_admin">%1$s에 만료되는 관리자 초대가 더 이상 작동하지 않습니다.</string>
+    <string name="computer_no_answer">%1$s이(가) 응답하지 않음</string>
+    <string name="computer_no_answer_new_device">응답할 때까지 새 기기가 연결할 수 없습니다.</string>
     <string name="qr_code">QR 코드</string>
     <string name="add_device_request_match">화면에 이 코드가 표시되어 있다면 추가하세요:</string>
     <string name="add_device_adding">%1$s 추가 중…</string>

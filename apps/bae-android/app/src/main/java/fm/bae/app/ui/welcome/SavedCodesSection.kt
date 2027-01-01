@@ -244,11 +244,30 @@ fun deleteSavedCodeParts(
 private fun deleteSavedCodeMessage(entry: SavedRestoreEntry): String =
     when (entry) {
         is SavedRestoreEntry.Readable -> {
-            stringResource(R.string.onboarding_saved_code_delete_body, entry.saved.info.name)
+            val info = entry.saved.info
+            stringResource(info.deleteBodyRes(), info.name)
         }
 
         is SavedRestoreEntry.Unreadable -> {
             stringResource(R.string.onboarding_saved_code_delete_body_unusable)
+        }
+    }
+
+/**
+ * What deleting a readable code leaves alone: the cloud, or the computer that keeps the library, which a code can
+ * leave unnamed.
+ */
+@StringRes
+private fun BridgeSavedRestoreCodeInfo.deleteBodyRes(): Int =
+    when (location) {
+        is BridgeStorageLocation.OwnComputer, null -> {
+            R.string.onboarding_saved_code_delete_body_on_computer
+        }
+
+        is BridgeStorageLocation.S3, is BridgeStorageLocation.Dropbox, is BridgeStorageLocation.OneDrive,
+        is BridgeStorageLocation.CloudKit,
+        -> {
+            R.string.onboarding_saved_code_delete_body
         }
     }
 

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.creditLineNamed
 import fm.bae.app.data.ImageStore
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.TestTheme
 import org.junit.Rule
@@ -35,6 +36,16 @@ class StorageReleasesTest {
         compose.onNodeWithText("1 release · 388 MB").assertExists()
     }
 
+    /** A release of a library that a computer keeps is on that computer, and the page names no cloud. */
+    @Test
+    fun aReleaseOnTheKeepingComputerNamesIt() {
+        val releases = listOf(row("Copper Sky", BridgePhoneReleasePlace.InCloud))
+        compose.setContent { TestTheme { Page(releases, home = LibraryHome.Computer("Ana’s Mac")) } }
+
+        compose.onNodeWithText("On Ana’s Mac").assertExists()
+        compose.onNodeWithText("In cloud").assertDoesNotExist()
+    }
+
     @Test
     fun anEmptyListKeepsItsCountLineAndSaysThereAreNoReleases() {
         compose.setContent { TestTheme { Page(emptyList()) } }
@@ -44,18 +55,21 @@ class StorageReleasesTest {
     }
 
     @Composable
-    private fun Page(releases: List<BridgePhoneReleaseRow>) =
-        CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
-            AndroidStorageReleases(selected = 0, onSelect = {}, onBack = {}) {
-                AndroidReleaseList(
-                    count = releases.size,
-                    positions = releases::size,
-                    totalSize = releases.sumOf { it.totalSize.toLong() }.toULong(),
-                    row = releases::getOrNull,
-                    listState = rememberLazyListState(),
-                )
-            }
+    private fun Page(
+        releases: List<BridgePhoneReleaseRow>,
+        home: LibraryHome = LibraryHome.Cloud,
+    ) = CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
+        AndroidStorageReleases(selected = 0, onSelect = {}, onBack = {}) {
+            AndroidReleaseList(
+                home = home,
+                count = releases.size,
+                positions = releases::size,
+                totalSize = releases.sumOf { it.totalSize.toLong() }.toULong(),
+                row = releases::getOrNull,
+                listState = rememberLazyListState(),
+            )
         }
+    }
 
     private fun row(
         title: String,

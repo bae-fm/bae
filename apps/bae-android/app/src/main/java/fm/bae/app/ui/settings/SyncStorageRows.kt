@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.DisplayError
 import fm.bae.app.R
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidNotice
@@ -90,19 +91,23 @@ private fun S3KeyLineNotice(
 }
 
 /**
- * The provider's storage rows, or the computer that keeps the library. [folderActions] adds controls below the folder
- * when it has a label.
+ * The provider's storage rows, or the row that names the computer that keeps the library. [folderActions] adds controls
+ * below the folder when it has a label.
  */
 @Composable
 fun AndroidCloudHome(
     location: BridgeStorageLocation,
     folderActions: @Composable (BridgeFolderLabel) -> Unit = {},
 ) {
-    val keeper = (location as? BridgeStorageLocation.OwnComputer)?.computer
-    AndroidRow(
-        title = stringResource(if (keeper == null) R.string.settings_provider else R.string.settings_kept_on),
-        subtitle = keeper ?: cloudProviderLabel(storageProvider(location)),
-    )
+    val home = LibraryHome.of(location)
+    if (home is LibraryHome.Computer) {
+        KeptOnRow(home.name)
+    } else {
+        AndroidRow(
+            title = stringResource(R.string.settings_provider),
+            subtitle = cloudProviderLabel(storageProvider(location)),
+        )
+    }
     when (location) {
         is BridgeStorageLocation.S3 -> {
             location.endpoint?.let { AndroidRow(title = stringResource(R.string.settings_endpoint), subtitle = it) }

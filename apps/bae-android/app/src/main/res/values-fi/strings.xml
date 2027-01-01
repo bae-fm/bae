@@ -39,6 +39,7 @@
     <string name="delete_album">Poista albumi…</string>
     <string name="delete_album_confirm_title">Poistetaanko tämä albumi?</string>
     <string name="delete_album_confirm_body">bae poistaa kaikki tämän albumin julkaisut pysyvästi laitteiltasi ja pilvestä ja säilyttää alkuperäiset tiedostot kansioissasi.</string>
+    <string name="delete_album_confirm_body_on_computer">bae poistaa kaikki tämän albumin julkaisut pysyvästi laitteiltasi ja säilyttää alkuperäiset tiedostot kansioissa, joista ne tuotiin.</string>
     <string name="delete_album_confirm">Poista</string>
     <string name="now_playing">Nyt toistetaan</string>
     <string name="paused">Tauolla</string>
@@ -158,6 +159,8 @@
     <string name="hide">Piilota</string>
     <string name="library_remove_confirm_title">Poistetaanko %1$s tältä laitteelta?</string>
     <string name="settings_remove_library_confirm_body">Kirjasto säilyy pilvessä ja muilla laitteillasi.</string>
+    <string name="settings_remove_library_on_computer">Kirjasto säilyy tietokoneella %1$s ja muilla laitteillasi.</string>
+    <string name="settings_remove_library_computer_away">%1$s ei vastaa. bae poistaa kirjaston tältä laitteelta, joka jää kirjaston laiteluetteloon.</string>
     <string name="settings_remove">Poista</string>
     <string name="onboarding_libraries_title">Kirjastosi</string>
     <string name="library_unsent_changes_lost">Lähettämättömät muutokset menetetään</string>
@@ -166,7 +169,7 @@
     <string name="library_remove_menu">Poista…</string>
     <string name="library_last_synced">Viimeksi synkronoitu</string>
     <string name="library_unsent_changes">Lähettämättömät muutokset</string>
-    <string name="removal_uncounted_body">Tätä kirjastoa ei voi avata, joten kaikki tämän laitteen muutokset, joita ei ole lähetetty, menetetään. Sen kopio poistetaan tältä laitteelta; jos kirjasto on pilvessä, se säilyy siellä.</string>
+    <string name="removal_uncounted_body">bae ei voi avata tätä kirjastoa, joten menetät tämän laitteen muutokset, joita se ei ole lähettänyt. bae poistaa tämän laitteen kopion. Pilvessä tai tietokoneella oleva kirjasto säilyy siellä.</string>
     <string name="settings_provider">Palveluntarjoaja</string>
     <string name="settings_kept_on">Säilytyspaikka</string>
     <string name="settings_account">Tili</string>
@@ -198,6 +201,7 @@
     <string name="releases_load_failed">Julkaisuja ei voitu lukea.</string>
     <string name="release_place_pinned">Kiinnitetty</string>
     <string name="release_place_in_cloud">Pilvessä</string>
+    <string name="release_place_on_computer">Laitteella %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d julkaisu</item>
         <item quantity="other">%1$d julkaisua</item>
@@ -220,6 +224,8 @@
     <string name="people_your_devices">Laitteesi</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Säilyttää tätä kirjastoa</string>
+    <string name="person_keeps_library">%1$s säilyttää tätä kirjastoa, joten et voi poistaa käyttäjää %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d laite</item>
@@ -247,6 +253,7 @@
     <string name="unpin">Irrota</string>
     <string name="unpin_confirm_title">Irrotetaanko tämä julkaisu?</string>
     <string name="unpin_confirm_body">bae poistaa sen tiedostot tästä puhelimesta nyt. Julkaisu pysyy pilvessä, ja bae suoratoistaa sen sieltä, kun olet verkossa.</string>
+    <string name="unpin_confirm_body_on_computer">bae poistaa sen tiedostot tästä puhelimesta nyt. Julkaisu pysyy laitteella %1$s, ja bae toistaa sen sieltä, kun laite vastaa.</string>
     <string name="dont_show_again">Älä näytä tätä uudelleen</string>
     <string name="pinning">Kiinnitetään</string>
     <string name="pin_cancel">Peruuta kiinnitys</string>
@@ -318,6 +325,10 @@
     <string name="reset_device">Nollaa pilvestä…</string>
     <string name="library_data_wrong">Tämän kirjaston tiedoissa on jotain vialla.</string>
     <string name="reset_device_confirm_title">Nollataanko pilvestä?</string>
+    <string name="reset_from_computer_confirm_title">Nollataanko tietokoneelta %1$s?</string>
+    <string name="reset_from_computer_failed">Nollaus tietokoneelta %1$s ei onnistunut</string>
+    <string name="copy_reset_from_computer">Tämän laitteen toisessa asennuksessa oli uudempia muutoksia, joten bae nollasi tämän laitteen kopion tietokoneelta %1$s.</string>
+    <string name="restore_from_computer_warning">Palauttaminen lataa kirjaston tietokoneelta %1$s uudelleen nykyisellä palautuskoodillasi ja hylkää tällä laitteella tehdyt muokkaukset, joita ei ole synkronoitu.</string>
     <string name="reset_device_confirm">Nollaa</string>
     <string name="restore_device_title">Palauta tämä kirjasto</string>
     <string name="finish_restore_title">Viimeistele tämän kirjaston palautus</string>
@@ -352,10 +363,12 @@
     <string name="loading_closing_library">Suljetaan kirjastoa…</string>
     <string name="loading_removing_library">Poistutaan kirjastosta…</string>
     <string name="loading_resetting_device">Nollataan pilvestä…</string>
+    <string name="loading_resetting_from_computer">Nollataan tietokoneelta %1$s…</string>
     <string name="progress_loading">Ladataan</string>
     <string name="pending_update_no_store">Mikään tämän laitteen sovelluskauppa ei voi päivittää bae-sovellusta.</string>
     <string name="restore_code_title">Palautuskoodi</string>
     <string name="restore_code_explanation">Tulosta tämä koodi tai tallenna se salasanahallintaan. Sillä pääset takaisin kirjastoosi, jos menetät kaikki laitteesi.</string>
+    <string name="restore_code_explanation_kept_on">Tulosta tämä koodi tai tallenna se salasanahallintaan. Se lisää uuden laitteen niin kauan kuin %1$s säilyttää tätä kirjastoa. Se ei voi palauttaa kirjastoa, jos %1$s katoaa.</string>
     <string name="restore_code_s3_key">Tarvitset myös S3-käyttöavaimesi ja salaisen avaimen.</string>
     <string name="restore_code_making">Luodaan palautuskoodia…</string>
     <string name="restore_code_show">Näytä koodi</string>
@@ -364,6 +377,7 @@
     <string name="restore_code_print_title">bae-palautuskoodi</string>
     <string name="restore_code_printed">Tulostettu %1$s</string>
     <string name="restore_code_print_keep">Jos menetät kaikki laitteesi, avaa bae uudella laitteella ja valitse Skannaa koodi skannataksesi tämän tai Syötä koodi kirjoittaaksesi koodin. Jokainen, jolla on tämä sivu ja pääsy pilveesi, voi avata kirjastosi: säilytä sitä yksityisessä paikassa.</string>
+    <string name="restore_code_print_keep_kept_on">Lisää laite avaamalla bae sillä ja valitsemalla Skannaa koodi skannataksesi tämän tai Syötä koodi kirjoittaaksesi koodin. Uusi laite yhdistää tietokoneeseen %1$s, joten tämä koodi ei voi palauttaa kirjastoasi, jos menetät tietokoneen %1$s. Jokainen, jolla on tämä sivu ja joka voi yhdistää tietokoneeseen %1$s, voi avata kirjastosi: säilytä sitä yksityisessä paikassa.</string>
     <string name="done">Valmis</string>
     <string name="members_you">Sinä</string>
     <string name="members_unnamed">Ei vielä nimeä</string>
@@ -433,7 +447,8 @@
     <string name="onboarding_saved_code_delete_menu">Poista…</string>
     <string name="onboarding_saved_code_delete_title">Poistetaanko tämä palautuskoodi?</string>
     <string name="onboarding_saved_code_delete_body">Tämä poistaa kirjaston %1$s palautuskoodin vain tästä laitteesta. Kirjasto ja pilvesi sisältö säilyvät.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Tämä poistaa palautuskoodin vain tästä laitteesta. Kirjasto ja pilvesi sisältö säilyvät.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Tämä poistaa kirjaston %1$s palautuskoodin vain tästä laitteesta. Se ei poista kirjastoa eikä mitään tietokoneelta, jolla kirjastoa säilytetään.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Tämä poistaa palautuskoodin vain tästä laitteesta. Se ei poista kirjastoa.</string>
     <string name="onboarding_saved_code_delete_failed">Palautuskoodia ei voitu poistaa</string>
     <string name="onboarding_saved_code_removed">Tätä palautuskoodia ei ole enää tallennettu tähän laitteeseen.</string>
     <string name="onboarding_saved_library">Kirjasto</string>
@@ -468,6 +483,10 @@
     <string name="sync_status">Tila</string>
     <string name="sync_last_synced">Viimeksi synkronoitu: %1$s</string>
     <string name="sync_cloud_home">Pilvikoti</string>
+    <string name="kept_on_computer">Säilytyspaikka: %1$s</string>
+    <string name="sync_connection">Yhteys</string>
+    <string name="sync_connection_local">Lähiverkossasi</string>
+    <string name="sync_connection_internet">Internetin kautta</string>
     <string name="sync_fix_update">Päivitä</string>
     <string name="sync_fix_sign_in">Kirjaudu palveluun %1$s</string>
     <string name="sync_fix_remove">Poista tältä laitteelta</string>
@@ -519,6 +538,14 @@
     <string name="invite_offline">Koodi näkyy tässä, kun tämä laite on verkossa ja %1$s on jakanut kirjaston osoitteelle %2$s.</string>
     <string name="invite_scan_instruction">Skannaa tai syötä koodi heidän laitteellaan.</string>
     <string name="invite_cancel_message">%1$s ei voi enää käyttää tätä kutsua.</string>
+    <string name="invite_open_member">Jäsenkutsu</string>
+    <string name="invite_open_admin">Ylläpitäjäkutsu</string>
+    <string name="invite_made">Luotu %1$s</string>
+    <string name="invite_ends">Päättyy %1$s</string>
+    <string name="invite_cancel_member">Jäsenkutsu, joka päättyy %1$s, lakkaa toimimasta.</string>
+    <string name="invite_cancel_admin">Ylläpitäjäkutsu, joka päättyy %1$s, lakkaa toimimasta.</string>
+    <string name="computer_no_answer">%1$s ei vastaa</string>
+    <string name="computer_no_answer_new_device">Uusi laite ei voi muodostaa yhteyttä, ennen kuin se vastaa.</string>
     <string name="qr_code">QR-koodi</string>
     <string name="add_device_request_match">Lisää se, jos sen näytöllä on tämä koodi:</string>
     <string name="add_device_adding">Lisätään laitetta %1$s…</string>

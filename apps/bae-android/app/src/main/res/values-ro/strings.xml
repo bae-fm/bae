@@ -39,6 +39,7 @@
     <string name="delete_album">Șterge albumul…</string>
     <string name="delete_album_confirm_title">Ștergi acest album?</string>
     <string name="delete_album_confirm_body">bae va șterge definitiv toate edițiile acestui album de pe dispozitivele tale și din cloud și va păstra fișierele originale în dosarele tale.</string>
+    <string name="delete_album_confirm_body_on_computer">bae va șterge definitiv toate edițiile acestui album de pe dispozitivele tale și va păstra fișierele originale în dosarele din care au fost importate.</string>
     <string name="delete_album_confirm">Șterge</string>
     <string name="now_playing">Se redă acum</string>
     <string name="paused">În pauză</string>
@@ -162,6 +163,8 @@
     <string name="hide">Ascunde</string>
     <string name="library_remove_confirm_title">Elimini %1$s de pe acest dispozitiv?</string>
     <string name="settings_remove_library_confirm_body">Biblioteca rămâne în cloud și pe celelalte dispozitive ale tale.</string>
+    <string name="settings_remove_library_on_computer">Biblioteca rămâne pe %1$s și pe celelalte dispozitive ale tale.</string>
+    <string name="settings_remove_library_computer_away">%1$s nu răspunde. bae va elimina biblioteca de pe acest dispozitiv, care rămâne în lista de dispozitive a bibliotecii.</string>
     <string name="settings_remove">Elimină</string>
     <string name="onboarding_libraries_title">Bibliotecile tale</string>
     <string name="library_unsent_changes_lost">Modificările netrimise se vor pierde</string>
@@ -170,7 +173,7 @@
     <string name="library_remove_menu">Elimină…</string>
     <string name="library_last_synced">Ultima sincronizare</string>
     <string name="library_unsent_changes">Modificări netrimise</string>
-    <string name="removal_uncounted_body">Această bibliotecă nu poate fi deschisă, așa că modificările de pe acest dispozitiv care nu au fost trimise se pierd. Copia ei de pe acest dispozitiv este ștearsă; dacă biblioteca este păstrată în cloud, rămâne acolo.</string>
+    <string name="removal_uncounted_body">bae nu poate deschide această bibliotecă, așa că vei pierde modificările de pe acest dispozitiv pe care nu le-a trimis. bae va șterge copia de pe acest dispozitiv. O bibliotecă din cloud sau de pe un computer va rămâne acolo.</string>
     <string name="settings_provider">Furnizor</string>
     <string name="settings_kept_on">Păstrată pe</string>
     <string name="settings_account">Cont</string>
@@ -202,6 +205,7 @@
     <string name="releases_load_failed">Edițiile nu au putut fi citite.</string>
     <string name="release_place_pinned">Fixat</string>
     <string name="release_place_in_cloud">În cloud</string>
+    <string name="release_place_on_computer">Pe %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d ediție</item>
         <item quantity="few">%1$d ediții</item>
@@ -225,6 +229,8 @@
     <string name="people_your_devices">Dispozitivele tale</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Păstrează această bibliotecă</string>
+    <string name="person_keeps_library">%1$s păstrează această bibliotecă, așa că nu poți elimina persoana %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d dispozitiv</item>
@@ -253,6 +259,7 @@
     <string name="unpin">Anulează fixarea</string>
     <string name="unpin_confirm_title">Anulezi fixarea pentru această ediție?</string>
     <string name="unpin_confirm_body">bae va elimina acum fișierele ei de pe acest telefon. Ediția rămâne în cloud, iar bae o redă de acolo în flux cât timp ești online.</string>
+    <string name="unpin_confirm_body_on_computer">bae va elimina acum fișierele ei de pe acest telefon. Ediția rămâne pe %1$s, iar bae o redă de acolo cât timp computerul răspunde.</string>
     <string name="dont_show_again">Nu mai afișa acest mesaj</string>
     <string name="pinning">Se fixează</string>
     <string name="pin_cancel">Oprește fixarea</string>
@@ -325,6 +332,10 @@
     <string name="reset_device">Resetează din cloud…</string>
     <string name="library_data_wrong">Ceva nu este în regulă cu datele acestei biblioteci.</string>
     <string name="reset_device_confirm_title">Resetezi din cloud?</string>
+    <string name="reset_from_computer_confirm_title">Resetezi de pe %1$s?</string>
+    <string name="reset_from_computer_failed">Nu s-a putut reseta de pe %1$s</string>
+    <string name="copy_reset_from_computer">O altă instalare a acestui dispozitiv avea modificări mai noi, așa că bae a resetat copia acestui dispozitiv de pe %1$s.</string>
+    <string name="restore_from_computer_warning">Restaurarea reîncarcă biblioteca de pe %1$s cu codul tău de restaurare actual și renunță la modificările de pe acest dispozitiv care nu au fost sincronizate.</string>
     <string name="reset_device_confirm">Resetează</string>
     <string name="restore_device_title">Restaurează această bibliotecă</string>
     <string name="finish_restore_title">Finalizează restaurarea acestei biblioteci</string>
@@ -359,10 +370,12 @@
     <string name="loading_closing_library">Se închide biblioteca…</string>
     <string name="loading_removing_library">Se părăsește biblioteca…</string>
     <string name="loading_resetting_device">Se resetează din cloud…</string>
+    <string name="loading_resetting_from_computer">Se resetează de pe %1$s…</string>
     <string name="progress_loading">Se încarcă</string>
     <string name="pending_update_no_store">Niciun magazin de aplicații de pe acest dispozitiv nu poate actualiza bae.</string>
     <string name="restore_code_title">Cod de restaurare</string>
     <string name="restore_code_explanation">Imprimă acest cod sau salvează-l într-un manager de parole. Te readuce în biblioteca ta dacă pierzi toate dispozitivele.</string>
+    <string name="restore_code_explanation_kept_on">Imprimă acest cod sau salvează-l într-un manager de parole. Adaugă un dispozitiv nou cât timp %1$s păstrează această bibliotecă. Nu poate readuce biblioteca dacă pierzi %1$s.</string>
     <string name="restore_code_s3_key">Vei avea nevoie și de cheia de acces și de cheia secretă S3.</string>
     <string name="restore_code_making">Se creează codul de restaurare…</string>
     <string name="restore_code_show">Afișează codul</string>
@@ -371,6 +384,7 @@
     <string name="restore_code_print_title">Cod de restaurare bae</string>
     <string name="restore_code_printed">Imprimat pe %1$s</string>
     <string name="restore_code_print_keep">Dacă pierzi toate dispozitivele, deschide bae pe unul nou și alege Scanează un cod ca să scanezi acest cod sau Introdu un cod ca să-l tastezi. Oricine are această pagină și acces la cloudul tău îți poate deschide biblioteca: păstreaz-o într-un loc privat.</string>
+    <string name="restore_code_print_keep_kept_on">Ca să adaugi un dispozitiv, deschide bae pe el și alege Scanează un cod ca să scanezi acest cod sau Introdu un cod ca să-l tastezi. Dispozitivul nou se conectează la %1$s, așa că acest cod nu îți poate readuce biblioteca dacă pierzi %1$s. Oricine are această pagină și se poate conecta la %1$s îți poate deschide biblioteca: păstreaz-o într-un loc privat.</string>
     <string name="done">Gata</string>
     <string name="members_you">Tu</string>
     <string name="members_unnamed">Încă fără nume</string>
@@ -441,7 +455,8 @@
     <string name="onboarding_saved_code_delete_menu">Șterge…</string>
     <string name="onboarding_saved_code_delete_title">Ștergi acest cod de restaurare?</string>
     <string name="onboarding_saved_code_delete_body">Astfel elimini codul de restaurare pentru %1$s doar de pe acest dispozitiv. Biblioteca și conținutul cloudului nu sunt șterse.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Astfel elimini codul de restaurare doar de pe acest dispozitiv. Biblioteca și conținutul cloudului nu sunt șterse.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Astfel elimini codul de restaurare pentru %1$s doar de pe acest dispozitiv. Biblioteca nu este ștearsă și nici nimic de pe computerul care păstrează biblioteca.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Astfel elimini codul de restaurare doar de pe acest dispozitiv. Biblioteca nu este ștearsă.</string>
     <string name="onboarding_saved_code_delete_failed">Codul de restaurare nu a putut fi șters</string>
     <string name="onboarding_saved_code_removed">Acest cod de restaurare nu mai este salvat pe acest dispozitiv.</string>
     <string name="onboarding_saved_library">Bibliotecă</string>
@@ -476,6 +491,10 @@
     <string name="sync_status">Stare</string>
     <string name="sync_last_synced">Ultima sincronizare: %1$s</string>
     <string name="sync_cloud_home">Casa din cloud</string>
+    <string name="kept_on_computer">Păstrată pe %1$s</string>
+    <string name="sync_connection">Conexiune</string>
+    <string name="sync_connection_local">În rețeaua ta locală</string>
+    <string name="sync_connection_internet">Prin internet</string>
     <string name="sync_fix_update">Actualizează</string>
     <string name="sync_fix_sign_in">Conectează-te la %1$s</string>
     <string name="sync_fix_remove">Elimină de pe acest dispozitiv</string>
@@ -528,6 +547,14 @@
     <string name="invite_offline">Codul apare aici după ce acest dispozitiv este online și %1$s a partajat biblioteca cu %2$s.</string>
     <string name="invite_scan_instruction">Scanează sau introdu codul pe dispozitivul lor.</string>
     <string name="invite_cancel_message">%1$s nu va putea folosi această invitație.</string>
+    <string name="invite_open_member">Invitație pentru membru</string>
+    <string name="invite_open_admin">Invitație pentru administrator</string>
+    <string name="invite_made">Creată: %1$s</string>
+    <string name="invite_ends">Expiră: %1$s</string>
+    <string name="invite_cancel_member">Invitația pentru membru care expiră pe %1$s nu va mai funcționa.</string>
+    <string name="invite_cancel_admin">Invitația pentru administrator care expiră pe %1$s nu va mai funcționa.</string>
+    <string name="computer_no_answer">%1$s nu răspunde</string>
+    <string name="computer_no_answer_new_device">Dispozitivul nou nu se poate conecta până când nu răspunde.</string>
     <string name="qr_code">Cod QR</string>
     <string name="add_device_request_match">Adaugă-l dacă ecranul lui arată acest cod:</string>
     <string name="add_device_adding">Se adaugă %1$s…</string>

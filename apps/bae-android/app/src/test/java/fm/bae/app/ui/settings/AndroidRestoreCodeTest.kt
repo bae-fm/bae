@@ -13,6 +13,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.LocalBugReports
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.diagnosticDetail
 import fm.bae.app.ui.TestTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -72,6 +73,24 @@ class AndroidRestoreCodeTest {
             .onNodeWithText(
                 "Print this code or save it in a password manager. It gets you back into your library if you lose " +
                     "all your devices.",
+            ).assertIsDisplayed()
+    }
+
+    /** The code of a library that a computer keeps adds a device while that computer has the library. */
+    @Test
+    fun theCaptionNamesTheComputerThatKeepsTheLibrary() {
+        compose.setContent {
+            TestTheme {
+                CompositionLocalProvider(LocalBugReports provides BugReports()) {
+                    OpenedRestoreCode(needsS3Key = false, home = LibraryHome.Computer("Ana’s Mac"))
+                }
+            }
+        }
+
+        compose
+            .onNodeWithText(
+                "Print this code or save it in a password manager. It adds a new device while Ana’s Mac keeps this " +
+                    "library. It cannot bring the library back if you lose Ana’s Mac.",
             ).assertIsDisplayed()
     }
 
@@ -200,6 +219,7 @@ class AndroidRestoreCodeTest {
             TestTheme {
                 AddDeviceDialogContent(
                     adding = { BridgeAddDevice(id = "pairing", code = CODE, qrText = CODE) },
+                    computerAway = { null },
                     face = { AddDeviceFace.Code },
                     error = { null },
                     onApprove = {},
@@ -218,9 +238,13 @@ class AndroidRestoreCodeTest {
 
     /** The restore code over a reveal of its own, opened as the page opens it, making [SHARE]. */
     @Composable
-    private fun OpenedRestoreCode(needsS3Key: Boolean) {
+    private fun OpenedRestoreCode(
+        needsS3Key: Boolean,
+        home: LibraryHome = LibraryHome.Cloud,
+    ) {
         val reveal = rememberRestoreCodeReveal(enabled = true, generate = { SHARE })
         AndroidRestoreCode(
+            home = home,
             needsS3Key = needsS3Key,
             state = reveal.state,
             onShow = reveal::show,

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.DisplayError
 import fm.bae.app.R
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.heartersText
 import fm.bae.app.playback.NowPlaying
@@ -181,7 +182,7 @@ class AlbumBoardShots : BaeBoardShot() {
     @Test
     fun androidAlbumDelete() =
         shot("android.album.delete") {
-            InPlaceDialogScene(behind = { PageBehind() }) { deleteAlbumParts(onConfirm = {}, onDismiss = {}) }
+            InPlaceDialogScene(behind = { PageBehind() }) { deleteAlbumParts(LibraryHome.Cloud, onConfirm = {}, onDismiss = {}) }
         }
 
     @Test

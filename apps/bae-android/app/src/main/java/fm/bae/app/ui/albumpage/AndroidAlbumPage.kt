@@ -19,8 +19,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import fm.bae.app.data.ConfigStore
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
+import fm.bae.app.data.libraryHome
 import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -133,7 +135,7 @@ fun AndroidAlbumPage(
             }
         },
     ) { listState ->
-        AlbumPageOverlays(deletion, unpin)
+        AlbumPageOverlays(deletion, unpin, session.configStore)
         if (rating && stars != null && loaded != null) {
             AndroidAlbumRate(rating = stars, onRate = loaded.callbacks.onRateAlbum, onDismiss = { rating = false })
         }
@@ -278,9 +280,12 @@ private fun ActivateAlbumQueries(
 private fun AlbumPageOverlays(
     deletion: PageDeletion<BridgeAlbum>,
     unpin: ReleaseUnpin,
+    config: ConfigStore,
 ) {
-    PageDeletionShown(deletion) { _, onConfirm, onDismiss -> AndroidAlbumDelete(onConfirm, onDismiss) }
-    ReleaseUnpinShown(unpin)
+    PageDeletionShown(deletion) { _, onConfirm, onDismiss ->
+        AndroidAlbumDelete(config.libraryHome(), onConfirm, onDismiss)
+    }
+    ReleaseUnpinShown(unpin, config)
 }
 
 /**

@@ -39,6 +39,7 @@
     <string name="delete_album">Izbriši album…</string>
     <string name="delete_album_confirm_title">Izbrisati ovaj album?</string>
     <string name="delete_album_confirm_body">bae će trajno izbrisati sva izdanja ovog albuma s vaših uređaja i iz oblaka te zadržati izvorne datoteke u vašim mapama.</string>
+    <string name="delete_album_confirm_body_on_computer">bae će trajno izbrisati sva izdanja ovog albuma s vaših uređaja te zadržati izvorne datoteke u mapama iz kojih su uvezene.</string>
     <string name="delete_album_confirm">Izbriši</string>
     <string name="now_playing">Trenutno svira</string>
     <string name="paused">Pauzirano</string>
@@ -157,6 +158,8 @@
     <string name="hide">Sakrij</string>
     <string name="library_remove_confirm_title">Ukloniti %1$s s ovog uređaja?</string>
     <string name="settings_remove_library_confirm_body">Fonoteka ostaje u oblaku i na vašim drugim uređajima.</string>
+    <string name="settings_remove_library_on_computer">Fonoteka ostaje na računalu %1$s i na vašim drugim uređajima.</string>
+    <string name="settings_remove_library_computer_away">%1$s ne odgovara. bae će ukloniti fonoteku s ovog uređaja, koji ostaje na popisu uređaja fonoteke.</string>
     <string name="settings_remove">Ukloni</string>
     <string name="onboarding_libraries_title">Vaše fonoteke</string>
     <string name="library_unsent_changes_lost">Neposlane promjene bit će izgubljene</string>
@@ -165,7 +168,7 @@
     <string name="library_remove_menu">Ukloni…</string>
     <string name="library_last_synced">Zadnja sinkronizacija</string>
     <string name="library_unsent_changes">Neposlane promjene</string>
-    <string name="removal_uncounted_body">Ova se fonoteka ne može otvoriti pa se gube sve promjene na ovom uređaju koje nisu poslane. Njezina se kopija na ovom uređaju briše; ako je fonoteka u oblaku, tamo i ostaje.</string>
+    <string name="removal_uncounted_body">bae ne može otvoriti ovu fonoteku pa ćete izgubiti promjene na ovom uređaju koje nije poslao. bae će izbrisati kopiju na ovom uređaju. Fonoteka u oblaku ili na računalu ostat će ondje.</string>
     <string name="settings_provider">Pružatelj usluge</string>
     <string name="settings_kept_on">Čuva se na</string>
     <string name="settings_account">Račun</string>
@@ -197,6 +200,7 @@
     <string name="releases_load_failed">Izdanja nije moguće pročitati.</string>
     <string name="release_place_pinned">Prikvačeno</string>
     <string name="release_place_in_cloud">U oblaku</string>
+    <string name="release_place_on_computer">Na uređaju %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d izdanje</item>
         <item quantity="few">%1$d izdanja</item>
@@ -220,6 +224,8 @@
     <string name="people_your_devices">Vaši uređaji</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Čuva ovu fonoteku</string>
+    <string name="person_keeps_library">%1$s čuva ovu fonoteku, pa ne možete ukloniti osobu %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d uređaj</item>
@@ -249,6 +255,7 @@
     <string name="unpin">Otkvači</string>
     <string name="unpin_confirm_title">Otkvačiti ovo izdanje?</string>
     <string name="unpin_confirm_body">bae će odmah ukloniti njegove datoteke s ovog telefona. Izdanje ostaje u oblaku, a bae ga strimuje odatle dok ste na mreži.</string>
+    <string name="unpin_confirm_body_on_computer">bae će odmah ukloniti njegove datoteke s ovog telefona. Izdanje ostaje na uređaju %1$s, a bae ga reproducira odatle dok uređaj odgovara.</string>
     <string name="dont_show_again">Ne prikazuj ovo ponovno</string>
     <string name="pinning">Prikvačivanje</string>
     <string name="pin_cancel">Otkaži prikvačivanje</string>
@@ -327,6 +334,10 @@
     <string name="reset_device">Ponovno postavi iz oblaka…</string>
     <string name="library_data_wrong">Nešto nije u redu s podacima ove biblioteke.</string>
     <string name="reset_device_confirm_title">Ponovno postaviti iz oblaka?</string>
+    <string name="reset_from_computer_confirm_title">Ponovno postaviti s računala %1$s?</string>
+    <string name="reset_from_computer_failed">Nije moguće ponovno postaviti s računala %1$s</string>
+    <string name="copy_reset_from_computer">Druga instalacija ovog uređaja imala je novije promjene, pa je bae ponovno postavio kopiju ovog uređaja s računala %1$s.</string>
+    <string name="restore_from_computer_warning">Vraćanje ponovno učitava fonoteku s računala %1$s s vašim trenutačnim kodom za vraćanje i odbacuje izmjene na ovom uređaju koje nisu sinkronizirane.</string>
     <string name="reset_device_confirm">Ponovno postavi</string>
     <string name="restore_device_title">Vraćanje ove fonoteke</string>
     <string name="finish_restore_title">Dovrši vraćanje ove fonoteke</string>
@@ -361,10 +372,12 @@
     <string name="loading_closing_library">Zatvaranje fonoteke…</string>
     <string name="loading_removing_library">Napuštanje fonoteke…</string>
     <string name="loading_resetting_device">Ponovno postavljanje iz oblaka…</string>
+    <string name="loading_resetting_from_computer">Ponovno postavljanje s računala %1$s…</string>
     <string name="progress_loading">Učitavanje</string>
     <string name="pending_update_no_store">Nijedna trgovina aplikacija na ovom uređaju ne može ažurirati bae.</string>
     <string name="restore_code_title">Kod za vraćanje</string>
     <string name="restore_code_explanation">Ispišite ovaj kod ili ga spremite u upravitelj lozinki. Vraća vas u vašu fonoteku ako izgubite sve svoje uređaje.</string>
+    <string name="restore_code_explanation_kept_on">Ispišite ovaj kod ili ga spremite u upravitelj lozinki. Dodaje novi uređaj dok %1$s čuva ovu fonoteku. Ne može vratiti fonoteku ako izgubite %1$s.</string>
     <string name="restore_code_s3_key">Trebat će vam i S3 pristupni ključ i tajni ključ.</string>
     <string name="restore_code_making">Izrada koda za vraćanje…</string>
     <string name="restore_code_show">Prikaži kod</string>
@@ -373,6 +386,7 @@
     <string name="restore_code_print_title">bae kod za vraćanje</string>
     <string name="restore_code_printed">Ispisano %1$s</string>
     <string name="restore_code_print_keep">Ako izgubite sve svoje uređaje, otvorite bae na novom uređaju i odaberite Skeniraj kod za skeniranje ovoga ili Unesi kod za upis koda. Tko god ima ovu stranicu i pristup vašem oblaku može otvoriti vašu fonoteku: čuvajte je na privatnom mjestu.</string>
+    <string name="restore_code_print_keep_kept_on">Da biste dodali uređaj, otvorite bae na njemu i odaberite Skeniraj kod za skeniranje ovoga ili Unesi kod za upis koda. Novi se uređaj povezuje s računalom %1$s, pa ovaj kod ne može vratiti vašu fonoteku ako izgubite računalo %1$s. Tko god ima ovu stranicu i može se povezati s računalom %1$s može otvoriti vašu fonoteku: čuvajte je na privatnom mjestu.</string>
     <string name="done">Gotovo</string>
     <string name="members_you">Vi</string>
     <string name="members_unnamed">Još bez imena</string>
@@ -443,7 +457,8 @@
     <string name="onboarding_saved_code_delete_menu">Izbriši…</string>
     <string name="onboarding_saved_code_delete_title">Izbrisati ovaj kod za vraćanje?</string>
     <string name="onboarding_saved_code_delete_body">Time se kod za vraćanje za %1$s uklanja samo s ovog uređaja. Ne briše se fonoteka ni išta u oblaku.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Time se kod za vraćanje uklanja samo s ovog uređaja. Ne briše se fonoteka ni išta u oblaku.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Time se kod za vraćanje za %1$s uklanja samo s ovog uređaja. Ne briše se fonoteka ni išta na računalu na kojem se fonoteka čuva.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Time se kod za vraćanje uklanja samo s ovog uređaja. Ne briše se fonoteka.</string>
     <string name="onboarding_saved_code_delete_failed">Nije moguće izbrisati kod za vraćanje</string>
     <string name="onboarding_saved_code_removed">Ovaj kod za vraćanje više nije spremljen na ovom uređaju.</string>
     <string name="onboarding_saved_library">Fonoteka</string>
@@ -478,6 +493,10 @@
     <string name="sync_status">Status</string>
     <string name="sync_last_synced">Zadnja sinkronizacija: %1$s</string>
     <string name="sync_cloud_home">Dom u oblaku</string>
+    <string name="kept_on_computer">Čuva se na: %1$s</string>
+    <string name="sync_connection">Veza</string>
+    <string name="sync_connection_local">Na vašoj lokalnoj mreži</string>
+    <string name="sync_connection_internet">Putem interneta</string>
     <string name="sync_fix_update">Ažuriraj</string>
     <string name="sync_fix_sign_in">Prijava na %1$s</string>
     <string name="sync_fix_remove">Ukloni s ovog uređaja</string>
@@ -530,6 +549,14 @@
     <string name="invite_offline">Kôd će se ovdje prikazati čim ovaj uređaj bude na mreži i %1$s podijeli biblioteku s %2$s.</string>
     <string name="invite_scan_instruction">Skenirajte ili unesite kôd na njihovu uređaju.</string>
     <string name="invite_cancel_message">%1$s neće moći upotrijebiti ovu pozivnicu.</string>
+    <string name="invite_open_member">Pozivnica za člana</string>
+    <string name="invite_open_admin">Pozivnica za administratora</string>
+    <string name="invite_made">Stvoreno: %1$s</string>
+    <string name="invite_ends">Istječe: %1$s</string>
+    <string name="invite_cancel_member">Pozivnica za člana koja istječe %1$s prestat će raditi.</string>
+    <string name="invite_cancel_admin">Pozivnica za administratora koja istječe %1$s prestat će raditi.</string>
+    <string name="computer_no_answer">%1$s ne odgovara</string>
+    <string name="computer_no_answer_new_device">Novi se uređaj ne može povezati dok ne odgovori.</string>
     <string name="qr_code">QR kôd</string>
     <string name="add_device_request_match">Dodajte ga ako njegov zaslon prikazuje ovaj kôd:</string>
     <string name="add_device_adding">Dodavanje uređaja %1$s…</string>

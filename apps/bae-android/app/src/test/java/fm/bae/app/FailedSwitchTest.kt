@@ -1,5 +1,6 @@
 package fm.bae.app
 
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.OpenFailureOffer
@@ -25,7 +26,7 @@ class FailedSwitchTest {
         val open = openTestLibrary(handle)
         assertEquals(
             AppScreen.LibraryOpen(open),
-            AppScreen.openFailed("other-library", OpenFailureOffer.NOTHING, DisplayError("Offline.", "offline"), open),
+            AppScreen.openFailed("other-library", LibraryHome.Cloud, OpenFailureOffer.NOTHING, DisplayError("Offline.", "offline"), open),
         )
         runBlocking { open.dispose(null) }
     }

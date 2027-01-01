@@ -39,6 +39,7 @@
     <string name="delete_album">アルバムを削除…</string>
     <string name="delete_album_confirm_title">このアルバムを削除しますか？</string>
     <string name="delete_album_confirm_body">bae は、このアルバムのすべてのリリースをお使いのデバイスとクラウドから完全に削除し、フォルダ内の元のファイルは残します。</string>
+    <string name="delete_album_confirm_body_on_computer">bae は、このアルバムのすべてのリリースをお使いのデバイスから完全に削除し、元のファイルは読み込み元のフォルダに残します。</string>
     <string name="delete_album_confirm">削除</string>
     <string name="now_playing">再生中</string>
     <string name="paused">一時停止中</string>
@@ -151,6 +152,8 @@
     <string name="hide">非表示</string>
     <string name="library_remove_confirm_title">%1$sをこのデバイスから削除しますか？</string>
     <string name="settings_remove_library_confirm_body">ライブラリはクラウドとほかのデバイスに残ります。</string>
+    <string name="settings_remove_library_on_computer">ライブラリは%1$sとほかのデバイスに残ります。</string>
+    <string name="settings_remove_library_computer_away">%1$sが応答しません。bae はこのデバイスからライブラリを取り除きますが、このデバイスはライブラリのデバイス一覧に残ります。</string>
     <string name="settings_remove">削除</string>
     <string name="onboarding_libraries_title">ライブラリ</string>
     <string name="library_unsent_changes_lost">未送信の変更は失われます</string>
@@ -159,7 +162,7 @@
     <string name="library_remove_menu">削除…</string>
     <string name="library_last_synced">最終同期</string>
     <string name="library_unsent_changes">未送信の変更</string>
-    <string name="removal_uncounted_body">このライブラリは開けないため、このデバイス上で送信されていない変更はすべて失われます。このデバイス上のコピーは削除されます。ライブラリがクラウドにある場合は、そのまま残ります。</string>
+    <string name="removal_uncounted_body">bae はこのライブラリを開けないため、このデバイス上で bae が送信していない変更は失われます。bae はこのデバイス上のコピーを削除します。クラウドまたはコンピュータにあるライブラリは、そのまま残ります。</string>
     <string name="settings_provider">プロバイダ</string>
     <string name="settings_kept_on">保管場所</string>
     <string name="settings_account">アカウント</string>
@@ -191,6 +194,7 @@
     <string name="releases_load_failed">リリースを読み込めませんでした。</string>
     <string name="release_place_pinned">ピン留め</string>
     <string name="release_place_in_cloud">クラウド内</string>
+    <string name="release_place_on_computer">%1$s 上</string>
     <plurals name="releases_count">
         <item quantity="other">%1$d件のリリース</item>
     </plurals>
@@ -212,6 +216,8 @@
     <string name="people_your_devices">あなたのデバイス</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">このライブラリを保管しています</string>
+    <string name="person_keeps_library">%1$s がこのライブラリを保管しているため、%2$s を削除できません。</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="other">デバイス%1$d台</item>
@@ -239,6 +245,7 @@
     <string name="unpin">ピン留めを解除</string>
     <string name="unpin_confirm_title">このリリースのピン留めを解除しますか？</string>
     <string name="unpin_confirm_body">bae は、このリリースのファイルを今すぐこのスマートフォンから削除します。リリースはクラウドに残り、オンラインの間は bae がそこからストリーミング再生します。</string>
+    <string name="unpin_confirm_body_on_computer">bae は、このリリースのファイルを今すぐこのスマートフォンから削除します。リリースは %1$s に残り、応答している間は bae がそこから再生します。</string>
     <string name="dont_show_again">今後このメッセージを表示しない</string>
     <string name="pinning">ピン留め中</string>
     <string name="pin_cancel">ピン留めをキャンセル</string>
@@ -313,6 +320,10 @@
     <string name="reset_device">クラウドからリセット…</string>
     <string name="library_data_wrong">このライブラリのデータに問題があります。</string>
     <string name="reset_device_confirm_title">クラウドからリセットしますか？</string>
+    <string name="reset_from_computer_confirm_title">%1$s からリセットしますか？</string>
+    <string name="reset_from_computer_failed">%1$s からリセットできませんでした</string>
+    <string name="copy_reset_from_computer">このデバイスの別のインストールに新しい変更があったため、bae はこのデバイスのコピーを %1$s からリセットしました。</string>
+    <string name="restore_from_computer_warning">復元すると、現在の復元コードで %1$s からライブラリが再度読み込まれ、このデバイスで同期されていない編集は破棄されます。</string>
     <string name="reset_device_confirm">リセット</string>
     <string name="restore_device_title">このライブラリを復元</string>
     <string name="finish_restore_title">このライブラリの復元を完了</string>
@@ -347,10 +358,12 @@
     <string name="loading_closing_library">ライブラリを閉じています…</string>
     <string name="loading_removing_library">ライブラリから退出しています…</string>
     <string name="loading_resetting_device">クラウドからリセットしています…</string>
+    <string name="loading_resetting_from_computer">%1$s からリセットしています…</string>
     <string name="progress_loading">読み込み中</string>
     <string name="pending_update_no_store">このデバイスには bae を更新できるアプリストアがありません。</string>
     <string name="restore_code_title">復元コード</string>
     <string name="restore_code_explanation">このコードをプリントするか、パスワードマネージャに保存してください。すべてのデバイスを失ったときに、ライブラリを取り戻せます。</string>
+    <string name="restore_code_explanation_kept_on">このコードをプリントするか、パスワードマネージャに保存してください。%1$s がこのライブラリを保管している間、新しいデバイスを追加できます。%1$s を失うと、このコードでライブラリを取り戻すことはできません。</string>
     <string name="restore_code_s3_key">S3 のアクセスキーとシークレットキーも必要です。</string>
     <string name="restore_code_making">復元コードを作成しています…</string>
     <string name="restore_code_show">コードを表示</string>
@@ -359,6 +372,7 @@
     <string name="restore_code_print_title">bae 復元コード</string>
     <string name="restore_code_printed">プリント日: %1$s</string>
     <string name="restore_code_print_keep">すべてのデバイスを失ったら、新しいデバイスで bae を開き、これをスキャンするか、コードを入力してください。このページとクラウドへのアクセスがあれば誰でもライブラリを開けます。人目につかない場所に保管してください。</string>
+    <string name="restore_code_print_keep_kept_on">デバイスを追加するには、そのデバイスで bae を開き、これをスキャンするか、コードを入力してください。新しいデバイスは %1$s に接続するため、%1$s を失うと、このコードでライブラリを取り戻すことはできません。このページを持ち、%1$s に接続できる人は誰でもライブラリを開けます。人目につかない場所に保管してください。</string>
     <string name="done">完了</string>
     <string name="members_you">あなた</string>
     <string name="members_unnamed">名前はまだありません</string>
@@ -427,7 +441,8 @@
     <string name="onboarding_saved_code_delete_menu">削除…</string>
     <string name="onboarding_saved_code_delete_title">この復元コードを削除しますか？</string>
     <string name="onboarding_saved_code_delete_body">%1$sの復元コードをこのデバイスからのみ削除します。ライブラリやクラウド内のデータは削除されません。</string>
-    <string name="onboarding_saved_code_delete_body_unusable">復元コードをこのデバイスからのみ削除します。ライブラリやクラウド内のデータは削除されません。</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">%1$sの復元コードをこのデバイスからのみ削除します。ライブラリや、ライブラリを保管しているコンピュータ上のものは削除されません。</string>
+    <string name="onboarding_saved_code_delete_body_unusable">復元コードをこのデバイスからのみ削除します。ライブラリは削除されません。</string>
     <string name="onboarding_saved_code_delete_failed">復元コードを削除できませんでした</string>
     <string name="onboarding_saved_code_removed">この復元コードはこのデバイスに保存されていません。</string>
     <string name="onboarding_saved_library">ライブラリ</string>
@@ -462,6 +477,10 @@
     <string name="sync_status">状態</string>
     <string name="sync_last_synced">最終同期: %1$s</string>
     <string name="sync_cloud_home">クラウドホーム</string>
+    <string name="kept_on_computer">%1$s で保管</string>
+    <string name="sync_connection">接続</string>
+    <string name="sync_connection_local">ローカルネットワーク経由</string>
+    <string name="sync_connection_internet">インターネット経由</string>
     <string name="sync_fix_update">アップデート</string>
     <string name="sync_fix_sign_in">%1$s にサインイン</string>
     <string name="sync_fix_remove">このデバイスから削除</string>
@@ -512,6 +531,14 @@
     <string name="invite_offline">このデバイスがオンラインになり、%1$sが%2$sとライブラリを共有すると、ここにコードが表示されます。</string>
     <string name="invite_scan_instruction">相手のデバイスでコードをスキャンするか入力してください。</string>
     <string name="invite_cancel_message">%1$sはこの招待を使えなくなります。</string>
+    <string name="invite_open_member">メンバーの招待</string>
+    <string name="invite_open_admin">管理者の招待</string>
+    <string name="invite_made">作成：%1$s</string>
+    <string name="invite_ends">終了：%1$s</string>
+    <string name="invite_cancel_member">%1$s に終了するメンバーの招待は使えなくなります。</string>
+    <string name="invite_cancel_admin">%1$s に終了する管理者の招待は使えなくなります。</string>
+    <string name="computer_no_answer">%1$s が応答しません</string>
+    <string name="computer_no_answer_new_device">応答するまで、新しいデバイスは接続できません。</string>
     <string name="qr_code">QRコード</string>
     <string name="add_device_request_match">画面にこのコードが表示されている場合は追加してください：</string>
     <string name="add_device_adding">%1$sを追加しています…</string>

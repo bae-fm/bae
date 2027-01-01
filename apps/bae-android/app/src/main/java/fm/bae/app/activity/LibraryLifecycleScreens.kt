@@ -28,6 +28,7 @@ import fm.bae.app.LocaleErrorDisplays
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
@@ -67,11 +68,13 @@ private val logger = BaeLogger("bae.LibraryLifecycleScreens")
  * again… takes Retry's place: it signs in, then resets. Back leaves
  * without resetting. Preparing the reset reads this device's state and can
  * fail; a failed preparation shows the same notice and Retry as a failed
- * reset.
+ * reset. [from] is where the library is loaded from, null where the app has
+ * not read it.
  */
 @Composable
 fun AndroidWelcomeReset(
     libraryId: String,
+    from: LibraryHome?,
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
     prepare: () -> PreparedReset,
@@ -100,7 +103,7 @@ fun AndroidWelcomeReset(
             prepareFailure = ScreenFailure.resetFailed(e, errors, notice)
         }
     }
-    val offer = ErrorAction(stringResource(R.string.reset_device)) { prepared(notice = null) { offered = it } }
+    val offer = ErrorAction(context.resetButton(from)) { prepared(notice = null) { offered = it } }
     val shown = prepareFailure ?: error
     val step = shown?.step
     val reason = shown?.error
@@ -112,7 +115,7 @@ fun AndroidWelcomeReset(
                 ) { prepared(step.notice) { onSignIn(it.reset, shown) } }
             val retry = reason.retryAction { prepared(step.notice) { onReset(it.reset, step.notice) } }
             AndroidNotice(
-                title = context.coreString(step.titleKey),
+                title = context.resetFailedTitle(step, from),
                 advice = shown.signedOutLine,
                 error = reason,
                 look = NoticeLook.CENTERED,
@@ -121,7 +124,7 @@ fun AndroidWelcomeReset(
             )
         }
 
-        // After a failed open, the notice names the failed step, says the data is wrong and offers Reset from cloud.
+        // After a failed open, the notice names the failed step, says the data is wrong and offers the reset.
         step is FailedStep.LibraryOpen -> {
             AndroidNotice(
                 title = context.coreString(step.titleKey),
@@ -147,6 +150,7 @@ fun AndroidWelcomeReset(
     offered?.let { prepared ->
         DeviceResetDialog(
             prepared = prepared,
+            from = from,
             onConfirm = {
                 offered = null
                 onReset(prepared.reset, null)
@@ -155,6 +159,23 @@ fun AndroidWelcomeReset(
         )
     }
 }
+
+/** The button that asks for a reset [from] the library's home. */
+private fun Context.resetButton(from: LibraryHome?): String =
+    when (from) {
+        LibraryHome.Cloud, null -> getString(R.string.reset_device)
+        is LibraryHome.Computer -> coreString("core.sync.reset_from_computer", mapOf("computer" to from.name))
+    }
+
+/** The title of a reset [from] the library's home that failed in [step]. */
+private fun Context.resetFailedTitle(
+    step: FailedStep.DeviceReset,
+    from: LibraryHome?,
+): String =
+    when (from) {
+        LibraryHome.Cloud, null -> coreString(step.titleKey)
+        is LibraryHome.Computer -> getString(R.string.reset_from_computer_failed, from.name)
+    }
 
 /**
  * [AndroidWelcomeReset] for [screen], whose reset a failure shows this screen again for, with why. The reset runs in
@@ -173,20 +194,21 @@ internal fun ResetOfferedRecovery(
     val libraryId = screen.libraryId
     AndroidWelcomeReset(
         libraryId = libraryId,
+        from = screen.from,
         error = screen.error,
         lines = lines,
         prepare = { AppSessionHolder.prepareDeviceReset(context, libraryId) },
         errors = remember(context) { LocaleErrorDisplays(context) },
         onReset = { reset, notice ->
             scope.launch {
-                val run = DeviceResetRun(libraryId, notice) { setup -> reset.confirm(setup) }
+                val run = DeviceResetRun(libraryId, screen.from, notice) { setup -> reset.confirm(setup) }
                 AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
             }
         },
         onSignIn = { reset, failure ->
             scope.launch {
                 val run =
-                    DeviceResetRun(libraryId, failure.resetNotice, shownBefore = failure) { setup ->
+                    DeviceResetRun(libraryId, screen.from, failure.resetNotice, shownBefore = failure) { setup ->
                         // Nothing cancels this: the person gives up a sign-in by closing the provider's page.
                         val libraries = (context.applicationContext as BaeApp).libraries
                         reset.confirmSignedIn(setup, libraries.newCancellation())
@@ -320,16 +342,21 @@ private fun LifecycleMessage(
     }
 }
 
-/** The restore a device offers over its library's copy: going back opens the library again as it was. */
+/** The restore a device offers over its library's copy, [from] where the library is kept: going back opens the library again as it was. */
 internal fun offeredRestore(
     context: Context,
     libraryId: String,
+    from: LibraryHome,
     scope: CoroutineScope,
     onScreen: (AppScreen) -> Unit,
 ) = RestoreOver(
     libraryId = libraryId,
     title = context.getString(R.string.restore_device_title),
-    message = context.coreString("core.sync.restore_device.warning"),
+    message =
+        when (from) {
+            LibraryHome.Cloud -> context.coreString("core.sync.restore_device.warning")
+            is LibraryHome.Computer -> context.getString(R.string.restore_from_computer_warning, from.name)
+        },
     onBack = { scope.launch { AppSessionHolder.openLibrary(context, libraryId, onScreen) } },
     start = RestoreOver.Start.CODE,
 )

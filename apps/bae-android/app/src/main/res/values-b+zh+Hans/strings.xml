@@ -39,6 +39,7 @@
     <string name="delete_album">删除专辑…</string>
     <string name="delete_album_confirm_title">删除此专辑？</string>
     <string name="delete_album_confirm_body">bae 将从你的设备和云端永久删除此专辑的所有版本，并保留你文件夹中的原始文件。</string>
+    <string name="delete_album_confirm_body_on_computer">bae 将从你的设备永久删除此专辑的所有版本，并将原始文件保留在导入时所在的文件夹中。</string>
     <string name="delete_album_confirm">删除</string>
     <string name="now_playing">正在播放</string>
     <string name="paused">已暂停</string>
@@ -151,6 +152,8 @@
     <string name="hide">隐藏</string>
     <string name="library_remove_confirm_title">从此设备移除%1$s？</string>
     <string name="settings_remove_library_confirm_body">库会保留在云端和你的其他设备上。</string>
+    <string name="settings_remove_library_on_computer">资料库会保留在%1$s和你的其他设备上。</string>
+    <string name="settings_remove_library_computer_away">%1$s没有应答。bae 会从此设备移除资料库，而此设备仍会留在资料库的设备列表中。</string>
     <string name="settings_remove">移除</string>
     <string name="onboarding_libraries_title">你的库</string>
     <string name="library_unsent_changes_lost">未发送的更改将会丢失</string>
@@ -159,7 +162,7 @@
     <string name="library_remove_menu">移除…</string>
     <string name="library_last_synced">上次同步</string>
     <string name="library_unsent_changes">未发送的更改</string>
-    <string name="removal_uncounted_body">此库无法打开，因此此设备上尚未发送的更改都会丢失。此设备上的副本将被删除；如果该库保存在云端，它会保留在那里。</string>
+    <string name="removal_uncounted_body">bae 无法打开此库，因此你会丢失此设备上 bae 尚未发送的更改。bae 会删除此设备上的副本。保存在云端或电脑上的库会留在那里。</string>
     <string name="settings_provider">提供商</string>
     <string name="settings_kept_on">保存位置</string>
     <string name="settings_account">账户</string>
@@ -191,6 +194,7 @@
     <string name="releases_load_failed">无法读取发行。</string>
     <string name="release_place_pinned">已固定</string>
     <string name="release_place_in_cloud">在云端</string>
+    <string name="release_place_on_computer">在 %1$s 上</string>
     <plurals name="releases_count">
         <item quantity="other">%1$d个发行</item>
     </plurals>
@@ -212,6 +216,8 @@
     <string name="people_your_devices">你的设备</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">保存此资料库</string>
+    <string name="person_keeps_library">%1$s 保存此资料库，因此你无法移除 %2$s。</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="other">%1$d 台设备</item>
@@ -239,6 +245,7 @@
     <string name="unpin">取消固定</string>
     <string name="unpin_confirm_title">取消固定此版本？</string>
     <string name="unpin_confirm_body">bae 将立即从这部手机上移除它的文件。该版本会保留在云端，联网时 bae 会从云端串流播放它。</string>
+    <string name="unpin_confirm_body_on_computer">bae 将立即从这部手机上移除它的文件。该版本会保留在 %1$s 上，只要那台电脑有应答，bae 就会从那里播放它。</string>
     <string name="dont_show_again">不再显示此提示</string>
     <string name="pinning">正在固定</string>
     <string name="pin_cancel">停止固定</string>
@@ -313,6 +320,10 @@
     <string name="reset_device">从云端重置…</string>
     <string name="library_data_wrong">此音乐库的数据有问题。</string>
     <string name="reset_device_confirm_title">要从云端重置吗？</string>
+    <string name="reset_from_computer_confirm_title">要从 %1$s 重置吗？</string>
+    <string name="reset_from_computer_failed">无法从 %1$s 重置</string>
+    <string name="copy_reset_from_computer">此设备的另一个安装有更新的更改，因此 bae 已从 %1$s 重置此设备的副本。</string>
+    <string name="restore_from_computer_warning">恢复会使用你当前的恢复码从 %1$s 重新载入音乐库，并丢弃此设备上尚未同步的编辑。</string>
     <string name="reset_device_confirm">重置</string>
     <string name="restore_device_title">恢复此库</string>
     <string name="finish_restore_title">完成恢复此库</string>
@@ -347,10 +358,12 @@
     <string name="loading_closing_library">正在关闭资料库…</string>
     <string name="loading_removing_library">正在退出资料库…</string>
     <string name="loading_resetting_device">正在从云端重置…</string>
+    <string name="loading_resetting_from_computer">正在从 %1$s 重置…</string>
     <string name="progress_loading">正在加载</string>
     <string name="pending_update_no_store">此设备上没有可以更新 bae 的应用商店。</string>
     <string name="restore_code_title">恢复码</string>
     <string name="restore_code_explanation">打印此恢复码，或将其保存到密码管理器。如果你丢失了所有设备，它能让你找回你的库。</string>
+    <string name="restore_code_explanation_kept_on">打印此恢复码，或将其保存到密码管理器。只要 %1$s 保存着此库，它就能添加新设备。如果你丢失了 %1$s，它无法找回此库。</string>
     <string name="restore_code_s3_key">你还需要 S3 访问密钥和私密密钥。</string>
     <string name="restore_code_making">正在生成恢复码…</string>
     <string name="restore_code_show">显示代码</string>
@@ -359,6 +372,7 @@
     <string name="restore_code_print_title">bae 恢复码</string>
     <string name="restore_code_printed">打印日期：%1$s</string>
     <string name="restore_code_print_keep">如果你丢失了所有设备，请在新设备上打开 bae，选择扫描代码来扫描此码，或选择输入代码来输入代码。任何拿到此页面并能访问你云端的人都可以打开你的库，请妥善保管。</string>
+    <string name="restore_code_print_keep_kept_on">要添加设备，请在该设备上打开 bae，选择扫描代码来扫描此码，或选择输入代码来输入代码。新设备会连接到 %1$s，因此如果你丢失了 %1$s，此代码无法找回你的库。任何拿到此页面并能连接到 %1$s 的人都可以打开你的库，请妥善保管。</string>
     <string name="done">完成</string>
     <string name="members_you">你</string>
     <string name="members_unnamed">尚无名字</string>
@@ -427,7 +441,8 @@
     <string name="onboarding_saved_code_delete_menu">删除…</string>
     <string name="onboarding_saved_code_delete_title">删除此恢复码？</string>
     <string name="onboarding_saved_code_delete_body">这只会从此设备上移除%1$s的恢复码。不会删除该库，也不会删除云端中的任何内容。</string>
-    <string name="onboarding_saved_code_delete_body_unusable">这只会从此设备上移除该恢复码。不会删除该库，也不会删除云端中的任何内容。</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">这只会从此设备上移除%1$s的恢复码。不会删除该库，也不会删除保存该库的电脑上的任何内容。</string>
+    <string name="onboarding_saved_code_delete_body_unusable">这只会从此设备上移除该恢复码。不会删除该库。</string>
     <string name="onboarding_saved_code_delete_failed">无法删除恢复码</string>
     <string name="onboarding_saved_code_removed">此恢复码已不再保存在此设备上。</string>
     <string name="onboarding_saved_library">库</string>
@@ -462,6 +477,10 @@
     <string name="sync_status">状态</string>
     <string name="sync_last_synced">上次同步：%1$s</string>
     <string name="sync_cloud_home">云端家园</string>
+    <string name="kept_on_computer">保存在 %1$s 上</string>
+    <string name="sync_connection">连接</string>
+    <string name="sync_connection_local">通过你的本地网络</string>
+    <string name="sync_connection_internet">通过互联网</string>
     <string name="sync_fix_update">更新</string>
     <string name="sync_fix_sign_in">登录 %1$s</string>
     <string name="sync_fix_remove">从此设备移除</string>
@@ -512,6 +531,14 @@
     <string name="invite_offline">此设备联网且 %1$s 已与 %2$s 共享资料库后，代码会显示在这里。</string>
     <string name="invite_scan_instruction">在对方的设备上扫描或输入此代码。</string>
     <string name="invite_cancel_message">%1$s 将无法使用此邀请。</string>
+    <string name="invite_open_member">成员邀请</string>
+    <string name="invite_open_admin">管理员邀请</string>
+    <string name="invite_made">创建于 %1$s</string>
+    <string name="invite_ends">%1$s 到期</string>
+    <string name="invite_cancel_member">%1$s 到期的成员邀请将失效。</string>
+    <string name="invite_cancel_admin">%1$s 到期的管理员邀请将失效。</string>
+    <string name="computer_no_answer">%1$s 没有响应</string>
+    <string name="computer_no_answer_new_device">在其响应之前，新设备无法连接。</string>
     <string name="qr_code">二维码</string>
     <string name="add_device_request_match">如果它的屏幕上显示此代码，请添加：</string>
     <string name="add_device_adding">正在添加%1$s…</string>

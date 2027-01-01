@@ -15,6 +15,7 @@ kt_jvm_library(
         "ImageTurn.kt",
         "Library.kt",
         "LibraryClosingSteps.kt",
+        "LibraryHome.kt",
         "LibraryOpenProgress.kt",
         "LibraryQueryStores.kt",
         "LibrarySetupProgress.kt",

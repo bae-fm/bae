@@ -21,7 +21,9 @@ import android.text.TextPaint
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.currentLocale
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.ui.components.encodeQRCode
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 import java.io.FileOutputStream
 import java.io.IOException
 import java.text.DateFormat
@@ -30,7 +32,7 @@ import java.util.Date
 private const val SIDE_MARGIN_MILS = 889
 private const val TOP_MARGIN_MILS = 778
 
-/** The words on a printed restore code, in the app's language. */
+/** The words on a printed restore code, in the app's language: [location] says where the library is kept. */
 class RestoreCodePage(
     val title: String,
     val location: String,
@@ -47,21 +49,36 @@ class RestoreCodePage(
         fun of(
             context: Context,
             code: String,
-            location: String,
+            storage: BridgeStorageLocation,
             date: Date = Date(),
-        ): RestoreCodePage =
-            RestoreCodePage(
+        ): RestoreCodePage {
+            val home = LibraryHome.of(storage)
+            return RestoreCodePage(
                 title = context.getString(R.string.restore_code_print_title),
-                location = location,
+                location =
+                    when (home) {
+                        LibraryHome.Cloud -> context.storageLocationLabel(storage)
+                        is LibraryHome.Computer -> context.getString(R.string.kept_on_computer, home.name)
+                    },
                 printed =
                     context.getString(
                         R.string.restore_code_printed,
                         DateFormat.getDateInstance(DateFormat.LONG, context.currentLocale()).format(date),
                     ),
                 code = code,
-                keep = context.getString(R.string.restore_code_print_keep),
+                keep =
+                    when (home) {
+                        LibraryHome.Cloud -> {
+                            context.getString(R.string.restore_code_print_keep)
+                        }
+
+                        is LibraryHome.Computer -> {
+                            context.getString(R.string.restore_code_print_keep_kept_on, home.name)
+                        }
+                    },
                 noQrCode = context.coreString("ui.qr_code.failed_print"),
             )
+        }
     }
 }
 

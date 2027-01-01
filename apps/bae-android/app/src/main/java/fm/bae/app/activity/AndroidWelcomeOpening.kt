@@ -67,6 +67,7 @@ fun AndroidWelcomeOpening(
             ResettingScreen(
                 status = screen.status,
                 steps = screen.steps,
+                from = screen.from,
                 modifier = modifier.countsLayout("AndroidWelcomeOpening"),
             )
         }

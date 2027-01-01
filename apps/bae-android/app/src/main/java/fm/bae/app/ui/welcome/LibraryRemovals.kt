@@ -19,6 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import uniffi.bae_bridge.BridgeBeforeRemoval
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibraryState
@@ -40,9 +41,10 @@ class LibraryRemovalsCore(
     val libraryStanding: suspend (String) -> BridgeLibraryStanding,
     /**
      * Whether removing the library would discard changes this device hasn't
-     * sent. Asking opens it; the open's steps go to the callback.
+     * sent, and whether the computer that keeps it is away. Asking opens it;
+     * the open's steps go to the callback.
      */
-    val unsentBeforeRemoval: suspend (String, (LatestSource<BridgeOpenProgress>) -> Unit) -> Boolean,
+    val beforeRemoval: suspend (String, (LatestSource<BridgeOpenProgress>) -> Unit) -> BridgeBeforeRemoval,
     /**
      * Open the library and remove it, closing the handle it opened. An open that fails throws its
      * `BridgeOpenException`, and a removal that fails its `BridgeException`.
@@ -62,11 +64,11 @@ class LibraryRemovalsCore(
             waits: CoreWaits?,
         ) = LibraryRemovalsCore(
             libraryStanding = { waits.awaitHostCall("libraryStanding") { libraries.host.libraryStanding(it) } },
-            unsentBeforeRemoval = { libraryId, onOpening ->
+            beforeRemoval = { libraryId, onOpening ->
                 waits.awaitHostCall("beforeRemoval") {
                     LibraryOpenProgress(libraries.newOpening(), scope, bugs).use { progress ->
                         onOpening(progress.steps)
-                        libraries.host.beforeRemoval(libraryId, progress.opening).holdsUnsent
+                        libraries.host.beforeRemoval(libraryId, progress.opening)
                     }
                 }
             },
@@ -183,11 +185,11 @@ class LibraryRemovals(
         }
         scope.launch {
             try {
-                val holdsUnsent =
-                    core.unsentBeforeRemoval(library.id) { opening ->
+                val before =
+                    core.beforeRemoval(library.id) { opening ->
                         running = RunningRemoval(library.id, removing = false, opening = opening, closing = null)
                     }
-                pending = PendingRemoval(library, RemovalLoss.Counted(holdsUnsent))
+                pending = PendingRemoval(library, RemovalLoss.Counted(before.holdsUnsent, before.computerAway))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {

@@ -39,6 +39,7 @@
     <string name="delete_album">Album verwijderen…</string>
     <string name="delete_album_confirm_title">Dit album verwijderen?</string>
     <string name="delete_album_confirm_body">bae zal alle releases van dit album definitief van je apparaten en uit de cloud verwijderen, en de originele bestanden in je mappen bewaren.</string>
+    <string name="delete_album_confirm_body_on_computer">bae zal alle releases van dit album definitief van je apparaten verwijderen, en de originele bestanden bewaren in de mappen waaruit ze zijn geïmporteerd.</string>
     <string name="delete_album_confirm">Verwijderen</string>
     <string name="now_playing">Speelt nu</string>
     <string name="paused">Gepauzeerd</string>
@@ -154,6 +155,8 @@
     <string name="hide">Verbergen</string>
     <string name="library_remove_confirm_title">%1$s van dit apparaat verwijderen?</string>
     <string name="settings_remove_library_confirm_body">De bibliotheek blijft in de cloud en op je andere apparaten.</string>
+    <string name="settings_remove_library_on_computer">De bibliotheek blijft op %1$s en op je andere apparaten.</string>
+    <string name="settings_remove_library_computer_away">%1$s antwoordt niet. bae verwijdert de bibliotheek van dit apparaat, dat in de apparatenlijst van de bibliotheek blijft staan.</string>
     <string name="settings_remove">Verwijderen</string>
     <string name="onboarding_libraries_title">Je bibliotheken</string>
     <string name="library_unsent_changes_lost">Niet-verzonden wijzigingen gaan verloren</string>
@@ -162,7 +165,7 @@
     <string name="library_remove_menu">Verwijderen…</string>
     <string name="library_last_synced">Laatst gesynchroniseerd</string>
     <string name="library_unsent_changes">Niet-verzonden wijzigingen</string>
-    <string name="removal_uncounted_body">Deze bibliotheek kan niet worden geopend, dus wijzigingen op dit apparaat die niet zijn verzonden, gaan verloren. De kopie op dit apparaat wordt verwijderd; staat de bibliotheek in de cloud, dan blijft die daar.</string>
+    <string name="removal_uncounted_body">bae kan deze bibliotheek niet openen, dus je verliest wijzigingen op dit apparaat die bae niet heeft verzonden. bae verwijdert de kopie op dit apparaat. Een bibliotheek in de cloud of op een computer blijft daar staan.</string>
     <string name="settings_provider">Provider</string>
     <string name="settings_kept_on">Bewaard op</string>
     <string name="settings_account">Account</string>
@@ -194,6 +197,7 @@
     <string name="releases_load_failed">Kan de releases niet lezen.</string>
     <string name="release_place_pinned">Vastgezet</string>
     <string name="release_place_in_cloud">In de cloud</string>
+    <string name="release_place_on_computer">Op %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d release</item>
         <item quantity="other">%1$d releases</item>
@@ -216,6 +220,8 @@
     <string name="people_your_devices">Je apparaten</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Bewaart deze bibliotheek</string>
+    <string name="person_keeps_library">%1$s bewaart deze bibliotheek, dus je kunt %2$s niet verwijderen.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d apparaat</item>
@@ -244,6 +250,7 @@
     <string name="unpin">Losmaken</string>
     <string name="unpin_confirm_title">Deze release losmaken?</string>
     <string name="unpin_confirm_body">bae zal de bestanden nu van deze telefoon verwijderen. De release blijft in de cloud, en bae streamt hem daarvandaan zolang je online bent.</string>
+    <string name="unpin_confirm_body_on_computer">bae zal de bestanden nu van deze telefoon verwijderen. De release blijft op %1$s, en bae speelt hem daarvandaan af zolang die computer antwoordt.</string>
     <string name="dont_show_again">Toon dit niet opnieuw</string>
     <string name="pinning">Vastzetten</string>
     <string name="pin_cancel">Vastzetten annuleren</string>
@@ -320,6 +327,10 @@
     <string name="reset_device">Herstellen vanuit de cloud…</string>
     <string name="library_data_wrong">Er is iets mis met de gegevens van deze bibliotheek.</string>
     <string name="reset_device_confirm_title">Herstellen vanuit de cloud?</string>
+    <string name="reset_from_computer_confirm_title">Herstellen vanaf %1$s?</string>
+    <string name="reset_from_computer_failed">Kan niet herstellen vanaf %1$s</string>
+    <string name="copy_reset_from_computer">Een andere installatie van dit apparaat had nieuwere wijzigingen, dus bae heeft de kopie van dit apparaat hersteld vanaf %1$s.</string>
+    <string name="restore_from_computer_warning">Herstellen laadt de bibliotheek opnieuw vanaf %1$s met je huidige herstelcode en verwijdert bewerkingen op dit apparaat die nog niet zijn gesynchroniseerd.</string>
     <string name="reset_device_confirm">Herstellen</string>
     <string name="restore_device_title">Deze bibliotheek herstellen</string>
     <string name="finish_restore_title">Herstellen van deze bibliotheek voltooien</string>
@@ -354,10 +365,12 @@
     <string name="loading_closing_library">Bibliotheek wordt gesloten…</string>
     <string name="loading_removing_library">Bibliotheek wordt verlaten…</string>
     <string name="loading_resetting_device">Bezig met herstellen vanuit de cloud…</string>
+    <string name="loading_resetting_from_computer">Bezig met herstellen vanaf %1$s…</string>
     <string name="progress_loading">Laden</string>
     <string name="pending_update_no_store">Geen enkele appwinkel op dit apparaat kan bae bijwerken.</string>
     <string name="restore_code_title">Herstelcode</string>
     <string name="restore_code_explanation">Print deze code of bewaar hem in een wachtwoordmanager. Hij brengt je terug in je bibliotheek als je al je apparaten kwijtraakt.</string>
+    <string name="restore_code_explanation_kept_on">Print deze code of bewaar hem in een wachtwoordmanager. Hij voegt een nieuw apparaat toe zolang %1$s deze bibliotheek bewaart. Hij kan de bibliotheek niet terughalen als je %1$s kwijtraakt.</string>
     <string name="restore_code_s3_key">Je hebt ook je S3-toegangssleutel en geheime sleutel nodig.</string>
     <string name="restore_code_making">Je herstelcode wordt gemaakt…</string>
     <string name="restore_code_show">Code tonen</string>
@@ -366,6 +379,7 @@
     <string name="restore_code_print_title">bae-herstelcode</string>
     <string name="restore_code_printed">Geprint op %1$s</string>
     <string name="restore_code_print_keep">Als je al je apparaten kwijtraakt, open je bae op een nieuw apparaat en kies je Code scannen om dit te scannen, of Code invoeren om de code te typen. Iedereen die deze pagina heeft en toegang tot je cloud, kan je bibliotheek openen: bewaar hem op een privéplek.</string>
+    <string name="restore_code_print_keep_kept_on">Om een apparaat toe te voegen, open je bae erop en kies je Code scannen om dit te scannen, of Code invoeren om de code te typen. Het nieuwe apparaat maakt verbinding met %1$s, dus deze code kan je bibliotheek niet terughalen als je %1$s kwijtraakt. Iedereen die deze pagina heeft en verbinding kan maken met %1$s, kan je bibliotheek openen: bewaar hem op een privéplek.</string>
     <string name="done">Klaar</string>
     <string name="members_you">Jij</string>
     <string name="members_unnamed">Nog geen naam</string>
@@ -435,7 +449,8 @@
     <string name="onboarding_saved_code_delete_menu">Verwijderen…</string>
     <string name="onboarding_saved_code_delete_title">Deze herstelcode verwijderen?</string>
     <string name="onboarding_saved_code_delete_body">Hiermee verwijder je de herstelcode voor ‘%1$s’ alleen van dit apparaat. De bibliotheek en alles in de cloud blijven bestaan.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Hiermee verwijder je de herstelcode alleen van dit apparaat. De bibliotheek en alles in de cloud blijven bestaan.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Hiermee verwijder je de herstelcode voor ‘%1$s’ alleen van dit apparaat. De bibliotheek en alles op de computer die de bibliotheek bewaart, blijven bestaan.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Hiermee verwijder je de herstelcode alleen van dit apparaat. De bibliotheek blijft bestaan.</string>
     <string name="onboarding_saved_code_delete_failed">Kan de herstelcode niet verwijderen</string>
     <string name="onboarding_saved_code_removed">Deze herstelcode is niet meer bewaard op dit apparaat.</string>
     <string name="onboarding_saved_library">Bibliotheek</string>
@@ -470,6 +485,10 @@
     <string name="sync_status">Status</string>
     <string name="sync_last_synced">Laatst gesynchroniseerd: %1$s</string>
     <string name="sync_cloud_home">Cloudthuis</string>
+    <string name="kept_on_computer">Bewaard op %1$s</string>
+    <string name="sync_connection">Verbinding</string>
+    <string name="sync_connection_local">Op je lokale netwerk</string>
+    <string name="sync_connection_internet">Via internet</string>
     <string name="sync_fix_update">Bijwerken</string>
     <string name="sync_fix_sign_in">Aanmelden bij %1$s</string>
     <string name="sync_fix_remove">Verwijderen van dit apparaat</string>
@@ -521,6 +540,14 @@
     <string name="invite_offline">De code verschijnt hier zodra dit apparaat online is en %1$s de bibliotheek met %2$s heeft gedeeld.</string>
     <string name="invite_scan_instruction">Scan de code of voer hem in op hun apparaat.</string>
     <string name="invite_cancel_message">%1$s kan deze uitnodiging niet meer gebruiken.</string>
+    <string name="invite_open_member">Uitnodiging voor een lid</string>
+    <string name="invite_open_admin">Uitnodiging voor een beheerder</string>
+    <string name="invite_made">Gemaakt: %1$s</string>
+    <string name="invite_ends">Verloopt: %1$s</string>
+    <string name="invite_cancel_member">De uitnodiging voor een lid die op %1$s verloopt, werkt dan niet meer.</string>
+    <string name="invite_cancel_admin">De uitnodiging voor een beheerder die op %1$s verloopt, werkt dan niet meer.</string>
+    <string name="computer_no_answer">%1$s antwoordt niet</string>
+    <string name="computer_no_answer_new_device">Het nieuwe apparaat kan pas verbinding maken als die antwoordt.</string>
     <string name="qr_code">QR-code</string>
     <string name="add_device_request_match">Voeg het toe als het scherm deze code toont:</string>
     <string name="add_device_adding">%1$s wordt toegevoegd…</string>

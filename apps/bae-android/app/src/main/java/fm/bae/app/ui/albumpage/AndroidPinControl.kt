@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -145,18 +146,19 @@ private fun CancelPinButton(
 }
 
 /**
- * Asks before Unpin removes the release's files from this phone. [onConfirm] hears whether "Don't
+ * Asks before Unpin removes the release's files from this phone, and says that they stay at [home]. [onConfirm] hears whether "Don't
  * show this again" was ticked; Cancel and dismissing change nothing, ticked or not.
  */
 @Composable
-internal fun AndroidAlbumUnpin(
+fun AndroidAlbumUnpin(
+    home: LibraryHome,
     onConfirm: (dontShowAgain: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var dontShowAgain by remember { mutableStateOf(false) }
     AndroidDialog(
         onDismissRequest = onDismiss,
-        parts = unpinParts({ dontShowAgain }, { dontShowAgain = it }, { onConfirm(dontShowAgain) }, onDismiss),
+        parts = unpinParts(home, { dontShowAgain }, { dontShowAgain = it }, { onConfirm(dontShowAgain) }, onDismiss),
         modifier = Modifier.countsLayout("AndroidAlbumUnpin"),
     )
 }
@@ -164,6 +166,7 @@ internal fun AndroidAlbumUnpin(
 /** What the unpin confirmation says and offers, with its "Don't show this again" box [dontShowAgain] ticked or not. */
 @Composable
 fun unpinParts(
+    home: LibraryHome,
     dontShowAgain: () -> Boolean,
     onDontShowAgainChange: (Boolean) -> Unit,
     onConfirm: () -> Unit,
@@ -172,7 +175,11 @@ fun unpinParts(
     DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = stringResource(R.string.unpin_confirm_title),
-        message = stringResource(R.string.unpin_confirm_body),
+        message =
+            when (home) {
+                LibraryHome.Cloud -> stringResource(R.string.unpin_confirm_body)
+                is LibraryHome.Computer -> stringResource(R.string.unpin_confirm_body_on_computer, home.name)
+            },
         content = {
             AndroidCheckbox(
                 label = stringResource(R.string.dont_show_again),

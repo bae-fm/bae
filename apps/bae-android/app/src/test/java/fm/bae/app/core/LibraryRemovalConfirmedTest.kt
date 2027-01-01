@@ -67,4 +67,21 @@ class LibraryRemovalConfirmedTest : LifecycleInteraction() {
             )
         }
     }
+
+    /** While the computer that keeps the library does not answer, the question says what the removal leaves there. */
+    @Test
+    fun welcomeSaysWhatStaysWhileTheKeepingComputerDoesNotAnswer() {
+        openLibrary()
+        compose.reachWelcome()
+        device.computerAway = "Ana’s Mac"
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.clickText("Remove…")
+
+        compose
+            .onNodeWithText(
+                "Ana’s Mac does not answer. bae will remove the library from this device, which stays in the library’s " +
+                    "list of devices.",
+            ).assertExists()
+        compose.onNodeWithText("Unsent changes will be lost").assertDoesNotExist()
+    }
 }

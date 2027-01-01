@@ -37,13 +37,14 @@ import uniffi.bae_bridge_settings.BridgeMemberRole
 import uniffi.bae_bridge_settings.BridgeMemberRoleChange
 
 /**
- * A person's page with its bar, titled with their [name]. The page reads the [member], their [name], the
- * [adminChanges] and the [error] where each shows, not here.
+ * A person's page with its bar, titled with their [name]. The page reads the [member], their [name], whether this
+ * device's person is an admin, the [adminChanges] and the [error] where each shows, not here.
  */
 @Composable
 fun AndroidSettingsPerson(
     member: () -> BridgeMember,
     name: () -> String,
+    selfIsAdmin: () -> Boolean,
     adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
     error: () -> DisplayError?,
@@ -59,6 +60,7 @@ fun AndroidSettingsPerson(
         PersonPage(
             member = member,
             name = name,
+            selfIsAdmin = selfIsAdmin,
             adminChanges = adminChanges,
             callbacks = callbacks,
         )
@@ -93,13 +95,15 @@ private data class FormerDevicesShown(
 
 /**
  * A person's page: the role changes this device asked for, their role, which an admin changes, removing them from the
- * library, and their devices, each removable when allowed. Its body reads nothing: the change list and the access
- * key's note read where the list is built, and each card reads the values it shows.
+ * library, or why they can't be removed while their computer keeps it, and their devices, each removable when allowed.
+ * Its body reads nothing: the change list and the notes read where the list is built, and each card reads the values it
+ * shows.
  */
 @Composable
 internal fun PersonPage(
     member: () -> BridgeMember,
     name: () -> String,
+    selfIsAdmin: () -> Boolean,
     adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
 ) {
@@ -120,6 +124,10 @@ internal fun PersonPage(
             item { AdminChangesList(changes = adminChanges, onDismiss = callbacks.onDismissChange) }
         }
         item { RoleCard(member = member, name = name, callbacks = callbacks) }
+        // An admin removes the other people, and has no Remove for the one whose computer keeps the library.
+        member().keepingComputer?.takeIf { selfIsAdmin() }?.let { computer ->
+            item { AndroidNote(stringResource(R.string.person_keeps_library, computer, name())) }
+        }
         (member().access as? BridgeMemberAccess.S3AccessKey)?.let { key ->
             item {
                 AndroidNote(LocalContext.current.coreString("core.access_key.id", mapOf("key" to key.accessKeyId)))
@@ -214,6 +222,15 @@ private fun FormerDevicesIfAny(former: () -> FormerDevicesShown) {
     }
 }
 
+/** What the device is to the library: this one, the one that keeps the library, or nothing to say. */
+@Composable
+private fun BridgeActiveDevice.note(): String? =
+    when {
+        keepsLibrary -> stringResource(R.string.device_keeps_library)
+        isSelf -> stringResource(R.string.members_this_device)
+        else -> null
+    }
+
 /** The person's devices, each removable when allowed, and Add device last when [onAddDevice] is given. */
 @Composable
 private fun DevicesCard(
@@ -225,7 +242,7 @@ private fun DevicesCard(
         devices().forEach { device ->
             AndroidRow(
                 title = device.name,
-                subtitle = if (device.isSelf) stringResource(R.string.members_this_device) else null,
+                subtitle = device.note(),
                 trailing = if (device.canRemove) ({ RemoveDeviceButton(device, callbacks) }) else null,
             )
         }

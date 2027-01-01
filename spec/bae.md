@@ -6386,10 +6386,11 @@ of the Storage manager's columns shows. A
 phone pins and unpins from the album page (§4.3), and its Pinning screen shows
 the pin queue; neither is a control of this list.
 
-At rest, the album page says where a release's files are: on the computer that
-keeps the library, on one device, or in storage, pinned here or not. Only a
-file in storage is pinned, so no release reads as both on one device and
-pinned.
+At rest, the phones' album page says in place of *Play* that only another device
+has a release's files (§4.2). A release that the phone can play from the cloud
+or from the computer that keeps the library shows *Play* and no place, and the
+album's menu offers *Pin* or *Unpin* for it. Only a file in storage is pinned,
+so no release reads as both on one device and pinned.
 
 A release with files waiting to upload shows *Uploading* with its byte
 progress in its row and on its album page. Before the upload starts, the
@@ -8267,7 +8268,8 @@ stored until the tablet has loaded it, then the library's current name.
 S3 storage, and her new tablet still offers it. Each code in the saved-code list
 has **Delete…** in its menu. It asks first, saying that it removes the saved code from
 iCloud Keychain on all her Apple devices, or on Android from this device only,
-and doesn't delete the library, or anything on this device or in her storage;
+and doesn't delete the library, or anything in her storage, or, on Apple
+devices, on this device;
 then the list is read again, without the code. Her other Android phones keep
 their own. The S3 key saved beside it goes with it. A delete that fails says so, keeps the
 code listed, and deleting again finishes it. A later join, restore or reset on
@@ -9844,10 +9846,11 @@ shows *Waiting to pin* with "01 Harbor Lights.flac is missing on Ana's Mac.",
 first try after the file is back (§4.3).
 
 **Storage on the other devices.** A release that the keeping computer has reads
-*Ana's Mac* in the Storage column and *On Ana's Mac* in the Storage sheet, on
-the phones' album page and in their Releases list. An import that another
-computer has not finished sending reads *Only on Ben's MacBook* in the four
-places, as in a library in the cloud (§4.2). The Storage Manager's filter is
+*Ana's Mac* in the Storage column and *On Ana's Mac* in the Storage sheet and in
+the phones' Releases list. The phones' album page names no place for it, as for
+a release in the cloud. An import that another computer has not finished sending
+reads *Only on Ben's MacBook* in those three places and on the album page, as in
+a library in the cloud (§4.2). The Storage Manager's filter is
 *All*, *Local* and *Ana's Mac*. An import goes to *This Mac* or *Ana's Mac*, and
 a local release offers *Move to Ana's Mac*. A release that Ana's Mac has offers
 *Pin* and *Export…*, and no *Move to This Mac*. The move would take the release
@@ -9893,7 +9896,7 @@ with *Try again*. On Android the code comes back in the *Enter code* dialog, and
 once the person changes it the notice leaves and the button reads *Continue*. A
 saved code has no screen where it stays typed: on iOS, an alert over the welcome
 says the same with *Cancel* and *Try again*, and on Android the welcome shows
-that the computer could not be reached. A device that waits for an approval
+the same words as its error. A device that waits for an approval
 keeps its code and *Waiting for Ana to let you in…* and adds the same notice,
 with *bae keeps trying.* bae waits longer after each try, up to a minute, and
 tries at once when the person comes back to bae. A person who opens Add a device
@@ -9940,8 +9943,8 @@ place of the provider's, and these differ:
   from Ana's Mac…*. The keeping computer says *in the shared copy* and offers
   *Reset from shared copy…*.
 - A failure that says "Could not reach the cloud." names the computer.
-- The warning before a restore over this device's copy says on iOS that the
-  restore loads the library *from Ana's Mac*.
+- The warning before a restore over this device's copy says on iOS and Android
+  that the restore loads the library *from Ana's Mac*.
 
 **Resetting a device.** Each word of the reset in §5.6 and §6.4 that names the
 cloud names Ana's Mac on the other devices: *Reset from Ana's Mac…* where a
@@ -9952,7 +9955,10 @@ offers the reset too, also when its library does not open, and says *the shared
 copy* in the notice and *shared copy* in the others. Its reset keeps the shared
 copy and the person's originals, and the computer goes on keeping the library
 for the other devices. No provider can refuse a sign-in here, so *Sign in
-again…* does not occur.
+again…* does not occur. On Android four words of a reset that stopped partway
+still name the cloud, since core does not say where that library is kept: *Reset
+from cloud did not finish.*, *Finish reset from cloud*, *Resetting from cloud…*
+while bae finishes it, and *Could not reset from cloud* when finishing fails.
 
 **Saved restore codes.** The list of saved codes on the first screen names the
 keeping computer where it gives the provider and account of a library in the
@@ -9960,6 +9966,7 @@ cloud. A code that coven saved before the computer first served the library name
 no computer, and its row says *Kept on a computer*. The code restores the
 library as the others do. *Delete…* there says that it does not delete the
 library, or anything on this device "or on the computer that keeps the library".
+On Android it says "or anything on the computer that keeps the library".
 
 **People and devices.** Inviting a person has no step for an account's email, an
 S3 key or a provider. No access has to be shared, so the code shows at once, and
@@ -11311,7 +11318,9 @@ bae trims the name before it creates the profile and chooses the library name.
 Deleting a saved restore code (§5.6) deletes it, readable or not, with the S3
 key beside it; no library, storage or device's copy changes, and deleting a
 code that is already gone succeeds. The question the apps ask first names the
-library of a readable code and names none for an unreadable one.
+library of a readable code and names none for an unreadable one. On Android the
+question for an unreadable code names no cloud and no computer, since bae cannot
+read which one keeps the library.
 
 When the system keychain refuses a library's key for now, the Mac shows the
 keychain screen and opens the library again once the person unlocks the

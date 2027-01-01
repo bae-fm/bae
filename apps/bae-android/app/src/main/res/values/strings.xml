@@ -57,6 +57,7 @@
     <string name="delete_album">Delete album…</string>
     <string name="delete_album_confirm_title">Delete this album?</string>
     <string name="delete_album_confirm_body">bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders.</string>
+    <string name="delete_album_confirm_body_on_computer">bae will permanently delete every release of this album from your devices, and keep the original files in the folders they were imported from.</string>
     <string name="delete_album_confirm">Delete</string>
     <string name="now_playing">Now playing</string>
     <string name="paused">Paused</string>
@@ -222,6 +223,8 @@
     <string name="hide">Hide</string>
     <string name="library_remove_confirm_title">Remove %1$s from this device?</string>
     <string name="settings_remove_library_confirm_body">The library will remain in the cloud and on your other devices.</string>
+    <string name="settings_remove_library_on_computer">The library will remain on %1$s and on your other devices.</string>
+    <string name="settings_remove_library_computer_away">%1$s does not answer. bae will remove the library from this device, which stays in the library’s list of devices.</string>
     <string name="settings_remove">Remove</string>
     <string name="onboarding_libraries_title">Your libraries</string>
     <string name="library_unsent_changes_lost">Unsent changes will be lost</string>
@@ -230,7 +233,7 @@
     <string name="library_remove_menu">Remove…</string>
     <string name="library_last_synced">Last synced</string>
     <string name="library_unsent_changes">Unsent changes</string>
-    <string name="removal_uncounted_body">This library cannot be opened, so any changes on this device that were not sent are lost. Its copy on this device is deleted; if the library is kept in the cloud, it stays there.</string>
+    <string name="removal_uncounted_body">bae cannot open this library, so you will lose any changes on this device that it has not sent. bae will delete the copy on this device. A library in the cloud or on a computer will stay there.</string>
     <string name="settings_provider">Provider</string>
     <string name="settings_kept_on">Kept on</string>
     <string name="settings_account">Account</string>
@@ -262,6 +265,7 @@
     <string name="releases_load_failed">Could not load your releases.</string>
     <string name="release_place_pinned">Pinned</string>
     <string name="release_place_in_cloud">In cloud</string>
+    <string name="release_place_on_computer">On %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d release</item>
         <item quantity="other">%1$d releases</item>
@@ -286,6 +290,8 @@
     <string name="people_your_devices">Your devices</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Keeps this library</string>
+    <string name="person_keeps_library">%1$s keeps this library, so you cannot remove %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d device</item>
@@ -323,6 +329,7 @@
     <string name="unpin">Unpin</string>
     <string name="unpin_confirm_title">Unpin this release?</string>
     <string name="unpin_confirm_body">bae will remove its files from this phone now. The release stays in the cloud and streams while you are online.</string>
+    <string name="unpin_confirm_body_on_computer">bae will remove its files from this phone now. The release stays on %1$s and plays from there while it answers.</string>
     <string name="dont_show_again">Do not show this again</string>
     <string name="pinning">Pinning</string>
     <string name="pin_cancel">Cancel pinning</string>
@@ -401,6 +408,10 @@
     <string name="reset_device">Reset from cloud…</string>
     <string name="library_data_wrong">Something is wrong with this library’s data.</string>
     <string name="reset_device_confirm_title">Reset from cloud?</string>
+    <string name="reset_from_computer_confirm_title">Reset from %1$s?</string>
+    <string name="reset_from_computer_failed">Could not reset from %1$s</string>
+    <string name="copy_reset_from_computer">Another installation of this device had newer changes, so bae reset this device’s copy from %1$s.</string>
+    <string name="restore_from_computer_warning">Restoring loads the library from %1$s again with your current restore code, and discards edits on this device that have not synced.</string>
     <string name="reset_device_confirm">Reset</string>
     <string name="restore_device_title">Restore this library</string>
     <string name="finish_restore_title">Finish restoring this library</string>
@@ -437,11 +448,13 @@
     <string name="loading_closing_library">Closing the library…</string>
     <string name="loading_removing_library">Leaving the library…</string>
     <string name="loading_resetting_device">Resetting from cloud…</string>
+    <string name="loading_resetting_from_computer">Resetting from %1$s…</string>
     <string name="progress_loading">Loading</string>
     <!-- %1$s = the time left until the next check, as minutes and seconds -->
     <string name="pending_update_no_store">No app store on this device can update bae.</string>
     <string name="restore_code_title">Restore code</string>
     <string name="restore_code_explanation">Print this code or save it in a password manager. It gets you back into your library if you lose all your devices.</string>
+    <string name="restore_code_explanation_kept_on">Print this code or save it in a password manager. It adds a new device while %1$s keeps this library. It cannot bring the library back if you lose %1$s.</string>
     <string name="restore_code_s3_key">You will also need your S3 access key and secret.</string>
     <string name="restore_code_making">Making your restore code…</string>
     <string name="restore_code_show">Show code</string>
@@ -450,6 +463,7 @@
     <string name="restore_code_print_title">bae restore code</string>
     <string name="restore_code_printed">Printed %1$s</string>
     <string name="restore_code_print_keep">If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private.</string>
+    <string name="restore_code_print_keep_kept_on">To add a new device, open bae on it and choose Scan code to scan this, or Enter code to type the code. The new device connects to %1$s, so this code cannot bring your library back if you lose %1$s. Anyone who has this page and can reach %1$s can open your library: keep it somewhere private.</string>
     <string name="done">Done</string>
     <string name="members_you">You</string>
     <string name="members_unnamed">No name yet</string>
@@ -527,7 +541,8 @@
     <string name="onboarding_saved_code_delete_title">Delete this restore code?</string>
     <!-- %1$s = the library's name, saved with the code -->
     <string name="onboarding_saved_code_delete_body">This removes the restore code for %1$s from this device only. It does not delete the library, or anything in the cloud.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">This removes the restore code from this device only. It does not delete the library, or anything in the cloud.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">This removes the restore code for %1$s from this device only. It does not delete the library, or anything on the computer that keeps the library.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">This removes the restore code from this device only. It does not delete the library.</string>
     <string name="onboarding_saved_code_delete_failed">Could not delete the restore code</string>
     <string name="onboarding_saved_code_removed">This restore code is no longer saved on this device.</string>
     <string name="onboarding_saved_library">Library</string>
@@ -563,6 +578,10 @@
     <string name="sync_status">Status</string>
     <string name="sync_last_synced">Last synced %1$s</string>
     <string name="sync_cloud_home">Cloud home</string>
+    <string name="kept_on_computer">Kept on %1$s</string>
+    <string name="sync_connection">Connection</string>
+    <string name="sync_connection_local">On your local network</string>
+    <string name="sync_connection_internet">Over the internet</string>
     <string name="sync_fix_update">Update</string>
     <string name="sync_fix_sign_in">Sign in to %1$s</string>
     <string name="sync_fix_remove">Remove from this device</string>
@@ -615,6 +634,14 @@
     <string name="invite_offline">The code shows here once this device is online and %1$s has shared the library with %2$s.</string>
     <string name="invite_scan_instruction">Scan or enter the code on their device.</string>
     <string name="invite_cancel_message">%1$s will not be able to use this invite.</string>
+    <string name="invite_open_member">Member invite</string>
+    <string name="invite_open_admin">Admin invite</string>
+    <string name="invite_made">Made %1$s</string>
+    <string name="invite_ends">Ends %1$s</string>
+    <string name="invite_cancel_member">The member invite that ends %1$s will stop working.</string>
+    <string name="invite_cancel_admin">The admin invite that ends %1$s will stop working.</string>
+    <string name="computer_no_answer">%1$s does not answer</string>
+    <string name="computer_no_answer_new_device">The new device cannot connect until it does.</string>
     <string name="qr_code">QR code</string>
     <string name="add_device_request_match">Add it if its screen shows this code:</string>
     <string name="add_device_adding">Adding %1$s…</string>

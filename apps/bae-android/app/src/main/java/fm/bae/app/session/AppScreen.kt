@@ -5,6 +5,7 @@ import androidx.compose.runtime.State
 import fm.bae.app.DisplayError
 import fm.bae.app.FailedStep
 import fm.bae.app.ScreenFailure
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.displayError
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeClosingProgress
@@ -66,10 +67,13 @@ sealed interface AppScreen {
      * where it stands, null before its first report, which only what shows it
      * reads, so a new report changes no screen; and [steps] the counted step it
      * runs, which the stream hands the screen; null before the reset starts.
+     * [from] is where the library is loaded from, null where the app has not
+     * read it.
      */
     data class Resetting(
         val status: State<BridgeBootstrapStatus?>,
         val steps: LatestSource<BridgeBootstrapStep>?,
+        val from: LibraryHome?,
     ) : InProgress
 
     data class LibraryOpen(
@@ -92,20 +96,24 @@ sealed interface AppScreen {
      * installation in this device's place. Resetting loads the library from
      * storage again under a new device id. [error] is why the open or the
      * last reset failed; none after the person cancelled a reset, or when the
-     * Sync page offered the reset.
+     * Sync page offered the reset. [from] is where the library is loaded
+     * from, null where the app has not read it.
      */
     data class ResetOffered(
         override val libraryId: String,
+        val from: LibraryHome?,
         val error: ScreenFailure?,
     ) : Recovery
 
     /**
      * Another of the person's devices replaced their keys, so this copy can't
-     * send. The library is closed and the person restores it with their
-     * current restore code, which registers this device again.
+     * send. The library is closed and the person restores it [from] where it
+     * is kept with their current restore code, which registers this device
+     * again.
      */
     data class RestoreOffered(
         override val libraryId: String,
+        val from: LibraryHome,
     ) : Recovery
 
     /**
@@ -155,19 +163,20 @@ sealed interface AppScreen {
     companion object {
         /**
          * The screen the app shows after a failed open of [libraryId], one for each [offer]. When core says a reset
-         * from the cloud loads the library again, it is the reset offer, in place of Retry. When a removal stopped
+         * loads the library again [from] where it is kept, it is the reset offer, in place of Retry. When a removal stopped
          * partway, it is the screen that finishes the removal. Otherwise it is [open], the library still open when
          * the open was a switch, whose snackbar shows the failure, or else the failure as [shown].
          */
         fun openFailed(
             libraryId: String,
+            from: LibraryHome?,
             offer: OpenFailureOffer,
             shown: DisplayError,
             open: OpenLibrary?,
         ): AppScreen =
             when (offer) {
                 OpenFailureOffer.RESET_FROM_CLOUD -> {
-                    ResetOffered(libraryId, ScreenFailure(FailedStep.LibraryOpen(libraryId), shown))
+                    ResetOffered(libraryId, from, ScreenFailure(FailedStep.LibraryOpen(libraryId), shown))
                 }
 
                 OpenFailureOffer.FINISH_REMOVAL -> {

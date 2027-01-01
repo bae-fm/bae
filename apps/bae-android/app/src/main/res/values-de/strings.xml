@@ -39,6 +39,7 @@
     <string name="delete_album">Album löschen…</string>
     <string name="delete_album_confirm_title">Dieses Album löschen?</string>
     <string name="delete_album_confirm_body">bae wird alle Veröffentlichungen dieses Albums endgültig von deinen Geräten und aus der Cloud löschen und die Originaldateien in deinen Ordnern behalten.</string>
+    <string name="delete_album_confirm_body_on_computer">bae wird alle Veröffentlichungen dieses Albums endgültig von deinen Geräten löschen und die Originaldateien in den Ordnern behalten, aus denen sie importiert wurden.</string>
     <string name="delete_album_confirm">Löschen</string>
     <string name="now_playing">Aktuelle Wiedergabe</string>
     <string name="paused">Pausiert</string>
@@ -154,6 +155,8 @@
     <string name="hide">Ausblenden</string>
     <string name="library_remove_confirm_title">%1$s von diesem Gerät entfernen?</string>
     <string name="settings_remove_library_confirm_body">Die Bibliothek bleibt in der Cloud und auf deinen anderen Geräten erhalten.</string>
+    <string name="settings_remove_library_on_computer">Die Bibliothek bleibt auf %1$s und auf deinen anderen Geräten erhalten.</string>
+    <string name="settings_remove_library_computer_away">%1$s antwortet nicht. bae entfernt die Bibliothek von diesem Gerät, das in der Geräteliste der Bibliothek bleibt.</string>
     <string name="settings_remove">Entfernen</string>
     <string name="onboarding_libraries_title">Deine Bibliotheken</string>
     <string name="library_unsent_changes_lost">Nicht gesendete Änderungen gehen verloren</string>
@@ -162,7 +165,7 @@
     <string name="library_remove_menu">Entfernen…</string>
     <string name="library_last_synced">Zuletzt synchronisiert</string>
     <string name="library_unsent_changes">Nicht gesendete Änderungen</string>
-    <string name="removal_uncounted_body">Diese Bibliothek lässt sich nicht öffnen, daher gehen alle nicht gesendeten Änderungen auf diesem Gerät verloren. Ihre Kopie auf diesem Gerät wird gelöscht; liegt die Bibliothek in der Cloud, bleibt sie dort.</string>
+    <string name="removal_uncounted_body">bae kann diese Bibliothek nicht öffnen, daher verlierst du alle Änderungen auf diesem Gerät, die bae nicht gesendet hat. bae löscht die Kopie auf diesem Gerät. Eine Bibliothek in der Cloud oder auf einem Computer bleibt dort.</string>
     <string name="settings_provider">Anbieter</string>
     <string name="settings_kept_on">Aufbewahrt auf</string>
     <string name="settings_account">Konto</string>
@@ -194,6 +197,7 @@
     <string name="releases_load_failed">Die Releases konnten nicht gelesen werden.</string>
     <string name="release_place_pinned">Angeheftet</string>
     <string name="release_place_in_cloud">In der Cloud</string>
+    <string name="release_place_on_computer">Auf %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d Veröffentlichung</item>
         <item quantity="other">%1$d Veröffentlichungen</item>
@@ -216,6 +220,8 @@
     <string name="people_your_devices">Deine Geräte</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Bewahrt diese Bibliothek auf</string>
+    <string name="person_keeps_library">%1$s bewahrt diese Bibliothek auf, deshalb kannst du %2$s nicht entfernen.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d Gerät</item>
@@ -244,6 +250,7 @@
     <string name="unpin">Loslösen</string>
     <string name="unpin_confirm_title">Diese Veröffentlichung loslösen?</string>
     <string name="unpin_confirm_body">bae wird ihre Dateien jetzt von diesem Smartphone entfernen. Die Veröffentlichung bleibt in der Cloud, und bae streamt sie von dort, solange du online bist.</string>
+    <string name="unpin_confirm_body_on_computer">bae wird ihre Dateien jetzt von diesem Smartphone entfernen. Die Veröffentlichung bleibt auf %1$s, und bae spielt sie von dort ab, solange dieser Computer antwortet.</string>
     <string name="dont_show_again">Nicht mehr anzeigen</string>
     <string name="pinning">Wird angeheftet</string>
     <string name="pin_cancel">Anheften abbrechen</string>
@@ -320,6 +327,10 @@
     <string name="reset_device">Aus der Cloud zurücksetzen…</string>
     <string name="library_data_wrong">Mit den Daten dieser Bibliothek stimmt etwas nicht.</string>
     <string name="reset_device_confirm_title">Aus der Cloud zurücksetzen?</string>
+    <string name="reset_from_computer_confirm_title">Von %1$s zurücksetzen?</string>
+    <string name="reset_from_computer_failed">Zurücksetzen von %1$s fehlgeschlagen</string>
+    <string name="copy_reset_from_computer">Eine andere Installation dieses Geräts hatte neuere Änderungen, deshalb hat bae die Kopie dieses Geräts von %1$s zurückgesetzt.</string>
+    <string name="restore_from_computer_warning">Beim Wiederherstellen wird die Mediathek mit deinem aktuellen Wiederherstellungscode erneut von %1$s geladen, und Änderungen auf diesem Gerät, die noch nicht synchronisiert wurden, werden verworfen.</string>
     <string name="reset_device_confirm">Zurücksetzen</string>
     <string name="restore_device_title">Diese Bibliothek wiederherstellen</string>
     <string name="finish_restore_title">Wiederherstellen dieser Bibliothek abschließen</string>
@@ -354,10 +365,12 @@
     <string name="loading_closing_library">Bibliothek wird geschlossen…</string>
     <string name="loading_removing_library">Bibliothek wird verlassen…</string>
     <string name="loading_resetting_device">Wird aus der Cloud zurückgesetzt…</string>
+    <string name="loading_resetting_from_computer">Wird von %1$s zurückgesetzt…</string>
     <string name="progress_loading">Wird geladen</string>
     <string name="pending_update_no_store">Kein App-Store auf diesem Gerät kann bae aktualisieren.</string>
     <string name="restore_code_title">Wiederherstellungscode</string>
     <string name="restore_code_explanation">Drucke diesen Code aus oder speichere ihn in einem Passwortmanager. Mit ihm kommst du wieder in deine Bibliothek, wenn du alle deine Geräte verlierst.</string>
+    <string name="restore_code_explanation_kept_on">Drucke diesen Code aus oder speichere ihn in einem Passwortmanager. Er fügt ein neues Gerät hinzu, solange %1$s diese Bibliothek aufbewahrt. Er kann die Bibliothek nicht zurückbringen, wenn du %1$s verlierst.</string>
     <string name="restore_code_s3_key">Du brauchst außerdem deinen S3-Zugriffsschlüssel und den geheimen Schlüssel.</string>
     <string name="restore_code_making">Wiederherstellungscode wird erstellt…</string>
     <string name="restore_code_show">Code zeigen</string>
@@ -366,6 +379,7 @@
     <string name="restore_code_print_title">bae-Wiederherstellungscode</string>
     <string name="restore_code_printed">Gedruckt am %1$s</string>
     <string name="restore_code_print_keep">Wenn du alle deine Geräte verlierst, öffne bae auf einem neuen Gerät und wähle Code scannen, um diesen Code zu scannen, oder Code eingeben, um ihn einzutippen. Jeder, der diese Seite und Zugriff auf deine Cloud hat, kann deine Bibliothek öffnen: Bewahre sie an einem privaten Ort auf.</string>
+    <string name="restore_code_print_keep_kept_on">Um ein Gerät hinzuzufügen, öffne bae darauf und wähle Code scannen, um diesen Code zu scannen, oder Code eingeben, um ihn einzutippen. Das neue Gerät verbindet sich mit %1$s, daher kann dieser Code deine Bibliothek nicht zurückbringen, wenn du %1$s verlierst. Jeder, der diese Seite hat und %1$s erreichen kann, kann deine Bibliothek öffnen: Bewahre sie an einem privaten Ort auf.</string>
     <string name="done">Fertig</string>
     <string name="members_you">Du</string>
     <string name="members_unnamed">Noch kein Name</string>
@@ -435,7 +449,8 @@
     <string name="onboarding_saved_code_delete_menu">Löschen…</string>
     <string name="onboarding_saved_code_delete_title">Diesen Wiederherstellungscode löschen?</string>
     <string name="onboarding_saved_code_delete_body">Damit wird der Wiederherstellungscode für %1$s nur von diesem Gerät entfernt. Die Bibliothek und alles in der Cloud bleiben erhalten.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Damit wird der Wiederherstellungscode nur von diesem Gerät entfernt. Die Bibliothek und alles in der Cloud bleiben erhalten.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Damit wird der Wiederherstellungscode für %1$s nur von diesem Gerät entfernt. Die Bibliothek und alles auf dem Computer, auf dem die Bibliothek liegt, bleiben erhalten.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Damit wird der Wiederherstellungscode nur von diesem Gerät entfernt. Die Bibliothek bleibt erhalten.</string>
     <string name="onboarding_saved_code_delete_failed">Der Wiederherstellungscode konnte nicht gelöscht werden</string>
     <string name="onboarding_saved_code_removed">Dieser Wiederherstellungscode ist nicht mehr auf diesem Gerät gespeichert.</string>
     <string name="onboarding_saved_library">Bibliothek</string>
@@ -470,6 +485,10 @@
     <string name="sync_status">Status</string>
     <string name="sync_last_synced">Zuletzt synchronisiert: %1$s</string>
     <string name="sync_cloud_home">Cloud-Zuhause</string>
+    <string name="kept_on_computer">Auf %1$s aufbewahrt</string>
+    <string name="sync_connection">Verbindung</string>
+    <string name="sync_connection_local">In deinem lokalen Netzwerk</string>
+    <string name="sync_connection_internet">Über das Internet</string>
     <string name="sync_fix_update">Aktualisieren</string>
     <string name="sync_fix_sign_in">Bei %1$s anmelden</string>
     <string name="sync_fix_remove">Von diesem Gerät entfernen</string>
@@ -521,6 +540,14 @@
     <string name="invite_offline">Der Code erscheint hier, sobald dieses Gerät online ist und %1$s die Mediathek mit %2$s geteilt hat.</string>
     <string name="invite_scan_instruction">Scanne den Code oder gib ihn auf dem Gerät der Person ein.</string>
     <string name="invite_cancel_message">%1$s kann diese Einladung dann nicht mehr verwenden.</string>
+    <string name="invite_open_member">Einladung für ein Mitglied</string>
+    <string name="invite_open_admin">Einladung für einen Admin</string>
+    <string name="invite_made">Erstellt: %1$s</string>
+    <string name="invite_ends">Endet: %1$s</string>
+    <string name="invite_cancel_member">Die Einladung für ein Mitglied, die am %1$s endet, funktioniert dann nicht mehr.</string>
+    <string name="invite_cancel_admin">Die Einladung für einen Admin, die am %1$s endet, funktioniert dann nicht mehr.</string>
+    <string name="computer_no_answer">%1$s antwortet nicht</string>
+    <string name="computer_no_answer_new_device">Das neue Gerät kann sich erst verbinden, wenn er antwortet.</string>
     <string name="qr_code">QR-Code</string>
     <string name="add_device_request_match">Füge es hinzu, wenn sein Bildschirm diesen Code zeigt:</string>
     <string name="add_device_adding">%1$s wird hinzugefügt …</string>

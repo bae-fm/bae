@@ -15,6 +15,7 @@ android.album.page
 android.album.page.on-another-device
 android.album.page.pin-failed
 android.album.page.pin-queued
+android.album.page.pin-waiting-original-missing
 android.album.page.two-releases-pinning
 android.album.record-sides
 android.album.set-primary-release
@@ -22,6 +23,8 @@ android.album.track-menu
 android.album.unpin
 android.errors.snackbar.bug
 android.errors.snackbar.play-failed
+android.errors.snackbar.play-no-answer
+android.errors.snackbar.play-original-missing
 android.errors.snackbar.retry
 android.history.page
 android.history.page.empty
@@ -90,6 +93,7 @@ android.settings.about
 android.settings.add-device
 android.settings.add-device.added
 android.settings.add-device.ended
+android.settings.add-device.no-answer
 android.settings.add-device.request
 android.settings.appearance
 android.settings.devices
@@ -97,10 +101,12 @@ android.settings.devices.cut-off
 android.settings.devices.cut-off-not-here
 android.settings.devices.cut-off-other
 android.settings.devices.cut-off-running
+android.settings.devices.kept-on
 android.settings.invite.cancel
 android.settings.invite.code
 android.settings.invite.dropbox
 android.settings.invite.joining
+android.settings.invite.kept-on
 android.settings.invite.no-code-yet
 android.settings.invite.onedrive
 android.settings.invite.request
@@ -122,10 +128,12 @@ android.settings.listening-history.choosing
 android.settings.people
 android.settings.people.invite-failed
 android.settings.people.invite-listed
+android.settings.people.invite-listed-kept-on
 android.settings.people.invite-waiting
 android.settings.people.member
 android.settings.person
 android.settings.person.admin
+android.settings.person.kept-on
 android.settings.person.make-admin-done
 android.settings.person.make-admin-waiting
 android.settings.playback
@@ -139,6 +147,8 @@ android.settings.storage.deleting-before-reset
 android.settings.storage.from-before-reset
 android.settings.sync.code-shown
 android.settings.sync.dropbox
+android.settings.sync.kept-on
+android.settings.sync.kept-on-no-answer
 android.settings.sync.onedrive
 android.settings.sync.pending
 android.settings.sync.s3
@@ -157,7 +167,9 @@ android.settings.your-name.save-failed
 android.settings.your-name.saved
 android.storage.pinning
 android.storage.pinning.failed
+android.storage.pinning.kept-on-no-answer
 android.storage.pinning.none
+android.storage.releases.kept-on
 android.welcome.add-code.adding
 android.welcome.add-code.entering
 android.welcome.add-code.no-answer
@@ -176,6 +188,7 @@ android.welcome.libraries.none
 android.welcome.libraries.saved-codes
 android.welcome.libraries.unreadable
 android.welcome.library-details
+android.welcome.library-details.kept-on
 android.welcome.library-details.unsent-changes
 android.welcome.library-menu
 android.welcome.opening.damaged

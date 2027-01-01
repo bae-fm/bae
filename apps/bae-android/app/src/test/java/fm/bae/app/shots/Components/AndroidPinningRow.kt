@@ -32,6 +32,20 @@ class AndroidPinningRowShots : BaeBoardShot() {
         }
 
     @Test
+    fun androidComponentPinningRowWaitingOriginalMissing() =
+        component("android.component.pinning-row.waiting-original-missing") {
+            PinningRow(
+                previewDownload(
+                    "rel-3",
+                    "Glass Harbor",
+                    9UL,
+                    356_000_000UL,
+                    BridgeDownloadState.Waiting(KeptLibrary.missingOriginal),
+                ),
+            )
+        }
+
+    @Test
     fun androidComponentPinningRowReleaseRemoved() =
         component("android.component.pinning-row.release-removed") {
             PinningRow(previewDownload("rel-4", null, 9UL, 356_000_000UL, BridgeDownloadState.Queued))

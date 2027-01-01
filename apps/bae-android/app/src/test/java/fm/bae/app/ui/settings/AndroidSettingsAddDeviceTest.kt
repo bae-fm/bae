@@ -72,6 +72,9 @@ class AndroidSettingsAddDeviceTest {
 
     private var shown by mutableStateOf(true)
 
+    /** The computer that keeps the library, while it does not answer. */
+    private var computerAway by mutableStateOf<String?>(null)
+
     /** Shows the dialog over [settings] until it is dismissed or [shown] goes false. */
     private fun showDialog(settings: PairingSettings) {
         compose.setContent {
@@ -80,7 +83,13 @@ class AndroidSettingsAddDeviceTest {
                     LocalBugReports provides BugReports(),
                     LocalErrorDisplays provides NoErrorDisplays,
                 ) {
-                    if (shown) AndroidSettingsAddDevice(settings = settings, onDismiss = { shown = false })
+                    if (shown) {
+                        AndroidSettingsAddDevice(
+                            settings = settings,
+                            computerAway = { computerAway },
+                            onDismiss = { shown = false },
+                        )
+                    }
                 }
             }
         }
@@ -150,6 +159,22 @@ class AndroidSettingsAddDeviceTest {
             BridgeAddDeviceStatus.Forgotten,
             statuses.untaken(),
         )
+    }
+
+    /** The code stays while the computer that keeps the library is away, over what the new device waits for. */
+    @Test
+    fun theDialogSaysThatTheComputerDoesNotAnswerWhileItDoesNot() {
+        followedStatuses(PairingSettings()).hand(BridgeAddDeviceStatus.Waiting(request = null))
+        compose.onNodeWithText("Ana’s Mac does not answer").assertDoesNotExist()
+
+        computerAway = "Ana’s Mac"
+        compose.waitForIdle()
+        compose.onNodeWithText("Ana’s Mac does not answer").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Copy code").performScrollTo().assertIsDisplayed()
+
+        computerAway = null
+        compose.waitForIdle()
+        compose.onNodeWithText("Ana’s Mac does not answer").assertDoesNotExist()
     }
 
     @Test

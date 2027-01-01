@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.R
 import fm.bae.app.coreString
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidProgress
@@ -124,6 +125,7 @@ fun StatusLines(status: BridgeBootstrapStatus?) {
 fun ResettingScreen(
     status: State<BridgeBootstrapStatus?>,
     steps: LatestSource<BridgeBootstrapStep>?,
+    from: LibraryHome?,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -143,7 +145,7 @@ fun ResettingScreen(
                 val reported = status.value
                 if (reported == null) {
                     Text(
-                        text = stringResource(R.string.loading_resetting_device),
+                        text = resettingFrom(from),
                         style = ThemeText.body.style,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -155,6 +157,14 @@ fun ResettingScreen(
         }
     }
 }
+
+/** The reset by where it loads the library [from]. */
+@Composable
+private fun resettingFrom(from: LibraryHome?): String =
+    when (from) {
+        LibraryHome.Cloud, null -> stringResource(R.string.loading_resetting_device)
+        is LibraryHome.Computer -> stringResource(R.string.loading_resetting_from_computer, from.name)
+    }
 
 /**
  * The spinner, unless a counted step shows its own bar; it reads [counting] here, so only this runs when that

@@ -16,6 +16,7 @@ import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncTone
+import uniffi.bae_bridge_sync.BridgeComputerRoute
 
 /** The shots of the ready android.settings.sync.* boards: the Sync page over each storage and some states. */
 class SettingsSyncShots : BaeBoardShot() {
@@ -75,6 +76,20 @@ class SettingsSyncShots : BaeBoardShot() {
     /** Sync over an S3 bucket whose storage refuses the key. */
     @Test
     fun androidSettingsSyncSignedOutS3() = shot("android.settings.sync.signed-out-s3") { Sync(signedOutOfS3, sceneS3) }
+
+    /** Sync over a library that Ana’s Mac keeps, reached on the local network. */
+    @Test
+    fun androidSettingsSyncKeptOn() =
+        shot("android.settings.sync.kept-on") {
+            Sync(synced, KeptLibrary.storage, route = BridgeComputerRoute.LOCAL_NETWORK)
+        }
+
+    /** Sync while Ana’s Mac, which keeps the library, does not answer. */
+    @Test
+    fun androidSettingsSyncKeptOnNoAnswer() =
+        shot("android.settings.sync.kept-on-no-answer") {
+            KeptLibrary.TwoHoursUnanswered { Sync(SyncLine.Read(KeptLibrary.noAnswer), KeptLibrary.storage) }
+        }
 
     /** The S3 key dialog that Replace key opens, its fields empty. */
     @Test
@@ -164,9 +179,13 @@ private fun Sync(
     restoreCode: RestoreCodeState = RestoreCodeState.Masked(RESTORE_CODE),
     key: String = "AKIA4EXAMPLEOLD",
     keyLine: S3KeyReplacement.Line? = null,
-) = ScreenScene { SyncPage(line, location, restoreCode, key, keyLine) }
+    route: BridgeComputerRoute? = null,
+) = ScreenScene { SyncPage(line, location, restoreCode, key, keyLine, route) }
 
-/** The Sync page over [location], an S3 library recording [key] for the person, with [keyLine] under its storage. */
+/**
+ * The Sync page over [location], an S3 library recording [key] for the person, with [keyLine] under its storage, or one
+ * that a computer keeps, reached by [route].
+ */
 @Composable
 private fun SyncPage(
     line: SyncLine,
@@ -174,11 +193,13 @@ private fun SyncPage(
     restoreCode: RestoreCodeState = RestoreCodeState.Masked(RESTORE_CODE),
     key: String = "AKIA4EXAMPLEOLD",
     keyLine: S3KeyReplacement.Line? = null,
+    route: BridgeComputerRoute? = null,
 ) {
     AndroidSettingsSync(
         line = { line },
         notices = {},
         location = { location },
+        route = { route },
         access = { BridgeMemberAccess.S3AccessKey(key) },
         keyLine = { keyLine },
         onReplaceKey = {},

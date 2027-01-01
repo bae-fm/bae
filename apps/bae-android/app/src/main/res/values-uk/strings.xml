@@ -39,6 +39,7 @@
     <string name="delete_album">Видалити альбом…</string>
     <string name="delete_album_confirm_title">Видалити цей альбом?</string>
     <string name="delete_album_confirm_body">bae остаточно видалить усі релізи цього альбому з ваших пристроїв і з хмари та збереже оригінальні файли у ваших теках.</string>
+    <string name="delete_album_confirm_body_on_computer">bae остаточно видалить усі релізи цього альбому з ваших пристроїв та збереже оригінальні файли в теках, з яких їх імпортовано.</string>
     <string name="delete_album_confirm">Видалити</string>
     <string name="now_playing">Зараз відтворюється</string>
     <string name="paused">Призупинено</string>
@@ -160,6 +161,8 @@
     <string name="hide">Сховати</string>
     <string name="library_remove_confirm_title">Вилучити %1$s з цього пристрою?</string>
     <string name="settings_remove_library_confirm_body">Бібліотека залишиться у хмарі та на інших ваших пристроях.</string>
+    <string name="settings_remove_library_on_computer">Бібліотека залишиться на комп’ютері %1$s та на інших ваших пристроях.</string>
+    <string name="settings_remove_library_computer_away">%1$s не відповідає. bae вилучить бібліотеку з цього пристрою, який залишиться в списку пристроїв бібліотеки.</string>
     <string name="settings_remove">Видалити</string>
     <string name="onboarding_libraries_title">Ваші бібліотеки</string>
     <string name="library_unsent_changes_lost">Ненадіслані зміни буде втрачено</string>
@@ -168,7 +171,7 @@
     <string name="library_remove_menu">Видалити…</string>
     <string name="library_last_synced">Остання синхронізація</string>
     <string name="library_unsent_changes">Невідправлені зміни</string>
-    <string name="removal_uncounted_body">Цю бібліотеку не вдається відкрити, тому всі не надіслані зміни на цьому пристрої буде втрачено. Її копію на цьому пристрої буде видалено; якщо бібліотека зберігається у хмарі, вона там і залишиться.</string>
+    <string name="removal_uncounted_body">bae не може відкрити цю бібліотеку, тому ви втратите зміни на цьому пристрої, яких він не надіслав. bae видалить копію на цьому пристрої. Бібліотека у хмарі або на комп’ютері залишиться там.</string>
     <string name="settings_provider">Постачальник</string>
     <string name="settings_kept_on">Зберігається на</string>
     <string name="settings_account">Обліковий запис</string>
@@ -200,6 +203,7 @@
     <string name="releases_load_failed">Не вдалося прочитати релізи.</string>
     <string name="release_place_pinned">Закріплено</string>
     <string name="release_place_in_cloud">У хмарі</string>
+    <string name="release_place_on_computer">На %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d реліз</item>
         <item quantity="few">%1$d релізи</item>
@@ -224,6 +228,8 @@
     <string name="people_your_devices">Ваші пристрої</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Зберігає цю бібліотеку</string>
+    <string name="person_keeps_library">%1$s зберігає цю бібліотеку, тому ви не можете вилучити користувача %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d пристрій</item>
@@ -254,6 +260,7 @@
     <string name="unpin">Відкріпити</string>
     <string name="unpin_confirm_title">Відкріпити цей реліз?</string>
     <string name="unpin_confirm_body">bae одразу видалить його файли з цього телефона. Реліз залишиться в хмарі, і bae відтворюватиме його звідти, поки ви онлайн.</string>
+    <string name="unpin_confirm_body_on_computer">bae одразу видалить його файли з цього телефона. Реліз залишиться на %1$s, і bae відтворюватиме його звідти, поки той комп’ютер відповідає.</string>
     <string name="dont_show_again">Більше не показувати</string>
     <string name="pinning">Закріплення</string>
     <string name="pin_cancel">Скасувати закріплення</string>
@@ -334,6 +341,10 @@
     <string name="reset_device">Скинути з хмари…</string>
     <string name="library_data_wrong">Із даними цієї бібліотеки щось негаразд.</string>
     <string name="reset_device_confirm_title">Скинути з хмари?</string>
+    <string name="reset_from_computer_confirm_title">Скинути з комп’ютера %1$s?</string>
+    <string name="reset_from_computer_failed">Не вдалося скинути з комп’ютера %1$s</string>
+    <string name="copy_reset_from_computer">Інша інсталяція цього пристрою мала новіші зміни, тому bae скинув копію цього пристрою з комп’ютера %1$s.</string>
+    <string name="restore_from_computer_warning">Відновлення знову завантажує бібліотеку з комп’ютера %1$s за вашим поточним кодом відновлення й відкидає зміни на цьому пристрої, які не синхронізовано.</string>
     <string name="reset_device_confirm">Скинути</string>
     <string name="restore_device_title">Відновити цю бібліотеку</string>
     <string name="finish_restore_title">Завершити відновлення цієї бібліотеки</string>
@@ -368,10 +379,12 @@
     <string name="loading_closing_library">Закриття бібліотеки…</string>
     <string name="loading_removing_library">Вихід із бібліотеки…</string>
     <string name="loading_resetting_device">Скидання з хмари…</string>
+    <string name="loading_resetting_from_computer">Скидання з комп’ютера %1$s…</string>
     <string name="progress_loading">Завантаження</string>
     <string name="pending_update_no_store">Жодна крамниця застосунків на цьому пристрої не може оновити bae.</string>
     <string name="restore_code_title">Код відновлення</string>
     <string name="restore_code_explanation">Роздрукуйте цей код або збережіть його в менеджері паролів. Він поверне вас до бібліотеки, якщо ви втратите всі пристрої.</string>
+    <string name="restore_code_explanation_kept_on">Роздрукуйте цей код або збережіть його в менеджері паролів. Він додає новий пристрій, доки %1$s зберігає цю бібліотеку. Він не поверне бібліотеку, якщо ви втратите %1$s.</string>
     <string name="restore_code_s3_key">Вам також знадобляться ключ доступу та секретний ключ S3.</string>
     <string name="restore_code_making">Створення коду відновлення…</string>
     <string name="restore_code_show">Показати код</string>
@@ -380,6 +393,7 @@
     <string name="restore_code_print_title">Код відновлення bae</string>
     <string name="restore_code_printed">Надруковано %1$s</string>
     <string name="restore_code_print_keep">Якщо ви втратите всі пристрої, відкрийте bae на новому пристрої та виберіть Сканувати код, щоб відсканувати це, або Ввести код, щоб ввести код. Будь-хто, у кого є ця сторінка й доступ до вашої хмари, може відкрити вашу бібліотеку: зберігайте її в приватному місці.</string>
+    <string name="restore_code_print_keep_kept_on">Щоб додати пристрій, відкрийте на ньому bae та виберіть Сканувати код, щоб відсканувати це, або Ввести код, щоб ввести код. Новий пристрій підключається до комп’ютера %1$s, тому цей код не поверне вашу бібліотеку, якщо ви втратите комп’ютер %1$s. Будь-хто, у кого є ця сторінка й хто може підключитися до комп’ютера %1$s, може відкрити вашу бібліотеку: зберігайте її в приватному місці.</string>
     <string name="done">Готово</string>
     <string name="members_you">Ви</string>
     <string name="members_unnamed">Ще без імені</string>
@@ -451,7 +465,8 @@
     <string name="onboarding_saved_code_delete_menu">Видалити…</string>
     <string name="onboarding_saved_code_delete_title">Видалити цей код відновлення?</string>
     <string name="onboarding_saved_code_delete_body">Код відновлення для %1$s буде видалено лише з цього пристрою. Бібліотеку й усе у хмарі не буде видалено.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Код відновлення буде видалено лише з цього пристрою. Бібліотеку й усе у хмарі не буде видалено.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Код відновлення для %1$s буде видалено лише з цього пристрою. Бібліотеку й усе на комп’ютері, на якому зберігається бібліотека, не буде видалено.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Код відновлення буде видалено лише з цього пристрою. Бібліотеку не буде видалено.</string>
     <string name="onboarding_saved_code_delete_failed">Не вдалося видалити код відновлення</string>
     <string name="onboarding_saved_code_removed">Цей код відновлення більше не збережено на цьому пристрої.</string>
     <string name="onboarding_saved_library">Бібліотека</string>
@@ -486,6 +501,10 @@
     <string name="sync_status">Стан</string>
     <string name="sync_last_synced">Остання синхронізація: %1$s</string>
     <string name="sync_cloud_home">Хмарний дім</string>
+    <string name="kept_on_computer">Зберігається на %1$s</string>
+    <string name="sync_connection">З’єднання</string>
+    <string name="sync_connection_local">У вашій локальній мережі</string>
+    <string name="sync_connection_internet">Через інтернет</string>
     <string name="sync_fix_update">Оновити</string>
     <string name="sync_fix_sign_in">Увійти в %1$s</string>
     <string name="sync_fix_remove">Вилучити з цього пристрою</string>
@@ -539,6 +558,14 @@
     <string name="invite_offline">Код з’явиться тут, коли цей пристрій буде онлайн, а %1$s надасть доступ до бібліотеки для %2$s.</string>
     <string name="invite_scan_instruction">Скануйте або введіть код на їхньому пристрої.</string>
     <string name="invite_cancel_message">%1$s не зможе скористатися цим запрошенням.</string>
+    <string name="invite_open_member">Запрошення для учасника</string>
+    <string name="invite_open_admin">Запрошення для адміністратора</string>
+    <string name="invite_made">Створено: %1$s</string>
+    <string name="invite_ends">Діє до: %1$s</string>
+    <string name="invite_cancel_member">Запрошення для учасника, що діє до %1$s, перестане працювати.</string>
+    <string name="invite_cancel_admin">Запрошення для адміністратора, що діє до %1$s, перестане працювати.</string>
+    <string name="computer_no_answer">%1$s не відповідає</string>
+    <string name="computer_no_answer_new_device">Новий пристрій не зможе підключитися, доки він не відповість.</string>
     <string name="qr_code">QR-код</string>
     <string name="add_device_request_match">Додайте його, якщо на його екрані показано цей код:</string>
     <string name="add_device_adding">Додавання пристрою %1$s…</string>

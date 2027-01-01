@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.R
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.displayError
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -147,12 +148,14 @@ fun rememberRestoreCodeReveal(
 }
 
 /**
- * The person's restore code, for when they lose every device, under its own heading: the code in its card,
- * Show or Hide, Copy and Print under it, then the notes that say what it is for; a spinner while it is made,
- * or why it couldn't be. Adding a device while one is at hand goes through Add device in People instead.
+ * The person's restore code under its own heading: the code in its card, Show or Hide, Copy and Print under it, then
+ * the notes that say what it is for; a spinner while it is made, or why it couldn't be. For a library in the cloud,
+ * the code is for when they lose every device; for one that a computer keeps, by its [home], it adds a device while
+ * that computer has the library. Adding a device while one is at hand goes through Add device in People instead.
  */
 @Composable
 fun AndroidRestoreCode(
+    home: LibraryHome,
     needsS3Key: Boolean,
     state: RestoreCodeState,
     onShow: () -> Unit,
@@ -176,12 +179,12 @@ fun AndroidRestoreCode(
 
                 is RestoreCodeState.Masked -> {
                     CodeBox(share = state.share, shown = false, onToggle = onShow, onPrint = onPrint)
-                    Notes(needsS3Key)
+                    Notes(home, needsS3Key)
                 }
 
                 is RestoreCodeState.Shown -> {
                     CodeBox(share = state.share, shown = true, onToggle = onHide, onPrint = onPrint)
-                    Notes(needsS3Key)
+                    Notes(home, needsS3Key)
                 }
 
                 is RestoreCodeState.Failed -> {
@@ -194,9 +197,16 @@ fun AndroidRestoreCode(
 
 /** The notes under the buttons, each [ThemeSpace.related] below what is above it. */
 @Composable
-private fun Notes(needsS3Key: Boolean) {
+private fun Notes(
+    home: LibraryHome,
+    needsS3Key: Boolean,
+) {
     AndroidNote(
-        text = stringResource(R.string.restore_code_explanation),
+        text =
+            when (home) {
+                LibraryHome.Cloud -> stringResource(R.string.restore_code_explanation)
+                is LibraryHome.Computer -> stringResource(R.string.restore_code_explanation_kept_on, home.name)
+            },
         modifier = Modifier.padding(top = ThemeSpace.related),
     )
     if (needsS3Key) {

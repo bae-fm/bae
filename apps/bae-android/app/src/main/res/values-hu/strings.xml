@@ -39,6 +39,7 @@
     <string name="delete_album">Album törlése…</string>
     <string name="delete_album_confirm_title">Törlöd ezt az albumot?</string>
     <string name="delete_album_confirm_body">A bae véglegesen törli az album összes kiadását az eszközeidről és a felhőből, a mappáidban lévő eredeti fájlokat pedig megtartja.</string>
+    <string name="delete_album_confirm_body_on_computer">A bae véglegesen törli az album összes kiadását az eszközeidről, az eredeti fájlokat pedig megtartja azokban a mappákban, amelyekből importálva lettek.</string>
     <string name="delete_album_confirm">Törlés</string>
     <string name="now_playing">Most szól</string>
     <string name="paused">Szüneteltetve</string>
@@ -158,6 +159,8 @@
     <string name="hide">Elrejtés</string>
     <string name="library_remove_confirm_title">Eltávolítod a(z) %1$s könyvtárat erről az eszközről?</string>
     <string name="settings_remove_library_confirm_body">A könyvtár megmarad a felhőben és a többi eszközödön.</string>
+    <string name="settings_remove_library_on_computer">A könyvtár megmarad itt: %1$s, és a többi eszközödön.</string>
+    <string name="settings_remove_library_computer_away">%1$s nem válaszol. A bae eltávolítja a könyvtárat erről az eszközről, amely a könyvtár eszközlistáján marad.</string>
     <string name="settings_remove">Eltávolítás</string>
     <string name="onboarding_libraries_title">A könyvtáraid</string>
     <string name="library_unsent_changes_lost">Az el nem küldött módosítások elvesznek</string>
@@ -166,7 +169,7 @@
     <string name="library_remove_menu">Eltávolítás…</string>
     <string name="library_last_synced">Utolsó szinkronizálás</string>
     <string name="library_unsent_changes">Elküldetlen módosítások</string>
-    <string name="removal_uncounted_body">Ez a könyvtár nem nyitható meg, ezért az ezen az eszközön lévő, el nem küldött módosítások elvesznek. A könyvtár másolata törlődik erről az eszközről; ha a könyvtár a felhőben van, ott is marad.</string>
+    <string name="removal_uncounted_body">A bae nem tudja megnyitni ezt a könyvtárat, ezért elveszíted az eszközön lévő módosításokat, amelyeket a bae nem küldött el. A bae törli az eszközön lévő másolatot. A felhőben vagy számítógépen lévő könyvtár ott marad.</string>
     <string name="settings_provider">Szolgáltató</string>
     <string name="settings_kept_on">Tárolás helye</string>
     <string name="settings_account">Fiók</string>
@@ -198,6 +201,7 @@
     <string name="releases_load_failed">Nem sikerült beolvasni a kiadásokat.</string>
     <string name="release_place_pinned">Rögzítve</string>
     <string name="release_place_in_cloud">A felhőben</string>
+    <string name="release_place_on_computer">Itt: %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d kiadás</item>
         <item quantity="other">%1$d kiadás</item>
@@ -220,6 +224,8 @@
     <string name="people_your_devices">Eszközeid</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Ezt a könyvtárat tárolja</string>
+    <string name="person_keeps_library">%1$s tárolja ezt a könyvtárat, ezért nem távolíthatod el őt: %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d eszköz</item>
@@ -247,6 +253,7 @@
     <string name="unpin">Rögzítés feloldása</string>
     <string name="unpin_confirm_title">Feloldod ennek a kiadásnak a rögzítését?</string>
     <string name="unpin_confirm_body">A bae most törli a fájljait erről a telefonról. A kiadás a felhőben marad, és a bae onnan streameli, amíg online vagy.</string>
+    <string name="unpin_confirm_body_on_computer">A bae most törli a fájljait erről a telefonról. A kiadás itt marad: %1$s, és a bae onnan játssza le, amíg a számítógép válaszol.</string>
     <string name="dont_show_again">Ne jelenjen meg újra</string>
     <string name="pinning">Rögzítés</string>
     <string name="pin_cancel">Rögzítés megszakítása</string>
@@ -318,6 +325,10 @@
     <string name="reset_device">Alaphelyzetbe állítás a felhőből…</string>
     <string name="library_data_wrong">Valami nincs rendben a könyvtár adataival.</string>
     <string name="reset_device_confirm_title">Alaphelyzetbe állítod a felhőből?</string>
+    <string name="reset_from_computer_confirm_title">Alaphelyzetbe állítod innen: %1$s?</string>
+    <string name="reset_from_computer_failed">Nem sikerült alaphelyzetbe állítani innen: %1$s</string>
+    <string name="copy_reset_from_computer">Az eszköz egy másik telepítése újabb módosításokat tartalmazott, ezért a bae újra beállította az eszköz másolatát innen: %1$s.</string>
+    <string name="restore_from_computer_warning">A visszaállítás a jelenlegi visszaállítási kódoddal újra betölti a könyvtárat innen: %1$s, és elveti az ezen az eszközön végzett, még nem szinkronizált módosításokat.</string>
     <string name="reset_device_confirm">Alaphelyzetbe állítás</string>
     <string name="restore_device_title">Ennek a könyvtárnak a visszaállítása</string>
     <string name="finish_restore_title">A könyvtár visszaállításának befejezése</string>
@@ -352,10 +363,12 @@
     <string name="loading_closing_library">A könyvtár bezárása…</string>
     <string name="loading_removing_library">Kilépés a könyvtárból…</string>
     <string name="loading_resetting_device">Alaphelyzetbe állítás a felhőből…</string>
+    <string name="loading_resetting_from_computer">Alaphelyzetbe állítás innen: %1$s…</string>
     <string name="progress_loading">Betöltés</string>
     <string name="pending_update_no_store">Ezen az eszközön nincs olyan alkalmazásbolt, amely frissíteni tudná a bae-t.</string>
     <string name="restore_code_title">Helyreállítási kód</string>
     <string name="restore_code_explanation">Nyomtasd ki ezt a kódot, vagy mentsd jelszókezelőbe. Visszajuttat a könyvtáradhoz, ha elveszíted az összes eszközödet.</string>
+    <string name="restore_code_explanation_kept_on">Nyomtasd ki ezt a kódot, vagy mentsd jelszókezelőbe. Új eszközt ad hozzá, amíg %1$s őrzi ezt a könyvtárat. Nem tudja visszahozni a könyvtárat, ha %1$s elvész.</string>
     <string name="restore_code_s3_key">Szükséged lesz az S3-hozzáférési kulcsodra és a titkos kulcsra is.</string>
     <string name="restore_code_making">A visszaállítási kód készítése…</string>
     <string name="restore_code_show">Kód megjelenítése</string>
@@ -364,6 +377,7 @@
     <string name="restore_code_print_title">bae visszaállítási kód</string>
     <string name="restore_code_printed">Nyomtatva: %1$s</string>
     <string name="restore_code_print_keep">Ha elveszíted az összes eszközödet, nyisd meg a bae-et egy újon, és válaszd a Kód beolvasása lehetőséget ennek beolvasásához, vagy a Kód megadása lehetőséget a kód beírásához. Bárki, aki birtokolja ezt az oldalt és hozzáfér a felhődhöz, megnyithatja a könyvtáradat: tartsd magánál.</string>
+    <string name="restore_code_print_keep_kept_on">Eszköz hozzáadásához nyisd meg rajta a bae-et, és válaszd a Kód beolvasása lehetőséget ennek beolvasásához, vagy a Kód megadása lehetőséget a kód beírásához. Az új eszköz ehhez a számítógéphez csatlakozik: %1$s. Ez a kód ezért nem tudja visszahozni a könyvtáradat, ha elveszíted azt a számítógépet. Bárki, akinél ez az oldal van és csatlakozni tud ahhoz a számítógéphez, megnyithatja a könyvtáradat: tartsd biztonságos, privát helyen.</string>
     <string name="done">Kész</string>
     <string name="members_you">Te</string>
     <string name="members_unnamed">Még nincs neve</string>
@@ -433,7 +447,8 @@
     <string name="onboarding_saved_code_delete_menu">Törlés…</string>
     <string name="onboarding_saved_code_delete_title">Törlöd ezt a visszaállítási kódot?</string>
     <string name="onboarding_saved_code_delete_body">Ez csak erről az eszközről távolítja el a(z) %1$s könyvtár visszaállítási kódját. Nem törli a könyvtárat, sem a felhőben lévő tartalmat.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Ez csak erről az eszközről távolítja el a visszaállítási kódot. Nem törli a könyvtárat, sem a felhőben lévő tartalmat.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Ez csak erről az eszközről távolítja el a(z) %1$s könyvtár visszaállítási kódját. Nem törli a könyvtárat, sem semmit a könyvtárat tároló számítógépen.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Ez csak erről az eszközről távolítja el a visszaállítási kódot. Nem törli a könyvtárat.</string>
     <string name="onboarding_saved_code_delete_failed">Nem sikerült törölni a visszaállítási kódot</string>
     <string name="onboarding_saved_code_removed">Ez a visszaállítási kód már nincs mentve ezen az eszközön.</string>
     <string name="onboarding_saved_library">Könyvtár</string>
@@ -468,6 +483,10 @@
     <string name="sync_status">Állapot</string>
     <string name="sync_last_synced">Utolsó szinkronizálás: %1$s</string>
     <string name="sync_cloud_home">Felhőotthon</string>
+    <string name="kept_on_computer">Tárolás helye: %1$s</string>
+    <string name="sync_connection">Kapcsolat</string>
+    <string name="sync_connection_local">A helyi hálózatodon</string>
+    <string name="sync_connection_internet">Az interneten át</string>
     <string name="sync_fix_update">Frissítés</string>
     <string name="sync_fix_sign_in">Bejelentkezés: %1$s</string>
     <string name="sync_fix_remove">Eltávolítás erről az eszközről</string>
@@ -519,6 +538,14 @@
     <string name="invite_offline">A kód itt jelenik meg, amint ez az eszköz online lesz, és a(z) %1$s megosztotta a könyvtárat vele: %2$s.</string>
     <string name="invite_scan_instruction">Olvasd be vagy add meg a kódot az ő eszközükön.</string>
     <string name="invite_cancel_message">%1$s nem tudja majd használni ezt a meghívót.</string>
+    <string name="invite_open_member">Meghívó tagnak</string>
+    <string name="invite_open_admin">Meghívó adminisztrátornak</string>
+    <string name="invite_made">Létrehozva: %1$s</string>
+    <string name="invite_ends">Lejár: %1$s</string>
+    <string name="invite_cancel_member">A tagnak szóló meghívó, amely ekkor jár le: %1$s, nem fog többé működni.</string>
+    <string name="invite_cancel_admin">Az adminisztrátornak szóló meghívó, amely ekkor jár le: %1$s, nem fog többé működni.</string>
+    <string name="computer_no_answer">%1$s nem válaszol</string>
+    <string name="computer_no_answer_new_device">Az új eszköz nem tud csatlakozni, amíg nem válaszol.</string>
     <string name="qr_code">QR-kód</string>
     <string name="add_device_request_match">Add hozzá, ha a képernyőjén ez a kód látszik:</string>
     <string name="add_device_adding">%1$s hozzáadása…</string>

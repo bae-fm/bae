@@ -30,6 +30,7 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.coreString
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.data.SyncLine
 import fm.bae.app.performBridgeAction
 import fm.bae.app.session.AppSessionHolder
@@ -58,6 +59,7 @@ import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_sync.BridgeComputerRoute
 import uniffi.bae_bridge_sync.BridgeStorageSetup
 import uniffi.bae_bridge_sync.BridgeStorageSetupRun
 import java.time.Instant
@@ -222,6 +224,7 @@ fun AndroidSettingsSyncContainer(
     val context = LocalContext.current
     val scope = rememberScreenScope()
     val runner = remember(session) { SyncFixRunner(session, actions, context, scope) }
+    val route = session.syncStatusStore.route.collectAsState()
     val recorded = session.configStore.recordedStorage.collectAsState()
     val hasLocation by remember { derivedStateOf { recorded.value.location != null } }
 
@@ -240,6 +243,7 @@ fun AndroidSettingsSyncContainer(
             runner.error?.let { AndroidNotice(it) }
         },
         location = { recorded.value.location },
+        route = { route.value },
         access = { recorded.value.access },
         keyLine = { runner.keyReplacement.line },
         onReplaceKey = runner.keyReplacement::open,
@@ -249,15 +253,16 @@ fun AndroidSettingsSyncContainer(
         onFix = runner::runFix,
         onShowRestoreCode = restoreCode::show,
         onHideRestoreCode = restoreCode::hide,
-        onPrintRestoreCode = { code, storage -> printRestoreCode(context, RestoreCodePage.of(context, code, storage)) },
+        onPrintRestoreCode = { code, place -> printRestoreCode(context, RestoreCodePage.of(context, code, place)) },
         modifier = modifier.countsLayout("AndroidSettingsSyncContainer"),
     )
-    SyncDialogs(runner = runner, actions = actions)
+    SyncDialogs(runner = runner, actions = actions, home = { LibraryHome.of(recorded.value.location) })
 }
 
 /**
  * The Sync page over what it shows: the state of sync with its fix, [notices] of setups and failed actions, then the
- * library's [location] with the access key the library records for the person, [access], and its restore code.
+ * library's [location] with the access key the library records for the person, [access], and its restore code. A library
+ * that a computer keeps has that computer's section in the storage's place, while this device reaches it by a [route].
  * [keyLine] reads the line after an S3 key call, which [onDismissKeyLine] dismisses; Replace key calls [onReplaceKey].
  */
 @Composable
@@ -265,6 +270,7 @@ fun AndroidSettingsSync(
     line: () -> SyncLine,
     notices: @Composable ColumnScope.() -> Unit,
     location: () -> BridgeStorageLocation?,
+    route: () -> BridgeComputerRoute?,
     access: () -> BridgeMemberAccess?,
     keyLine: () -> S3KeyReplacement.Line?,
     onReplaceKey: () -> Unit,
@@ -275,7 +281,7 @@ fun AndroidSettingsSync(
     onShowRestoreCode: () -> Unit,
     onHideRestoreCode: () -> Unit,
     modifier: Modifier = Modifier,
-    onPrintRestoreCode: (code: String, storage: String) -> Unit,
+    onPrintRestoreCode: (code: String, location: BridgeStorageLocation) -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.settings_sync),
@@ -295,23 +301,33 @@ fun AndroidSettingsSync(
                 }
             }
             location()?.let { place ->
-                item {
-                    StorageSection(
-                        location = place,
-                        access = access(),
-                        keyLine = keyLine,
-                        onReplaceKey = onReplaceKey,
-                        onDismissKeyLine = onDismissKeyLine,
-                    )
+                val home = LibraryHome.of(place)
+                when (home) {
+                    LibraryHome.Cloud -> {
+                        item {
+                            StorageSection(
+                                location = place,
+                                access = access(),
+                                keyLine = keyLine,
+                                onReplaceKey = onReplaceKey,
+                                onDismissKeyLine = onDismissKeyLine,
+                            )
+                        }
+                    }
+
+                    is LibraryHome.Computer -> {
+                        // The status above already says that the computer does not answer.
+                        route()?.let { item { AndroidKeptOn(computer = home.name, route = it) } }
+                    }
                 }
                 item {
-                    val storage = storageLocationLabel(place)
                     AndroidRestoreCode(
+                        home = home,
                         needsS3Key = place is BridgeStorageLocation.S3,
                         state = restoreCode(),
                         onShow = onShowRestoreCode,
                         onHide = onHideRestoreCode,
-                        onPrint = { code -> onPrintRestoreCode(code, storage) },
+                        onPrint = { code -> onPrintRestoreCode(code, place) },
                     )
                 }
             }
@@ -356,6 +372,7 @@ private fun UndoneSetupNotice(session: OpenLibrary) {
 private fun SyncDialogs(
     runner: SyncFixRunner,
     actions: SessionActions,
+    home: () -> LibraryHome,
 ) {
     // Only whether the dialog is open runs this; the dialog's own states run the dialog.
     val keyDialogOpen by remember(runner) { derivedStateOf { runner.keyReplacement.sheet != null } }
@@ -370,6 +387,7 @@ private fun SyncDialogs(
     runner.resetting?.let { prepared ->
         DeviceResetDialog(
             prepared = prepared,
+            from = home(),
             onConfirm = {
                 runner.resetting = null
                 actions.resetDevice(prepared.reset)

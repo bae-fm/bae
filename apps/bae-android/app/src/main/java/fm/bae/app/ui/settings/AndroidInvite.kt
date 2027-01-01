@@ -27,10 +27,14 @@ import uniffi.bae_bridge_settings.BridgeInvite
 import uniffi.bae_bridge_settings.BridgeInviteShown
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 
-/** What the invite's dialog shows under its title: the code or what holds it, the S3 key's notes and any [error]. */
+/**
+ * What the invite's dialog shows under its title: the code or what holds it, the S3 key's notes and any [error].
+ * [computerAway] names the computer that keeps the library while it does not answer, which the code waits for.
+ */
 @Composable
 internal fun AndroidInvite(
     invite: BridgeInvite,
+    computerAway: () -> String?,
     error: () -> DisplayError?,
 ) {
     val context = LocalContext.current
@@ -55,6 +59,7 @@ internal fun AndroidInvite(
                     qr = shown.code,
                     code = shown.code,
                 )
+                ComputerAwayNotice(computerAway)
             }
         }
         (invite.access as? BridgeMemberAccess.S3AccessKey)?.let { key ->

@@ -41,6 +41,16 @@ class AndroidSyncStatusShots : BaeBoardShot() {
         component("android.component.sync-status.tone-success") { SignedOutOfS3(BridgeSyncTone.SUCCESS) }
 
     @Test
+    fun androidComponentSyncStatusNoAnswer() =
+        component("android.component.sync-status.no-answer") {
+            InsideScreenEdges(top = ThemeSpace.related) {
+                KeptLibrary.TwoHoursUnanswered {
+                    AndroidSyncStatus(line = SyncLine.Read(KeptLibrary.noAnswer.copy(lastSynced = null)), onFix = {})
+                }
+            }
+        }
+
+    @Test
     fun androidComponentSyncStatusCountdown() =
         component("android.component.sync-status.countdown") {
             InsideScreenEdges(top = ThemeSpace.related) {

@@ -116,6 +116,9 @@ internal class FakeLibraryLifecycle(
 
     var standingResult: Result<BridgeLibraryStanding>? = null
     var librariesWithUnsentChanges = emptySet<String>()
+
+    /** The computer that keeps the libraries here, while it does not answer. */
+    var computerAway: String? = null
     var removalFailure: BridgeException? = null
     var remainingFilesError: BridgeException? = null
     var prepareResetFailure: BridgeException? = null
@@ -164,7 +167,7 @@ internal class FakeLibraryLifecycle(
         opening: BridgeLibraryOpening,
     ): BridgeBeforeRemoval {
         recorded += LifecycleCall.BeforeRemoval(libraryId)
-        return BridgeBeforeRemoval(holdsUnsent = libraryId in librariesWithUnsentChanges, computerAway = null)
+        return BridgeBeforeRemoval(holdsUnsent = libraryId in librariesWithUnsentChanges, computerAway = computerAway)
     }
 
     override suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval {

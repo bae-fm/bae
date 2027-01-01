@@ -39,6 +39,7 @@
     <string name="delete_album">Usuń album…</string>
     <string name="delete_album_confirm_title">Usunąć ten album?</string>
     <string name="delete_album_confirm_body">bae trwale usunie wszystkie wydania tego albumu z Twoich urządzeń i z chmury, a oryginalne pliki w Twoich folderach zachowa.</string>
+    <string name="delete_album_confirm_body_on_computer">bae trwale usunie wszystkie wydania tego albumu z Twoich urządzeń, a oryginalne pliki zachowa w folderach, z których zostały zaimportowane.</string>
     <string name="delete_album_confirm">Usuń</string>
     <string name="now_playing">Teraz odtwarzane</string>
     <string name="paused">Wstrzymano</string>
@@ -160,6 +161,8 @@
     <string name="hide">Ukryj</string>
     <string name="library_remove_confirm_title">Usunąć %1$s z tego urządzenia?</string>
     <string name="settings_remove_library_confirm_body">Biblioteka pozostanie w chmurze i na twoich innych urządzeniach.</string>
+    <string name="settings_remove_library_on_computer">Biblioteka pozostanie na komputerze %1$s i na Twoich innych urządzeniach.</string>
+    <string name="settings_remove_library_computer_away">%1$s nie odpowiada. bae usunie bibliotekę z tego urządzenia, które pozostanie na liście urządzeń biblioteki.</string>
     <string name="settings_remove">Usuń</string>
     <string name="onboarding_libraries_title">Twoje biblioteki</string>
     <string name="library_unsent_changes_lost">Niewysłane zmiany zostaną utracone</string>
@@ -168,7 +171,7 @@
     <string name="library_remove_menu">Usuń…</string>
     <string name="library_last_synced">Ostatnia synchronizacja</string>
     <string name="library_unsent_changes">Niewysłane zmiany</string>
-    <string name="removal_uncounted_body">Nie można otworzyć tej biblioteki, więc wszystkie niewysłane zmiany na tym urządzeniu zostaną utracone. Jej kopia na tym urządzeniu zostanie usunięta; jeśli biblioteka jest w chmurze, tam pozostanie.</string>
+    <string name="removal_uncounted_body">bae nie może otworzyć tej biblioteki, więc utracisz zmiany na tym urządzeniu, których nie wysłał. bae usunie kopię na tym urządzeniu. Biblioteka w chmurze lub na komputerze tam pozostanie.</string>
     <string name="settings_provider">Dostawca</string>
     <string name="settings_kept_on">Przechowywana na</string>
     <string name="settings_account">Konto</string>
@@ -200,6 +203,7 @@
     <string name="releases_load_failed">Nie udało się odczytać wydań.</string>
     <string name="release_place_pinned">Przypięte</string>
     <string name="release_place_in_cloud">W chmurze</string>
+    <string name="release_place_on_computer">Na urządzeniu %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d wydanie</item>
         <item quantity="few">%1$d wydania</item>
@@ -224,6 +228,8 @@
     <string name="people_your_devices">Twoje urządzenia</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Przechowuje tę bibliotekę</string>
+    <string name="person_keeps_library">%1$s przechowuje tę bibliotekę, więc nie możesz usunąć osoby %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d urządzenie</item>
@@ -254,6 +260,7 @@
     <string name="unpin">Odepnij</string>
     <string name="unpin_confirm_title">Odpiąć to wydanie?</string>
     <string name="unpin_confirm_body">bae usunie teraz jego pliki z tego telefonu. Wydanie pozostanie w chmurze, a bae będzie je stamtąd streamować, gdy jesteś online.</string>
+    <string name="unpin_confirm_body_on_computer">bae usunie teraz jego pliki z tego telefonu. Wydanie pozostanie na urządzeniu %1$s, a bae będzie je stamtąd odtwarzać, dopóki urządzenie odpowiada.</string>
     <string name="dont_show_again">Nie pokazuj ponownie</string>
     <string name="pinning">Przypinanie</string>
     <string name="pin_cancel">Anuluj przypinanie</string>
@@ -334,6 +341,10 @@
     <string name="reset_device">Zresetuj z chmury…</string>
     <string name="library_data_wrong">Coś jest nie tak z danymi tej biblioteki.</string>
     <string name="reset_device_confirm_title">Zresetować z chmury?</string>
+    <string name="reset_from_computer_confirm_title">Zresetować z komputera %1$s?</string>
+    <string name="reset_from_computer_failed">Nie udało się zresetować z komputera %1$s</string>
+    <string name="copy_reset_from_computer">Inna instalacja tego urządzenia miała nowsze zmiany, więc bae zresetował kopię tego urządzenia z komputera %1$s.</string>
+    <string name="restore_from_computer_warning">Przywracanie ponownie wczytuje bibliotekę z komputera %1$s przy użyciu bieżącego kodu przywracania i odrzuca zmiany na tym urządzeniu, które nie zostały zsynchronizowane.</string>
     <string name="reset_device_confirm">Zresetuj</string>
     <string name="restore_device_title">Przywróć tę bibliotekę</string>
     <string name="finish_restore_title">Dokończ przywracanie tej biblioteki</string>
@@ -368,10 +379,12 @@
     <string name="loading_closing_library">Zamykanie biblioteki…</string>
     <string name="loading_removing_library">Opuszczanie biblioteki…</string>
     <string name="loading_resetting_device">Resetowanie z chmury…</string>
+    <string name="loading_resetting_from_computer">Resetowanie z komputera %1$s…</string>
     <string name="progress_loading">Ładowanie</string>
     <string name="pending_update_no_store">Żaden sklep z aplikacjami na tym urządzeniu nie może zaktualizować bae.</string>
     <string name="restore_code_title">Kod przywracania</string>
     <string name="restore_code_explanation">Wydrukuj ten kod lub zapisz go w menedżerze haseł. Pozwala wrócić do biblioteki, jeśli stracisz wszystkie urządzenia.</string>
+    <string name="restore_code_explanation_kept_on">Wydrukuj ten kod lub zapisz go w menedżerze haseł. Dodaje nowe urządzenie, dopóki %1$s przechowuje tę bibliotekę. Nie przywróci biblioteki, jeśli stracisz %1$s.</string>
     <string name="restore_code_s3_key">Potrzebny będzie też klucz dostępu i klucz tajny S3.</string>
     <string name="restore_code_making">Tworzenie kodu przywracania…</string>
     <string name="restore_code_show">Pokaż kod</string>
@@ -380,6 +393,7 @@
     <string name="restore_code_print_title">Kod przywracania bae</string>
     <string name="restore_code_printed">Wydrukowano %1$s</string>
     <string name="restore_code_print_keep">Jeśli stracisz wszystkie urządzenia, otwórz bae na nowym urządzeniu i wybierz Zeskanuj kod, żeby to zeskanować, albo Wpisz kod, żeby wpisać kod. Każdy, kto ma tę stronę i dostęp do Twojej chmury, może otworzyć Twoją bibliotekę: przechowuj ją w prywatnym miejscu.</string>
+    <string name="restore_code_print_keep_kept_on">Aby dodać urządzenie, otwórz na nim bae i wybierz Zeskanuj kod, żeby to zeskanować, albo Wpisz kod, żeby wpisać kod. Nowe urządzenie łączy się z komputerem %1$s, więc ten kod nie przywróci Twojej biblioteki, jeśli stracisz komputer %1$s. Każdy, kto ma tę stronę i może połączyć się z komputerem %1$s, może otworzyć Twoją bibliotekę: przechowuj ją w prywatnym miejscu.</string>
     <string name="done">Gotowe</string>
     <string name="members_you">Ty</string>
     <string name="members_unnamed">Jeszcze bez nazwy</string>
@@ -451,7 +465,8 @@
     <string name="onboarding_saved_code_delete_menu">Usuń…</string>
     <string name="onboarding_saved_code_delete_title">Usunąć ten kod przywracania?</string>
     <string name="onboarding_saved_code_delete_body">Spowoduje to usunięcie kodu przywracania biblioteki %1$s tylko z tego urządzenia. Nie usunie to biblioteki ani niczego w chmurze.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Spowoduje to usunięcie kodu przywracania tylko z tego urządzenia. Nie usunie to biblioteki ani niczego w chmurze.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Spowoduje to usunięcie kodu przywracania biblioteki %1$s tylko z tego urządzenia. Nie usunie to biblioteki ani niczego na komputerze, który przechowuje bibliotekę.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Spowoduje to usunięcie kodu przywracania tylko z tego urządzenia. Nie usunie to biblioteki.</string>
     <string name="onboarding_saved_code_delete_failed">Nie udało się usunąć kodu przywracania</string>
     <string name="onboarding_saved_code_removed">Ten kod przywracania nie jest już zapisany na tym urządzeniu.</string>
     <string name="onboarding_saved_library">Biblioteka</string>
@@ -486,6 +501,10 @@
     <string name="sync_status">Stan</string>
     <string name="sync_last_synced">Ostatnia synchronizacja: %1$s</string>
     <string name="sync_cloud_home">Dom w chmurze</string>
+    <string name="kept_on_computer">Przechowywana na: %1$s</string>
+    <string name="sync_connection">Połączenie</string>
+    <string name="sync_connection_local">W twojej sieci lokalnej</string>
+    <string name="sync_connection_internet">Przez internet</string>
     <string name="sync_fix_update">Zaktualizuj</string>
     <string name="sync_fix_sign_in">Zaloguj się do %1$s</string>
     <string name="sync_fix_remove">Usuń z tego urządzenia</string>
@@ -539,6 +558,14 @@
     <string name="invite_offline">Kod pojawi się tutaj, gdy to urządzenie będzie online, a %1$s udostępni bibliotekę dla %2$s.</string>
     <string name="invite_scan_instruction">Zeskanuj lub wpisz kod na ich urządzeniu.</string>
     <string name="invite_cancel_message">To zaproszenie nie będzie działać dla: %1$s.</string>
+    <string name="invite_open_member">Zaproszenie dla członka</string>
+    <string name="invite_open_admin">Zaproszenie dla administratora</string>
+    <string name="invite_made">Utworzono: %1$s</string>
+    <string name="invite_ends">Wygasa: %1$s</string>
+    <string name="invite_cancel_member">Zaproszenie dla członka, które wygasa %1$s, przestanie działać.</string>
+    <string name="invite_cancel_admin">Zaproszenie dla administratora, które wygasa %1$s, przestanie działać.</string>
+    <string name="computer_no_answer">%1$s nie odpowiada</string>
+    <string name="computer_no_answer_new_device">Nowe urządzenie nie połączy się, dopóki nie odpowie.</string>
     <string name="qr_code">Kod QR</string>
     <string name="add_device_request_match">Dodaj je, jeśli na jego ekranie widać ten kod:</string>
     <string name="add_device_adding">Dodawanie urządzenia %1$s…</string>

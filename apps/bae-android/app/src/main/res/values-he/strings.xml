@@ -39,6 +39,7 @@
     <string name="delete_album">מחיקת אלבום…</string>
     <string name="delete_album_confirm_title">למחוק את האלבום הזה?</string>
     <string name="delete_album_confirm_body">bae ימחק לצמיתות את כל המהדורות של האלבום הזה מהמכשירים שלך ומהענן, וישאיר את הקבצים המקוריים בתיקיות שלך.</string>
+    <string name="delete_album_confirm_body_on_computer">bae ימחק לצמיתות את כל המהדורות של האלבום הזה מהמכשירים שלך, וישאיר את הקבצים המקוריים בתיקיות שמהן יובאו.</string>
     <string name="delete_album_confirm">מחיקה</string>
     <string name="now_playing">מתנגן כעת</string>
     <string name="paused">מושהה</string>
@@ -157,6 +158,8 @@
     <string name="hide">הסתרה</string>
     <string name="library_remove_confirm_title">להסיר את %1$s מהמכשיר הזה?</string>
     <string name="settings_remove_library_confirm_body">הספרייה תישאר בענן ובמכשירים האחרים שלך.</string>
+    <string name="settings_remove_library_on_computer">הספרייה תישאר ב-%1$s ובמכשירים האחרים שלך.</string>
+    <string name="settings_remove_library_computer_away">%1$s לא עונה. bae יסיר את הספרייה מהמכשיר הזה, שיישאר ברשימת המכשירים של הספרייה.</string>
     <string name="settings_remove">הסר</string>
     <string name="onboarding_libraries_title">הספריות שלך</string>
     <string name="library_unsent_changes_lost">שינויים שלא נשלחו יאבדו</string>
@@ -165,7 +168,7 @@
     <string name="library_remove_menu">הסר…</string>
     <string name="library_last_synced">סונכרן לאחרונה</string>
     <string name="library_unsent_changes">שינויים שלא נשלחו</string>
-    <string name="removal_uncounted_body">לא ניתן לפתוח את הספרייה הזו, ולכן שינויים במכשיר הזה שלא נשלחו יאבדו. העותק שלה במכשיר הזה יימחק; אם הספרייה שמורה בענן, היא נשארת שם.</string>
+    <string name="removal_uncounted_body">bae לא יכול לפתוח את הספרייה הזו, ולכן יאבדו לך שינויים במכשיר הזה שהוא לא שלח. bae ימחק את העותק במכשיר הזה. ספרייה בענן או במחשב תישאר שם.</string>
     <string name="settings_provider">ספק</string>
     <string name="settings_kept_on">נשמרת ב</string>
     <string name="settings_account">חשבון</string>
@@ -197,6 +200,7 @@
     <string name="releases_load_failed">לא ניתן לקרוא את ההוצאות.</string>
     <string name="release_place_pinned">מוצמד</string>
     <string name="release_place_in_cloud">בענן</string>
+    <string name="release_place_on_computer">ב-%1$s</string>
     <plurals name="releases_count">
         <item quantity="one">מהדורה אחת</item>
         <item quantity="two">שתי מהדורות</item>
@@ -220,6 +224,8 @@
     <string name="people_your_devices">המכשירים שלך</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">שומר את הספרייה הזאת</string>
+    <string name="person_keeps_library">%1$s שומר את הספרייה הזאת, ולכן אי אפשר להסיר את %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">מכשיר אחד</item>
@@ -249,6 +255,7 @@
     <string name="unpin">בטל הצמדה</string>
     <string name="unpin_confirm_title">לבטל את ההצמדה של המהדורה הזו?</string>
     <string name="unpin_confirm_body">bae יסיר את הקבצים שלה מהטלפון הזה עכשיו. המהדורה נשארת בענן, ו‑bae מזרים אותה משם כל עוד יש חיבור לאינטרנט.</string>
+    <string name="unpin_confirm_body_on_computer">bae יסיר את הקבצים שלה מהטלפון הזה עכשיו. המהדורה נשארת ב-%1$s, ו‑bae מנגן אותה משם כל עוד המחשב עונה.</string>
     <string name="dont_show_again">אל תציג זאת שוב</string>
     <string name="pinning">מצמיד</string>
     <string name="pin_cancel">ביטול תהליך ההצמדה</string>
@@ -327,6 +334,10 @@
     <string name="reset_device">איפוס מהענן…</string>
     <string name="library_data_wrong">יש בעיה בנתוני הספרייה הזו.</string>
     <string name="reset_device_confirm_title">לאפס מהענן?</string>
+    <string name="reset_from_computer_confirm_title">לאפס מ-%1$s?</string>
+    <string name="reset_from_computer_failed">לא ניתן לאפס מ-%1$s</string>
+    <string name="copy_reset_from_computer">בהתקנה אחרת של המכשיר הזה היו שינויים חדשים יותר, ולכן bae איפס את העותק של המכשיר הזה מ-%1$s.</string>
+    <string name="restore_from_computer_warning">השחזור טוען שוב את הספרייה מ-%1$s עם קוד השחזור הנוכחי שלך, ומבטל עריכות במכשיר זה שלא סונכרנו.</string>
     <string name="reset_device_confirm">איפוס</string>
     <string name="restore_device_title">שחזור הספרייה הזו</string>
     <string name="finish_restore_title">סיום שחזור הספרייה הזו</string>
@@ -361,10 +372,12 @@
     <string name="loading_closing_library">סוגר את הספרייה…</string>
     <string name="loading_removing_library">עוזב את הספרייה…</string>
     <string name="loading_resetting_device">מאפס מהענן…</string>
+    <string name="loading_resetting_from_computer">מאפס מ-%1$s…</string>
     <string name="progress_loading">טוען</string>
     <string name="pending_update_no_store">אין במכשיר הזה חנות אפליקציות שיכולה לעדכן את bae.</string>
     <string name="restore_code_title">קוד שחזור</string>
     <string name="restore_code_explanation">הדפס את הקוד הזה או שמור אותו במנהל סיסמאות. הוא מחזיר אותך לספרייה שלך אם תאבד את כל המכשירים שלך.</string>
+    <string name="restore_code_explanation_kept_on">הדפס את הקוד הזה או שמור אותו במנהל סיסמאות. הוא מוסיף מכשיר חדש כל עוד %1$s שומר את הספרייה הזו. הוא לא יכול להחזיר את הספרייה אם תאבד את %1$s.</string>
     <string name="restore_code_s3_key">תצטרך גם את מפתח הגישה ואת המפתח הסודי של S3.</string>
     <string name="restore_code_making">יוצר את קוד השחזור…</string>
     <string name="restore_code_show">הצגת הקוד</string>
@@ -373,6 +386,7 @@
     <string name="restore_code_print_title">קוד השחזור של bae</string>
     <string name="restore_code_printed">הודפס ב-%1$s</string>
     <string name="restore_code_print_keep">אם איבדת את כל המכשירים שלך, פתח את bae במכשיר חדש ובחר בסריקת קוד כדי לסרוק את הקוד הזה, או בהזנת קוד כדי להקליד אותו. כל מי שיש לו את הדף הזה וגישה לענן שלך יכול לפתוח את הספרייה שלך: שמור אותו במקום פרטי.</string>
+    <string name="restore_code_print_keep_kept_on">כדי להוסיף מכשיר, פתח בו את bae ובחר בסריקת קוד כדי לסרוק את הקוד הזה, או בהזנת קוד כדי להקליד אותו. המכשיר החדש מתחבר אל %1$s, ולכן הקוד הזה לא יכול להחזיר את הספרייה שלך אם תאבד את %1$s. כל מי שיש לו את הדף הזה ויכול להתחבר אל %1$s יכול לפתוח את הספרייה שלך: שמור אותו במקום פרטי.</string>
     <string name="done">סיום</string>
     <string name="members_you">את/ה</string>
     <string name="members_unnamed">עדיין ללא שם</string>
@@ -443,7 +457,8 @@
     <string name="onboarding_saved_code_delete_menu">מחיקה…</string>
     <string name="onboarding_saved_code_delete_title">למחוק את קוד השחזור הזה?</string>
     <string name="onboarding_saved_code_delete_body">פעולה זו מסירה את קוד השחזור של %1$s מהמכשיר הזה בלבד. היא לא מוחקת את הספרייה או משהו בענן.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">פעולה זו מסירה את קוד השחזור מהמכשיר הזה בלבד. היא לא מוחקת את הספרייה או משהו בענן.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">פעולה זו מסירה את קוד השחזור של %1$s מהמכשיר הזה בלבד. היא לא מוחקת את הספרייה, ולא שום דבר במחשב ששומר את הספרייה.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">פעולה זו מסירה את קוד השחזור מהמכשיר הזה בלבד. היא לא מוחקת את הספרייה.</string>
     <string name="onboarding_saved_code_delete_failed">לא ניתן היה למחוק את קוד השחזור</string>
     <string name="onboarding_saved_code_removed">קוד השחזור הזה כבר לא שמור במכשיר הזה.</string>
     <string name="onboarding_saved_library">ספרייה</string>
@@ -478,6 +493,10 @@
     <string name="sync_status">סטטוס</string>
     <string name="sync_last_synced">סונכרן לאחרונה: %1$s</string>
     <string name="sync_cloud_home">הבית בענן</string>
+    <string name="kept_on_computer">נשמרת ב-%1$s</string>
+    <string name="sync_connection">חיבור</string>
+    <string name="sync_connection_local">ברשת המקומית שלך</string>
+    <string name="sync_connection_internet">דרך האינטרנט</string>
     <string name="sync_fix_update">עדכן</string>
     <string name="sync_fix_sign_in">היכנס ל-%1$s</string>
     <string name="sync_fix_remove">הסר ממכשיר זה</string>
@@ -530,6 +549,14 @@
     <string name="invite_offline">הקוד יוצג כאן ברגע שהמכשיר הזה יהיה מחובר ו-%1$s ישתף את הספרייה עם %2$s.</string>
     <string name="invite_scan_instruction">סרוק או הזן את הקוד במכשיר שלהם.</string>
     <string name="invite_cancel_message">ההזמנה הזו לא תהיה שמישה עבור %1$s.</string>
+    <string name="invite_open_member">הזמנה לחבר</string>
+    <string name="invite_open_admin">הזמנה למנהל</string>
+    <string name="invite_made">נוצרה: %1$s</string>
+    <string name="invite_ends">מסתיימת: %1$s</string>
+    <string name="invite_cancel_member">ההזמנה לחבר שמסתיימת ב-%1$s תפסיק לפעול.</string>
+    <string name="invite_cancel_admin">ההזמנה למנהל שמסתיימת ב-%1$s תפסיק לפעול.</string>
+    <string name="computer_no_answer">%1$s לא מגיב</string>
+    <string name="computer_no_answer_new_device">המכשיר החדש לא יוכל להתחבר עד שהוא יגיב.</string>
     <string name="qr_code">קוד QR</string>
     <string name="add_device_request_match">הוסף אותו אם במסך שלו מוצג הקוד הזה:</string>
     <string name="add_device_adding">מוסיף את %1$s…</string>

@@ -78,6 +78,21 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
         }
     }
 
+    /** Core decides that the library is behind as the person leaves it for another: the other opens, and nothing resets. */
+    @Test
+    fun aDecisionAboutALibraryThatIsClosingResetsNothing() {
+        openLibrary()
+        val left = handle.sync().copyBehind
+        device.onClose = { left.complete(BridgeCopyReset(BridgeCopyResetNotice("core.sync.copy_reset.notice", emptyList()))) }
+
+        compose.openLibraries()
+        compose.clickText(SECOND_LIBRARY)
+
+        compose.requireShown("No albums yet")
+        assertEquals(emptyList<LifecycleCall>(), device.calls.filterIsInstance<LifecycleCall.PrepareReset>())
+        assertEquals(emptyList<LifecycleCall>(), confirmations())
+    }
+
     @Test
     fun aCopysResetThatCannotBePreparedOffersRetryAndKeepsItsNotice() {
         openLibrary()

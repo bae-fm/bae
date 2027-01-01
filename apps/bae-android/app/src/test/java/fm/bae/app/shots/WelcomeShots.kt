@@ -21,6 +21,7 @@ import fm.bae.app.activity.AndroidWelcomeOpeningFailed
 import fm.bae.app.activity.AndroidWelcomeReset
 import fm.bae.app.activity.AndroidWelcomeResetUnfinished
 import fm.bae.app.coreString
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.session.AppScreen
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidQRScanner
@@ -75,6 +76,7 @@ import uniffi.bae_bridge_shared.BridgeLoadStep
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 import uniffi.bae_bridge_shared.BridgeOpenStep
 import uniffi.bae_bridge_shared.BridgeStandingState
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The shots of the ready android.welcome.* boards. */
@@ -109,6 +111,16 @@ class WelcomeShots : BaeBoardShot() {
     @Test
     fun androidWelcomeLibraryDetailsUnsentChanges() =
         shot("android.welcome.library-details.unsent-changes") { LibraryDetailsScene(BridgeStandingState.UnsentChanges) }
+
+    /** A library's details sheet, over a library that Ana’s Mac keeps. */
+    @Test
+    fun androidWelcomeLibraryDetailsKeptOn() =
+        shot("android.welcome.library-details.kept-on") {
+            LibraryDetailsScene(
+                BridgeStandingState.Sync(syncShown("core.sync.synced", BridgeSyncTone.SUCCESS)),
+                storage = KeptLibrary.storage,
+            )
+        }
 
     /** The Add library sheet over the welcome's list: Scan code and Enter code. */
     @Test
@@ -219,7 +231,12 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeResetConfirm() =
         shot("android.welcome.reset.confirm") {
             InPlaceDialogScene(behind = { ResetOffered() }) {
-                deviceResetParts(LocalContext.current.coreString("core.sync.reset_device.warning"), onConfirm = {}, onDismiss = {})
+                deviceResetParts(
+                    LibraryHome.Cloud,
+                    LocalContext.current.coreString("core.sync.reset_device.warning"),
+                    onConfirm = {},
+                    onDismiss = {},
+                )
             }
         }
 
@@ -316,6 +333,7 @@ class WelcomeShots : BaeBoardShot() {
             ScreenScene {
                 AndroidWelcomeReset(
                     libraryId = "home",
+                    from = LibraryHome.Cloud,
                     error =
                         ScreenFailure(
                             FailedStep.LibraryOpen("home"),
@@ -420,7 +438,11 @@ class WelcomeShots : BaeBoardShot() {
         shot("android.welcome.opening.resetting") {
             ScreenScene {
                 AndroidWelcomeOpening(
-                    AppScreen.Resetting(mutableStateOf(BridgeBootstrapStatus.Loading), loadingSteps(done = 5uL, fraction = 0.5)),
+                    AppScreen.Resetting(
+                        mutableStateOf(BridgeBootstrapStatus.Loading),
+                        loadingSteps(done = 5uL, fraction = 0.5),
+                        from = null,
+                    ),
                 )
             }
         }
@@ -441,6 +463,7 @@ class WelcomeShots : BaeBoardShot() {
             ScreenScene {
                 AndroidWelcomeReset(
                     libraryId = "home",
+                    from = LibraryHome.Cloud,
                     error = refusedReset,
                     lines = testRecoveryLines,
                     prepare = { error("a shot was tapped") },
@@ -598,6 +621,7 @@ private fun loadingSteps(
 private fun ResetOffered() =
     AndroidWelcomeReset(
         libraryId = "home",
+        from = LibraryHome.Cloud,
         error = null,
         lines = testRecoveryLines,
         prepare = { error("a shot was tapped") },
@@ -618,10 +642,13 @@ private val LIBRARY_MENU_TOP = 458.dp
 private val LIBRARY_MENU_END = 24.dp
 
 @Composable
-private fun LibraryDetailsScene(state: BridgeStandingState) {
+private fun LibraryDetailsScene(
+    state: BridgeStandingState,
+    storage: BridgeStorageLocation = sceneDropbox,
+) {
     SheetScene(AndroidSheetHeading("Home music"), behind = { WelcomeLibrariesScene() }) {
         LibraryDetailsRows(
-            storage = sceneDropbox,
+            storage = storage,
             standing = StandingRead.Loaded(BridgeLibraryStanding(state, ShotClock.before(twoHoursAgo))),
         )
     }

@@ -39,6 +39,7 @@
     <string name="delete_album">刪除專輯…</string>
     <string name="delete_album_confirm_title">刪除此專輯？</string>
     <string name="delete_album_confirm_body">bae 將從你的裝置和雲端永久刪除此專輯的所有發行，並保留你資料夾中的原始檔案。</string>
+    <string name="delete_album_confirm_body_on_computer">bae 將從你的裝置永久刪除此專輯的所有發行，並將原始檔案保留在匯入時所在的資料夾中。</string>
     <string name="delete_album_confirm">刪除</string>
     <string name="now_playing">正在播放</string>
     <string name="paused">已暫停</string>
@@ -151,6 +152,8 @@
     <string name="hide">隱藏</string>
     <string name="library_remove_confirm_title">要從此裝置移除%1$s嗎？</string>
     <string name="settings_remove_library_confirm_body">資料庫會保留在雲端和你的其他裝置上。</string>
+    <string name="settings_remove_library_on_computer">資料庫會保留在%1$s和你的其他裝置上。</string>
+    <string name="settings_remove_library_computer_away">%1$s沒有回應。bae 會從此裝置移除資料庫，而此裝置仍會留在資料庫的裝置列表中。</string>
     <string name="settings_remove">移除</string>
     <string name="onboarding_libraries_title">你的資料庫</string>
     <string name="library_unsent_changes_lost">未傳送的變更將會遺失</string>
@@ -159,7 +162,7 @@
     <string name="library_remove_menu">移除…</string>
     <string name="library_last_synced">上次同步</string>
     <string name="library_unsent_changes">尚未傳送的變更</string>
-    <string name="removal_uncounted_body">此資料庫無法開啟，因此此裝置上尚未傳送的變更都會遺失。此裝置上的副本將被刪除；如果該資料庫保存在雲端，它會留在那裡。</string>
+    <string name="removal_uncounted_body">bae 無法開啟此資料庫，因此你會遺失此裝置上 bae 尚未傳送的變更。bae 會刪除此裝置上的副本。保存在雲端或電腦上的資料庫會留在那裡。</string>
     <string name="settings_provider">提供者</string>
     <string name="settings_kept_on">保存位置</string>
     <string name="settings_account">帳號</string>
@@ -191,6 +194,7 @@
     <string name="releases_load_failed">無法讀取發行。</string>
     <string name="release_place_pinned">已釘選</string>
     <string name="release_place_in_cloud">在雲端</string>
+    <string name="release_place_on_computer">在 %1$s 上</string>
     <plurals name="releases_count">
         <item quantity="other">%1$d個發行</item>
     </plurals>
@@ -212,6 +216,8 @@
     <string name="people_your_devices">你的裝置</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">保存此資料庫</string>
+    <string name="person_keeps_library">%1$s 保存此資料庫，因此你無法移除 %2$s。</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="other">%1$d 台裝置</item>
@@ -239,6 +245,7 @@
     <string name="unpin">取消釘選</string>
     <string name="unpin_confirm_title">取消釘選此發行？</string>
     <string name="unpin_confirm_body">bae 將立即從這支手機移除它的檔案。該發行會保留在雲端，連線時 bae 會從雲端串流播放它。</string>
+    <string name="unpin_confirm_body_on_computer">bae 將立即從這支手機移除它的檔案。該發行會保留在 %1$s 上，只要那部電腦有回應，bae 就會從那裡播放它。</string>
     <string name="dont_show_again">不再顯示此提示</string>
     <string name="pinning">正在釘選</string>
     <string name="pin_cancel">停止釘選</string>
@@ -313,6 +320,10 @@
     <string name="reset_device">從雲端重設…</string>
     <string name="library_data_wrong">此資料庫的資料有問題。</string>
     <string name="reset_device_confirm_title">要從雲端重設嗎？</string>
+    <string name="reset_from_computer_confirm_title">要從 %1$s 重設嗎？</string>
+    <string name="reset_from_computer_failed">無法從 %1$s 重設</string>
+    <string name="copy_reset_from_computer">此裝置的另一個安裝有較新的變更，因此 bae 已從 %1$s 重設此裝置的副本。</string>
+    <string name="restore_from_computer_warning">還原會使用你目前的還原碼從 %1$s 重新載入音樂庫，並捨棄此裝置上尚未同步的編輯。</string>
     <string name="reset_device_confirm">重設</string>
     <string name="restore_device_title">還原此資料庫</string>
     <string name="finish_restore_title">完成還原此資料庫</string>
@@ -347,10 +358,12 @@
     <string name="loading_closing_library">正在關閉資料庫…</string>
     <string name="loading_removing_library">正在離開資料庫…</string>
     <string name="loading_resetting_device">正在從雲端重設…</string>
+    <string name="loading_resetting_from_computer">正在從 %1$s 重設…</string>
     <string name="progress_loading">正在載入</string>
     <string name="pending_update_no_store">此裝置上沒有可以更新 bae 的 App 商店。</string>
     <string name="restore_code_title">還原碼</string>
     <string name="restore_code_explanation">列印此還原碼，或將其儲存到密碼管理器。如果你遺失了所有裝置，它能讓你找回資料庫。</string>
+    <string name="restore_code_explanation_kept_on">列印此復原碼，或將其儲存到密碼管理器。只要 %1$s 保存著此資料庫，它就能加入新裝置。如果你遺失了 %1$s，它無法找回此資料庫。</string>
     <string name="restore_code_s3_key">你還需要 S3 存取密鑰和私密密鑰。</string>
     <string name="restore_code_making">正在產生還原碼…</string>
     <string name="restore_code_show">顯示代碼</string>
@@ -359,6 +372,7 @@
     <string name="restore_code_print_title">bae 還原碼</string>
     <string name="restore_code_printed">列印日期：%1$s</string>
     <string name="restore_code_print_keep">如果你遺失了所有裝置，請在新裝置上打開 bae，選擇掃描代碼來掃描此碼，或選擇輸入代碼來輸入代碼。任何拿到此頁面並能存取你雲端的人都可以打開你的資料庫，請妥善保管。</string>
+    <string name="restore_code_print_keep_kept_on">要加入裝置，請在該裝置上打開 bae，選擇掃描代碼來掃描此碼，或選擇輸入代碼來輸入代碼。新裝置會連接到 %1$s，因此如果你遺失了 %1$s，此代碼無法找回你的資料庫。任何拿到此頁面並能連接到 %1$s 的人都可以打開你的資料庫，請妥善保管。</string>
     <string name="done">完成</string>
     <string name="members_you">你</string>
     <string name="members_unnamed">尚無名字</string>
@@ -427,7 +441,8 @@
     <string name="onboarding_saved_code_delete_menu">刪除…</string>
     <string name="onboarding_saved_code_delete_title">要刪除這個還原碼嗎？</string>
     <string name="onboarding_saved_code_delete_body">這只會從此裝置移除%1$s的還原碼。不會刪除資料庫，也不會刪除雲端中的任何內容。</string>
-    <string name="onboarding_saved_code_delete_body_unusable">這只會從此裝置移除還原碼。不會刪除資料庫，也不會刪除雲端中的任何內容。</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">這只會從此裝置移除%1$s的還原碼。不會刪除資料庫，也不會刪除保存該資料庫的電腦上的任何內容。</string>
+    <string name="onboarding_saved_code_delete_body_unusable">這只會從此裝置移除還原碼。不會刪除資料庫。</string>
     <string name="onboarding_saved_code_delete_failed">無法刪除還原碼</string>
     <string name="onboarding_saved_code_removed">這個還原碼已不再儲存在此裝置上。</string>
     <string name="onboarding_saved_library">資料庫</string>
@@ -462,6 +477,10 @@
     <string name="sync_status">狀態</string>
     <string name="sync_last_synced">上次同步：%1$s</string>
     <string name="sync_cloud_home">雲端家園</string>
+    <string name="kept_on_computer">保存在 %1$s 上</string>
+    <string name="sync_connection">連線</string>
+    <string name="sync_connection_local">透過你的區域網路</string>
+    <string name="sync_connection_internet">透過網際網路</string>
     <string name="sync_fix_update">更新</string>
     <string name="sync_fix_sign_in">登入 %1$s</string>
     <string name="sync_fix_remove">從此裝置移除</string>
@@ -512,6 +531,14 @@
     <string name="invite_offline">此裝置連線且 %1$s 已與 %2$s 共享資料庫後，代碼會顯示在這裡。</string>
     <string name="invite_scan_instruction">在對方的裝置上掃描或輸入此代碼。</string>
     <string name="invite_cancel_message">%1$s 將無法使用此邀請。</string>
+    <string name="invite_open_member">成員邀請</string>
+    <string name="invite_open_admin">管理員邀請</string>
+    <string name="invite_made">建立於 %1$s</string>
+    <string name="invite_ends">%1$s 到期</string>
+    <string name="invite_cancel_member">%1$s 到期的成員邀請將會失效。</string>
+    <string name="invite_cancel_admin">%1$s 到期的管理員邀請將會失效。</string>
+    <string name="computer_no_answer">%1$s 沒有回應</string>
+    <string name="computer_no_answer_new_device">在其回應之前，新裝置無法連線。</string>
     <string name="qr_code">QR 碼</string>
     <string name="add_device_request_match">如果它的螢幕上顯示此代碼，請新增：</string>
     <string name="add_device_adding">正在新增%1$s…</string>

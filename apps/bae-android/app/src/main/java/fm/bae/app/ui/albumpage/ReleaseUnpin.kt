@@ -13,6 +13,8 @@ import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.coreString
+import fm.bae.app.data.ConfigStore
+import fm.bae.app.data.libraryHome
 import fm.bae.app.performBridgeAction
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -105,7 +107,10 @@ internal fun rememberReleaseUnpin(session: OpenLibrary): ReleaseUnpin {
 
 /** Shows why the last unpin failed, and the confirmation while one is open. */
 @Composable
-fun ReleaseUnpinShown(unpin: ReleaseUnpin) {
+fun ReleaseUnpinShown(
+    unpin: ReleaseUnpin,
+    config: ConfigStore,
+) {
     unpin.error?.let {
         AndroidNotice(
             error = it,
@@ -116,8 +121,10 @@ fun ReleaseUnpinShown(unpin: ReleaseUnpin) {
         )
     }
     unpin.asking?.let { releaseId ->
-        AndroidAlbumUnpin(onConfirm = { stopAsking ->
-            unpin.confirm(releaseId, stopAsking)
-        }, onDismiss = unpin::dismiss)
+        AndroidAlbumUnpin(
+            home = config.libraryHome(),
+            onConfirm = { stopAsking -> unpin.confirm(releaseId, stopAsking) },
+            onDismiss = unpin::dismiss,
+        )
     }
 }

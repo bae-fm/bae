@@ -90,8 +90,10 @@ private fun AddDeviceShown(
     dialogs: MembersDialogs,
 ) {
     if (dialogs.addingDevice) {
+        val computerAway = session.syncStatusStore.computerAway()
         AndroidSettingsAddDevice(
             settings = session.appHandle.settingsArea,
+            computerAway = { computerAway.value },
             onDismiss = { dialogs.addingDevice = false },
         )
     }

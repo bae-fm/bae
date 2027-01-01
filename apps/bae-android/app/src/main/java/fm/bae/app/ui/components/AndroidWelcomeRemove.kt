@@ -8,16 +8,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.title
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge.BridgeLibraryState
 
 /** What ending a library loses, for the person to confirm. */
 sealed interface RemovalLoss {
-    /** Whether this device holds changes it hasn't sent, as core found it. */
+    /**
+     * What core found as it opened the library: whether this device holds changes it hasn't sent, and the name of the
+     * computer that keeps the library when that computer does not answer. The removal then doesn't leave the library
+     * through it.
+     */
     data class Counted(
         val holdsUnsent: Boolean,
+        val computerAway: String? = null,
     ) : RemovalLoss
 
     /** A library that can't open isn't opened to count, so what it loses is unknown. */
@@ -78,16 +85,14 @@ private fun removalWords(
     loss: RemovalLoss,
 ): RemovalWords {
     val title = stringResource(R.string.library_remove_confirm_title, library.title())
-    val message = stringResource(R.string.settings_remove_library_confirm_body)
-    val bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
     return when (loss) {
+        // Its storage can't be read, so the words name no place.
         RemovalLoss.Uncounted -> {
-            RemovalWords(title, stringResource(R.string.removal_uncounted_body)) {
-                Text(message, color = bodyColor)
-            }
+            RemovalWords(title, stringResource(R.string.removal_uncounted_body), rest = null)
         }
 
         is RemovalLoss.Counted -> {
+            val message = whereItRemains(library, loss.computerAway)
             if (loss.holdsUnsent) {
                 RemovalWords(title, null) {
                     Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.group)) {
@@ -98,12 +103,26 @@ private fun removalWords(
                             tone = StatusTone.WARNING,
                             look = NoticeLook.QUIET,
                         )
-                        Text(message, color = bodyColor)
+                        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else {
                 RemovalWords(title, message, null)
             }
         }
+    }
+}
+
+/** Where the library stays once this device removes it, or that [computerAway] can't hear that it left. */
+@Composable
+private fun whereItRemains(
+    library: BridgeLibrary,
+    computerAway: String?,
+): String {
+    if (computerAway != null) return stringResource(R.string.settings_remove_library_computer_away, computerAway)
+    val storage = (library.state as? BridgeLibraryState.Openable)?.storage
+    return when (val home = LibraryHome.of(storage)) {
+        LibraryHome.Cloud -> stringResource(R.string.settings_remove_library_confirm_body)
+        is LibraryHome.Computer -> stringResource(R.string.settings_remove_library_on_computer, home.name)
     }
 }

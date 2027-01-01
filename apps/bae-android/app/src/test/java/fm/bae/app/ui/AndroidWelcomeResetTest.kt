@@ -14,11 +14,15 @@ import fm.bae.app.R
 import fm.bae.app.ScreenFailure
 import fm.bae.app.activity.AndroidWelcomeReset
 import fm.bae.app.coreString
+import fm.bae.app.data.LibraryHome
+import fm.bae.app.session.PreparedReset
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge.BridgeDeviceReset
+import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
@@ -48,6 +52,7 @@ class AndroidWelcomeResetTest {
             TestTheme {
                 AndroidWelcomeReset(
                     libraryId = "home",
+                    from = LibraryHome.Cloud,
                     error = why,
                     lines = testRecoveryLines,
                     prepare = { throw BridgeException.Diagnostic(BridgeErrorCategory.Internal, "device name unreadable") },
@@ -81,5 +86,30 @@ class AndroidWelcomeResetTest {
         override fun display(outcome: BridgeSyncRetryOutcome): DisplayError? = null
 
         override fun display(outcome: BridgePlayOutcome): DisplayError? = null
+    }
+
+    /** A failed open of a library that a computer keeps offers the reset by the computer's name. */
+    @Test
+    fun theOfferAndItsQuestionNameTheComputer() {
+        compose.setContent {
+            TestTheme {
+                AndroidWelcomeReset(
+                    libraryId = "home",
+                    from = LibraryHome.Computer("Ana’s Mac"),
+                    error = ScreenFailure(FailedStep.LibraryOpen("home"), DisplayError("Something went wrong.", "damaged")),
+                    lines = testRecoveryLines,
+                    prepare = { PreparedReset(BridgeDeviceReset(NoHandle), testRecoveryLines.resetWarning) },
+                    errors = TestErrorDisplays,
+                    onReset = { _, _ -> },
+                    onSignIn = { _, _ -> },
+                    onLeave = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Reset from Ana’s Mac…").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Reset from Ana’s Mac?").assertExists()
     }
 }

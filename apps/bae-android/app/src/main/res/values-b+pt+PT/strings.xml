@@ -39,6 +39,7 @@
     <string name="delete_album">Eliminar álbum…</string>
     <string name="delete_album_confirm_title">Eliminar este álbum?</string>
     <string name="delete_album_confirm_body">O bae vai eliminar permanentemente todas as edições deste álbum dos seus dispositivos e da nuvem, e manter os ficheiros originais nas suas pastas.</string>
+    <string name="delete_album_confirm_body_on_computer">O bae vai eliminar permanentemente todas as edições deste álbum dos seus dispositivos e manter os ficheiros originais nas pastas de onde foram importados.</string>
     <string name="delete_album_confirm">Eliminar</string>
     <string name="now_playing">A reproduzir</string>
     <string name="paused">Em pausa</string>
@@ -158,6 +159,8 @@
     <string name="hide">Ocultar</string>
     <string name="library_remove_confirm_title">Remover %1$s deste dispositivo?</string>
     <string name="settings_remove_library_confirm_body">A biblioteca continua na nuvem e nos seus outros dispositivos.</string>
+    <string name="settings_remove_library_on_computer">A biblioteca continua em %1$s e nos seus outros dispositivos.</string>
+    <string name="settings_remove_library_computer_away">%1$s não responde. O bae vai remover a biblioteca deste dispositivo, que continua na lista de dispositivos da biblioteca.</string>
     <string name="settings_remove">Remover</string>
     <string name="onboarding_libraries_title">As suas bibliotecas</string>
     <string name="library_unsent_changes_lost">As alterações não enviadas serão perdidas</string>
@@ -166,7 +169,7 @@
     <string name="library_remove_menu">Remover…</string>
     <string name="library_last_synced">Última sincronização</string>
     <string name="library_unsent_changes">Alterações por enviar</string>
-    <string name="removal_uncounted_body">Esta biblioteca não pode ser aberta, por isso as alterações deste dispositivo que não foram enviadas perdem-se. A sua cópia neste dispositivo é eliminada; se a biblioteca for guardada na nuvem, continua lá.</string>
+    <string name="removal_uncounted_body">O bae não consegue abrir esta biblioteca, por isso vai perder as alterações deste dispositivo que o bae não enviou. O bae vai eliminar a cópia neste dispositivo. Uma biblioteca na nuvem ou num computador continuará lá.</string>
     <string name="settings_provider">Fornecedor</string>
     <string name="settings_kept_on">Mantida em</string>
     <string name="settings_account">Conta</string>
@@ -198,6 +201,7 @@
     <string name="releases_load_failed">Não foi possível ler as edições.</string>
     <string name="release_place_pinned">Fixado</string>
     <string name="release_place_in_cloud">Na nuvem</string>
+    <string name="release_place_on_computer">Em %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d edição</item>
         <item quantity="many">%1$d de edições</item>
@@ -221,6 +225,8 @@
     <string name="people_your_devices">Os seus dispositivos</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Mantém esta biblioteca</string>
+    <string name="person_keeps_library">%1$s mantém esta biblioteca, por isso não pode remover %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d dispositivo</item>
@@ -249,6 +255,7 @@
     <string name="unpin">Desafixar</string>
     <string name="unpin_confirm_title">Desafixar esta edição?</string>
     <string name="unpin_confirm_body">O bae vai remover os ficheiros da edição deste telemóvel agora. A edição continua na nuvem, e o bae transmite-a a partir de lá enquanto estiver online.</string>
+    <string name="unpin_confirm_body_on_computer">O bae vai remover os ficheiros da edição deste telemóvel agora. A edição continua em %1$s, e o bae reprodu-la a partir de lá enquanto esse computador responder.</string>
     <string name="dont_show_again">Não mostrar novamente</string>
     <string name="pinning">A fixar</string>
     <string name="pin_cancel">Cancelar fixação</string>
@@ -320,6 +327,10 @@
     <string name="reset_device">Repor a partir da nuvem…</string>
     <string name="library_data_wrong">Há algo errado com os dados desta biblioteca.</string>
     <string name="reset_device_confirm_title">Repor a partir da nuvem?</string>
+    <string name="reset_from_computer_confirm_title">Repor a partir de %1$s?</string>
+    <string name="reset_from_computer_failed">Não foi possível repor a partir de %1$s</string>
+    <string name="copy_reset_from_computer">Outra instalação deste dispositivo tinha alterações mais recentes, por isso o bae repôs a cópia deste dispositivo a partir de %1$s.</string>
+    <string name="restore_from_computer_warning">O restauro volta a carregar a biblioteca de %1$s com o seu código de restauração atual e descarta as alterações deste dispositivo que não foram sincronizadas.</string>
     <string name="reset_device_confirm">Repor</string>
     <string name="restore_device_title">Restaurar esta biblioteca</string>
     <string name="finish_restore_title">Concluir o restauro desta biblioteca</string>
@@ -354,10 +365,12 @@
     <string name="loading_closing_library">A fechar a biblioteca…</string>
     <string name="loading_removing_library">A sair da biblioteca…</string>
     <string name="loading_resetting_device">A repor a partir da nuvem…</string>
+    <string name="loading_resetting_from_computer">A repor a partir de %1$s…</string>
     <string name="progress_loading">A carregar</string>
     <string name="pending_update_no_store">Nenhuma loja de aplicações neste dispositivo pode atualizar o bae.</string>
     <string name="restore_code_title">Código de restauração</string>
     <string name="restore_code_explanation">Imprima este código ou guarde-o num gestor de palavras-passe. Devolve-lhe a sua biblioteca se perder todos os seus dispositivos.</string>
+    <string name="restore_code_explanation_kept_on">Imprima este código ou guarde-o num gestor de palavras-passe. Adiciona um novo dispositivo enquanto %1$s guardar esta biblioteca. Não pode recuperar a biblioteca se perder %1$s.</string>
     <string name="restore_code_s3_key">Também vai precisar da sua chave de acesso e da chave secreta do S3.</string>
     <string name="restore_code_making">A criar o código de restauração…</string>
     <string name="restore_code_show">Mostrar código</string>
@@ -366,6 +379,7 @@
     <string name="restore_code_print_title">Código de restauração do bae</string>
     <string name="restore_code_printed">Impresso em %1$s</string>
     <string name="restore_code_print_keep">Se perder todos os seus dispositivos, abra o bae num novo e escolha Ler um código para ler este código ou Introduzir um código para o escrever. Qualquer pessoa que tenha esta página e acesso à sua nuvem pode abrir a sua biblioteca: guarde-a num local privado.</string>
+    <string name="restore_code_print_keep_kept_on">Para adicionar um dispositivo, abra o bae nele e escolha Ler um código para ler este código ou Introduzir um código para o escrever. O novo dispositivo liga-se a %1$s, por isso este código não pode recuperar a sua biblioteca se perder %1$s. Qualquer pessoa que tenha esta página e consiga ligar-se a %1$s pode abrir a sua biblioteca: guarde-a num local privado.</string>
     <string name="done">Concluído</string>
     <string name="members_you">Você</string>
     <string name="members_unnamed">Ainda sem nome</string>
@@ -435,7 +449,8 @@
     <string name="onboarding_saved_code_delete_menu">Eliminar…</string>
     <string name="onboarding_saved_code_delete_title">Eliminar este código de restauração?</string>
     <string name="onboarding_saved_code_delete_body">Isto remove o código de restauração de %1$s apenas deste dispositivo. Não elimina a biblioteca nem nada na nuvem.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Isto remove o código de restauração apenas deste dispositivo. Não elimina a biblioteca nem nada na nuvem.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Isto remove o código de restauração de %1$s apenas deste dispositivo. Não elimina a biblioteca nem nada no computador que mantém a biblioteca.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Isto remove o código de restauração apenas deste dispositivo. Não elimina a biblioteca.</string>
     <string name="onboarding_saved_code_delete_failed">Não foi possível eliminar o código de restauração</string>
     <string name="onboarding_saved_code_removed">Este código de restauração já não está guardado neste dispositivo.</string>
     <string name="onboarding_saved_library">Biblioteca</string>
@@ -470,6 +485,10 @@
     <string name="sync_status">Estado</string>
     <string name="sync_last_synced">Última sincronização: %1$s</string>
     <string name="sync_cloud_home">Casa na nuvem</string>
+    <string name="kept_on_computer">Mantida em %1$s</string>
+    <string name="sync_connection">Ligação</string>
+    <string name="sync_connection_local">Na sua rede local</string>
+    <string name="sync_connection_internet">Pela internet</string>
     <string name="sync_fix_update">Atualizar</string>
     <string name="sync_fix_sign_in">Iniciar sessão no %1$s</string>
     <string name="sync_fix_remove">Remover deste dispositivo</string>
@@ -522,6 +541,14 @@
     <string name="invite_offline">O código aparece aqui quando este dispositivo estiver online e o %1$s tiver partilhado a biblioteca com %2$s.</string>
     <string name="invite_scan_instruction">Leia ou introduza o código no dispositivo deles.</string>
     <string name="invite_cancel_message">%1$s não poderá usar este convite.</string>
+    <string name="invite_open_member">Convite de membro</string>
+    <string name="invite_open_admin">Convite de administrador</string>
+    <string name="invite_made">Criado: %1$s</string>
+    <string name="invite_ends">Expira: %1$s</string>
+    <string name="invite_cancel_member">O convite de membro que expira a %1$s vai deixar de funcionar.</string>
+    <string name="invite_cancel_admin">O convite de administrador que expira a %1$s vai deixar de funcionar.</string>
+    <string name="computer_no_answer">%1$s não responde</string>
+    <string name="computer_no_answer_new_device">O novo dispositivo só conseguirá ligar-se quando ele responder.</string>
     <string name="qr_code">Código QR</string>
     <string name="add_device_request_match">Adicione-o se o ecrã dele mostrar este código:</string>
     <string name="add_device_adding">A adicionar %1$s…</string>

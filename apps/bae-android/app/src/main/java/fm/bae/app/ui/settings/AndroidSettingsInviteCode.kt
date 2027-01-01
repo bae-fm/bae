@@ -51,6 +51,7 @@ internal fun AndroidSettingsInviteCode(
     var busy by remember { mutableStateOf(false) }
     var confirmingCancel by remember { mutableStateOf(false) }
     val errors = session.errors
+    val computerAway = session.syncStatusStore.computerAway()
     if (confirmingCancel) {
         CancelInviteConfirmDialog(
             invite = invite,
@@ -74,6 +75,7 @@ internal fun AndroidSettingsInviteCode(
     InviteCodeDialog(
         invite = invite,
         providerName = cloudProviderLabel(storageProvider(storage)),
+        computerAway = { computerAway.value },
         readFailure = readFailure,
         error = { error },
         busy = { busy },
@@ -113,7 +115,7 @@ fun cancelInviteParts(
         }
     val wontUse =
         invite.label?.let { stringResource(R.string.invite_cancel_message, it) }
-            ?: context.coreString("core.invite.cancel_confirm.nobody")
+            ?: invite.cancelLine(context)
     return DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = context.coreString("core.invite.cancel_confirm.title"),
@@ -127,13 +129,15 @@ fun cancelInviteParts(
  * The invite's dialog: while sync shares the library with the invited address,
  * a bar saying so, or what holds it; while that waits for this device to reach
  * its storage, that the code shows once it is online and the library is shared;
- * then the code to scan or enter on their device. Cancel invite sits beside Done.
+ * then the code to scan or enter on their device, with a notice while the computer
+ * that keeps the library does not answer. Cancel invite sits beside Done.
  * While the invite's read has failed, the dialog says why in place of all that.
  */
 @Composable
 internal fun InviteCodeDialog(
     invite: BridgeInvite,
     providerName: String,
+    computerAway: () -> String?,
     readFailure: () -> DisplayError?,
     error: () -> DisplayError?,
     busy: () -> Boolean,
@@ -148,6 +152,7 @@ internal fun InviteCodeDialog(
                 inviteCodeParts(
                     invite = invite,
                     providerName = providerName,
+                    computerAway = computerAway,
                     error = error,
                     busy = busy,
                     onCancelInvite = onCancelInvite,
@@ -198,6 +203,7 @@ private fun inviteUnreadParts(
 fun inviteCodeParts(
     invite: BridgeInvite,
     providerName: String,
+    computerAway: () -> String?,
     error: () -> DisplayError?,
     busy: () -> Boolean,
     onCancelInvite: () -> Unit,
@@ -215,7 +221,7 @@ fun inviteCodeParts(
             if (waitingAddress != null && invite.access !is BridgeMemberAccess.S3AccessKey && error() == null) {
                 null
             } else {
-                { AndroidInvite(invite, error) }
+                { AndroidInvite(invite, computerAway, error) }
             },
         action = DialogAction(stringResource(R.string.done), onDismiss),
         dismiss = DialogAction(stringResource(R.string.invite_cancel), onCancelInvite, enabled = { !busy() }),

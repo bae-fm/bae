@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.data.LibraryHome
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidIconButton
@@ -130,15 +131,16 @@ private fun RatingMenuItems(
     }
 }
 
-/** Asks before an album is deleted: what goes with it, what stays, and that it can't be undone. */
+/** Asks before an album of the library at [home] is deleted: what goes with it, what stays, and that it can't be undone. */
 @Composable
-internal fun AndroidAlbumDelete(
+fun AndroidAlbumDelete(
+    home: LibraryHome,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AndroidDialog(
         onDismissRequest = onDismiss,
-        parts = deleteAlbumParts(onConfirm, onDismiss),
+        parts = deleteAlbumParts(home, onConfirm, onDismiss),
         modifier = Modifier.countsLayout("AndroidAlbumDelete"),
     )
 }
@@ -146,13 +148,20 @@ internal fun AndroidAlbumDelete(
 /** What the album's delete confirmation says and offers. */
 @Composable
 fun deleteAlbumParts(
+    home: LibraryHome,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ): DialogParts =
     DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = stringResource(R.string.delete_album_confirm_title),
-        message = stringResource(R.string.delete_album_confirm_body),
+        message =
+            stringResource(
+                when (home) {
+                    LibraryHome.Cloud -> R.string.delete_album_confirm_body
+                    is LibraryHome.Computer -> R.string.delete_album_confirm_body_on_computer
+                },
+            ),
         action = DialogAction(stringResource(R.string.delete_album_confirm), onConfirm, destructive = true),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )

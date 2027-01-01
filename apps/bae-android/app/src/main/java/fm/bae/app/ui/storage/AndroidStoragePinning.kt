@@ -220,7 +220,7 @@ fun DownloadsEmpty(modifier: Modifier = Modifier) {
 }
 
 /** The queue's counts, then what holds it back, joined with the catalog's fact separator. */
-private fun queueSummaryText(
+fun queueSummaryText(
     context: Context,
     counts: BridgeDownloadCounts,
 ): String =

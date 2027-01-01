@@ -39,6 +39,7 @@
     <string name="delete_album">Smazat album…</string>
     <string name="delete_album_confirm_title">Smazat toto album?</string>
     <string name="delete_album_confirm_body">bae trvale smaže všechna vydání tohoto alba z vašich zařízení i z cloudu a ponechá původní soubory ve vašich složkách.</string>
+    <string name="delete_album_confirm_body_on_computer">bae trvale smaže všechna vydání tohoto alba z vašich zařízení a ponechá původní soubory ve složkách, ze kterých byly importovány.</string>
     <string name="delete_album_confirm">Smazat</string>
     <string name="now_playing">Právě hraje</string>
     <string name="paused">Pozastaveno</string>
@@ -160,6 +161,8 @@
     <string name="hide">Skrýt</string>
     <string name="library_remove_confirm_title">Odebrat %1$s z tohoto zařízení?</string>
     <string name="settings_remove_library_confirm_body">Knihovna zůstane v cloudu a na vašich dalších zařízeních.</string>
+    <string name="settings_remove_library_on_computer">Knihovna zůstane na zařízení %1$s a na vašich dalších zařízeních.</string>
+    <string name="settings_remove_library_computer_away">%1$s neodpovídá. bae odebere knihovnu z tohoto zařízení, které zůstane v seznamu zařízení knihovny.</string>
     <string name="settings_remove">Odebrat</string>
     <string name="onboarding_libraries_title">Vaše knihovny</string>
     <string name="library_unsent_changes_lost">Neodeslané změny budou ztraceny</string>
@@ -168,7 +171,7 @@
     <string name="library_remove_menu">Odebrat…</string>
     <string name="library_last_synced">Poslední synchronizace</string>
     <string name="library_unsent_changes">Neodeslané změny</string>
-    <string name="removal_uncounted_body">Tuto knihovnu nelze otevřít, takže všechny změny na tomto zařízení, které nebyly odeslány, budou ztraceny. Její kopie na tomto zařízení se smaže; pokud je knihovna uložena v cloudu, zůstane tam.</string>
+    <string name="removal_uncounted_body">bae nemůže tuto knihovnu otevřít, takže přijdete o změny na tomto zařízení, které neodeslal. bae smaže kopii na tomto zařízení. Knihovna v cloudu nebo na počítači tam zůstane.</string>
     <string name="settings_provider">Poskytovatel</string>
     <string name="settings_kept_on">Uložena na</string>
     <string name="settings_account">Účet</string>
@@ -200,6 +203,7 @@
     <string name="releases_load_failed">Vydání se nepodařilo načíst.</string>
     <string name="release_place_pinned">Připnuto</string>
     <string name="release_place_in_cloud">V cloudu</string>
+    <string name="release_place_on_computer">Na zařízení %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d vydání</item>
         <item quantity="few">%1$d vydání</item>
@@ -224,6 +228,8 @@
     <string name="people_your_devices">Vaše zařízení</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Uchovává tuto knihovnu</string>
+    <string name="person_keeps_library">%1$s uchovává tuto knihovnu, takže nemůžete odebrat uživatele %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d zařízení</item>
@@ -254,6 +260,7 @@
     <string name="unpin">Odepnout</string>
     <string name="unpin_confirm_title">Odepnout toto vydání?</string>
     <string name="unpin_confirm_body">bae hned odstraní jeho soubory z tohoto telefonu. Vydání zůstane v cloudu a dokud jste online, bae ho odtud přehrává.</string>
+    <string name="unpin_confirm_body_on_computer">bae hned odstraní jeho soubory z tohoto telefonu. Vydání zůstane na zařízení %1$s a dokud odpovídá, bae ho odtud přehrává.</string>
     <string name="dont_show_again">Příště nezobrazovat</string>
     <string name="pinning">Připíná se</string>
     <string name="pin_cancel">Zrušit připínání</string>
@@ -334,6 +341,10 @@
     <string name="reset_device">Resetovat z cloudu…</string>
     <string name="library_data_wrong">S daty této knihovny není něco v pořádku.</string>
     <string name="reset_device_confirm_title">Resetovat z cloudu?</string>
+    <string name="reset_from_computer_confirm_title">Resetovat z počítače %1$s?</string>
+    <string name="reset_from_computer_failed">Reset z počítače %1$s se nepodařil</string>
+    <string name="copy_reset_from_computer">Jiná instalace tohoto zařízení měla novější změny, proto bae resetoval kopii tohoto zařízení z počítače %1$s.</string>
+    <string name="restore_from_computer_warning">Obnovení znovu načte knihovnu z počítače %1$s pomocí vašeho aktuálního kódu pro obnovení a zahodí úpravy na tomto zařízení, které nebyly synchronizovány.</string>
     <string name="reset_device_confirm">Resetovat</string>
     <string name="restore_device_title">Obnovit tuto knihovnu</string>
     <string name="finish_restore_title">Dokončit obnovení této knihovny</string>
@@ -368,10 +379,12 @@
     <string name="loading_closing_library">Zavírá se knihovna…</string>
     <string name="loading_removing_library">Opouští se knihovna…</string>
     <string name="loading_resetting_device">Probíhá reset z cloudu…</string>
+    <string name="loading_resetting_from_computer">Probíhá reset z počítače %1$s…</string>
     <string name="progress_loading">Načítání</string>
     <string name="pending_update_no_store">Na tomto zařízení není žádný obchod s aplikacemi, který by mohl bae aktualizovat.</string>
     <string name="restore_code_title">Kód pro obnovení</string>
     <string name="restore_code_explanation">Vytiskněte si tento kód nebo si ho uložte do správce hesel. Vrátí vás do knihovny, když přijdete o všechna zařízení.</string>
+    <string name="restore_code_explanation_kept_on">Vytiskněte si tento kód nebo si ho uložte do správce hesel. Přidá nové zařízení, dokud tuto knihovnu uchovává %1$s. Nedokáže knihovnu vrátit, když přijdete o %1$s.</string>
     <string name="restore_code_s3_key">Budete také potřebovat přístupový klíč a tajný klíč S3.</string>
     <string name="restore_code_making">Vytváří se kód pro obnovení…</string>
     <string name="restore_code_show">Zobrazit kód</string>
@@ -380,6 +393,7 @@
     <string name="restore_code_print_title">Kód pro obnovení bae</string>
     <string name="restore_code_printed">Vytištěno %1$s</string>
     <string name="restore_code_print_keep">Pokud přijdete o všechna zařízení, otevřete bae na novém zařízení a zvolte Naskenovat kód pro naskenování tohoto kódu nebo Zadat kód pro jeho opsání. Kdokoli, kdo má tuto stránku a přístup k vašemu cloudu, může otevřít vaši knihovnu: uschovejte ji na soukromém místě.</string>
+    <string name="restore_code_print_keep_kept_on">Chcete-li přidat zařízení, otevřete na něm bae a zvolte Naskenovat kód pro naskenování tohoto kódu nebo Zadat kód pro jeho opsání. Nové zařízení se připojuje k počítači %1$s, takže tento kód nedokáže vaši knihovnu vrátit, když o počítač %1$s přijdete. Kdokoli, kdo má tuto stránku a může se připojit k počítači %1$s, může otevřít vaši knihovnu: uschovejte ji na soukromém místě.</string>
     <string name="done">Hotovo</string>
     <string name="members_you">Vy</string>
     <string name="members_unnamed">Zatím bez jména</string>
@@ -451,7 +465,8 @@
     <string name="onboarding_saved_code_delete_menu">Smazat…</string>
     <string name="onboarding_saved_code_delete_title">Smazat tento kód pro obnovení?</string>
     <string name="onboarding_saved_code_delete_body">Tímto odstraníte kód pro obnovení knihovny %1$s pouze z tohoto zařízení. Knihovnu ani nic v cloudu to nesmaže.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Tímto odstraníte kód pro obnovení pouze z tohoto zařízení. Knihovnu ani nic v cloudu to nesmaže.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Tímto odstraníte kód pro obnovení knihovny %1$s pouze z tohoto zařízení. Knihovnu ani nic na počítači, na kterém je knihovna uložená, to nesmaže.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Tímto odstraníte kód pro obnovení pouze z tohoto zařízení. Knihovnu to nesmaže.</string>
     <string name="onboarding_saved_code_delete_failed">Kód pro obnovení nelze smazat</string>
     <string name="onboarding_saved_code_removed">Tento kód pro obnovení už v tomto zařízení uložený není.</string>
     <string name="onboarding_saved_library">Knihovna</string>
@@ -486,6 +501,10 @@
     <string name="sync_status">Stav</string>
     <string name="sync_last_synced">Poslední synchronizace: %1$s</string>
     <string name="sync_cloud_home">Cloudový domov</string>
+    <string name="kept_on_computer">Uložena v: %1$s</string>
+    <string name="sync_connection">Připojení</string>
+    <string name="sync_connection_local">Ve vaší místní síti</string>
+    <string name="sync_connection_internet">Přes internet</string>
     <string name="sync_fix_update">Aktualizovat</string>
     <string name="sync_fix_sign_in">Přihlásit se k %1$s</string>
     <string name="sync_fix_remove">Odebrat z tohoto zařízení</string>
@@ -539,6 +558,14 @@
     <string name="invite_offline">Kód se zde zobrazí, jakmile bude toto zařízení online a %1$s sdílí knihovnu s %2$s.</string>
     <string name="invite_scan_instruction">Naskenujte nebo zadejte kód na jejich zařízení.</string>
     <string name="invite_cancel_message">%1$s nebude moci tuto pozvánku použít.</string>
+    <string name="invite_open_member">Pozvánka pro člena</string>
+    <string name="invite_open_admin">Pozvánka pro správce</string>
+    <string name="invite_made">Vytvořeno %1$s</string>
+    <string name="invite_ends">Platí do %1$s</string>
+    <string name="invite_cancel_member">Pozvánka pro člena, která platí do %1$s, přestane fungovat.</string>
+    <string name="invite_cancel_admin">Pozvánka pro správce, která platí do %1$s, přestane fungovat.</string>
+    <string name="computer_no_answer">%1$s neodpovídá</string>
+    <string name="computer_no_answer_new_device">Dokud neodpoví, nové zařízení se nemůže připojit.</string>
     <string name="qr_code">QR kód</string>
     <string name="add_device_request_match">Přidejte ho, pokud jeho obrazovka ukazuje tento kód:</string>
     <string name="add_device_adding">Přidává se %1$s…</string>

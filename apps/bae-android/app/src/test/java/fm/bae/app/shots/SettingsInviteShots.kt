@@ -35,6 +35,13 @@ class SettingsInviteShots : BaeBoardShot() {
             }
         }
 
+    /** The invite form for a library that a computer keeps: the role and how long the invite lasts. */
+    @Test
+    fun androidSettingsInviteKeptOn() =
+        shot("android.settings.invite.kept-on") {
+            Invite { InviteForm(KeptLibrary.storage, InviteAccessInput()) }
+        }
+
     /** The invite form for an S3 library, which asks for the person's access key. */
     @Test
     fun androidSettingsInviteS3() =
@@ -129,6 +136,7 @@ private fun inviteCodeShot(invite: BridgeInvite) =
     inviteCodeParts(
         invite = invite,
         providerName = "Dropbox",
+        computerAway = { null },
         error = { null },
         busy = { false },
         onCancelInvite = {},

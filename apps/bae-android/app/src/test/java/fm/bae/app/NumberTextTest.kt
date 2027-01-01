@@ -54,7 +54,7 @@ class NumberTextTest {
     @Test
     @Config(qualifiers = "fr")
     fun aPrintedRestoreCodeDatesInTheConfigurationsLocale() {
-        val page = RestoreCodePage.of(context, "code", "place", java.util.Date(1_700_000_000_000L))
+        val page = RestoreCodePage.of(context, "code", BridgeFixtures.recordedStorage().location!!, java.util.Date(1_700_000_000_000L))
         assertEquals(true, page.printed.contains("novembre"))
     }
 }

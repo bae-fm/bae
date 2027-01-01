@@ -39,6 +39,7 @@
     <string name="delete_album">Radera album…</string>
     <string name="delete_album_confirm_title">Radera det här albumet?</string>
     <string name="delete_album_confirm_body">bae kommer att radera alla utgåvor av det här albumet permanent från dina enheter och från molnet och behålla originalfilerna i dina mappar.</string>
+    <string name="delete_album_confirm_body_on_computer">bae kommer att radera alla utgåvor av det här albumet permanent från dina enheter och behålla originalfilerna i mapparna de importerades från.</string>
     <string name="delete_album_confirm">Radera</string>
     <string name="now_playing">Spelas nu</string>
     <string name="paused">Pausad</string>
@@ -158,6 +159,8 @@
     <string name="hide">Dölj</string>
     <string name="library_remove_confirm_title">Ta bort %1$s från den här enheten?</string>
     <string name="settings_remove_library_confirm_body">Biblioteket finns kvar i molnet och på dina andra enheter.</string>
+    <string name="settings_remove_library_on_computer">Biblioteket finns kvar på %1$s och på dina andra enheter.</string>
+    <string name="settings_remove_library_computer_away">%1$s svarar inte. bae tar bort biblioteket från den här enheten, som finns kvar i bibliotekets lista över enheter.</string>
     <string name="settings_remove">Ta bort</string>
     <string name="onboarding_libraries_title">Dina bibliotek</string>
     <string name="library_unsent_changes_lost">Ändringar som inte har skickats går förlorade</string>
@@ -166,7 +169,7 @@
     <string name="library_remove_menu">Ta bort…</string>
     <string name="library_last_synced">Senast synkroniserad</string>
     <string name="library_unsent_changes">Osända ändringar</string>
-    <string name="removal_uncounted_body">Det här biblioteket kan inte öppnas, så ändringar på den här enheten som inte har skickats går förlorade. Dess kopia på den här enheten raderas; om biblioteket finns i molnet ligger det kvar där.</string>
+    <string name="removal_uncounted_body">bae kan inte öppna det här biblioteket, så du förlorar ändringar på den här enheten som bae inte har skickat. bae raderar kopian på den här enheten. Ett bibliotek i molnet eller på en dator ligger kvar där.</string>
     <string name="settings_provider">Leverantör</string>
     <string name="settings_kept_on">Finns på</string>
     <string name="settings_account">Konto</string>
@@ -198,6 +201,7 @@
     <string name="releases_load_failed">Det gick inte att läsa utgåvorna.</string>
     <string name="release_place_pinned">Fäst</string>
     <string name="release_place_in_cloud">I molnet</string>
+    <string name="release_place_on_computer">På %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d utgåva</item>
         <item quantity="other">%1$d utgåvor</item>
@@ -220,6 +224,8 @@
     <string name="people_your_devices">Dina enheter</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Förvarar det här biblioteket</string>
+    <string name="person_keeps_library">%1$s förvarar det här biblioteket, så du kan inte ta bort %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d enhet</item>
@@ -247,6 +253,7 @@
     <string name="unpin">Lossa</string>
     <string name="unpin_confirm_title">Lossa den här utgåvan?</string>
     <string name="unpin_confirm_body">bae kommer att ta bort dess filer från den här telefonen nu. Utgåvan ligger kvar i molnet, och bae strömmar den därifrån medan du är online.</string>
+    <string name="unpin_confirm_body_on_computer">bae kommer att ta bort dess filer från den här telefonen nu. Utgåvan ligger kvar på %1$s, och bae spelar upp den därifrån medan datorn svarar.</string>
     <string name="dont_show_again">Visa inte detta igen</string>
     <string name="pinning">Fäster</string>
     <string name="pin_cancel">Avbryt fästning</string>
@@ -318,6 +325,10 @@
     <string name="reset_device">Återställ från molnet…</string>
     <string name="library_data_wrong">Något är fel med det här bibliotekets data.</string>
     <string name="reset_device_confirm_title">Återställa från molnet?</string>
+    <string name="reset_from_computer_confirm_title">Återställa från %1$s?</string>
+    <string name="reset_from_computer_failed">Det gick inte att återställa från %1$s</string>
+    <string name="copy_reset_from_computer">En annan installation av den här enheten hade nyare ändringar, så bae återställde den här enhetens kopia från %1$s.</string>
+    <string name="restore_from_computer_warning">Återställningen läser in biblioteket från %1$s igen med din nuvarande återställningskod och tar bort ändringar på den här enheten som inte har synkroniserats.</string>
     <string name="reset_device_confirm">Återställ</string>
     <string name="restore_device_title">Återställ det här biblioteket</string>
     <string name="finish_restore_title">Slutför återställningen av det här biblioteket</string>
@@ -352,10 +363,12 @@
     <string name="loading_closing_library">Stänger biblioteket…</string>
     <string name="loading_removing_library">Lämnar biblioteket…</string>
     <string name="loading_resetting_device">Återställer från molnet…</string>
+    <string name="loading_resetting_from_computer">Återställer från %1$s…</string>
     <string name="progress_loading">Läser in</string>
     <string name="pending_update_no_store">Ingen appbutik på den här enheten kan uppdatera bae.</string>
     <string name="restore_code_title">Återställningskod</string>
     <string name="restore_code_explanation">Skriv ut koden eller spara den i en lösenordshanterare. Den tar dig tillbaka till ditt bibliotek om du förlorar alla dina enheter.</string>
+    <string name="restore_code_explanation_kept_on">Skriv ut koden eller spara den i en lösenordshanterare. Den lägger till en ny enhet så länge %1$s förvarar det här biblioteket. Den kan inte återställa biblioteket om du förlorar %1$s.</string>
     <string name="restore_code_s3_key">Du behöver också din S3-åtkomstnyckel och den hemliga nyckeln.</string>
     <string name="restore_code_making">Skapar återställningskoden…</string>
     <string name="restore_code_show">Visa kod</string>
@@ -364,6 +377,7 @@
     <string name="restore_code_print_title">bae-återställningskod</string>
     <string name="restore_code_printed">Utskriven %1$s</string>
     <string name="restore_code_print_keep">Om du förlorar alla dina enheter öppnar du bae på en ny och väljer Skanna en kod för att skanna koden eller Ange en kod för att skriva in den. Alla som har den här sidan och åtkomst till ditt moln kan öppna ditt bibliotek: förvara den privat.</string>
+    <string name="restore_code_print_keep_kept_on">Om du vill lägga till en enhet öppnar du bae på den och väljer Skanna en kod för att skanna koden eller Ange en kod för att skriva in den. Den nya enheten ansluter till %1$s, så den här koden kan inte återställa ditt bibliotek om du förlorar %1$s. Alla som har den här sidan och kan ansluta till %1$s kan öppna ditt bibliotek: förvara den privat.</string>
     <string name="done">Klar</string>
     <string name="members_you">Du</string>
     <string name="members_unnamed">Inget namn än</string>
@@ -433,7 +447,8 @@
     <string name="onboarding_saved_code_delete_menu">Radera…</string>
     <string name="onboarding_saved_code_delete_title">Radera den här återställningskoden?</string>
     <string name="onboarding_saved_code_delete_body">Det här tar bara bort återställningskoden för %1$s från den här enheten. Biblioteket och allt i molnet finns kvar.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Det här tar bara bort återställningskoden från den här enheten. Biblioteket och allt i molnet finns kvar.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Det här tar bara bort återställningskoden för %1$s från den här enheten. Biblioteket och allt på datorn som förvarar biblioteket finns kvar.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Det här tar bara bort återställningskoden från den här enheten. Biblioteket finns kvar.</string>
     <string name="onboarding_saved_code_delete_failed">Det gick inte att radera återställningskoden</string>
     <string name="onboarding_saved_code_removed">Den här återställningskoden är inte längre sparad på den här enheten.</string>
     <string name="onboarding_saved_library">Bibliotek</string>
@@ -468,6 +483,10 @@
     <string name="sync_status">Status</string>
     <string name="sync_last_synced">Senast synkroniserad: %1$s</string>
     <string name="sync_cloud_home">Molnhem</string>
+    <string name="kept_on_computer">Förvaras på %1$s</string>
+    <string name="sync_connection">Anslutning</string>
+    <string name="sync_connection_local">I ditt lokala nätverk</string>
+    <string name="sync_connection_internet">Via internet</string>
     <string name="sync_fix_update">Uppdatera</string>
     <string name="sync_fix_sign_in">Logga in på %1$s</string>
     <string name="sync_fix_remove">Ta bort från den här enheten</string>
@@ -519,6 +538,14 @@
     <string name="invite_offline">Koden visas här när den här enheten är online och %1$s har delat biblioteket med %2$s.</string>
     <string name="invite_scan_instruction">Skanna eller ange koden på deras enhet.</string>
     <string name="invite_cancel_message">%1$s kan inte använda den här inbjudan.</string>
+    <string name="invite_open_member">Medlemsinbjudan</string>
+    <string name="invite_open_admin">Administratörsinbjudan</string>
+    <string name="invite_made">Skapad %1$s</string>
+    <string name="invite_ends">Upphör %1$s</string>
+    <string name="invite_cancel_member">Medlemsinbjudan som upphör %1$s slutar att fungera.</string>
+    <string name="invite_cancel_admin">Administratörsinbjudan som upphör %1$s slutar att fungera.</string>
+    <string name="computer_no_answer">%1$s svarar inte</string>
+    <string name="computer_no_answer_new_device">Den nya enheten kan inte ansluta förrän den svarar.</string>
     <string name="qr_code">QR-kod</string>
     <string name="add_device_request_match">Lägg till den om dess skärm visar den här koden:</string>
     <string name="add_device_adding">Lägger till %1$s…</string>

@@ -39,6 +39,7 @@
     <string name="delete_album">Odstrániť album…</string>
     <string name="delete_album_confirm_title">Odstrániť tento album?</string>
     <string name="delete_album_confirm_body">bae natrvalo odstráni všetky vydania tohto albumu z tvojich zariadení aj z cloudu a ponechá pôvodné súbory v tvojich priečinkoch.</string>
+    <string name="delete_album_confirm_body_on_computer">bae natrvalo odstráni všetky vydania tohto albumu z tvojich zariadení a ponechá pôvodné súbory v priečinkoch, z ktorých boli importované.</string>
     <string name="delete_album_confirm">Odstrániť</string>
     <string name="now_playing">Prehráva sa</string>
     <string name="paused">Pozastavené</string>
@@ -166,6 +167,8 @@
     <string name="hide">Skryť</string>
     <string name="library_remove_confirm_title">Odstrániť %1$s z tohto zariadenia?</string>
     <string name="settings_remove_library_confirm_body">Knižnica zostane v cloude a na tvojich ďalších zariadeniach.</string>
+    <string name="settings_remove_library_on_computer">Knižnica zostane na počítači %1$s a na vašich ďalších zariadeniach.</string>
+    <string name="settings_remove_library_computer_away">%1$s neodpovedá. bae odstráni knižnicu z tohto zariadenia, ktoré zostane v zozname zariadení knižnice.</string>
     <string name="settings_remove">Odstrániť</string>
     <string name="onboarding_libraries_title">Tvoje knižnice</string>
     <string name="library_unsent_changes_lost">Neodoslané zmeny sa stratia</string>
@@ -174,7 +177,7 @@
     <string name="library_remove_menu">Odstrániť…</string>
     <string name="library_last_synced">Posledná synchronizácia</string>
     <string name="library_unsent_changes">Neodoslané zmeny</string>
-    <string name="removal_uncounted_body">Túto knižnicu nemožno otvoriť, takže všetky zmeny na tomto zariadení, ktoré neboli odoslané, sa stratia. Jej kópia na tomto zariadení sa vymaže; ak je knižnica uložená v cloude, zostane tam.</string>
+    <string name="removal_uncounted_body">bae nemôže túto knižnicu otvoriť, takže prídete o zmeny na tomto zariadení, ktoré neodoslal. bae vymaže kópiu na tomto zariadení. Knižnica v cloude alebo na počítači tam zostane.</string>
     <string name="settings_provider">Poskytovateľ</string>
     <string name="settings_kept_on">Uložená na</string>
     <string name="settings_account">Účet</string>
@@ -206,6 +209,7 @@
     <string name="releases_load_failed">Vydania sa nepodarilo načítať.</string>
     <string name="release_place_pinned">Pripnuté</string>
     <string name="release_place_in_cloud">V cloude</string>
+    <string name="release_place_on_computer">Na zariadení %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d vydanie</item>
         <item quantity="few">%1$d vydania</item>
@@ -230,6 +234,8 @@
     <string name="people_your_devices">Vaše zariadenia</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Uchováva túto knižnicu</string>
+    <string name="person_keeps_library">%1$s uchováva túto knižnicu, takže nemôžete odstrániť používateľa %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d zariadenie</item>
@@ -259,6 +265,7 @@
     <string name="unpin">Odopnúť</string>
     <string name="unpin_confirm_title">Odopnúť toto vydanie?</string>
     <string name="unpin_confirm_body">bae hneď odstráni jeho súbory z tohto telefónu. Vydanie zostane v cloude a bae ho odtiaľ bude streamovať, kým si online.</string>
+    <string name="unpin_confirm_body_on_computer">bae hneď odstráni jeho súbory z tohto telefónu. Vydanie zostane na zariadení %1$s a bae ho odtiaľ bude prehrávať, kým odpovedá.</string>
     <string name="dont_show_again">Už nezobrazovať</string>
     <string name="pinning">Pripína sa</string>
     <string name="pin_cancel">Zrušiť pripínanie</string>
@@ -332,6 +339,10 @@
     <string name="reset_device">Obnoviť z cloudu…</string>
     <string name="library_data_wrong">S údajmi tejto knižnice nie je niečo v poriadku.</string>
     <string name="reset_device_confirm_title">Obnoviť z cloudu?</string>
+    <string name="reset_from_computer_confirm_title">Obnoviť z počítača %1$s?</string>
+    <string name="reset_from_computer_failed">Z počítača %1$s sa nepodarilo obnoviť</string>
+    <string name="copy_reset_from_computer">Iná inštalácia tohto zariadenia mala novšie zmeny, preto bae obnovil kópiu tohto zariadenia z počítača %1$s.</string>
+    <string name="restore_from_computer_warning">Obnovenie znova načíta knižnicu z počítača %1$s pomocou vášho aktuálneho kódu na obnovenie a zahodí úpravy na tomto zariadení, ktoré neboli synchronizované.</string>
     <string name="reset_device_confirm">Obnoviť</string>
     <string name="restore_device_title">Obnoviť túto knižnicu</string>
     <string name="finish_restore_title">Dokončiť obnovenie tejto knižnice</string>
@@ -366,10 +377,12 @@
     <string name="loading_closing_library">Zatvára sa knižnica…</string>
     <string name="loading_removing_library">Opúšťa sa knižnica…</string>
     <string name="loading_resetting_device">Obnovuje sa z cloudu…</string>
+    <string name="loading_resetting_from_computer">Obnovuje sa z počítača %1$s…</string>
     <string name="progress_loading">Načítava sa</string>
     <string name="pending_update_no_store">Žiadny obchod s aplikáciami v tomto zariadení nemôže aktualizovať bae.</string>
     <string name="restore_code_title">Kód na obnovenie</string>
     <string name="restore_code_explanation">Vytlačte si tento kód alebo ho uložte do správcu hesiel. Vráti vás do knižnice, ak prídete o všetky zariadenia.</string>
+    <string name="restore_code_explanation_kept_on">Vytlačte si tento kód alebo ho uložte do správcu hesiel. Pridá nové zariadenie, kým túto knižnicu uchováva %1$s. Nedokáže knižnicu vrátiť, ak prídete o %1$s.</string>
     <string name="restore_code_s3_key">Budeš potrebovať aj prístupový kľúč a tajný kľúč S3.</string>
     <string name="restore_code_making">Vytvára sa kód na obnovenie…</string>
     <string name="restore_code_show">Zobraziť kód</string>
@@ -378,6 +391,7 @@
     <string name="restore_code_print_title">Kód na obnovenie bae</string>
     <string name="restore_code_printed">Vytlačené %1$s</string>
     <string name="restore_code_print_keep">Ak prídete o všetky zariadenia, otvorte bae na novom zariadení a vyberte Naskenovať kód na naskenovanie tohto kódu alebo Zadať kód na jeho prepísanie. Ktokoľvek, kto má túto stranu a prístup k vášmu cloudu, môže otvoriť vašu knižnicu: uschovajte ju na súkromnom mieste.</string>
+    <string name="restore_code_print_keep_kept_on">Ak chcete pridať zariadenie, otvorte na ňom bae a vyberte Naskenovať kód na naskenovanie tohto kódu alebo Zadať kód na jeho prepísanie. Nové zariadenie sa pripája k počítaču %1$s, takže tento kód nedokáže vašu knižnicu vrátiť, ak o počítač %1$s prídete. Ktokoľvek, kto má túto stranu a môže sa pripojiť k počítaču %1$s, môže otvoriť vašu knižnicu: uschovajte ju na súkromnom mieste.</string>
     <string name="done">Hotovo</string>
     <string name="members_you">Ty</string>
     <string name="members_unnamed">Zatiaľ bez mena</string>
@@ -449,7 +463,8 @@
     <string name="onboarding_saved_code_delete_menu">Odstrániť…</string>
     <string name="onboarding_saved_code_delete_title">Odstrániť tento kód na obnovenie?</string>
     <string name="onboarding_saved_code_delete_body">Týmto odstrániš kód na obnovenie knižnice %1$s iba z tohto zariadenia. Knižnica ani nič v cloude sa neodstráni.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Týmto odstrániš kód na obnovenie iba z tohto zariadenia. Knižnica ani nič v cloude sa neodstráni.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Týmto odstrániš kód na obnovenie knižnice %1$s iba z tohto zariadenia. Knižnica ani nič na počítači, na ktorom je knižnica uložená, sa neodstráni.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Týmto odstrániš kód na obnovenie iba z tohto zariadenia. Knižnica sa neodstráni.</string>
     <string name="onboarding_saved_code_delete_failed">Kód na obnovenie sa nepodarilo odstrániť</string>
     <string name="onboarding_saved_code_removed">Tento kód na obnovenie už v tomto zariadení nie je uložený.</string>
     <string name="onboarding_saved_library">Knižnica</string>
@@ -484,6 +499,10 @@
     <string name="sync_status">Stav</string>
     <string name="sync_last_synced">Posledná synchronizácia: %1$s</string>
     <string name="sync_cloud_home">Cloudový domov</string>
+    <string name="kept_on_computer">Uložená v: %1$s</string>
+    <string name="sync_connection">Pripojenie</string>
+    <string name="sync_connection_local">Vo vašej lokálnej sieti</string>
+    <string name="sync_connection_internet">Cez internet</string>
     <string name="sync_fix_update">Aktualizovať</string>
     <string name="sync_fix_sign_in">Prihlásiť sa do %1$s</string>
     <string name="sync_fix_remove">Odstrániť z tohto zariadenia</string>
@@ -537,6 +556,14 @@
     <string name="invite_offline">Kód sa tu zobrazí, keď bude toto zariadenie online a %1$s zdieľa knižnicu s %2$s.</string>
     <string name="invite_scan_instruction">Naskenujte alebo zadajte kód na ich zariadení.</string>
     <string name="invite_cancel_message">%1$s nebude môcť použiť túto pozvánku.</string>
+    <string name="invite_open_member">Pozvánka pre člena</string>
+    <string name="invite_open_admin">Pozvánka pre správcu</string>
+    <string name="invite_made">Vytvorené %1$s</string>
+    <string name="invite_ends">Platí do %1$s</string>
+    <string name="invite_cancel_member">Pozvánka pre člena, ktorá platí do %1$s, prestane fungovať.</string>
+    <string name="invite_cancel_admin">Pozvánka pre správcu, ktorá platí do %1$s, prestane fungovať.</string>
+    <string name="computer_no_answer">%1$s neodpovedá</string>
+    <string name="computer_no_answer_new_device">Kým neodpovie, nové zariadenie sa nemôže pripojiť.</string>
     <string name="qr_code">QR kód</string>
     <string name="add_device_request_match">Pridajte ho, ak jeho obrazovka ukazuje tento kód:</string>
     <string name="add_device_adding">Pridáva sa %1$s…</string>

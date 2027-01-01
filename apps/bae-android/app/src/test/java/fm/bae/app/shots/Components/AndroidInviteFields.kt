@@ -34,6 +34,10 @@ class AndroidInviteFieldsShots : BaeBoardShot() {
                 InviteAccessInput(email = "dan@example.com"),
             )
         }
+
+    @Test
+    fun androidComponentInviteFieldsKeptOnAComputer() =
+        component("android.component.invite-fields.kept-on-a-computer") { Fields(KeptLibrary.storage, InviteAccessInput()) }
 }
 
 @Composable

@@ -39,6 +39,7 @@
     <string name="delete_album">Διαγραφή άλμπουμ…</string>
     <string name="delete_album_confirm_title">Διαγραφή αυτού του άλμπουμ;</string>
     <string name="delete_album_confirm_body">Το bae θα διαγράψει οριστικά όλες τις κυκλοφορίες αυτού του άλμπουμ από τις συσκευές σας και από το cloud και θα κρατήσει τα αρχικά αρχεία στους φακέλους σας.</string>
+    <string name="delete_album_confirm_body_on_computer">Το bae θα διαγράψει οριστικά όλες τις κυκλοφορίες αυτού του άλμπουμ από τις συσκευές σας και θα κρατήσει τα αρχικά αρχεία στους φακέλους από όπου εισήχθησαν.</string>
     <string name="delete_album_confirm">Διαγραφή</string>
     <string name="now_playing">Αναπαράγεται τώρα</string>
     <string name="paused">Σε παύση</string>
@@ -158,6 +159,8 @@
     <string name="hide">Απόκρυψη</string>
     <string name="library_remove_confirm_title">Αφαίρεση της βιβλιοθήκης %1$s από αυτή τη συσκευή;</string>
     <string name="settings_remove_library_confirm_body">Η βιβλιοθήκη παραμένει στο cloud και στις άλλες συσκευές σας.</string>
+    <string name="settings_remove_library_on_computer">Η βιβλιοθήκη παραμένει στον υπολογιστή %1$s και στις άλλες συσκευές σας.</string>
+    <string name="settings_remove_library_computer_away">Ο υπολογιστής %1$s δεν απαντά. Το bae θα αφαιρέσει τη βιβλιοθήκη από αυτή τη συσκευή, η οποία παραμένει στη λίστα συσκευών της βιβλιοθήκης.</string>
     <string name="settings_remove">Αφαίρεση</string>
     <string name="onboarding_libraries_title">Οι βιβλιοθήκες σας</string>
     <string name="library_unsent_changes_lost">Οι αλλαγές που δεν έχουν σταλεί θα χαθούν</string>
@@ -166,7 +169,7 @@
     <string name="library_remove_menu">Αφαίρεση…</string>
     <string name="library_last_synced">Τελευταίος συγχρονισμός</string>
     <string name="library_unsent_changes">Μη απεσταλμένες αλλαγές</string>
-    <string name="removal_uncounted_body">Αυτή η βιβλιοθήκη δεν μπορεί να ανοίξει, οπότε όσες αλλαγές σε αυτή τη συσκευή δεν στάλθηκαν χάνονται. Το αντίγραφό της σε αυτή τη συσκευή διαγράφεται· αν η βιβλιοθήκη φυλάσσεται στο cloud, παραμένει εκεί.</string>
+    <string name="removal_uncounted_body">Το bae δεν μπορεί να ανοίξει αυτή τη βιβλιοθήκη, οπότε θα χάσετε όσες αλλαγές σε αυτή τη συσκευή δεν έχει στείλει. Το bae θα διαγράψει το αντίγραφο σε αυτή τη συσκευή. Μια βιβλιοθήκη στο cloud ή σε υπολογιστή θα παραμείνει εκεί.</string>
     <string name="settings_provider">Πάροχος</string>
     <string name="settings_kept_on">Φυλάσσεται σε</string>
     <string name="settings_account">Λογαριασμός</string>
@@ -198,6 +201,7 @@
     <string name="releases_load_failed">Δεν ήταν δυνατή η ανάγνωση των κυκλοφοριών.</string>
     <string name="release_place_pinned">Καρφιτσωμένα</string>
     <string name="release_place_in_cloud">Στο cloud</string>
+    <string name="release_place_on_computer">Στο %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d κυκλοφορία</item>
         <item quantity="other">%1$d κυκλοφορίες</item>
@@ -220,6 +224,8 @@
     <string name="people_your_devices">Οι συσκευές σας</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Διατηρεί αυτήν τη βιβλιοθήκη</string>
+    <string name="person_keeps_library">Το %1$s διατηρεί αυτήν τη βιβλιοθήκη, οπότε δεν μπορείτε να αφαιρέσετε: %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d συσκευή</item>
@@ -247,6 +253,7 @@
     <string name="unpin">Ξεκαρφίτσωμα</string>
     <string name="unpin_confirm_title">Ξεκαρφίτσωμα αυτής της κυκλοφορίας;</string>
     <string name="unpin_confirm_body">Το bae θα αφαιρέσει τώρα τα αρχεία της από αυτό το τηλέφωνο. Η κυκλοφορία παραμένει στο cloud και το bae την αναπαράγει από εκεί όσο είστε online.</string>
+    <string name="unpin_confirm_body_on_computer">Το bae θα αφαιρέσει τώρα τα αρχεία της από αυτό το τηλέφωνο. Η κυκλοφορία παραμένει στο %1$s και το bae την αναπαράγει από εκεί όσο απαντά.</string>
     <string name="dont_show_again">Να μην εμφανιστεί ξανά</string>
     <string name="pinning">Καρφίτσωμα</string>
     <string name="pin_cancel">Ακύρωση καρφιτσώματος</string>
@@ -318,6 +325,10 @@
     <string name="reset_device">Επαναφορά από το cloud…</string>
     <string name="library_data_wrong">Κάτι δεν πάει καλά με τα δεδομένα αυτής της βιβλιοθήκης.</string>
     <string name="reset_device_confirm_title">Επαναφορά από το cloud;</string>
+    <string name="reset_from_computer_confirm_title">Επαναφορά από τον υπολογιστή %1$s;</string>
+    <string name="reset_from_computer_failed">Δεν ήταν δυνατή η επαναφορά από τον υπολογιστή %1$s</string>
+    <string name="copy_reset_from_computer">Μια άλλη εγκατάσταση αυτής της συσκευής είχε πιο πρόσφατες αλλαγές, γι’ αυτό το bae επανέφερε το αντίγραφο αυτής της συσκευής από τον υπολογιστή %1$s.</string>
+    <string name="restore_from_computer_warning">Η επαναφορά φορτώνει ξανά τη βιβλιοθήκη από τον υπολογιστή %1$s με τον τρέχοντα κωδικό επαναφοράς σας και απορρίπτει τις επεξεργασίες σε αυτή τη συσκευή που δεν έχουν συγχρονιστεί.</string>
     <string name="reset_device_confirm">Επαναφορά</string>
     <string name="restore_device_title">Επαναφορά αυτής της βιβλιοθήκης</string>
     <string name="finish_restore_title">Ολοκλήρωση επαναφοράς αυτής της βιβλιοθήκης</string>
@@ -352,10 +363,12 @@
     <string name="loading_closing_library">Κλείσιμο της βιβλιοθήκης…</string>
     <string name="loading_removing_library">Αποχώρηση από τη βιβλιοθήκη…</string>
     <string name="loading_resetting_device">Γίνεται επαναφορά από το cloud…</string>
+    <string name="loading_resetting_from_computer">Γίνεται επαναφορά από τον υπολογιστή %1$s…</string>
     <string name="progress_loading">Φόρτωση</string>
     <string name="pending_update_no_store">Κανένα κατάστημα εφαρμογών σε αυτή τη συσκευή δεν μπορεί να ενημερώσει το bae.</string>
     <string name="restore_code_title">Κωδικός επαναφοράς</string>
     <string name="restore_code_explanation">Εκτυπώστε αυτόν τον κωδικό ή αποθηκεύστε τον σε έναν διαχειριστή κωδικών. Σας επαναφέρει στη βιβλιοθήκη σας αν χάσετε όλες τις συσκευές σας.</string>
+    <string name="restore_code_explanation_kept_on">Εκτυπώστε αυτόν τον κωδικό ή αποθηκεύστε τον σε έναν διαχειριστή κωδικών. Προσθέτει μια νέα συσκευή όσο το %1$s κρατά αυτή τη βιβλιοθήκη. Δεν μπορεί να επαναφέρει τη βιβλιοθήκη αν χάσετε το %1$s.</string>
     <string name="restore_code_s3_key">Θα χρειαστείτε επίσης το κλειδί πρόσβασης και το μυστικό κλειδί του S3.</string>
     <string name="restore_code_making">Δημιουργία του κωδικού επαναφοράς…</string>
     <string name="restore_code_show">Εμφάνιση κωδικού</string>
@@ -364,6 +377,7 @@
     <string name="restore_code_print_title">Κωδικός επαναφοράς bae</string>
     <string name="restore_code_printed">Εκτυπώθηκε στις %1$s</string>
     <string name="restore_code_print_keep">Αν χάσετε όλες τις συσκευές σας, ανοίξτε το bae σε μια νέα συσκευή και επιλέξτε Σάρωση κωδικού για να σαρώσετε αυτό ή Εισαγωγή κωδικού για να πληκτρολογήσετε τον κωδικό. Όποιος έχει αυτή τη σελίδα και πρόσβαση στο cloud σας μπορεί να ανοίξει τη βιβλιοθήκη σας: φυλάξτε τη σε ιδιωτικό μέρος.</string>
+    <string name="restore_code_print_keep_kept_on">Για να προσθέσετε μια συσκευή, ανοίξτε το bae σε αυτήν και επιλέξτε Σάρωση κωδικού για να σαρώσετε αυτό ή Εισαγωγή κωδικού για να πληκτρολογήσετε τον κωδικό. Η νέα συσκευή συνδέεται στον υπολογιστή %1$s, οπότε αυτός ο κωδικός δεν μπορεί να επαναφέρει τη βιβλιοθήκη σας αν χάσετε τον υπολογιστή %1$s. Όποιος έχει αυτή τη σελίδα και μπορεί να συνδεθεί στον υπολογιστή %1$s μπορεί να ανοίξει τη βιβλιοθήκη σας: φυλάξτε τη σε ιδιωτικό μέρος.</string>
     <string name="done">Τέλος</string>
     <string name="members_you">Εσείς</string>
     <string name="members_unnamed">Χωρίς όνομα ακόμη</string>
@@ -433,7 +447,8 @@
     <string name="onboarding_saved_code_delete_menu">Διαγραφή…</string>
     <string name="onboarding_saved_code_delete_title">Διαγραφή αυτού του κωδικού επαναφοράς;</string>
     <string name="onboarding_saved_code_delete_body">Αυτό αφαιρεί τον κωδικό επαναφοράς για %1$s μόνο από αυτή τη συσκευή. Δεν διαγράφει τη βιβλιοθήκη ούτε τίποτα στο cloud.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Αυτό αφαιρεί τον κωδικό επαναφοράς μόνο από αυτή τη συσκευή. Δεν διαγράφει τη βιβλιοθήκη ούτε τίποτα στο cloud.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Αυτό αφαιρεί τον κωδικό επαναφοράς για %1$s μόνο από αυτή τη συσκευή. Δεν διαγράφει τη βιβλιοθήκη ούτε τίποτα στον υπολογιστή που φυλάσσει τη βιβλιοθήκη.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Αυτό αφαιρεί τον κωδικό επαναφοράς μόνο από αυτή τη συσκευή. Δεν διαγράφει τη βιβλιοθήκη.</string>
     <string name="onboarding_saved_code_delete_failed">Δεν ήταν δυνατή η διαγραφή του κωδικού επαναφοράς</string>
     <string name="onboarding_saved_code_removed">Αυτός ο κωδικός επαναφοράς δεν είναι πλέον αποθηκευμένος σε αυτή τη συσκευή.</string>
     <string name="onboarding_saved_library">Βιβλιοθήκη</string>
@@ -468,6 +483,10 @@
     <string name="sync_status">Κατάσταση</string>
     <string name="sync_last_synced">Τελευταίος συγχρονισμός: %1$s</string>
     <string name="sync_cloud_home">Σπίτι στο cloud</string>
+    <string name="kept_on_computer">Διατηρείται στο %1$s</string>
+    <string name="sync_connection">Σύνδεση</string>
+    <string name="sync_connection_local">Στο τοπικό σας δίκτυο</string>
+    <string name="sync_connection_internet">Μέσω διαδικτύου</string>
     <string name="sync_fix_update">Ενημέρωση</string>
     <string name="sync_fix_sign_in">Σύνδεση στο %1$s</string>
     <string name="sync_fix_remove">Αφαίρεση από αυτή τη συσκευή</string>
@@ -519,6 +538,14 @@
     <string name="invite_offline">Ο κωδικός εμφανίζεται εδώ μόλις αυτή η συσκευή συνδεθεί στο διαδίκτυο και το %1$s μοιραστεί τη βιβλιοθήκη με %2$s.</string>
     <string name="invite_scan_instruction">Σαρώστε ή εισαγάγετε τον κωδικό στη συσκευή τους.</string>
     <string name="invite_cancel_message">Η πρόσκληση δεν θα μπορεί να χρησιμοποιηθεί από %1$s.</string>
+    <string name="invite_open_member">Πρόσκληση μέλους</string>
+    <string name="invite_open_admin">Πρόσκληση διαχειριστή</string>
+    <string name="invite_made">Δημιουργήθηκε: %1$s</string>
+    <string name="invite_ends">Λήγει: %1$s</string>
+    <string name="invite_cancel_member">Η πρόσκληση μέλους που λήγει στις %1$s θα σταματήσει να λειτουργεί.</string>
+    <string name="invite_cancel_admin">Η πρόσκληση διαχειριστή που λήγει στις %1$s θα σταματήσει να λειτουργεί.</string>
+    <string name="computer_no_answer">Το %1$s δεν απαντά</string>
+    <string name="computer_no_answer_new_device">Η νέα συσκευή δεν μπορεί να συνδεθεί μέχρι να απαντήσει.</string>
     <string name="qr_code">Κωδικός QR</string>
     <string name="add_device_request_match">Προσθέστε την αν η οθόνη της εμφανίζει αυτόν τον κωδικό:</string>
     <string name="add_device_adding">Προσθήκη της συσκευής %1$s…</string>

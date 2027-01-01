@@ -39,6 +39,7 @@
     <string name="delete_album">Elimina album…</string>
     <string name="delete_album_confirm_title">Eliminare questo album?</string>
     <string name="delete_album_confirm_body">bae eliminerà definitivamente tutte le pubblicazioni di questo album dai tuoi dispositivi e dal cloud, e manterrà i file originali nelle tue cartelle.</string>
+    <string name="delete_album_confirm_body_on_computer">bae eliminerà definitivamente tutte le pubblicazioni di questo album dai tuoi dispositivi, e manterrà i file originali nelle cartelle da cui sono stati importati.</string>
     <string name="delete_album_confirm">Elimina</string>
     <string name="now_playing">In riproduzione</string>
     <string name="paused">In pausa</string>
@@ -157,6 +158,8 @@
     <string name="hide">Nascondi</string>
     <string name="library_remove_confirm_title">Rimuovere %1$s da questo dispositivo?</string>
     <string name="settings_remove_library_confirm_body">La libreria resta nel cloud e sugli altri tuoi dispositivi.</string>
+    <string name="settings_remove_library_on_computer">La libreria resta su %1$s e sugli altri tuoi dispositivi.</string>
+    <string name="settings_remove_library_computer_away">%1$s non risponde. bae rimuoverà la libreria da questo dispositivo, che resta nell’elenco dei dispositivi della libreria.</string>
     <string name="settings_remove">Rimuovi</string>
     <string name="onboarding_libraries_title">Le tue librerie</string>
     <string name="library_unsent_changes_lost">Le modifiche non inviate andranno perse</string>
@@ -165,7 +168,7 @@
     <string name="library_remove_menu">Rimuovi…</string>
     <string name="library_last_synced">Ultima sincronizzazione</string>
     <string name="library_unsent_changes">Modifiche non inviate</string>
-    <string name="removal_uncounted_body">Questa libreria non può essere aperta, quindi le modifiche su questo dispositivo non inviate vanno perse. La sua copia su questo dispositivo viene eliminata; se la libreria è nel cloud, resta lì.</string>
+    <string name="removal_uncounted_body">bae non può aprire questa libreria, quindi perderai le modifiche su questo dispositivo che non ha inviato. bae eliminerà la copia su questo dispositivo. Una libreria nel cloud o su un computer resterà lì.</string>
     <string name="settings_provider">Provider</string>
     <string name="settings_kept_on">Conservata su</string>
     <string name="settings_account">Account</string>
@@ -197,6 +200,7 @@
     <string name="releases_load_failed">Impossibile leggere le pubblicazioni.</string>
     <string name="release_place_pinned">Fissato</string>
     <string name="release_place_in_cloud">Nel cloud</string>
+    <string name="release_place_on_computer">Su %1$s</string>
     <plurals name="releases_count">
         <item quantity="one">%1$d pubblicazione</item>
         <item quantity="many">%1$d di pubblicazioni</item>
@@ -220,6 +224,8 @@
     <string name="people_your_devices">I tuoi dispositivi</string>
     <!-- A person's row in People: their role, then how many devices they have. -->
     <string name="people_role_and_devices">%1$s · %2$s</string>
+    <string name="device_keeps_library">Conserva questa libreria</string>
+    <string name="person_keeps_library">%1$s conserva questa libreria, quindi non puoi rimuovere %2$s.</string>
     <!-- How many devices a person has in the library. %1$d = how many. -->
     <plurals name="people_device_count">
         <item quantity="one">%1$d dispositivo</item>
@@ -249,6 +255,7 @@
     <string name="unpin">Rimuovi fissaggio</string>
     <string name="unpin_confirm_title">Rimuovere il fissaggio di questa pubblicazione?</string>
     <string name="unpin_confirm_body">bae rimuoverà subito i suoi file da questo telefono. La pubblicazione resta nel cloud e bae la riproduce in streaming da lì finché sei online.</string>
+    <string name="unpin_confirm_body_on_computer">bae rimuoverà subito i suoi file da questo telefono. La pubblicazione resta su %1$s e bae la riproduce da lì finché il computer risponde.</string>
     <string name="dont_show_again">Non mostrare più</string>
     <string name="pinning">Fissaggio</string>
     <string name="pin_cancel">Annulla fissaggio</string>
@@ -326,6 +333,10 @@
     <string name="reset_device">Reimposta dal cloud…</string>
     <string name="library_data_wrong">C’è un problema con i dati di questa libreria.</string>
     <string name="reset_device_confirm_title">Reimpostare dal cloud?</string>
+    <string name="reset_from_computer_confirm_title">Reimpostare da %1$s?</string>
+    <string name="reset_from_computer_failed">Impossibile reimpostare da %1$s</string>
+    <string name="copy_reset_from_computer">Un’altra installazione di questo dispositivo aveva modifiche più recenti, quindi bae ha reimpostato la copia di questo dispositivo da %1$s.</string>
+    <string name="restore_from_computer_warning">Il ripristino ricarica la libreria da %1$s con il tuo codice di ripristino attuale e scarta le modifiche di questo dispositivo non ancora sincronizzate.</string>
     <string name="reset_device_confirm">Reimposta</string>
     <string name="restore_device_title">Ripristina questa libreria</string>
     <string name="finish_restore_title">Completa il ripristino di questa libreria</string>
@@ -360,10 +371,12 @@
     <string name="loading_closing_library">Chiusura della libreria…</string>
     <string name="loading_removing_library">Uscita dalla libreria…</string>
     <string name="loading_resetting_device">Reimpostazione dal cloud…</string>
+    <string name="loading_resetting_from_computer">Reimpostazione da %1$s…</string>
     <string name="progress_loading">Caricamento</string>
     <string name="pending_update_no_store">Nessuno store di app su questo dispositivo può aggiornare bae.</string>
     <string name="restore_code_title">Codice di ripristino</string>
     <string name="restore_code_explanation">Stampa questo codice o salvalo in un gestore di password. Ti riporta nella tua libreria se perdi tutti i tuoi dispositivi.</string>
+    <string name="restore_code_explanation_kept_on">Stampa questo codice o salvalo in un gestore di password. Aggiunge un nuovo dispositivo finché %1$s conserva questa libreria. Non può recuperare la libreria se perdi %1$s.</string>
     <string name="restore_code_s3_key">Ti serviranno anche la chiave di accesso e la chiave segreta S3.</string>
     <string name="restore_code_making">Creazione del codice di ripristino…</string>
     <string name="restore_code_show">Mostra codice</string>
@@ -372,6 +385,7 @@
     <string name="restore_code_print_title">Codice di ripristino di bae</string>
     <string name="restore_code_printed">Stampato il %1$s</string>
     <string name="restore_code_print_keep">Se perdi tutti i tuoi dispositivi, apri bae su uno nuovo e scegli Scansiona un codice per scansionare questo, o Inserisci un codice per digitare il codice. Chiunque abbia questa pagina e l’accesso al tuo cloud può aprire la tua libreria: conservala in un luogo privato.</string>
+    <string name="restore_code_print_keep_kept_on">Per aggiungere un dispositivo, apri bae su di esso e scegli Scansiona un codice per scansionare questo, o Inserisci un codice per digitare il codice. Il nuovo dispositivo si connette a %1$s, quindi questo codice non può recuperare la tua libreria se perdi %1$s. Chiunque abbia questa pagina e possa connettersi a %1$s può aprire la tua libreria: conservala in un luogo privato.</string>
     <string name="done">Fine</string>
     <string name="members_you">Tu</string>
     <string name="members_unnamed">Ancora senza nome</string>
@@ -441,7 +455,8 @@
     <string name="onboarding_saved_code_delete_menu">Elimina…</string>
     <string name="onboarding_saved_code_delete_title">Eliminare questo codice di ripristino?</string>
     <string name="onboarding_saved_code_delete_body">Il codice di ripristino di %1$s verrà rimosso solo da questo dispositivo. La libreria e il contenuto del cloud non verranno eliminati.</string>
-    <string name="onboarding_saved_code_delete_body_unusable">Il codice di ripristino verrà rimosso solo da questo dispositivo. La libreria e il contenuto del cloud non verranno eliminati.</string>
+    <string name="onboarding_saved_code_delete_body_on_computer">Il codice di ripristino di %1$s verrà rimosso solo da questo dispositivo. Non verrà eliminata la libreria, né nulla sul computer che la conserva.</string>
+    <string name="onboarding_saved_code_delete_body_unusable">Il codice di ripristino verrà rimosso solo da questo dispositivo. La libreria non verrà eliminata.</string>
     <string name="onboarding_saved_code_delete_failed">Impossibile eliminare il codice di ripristino</string>
     <string name="onboarding_saved_code_removed">Questo codice di ripristino non è più salvato su questo dispositivo.</string>
     <string name="onboarding_saved_library">Libreria</string>
@@ -476,6 +491,10 @@
     <string name="sync_status">Stato</string>
     <string name="sync_last_synced">Ultima sincronizzazione: %1$s</string>
     <string name="sync_cloud_home">Casa nel cloud</string>
+    <string name="kept_on_computer">Conservata su %1$s</string>
+    <string name="sync_connection">Connessione</string>
+    <string name="sync_connection_local">Sulla tua rete locale</string>
+    <string name="sync_connection_internet">Tramite internet</string>
     <string name="sync_fix_update">Aggiorna</string>
     <string name="sync_fix_sign_in">Accedi a %1$s</string>
     <string name="sync_fix_remove">Rimuovi da questo dispositivo</string>
@@ -528,6 +547,14 @@
     <string name="invite_offline">Il codice apparirà qui quando questo dispositivo sarà online e %1$s avrà condiviso la libreria con %2$s.</string>
     <string name="invite_scan_instruction">Inquadra o inserisci il codice sul loro dispositivo.</string>
     <string name="invite_cancel_message">%1$s non potrà usare questo invito.</string>
+    <string name="invite_open_member">Invito per un membro</string>
+    <string name="invite_open_admin">Invito per un amministratore</string>
+    <string name="invite_made">Creato: %1$s</string>
+    <string name="invite_ends">Scade: %1$s</string>
+    <string name="invite_cancel_member">L’invito per un membro che scade il %1$s smetterà di funzionare.</string>
+    <string name="invite_cancel_admin">L’invito per un amministratore che scade il %1$s smetterà di funzionare.</string>
+    <string name="computer_no_answer">%1$s non risponde</string>
+    <string name="computer_no_answer_new_device">Il nuovo dispositivo non può connettersi finché non risponde.</string>
     <string name="qr_code">Codice QR</string>
     <string name="add_device_request_match">Aggiungilo se il suo schermo mostra questo codice:</string>
     <string name="add_device_adding">Aggiunta di %1$s…</string>

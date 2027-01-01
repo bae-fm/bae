@@ -35,6 +35,8 @@ import uniffi.bae_bridge_settings.BridgeMembersView
 import uniffi.bae_bridge_settings.BridgeRefusedInvite
 import uniffi.bae_bridge_shared.BridgeFormerDeviceState
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 // The people the People and devices boards show: Ana reads the page, Ben is the other person, Dan is invited.
 
@@ -83,6 +85,7 @@ internal fun PersonPageScene(
 ) = AndroidSettingsPerson(
     member = { person.membership.copy(roleChange = BridgeMemberRoleChange(targetRole, enabled = true)) },
     name = { checkNotNull(person.profile).name },
+    selfIsAdmin = { true },
     // Core answers whether there is a change; this fixture states it.
     adminChanges = { BridgeAdminChanges(adminChanges, any = adminChanges.isNotEmpty()) },
     callbacks = memberCallbacks(),
@@ -133,6 +136,39 @@ internal fun ana(
 ): BridgeLibraryMember =
     person(ANA_ID, name, role, isSelf = true, devices = devices, history = history, formerDevices = formerDevices, picture = picture)
 
+/** Ana's devices in a library that her Mac keeps: this phone, the Mac and a laptop. */
+internal val anasDevicesWithTheMac =
+    listOf(
+        BridgeActiveDevice(1uL, "Phone", isSelf = true, keepsLibrary = false, canRemove = false),
+        anasMac(),
+        BridgeActiveDevice(2uL, "Laptop", isSelf = false, keepsLibrary = false, canRemove = true),
+    )
+
+/** Ana's Mac, which keeps the library, so that nobody can remove it. */
+private fun anasMac() = BridgeActiveDevice(6uL, KeptLibrary.COMPUTER, isSelf = false, keepsLibrary = true, canRemove = false)
+
+/** Ana as another admin sees her, while her Mac keeps the library: nobody can remove her. */
+internal fun anaWhoseMacKeepsTheLibrary(): BridgeLibraryMember =
+    person(
+        id = ANA_ID,
+        name = "Ana",
+        role = BridgeMemberRole.ADMIN,
+        isSelf = false,
+        devices = listOf(anasMac(), BridgeActiveDevice(5uL, "Tablet", isSelf = false, keepsLibrary = false, canRemove = true)),
+    ).let { it.copy(membership = it.membership.copy(canRemove = false, keepingComputer = KeptLibrary.COMPUTER)) }
+
+/** An open member invite of a library that a computer keeps: it names no person, and Ana made it on December 31. */
+internal fun openInvite(): BridgeInvite {
+    val made = LocalDateTime.of(2026, 12, 31, 14, 14).atZone(ZoneId.systemDefault())
+    return danInvite(waitingCode).copy(
+        label = null,
+        labelInitials = null,
+        madeAt = made.toInstant(),
+        endsAt = made.plusDays(7).toInstant(),
+        access = BridgeMemberAccess.KeepingComputer,
+    )
+}
+
 /** The two devices Ana's Your devices page lists under Removed devices. */
 internal val removedDevices =
     listOf(
@@ -141,13 +177,18 @@ internal val removedDevices =
     )
 
 /**
- * The people the page lists as core reads them: [ana] reads the page and [ben] is the other person, two people with three
- * devices, Ana's phone and laptop and Ben's tablet.
+ * The people the page lists as core reads them: [ana] reads the page and [ben] is the other person, two people with the
+ * devices of both.
  */
 internal fun anaAndBen(
     ana: BridgeLibraryMember = ana(),
     ben: BridgeLibraryMember = ben(),
-) = BridgeMembersView(own = ana, others = listOf(ben), members = 2uL, devices = 3uL)
+) = BridgeMembersView(
+    own = ana,
+    others = listOf(ben),
+    members = 2uL,
+    devices = (ana.membership.activeDevices.size + ben.membership.activeDevices.size).toULong(),
+)
 
 /** Ben, who has one device, a tablet. */
 internal fun ben(role: BridgeMemberRole = BridgeMemberRole.MEMBER): BridgeLibraryMember =

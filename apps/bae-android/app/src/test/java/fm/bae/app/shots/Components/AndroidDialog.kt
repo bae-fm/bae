@@ -1,5 +1,8 @@
 package fm.bae.app.shots
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import fm.bae.app.R
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
@@ -11,14 +14,31 @@ class AndroidDialogShots : BaeBoardShot() {
     @Test
     fun androidComponentDialogDefault() =
         component("android.component.dialog.default") {
-            DialogInCell(
-                DialogParts(
-                    title = "Remove library from this device?",
-                    message = "The library will remain in the cloud and on your other devices.",
-                    dismiss = DialogAction("Cancel", {}),
-                    action = DialogAction("Remove", {}),
-                    width = WIDE_DIALOG_WIDTH,
-                ),
-            )
+            RemoveDialog("The library will remain in the cloud and on your other devices.")
+        }
+
+    @Test
+    fun androidComponentDialogOnAComputerRemove() =
+        component("android.component.dialog.on-a-computer-remove") {
+            RemoveDialog(stringResource(R.string.settings_remove_library_on_computer, KeptLibrary.COMPUTER))
+        }
+
+    @Test
+    fun androidComponentDialogOnAComputerRemoveNoAnswer() =
+        component("android.component.dialog.on-a-computer-remove-no-answer") {
+            RemoveDialog(stringResource(R.string.settings_remove_library_computer_away, KeptLibrary.COMPUTER))
         }
 }
+
+/** The dialog that asks before a library leaves this device, saying [message]. */
+@Composable
+private fun RemoveDialog(message: String) =
+    DialogInCell(
+        DialogParts(
+            title = "Remove library from this device?",
+            message = message,
+            dismiss = DialogAction("Cancel", {}),
+            action = DialogAction("Remove", {}),
+            width = WIDE_DIALOG_WIDTH,
+        ),
+    )

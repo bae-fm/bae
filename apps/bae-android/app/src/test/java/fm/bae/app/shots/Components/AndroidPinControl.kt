@@ -22,6 +22,12 @@ class AndroidPinControlShots : BaeBoardShot() {
         }
 
     @Test
+    fun androidComponentPinControlWaitingOriginalMissing() =
+        component("android.component.pin-control.waiting-original-missing") {
+            Control(BridgeReleaseDownloadStatus.Waiting(KeptLibrary.missingOriginal))
+        }
+
+    @Test
     fun androidComponentPinControlFailed() =
         component("android.component.pin-control.failed") {
             Control(BridgeReleaseDownloadStatus.Failed(networkUnreachable))

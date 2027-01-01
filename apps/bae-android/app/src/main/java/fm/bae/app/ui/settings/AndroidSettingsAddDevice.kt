@@ -220,11 +220,14 @@ private suspend fun runPairing(
  * While it shows the code, it follows the pairing's status: a new device's
  * request replaces the code with the number to compare, and once the device
  * is in the dialog says so. While the status can't be read, the dialog says why
- * until it reads again. Closing it ends the pairing.
+ * until it reads again. [computerAway] names the computer that keeps the library
+ * while it does not answer, which the new device waits for. Closing the dialog
+ * ends the pairing.
  */
 @Composable
 fun AndroidSettingsAddDevice(
     settings: BridgeSettingsInterface,
+    computerAway: () -> String?,
     onDismiss: () -> Unit,
 ) {
     val errors = LocalErrorDisplays.current
@@ -296,6 +299,7 @@ fun AndroidSettingsAddDevice(
     // The dialog reads none of its states: the body reads the code and the failure, the parts the face.
     AddDeviceDialogContent(
         adding = { adding },
+        computerAway = computerAway,
         face = { face.value },
         error = { error },
         onApprove = { request()?.let { decide { settings.approveAddDevice(it) } } },
@@ -315,6 +319,7 @@ fun AndroidSettingsAddDevice(
 @Composable
 fun AddDeviceDialogContent(
     adding: () -> BridgeAddDevice?,
+    computerAway: () -> String?,
     face: () -> AddDeviceFace,
     error: () -> DisplayError?,
     onApprove: () -> Unit,
@@ -327,6 +332,7 @@ fun AddDeviceDialogContent(
         parts =
             addDeviceParts(
                 adding = adding,
+                computerAway = computerAway,
                 face = face,
                 error = error,
                 onApprove = onApprove,
@@ -340,6 +346,7 @@ fun AddDeviceDialogContent(
 @Composable
 fun addDeviceParts(
     adding: () -> BridgeAddDevice?,
+    computerAway: () -> String?,
     face: () -> AddDeviceFace,
     error: () -> DisplayError?,
     onApprove: () -> Unit,
@@ -353,7 +360,7 @@ fun addDeviceParts(
         DialogParts(
             width = WIDE_DIALOG_WIDTH,
             title = stringResource(R.string.add_device_title),
-            content = { AddDeviceBody(adding = adding, face = face, error = error) },
+            content = { AddDeviceBody(adding = adding, computerAway = computerAway, face = face, error = error) },
             action = DialogAction(stringResource(R.string.done), onDismiss),
         )
     }
@@ -388,6 +395,7 @@ private fun addDeviceRequestParts(
 @Composable
 private fun AddDeviceBody(
     adding: () -> BridgeAddDevice?,
+    computerAway: () -> String?,
     face: () -> AddDeviceFace,
     error: () -> DisplayError?,
 ) {
@@ -436,6 +444,7 @@ private fun AddDeviceBody(
                     qr = code.qrText,
                     code = code.code,
                 )
+                ComputerAwayNotice(computerAway)
             }
 
             failure != null -> {
