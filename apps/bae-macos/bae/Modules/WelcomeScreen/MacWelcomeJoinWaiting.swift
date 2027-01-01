@@ -67,7 +67,11 @@ struct MacWelcomeJoinWaiting: View {
     @ViewBuilder
     private var unreachedNotice: some View {
         if let unreached {
-            MacWelcomeUnreachedNotice(unreached: unreached, keepsTrying: true)
+            MacWelcomeUnreachedNotice(
+                unreached: unreached,
+                keepsTrying: true,
+                isCentered: true
+            )
         }
     }
 }

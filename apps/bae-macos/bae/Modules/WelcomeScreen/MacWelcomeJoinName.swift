@@ -37,7 +37,7 @@ struct MacWelcomeJoinName: View {
                 }
                 .frame(width: 400)
                 if form.error != nil {
-                    MacWelcomeAttemptFailure(form: form)
+                    MacWelcomeAttemptFailure(form: form, isCentered: true)
                         .frame(maxWidth: WelcomeLayout.columnWidth)
                 }
                 MacStepActions {

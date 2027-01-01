@@ -43,6 +43,13 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.welcome.join.name-no-answer",
+            size: WelcomeWindow.size,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            unreachedJoinStage()
+        },
+        ShotScene(
             id: "mac.welcome.add-code.no-answer",
             size: WelcomeWindow.size,
             frame: .window(title: "bae", titleBar: .hidden)
@@ -101,10 +108,50 @@ extension ShotScene {
     private static func unreachedCodeStage(localNetworkRefused: Bool)
         -> ShotStage
     {
+        let form = unreachedForm(
+            reading: .restore(metadata: keptMetadata),
+            localNetworkRefused: localNetworkRefused
+        )
+        form.acceptCode(keptCode)
+        return welcomeSheetStage(
+            MacWelcomeAddCodeEntering(form: form, leaving: .constant(false)),
+            atRest: true,
+            isDrawn: { _ in form.unreached != nil && !form.isRunning }
+        )
+    }
+
+    /// The name step once its join stopped without reaching the computer that
+    /// keeps the library.
+    private static func unreachedJoinStage() -> ShotStage {
+        let invite = BridgeInviteInfo(
+            metadata: keptMetadata,
+            libraryName: "Home music",
+            inviter: "Ana"
+        )
+        let form = unreachedForm(
+            reading: .invite(invite: invite),
+            localNetworkRefused: false
+        )
+        form.joinName = "Dan"
+        form.acceptCode(keptCode)
+        return ShotStage(
+            MacWelcomeWindow {
+                JoiningNameStep(form: form, libraryName: invite.libraryName)
+            },
+            isDrawn: { _ in form.unreached != nil && !form.isRunning }
+        )
+    }
+
+    /// A form whose code reads as `info`, and whose attempts do not reach the
+    /// computer that keeps the library.
+    private static func unreachedForm(
+        reading info: BridgeCodeInfo,
+        localNetworkRefused: Bool
+    ) -> BootstrapCodeForm {
         let host = UnreachedHost(libraries: [])
-        let form = BootstrapCodeForm(
+        return BootstrapCodeForm(
             entry: .code,
-            decodeCode: { _ in .restore(metadata: keptMetadata) },
+            decodeCode: { _ in info },
             makeBootstrap: {
                 host.bootstrap(
                     deviceName: "Preview Device",
@@ -117,17 +164,26 @@ extension ShotScene {
             bugReporter: BugReports(CoreBugReporter()),
             onLibraryReady: { _, _ in }
         )
-        form.acceptCode(keptCode)
-        return welcomeSheetStage(
-            MacWelcomeAddCodeEntering(form: form, leaving: .constant(false)),
-            atRest: true,
-            isDrawn: { _ in form.unreached != nil && !form.isRunning }
-        )
     }
 }
 
-/// A host whose restore ends at once without reaching the computer that keeps
-/// the library.
+/// The name step, which joins once the form has read the invite.
+private struct JoiningNameStep: View {
+    let form: BootstrapCodeForm
+    let libraryName: String
+
+    var body: some View {
+        MacWelcomeJoinName(
+            form: form,
+            libraryName: libraryName,
+            onCancel: {}
+        )
+        .onChange(of: form.canJoin, initial: true) { form.join() }
+    }
+}
+
+/// A host whose restore or join ends at once without reaching the computer that
+/// keeps the library.
 private final class UnreachedHost: FakeBridgeHost, @unchecked Sendable {
     override func restoreFromCode(
         code: String,
@@ -136,9 +192,21 @@ private final class UnreachedHost: FakeBridgeHost, @unchecked Sendable {
         setup: BridgeLibrarySetup,
         cancellation: BridgeCancellation
     ) async throws -> BridgeBootstrapResult {
-        throw BridgeError.Diagnostic(
-            category: .storage(failure: .computerNotReached),
-            detail: "no address of the computer answered"
-        )
+        throw Self.notReached
     }
+
+    override func joinWithInvite(
+        code: String,
+        name: String,
+        deviceName: String,
+        setup: BridgeLibrarySetup,
+        control: BridgeJoinControl
+    ) async throws -> BridgeBootstrapResult {
+        throw Self.notReached
+    }
+
+    private static let notReached = BridgeError.Diagnostic(
+        category: .storage(failure: .computerNotReached),
+        detail: "no address of the computer answered"
+    )
 }

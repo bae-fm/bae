@@ -102,6 +102,7 @@ extension WorkBudgets {
         .welcomeCode(.leaveEndedResumedJoin): 176,
         .welcomeCode(.resumeFailedJoin): 122,
         .welcomeCode(.tryUnreachedCodeAgain): 77,
+        .welcomeCode(.tryUnreachedJoinAgain): 66,
         // AppKit places the title-bar controls as the library window opens.
         // The title bar also asks how narrow its search field can get (5
         // questions), because the field narrows where the window is short of

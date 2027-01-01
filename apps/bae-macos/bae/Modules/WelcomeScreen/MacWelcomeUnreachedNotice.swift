@@ -12,9 +12,11 @@ struct MacWelcomeUnreachedNotice: View {
     private var countsBody
 
     let unreached: ComputerUnreached
-    /// The attempt goes on by itself once the computer answers. Its step
-    /// centers what it shows, so the notice is as wide as its words.
+    /// The attempt goes on by itself once the computer answers.
     var keepsTrying = false
+    /// The step around the notice centers what it shows, so the notice is as
+    /// wide as its words.
+    var isCentered = false
 
     @Environment(\.openURL)
     private var openURL
@@ -24,7 +26,7 @@ struct MacWelcomeUnreachedNotice: View {
 
     var body: some View {
         Group {
-            if keepsTrying {
+            if isCentered {
                 ViewThatFits(in: .horizontal) {
                     notices.fixedSize(horizontal: true, vertical: false)
                     notices
@@ -80,12 +82,17 @@ struct MacWelcomeAttemptFailure: View {
     private var countsBody
 
     let form: BootstrapCodeForm
+    /// The step around the failure centers what it shows.
+    var isCentered = false
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         if let unreached = form.unreached {
-            MacWelcomeUnreachedNotice(unreached: unreached)
+            MacWelcomeUnreachedNotice(
+                unreached: unreached,
+                isCentered: isCentered
+            )
         }
         else if let error = form.error {
             MacNotice(error: error)

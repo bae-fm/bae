@@ -142,10 +142,21 @@ struct WelcomeKeptLibraryTests {
                     #expect(try welcome.shows(Self.notReached))
                     #expect(welcome.calls("joinWithInvite") == [join])
 
-                    try welcome.press("Try again")
-                    try await welcome.settle {
-                        welcome.calls("joinWithInvite") == [join, join]
+                    welcome.host.line.hold(call: "joinWithInvite")
+                    try await welcome.countPress(
+                        .welcomeCode(.tryUnreachedJoinAgain),
+                        "Try again"
+                    ) {
+                        try welcome.control("Try again") == nil
                     }
+                    try await welcome.held("joinWithInvite")
+                    #expect(welcome.calls("joinWithInvite") == [join])
+
+                    welcome.host.line.release(call: "joinWithInvite")
+                    try await welcome.settle {
+                        try welcome.control("Try again") != nil
+                    }
+                    #expect(try welcome.shows(Self.notReached))
                 }
             }
         )
