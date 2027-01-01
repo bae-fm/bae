@@ -1,5 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 
+use bae_gpui_bae_kit::LibraryHome;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_library_kit::delete_album_confirmation;
 use gpui::{
@@ -25,7 +26,7 @@ async fn cancel_deletes_nothing(_cx: &mut TestAppContext) {
     let count = deleted.clone();
     window.component.update("Ask before deleting", |alerts, window, cx| {
         let delete = Box::new(move |_: &mut Window, _: &mut gpui::App| count.set(count.get() + 1));
-        let request = delete_album_confirmation(&english(), delete);
+        let request = delete_album_confirmation(&LibraryHome::Cloud, &english(), delete);
         alerts.0.update(cx, |stack, cx| {
             stack.open_alert(request, window, cx);
         });
