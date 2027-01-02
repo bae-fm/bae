@@ -293,7 +293,7 @@ fn stopped_replacement(by: BridgeReplacedBy) -> FakeLibrary {
     );
     library.open = Err(match by {
         BridgeReplacedBy::Reset => {
-            BridgeOpenError::ResetUnfinished { from: BridgeStoredAt::Cloud, error }
+            BridgeOpenError::ResetUnfinished { from: BridgeStoredAt::Cloud, error: Box::new(error) }
         }
         BridgeReplacedBy::Restore => BridgeOpenError::RestoreUnfinished { error },
     });

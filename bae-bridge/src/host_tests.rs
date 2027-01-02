@@ -365,8 +365,8 @@ fn a_failed_open_names_what_the_app_offers_next() {
     use bae_bridge_shared::{BridgeErrorCategory as C, BridgeStoredAt as At};
     use bae_sync_status::StoredAt;
     let crossed = |failure| match open_failure_to_bridge(failure) {
-        BridgeOpenError::ResetOffered { from, error } => ("reset", Some(from), error),
-        BridgeOpenError::ResetUnfinished { from, error } => ("finish reset", Some(from), error),
+        BridgeOpenError::ResetOffered { from, error } => ("reset", Some(from), *error),
+        BridgeOpenError::ResetUnfinished { from, error } => ("finish reset", Some(from), *error),
         BridgeOpenError::RestoreUnfinished { error } => ("finish restore", None, error),
         BridgeOpenError::DeletionUnfinished { error } => ("deletion", None, error),
         BridgeOpenError::KeychainLocked { error } => ("keychain", None, error),

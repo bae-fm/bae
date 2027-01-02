@@ -172,7 +172,8 @@ mod shows_what_core_found {
     #[gpui::test]
     async fn a_damaged_copy(_cx: &mut TestAppContext) {
         let error = diagnostic(BridgeErrorCategory::DatabaseDamaged, "damaged");
-        let offered = BridgeOpenError::ResetOffered { from: BridgeStoredAt::Cloud, error };
+        let offered =
+            BridgeOpenError::ResetOffered { from: BridgeStoredAt::Cloud, error: Box::new(error) };
         shows(failing(offered), "Reset from cloud…").await;
     }
 

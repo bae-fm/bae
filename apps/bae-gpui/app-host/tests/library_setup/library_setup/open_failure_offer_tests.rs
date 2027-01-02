@@ -11,7 +11,7 @@ fn damaged() -> BridgeError {
 #[test]
 fn reset_offered() {
     let from = BridgeStoredAt::Computer { name: "Ana’s Mac".into() };
-    let offered = BridgeOpenError::ResetOffered { from: from.clone(), error: damaged() };
+    let offered = BridgeOpenError::ResetOffered { from: from.clone(), error: Box::new(damaged()) };
     let failure = LoadError::open("library-1".into(), offered).unwrap();
     assert_eq!(failure.step, LoadStep::Open { library_id: "library-1".into() });
     assert_eq!(failure.action, Some(LoadAction::OfferReset(from)));
@@ -34,7 +34,8 @@ fn busy() {
 #[test]
 fn reset_in_place_of_retry() {
     let error = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "x");
-    let offered = BridgeOpenError::ResetOffered { from: BridgeStoredAt::Cloud, error };
+    let offered =
+        BridgeOpenError::ResetOffered { from: BridgeStoredAt::Cloud, error: Box::new(error) };
     let failure = LoadError::open("library-1".into(), offered).unwrap();
     assert_eq!(failure.action, Some(LoadAction::OfferReset(BridgeStoredAt::Cloud)));
 }

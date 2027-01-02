@@ -339,7 +339,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let error = match error {
             BridgeOpenError::ResetUnfinished { from, error } => {
                 // A cancelled sign-in makes no `LoadError`, so the screen shows what it did before.
-                let failed = LoadError::reset(id.clone(), from.clone(), error);
+                let failed = LoadError::reset(id.clone(), from.clone(), *error);
                 self.set_load_error(failed.or(shown_before), cx);
                 let prompt = ResetPrompt { from, reason: ResetReason::Unfinished };
                 self.set_screen(AppScreen::ResetRequired { library_id: id, prompt }, cx);

@@ -8,11 +8,11 @@ pub enum BridgeOpenError {
     /// library has storage: the app offers to reset the copy from there in
     /// place of Retry.
     #[error("{error}")]
-    ResetOffered { from: BridgeStoredAt, error: BridgeError },
+    ResetOffered { from: BridgeStoredAt, error: Box<BridgeError> },
     /// A reset of this device's copy is unfinished, and `error` is why bae
     /// could not finish it from there.
     #[error("{error}")]
-    ResetUnfinished { from: BridgeStoredAt, error: BridgeError },
+    ResetUnfinished { from: BridgeStoredAt, error: Box<BridgeError> },
     /// A restore of this device's copy is unfinished or was given up, and
     /// `error` is why bae could not finish it: the app asks for the person's
     /// current restore code.
@@ -37,9 +37,8 @@ impl BridgeOpenError {
     /// Why the library did not open.
     pub fn error(&self) -> &BridgeError {
         match self {
-            Self::ResetOffered { error, .. }
-            | Self::ResetUnfinished { error, .. }
-            | Self::RestoreUnfinished { error }
+            Self::ResetOffered { error, .. } | Self::ResetUnfinished { error, .. } => error,
+            Self::RestoreUnfinished { error }
             | Self::DeletionUnfinished { error }
             | Self::KeychainLocked { error }
             | Self::Failed { error } => error,

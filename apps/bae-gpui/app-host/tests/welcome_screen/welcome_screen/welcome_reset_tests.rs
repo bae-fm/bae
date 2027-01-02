@@ -52,7 +52,7 @@ fn on_anas_mac() -> BridgeStoredAt {
 fn resettable_from(from: BridgeStoredAt) -> FakeBridgeHost {
     let mut library = FakeLibrary::new("library-1");
     let error = diagnostic(BridgeErrorCategory::Database);
-    library.open = Err(BridgeOpenError::ResetOffered { from, error });
+    library.open = Err(BridgeOpenError::ResetOffered { from, error: Box::new(error) });
     FakeBridgeHost::with_library(library)
 }
 
@@ -355,9 +355,9 @@ async fn an_open_that_could_not_finish_a_reset_offers_it(_cx: &mut TestAppContex
     let mut library = FakeLibrary::new("library-1");
     library.open = Err(BridgeOpenError::ResetUnfinished {
         from: BridgeStoredAt::Cloud,
-        error: diagnostic(BridgeErrorCategory::ReplacementUnfinished {
+        error: Box::new(diagnostic(BridgeErrorCategory::ReplacementUnfinished {
             by: BridgeReplacedBy::Reset,
-        }),
+        })),
     });
     let host = FakeBridgeHost::with_library(library);
     host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));

@@ -104,7 +104,7 @@ impl BridgeHost {
                 self.finishing_failed(&error);
                 Err(BridgeOpenError::ResetUnfinished {
                     from: BridgeStoredAt::from_core(from),
-                    error: finishing_error(error),
+                    error: Box::new(finishing_error(error)),
                 })
             }
             OpenOutcome::RestoreUnfinished(error) => {

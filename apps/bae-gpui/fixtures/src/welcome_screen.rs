@@ -169,7 +169,7 @@ pub fn libraries_with_one_kept_on_another_computer() -> FakeBridgeHost {
 pub fn resettable(from: BridgeStoredAt) -> FakeBridgeHost {
     let reset = BridgeOpenError::ResetOffered {
         from: from.clone(),
-        error: error(BridgeErrorCategory::Database),
+        error: Box::new(error(BridgeErrorCategory::Database)),
     };
     let mut library = home_music_failing(reset);
     if let Some(computer) = kept_on(&from) {
@@ -194,7 +194,9 @@ pub(crate) fn kept_on(from: &BridgeStoredAt) -> Option<Option<String>> {
 pub fn unfinished_reset(from: BridgeStoredAt, answer: BridgeError) -> FakeBridgeHost {
     let library = home_music_failing(BridgeOpenError::ResetUnfinished {
         from,
-        error: error(BridgeErrorCategory::ReplacementUnfinished { by: BridgeReplacedBy::Reset }),
+        error: Box::new(error(BridgeErrorCategory::ReplacementUnfinished {
+            by: BridgeReplacedBy::Reset,
+        })),
     });
     let host = listed(library, []);
     host.bootstrap.answer(Err(answer));

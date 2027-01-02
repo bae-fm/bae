@@ -883,11 +883,11 @@ fn open_failure_to_bridge(failure: OpenFailure) -> BridgeOpenError {
     match failure {
         OpenFailure::ResetOffered { from, error } => BridgeOpenError::ResetOffered {
             from: bae_bridge_shared::BridgeStoredAt::from_core(from),
-            error: bootstrap_error_to_bridge(error),
+            error: Box::new(bootstrap_error_to_bridge(error)),
         },
         OpenFailure::ResetUnfinished { from, error } => BridgeOpenError::ResetUnfinished {
             from: bae_bridge_shared::BridgeStoredAt::from_core(from),
-            error: bootstrap_error_to_bridge(error),
+            error: Box::new(bootstrap_error_to_bridge(error)),
         },
         OpenFailure::Failed(
             error @ BootstrapError::ReplacementUnfinished(coven::ReplacedBy::Restore),

@@ -49,7 +49,7 @@ pub(super) fn open_failure(library_id: &str) -> LoadError {
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "The shot fails it");
     LoadError::open(
         library_id.to_owned(),
-        BridgeOpenError::ResetOffered { from: BridgeStoredAt::Cloud, error },
+        BridgeOpenError::ResetOffered { from: BridgeStoredAt::Cloud, error: Box::new(error) },
     )
     .expect("a failed open is an error")
 }

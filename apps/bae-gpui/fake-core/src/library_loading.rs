@@ -84,7 +84,9 @@ impl Finishing {
 
     fn stopped(self, error: BridgeError) -> BridgeOpenError {
         match self {
-            Self::Reset { from, .. } => BridgeOpenError::ResetUnfinished { from, error },
+            Self::Reset { from, .. } => {
+                BridgeOpenError::ResetUnfinished { from, error: Box::new(error) }
+            }
             Self::Restore => BridgeOpenError::RestoreUnfinished { error },
         }
     }

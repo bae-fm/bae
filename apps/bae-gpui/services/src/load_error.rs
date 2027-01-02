@@ -75,10 +75,10 @@ impl LoadError {
     pub fn open(library_id: String, error: BridgeOpenError) -> Option<Self> {
         let (error, action) = match error {
             BridgeOpenError::ResetOffered { from, error } => {
-                (error, Some(LoadAction::OfferReset(from)))
+                (*error, Some(LoadAction::OfferReset(from)))
             }
             BridgeOpenError::ResetUnfinished { from, error } => {
-                return Self::reset(library_id, from, error)
+                return Self::reset(library_id, from, *error)
             }
             BridgeOpenError::DeletionUnfinished { error } => {
                 (error, Some(LoadAction::FinishDeletion))
