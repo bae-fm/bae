@@ -13,9 +13,7 @@ use bae_gpui_bae_kit_services::{
     ResetAnswer, ResetLibrary, RestoreLibrary, SetupAnswer, UnfinishedSetup,
 };
 
-use crate::{
-    FakeBridgeHost, FakeLibrarySetup, FakeOpening, FakePreparedLibrary, OwedAnswers, RecordedCall,
-};
+use crate::{FakeBridgeHost, FakeLibrarySetup, FakeOpening, OwedAnswers, RecordedCall};
 
 type Outcome = SetupAnswer<FakeBridgeHost>;
 

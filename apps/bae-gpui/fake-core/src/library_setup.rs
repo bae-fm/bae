@@ -5,8 +5,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeBeforeRemoval, BridgeBootstrapState, BridgeError, BridgeFastValue, BridgeLibraryRemoval,
-    BridgeLibraryStanding, BridgeOpenError, BridgeSetupProgress, BridgeSetupStep,
-    BridgeStandingState,
+    BridgeLibraryStanding, BridgeSetupProgress, BridgeSetupStep, BridgeStandingState,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapFollowing, LibraryRemovalHost, LibrarySetup, LibrarySetupObject,
@@ -14,8 +13,8 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
-    progress::Progress, FakeAppHandle, FakeBridgeHost, FakeClosing, FakeLibrary, FakeOpening,
-    FakePreparedLibrary, FakeSteps, OwedAnswers, PullQueue, RecordedCall,
+    progress::Progress, FakeBridgeHost, FakeClosing, FakeLibrary, FakeOpening, FakePreparedLibrary,
+    FakeSteps, OwedAnswers, PullQueue, RecordedCall,
 };
 
 pub(super) fn local_standing() -> BridgeLibraryStanding {
