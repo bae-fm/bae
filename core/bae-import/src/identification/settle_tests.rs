@@ -806,6 +806,7 @@ async fn a_settle_that_panics_fails_as_an_answer_not_written() {
     let settled = settled_or_failed(
         &fixture.context(),
         &AnsweredRun { key: key.clone(), files, run },
+        &CancellationToken::new(),
         async { panic!("the settle broke") },
     )
     .await;
@@ -821,5 +822,57 @@ async fn a_settle_that_panics_fails_as_an_answer_not_written() {
     assert!(matches!(
         fixture.identification_status(&key).await,
         Some(crate::IdentificationStatus::FinalizationFailed { failure }) if failure.retryable()
+    ));
+}
+
+/// An answer that could not be stored, and whose failure the store refuses too,
+/// stands until the store takes the failure.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_s_failure_is_stored_once_the_store_works() {
+    let fixture = Fixture::new("answer-failure-unstored").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    fixture.scan(1).await;
+    let (key, run) = (crate::CandidateKey::folder(&dir), fixture.import.new_identification_run());
+    fixture.import.hold_answer_for_test(&key, run, &crate::test_fixtures::manual_only()).await;
+    let candidate = fixture.import.answerable_candidate(&key).await.unwrap().expect("answerable");
+    let column = crate::tables::import_state::StandingColumn::Identification;
+    let directory = fixture.temp.path();
+    crate::tables::ImportTables::fail_standing_writes_storing_for_test(
+        directory,
+        column,
+        "not_written",
+    )
+    .await;
+
+    // bae's own failure ended the run before it had signals, so its answer
+    // can't be stored.
+    let failure = bae_catalogs::InternalFailure { detail: "bae broke".to_string() };
+    let state = TerminalVerdict::Error { failure }.standing_for_tests();
+    let answer = RunAnswer::Broke { state, signals: None };
+    let mut context = fixture.context();
+    context.diagnostics =
+        bae_diagnostics::Diagnostics::noop().reporting_bugs_to(fixture.bugs.clone());
+    let token = CancellationToken::new();
+    let settle = settle_answer(&context, &candidate, run, answer, &token);
+    let repair = async {
+        fixture.bugs.reported_about("the disk is full").await;
+        assert!(matches!(
+            fixture.identification_status(&key).await,
+            Some(crate::IdentificationStatus::Finalizing)
+        ));
+        crate::tables::ImportTables::allow_standing_writes_storing_for_test(
+            directory,
+            column,
+            "not_written",
+        )
+        .await;
+    };
+    let (settled, ()) = tokio::join!(settle, repair);
+
+    assert!(matches!(settled, Settled::NoWrite(NoWrite::Unwritable { .. })), "{settled:?}");
+    assert!(matches!(
+        fixture.identification_status(&key).await,
+        Some(crate::IdentificationStatus::FinalizationFailed { .. })
     ));
 }

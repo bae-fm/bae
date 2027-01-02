@@ -269,14 +269,13 @@ impl CandidateRuntime {
         failure: SaveFailure,
     ) -> Result<bool, DbError> {
         let error = failure.error().to_string();
-        let written =
-            self.tables.record_answer_failure(run, key.clone(), files.clone(), failure).await;
+        let failed =
+            self.tables.record_answer_failure(run, key.clone(), files.clone(), failure).await?;
         // An answer that did not land is bae's own failure, so it is logged as
         // one, unless the write of the failure found the answer refused.
-        if !matches!(written, Ok(None)) {
+        if failed.is_some() {
             tracing::error!("identification: {key}'s answer did not land: {error}");
         }
-        let failed = written?;
         #[cfg(any(test, feature = "test-utils"))]
         self.tell_every_change(failed.iter().flatten()).await;
         Ok(failed.is_some())
@@ -284,15 +283,13 @@ impl CandidateRuntime {
 
     /// `run`, which the queue took `key` for, could not start, because what it
     /// starts from could not be read; the standing of `key` and of each copy
-    /// says why, and identifying one again can start a run. bae's own failure,
-    /// so it is logged as one.
+    /// says why, and identifying one again can start a run.
     pub(crate) async fn fail_identification_start(
         &self,
         key: &CandidateKey,
         run: IdentifyRunId,
         failure: SaveFailure,
     ) -> Result<(), DbError> {
-        tracing::error!("identification: no run of {key} could start: {}", failure.error());
         self.change_identification(key, IdentificationChange::StartFailed { run, failure }).await?;
         Ok(())
     }
@@ -307,7 +304,6 @@ impl CandidateRuntime {
         check_id: &str,
         failure: SaveFailure,
     ) -> Result<(), DbError> {
-        tracing::error!("identification: the check of {key} failed: {}", failure.error());
         self.tables.fail_picture_check(key, files, check_id, failure).await?;
         #[cfg(any(test, feature = "test-utils"))]
         self.tell_every_change(std::iter::once(key)).await;

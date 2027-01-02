@@ -264,8 +264,8 @@ impl ImportServiceHandle {
         run: crate::IdentifyRunId,
         files: &crate::CandidateFiles,
         failure: crate::SaveFailure,
-    ) -> Result<bool, crate::ImportError> {
-        Ok(self.runtime.fail_identification(candidate_key, run, files, failure).await?)
+    ) -> Result<bool, bae_store::DbError> {
+        self.runtime.fail_identification(candidate_key, run, files, failure).await
     }
 
     /// `run`, which the queue took `candidate_key` for, could not start: the
@@ -275,8 +275,8 @@ impl ImportServiceHandle {
         candidate_key: &crate::CandidateKey,
         run: crate::IdentifyRunId,
         failure: crate::SaveFailure,
-    ) -> Result<(), crate::ImportError> {
-        Ok(self.runtime.fail_identification_start(candidate_key, run, failure).await?)
+    ) -> Result<(), bae_store::DbError> {
+        self.runtime.fail_identification_start(candidate_key, run, failure).await
     }
 
     /// bae failed a check of the stored answer of `files` at `candidate_key`;
@@ -291,14 +291,14 @@ impl ImportServiceHandle {
         self.runtime.fail_picture_check(candidate_key, files, check_id, failure).await
     }
 
-    /// `run`'s answer is disposed of with no write ever asked for it. An
+    /// `run`'s answer was given up or refused, so nothing of it is stored. An
     /// Import asked for while its pick was read goes with it: no pick is
     /// stored, so nothing imports.
     pub(crate) async fn end_identification_answer(
         &self,
         candidate_key: &crate::CandidateKey,
         run: crate::IdentifyRunId,
-    ) -> Result<(), crate::ImportError> {
+    ) -> Result<(), bae_store::DbError> {
         let import_asked = self.runtime.end_identification_answer(candidate_key, run).await?;
         if import_asked {
             info!("identification: {candidate_key}'s answer was given up; the Import asked of it is dropped");

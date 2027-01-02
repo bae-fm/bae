@@ -20,7 +20,7 @@ mod reactions;
 use crate::stored_end::WRITE_AGAIN_AFTER;
 use bae_util::task_failure::TaskFailed;
 use finish::finish;
-use reactions::handle_events;
+use reactions::{end_unanswered, handle_events, Unanswered};
 
 /// A run that the loop started for the candidate it took off the queue.
 struct Run {
@@ -284,7 +284,7 @@ pub(super) async fn run(
 
     loop {
         queue.await_shown_work(context);
-        fill_slots(context, &mut queue).await;
+        fill_slots(context, &mut queue, &settle_token, &mut settling).await;
         checks::fill(context, &mut queue, &settle_token, &mut checking).await;
         fetch_covers(context, &mut queue, &fetch_token, &mut fetching).await;
         #[cfg(any(test, feature = "test-utils"))]
@@ -503,13 +503,20 @@ fn pending(bus: &mut crate::ImportEvents) -> impl Iterator<Item = ImportEvent> +
 const TAKE_NEXT: &str = "Take the next candidate to identify";
 
 /// Start what the queue has room for.
-async fn fill_slots(context: &Context, queue: &mut Queue) {
+async fn fill_slots(
+    context: &Context,
+    queue: &mut Queue,
+    settle_token: &CancellationToken,
+    settling: &mut JoinSet<(AnsweredRun, Settled)>,
+) {
     while queue.look_for_waiting && queue.has_a_free_slot() {
         let run = context.import.new_identification_run();
         let next = context.import.take_next_identification(run, context.shown.now()).await;
         let failed_before = std::mem::replace(&mut queue.take_failed, next.is_err());
         match next {
-            Ok(Some(NextIdentification::Taken(taken))) => start(context, queue, run, taken).await,
+            Ok(Some(NextIdentification::Taken(taken))) => {
+                start(context, queue, settle_token, settling, run, taken).await;
+            }
             Ok(Some(NextIdentification::Damaged { key, error })) => {
                 record(context, TAKE_NEXT, Some(&key), Err(error.into()));
             }
@@ -527,11 +534,13 @@ async fn fill_slots(context: &Context, queue: &mut Queue) {
 }
 
 /// Start `run` of the candidate the queue took for it. Where it cannot start,
-/// the failure is recorded as the identification of the candidate and of each
+/// the failure is stored as the identification of the candidate and of each
 /// copy, so its pane shows it and Retry identifies it again.
 async fn start(
     context: &Context,
     queue: &mut Queue,
+    settle_token: &CancellationToken,
+    settling: &mut JoinSet<(AnsweredRun, Settled)>,
     run: IdentifyRunId,
     taken: crate::tables::TakenIdentification,
 ) {
@@ -565,17 +574,10 @@ async fn start(
     let Err(error) = start_run(context, candidate, run, class).await else {
         return;
     };
-    queue.runs.pop();
-    record(
-        context,
-        "Record that an identification run could not start",
-        Some(&key),
-        context
-            .import
-            .fail_identification_start(&key, run, crate::SaveFailure::NotWritten { error })
-            .await,
-    );
-    queue.checks.follow_rows();
+    error!("identification: no run of {key} could start: {error}");
+    let index = queue.runs.len() - 1;
+    let not_started = Unanswered::NotStarted(crate::SaveFailure::NotWritten { error });
+    end_unanswered(context, queue, settle_token, settling, index, not_started);
 }
 
 /// Start the driver of `run`, or say why it could not start.

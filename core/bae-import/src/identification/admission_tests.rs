@@ -419,6 +419,51 @@ async fn a_run_that_cannot_read_its_start_fails_the_identification() {
         .await;
 }
 
+/// A run that could not start goes on, in its row and in the queue, until the
+/// store takes why it could not.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_s_failed_start_is_stored_once_the_store_works() {
+    let fixture = Fixture::new("run-start-unstored").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.scan(1).await;
+    crate::tables::import_state::tests::disown_the_draft(&fixture.db, &fixture.content_hash(&dir))
+        .await;
+    let column = crate::tables::import_state::StandingColumn::Identification;
+    let directory = fixture.temp.path();
+    crate::tables::ImportTables::fail_standing_writes_storing_for_test(
+        directory,
+        column,
+        "not_written",
+    )
+    .await;
+
+    fixture.start_explicit_lookup(&dir).await;
+    fixture.bugs.reported_about("the disk is full").await;
+    assert!(!matches!(
+        fixture.identification_status(&key).await,
+        Some(crate::IdentificationStatus::FinalizationFailed { .. })
+    ));
+    crate::tables::ImportTables::allow_standing_writes_storing_for_test(
+        directory,
+        column,
+        "not_written",
+    )
+    .await;
+
+    fixture
+        .await_facts(|facts| {
+            facts.get(&key).is_some_and(|facts| {
+                matches!(
+                    &facts.identification,
+                    Some(crate::IdentificationStatus::FinalizationFailed { .. })
+                )
+            })
+        })
+        .await;
+}
+
 /// A waiting candidate whose stored rows are damaged fails its identification,
 /// is reported as a bug, and keeps no other candidate waiting.
 #[tokio::test(flavor = "multi_thread")]

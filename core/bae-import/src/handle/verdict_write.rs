@@ -57,20 +57,13 @@ impl ImportServiceHandle {
 
     /// Store the verdict `run` reached, unless the candidate can no longer be
     /// answered or its files are not the ones the verdict answers, which the
-    /// write reads inside its own transaction. It runs under the commit lock
-    /// and ends `run`'s pending save itself, so a caller torn down mid-write
-    /// leaves nothing pending.
+    /// write reads inside its own transaction. It runs under the commit lock,
+    /// and a caller torn down mid-write undoes nothing.
     ///
     /// A verdict that lands ends `run`'s identification of the candidate in
     /// its own transaction: no read sees the verdict beside the run, or the
-    /// run gone without its verdict. A refused one ends it in a write of its
-    /// own, and a write that fails records the failure in one.
-    ///
-    /// The pending save ends under the commit lock too, the lock an Import
-    /// asked for while the answer's pick is read takes to mark the answer. So
-    /// that ask lands on the answer before its write, which then carries it
-    /// out, or after the save has ended, as an import of the stored pick:
-    /// never in between, where it would be lost.
+    /// run gone without its verdict. A refused one and a write that fails
+    /// leave the candidate standing at its answer, which the settle ends.
     pub(crate) async fn save_candidate_verdict_if_current(
         &self,
         candidate_key: &crate::CandidateKey,
@@ -83,69 +76,26 @@ impl ImportServiceHandle {
         self.committed(async move {
             let _commit =
                 this.services.folder_state_commit.lock("store an identification verdict").await;
-            match this.save_candidate_verdict_if_current_write(&candidate_key, &row, run).await {
-                Ok(Some(landed)) => Ok(VerdictWrite::Stored {
-                    import_asked: landed.ended.ended_with_import_asked(),
-                    cover_to_fetch: landed.cover_to_fetch,
-                }),
-                Ok(None) => {
-                    this.runtime.end_identification_answer(&candidate_key, run).await?;
-                    Ok(VerdictWrite::Refused)
-                }
-                Err(error) => {
-                    let recorded = this
-                        .runtime
-                        .fail_identification(
-                            &candidate_key,
-                            run,
-                            &crate::CandidateFiles {
-                                content_hash: row.content_hash.clone(),
-                                file_edit_revision: row.file_edit_revision,
-                            },
-                            crate::SaveFailure::NotWritten { error: error.to_string() },
-                        )
-                        .await;
-                    Err(match recorded {
-                        // A refused run records no failure; the settle still
-                        // hears the write's error.
-                        Ok(_) => error,
-                        Err(recording) => crate::ImportError::Internal {
-                            detail: format!(
-                            "{error}; recording that it was not written failed too: {recording}"
-                        ),
-                        },
-                    })
-                }
-            }
-        })
-        .await
-    }
-
-    /// The write itself, under the commit lock its caller holds. `None` when
-    /// it refused the verdict; otherwise what it did as it landed.
-    async fn save_candidate_verdict_if_current_write(
-        &self,
-        candidate_key: &crate::CandidateKey,
-        row: &crate::tables::NewImportCandidateVerdict,
-        run: crate::IdentifyRunId,
-    ) -> Result<Option<crate::tables::RunVerdictLanded>, crate::ImportError> {
-        match self
-            .services
-            .tables
-            .store_run_verdict(row, candidate_key, run, self.services.ids.as_ref())
-            .await?
-        {
+            let landed = this
+                .services
+                .tables
+                .store_run_verdict(&row, &candidate_key, run, this.services.ids.as_ref())
+                .await?;
+            let Some(landed) = landed else {
+                return Ok(VerdictWrite::Refused);
+            };
             // The verdict's write ended the answer, and what its run
             // published, inside it.
-            Some(landed) => {
-                #[cfg(any(test, feature = "test-utils"))]
-                self.runtime
-                    .tell_every_change(std::iter::once(candidate_key).chain(&landed.copies))
-                    .await;
-                Ok(Some(landed))
-            }
-            None => Ok(None),
-        }
+            #[cfg(any(test, feature = "test-utils"))]
+            this.runtime
+                .tell_every_change(std::iter::once(&candidate_key).chain(&landed.copies))
+                .await;
+            Ok(VerdictWrite::Stored {
+                import_asked: landed.ended.ended_with_import_asked(),
+                cover_to_fetch: landed.cover_to_fetch,
+            })
+        })
+        .await
     }
 }
 

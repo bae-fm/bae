@@ -385,6 +385,9 @@ async fn store_stop(
     closing: &CancellationToken,
 ) -> CheckEnd {
     let StartedCheck { check_id, key, files } = started;
+    if let Stopped::Failed(failure) = &stopped {
+        error!("identification: the check of {key} failed: {}", failure.error());
+    }
     let stored = store_end(
         &context.diagnostics,
         "Record what stopped a check against a folder's pictures",
@@ -505,15 +508,6 @@ pub(super) async fn finish(
     let Some(index) = started.iter().position(|check| check.run == run) else {
         return;
     };
-    let given_up = match &started[index].state {
-        CheckState::Settling { abandon } => abandon.is_cancelled(),
-        CheckState::Running => unreachable!("a check that ended was settling"),
-    };
-    if matches!(end, CheckEnd::Unstored) && !given_up {
-        // The store holds damage, which each run of the check would meet again:
-        // the check stays with the queue, which so doesn't start it.
-        return;
-    }
     let key = started.remove(index).started.key;
     queue.checks.look_for_waiting = true;
     match end {

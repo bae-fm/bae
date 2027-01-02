@@ -2,6 +2,7 @@
 //! pressing it matched, the draft they project into, and the write.
 
 use super::*;
+use crate::stored_end::store_end;
 use bae_identify::signals::SettledSignals;
 
 /// What became of one run's answer.
@@ -118,43 +119,49 @@ pub(super) const SETTLE_CHECK: &str = "settle a check against a folder's picture
 
 /// What `settle` says became of the answer of `answered`. A settle that panics
 /// is reported, and fails the identification as a write that did not land does.
+/// `token` is the settle's.
 pub(super) async fn settled_or_failed(
     context: &Context,
     answered: &AnsweredRun,
+    token: &CancellationToken,
     settle: impl std::future::Future<Output = Settled>,
 ) -> Settled {
     match bae_util::task_failure::caught(SETTLE_ANSWER, settle).await {
         Ok(settled) => settled,
         Err(failed) => {
             let error = context.diagnostics.panicked(failed).to_string();
-            answer_failed(context, answered, Settled::WriteFailed { error }).await
+            answer_failed(context, answered, Settled::WriteFailed { error }, token).await
         }
     }
 }
 
-/// Record that the answer of `answered` did not land, as `settled` says, for
+/// Store that the answer of `answered` did not land, as `settled` says, for
 /// its candidate and the copies that waited for it. [`Settled::RunEnded`] when
 /// the write of the failure finds the answer refused.
-async fn answer_failed(context: &Context, answered: &AnsweredRun, settled: Settled) -> Settled {
+async fn answer_failed(
+    context: &Context,
+    answered: &AnsweredRun,
+    settled: Settled,
+    token: &CancellationToken,
+) -> Settled {
     let AnsweredRun { key, files, run } = answered;
     let failure = settled.save_failure().expect("the answer did not land");
-    match context.import.fail_identification(key, *run, files, failure).await {
-        Ok(true) => settled,
-        Ok(false) => run_ended(key, settled),
-        Err(error) => {
-            super::queue::record(
-                context,
-                "Record that a candidate's answer could not be written",
-                Some(key),
-                Err(error),
-            );
-            settled
-        }
+    let recorded = store_end(
+        &context.diagnostics,
+        "Record that a candidate's answer could not be written",
+        &format!("{key}'s answer did not land: {}. Recording that failed", failure.error()),
+        token,
+        || context.import.fail_identification(key, *run, files, failure.clone()),
+    )
+    .await;
+    match recorded {
+        Some(false) => run_ended(key, settled),
+        Some(true) | None => settled,
     }
 }
 
-/// Settle one run's terminal answer and say what became of it, ending the
-/// runtime's pending save for an answer that never reached a write.
+/// Settle one run's terminal answer and say what became of it. An answer that
+/// did not land stands until its end is stored.
 pub(super) async fn settle_answer(
     context: &Context,
     candidate: &FolderCandidate,
@@ -167,24 +174,23 @@ pub(super) async fn settle_answer(
     match &settled {
         // A stored answer was not refused: its write checks.
         Settled::Stored { .. } | Settled::RunEnded => settled,
-        // A write that ran ended its own pending save.
-        Settled::Refused | Settled::WriteFailed { .. } => {
+        Settled::Refused | Settled::NoWrite(NoWrite::Abandoned) => {
+            store_end(
+                &context.diagnostics,
+                "End the identification of an answer that was not stored",
+                &key,
+                token,
+                || context.import.end_identification_answer(&key, run),
+            )
+            .await;
             unless_run_ended(context, &key, run, settled).await
         }
-        Settled::NoWrite(NoWrite::Abandoned) => {
-            super::queue::record(
-                context,
-                "End the identification of an answer that was given up",
-                Some(&key),
-                context.import.end_identification_answer(&key, run).await,
-            );
-            unless_run_ended(context, &key, run, settled).await
-        }
-        Settled::NoWrite(
+        Settled::WriteFailed { .. }
+        | Settled::NoWrite(
             NoWrite::Missing { .. } | NoWrite::Unwritable { .. } | NoWrite::Inapplicable { .. },
         ) => {
             let files = CandidateFiles::of(candidate);
-            answer_failed(context, &AnsweredRun { key, files, run }, settled).await
+            answer_failed(context, &AnsweredRun { key, files, run }, settled, token).await
         }
     }
 }

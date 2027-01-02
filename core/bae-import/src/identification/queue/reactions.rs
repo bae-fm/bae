@@ -3,6 +3,7 @@
 //! event was sent: the loop reads the rows again and follows them.
 
 use super::*;
+use crate::stored_end::store_end;
 use crate::ImportProgress;
 
 /// Apply `events` in the order they were sent.
@@ -84,7 +85,7 @@ async fn advance(
         // The run ended with no answer, as when its folder is out of reach,
         // which ends the identification of its candidate alone.
         RunReport::Unanswered(IdentifyState::Idle) => {
-            end_unanswered(context, queue, settle_token, settling, index);
+            end_unanswered(context, queue, settle_token, settling, index, Unanswered::Ended);
             return;
         }
         RunReport::Unanswered(_) => return,
@@ -105,19 +106,28 @@ async fn advance(
     )]
     settling.spawn(async move {
         let settle = settle_answer(&context, &candidate, run, answer, &settle_token);
-        let settled = settled_or_failed(&context, &answered, settle).await;
+        let settled = settled_or_failed(&context, &answered, &settle_token, settle).await;
         (answered, settled)
     });
 }
 
-/// Store that the run at `index` ended with no answer, beside the queue's runs
-/// and holding no slot. The run stays with the queue until its row says so.
-fn end_unanswered(
+/// How a run of the queue's ends that has no answer.
+pub(super) enum Unanswered {
+    /// It ended and said nothing.
+    Ended,
+    /// It could not start.
+    NotStarted(crate::SaveFailure),
+}
+
+/// Store how the run at `index`, which has no answer, ended, beside the queue's
+/// runs and holding no slot. The run stays with the queue until its row says so.
+pub(super) fn end_unanswered(
     context: &Context,
     queue: &mut Queue,
     settle_token: &CancellationToken,
     settling: &mut JoinSet<(AnsweredRun, Settled)>,
     index: usize,
+    unanswered: Unanswered,
 ) {
     let held = &mut queue.runs[index];
     let ended = AnsweredRun { key: held.candidate.key(), files: held.files.clone(), run: held.run };
@@ -130,18 +140,24 @@ fn end_unanswered(
         reason = "the write catches its own panic, and the queue joins every settle in its set and tells of a failed join"
     )]
     settling.spawn(async move {
+        let AnsweredRun { key, files: _, run } = &ended;
+        let (import, diagnostics) = (&context.import, &context.diagnostics);
         let end = async {
-            crate::stored_end::store_end(
-                &context.diagnostics,
-                "End the identification of a run that did not answer",
-                &ended.key,
-                &closing,
-                || context.import.end_identification_run(&ended.key, ended.run),
-            )
-            .await;
+            match unanswered {
+                Unanswered::Ended => {
+                    let what = "End the identification of a run that did not answer";
+                    let write = || import.end_identification_run(key, *run);
+                    store_end(diagnostics, what, key, &closing, write).await;
+                }
+                Unanswered::NotStarted(failure) => {
+                    let what = "Record that an identification run could not start";
+                    let write = || import.fail_identification_start(key, *run, failure.clone());
+                    store_end(diagnostics, what, key, &closing, write).await;
+                }
+            }
             Settled::RunEnded
         };
-        let settled = settled_or_failed(&context, &ended, end).await;
+        let settled = settled_or_failed(&context, &ended, &closing, end).await;
         (ended, settled)
     });
 }
