@@ -247,6 +247,7 @@ mod interrupted_open {
                     request.store(false, Ordering::SeqCst);
                     Ok(returned)
                 },
+                None,
                 || current.load(Ordering::SeqCst),
                 &mut cx.to_async(),
             )
@@ -261,7 +262,8 @@ mod interrupted_open {
         let opener = LibrarySessionOpener::new(cx.executor(), "en".into(), utc(), |_, _| ());
         let handle = Arc::new(TrackedHandle::default());
         let returned = handle.clone();
-        let result = opener.open_with(move || Ok(returned), || true, &mut cx.to_async()).await;
+        let result =
+            opener.open_with(move || Ok(returned), None, || true, &mut cx.to_async()).await;
         assert!(matches!(
             result,
             Outcome::Failed {
