@@ -114,7 +114,7 @@ impl FakeBridgeHost {
                     self.open_finished(&library, restore_playback, loading, cancellation).await;
                 StartupAnswer::Library { library_id, opened }
             }
-            Err(answer) => answer,
+            Err(answer) => *answer,
         };
         Ok(LibraryStartup { answer, not_removed })
     }
@@ -124,11 +124,11 @@ impl FakeBridgeHost {
     fn find_first(
         &self,
         not_removed: &mut Option<BridgeUnfinishedRemoval>,
-    ) -> Result<Arc<FakeLibrary>, StartupAnswer<OpenAnswer<FakeAppHandle>>> {
+    ) -> Result<Arc<FakeLibrary>, Box<StartupAnswer<OpenAnswer<FakeAppHandle>>>> {
         match self.unfinished.clone() {
-            Err(error) => return Err(StartupAnswer::LibrariesNotFound(error)),
+            Err(error) => return Err(Box::new(StartupAnswer::LibrariesNotFound(error))),
             Ok(Some(removal)) if removal.files_remain => {
-                return Err(StartupAnswer::RemovalUnfinished(removal))
+                return Err(Box::new(StartupAnswer::RemovalUnfinished(removal)))
             }
             Ok(Some(removal)) => {
                 if self.told_not_removed.set(()).is_ok() {
@@ -137,13 +137,16 @@ impl FakeBridgeHost {
             }
             Ok(None) => {}
         }
-        let libraries = self.found_libraries().map_err(StartupAnswer::LibrariesNotFound)?;
-        let first = libraries.into_iter().next().ok_or(StartupAnswer::NoLibrary)?;
+        let libraries = self
+            .found_libraries()
+            .map_err(|error| Box::new(StartupAnswer::LibrariesNotFound(error)))?;
+        let first =
+            libraries.into_iter().next().ok_or_else(|| Box::new(StartupAnswer::NoLibrary))?;
         match &first.library.state {
-            BridgeLibraryState::Unreadable { error } => Err(StartupAnswer::Unreadable {
+            BridgeLibraryState::Unreadable { error } => Err(Box::new(StartupAnswer::Unreadable {
                 library_id: first.library.id.clone(),
                 error: error.clone(),
-            }),
+            })),
             _ => Ok(first),
         }
     }
