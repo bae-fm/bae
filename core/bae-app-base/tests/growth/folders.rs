@@ -84,6 +84,7 @@ pub(crate) async fn folders(store: &Store, holds: Holds) -> Folders {
     sheeted(&library, SHEETED, holds.tracks).await;
     let owes = library.candidate(&other_folder(CHECK_OWED));
     lookups::owe_check(&library, &owes).await;
+    lookups::search(&library, &owes).await;
     let owed = library.tables().load_picture_check(&owes.files.content_hash()).await.unwrap();
     let owed_check = owed.expect("a check is owed").check_id;
     for artist in 0..artists {
@@ -213,7 +214,8 @@ pub(crate) fn other_folder(number: usize) -> String {
 }
 
 /// Which of the first artist's folders bae answered before reading its
-/// pictures, so that it waits for its check.
+/// pictures, so that it waits for its check. The person's search for it has no
+/// answer yet.
 pub(crate) const CHECK_OWED: usize = 5;
 /// Which of an artist's ten folders waits to be identified.
 pub(crate) const QUEUED: usize = 0;

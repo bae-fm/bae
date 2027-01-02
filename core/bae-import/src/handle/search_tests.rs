@@ -307,3 +307,63 @@ async fn picking_another_server_asks_a_live_search_again_on_it() {
     fixture.await_search_cards(&key, |groups| found(groups) == ["mb-official"]).await;
     mirror.release();
 }
+
+/// Wait until MusicBrainz's part of `key`'s typed search satisfies `wanted`.
+async fn await_musicbrainz(
+    fixture: &Fixture,
+    key: &crate::CandidateKey,
+    wanted: impl Fn(&crate::SourceSearch) -> bool,
+) {
+    let part = |parts: &std::collections::BTreeMap<_, _>| {
+        parts.get(&LookupCatalog::MusicBrainz).is_some_and(&wanted)
+    };
+    fixture.await_search_sources(key, part).await;
+}
+
+/// While the store takes neither an answer nor its failure, its source goes on
+/// searching, which Retry leaves alone. It fails once the store works, and Retry
+/// asks it again.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_refused_twice_fails_its_source_once_the_store_works() {
+    let (fixture, key) = held_search("search-end-refused").await;
+    fixture.provider.release();
+    let directory = fixture.temp.path();
+    crate::tables::ImportTables::refuse_search_ends_for_test(directory).await;
+    search_for(&fixture, &key, "Album").await;
+    fixture.bugs.reported_about("search as failed: ").await;
+    await_musicbrainz(&fixture, &key, |part| matches!(part, crate::SourceSearch::Searching)).await;
+    let retried = fixture.import.services.tables.retry_candidate_search(&key).await.unwrap();
+    assert!(retried.is_none(), "no source failed: {retried:?}");
+
+    crate::tables::ImportTables::take_search_ends_for_test(directory).await;
+    await_musicbrainz(&fixture, &key, |part| matches!(part, crate::SourceSearch::Failed(_))).await;
+
+    fixture.import.retry_candidate_search(key.clone()).await.unwrap();
+    fixture.await_search_cards(&key, |groups| found(groups) == ["mb-typed"]).await;
+}
+
+/// A catalog that could not be switched off, because the store refused it, goes
+/// on answering the searches that ask it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_catalog_whose_switch_off_failed_still_answers() {
+    let (fixture, key) = held_search("search-switch-refused").await;
+    fixture.use_discogs().await;
+    fixture.provider.route("/database/search", 200, r#"{"results":[]}"#);
+    search_for(&fixture, &key, "Album").await;
+    fixture.provider.wait_for_request("/release?", 1).await;
+    bae_preferences::PreferencesRow::new(fixture.db.clone())
+        .set_catalog_enabled(
+            bae_catalogs::servers::BuildServers::MirrorsAndOfficial,
+            LookupCatalog::MusicBrainz,
+            false,
+        )
+        .await
+        .unwrap();
+    let directory = fixture.temp.path();
+    crate::tables::ImportTables::refuse_search_ends_for_test(directory).await;
+    fixture.import.stop_asking_source(LookupCatalog::MusicBrainz).await.unwrap_err();
+    crate::tables::ImportTables::take_search_ends_for_test(directory).await;
+
+    fixture.provider.release();
+    fixture.await_search_cards(&key, |groups| found(groups) == ["mb-typed"]).await;
+}

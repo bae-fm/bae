@@ -6,27 +6,28 @@ use bae_catalogs::search::SearchQuery;
 use std::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
-/// The typed search each candidate's lookups answer, and the tokens that end
-/// them: one search per candidate at a time, so a newer one's token takes the
-/// place of the older one's, which is cancelled.
+/// The tokens that end the lookups under way of each candidate's typed search:
+/// one search per candidate at a time, so a newer one's token takes the place of
+/// the older one's, which is cancelled. Which catalogs a search still asks is in
+/// its rows.
 #[derive(Clone)]
 pub(super) struct SearchLookups(Arc<Mutex<HashMap<crate::CandidateKey, CandidateLookups>>>);
 
 /// The lookups of one candidate's search.
 struct CandidateLookups {
     run: SearchRun,
-    query: SearchQuery,
     /// Ends every lookup of the search.
     stop: CancellationToken,
-    /// Ends the lookup under way of each catalog still asked.
+    /// Ends the lookup under way of each catalog.
     asking: HashMap<LookupCatalog, CancellationToken>,
 }
 
-/// A part of a search whose lookup is under way.
-struct AskedPart {
-    key: crate::CandidateKey,
-    query: SearchQuery,
-    run: SearchRun,
+/// What a lookup that starts has in the search's [`CandidateLookups`].
+struct StartedLookup {
+    /// Ends the lookup.
+    stop: CancellationToken,
+    /// Whether it took the place of one that was under way.
+    replaces: bool,
 }
 
 impl SearchLookups {
@@ -34,18 +35,17 @@ impl SearchLookups {
         Self(Default::default())
     }
 
-    /// The token the lookup of `catalog` in `key`'s search `run` watches, in
-    /// place of any lookup of it under way, which is cancelled; `token` makes
-    /// the search's own for its first. `None` when a newer search of `key` has
-    /// replaced it.
+    /// The lookup of `catalog` in `key`'s search `run` starts, in place of any
+    /// lookup of it under way, which is cancelled; `token` makes the search's
+    /// own token for its first. `None` when a newer search of `key` has replaced
+    /// it.
     fn start(
         &self,
         key: &crate::CandidateKey,
         run: SearchRun,
         catalog: LookupCatalog,
-        query: &SearchQuery,
         token: impl FnOnce() -> CancellationToken,
-    ) -> Option<CancellationToken> {
+    ) -> Option<StartedLookup> {
         let mut searches = self.0.lock().expect("search lookups lock poisoned");
         match searches.get(key) {
             Some(current) if current.run.number() > run.number() => return None,
@@ -54,55 +54,36 @@ impl SearchLookups {
                 if let Some(older) = older {
                     older.stop.cancel();
                 }
-                let lookups = CandidateLookups {
-                    run,
-                    query: query.clone(),
-                    stop: token(),
-                    asking: HashMap::new(),
-                };
+                let lookups = CandidateLookups { run, stop: token(), asking: HashMap::new() };
                 searches.insert(key.clone(), lookups);
             }
         }
         let lookups = searches.get_mut(key).expect("the search was stored above");
         let stop = lookups.stop.child_token();
-        if let Some(replaced) = lookups.asking.insert(catalog, stop.clone()) {
+        let replaced = lookups.asking.insert(catalog, stop.clone());
+        if let Some(replaced) = &replaced {
             replaced.cancel();
         }
-        Some(stop)
+        Some(StartedLookup { stop, replaces: replaced.is_some() })
     }
 
-    /// The lookup of `catalog` in `key`'s search `run` is over.
-    fn ended(&self, key: &crate::CandidateKey, run: SearchRun, catalog: LookupCatalog) {
+    /// The lookup of `catalog` in `key`'s search `run` that `stop` ends is over.
+    fn ended(
+        &self,
+        key: &crate::CandidateKey,
+        run: SearchRun,
+        catalog: LookupCatalog,
+        stop: &CancellationToken,
+    ) {
         let mut searches = self.0.lock().expect("search lookups lock poisoned");
+        // A cancelled lookup gave its place up to the one that replaced it.
+        if stop.is_cancelled() {
+            return;
+        }
         if let Some(lookups) = searches.get_mut(key) {
             if lookups.run.number() == run.number() {
                 lookups.asking.remove(&catalog);
             }
-        }
-    }
-
-    /// The searches with a lookup of `catalog` under way.
-    fn asking(&self, catalog: LookupCatalog) -> Vec<AskedPart> {
-        let searches = self.0.lock().expect("search lookups lock poisoned");
-        searches
-            .iter()
-            .filter(|(_, lookups)| lookups.asking.contains_key(&catalog))
-            .map(|(key, lookups)| AskedPart {
-                key: key.clone(),
-                query: lookups.query.clone(),
-                run: lookups.run,
-            })
-            .collect()
-    }
-
-    /// Cancel the lookup of `catalog` in `key`'s search `run`, which stays
-    /// listed as under way until another takes its place. A newer search's
-    /// lookup is left to run.
-    fn cancel(&self, key: &crate::CandidateKey, run: SearchRun, catalog: LookupCatalog) {
-        let searches = self.0.lock().expect("search lookups lock poisoned");
-        let of_run = searches.get(key).filter(|lookups| lookups.run.number() == run.number());
-        if let Some(stop) = of_run.and_then(|lookups| lookups.asking.get(&catalog)) {
-            stop.cancel();
         }
     }
 
@@ -136,13 +117,18 @@ impl ImportServiceHandle {
         candidate_key: crate::CandidateKey,
         query: SearchQuery,
     ) -> Result<(), crate::ImportError> {
-        let sources = self.catalog_availability().await?;
-        let (run, asked) =
-            self.services.tables.start_candidate_search(&candidate_key, &query, &sources).await?;
-        for source in asked {
-            self.spawn_source_search(candidate_key.clone(), query.clone(), source, run);
-        }
-        Ok(())
+        let this = self.clone();
+        self.committed(async move {
+            let sources = this.catalog_availability().await?;
+            let tables = &this.services.tables;
+            let (run, asked) =
+                tables.start_candidate_search(&candidate_key, &query, &sources).await?;
+            for source in asked {
+                this.spawn_source_search(candidate_key.clone(), query.clone(), source, run);
+            }
+            Ok(())
+        })
+        .await
     }
 
     /// Re-ask only the sources that failed, keeping what the others found and
@@ -153,16 +139,19 @@ impl ImportServiceHandle {
         &self,
         candidate_key: crate::CandidateKey,
     ) -> Result<(), crate::ImportError> {
-        let Some((run, query, sources)) =
-            self.services.tables.retry_candidate_search(&candidate_key).await?
-        else {
-            debug!("retry_candidate_search: {candidate_key} has no source to re-ask");
-            return Ok(());
-        };
-        for source in sources {
-            self.spawn_source_search(candidate_key.clone(), query.clone(), source, run);
-        }
-        Ok(())
+        let this = self.clone();
+        self.committed(async move {
+            let retried = this.services.tables.retry_candidate_search(&candidate_key).await?;
+            let Some((run, query, sources)) = retried else {
+                debug!("retry_candidate_search: {candidate_key} has no source to re-ask");
+                return Ok(());
+            };
+            for source in sources {
+                this.spawn_source_search(candidate_key.clone(), query.clone(), source, run);
+            }
+            Ok(())
+        })
+        .await
     }
 
     /// Whether the library asks each catalog, as the preferences stand.
@@ -189,8 +178,8 @@ impl ImportServiceHandle {
     }
 
     /// Another server was picked for `catalog`, or the catalog was switched
-    /// off. A search still asking the catalog asks it again, at the server now
-    /// picked. Where the catalog can't be asked, its part of every search
+    /// off. Each search whose row still asks the catalog asks it again, at the
+    /// server now picked. Where the catalog can't be asked, its part of every search
     /// closes, wherever the person is looking, and the releases it returned
     /// go.
     ///
@@ -201,26 +190,23 @@ impl ImportServiceHandle {
         catalog: LookupCatalog,
     ) -> Result<(), bae_store::DbError> {
         if !self.catalog_state(catalog).await?.is_on() {
+            self.services.tables.switch_search_source_off(catalog).await?;
+            // Their parts are closed, so their answers would land nowhere.
             self.searches.give_up(catalog);
-            return self.services.tables.switch_search_source_off(catalog).await;
+            return Ok(());
         }
-        for AskedPart { key, query, run } in self.searches.asking(catalog) {
-            // The lookup given up may have been waiting on musicbrainz.org;
-            // the one that replaces it says so where it waits too. It ends
-            // first, so that it says nothing after the word is cleared.
-            self.searches.cancel(&key, run, catalog);
-            if catalog == LookupCatalog::MusicBrainz {
-                self.services.tables.set_candidate_search_musicbrainz_busy(run, false).await?;
-            }
-            self.spawn_source_search(key, query, catalog, run);
+        let asking = self.services.tables.searches_asking(catalog).await?;
+        for (candidate_key, run, query) in asking {
+            self.spawn_source_search(candidate_key, query, catalog, run);
         }
         Ok(())
     }
 
     /// Run one source's part of a search and land it on the search's run,
     /// which takes it only while that part is still searching. A newer search
-    /// of the candidate and the service's stop give the lookup up, and then
-    /// nothing lands; the stop waits for a landing under way.
+    /// of the candidate, a lookup that replaces this one and the service's stop
+    /// give the lookup up, and then nothing lands; the stop waits for a landing
+    /// under way.
     fn spawn_source_search(
         &self,
         candidate_key: crate::CandidateKey,
@@ -228,8 +214,8 @@ impl ImportServiceHandle {
         source: LookupCatalog,
         run: SearchRun,
     ) {
-        let Some(stop) =
-            self.searches.start(&candidate_key, run, source, &query, || self.tasks.stop_token())
+        let Some(StartedLookup { stop, replaces }) =
+            self.searches.start(&candidate_key, run, source, || self.tasks.stop_token())
         else {
             debug!("{candidate_key}'s search was replaced before {} was asked", source.as_str());
             return;
@@ -245,6 +231,19 @@ impl ImportServiceHandle {
                 // A lookup that panics lands as failed, so its source stops
                 // showing a search under way.
                 let lookup = bae_util::task_failure::caught("ask one source a search", async {
+                    let what = "Record a search's wait on MusicBrainz";
+                    let unrecorded = |error: bae_store::DbError| {
+                        diagnostics.report_failure(what, &error);
+                        bae_catalogs::Failure::Internal(bae_catalogs::InternalFailure {
+                            detail: format!("{what}: {error}"),
+                        })
+                    };
+                    // The lookup that this one replaces may have been waiting on
+                    // musicbrainz.org; this one says so where it waits too.
+                    if replaces && source == LookupCatalog::MusicBrainz {
+                        let waits = tables.set_candidate_search_musicbrainz_busy(run, false);
+                        waits.await.map_err(unrecorded)?;
+                    }
                     let session = catalogs.search_session(source).await.map_err(|error| {
                         crate::ImportError::from(error).failure(&format!(
                             "asking {} a search for {:?}",
@@ -263,13 +262,7 @@ impl ImportServiceHandle {
                         .await;
                     match asked {
                         Ok((found, _busy)) => found,
-                        Err(error) => {
-                            let what = "Record a search's wait on MusicBrainz";
-                            diagnostics.report_failure(what, &error);
-                            Err(bae_catalogs::Failure::Internal(bae_catalogs::InternalFailure {
-                                detail: format!("{what}: {error}"),
-                            }))
-                        }
+                        Err(error) => Err(unrecorded(error)),
                     }
                 });
                 let Some(looked_up) = stop.run_until_cancelled(lookup).await else {
@@ -281,8 +274,9 @@ impl ImportServiceHandle {
                         Err(bae_catalogs::Failure::Internal(diagnostics.panicked(failed).into()))
                     }
                 };
-                land_source_search(&tables, &diagnostics, &candidate_key, run, source, found).await;
-                searches.ended(&candidate_key, run, source);
+                let landing = Landing { key: &candidate_key, run, source, stop: &stop };
+                land_source_search(&tables, &diagnostics, landing, found).await;
+                searches.ended(&candidate_key, run, source, &stop);
             },
             // The landing is what panicked, so nothing is left to land.
             |_| {},
@@ -359,47 +353,51 @@ impl ImportServiceHandle {
     }
 }
 
-/// Land one source's answer on `candidate_key`'s search run `run`. The
-/// search was started by a person who is not waiting on this answer, so a
-/// landing that cannot be written is reported as a bug and stored as the
-/// source's failure.
+/// Where the answer of one lookup lands.
+struct Landing<'a> {
+    key: &'a crate::CandidateKey,
+    run: SearchRun,
+    source: LookupCatalog,
+    /// Ends the lookup, which then lands nothing more.
+    stop: &'a CancellationToken,
+}
+
+/// Land one source's answer on its part of a search. The search was started by
+/// a person who is not waiting on this answer, so a landing that cannot be
+/// written is reported as a bug and stored as the source's failure. The source
+/// reads as searching until one of the two is stored.
 async fn land_source_search(
     tables: &crate::tables::ImportTables,
     diagnostics: &bae_diagnostics::Diagnostics,
-    candidate_key: &crate::CandidateKey,
-    run: SearchRun,
-    source: LookupCatalog,
+    landing: Landing<'_>,
     found: bae_catalogs::search::SourceLookup,
 ) {
-    match tables.land_candidate_search(run, source, found).await {
-        Ok(true) => {}
-        Ok(false) => debug!(
-            "{}'s {} search landed on no part still searching",
-            candidate_key,
-            source.as_str()
-        ),
-        // The answer could not be saved, so the source would read as
-        // searching for good. It is stored as failed with the error, which
-        // Retry asks again.
-        Err(error) => {
-            let what = format!("land {}'s {} search", candidate_key, source.as_str());
-            diagnostics.report_failure_as(
-                "Store the answer to a candidate search",
-                &error,
-                &format_args!("{what}: {}", bae_util::error_text::CauseChain(&error)),
-            );
-            let failed = Err(bae_catalogs::Failure::Internal(bae_catalogs::InternalFailure {
-                detail: format!("{what}: {error}"),
-            }));
-            match tables.land_candidate_search(run, source, failed).await {
-                Ok(_) => {}
-                Err(error) => diagnostics.report_failure_as(
-                    "Record the failed candidate search",
-                    &error,
-                    &format_args!("{what} as failed: {}", bae_util::error_text::CauseChain(&error)),
-                ),
-            }
-        }
+    let Landing { key, run, source, stop } = landing;
+    let nowhere = || debug!("{key}'s {} search is no longer searching", source.as_str());
+    let error = match tables.land_candidate_search(run, source, found).await {
+        Ok(true) => return,
+        Ok(false) => return nowhere(),
+        Err(error) => error,
+    };
+    let what = format!("land {key}'s {} search", source.as_str());
+    diagnostics.report_failure_as(
+        "Store the answer to a candidate search",
+        &error,
+        &format_args!("{what}: {}", bae_util::error_text::CauseChain(&error)),
+    );
+    // The lookup that replaced this one answers the part.
+    if stop.is_cancelled() {
+        return;
+    }
+    let failed = bae_catalogs::Failure::Internal(bae_catalogs::InternalFailure {
+        detail: format!("{what}: {error}"),
+    });
+    let (operation, what) = ("Record the failed candidate search", format!("{what} as failed"));
+    let stored = crate::stored_end::store_end(diagnostics, operation, &what, stop, || {
+        tables.land_candidate_search(run, source, Err(failed.clone()))
+    });
+    if stored.await == Some(false) {
+        nowhere();
     }
 }
 

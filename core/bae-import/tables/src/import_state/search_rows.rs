@@ -418,6 +418,19 @@ coven::read!(
 "#
 );
 
+// The searches that still ask `catalog`, each with its query's columns.
+coven::read!(
+    SearchesAsking(catalog: String) { candidate_key: CandidateKey },
+    r#"
+    SELECT typed.candidate_key, typed.search_run, typed.mode, typed.artist, typed.album,
+           typed.catalog_number, typed.barcode
+    FROM import_candidate_search_source AS part
+    JOIN import_candidate_search AS typed ON typed.search_run = part.search_run
+    WHERE part.catalog = :catalog AND part.state = 'searching'
+    ORDER BY typed.search_run
+"#
+);
+
 // The searches that hold a release `source` returned.
 coven::read!(
     SearchesHoldingSource(source: String) { search_run: i64 },
@@ -596,6 +609,30 @@ impl ImportTables {
             .await
     }
 
+    /// The searches whose part of `catalog` is still searching: the candidate of
+    /// each, its run and its query.
+    pub async fn searches_asking(
+        &self,
+        catalog: LookupCatalog,
+    ) -> Result<Vec<(CandidateKey, SearchRun, SearchQuery)>, DbError> {
+        let asked = SearchesAskingParams { catalog: catalog.as_str().to_owned() };
+        let asking =
+            self.store.read(move |sql| Ok(bae_store::statement_rows(&sql, &asked)?)).await?;
+        asking
+            .into_iter()
+            .map(|search| {
+                let query = query_of(QueryColumns {
+                    mode: &search.mode,
+                    artist: search.artist.as_deref(),
+                    album: search.album.as_deref(),
+                    catalog_number: search.catalog_number.as_deref(),
+                    barcode: search.barcode.as_deref(),
+                })?;
+                Ok((search.candidate_key, SearchRun::of(search.search_run), query))
+            })
+            .collect()
+    }
+
     /// Write whether MusicBrainz keeps the search `run` waiting. A search
     /// with no MusicBrainz part still searching waits for nothing, so it
     /// writes nothing.
@@ -698,13 +735,32 @@ impl ImportTables {
     /// library under `directory`, fails to be stored, as a full disk fails
     /// it.
     pub async fn fail_search_match_writes_for_test(directory: &std::path::Path) {
+        let refused = "CREATE TRIGGER fail_search_match_write BEFORE INSERT ON \
+                       import_candidate_match BEGIN SELECT RAISE(ABORT, 'the disk is full'); END;";
+        Self::plant_in_searches_for_test(directory, refused).await;
+    }
+
+    /// Refuse each write that would end a catalog's part of a search, in the
+    /// library file in `directory`, as a full disk would.
+    pub async fn refuse_search_ends_for_test(directory: &std::path::Path) {
+        let refused = "CREATE TRIGGER refuse_search_ends BEFORE UPDATE ON \
+                       import_candidate_search_source WHEN NEW.state <> 'searching' \
+                       BEGIN SELECT RAISE(ABORT, 'planted: no search ends'); END;";
+        Self::plant_in_searches_for_test(directory, refused).await;
+    }
+
+    /// Undo [`Self::refuse_search_ends_for_test`].
+    pub async fn take_search_ends_for_test(directory: &std::path::Path) {
+        Self::plant_in_searches_for_test(directory, "DROP TRIGGER refuse_search_ends;").await;
+    }
+
+    async fn plant_in_searches_for_test(directory: &std::path::Path, damage: &'static str) {
         let directory = directory.to_path_buf();
         bae_util::test_spawn::on_blocking_pool(move || {
             bae_store::test_fixtures::planted_damage::plant_in_library_file(
                 &directory,
-                "import_candidate_match",
-                "CREATE TRIGGER fail_search_match_write BEFORE INSERT ON import_candidate_match \
-                 BEGIN SELECT RAISE(ABORT, 'the disk is full'); END;",
+                "import_candidate_search",
+                damage,
             )
         })
         .await;

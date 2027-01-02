@@ -9,6 +9,7 @@ use bae_catalogs::source_release::{SourceRelease, UnfetchedDocument, UnfetchedRe
 use bae_catalogs::LookupFailure;
 use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_identify::{LookupChoiceEdit, PressingLink};
+use bae_import::candidate_search::SearchRun;
 use bae_import::folder_scanner::FolderCandidate;
 use bae_import::test_searches::typed_query;
 use bae_import::test_verdicts::found_release;
@@ -43,16 +44,23 @@ pub(crate) struct LookedUp {
     pub(crate) picture: String,
 }
 
+/// Search for `candidate` as the person does, with each catalog still to answer.
+pub(crate) async fn search(library: &import::Library, candidate: &FolderCandidate) -> SearchRun {
+    let sources = LookupCatalog::ALL
+        .map(|catalog| CatalogAvailability { catalog, state: SourceAvailability::On });
+    let (tables, key) = (library.tables(), candidate.key());
+    let (search, _asked) =
+        tables.start_candidate_search(&key, &typed_query(), &sources).await.unwrap();
+    search
+}
+
 /// Search for `candidate` as the person does, with one catalog answering and
 /// the other failing, change its identification, fail to import it from its
 /// pane, say that linking it to its album waits on a busy MusicBrainz, and read
 /// the picture in its tags.
 pub(crate) async fn look_up(library: &import::Library, candidate: &FolderCandidate) -> LookedUp {
     let (tables, key) = (library.tables(), candidate.key());
-    let sources = LookupCatalog::ALL
-        .map(|catalog| CatalogAvailability { catalog, state: SourceAvailability::On });
-    let (search, _asked) =
-        tables.start_candidate_search(&key, &typed_query(), &sources).await.unwrap();
+    let search = search(library, candidate).await;
     let found = vec![found_release(FOUND, "found-group"), found_release("mb-other", "other-group")];
     let failed = Err(LookupFailure::Timeout.into());
     for (catalog, answer) in
