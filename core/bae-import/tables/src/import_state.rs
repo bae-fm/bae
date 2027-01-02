@@ -94,8 +94,8 @@ pub use preparation_rows::{
 };
 pub(crate) use queue_rows::{admit_found_on, follow_scan_on};
 pub use queue_rows::{
-    end_file_work_unless_of_on, CancelledIdentification, FoundReleases, NextIdentification,
-    TakenIdentification,
+    end_file_work_unless_of_on, CancelledIdentification, FoundReleases, IdentificationInFlight,
+    NextIdentification, TakenIdentification,
 };
 pub use release_link_rows::StoredReleaseLink;
 pub use rows::current_state_of;

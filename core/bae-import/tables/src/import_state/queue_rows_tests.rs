@@ -316,9 +316,15 @@ async fn a_cancel_ends_each_copy_and_names_the_run() {
     expected.sort();
     assert_eq!(cancelled, expected);
     assert_eq!(queue(&tables).await, vec![other.key()]);
-    let keys = [&first, &second, &other].map(FolderCandidate::key).to_vec();
-    let in_flight = tables.identifications_in_flight(keys).await.unwrap();
-    assert_eq!(in_flight.into_keys().collect::<Vec<_>>(), vec![other.key()]);
+    let keys = [&first, &second, &other].map(FolderCandidate::key);
+    assert_eq!(
+        tables.identifications_in_flight(&keys).await.unwrap(),
+        vec![IdentificationInFlight {
+            key: other.key(),
+            files: CandidateFiles::of(&other),
+            run: None
+        }]
+    );
 
     assert_eq!(tables.cancel_every_identification().await.unwrap().len(), 1);
     assert_eq!(queue(&tables).await, Vec::new());

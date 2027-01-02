@@ -412,6 +412,38 @@ fn cancel_on(
     Ok(cancelled)
 }
 
+/// A candidate being identified: the files it is identified as, and its run,
+/// `None` while it waits for one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IdentificationInFlight {
+    pub key: CandidateKey,
+    pub files: CandidateFiles,
+    pub run: Option<IdentifyRunId>,
+}
+
+// Each of the candidates at `keys` that is being identified.
+coven::read!(
+    InFlightOfKeys(keys: String) { key: CandidateKey },
+    r#"
+    SELECT standing.standing_key AS key, standing.*
+    FROM @crate::import_state::fragments::Standing(
+        keys: (SELECT unhex(asked.value) AS candidate_key FROM json_each(:keys) AS asked))
+        AS standing
+    WHERE standing.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
+"#
+);
+
+impl IdentificationInFlight {
+    fn of(row: InFlightOfKeysRow) -> Result<Self, DbError> {
+        let InFlightOfKeysRow { key, standing } = row;
+        let standing = super::standing_rows::standing_of(Some(standing), &key)?;
+        let Some(StoredIdentification { files, stage }) = standing.identification else {
+            panic!("{key}, read as being identified, has no identification");
+        };
+        Ok(Self { key, files, run: stage.run() })
+    }
+}
+
 // The stored answers that are owed a check while their files are being
 // identified, whose run decides the answer in place of the check.
 coven::read!(
@@ -543,20 +575,11 @@ impl ImportTables {
     /// The identification in flight of each of `keys` that has one.
     pub async fn identifications_in_flight(
         &self,
-        keys: Vec<CandidateKey>,
-    ) -> Result<HashMap<CandidateKey, StoredIdentification>, DbError> {
-        self.store
-            .read(move |sql| {
-                let mut in_flight = HashMap::new();
-                for key in keys {
-                    let held = super::load_standing_on(&sql, &key)?.identification;
-                    if let Some(held) = held.filter(|held| held.stage.in_flight()) {
-                        in_flight.insert(key, held);
-                    }
-                }
-                Ok(in_flight)
-            })
-            .await
+        keys: impl IntoIterator<Item = &CandidateKey>,
+    ) -> Result<Vec<IdentificationInFlight>, DbError> {
+        let request = InFlightOfKeysParams { keys: crate::key_hex_list(keys.into_iter()) };
+        let in_flight = self.store.read_rows(request).await?;
+        in_flight.into_iter().map(IdentificationInFlight::of).collect()
     }
 
     /// Whether a candidate with the files `files` is being identified.

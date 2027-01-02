@@ -77,7 +77,7 @@ impl IdentificationHandle {
                     );
                     return Ok(());
                 }
-                commands.send(Command::Asked).map_err(|_| crate::ImportError::Stopped)
+                commands.send(Command::Asked).map_err(|_stopped| crate::ImportError::Stopped)
             })
             .await
     }
@@ -93,7 +93,9 @@ impl IdentificationHandle {
         self.import
             .committed(async move {
                 if !import.ask_running_identifications_again().await?.is_empty() {
-                    commands.send(Command::Asked).map_err(|_| crate::ImportError::Stopped)?;
+                    commands
+                        .send(Command::Asked)
+                        .map_err(|_stopped| crate::ImportError::Stopped)?;
                 }
                 Ok(())
             })
@@ -202,7 +204,7 @@ impl IdentificationHandle {
                 if import.edit_candidate_lookup_choices(&candidate_key, edit).await?.is_empty() {
                     return Ok(());
                 }
-                commands.send(Command::Asked).map_err(|_| crate::ImportError::Stopped)
+                commands.send(Command::Asked).map_err(|_stopped| crate::ImportError::Stopped)
             })
             .await
     }
@@ -295,8 +297,8 @@ async fn tell_cancelled(
     let (done, stopped) = tokio::sync::oneshot::channel();
     commands
         .send(Command::Cancelled { asked, cancelled, done })
-        .map_err(|_| crate::ImportError::Stopped)?;
-    stopped.await.map_err(|_| crate::ImportError::Stopped)
+        .map_err(|_stopped| crate::ImportError::Stopped)?;
+    stopped.await.map_err(|_stopped| crate::ImportError::Stopped)
 }
 
 /// The candidate one pane shows. While a pane shows a candidate, the queue

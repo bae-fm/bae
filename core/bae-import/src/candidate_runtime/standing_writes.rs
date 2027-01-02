@@ -231,8 +231,8 @@ impl CandidateRuntime {
 
     /// Whether `key` is being identified, waiting for its run included.
     pub(crate) async fn is_being_identified(&self, key: &CandidateKey) -> Result<bool, DbError> {
-        let in_flight = self.tables.identifications_in_flight(vec![key.clone()]).await?;
-        Ok(in_flight.contains_key(key))
+        let in_flight = self.tables.identifications_in_flight([key]).await?;
+        Ok(!in_flight.is_empty())
     }
 
     /// `run`'s answer is disposed of with no write of its verdict. Returns

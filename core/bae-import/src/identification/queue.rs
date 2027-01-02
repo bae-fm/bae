@@ -144,8 +144,8 @@ impl Queue {
 /// refused the answer it is given up, and otherwise it settles to its end.
 async fn follow_rows(context: &Context, queue: &mut Queue) {
     queue.look_for_waiting = true;
-    let keys = queue.runs.iter().map(|run| run.candidate.key());
-    let keys = keys.chain(queue.shown.iter().cloned()).collect();
+    let running: Vec<_> = queue.runs.iter().map(|run| run.candidate.key()).collect();
+    let keys = running.iter().chain(&queue.shown);
     let in_flight = match context.tables.identifications_in_flight(keys).await {
         Ok(in_flight) => in_flight,
         Err(error) => {
@@ -153,17 +153,16 @@ async fn follow_rows(context: &Context, queue: &mut Queue) {
             return;
         }
     };
-    queue.shown_files = queue
-        .shown
+    queue.shown_files = in_flight
         .iter()
-        .filter_map(|key| in_flight.get(key))
-        .map(|identification| identification.files.clone())
+        .filter(|held| queue.shown.contains(&held.key))
+        .map(|held| held.files.clone())
         .collect();
     let mut ended = Vec::new();
     for run in std::mem::take(&mut queue.runs) {
         let key = run.candidate.key();
-        let now = in_flight.get(&key);
-        let over = now.and_then(|now| now.stage.run()) != Some(run.run)
+        let now = in_flight.iter().find(|held| held.key == key);
+        let over = now.and_then(|now| now.run) != Some(run.run)
             && match &run.state {
                 RunState::Going => {
                     context.import.stop_identification(&key);
