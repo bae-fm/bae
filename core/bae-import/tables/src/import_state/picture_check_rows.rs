@@ -188,7 +188,6 @@ coven::read!(
 // its earlier state names that the library holds.
 coven::fragment!(
     StoredPictureCheck with files(content_hash TEXT) {
-        checked_hash: sql,
         check_id: String,
         covers: Option<String>,
         cover_fetch_ended: bool,
@@ -198,8 +197,8 @@ coven::fragment!(
         held_artists: String
     },
     r#"
-    SELECT owed.content_hash AS checked_hash, owed.check_id, owed.covers,
-        owed.cover_fetch_ended, owed.asked, owed.earlier, owed.earlier_cover,
+    SELECT owed.check_id, owed.covers, owed.cover_fetch_ended, owed.asked, owed.earlier,
+        owed.earlier_cover,
         (SELECT json_group_array(artist.person_id)
          FROM @bae_records::records::spread_fragments::PersonRow AS artist
          WHERE artist.person_id IN (
