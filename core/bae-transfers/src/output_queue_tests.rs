@@ -264,6 +264,7 @@ async fn an_entry_that_panics_fails_and_the_next_one_runs() {
 /// A cancel landing between the worker picking a release and starting it
 /// stops the work just spawned, and the entry is neither failed nor
 /// re-added.
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 async fn a_cancel_before_the_start_aborts_the_work() {
     let (queue, _tmp) = queue().await;
