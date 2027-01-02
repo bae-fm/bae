@@ -1063,6 +1063,10 @@ task_types = [
     "bae_catalog_job::worker::Worker",
     "bae_catalog_job::update::Job",
     "bae_catalog_job::update::Checked",
+    # The log of one run of the job, which the program makes for the run and
+    # shares with its tracing until the run ends.
+    "bae_catalog_job::run::Log",
+    "bae_catalog_job::run::Lines",
     # A client asking Discogs with the library's stored key, for one call.
     "bae_catalogs::discogs::client::DiscogsClient",
     # The guard that cancels one call the app may stop when the call's future
