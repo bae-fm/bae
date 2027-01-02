@@ -178,6 +178,42 @@ async fn cancelling_every_import_ends_one_whose_command_is_not_sent() {
     shut_down(handle).await;
 }
 
+/// A cancel whose caller leaves while its write runs still stops the import's
+/// work and says so.
+async fn cancel_with_the_caller_gone<F>(
+    cancel: impl FnOnce(ImportServiceHandle, crate::CandidateKey) -> F,
+) where
+    F: std::future::Future<Output = Result<(), crate::ImportError>>,
+{
+    let (handle, _tmp, key, _) = two_importable().await;
+    let runs = handle.hold_imports(crate::import_cancel::HoldPoint::Run);
+    let mut events = handle.every_event();
+    let import_id = handle.start_import(&key).await.unwrap().expect_queued();
+    runs.reached().await;
+
+    {
+        let mut cancel = std::pin::pin!(cancel(handle.clone(), key.clone()));
+        let asked = std::future::poll_fn(|cx| std::task::Poll::Ready(cancel.as_mut().poll(cx)));
+        assert!(asked.await.is_pending(), "the cancel waits for its write");
+    }
+
+    await_cancelled(&mut events, &[&import_id]).await;
+    runs.release();
+    assert_left_as_it_stood(&handle, &key).await;
+    shut_down(handle).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancel_whose_caller_leaves_ends_the_import() {
+    cancel_with_the_caller_gone(|handle, key| async move { handle.cancel_import(&key).await })
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancel_of_every_import_whose_caller_leaves_ends_them() {
+    cancel_with_the_caller_gone(|handle, _| async move { handle.cancel_all_imports().await }).await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn cancelling_every_import_ends_the_running_and_the_waiting() {
     let (handle, _tmp, running, waiting) = two_importable().await;
