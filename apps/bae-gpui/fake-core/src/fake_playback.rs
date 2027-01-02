@@ -117,8 +117,15 @@ impl Playback for FakePlayback {
         self.line.record_infallible_with("set_volume_live", &volume.to_string());
     }
 
-    fn set_muted(&self, muted: bool) {
-        self.line.record_infallible_with("set_muted", &muted.to_string());
+    fn cancel_volume_drag(&self) {
+        self.line.record_infallible_with("cancel_volume_drag", "");
+    }
+
+    fn set_muted(
+        self: Arc<Self>,
+        muted: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
+        self.write("set_muted", muted.to_string())
     }
 
     fn set_repeat_mode(

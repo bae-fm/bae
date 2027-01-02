@@ -2,10 +2,9 @@
 -- table, whose row coven keeps in this process's memory, and no migration
 -- makes it. One row, which playback puts whole as any of these changes. Where
 -- it is in what it plays is not here, since that moves with the audio, its
--- repeat mode is the queue's, and why it last failed is `playback_failure`'s.
--- The volume and mute are what playback uses now, and `playback_level` keeps
--- them for the next start. Starting playback with the library puts the row
--- stopped, at the kept level. The process keeps the row, so no state outlives
+-- repeat mode is the queue's, its volume and mute are `playback_level`'s, and
+-- why it last failed is `playback_failure`'s. Starting playback with the
+-- library puts the row stopped. The process keeps the row, so no state outlives
 -- the process that played, and the row never syncs. coven checks none of the
 -- table's constraints on the row bae puts: they state what the row always
 -- holds.
@@ -34,8 +33,6 @@ CREATE TABLE playback_now (
     ended_side_kind    TEXT CHECK (ended_side_kind IN ('sided', 'disc')),
     ended_side         TEXT,
     side_resumes_at    INTEGER,
-    volume      REAL NOT NULL CHECK (volume BETWEEN 0 AND 1),
-    is_muted    INTEGER NOT NULL CHECK (is_muted IN (0, 1)),
     -- Where playback goes: this device's own output, a remote renderer, or
     -- back here after the link to the renderer was lost, with why
     -- (untranslated). The renderer is named by its id, its name, its kind,

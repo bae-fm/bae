@@ -2,11 +2,12 @@ use crate::test_playback_behavior::support::*;
 use bae_playback::{PlaybackProgress, PlaybackState};
 use bae_util::test_channels::HANG_GUARD;
 
-/// A volume that can't be kept for the next start stops no song: the track is
-/// still there to pause, and no playback error is told. Sabotage: forward the
-/// failed write as a playback error, and the track stops.
+/// A volume and a mute that can't be written answer the failure and change
+/// nothing that the slider or the next start reads, and the song plays on: the
+/// track is still there to pause, and no playback error is told. Sabotage:
+/// forward the failed write as a playback error, and the track stops.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_volume_that_cannot_be_kept_stops_no_song() {
+async fn a_volume_that_cannot_be_written_stops_no_song() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let track = fixture.track_ids[0].clone();
         play_and_wait_on(
@@ -16,13 +17,15 @@ async fn a_volume_that_cannot_be_kept_stops_no_song() {
             &track,
         )
         .await;
-        bae_playback::tables::lose_playback_level_for_test(fixture._temp_dir.path());
+        let store = fixture.library.store();
+        let before = bae_playback::tables::playback_level(store).await.unwrap();
+        bae_playback::tables::fail_level_writes_for_test(fixture._temp_dir.path());
 
-        fixture
-            .playback_handle
-            .set_volume(0.5)
-            .await
-            .expect("the playback service applies the volume and reports it");
+        let volume = fixture.playback_handle.set_volume(0.5).await;
+        assert!(matches!(volume, Err(bae_playback::SetVolumeError::Level(_))), "{volume:?}");
+        let mute = fixture.playback_handle.set_muted(true).await;
+        assert!(matches!(mute, Err(bae_playback::SetVolumeError::Level(_))), "{mute:?}");
+        assert_eq!(bae_playback::tables::playback_level(store).await.unwrap(), before);
         fixture.playback_handle.pause();
 
         let mut heard = Vec::new();

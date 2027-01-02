@@ -97,8 +97,11 @@ forward! { BridgePlayback: sync this => {
         this.library.playback().set_volume_live(volume);
     }
 
-    fn set_muted(muted: bool) {
-        this.library.playback().set_muted(muted);
+    /// End a drag of the volume slider that has no drop, as when the system
+    /// takes the gesture away: playback goes back to the volume and mute it
+    /// has in the library.
+    fn cancel_volume_drag() {
+        this.library.playback().cancel_volume_drag();
     }
 
     /// Tell core the time zone this device is in, which each play that begins
@@ -263,6 +266,16 @@ impl BridgePlayback {
         self.runtime
             .clone()
             .save("BridgePlayback.set_volume", move || async move { Ok(answer.await?) })
+            .await
+    }
+
+    /// Mute or unmute playback, answering once the library has it and the app
+    /// has taken the reads that show it.
+    pub async fn set_muted(self: Arc<Self>, muted: bool) -> Result<(), BridgeError> {
+        let answer = self.library.playback().set_muted(muted);
+        self.runtime
+            .clone()
+            .save("BridgePlayback.set_muted", move || async move { Ok(answer.await?) })
             .await
     }
 

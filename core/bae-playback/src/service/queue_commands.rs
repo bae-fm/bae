@@ -93,14 +93,16 @@ impl PlaybackService {
         &mut self,
         mode: RepeatMode,
     ) -> Result<(), QueueEditError> {
-        if self.playback_queue.repeat_mode() == mode {
-            return Ok(());
+        match self.playback_queue.set_repeat_mode(mode).await {
+            Ok(true) => {
+                self.persist_playback_state().await;
+                Ok(())
+            }
+            Ok(false) => Ok(()),
+            Err(e) => {
+                self.queue_failed("set the repeat mode", &e);
+                Err(QueueEditError::Queue(e))
+            }
         }
-        if let Err(e) = self.playback_queue.set_repeat_mode(mode).await {
-            self.queue_failed("set the repeat mode", &e);
-            return Err(QueueEditError::Queue(e));
-        }
-        self.persist_playback_state().await;
-        Ok(())
     }
 }

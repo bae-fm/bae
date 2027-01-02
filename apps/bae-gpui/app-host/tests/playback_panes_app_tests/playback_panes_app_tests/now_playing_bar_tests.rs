@@ -12,9 +12,9 @@ use bae_gpui_bae_kit::{
     strings::LocalePreferences,
     text,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgePlaybackPauseReason, BridgePlaybackValueState, BridgeSideHeading,
-    BridgeSidePausePrompt, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
-    BridgeTrackChoice,
+    BridgeError, BridgeErrorCategory, BridgePlaybackPauseReason, BridgePlaybackValueState,
+    BridgeSideHeading, BridgeSidePausePrompt, BridgeSortCriterion, BridgeSortDirection,
+    BridgeSortField, BridgeTrackChoice,
 };
 use bae_gpui_bae_kit_services::QueueItemsAdded;
 use bae_gpui_bae_kit_views::MotionSettings;
@@ -290,6 +290,43 @@ async fn a_failed_volume_write_is_reported_and_shown(_cx: &mut TestAppContext) {
     let operations: Vec<String> =
         stage.bugs.reports().into_iter().map(|(operation, _)| operation).collect();
     assert_eq!(operations, ["set the volume"]);
+    assert!(stage.window.shown_error(&stage.alert).is_some());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_volume_the_database_cannot_store_is_shown_and_is_no_bug(_cx: &mut TestAppContext) {
+    let budget = WorkBudget::discrete("Click the volume slider");
+    a_failed_store_is_shown_and_is_no_bug(budget, "volume-slider-track", "set_volume").await;
+}
+
+#[gpui::test]
+async fn a_mute_the_database_cannot_store_is_shown_and_is_no_bug(_cx: &mut TestAppContext) {
+    let budget = WorkBudget::discrete("Click the mute button");
+    a_failed_store_is_shown_and_is_no_bug(budget, "volume-mute", "set_muted").await;
+}
+
+/// Clicks `control`, whose write `call` the database could not store, and checks that the bar shows
+/// the database's failure and reports no bug.
+async fn a_failed_store_is_shown_and_is_no_bug(
+    budget: WorkBudget,
+    control: &'static str,
+    call: &'static str,
+) {
+    let failure = BridgeError::diagnostic(BridgeErrorCategory::Database, "the disk is full");
+    let mut stage = BarWindow::open(BarSetup { write: Err(failure), ..Default::default() }).await;
+    let budget =
+        budget.allow_draws(4, "GPUI draws the press, the release, the failure and its alert");
+    let calls = stage.calls.clone();
+    let input = &mut stage.window.input;
+    stage.window.app.counted(budget, move |app| {
+        let at = input.visual.debug_bounds(control).expect("the control").center();
+        input.visual.simulate_click(at, Modifiers::none());
+        app.cx.run_until_parked();
+        assert_eq!(calls.arguments(call).len(), 1);
+        assert!(calls.hand_on_next(), "the write owes its answer");
+    });
+    assert!(stage.bugs.reports().is_empty(), "{:?}", stage.bugs.reports());
     assert!(stage.window.shown_error(&stage.alert).is_some());
     stage.finish();
 }

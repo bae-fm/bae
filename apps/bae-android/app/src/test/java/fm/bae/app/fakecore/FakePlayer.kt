@@ -45,6 +45,7 @@ internal class FakePlayer(
     private var playing = false
     private var paused = false
     private var shuffled = false
+    private var muted = false
 
     private val viewReads = mutableListOf<FakeUpcomingViewSubscription>()
 
@@ -269,6 +270,18 @@ internal class FakePlayer(
         }
     }
 
+    /** What a mute fails with; null while no test makes it fail. */
+    var muteFailure: BridgeException? = null
+
+    override suspend fun setMuted(muted: Boolean) {
+        synchronized(lock) {
+            transportCalls += "setMuted $muted"
+            muteFailure?.let { throw it }
+            this.muted = muted
+            publish()
+        }
+    }
+
     /** What a Clear up next fails with; null while no test makes it fail. */
     var clearUpNextFailure: BridgeException? = null
 
@@ -362,7 +375,7 @@ internal class FakePlayer(
                     BridgePlaybackValueState.Playing(now)
                 }
             }
-        val values = BridgePlaybackValues(state, volume = 1f, isMuted = false, remote = BridgeRemotePlayback.Local, failure = null)
+        val values = BridgePlaybackValues(state, volume = 1f, isMuted = muted, remote = BridgeRemotePlayback.Local, failure = null)
         valuesRead.publish(values)
         nameCurrentTrack(
             track?.let { FakeCurrentTrack(it.trackId, if (paused) BridgeCurrentTrackState.PAUSED else BridgeCurrentTrackState.PLAYING) },

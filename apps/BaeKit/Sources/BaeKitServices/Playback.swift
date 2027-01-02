@@ -21,6 +21,9 @@ public final class Playback: Sendable, Observable {
     public let setVolume: @Sendable (_ volume: Float) async throws -> Void
     /// Move the output to the level a volume drag is at, storing nothing.
     public let setVolumeLive: @Sendable (_ volume: Float) -> Void
+    /// A volume drag ended with no drop: put the output back at the level
+    /// playback stores, silent when it is muted.
+    public let cancelVolumeDrag: @Sendable () -> Void
     public let setMuted: @Sendable (_ muted: Bool) -> Void
     /// Set the repeat mode to an absolute value. Every caller sends the mode it
     /// wants; a cycling button passes `mode.next` computed from what it renders.
@@ -80,6 +83,7 @@ public final class Playback: Sendable, Observable {
         seekByRatio: @escaping @Sendable (Double) -> Void = { _ in },
         setVolume: @escaping @Sendable (Float) async throws -> Void = { _ in },
         setVolumeLive: @escaping @Sendable (Float) -> Void = { _ in },
+        cancelVolumeDrag: @escaping @Sendable () -> Void = {},
         setMuted: @escaping @Sendable (Bool) -> Void = { _ in },
         setRepeatMode: @escaping @Sendable (BridgeRepeatMode) -> Void = {
             _ in
@@ -122,6 +126,7 @@ public final class Playback: Sendable, Observable {
         self.seekByRatio = seekByRatio
         self.setVolume = setVolume
         self.setVolumeLive = setVolumeLive
+        self.cancelVolumeDrag = cancelVolumeDrag
         self.setMuted = setMuted
         self.setRepeatMode = setRepeatMode
         self.playRelease = playRelease
@@ -137,8 +142,9 @@ public final class Playback: Sendable, Observable {
     }
 
     /// Transport over `handle`. A play's outcome or failure that has a line
-    /// goes to `show`, as does why a repeat mode change failed. A play and a
-    /// repeat mode change count in `unanswered` until they end.
+    /// goes to `show`, as does why a mute or a repeat mode change failed. A
+    /// play, a mute and a repeat mode change count in `unanswered` until they
+    /// end.
     public convenience init(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
@@ -155,7 +161,12 @@ public final class Playback: Sendable, Observable {
             seekByRatio: { handle.playback().seekByRatio(ratio: $0) },
             setVolume: { try await handle.playback().setVolume(volume: $0) },
             setVolumeLive: { handle.playback().setVolumeLive(volume: $0) },
-            setMuted: { handle.playback().setMuted(muted: $0) },
+            cancelVolumeDrag: { handle.playback().cancelVolumeDrag() },
+            setMuted: { muted in
+                answerCommand(show, counting: unanswered) {
+                    try await handle.playback().setMuted(muted: muted)
+                }
+            },
             setRepeatMode: { mode in
                 answerCommand(show, counting: unanswered) {
                     try await handle.playback().setRepeatMode(mode: mode)

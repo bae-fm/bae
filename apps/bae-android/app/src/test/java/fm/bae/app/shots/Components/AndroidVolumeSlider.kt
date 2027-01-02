@@ -20,4 +20,4 @@ class AndroidVolumeSliderShots : BaeBoardShot() {
 }
 
 @Composable
-private fun Volume(level: Float) = AndroidVolumeSlider(level, {}, {})
+private fun Volume(level: Float) = AndroidVolumeSlider(level, {}, {}, {})

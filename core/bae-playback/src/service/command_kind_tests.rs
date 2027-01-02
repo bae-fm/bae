@@ -60,7 +60,7 @@ fn commands_that_steer_playback_stop_the_countdown_and_the_rest_leave_it() {
     let leaves = [
         PlaybackCommand::Resume,
         PlaybackCommand::SetVolume(crate::Volume::new(0.5).unwrap(), oneshot::channel().0),
-        PlaybackCommand::SetMuted(true),
+        PlaybackCommand::SetMuted(true, oneshot::channel().0),
         PlaybackCommand::SetRepeatMode(RepeatMode::Context, oneshot::channel().0),
         PlaybackCommand::AutoAdvance { track_id: "track".to_string() },
     ];

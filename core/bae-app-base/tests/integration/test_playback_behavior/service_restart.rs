@@ -82,7 +82,10 @@ async fn the_press_after_an_end_plays_on_from_the_saved_position_and_level() {
         assert!(position.position_ms >= 20_000, "{position:?}");
         assert_eq!(
             bae_playback::tables::playback_level(playback.library.store()).await.unwrap(),
-            (bae_playback::Volume::new(0.3).unwrap(), false)
+            bae_playback::tables::PlaybackLevel {
+                volume: bae_playback::Volume::new(0.3).unwrap(),
+                is_muted: false
+            }
         );
         handle.shutdown().await;
     })

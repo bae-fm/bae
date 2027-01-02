@@ -248,22 +248,9 @@ async fn restore_off_starts_with_nothing_in_playback_and_forgets_the_session() {
         // Relaunch with the preference off.
         let (handle, _capture_rx, _audio_clock) =
             start_multi_window_service(&playback.library, false).await;
-        let mut progress_rx = handle.subscribe_progress();
 
         // The service decides about restoring before it serves its first
-        // command, so a volume change coming back means the decision is made.
-        // The feed subscribes after the service starts, so a restore's own
-        // events may precede it and are not checked; the queue and the resume
-        // row below are what show nothing was restored. (The volume differs
-        // from the saved one, so a restore's announcement isn't mistaken for it.)
-        handle.set_volume(0.37).await.expect("playback stores the volume");
-        bae_util::test_channels::next_matching(&mut progress_rx, HANG_GUARD, |event| match event {
-            PlaybackProgress::VolumeChanged { volume: 0.37 } => Some(()),
-            _ => None,
-        })
-        .await
-        .expect("the service serves its first command");
-
+        // command, so the decision is made by its answer.
         let queue = handle.queue_value().await.expect("queue value");
         assert!(
             queue.manual.is_empty() && queue.status.context.is_none(),
@@ -280,48 +267,33 @@ async fn restore_off_starts_with_nothing_in_playback_and_forgets_the_session() {
     .await;
 }
 
-/// A relaunch that resumes the session comes back at the volume and mute it
-/// left, which `playback_level` kept: the resumed track is announced at that
-/// volume, muted.
+/// A relaunch that resumes the session comes back at the volume, the mute and
+/// the repeat mode it left.
 #[tokio::test]
-async fn a_resumed_session_comes_back_at_its_volume_and_mute() {
+async fn a_resumed_session_comes_back_at_its_volume_mute_and_repeat_mode() {
     with_fixture(MultiWindowPlayback::new("multi-window-restore-volume"), async |playback| {
         let track = playback.track_ids[0].clone();
         playback.play_and_wait(&track).await;
         playback.playback_handle.set_volume(0.3).await.expect("playback stores the volume");
-        playback.playback_handle.set_muted(true);
-        // Read on the feed subscribed before the mute was sent: one subscribed
-        // after it misses the event whenever the service serves it first.
-        bae_util::test_channels::next_matching(&mut playback.progress_rx, HANG_GUARD, |event| {
-            match event {
-                PlaybackProgress::MuteChanged { is_muted: true } => Some(()),
-                _ => None,
-            }
-        })
-        .await
-        .expect("the mute lands");
+        playback.playback_handle.set_muted(true).await.expect("playback stores the mute");
+        playback
+            .playback_handle
+            .set_repeat_mode(bae_playback::RepeatMode::Context)
+            .await
+            .expect("playback stores the repeat mode");
         playback.playback_handle.shutdown().await;
 
         let (handle, _capture_rx, _audio_clock) =
             start_multi_window_service(&playback.library, true).await;
-        // Restore runs on the service's thread once its audio device is open,
-        // after this subscribes.
-        let mut progress_rx = handle.subscribe_progress();
-        let mut announced = (None, None);
-        bae_util::test_channels::next_matching(&mut progress_rx, HANG_GUARD, |event| {
-            match event {
-                PlaybackProgress::VolumeChanged { volume } => announced.0 = Some(volume),
-                PlaybackProgress::MuteChanged { is_muted } => announced.1 = Some(is_muted),
-                _ => {}
-            }
-            announced.0.zip(announced.1)
-        })
-        .await
-        .expect("restore announces the volume and the mute");
-        assert_eq!(announced, (Some(0.3), Some(true)));
+        // The service restores before it serves its first command.
+        let queue = handle.queue_value().await.expect("queue value");
+        assert_eq!(queue.status.repeat_mode, bae_playback::RepeatMode::Context);
         assert_eq!(
             bae_playback::tables::playback_level(playback.library.store()).await.unwrap(),
-            (bae_playback::Volume::new(0.3).unwrap(), true)
+            bae_playback::tables::PlaybackLevel {
+                volume: bae_playback::Volume::new(0.3).unwrap(),
+                is_muted: true
+            }
         );
         handle.shutdown().await;
     })

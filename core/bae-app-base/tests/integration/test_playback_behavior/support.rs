@@ -231,33 +231,27 @@ pub(super) async fn wait_for_seeked_on(
     .await
 }
 
-/// The volume `settled_events_on` sets as its sentinel: no test sets it
-/// otherwise, so its `VolumeChanged` is unmistakable.
-pub(super) const SENTINEL_VOLUME: f32 = 0.4321;
-
-/// Every progress event up to a sentinel command sent now, in arrival order,
-/// sentinel excluded. The service handles commands one at a time in the order
-/// they were sent and emits on one channel that the fan-out forwards in order,
-/// so whatever the earlier commands emit while being handled arrives before the
-/// sentinel's `VolumeChanged`. Once it has arrived, the `playback_now` row
-/// and `subscribe_positions()` hold what those events left. Setting the
-/// volume steers neither transport nor the queue, and leaves a side-pause
-/// countdown running.
+/// Every progress event up to a mark asked for now, in arrival order, the mark
+/// excluded. The service handles commands one at a time in the order they were
+/// sent and emits on one channel that the fan-out forwards in order, so whatever
+/// the earlier commands emit while being handled arrives before the mark. Once
+/// it has arrived, the `playback_now` row and `subscribe_positions()` hold what
+/// those events left.
 pub(super) async fn settled_events_on(
     handle: &bae_playback::PlaybackHandle,
     progress_rx: &mut bae_playback::PlaybackProgressFeed,
 ) -> Vec<PlaybackProgress> {
-    handle.set_volume(SENTINEL_VOLUME).await.expect("playback stores the sentinel volume");
+    handle.mark_progress();
     let mut events = Vec::new();
     bae_util::test_channels::next_matching(progress_rx, HANG_GUARD, |event| match event {
-        PlaybackProgress::VolumeChanged { volume } if volume == SENTINEL_VOLUME => Some(()),
+        PlaybackProgress::Marked => Some(()),
         other => {
             events.push(other);
             None
         }
     })
     .await
-    .expect("the sentinel volume change arrives");
+    .expect("the mark arrives");
     events
 }
 
@@ -324,17 +318,6 @@ pub(super) async fn wait_for_track_position(
         _ => None,
     })
     .await
-}
-
-/// Wait for the next `MuteChanged` and return its flag; panics if none ever
-/// comes.
-pub(super) async fn wait_for_mute(progress_rx: &mut bae_playback::PlaybackProgressFeed) -> bool {
-    bae_util::test_channels::next_matching(progress_rx, HANG_GUARD, |event| match event {
-        PlaybackProgress::MuteChanged { is_muted } => Some(is_muted),
-        _ => None,
-    })
-    .await
-    .expect("a MuteChanged arrives")
 }
 
 /// The progress events a track boundary produced. A gapless handoff reports the

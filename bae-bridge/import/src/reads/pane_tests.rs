@@ -9,7 +9,7 @@ use bae_import::test_fixtures::mapping_files::{cue_sheet_text, scan, write_flac,
 use bae_import::test_fixtures::scanned::scanned_candidates;
 use bae_import::{CandidateKey, TrackAudition, TrackTableSide};
 use bae_playback::tables::PlaybackNowRow;
-use bae_playback::{PlaybackChange, PreviewState};
+use bae_playback::{PlaybackChange, PlaybackState, PlayingTrack, PreviewState};
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_track_audio::PreviewTarget;
 use bae_util::test_channels::HANG_GUARD;
@@ -115,17 +115,19 @@ async fn the_track_table_marks_the_row_the_preview_player_holds() {
     assert_eq!(auditions(&next(&mut tracks).await.expect("listed")), rows);
 }
 
-/// A change to playback that is not its preview, such as the volume, leaves the
-/// track table's read alone.
+/// A change to playback that is not its preview, such as a track that plays,
+/// leaves the track table's read alone.
 #[tokio::test]
-async fn a_volume_change_leaves_the_track_table_unmarked() {
+async fn a_track_that_plays_leaves_the_track_table_unmarked() {
     let (store, keys, _temp) = scanned().await;
     let mut playback = PlaybackNowRow::new(store.clone()).await.unwrap();
     let mut tracks = subscribe_tracks(&store);
     tracks.requests().set(Some(keys[0].clone())).unwrap();
     next(&mut tracks).await.expect("the draft has tracks");
 
-    playback.apply(&PlaybackChange::Volume(0.5)).await.unwrap();
+    let track = PlayingTrack { track_id: "a-track".to_string(), duration_ms: None };
+    let plays = PlaybackChange::State(PlaybackState::Playing { track });
+    playback.apply(&plays).await.unwrap();
 
     assert!(!tracks.is_marked_for_rerun(), "the read reads only the preview of playback's row");
 }

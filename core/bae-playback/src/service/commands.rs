@@ -102,41 +102,41 @@ impl PlaybackService {
             PlaybackCommand::Seek(time) => self.seek_to_track_time(time).await,
             PlaybackCommand::SeekByRatio(ratio) => self.seek_by_ratio(ratio).await,
             PlaybackCommand::SetVolume(volume, reply) => {
-                self.set_volume(volume);
-                if reply.send(()).is_err() {
-                    debug!(
-                        "playback set the volume, but the caller stopped waiting for the answer"
-                    );
-                }
+                let answer = self.set_volume(volume).await;
+                answer_change(reply, answer, "a volume change");
             }
             PlaybackCommand::SetVolumeLive(volume) => {
-                self.set_volume_live(volume);
+                self.drag_volume(volume);
             }
-            PlaybackCommand::SetMuted(muted) => {
-                self.set_muted(muted);
+            PlaybackCommand::CancelVolumeDrag => {
+                self.end_volume_drag().await;
+            }
+            PlaybackCommand::SetMuted(muted, reply) => {
+                let answer = self.set_muted(muted).await;
+                answer_change(reply, answer, "a mute change");
             }
             PlaybackCommand::AddToQueue(tracks, reply) => {
                 let added = self.playback_queue.add_to_queue(tracks).await;
                 let answer = self.queue_added(added).await;
-                answer_queue_edit(reply, answer, "an add to the queue");
+                answer_change(reply, answer, "an add to the queue");
             }
             PlaybackCommand::AddNext(tracks, reply) => {
                 let added = self.playback_queue.add_next(tracks).await;
                 let answer = self.queue_added(added).await;
-                answer_queue_edit(reply, answer, "an add next");
+                answer_change(reply, answer, "an add next");
             }
             PlaybackCommand::AddReleaseToQueue(release_id, reply) => {
                 let answer = self.add_release(&release_id, ManualPlace::End).await;
-                answer_queue_edit(reply, answer, "an add of a release to the queue");
+                answer_change(reply, answer, "an add of a release to the queue");
             }
             PlaybackCommand::AddReleaseNext(release_id, reply) => {
                 let answer = self.add_release(&release_id, ManualPlace::Front).await;
-                answer_queue_edit(reply, answer, "an add of a release next");
+                answer_change(reply, answer, "an add of a release next");
             }
             PlaybackCommand::InsertInQueue(track_ids, index, reply) => {
                 let added = self.playback_queue.insert_at(index, track_ids).await;
                 let answer = self.queue_added(added).await;
-                answer_queue_edit(reply, answer, "an insert in the queue");
+                answer_change(reply, answer, "an insert in the queue");
             }
             PlaybackCommand::RemoveFromQueue { entry_id, reply } => {
                 let removed = match self.playback_queue.remove(entry_id).await {
@@ -209,7 +209,7 @@ impl PlaybackService {
             }
             PlaybackCommand::SetRepeatMode(mode, reply) => {
                 let answer = self.apply_repeat_mode(mode).await;
-                answer_queue_edit(reply, answer, "a repeat mode change");
+                answer_change(reply, answer, "a repeat mode change");
             }
             PlaybackCommand::SetShuffle(on, reply) => {
                 // Shuffling changes what plays next, so the preload and the
@@ -224,7 +224,7 @@ impl PlaybackService {
                         Err(super::api::QueueEditError::Queue(e))
                     }
                 };
-                answer_queue_edit(reply, answer, "a shuffle change");
+                answer_change(reply, answer, "a shuffle change");
             }
             PlaybackCommand::ReevaluateSidePauseStaging => {
                 self.reevaluate_side_pause_staging().await;
@@ -295,6 +295,10 @@ impl PlaybackService {
                 if reply.send(()).is_err() {
                     debug!("handled commands asked for by a caller that stopped waiting");
                 }
+            }
+            #[cfg(any(test, feature = "test-utils"))]
+            PlaybackCommand::MarkProgress => {
+                emit_progress(&self.progress_tx, PlaybackProgress::Marked);
             }
             PlaybackCommand::Shutdown(reply) => {
                 if matches!(&self.slot, PlaybackSlot::Active(cur) if matches!(cur.phase, TrackPhase::Playing))
@@ -394,9 +398,9 @@ fn answer_play(reply: PlayReply, played: Result<PlayOutcome, PlayError>) {
     }
 }
 
-/// Tell a queue command's caller what it did. A caller that stopped waiting
-/// has no one to tell.
-fn answer_queue_edit<T>(reply: QueueEditReply<T>, answer: Result<T, QueueEditError>, what: &str) {
+/// Tell the caller of a command that changes the queue, the volume or the mute
+/// what it did. A caller that stopped waiting has no one to tell.
+fn answer_change<T, E>(reply: oneshot::Sender<Result<T, E>>, answer: Result<T, E>, what: &str) {
     if reply.send(answer).is_err() {
         debug!("{what} answered a caller that stopped waiting");
     }

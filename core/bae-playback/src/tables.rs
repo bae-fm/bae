@@ -1,7 +1,8 @@
 //! Playback's own tables in the library's store: the queue's lanes and its
-//! row, the device-local resume and level rows, and the host rows the screens
-//! read what playback is doing from, `playback_now`, `playback_failure` and
-//! `playback_timeline`, with the reads that show a queued or playing track.
+//! row, the device-local rows of where to resume and of the volume and mute,
+//! and the host rows the screens read what playback is doing from,
+//! `playback_now`, `playback_failure` and `playback_timeline`, with the reads
+//! that show a queued or playing track.
 //! [`PlaybackQueueTables`], [`PlaybackNowRow`] and [`PlaybackTimelineRow`] are
 //! what the playback service writes them through, and the functions here read
 //! them for everything else.
@@ -22,9 +23,8 @@ mod track_display;
 
 pub use failure::dismiss_playback_failure;
 #[cfg(any(test, feature = "test-utils"))]
-pub use level::lose_playback_level_for_test;
-#[cfg(any(test, feature = "test-utils"))]
-pub use level::playback_level;
+pub use level::{fail_level_writes_for_test, lose_playback_level_for_test};
+pub use level::{playback_level, PlaybackLevel};
 #[cfg(any(test, feature = "test-utils"))]
 pub use now::now_playing;
 #[cfg(any(test, feature = "test-utils"))]
@@ -35,10 +35,10 @@ pub use preview_target::read_preview_target;
 pub use queue::fail_queue_writes_for_test;
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue::fill_context_lane_on;
-#[cfg(any(test, feature = "test-utils"))]
-pub use queue::lose_up_next_for_test;
 #[cfg(feature = "test-utils")]
 pub use queue::measurement::library_play;
+#[cfg(any(test, feature = "test-utils"))]
+pub use queue::{lose_queue_row_for_test, lose_up_next_for_test};
 pub use queue::{settle_playback_queue, ManualPlace, PlaybackQueueTables};
 pub use queue_fill::{ContextFill, ContextFilled, LeftOut, ReleaseStart, TracksStart};
 #[cfg(any(test, feature = "test-utils"))]

@@ -176,8 +176,11 @@ private fun ExpandedVolume(session: OpenLibrary) {
     AndroidVolumeRow(
         volume = volume,
         isMuted = isMuted,
-        onSetMuted = { session.appHandle.playbackArea.setMuted(it) },
+        onSetMuted = { muted ->
+            session.messages.perform("setMuted") { session.appHandle.playbackArea.setMuted(muted) }
+        },
         onDragVolume = { session.appHandle.playbackArea.setVolumeLive(it) },
+        onCancelDrag = { session.appHandle.playbackArea.cancelVolumeDrag() },
         onSetVolume = { level ->
             session.messages.performAndWait("setVolume") { session.appHandle.playbackArea.setVolume(level) }
         },

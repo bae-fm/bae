@@ -67,7 +67,10 @@ coven::write!(
 
 coven::write!(ResetQueueModes, r#"UPDATE playback_queue SET repeat = 'off', shuffled = 0"#);
 
-coven::write!(SetRepeat(repeat: &'static str), r#"UPDATE playback_queue SET repeat = :repeat"#);
+coven::write!(
+    SetRepeat(repeat: &'static str),
+    r#"UPDATE playback_queue SET repeat = :repeat WHERE repeat <> :repeat"#
+);
 
 coven::write!(SetShuffle(shuffled: bool), r#"UPDATE playback_queue SET shuffled = :shuffled"#);
 
@@ -219,7 +222,7 @@ coven::read!(
 "#
 );
 
-/// Empty the queue and the resume row, and reset the kept level to full and
+/// Empty the queue and the resume row, and reset the volume to full and
 /// unmuted, unless the resume row is kept: what starting playback with a
 /// library does when it will not resume what it played. A library with nothing
 /// to resume opens with an empty queue, and one opened with "restore on launch"
@@ -294,13 +297,19 @@ impl PlaybackQueueTables {
         self.store.call(move |sql| set_shuffle_on(sql, on)).await
     }
 
-    pub async fn set_repeat(&self, mode: RepeatMode) -> Result<(), DbError> {
+    /// Set how the queue repeats; `false` when it repeated that way already.
+    pub async fn set_repeat(&self, mode: RepeatMode) -> Result<bool, DbError> {
         self.store
             .call(move |sql| {
-                sql.run(&SetRepeatParams { repeat: repeat_column(mode) })?;
-                Ok(())
+                let changed = sql.run(&SetRepeatParams { repeat: repeat_column(mode) })?;
+                Ok(changed > 0)
             })
             .await
+    }
+
+    /// How the queue repeats.
+    pub async fn repeat(&self) -> Result<RepeatMode, DbError> {
+        Ok(self.store.read_row(super::queue_reads::RepeatNowParams {}).await?.queue.into_mode())
     }
 
     /// Take the entry out of whichever lane holds it; `None` when no lane does.
@@ -682,6 +691,17 @@ pub fn fail_queue_writes_for_test(directory: &std::path::Path) {
         "playback_queue",
         "CREATE TRIGGER fail_playback_queue_write BEFORE UPDATE ON playback_queue \
          BEGIN SELECT RAISE(ABORT, 'the disk is full'); END;",
+    );
+}
+
+/// Plant damage for a test: the table of the queue's row is gone from the
+/// library stored under `directory`, so the queue can't say how it repeats.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn lose_queue_row_for_test(directory: &std::path::Path) {
+    bae_store::test_fixtures::planted_damage::plant_in_library_file(
+        directory,
+        "playback_queue",
+        "DROP TABLE playback_queue;",
     );
 }
 

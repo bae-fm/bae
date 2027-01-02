@@ -55,17 +55,13 @@ async fn a_playing_track_moves_its_positions_without_sending_a_value() {
         // A volume change commits after those positions, so its value comes
         // after any value they would have sent: the next value must be it,
         // the first value with only the volume changed.
-        fixture
-            .playback_handle
-            .set_volume(SENTINEL_VOLUME)
-            .await
-            .expect("playback stores the volume");
+        fixture.playback_handle.set_volume(0.4).await.expect("playback stores the volume");
         let next = tokio::time::timeout(HANG_GUARD, values.next())
             .await
             .expect("the volume's value arrives")
             .expect("the playback values resolve");
         let mut expected = value.clone();
-        expected.volume = SENTINEL_VOLUME;
+        expected.volume = 0.4;
         assert_eq!(next, expected, "no playback value follows the positions");
     })
     .await;

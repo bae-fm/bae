@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
     BridgeConfig, BridgeError, BridgePlaybackTimeline, BridgePlaybackValueState, BridgeQueueStatus,
     BridgeRepeatMode, BridgeTimelinePoint, BridgeTrackBuffered, BridgeTrackBufferedChange,
 };
-use bae_gpui_bae_kit_services::{CastStore, PlaybackStore};
+use bae_gpui_bae_kit_services::{send_command, CastStore, Playback, PlaybackStore};
 use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, UnansweredCount};
 use bae_gpui_bae_kit_views::{shot_elements::Role, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::{GpuiSeekBar, GpuiSlimTrack, SeekBarKind};
@@ -182,12 +182,19 @@ impl Sources {
     ) -> GpuiVolumeSlider<FakePlayback> {
         let (strings, theme) = look(cx);
         let failures = self.volume_failures.clone();
+        let mutes = self.playback.clone();
         GpuiVolumeSlider::new(
             &self.store,
             self.cast.clone(),
             self.playback.clone(),
             UnansweredCount::default(),
             move |error, _| failures.borrow_mut().push(error),
+            move |muted, cx| {
+                let write = mutes.clone().set_muted(muted);
+                send_command(&UnansweredCount::default(), write, cx, |answer, _| {
+                    answer.expect("the mute is stored");
+                });
+            },
             strings,
             theme,
             cx,
@@ -441,10 +448,12 @@ impl<View: Render> ViewStage<View> {
         painted_parts(&mut self.window, theme, left, width)
     }
 
-    /// The writes the views sent to playback, in order.
+    /// The changes the views sent to playback, in order.
     pub fn writes(&self) -> Vec<RecordedCall> {
-        let calls = self.line.calls();
-        calls.into_iter().filter(|call| call.name.starts_with("set_")).collect()
+        let change = |call: &RecordedCall| {
+            call.name.starts_with("set_") || call.name == "cancel_volume_drag"
+        };
+        self.line.calls().into_iter().filter(change).collect()
     }
 
     /// The role and name of each named node of the accessibility tree, in the order a screen

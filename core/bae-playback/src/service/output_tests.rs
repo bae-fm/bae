@@ -491,49 +491,6 @@ async fn a_start_that_fails_reports_the_step_that_failed() {
     assert_eq!(fields, [("kind", kind.to_string())]);
 }
 
-/// A level asked for past full or below silent is held to that range where
-/// it is set, so the output, the device and what is stored and shown all
-/// hold one level in range.
-#[tokio::test]
-async fn a_level_out_of_range_is_held_to_silent_and_full_where_it_is_set() {
-    let (_home, mut service, mut progress_rx) = test_playback_service().await;
-    let mut emitted = Vec::new();
-    for asked in [1.5, -0.5] {
-        service.set_volume(crate::Volume::new(asked).unwrap());
-        while let Ok(progress) = progress_rx.try_recv() {
-            if let PlaybackProgress::VolumeChanged { volume } = progress {
-                emitted.push(volume);
-            }
-        }
-    }
-    assert_eq!(emitted, vec![1.0, 0.0]);
-    assert_eq!(service.audio_output.get_volume(), 0.0);
-}
-
-/// A slider drag moves the output at every step and announces nothing; the
-/// level it ends on is announced once, which is the one write of the row.
-#[tokio::test]
-async fn a_volume_drag_moves_the_output_and_announces_only_where_it_ends() {
-    fn announced(progress_rx: &mut crate::progress::ProgressReceiver) -> Vec<f32> {
-        let mut volumes = Vec::new();
-        while let Ok(progress) = progress_rx.try_recv() {
-            if let PlaybackProgress::VolumeChanged { volume } = progress {
-                volumes.push(volume);
-            }
-        }
-        volumes
-    }
-    let (_home, mut service, mut progress_rx) = test_playback_service().await;
-    for step in 1..=20 {
-        let level = step as f32 / 20.0 * 0.5;
-        service.set_volume_live(crate::Volume::new(level).unwrap());
-        assert_eq!(service.audio_output.get_volume(), level);
-    }
-    assert_eq!(announced(&mut progress_rx), Vec::<f32>::new());
-    service.set_volume(crate::Volume::new(0.5).unwrap());
-    assert_eq!(announced(&mut progress_rx), vec![0.5]);
-}
-
 /// An AirPlay sink whose receiver refuses the pairing bae kept for it.
 struct PairingLostSink;
 

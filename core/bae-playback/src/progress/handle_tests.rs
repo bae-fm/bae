@@ -48,16 +48,10 @@ async fn forwards_to_live_subscribers_and_prunes_dropped_ones() {
     let dropped = handle.subscribe_all();
     drop(dropped);
 
-    progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.5 }).unwrap();
+    progress_tx.send(track_1_plays()).unwrap();
 
-    match timeout(HANG_GUARD, live.recv())
-        .await
-        .expect("live subscriber receives event")
-        .expect("live subscriber channel stays open")
-    {
-        PlaybackProgress::VolumeChanged { volume } => assert_eq!(volume, 0.5),
-        other => panic!("expected volume event, got {other:?}"),
-    }
+    let event = next_event(&mut live).await;
+    assert!(matches!(event, PlaybackProgress::StateChanged { .. }), "{event:?}");
 
     // The fan-out sends to every subscriber and prunes the closed ones under
     // one lock, so taking the lock after the live subscriber heard the event
@@ -65,25 +59,16 @@ async fn forwards_to_live_subscribers_and_prunes_dropped_ones() {
     assert_eq!(handle.subscriptions.lock().unwrap().len(), 1, "dropped subscriber is pruned");
 }
 
-/// The row holds an event's change, and a changed level is kept, by the time
-/// the event is forwarded.
+/// The row holds an event's change by the time the event is forwarded.
 #[tokio::test]
 async fn a_change_is_in_the_row_before_its_event_is_forwarded() {
     let (handle, progress_tx, db, _tmp) = started().await;
     let mut events = handle.subscribe_all();
 
-    progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.25 }).unwrap();
-    progress_tx.send(PlaybackProgress::MuteChanged { is_muted: true }).unwrap();
-    next_event(&mut events).await;
+    progress_tx.send(track_1_plays()).unwrap();
     next_event(&mut events).await;
 
-    let now = crate::tables::now_playing(&db).await.unwrap();
-    assert_eq!((now.volume, now.is_muted), (0.25, true));
-    assert_eq!(
-        crate::tables::playback_level(&db).await.unwrap(),
-        (crate::Volume::new(0.25).unwrap(), true),
-        "kept for the next start"
-    );
+    assert_eq!(crate::tables::now_playing(&db).await.unwrap().state, track_1_playing());
 }
 
 /// A new line is in the timeline row by the time its event is
@@ -130,28 +115,6 @@ async fn a_new_line_is_in_the_timeline_row_before_its_event_is_forwarded() {
     assert_eq!(timeline.map(|line| (line.position_ms, line.seeks)), Some((10_020, 1)));
 }
 
-/// A level that can't be kept for the next start is reported and stops
-/// nothing: the row takes it and no playback error follows.
-#[tokio::test]
-async fn a_level_that_cannot_be_kept_leaves_the_song_playing() {
-    let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
-    let diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
-    let (handle, progress_tx, db, tmp) = started_reporting(diagnostics).await;
-    let mut events = handle.subscribe_all();
-    crate::tables::lose_playback_level_for_test(tmp.path());
-
-    progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.5 }).unwrap();
-    progress_tx.send(PlaybackProgress::PreviewSeekTaken).unwrap();
-
-    assert!(matches!(next_event(&mut events).await, PlaybackProgress::VolumeChanged { .. }));
-    let next = next_event(&mut events).await;
-    assert!(matches!(next, PlaybackProgress::PreviewSeekTaken), "{next:?}");
-    assert_eq!(crate::tables::now_playing(&db).await.unwrap().volume, 0.5);
-    let operations: Vec<String> =
-        bugs.reports().into_iter().map(|(operation, _)| operation).collect();
-    assert_eq!(operations, ["keep the volume for the next start"]);
-}
-
 /// A put of what playback is doing that fails is a fault in bae: a playback
 /// error follows the event it could not put, the failure reaches the crash
 /// reporter and ships as a failed write, and the value the row refused is a
@@ -166,8 +129,8 @@ async fn a_failed_put_of_the_playback_row_is_a_playback_error() {
     db.close().await.unwrap();
 
     for _ in 0..2 {
-        progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.5 }).unwrap();
-        assert!(matches!(next_event(&mut events).await, PlaybackProgress::VolumeChanged { .. }));
+        progress_tx.send(track_1_plays()).unwrap();
+        assert!(matches!(next_event(&mut events).await, PlaybackProgress::StateChanged { .. }));
         match next_event(&mut events).await {
             PlaybackProgress::PlaybackError { reason } => assert!(
                 matches!(
@@ -199,6 +162,17 @@ async fn a_failed_put_of_the_playback_row_is_a_playback_error() {
         .collect();
     let write = ("playback_failed".to_string(), Some("write".to_string()));
     assert_eq!(shipped, [write.clone(), write]);
+}
+
+/// A track playing that the library does not hold.
+fn track_1_playing() -> crate::PlaybackState {
+    crate::PlaybackState::Playing {
+        track: crate::PlayingTrack { track_id: "track-1".into(), duration_ms: Some(100) },
+    }
+}
+
+fn track_1_plays() -> PlaybackProgress {
+    PlaybackProgress::StateChanged { state: track_1_playing() }
 }
 
 /// The next event the fan-out forwards, which it writes and folds into
@@ -253,10 +227,6 @@ async fn a_position_tick_moves_only_the_positions_and_a_state_change_moves_no_po
         .unwrap();
     next_event(&mut events).await;
     assert!(positions.has_changed().unwrap(), "a position tick sends a position");
-    assert_eq!(
-        crate::tables::playback_level(&db).await.unwrap(),
-        (crate::Volume::new(1.0).unwrap(), false)
-    );
 }
 
 /// A close writes and forwards what was sent before it, and waits for no
@@ -266,10 +236,10 @@ async fn a_close_writes_what_was_sent_and_waits_for_no_sender() {
     let (handle, progress_tx, db, _tmp) = started().await;
     let mut events = handle.subscribe_all();
 
-    progress_tx.send(PlaybackProgress::VolumeChanged { volume: 0.25 }).unwrap();
+    progress_tx.send(track_1_plays()).unwrap();
     timeout(HANG_GUARD, handle.close()).await.expect("the close ends with a sender left");
 
     assert!(events.0.try_recv().is_ok(), "the event is forwarded");
-    assert_eq!(crate::tables::now_playing(&db).await.unwrap().volume, 0.25);
+    assert_eq!(crate::tables::now_playing(&db).await.unwrap().state, track_1_playing());
     drop(progress_tx);
 }

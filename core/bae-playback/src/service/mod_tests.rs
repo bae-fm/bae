@@ -314,7 +314,7 @@ pub(super) fn playback_service_and_commands_over(
         load_generation_counter: 0,
         remote_sessions_started: 0,
         preloaded_next: None,
-        volume: OutputVolume::new(),
+        dragged_volume: None,
         preview,
         position_update_interval_ms: 50,
         file_buffers: FileBuffers::new(
@@ -324,8 +324,6 @@ pub(super) fn playback_service_and_commands_over(
         ),
         silence: None,
         persisted_position: None,
-        level_unread: false,
-        repeat_unread: false,
         resume_unread: false,
         first_audio_pending: None,
         renderer: Renderer::Local,

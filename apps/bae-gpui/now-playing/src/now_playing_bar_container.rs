@@ -173,7 +173,7 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
             GpuiQueueButton::new(ui, &store, on_drop_on_queue, strings.clone(), theme.clone(), cx)
         });
         let volume = {
-            let calls = calls.clone();
+            let (calls, mute_calls, mutes) = (calls.clone(), calls.clone(), playback.clone());
             cx.new(|cx| {
                 GpuiVolumeSlider::new(
                     &store,
@@ -181,8 +181,7 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
                     playback,
                     unanswered,
                     move |error, cx| {
-                        // Every way playback can fail to store a volume is a bug.
-                        let shown = bugs.report_failure_as_bug(
+                        let shown = bugs.report_if_bug(
                             "set the volume",
                             "Playback did not store the volume",
                             &error,
@@ -194,6 +193,7 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
                             });
                         }
                     },
+                    move |muted, cx| mute_calls.run(mutes.clone().set_muted(muted), cx),
                     strings.clone(),
                     theme.clone(),
                     cx,

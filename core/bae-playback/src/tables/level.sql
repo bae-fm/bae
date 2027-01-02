@@ -1,7 +1,8 @@
--- The volume and mute this device's playback resumes at: one row, which
--- playback writes as either changes. What playback uses now is in
--- `playback_now`. Starting playback with the library resets the row to full
--- and unmuted unless it resumes what it played. Never synced.
+-- The volume the person set on this device and whether its playback is muted:
+-- one row, which playback writes as either changes. The slider and the mute
+-- button show it, and the next start plays at it. Starting playback with the
+-- library resets the row to full and unmuted unless it resumes what it played.
+-- Never synced.
 CREATE TABLE IF NOT EXISTS playback_level (
     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
     volume    REAL NOT NULL CHECK (volume BETWEEN 0 AND 1),

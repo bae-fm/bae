@@ -128,13 +128,17 @@ impl QueueEditError {
     }
 }
 
-/// Why playback did not store a volume the person set.
+/// Why playback did not change its volume, or did not mute or unmute.
 #[derive(Debug, thiserror::Error)]
 pub enum SetVolumeError {
     /// The level is no number, so it names no volume. A slider never sends
     /// one, so this is a bug of whoever sent it.
     #[error("the volume {0} is no number")]
     NotANumber(f32),
+    /// The library couldn't write the level, so playback goes on at the
+    /// level it had.
+    #[error("couldn't write how loud playback is: {0}")]
+    Level(#[source] bae_store::DbError),
     /// The service that held the command ended before it answered; the
     /// service reported its end to whoever follows playback.
     #[error("the playback service stopped before it answered the volume")]
@@ -143,30 +147,33 @@ pub enum SetVolumeError {
     /// because the service shut down or because a bug ended it.
     #[error("the playback service had ended")]
     Ended(#[source] WorkerEnd),
-    /// The task that stores what playback is doing ended before it stored
-    /// the volume.
-    #[error("playback stopped storing what it does before it stored the volume")]
-    NotStored,
 }
 
 impl TypedError for SetVolumeError {
     fn record(&self, fields: &mut ErrorFields) {
-        fields.kind(error_kind!(self, SetVolumeError { NotANumber, Stopped, Ended, NotStored }));
+        fields.kind(error_kind!(self, SetVolumeError { NotANumber, Level, Stopped, Ended }));
         match self {
+            Self::Level(error) => error.record(fields),
             Self::Ended(end) => end.record(fields),
-            Self::NotANumber(_) | Self::Stopped(_) | Self::NotStored => {}
+            Self::NotANumber(_) | Self::Stopped(_) => {}
         }
     }
 }
 
 impl SetVolumeError {
-    /// Returns the category a screen uses to describe this failure. Every
-    /// case is a bug in the sender of the level or in the service or task
-    /// that ended.
+    /// The class a surface words this failure in: a database failure, or a
+    /// bug of whoever sent the level or of the service that ended.
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
-        bae_diagnostics::UiErrorCategory::Internal
+        use bae_diagnostics::UiErrorCategory as C;
+        match self {
+            Self::Level(error) => bae_diagnostics::database_category(error),
+            Self::NotANumber(_) | Self::Stopped(_) | Self::Ended(_) => C::Internal,
+        }
     }
 }
+
+/// Where the answer to a change of the volume or the mute goes.
+pub(crate) type SetVolumeReply = oneshot::Sender<Result<(), SetVolumeError>>;
 
 /// Where a queue command's answer goes: what the command gives back (a
 /// reorder, the lane's version the move made, or nothing when it moved
@@ -245,12 +252,13 @@ pub(crate) enum PlaybackCommand {
     Seek(TrackTime),
     /// Seek by slider ratio (0.0–1.0) of the current track's duration and pregap.
     SeekByRatio(f64),
-    /// Set the level, answering once the service has applied it and told it
-    /// to the task that stores it.
-    SetVolume(crate::Volume, oneshot::Sender<()>),
-    /// Move the output to this level while a slider is dragged: nothing is
-    /// announced or stored until the drag's final `SetVolume`.
+    /// Write the level and play at it. A drag of a slider ends with this.
+    SetVolume(crate::Volume, SetVolumeReply),
+    /// Play at this level while a slider is dragged, and write nothing.
     SetVolumeLive(crate::Volume),
+    /// A drag of a slider ended with no drop: play at the level the library
+    /// has.
+    CancelVolumeDrag,
     /// Add tracks to the end of Up Next, in the list's order.
     AddToQueue(bae_records::TrackList, QueueEditReply<usize>),
     /// Add tracks to the front of Up Next, in the list's order.
@@ -303,9 +311,10 @@ pub(crate) enum PlaybackCommand {
     PreviewSeekByRatio(f64),
     /// The preview file finished playing naturally.
     PreviewCompleted,
-    /// Muting saves the volume and drives output to 0; unmuting restores it.
-    /// Setting the current state changes nothing.
-    SetMuted(bool),
+    /// Write whether playback is muted: a muted player is silent, and
+    /// unmuting plays at the volume again. Setting the current state changes
+    /// nothing.
+    SetMuted(bool, SetVolumeReply),
     /// Test-only: replies with the queue once every earlier command has finished.
     #[cfg(any(test, feature = "test-utils"))]
     GetQueue(
@@ -318,6 +327,10 @@ pub(crate) enum PlaybackCommand {
     /// Test-only: replies once every earlier command has finished.
     #[cfg(any(test, feature = "test-utils"))]
     Handled(oneshot::Sender<()>),
+    /// Test-only: reports [`PlaybackProgress::Marked`] once every earlier
+    /// command has finished.
+    #[cfg(any(test, feature = "test-utils"))]
+    MarkProgress,
     /// Save state, reply, then stop the loop.
     Shutdown(oneshot::Sender<()>),
     /// Save state without stopping playback, for a mobile app going to the
@@ -544,58 +557,61 @@ impl PlaybackHandle {
     pub fn seek_by_ratio(&self, ratio: f64) {
         self.dispatch(PlaybackCommand::SeekByRatio(ratio));
     }
-    /// Set the level to `volume`, held to silent and full. The method sends
-    /// the command when it is called, and the future returns once playback
-    /// has put the level in the `playback_now` row and written it to
-    /// `playback_level`, or returns why the level never reached them. The task
-    /// that does both and forwards progress events to subscribers forwards an
-    /// event only after them, so the level's `VolumeChanged` on a feed
-    /// subscribed before the send means both have returned. When the put
-    /// fails, the row keeps the level it had and the task reports the failure
-    /// as a playback error, which halts playback. When the write of
-    /// `playback_level` fails, as on a full disk, the failure is logged or
-    /// reported as a bug and the song goes on, at the new level.
+    /// Set the volume. The function sends the command when it is called, and
+    /// the future returns once the library has the level and playback plays at
+    /// it, or returns why it doesn't. A level above zero unmutes a muted
+    /// player. When the write fails, as on a full disk, playback goes on at the
+    /// level it had before, which a drag moved it away from.
     pub fn set_volume(
         &self,
         volume: f32,
     ) -> impl std::future::Future<Output = Result<(), SetVolumeError>> + Send + 'static {
-        let mut feed = self.progress_handle.subscribe_all();
         let (reply, answer) = oneshot::channel();
         let sent = match crate::Volume::new(volume) {
-            Some(level) => self
-                .send(PlaybackCommand::SetVolume(level, reply))
-                .map(|()| level)
-                .map_err(SetVolumeError::Ended),
+            Some(level) => {
+                self.send(PlaybackCommand::SetVolume(level, reply)).map_err(SetVolumeError::Ended)
+            }
             None => Err(SetVolumeError::NotANumber(volume)),
         };
         async move {
-            let level = sent?;
-            answer.await.map_err(SetVolumeError::Stopped)?;
-            // The service told the level before it answered, so its event is
-            // on the feed.
-            loop {
-                match feed.recv().await {
-                    Some(PlaybackProgress::VolumeChanged { volume }) if volume == level.get() => {
-                        return Ok(());
-                    }
-                    Some(_) => {}
-                    None => return Err(SetVolumeError::NotStored),
-                }
-            }
+            sent?;
+            answer.await.map_err(SetVolumeError::Stopped)?
         }
     }
-    /// Move the output to `volume` as a slider is dragged, announcing nothing
-    /// and storing nothing; [`Self::set_volume`] with the level the drag ends
-    /// on does both. A level that is no number sets nothing.
+
+    /// Move the output to `volume` as a slider is dragged, and write nothing.
+    /// [`Self::set_volume`] with the level the drag ends on writes it, and
+    /// [`Self::cancel_volume_drag`] ends a drag that has no drop. A level that
+    /// is no number sets nothing.
     pub fn set_volume_live(&self, volume: f32) {
         match crate::Volume::new(volume) {
             Some(volume) => self.dispatch(PlaybackCommand::SetVolumeLive(volume)),
             None => warn!(volume, "a volume that is no number sets nothing"),
         }
     }
-    pub fn set_muted(&self, muted: bool) {
-        self.dispatch(PlaybackCommand::SetMuted(muted));
+
+    /// End a drag of a slider with no drop, as when the system takes the
+    /// gesture away: playback goes back to the level the library has, silent
+    /// when it is muted. With no drag under way, nothing changes.
+    pub fn cancel_volume_drag(&self) {
+        self.dispatch(PlaybackCommand::CancelVolumeDrag);
     }
+
+    /// Mute or unmute playback, answering once the library has it and the
+    /// output follows it, or why it doesn't.
+    pub fn set_muted(
+        &self,
+        muted: bool,
+    ) -> impl std::future::Future<Output = Result<(), SetVolumeError>> + Send + 'static {
+        let (reply, answer) = oneshot::channel();
+        let sent =
+            self.send(PlaybackCommand::SetMuted(muted, reply)).map_err(SetVolumeError::Ended);
+        async move {
+            sent?;
+            answer.await.map_err(SetVolumeError::Stopped)?
+        }
+    }
+
     /// Switch playback to a remote renderer over the already connected
     /// `link`, serving each track's media through `media_source`.
     pub fn play_on(
@@ -669,6 +685,13 @@ impl PlaybackHandle {
         let (tx, rx) = oneshot::channel();
         self.dispatch(PlaybackCommand::Handled(tx));
         rx.await.expect("the playback loop answers while it runs");
+    }
+
+    /// Have the service report [`PlaybackProgress::Marked`] once it has
+    /// handled every command sent before this one.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn mark_progress(&self) {
+        self.dispatch(PlaybackCommand::MarkProgress);
     }
 
     #[cfg(any(test, feature = "test-utils"))]

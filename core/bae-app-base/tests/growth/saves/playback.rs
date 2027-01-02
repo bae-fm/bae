@@ -3,12 +3,12 @@
 
 use crate::library::GrownLibrary;
 use crate::playing;
-use bae_playback::tables::now::PlaybackNowRow;
+use bae_playback::tables::level;
 use bae_playback::tables::{
     settle_playback_queue, ContextFill, ContextFilled, ManualPlace, PlaybackQueueTables,
     PlaybackResumeRow, ReleaseStart, TracksStart,
 };
-use bae_playback::{PlaybackChange, QueueEntry, QueueGap, RepeatMode};
+use bae_playback::{QueueEntry, QueueGap, RepeatMode, Volume};
 use bae_records::test_fixtures::bulk_library;
 use bae_records::test_fixtures::long_release::MANY_CREDITS_RELEASE;
 
@@ -16,11 +16,8 @@ use bae_records::test_fixtures::long_release::MANY_CREDITS_RELEASE;
 pub(crate) async fn save(library: &GrownLibrary) {
     let store = &library.store;
     playing::play(store, &bulk_library::track_id(0)).await;
-    let mut now = PlaybackNowRow::new(store.clone()).await.unwrap();
-    for change in [PlaybackChange::Volume(0.5), PlaybackChange::Muted(true)] {
-        now.apply(&change).await.unwrap();
-    }
-    now.keep_level().await.unwrap();
+    level::set_volume(store, Volume::new(0.5).unwrap()).await.unwrap();
+    level::set_muted(store, true).await.unwrap();
     let queue = PlaybackQueueTables::new(store.clone());
     up_next(library, &queue).await;
     for shuffled in [false, true] {

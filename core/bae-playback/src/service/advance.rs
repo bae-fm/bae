@@ -103,6 +103,16 @@ impl PlaybackService {
     pub(super) async fn preload_next_track(&mut self, track_id: &str) {
         self.clear_next_track_state();
 
+        // A track that repeats replays in place of crossing to this one.
+        let repeats_track = match self.playback_queue.repeat_mode().await {
+            Ok(repeat) => repeat == RepeatMode::Track,
+            Err(e) => {
+                error!("Failed to read how the queue repeats to preload track {track_id}: {e}");
+                self.telemetry_playback_failed(bae_diagnostics::PlaybackOperation::Preload);
+                return;
+            }
+        };
+
         // Whether a side or disc pause falls between the current track and this
         // one, read before preparing it: a crossing that pauses is held for the
         // rebuild path rather than staged gapless.
@@ -175,7 +185,7 @@ impl PlaybackService {
             PlaybackSlot::Active(cur)
                 if cur.prepared.sample_rate == prepared.sample_rate
                     && cur.prepared.channels == prepared.channels
-                    && self.playback_queue.repeat_mode() != RepeatMode::Track
+                    && !repeats_track
                     && !hold_for_side_pause =>
             {
                 self.output.as_ref().map(|o| o.source.clone())
@@ -207,10 +217,13 @@ impl PlaybackService {
         info!("Preloaded next track (streaming): {}", track_id);
     }
 
+    /// The side or disc pause due as the current track ends and the queue
+    /// moves on, `None` when playback goes straight on. A track that repeats
+    /// doesn't move the queue on, so its end asks for no pause.
     pub(super) async fn side_pause_for_queue_front(
         &mut self,
     ) -> Result<Option<SidePauseDecision>, ()> {
-        let enabled = self.side_pause_enabled().await.map_err(|error| {
+        let enabled = self.pauses_between_sides().await.map_err(|error| {
             error!("failed to read whether playback pauses between sides: {error}");
         })?;
         if !enabled {
@@ -267,13 +280,14 @@ impl PlaybackService {
 
     /// The side or disc boundary playback pauses at between `current_id` and
     /// `next_id`, as the library holds their sides now; `None` when it plays
-    /// straight on.
+    /// straight on. While the current track repeats, playback doesn't reach
+    /// `next_id`, which the caller checks.
     pub(super) async fn side_boundary_between(
         &self,
         current_id: &str,
         next_id: &str,
     ) -> Result<Option<SideBoundary>, PlaybackError> {
-        if !self.side_pause_enabled().await? {
+        if !self.pauses_between_sides().await? {
             return Ok(None);
         }
         let [current, next] = PlaybackTrackInfo::read_pair(&self.records, [current_id, next_id])
@@ -282,9 +296,23 @@ impl PlaybackService {
         Ok(side_boundary_between(&current, &next))
     }
 
-    pub(super) async fn side_pause_enabled(&self) -> Result<bool, bae_store::DbError> {
-        Ok(bae_preferences::preferences(&self.store).await?.pause_between_sides
-            && self.playback_queue.repeat_mode() != RepeatMode::Track)
+    async fn pauses_between_sides(&self) -> Result<bool, bae_store::DbError> {
+        Ok(bae_preferences::preferences(&self.store).await?.pause_between_sides)
+    }
+
+    /// The staged crossing that a side or disc pause can still hold back.
+    /// `None` when no crossing is staged, and while the current track repeats,
+    /// which leaves a crossing staged before the repeat as it is.
+    async fn staged_crossing_to_hold(&self) -> Option<[String; 2]> {
+        let crossing = self.staged_crossing()?;
+        match self.playback_queue.repeat_mode().await {
+            Ok(RepeatMode::Track) => None,
+            Ok(RepeatMode::Off | RepeatMode::Context) => Some(crossing),
+            Err(e) => {
+                self.queue_failed("read how the queue repeats for the staged crossing", &e);
+                None
+            }
+        }
     }
 
     /// Re-run the staging decision for the preloaded next track after
@@ -298,7 +326,7 @@ impl PlaybackService {
     /// and this does nothing — the toggle simply came too late for that
     /// boundary.
     pub(super) async fn reevaluate_side_pause_staging(&mut self) {
-        let Some([current_id, next_id]) = self.staged_crossing() else {
+        let Some([current_id, next_id]) = self.staged_crossing_to_hold().await else {
             return;
         };
         match self.side_boundary_between(&current_id, &next_id).await {
@@ -315,7 +343,7 @@ impl PlaybackService {
     /// one that no longer does is stale, and one missing a track answers a
     /// deletion, which moves playback off it.
     pub(super) async fn handle_staged_crossing_sides(&mut self, infos: Vec<PlaybackTrackInfo>) {
-        let Some(crossing) = self.staged_crossing() else {
+        let Some(crossing) = self.staged_crossing_to_hold().await else {
             return;
         };
         let [current, next] = infos.as_slice() else {
@@ -325,7 +353,7 @@ impl PlaybackService {
         if [&current.track_id, &next.track_id] != [&crossing[0], &crossing[1]] {
             return;
         }
-        let boundary = match self.side_pause_enabled().await {
+        let boundary = match self.pauses_between_sides().await {
             Ok(true) => side_boundary_between(current, next),
             Ok(false) => None,
             Err(error) => {

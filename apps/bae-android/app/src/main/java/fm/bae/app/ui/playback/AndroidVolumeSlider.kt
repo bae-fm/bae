@@ -41,19 +41,23 @@ import kotlin.math.roundToInt
 /**
  * The volume slider: the full player's seek line, drawn the same way, at [value] (0 to 1), a gap of
  * [ThemeSpace.related] to each side. It reports the level under the finger as it moves,
- * [onValueChange], and the level the drag ended on, [onValueChangeFinished].
+ * [onValueChange], and the level the drag ended on, [onValueChangeFinished]. A drag that the system takes
+ * over, or that the slider leaves the screen under, ends on no level, [onValueChangeCancelled].
  */
 @Composable
 fun AndroidVolumeSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
+    onValueChangeCancelled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val label = stringResource(R.string.volume)
+    val valueNow by rememberUpdatedState(value)
     val onValueChangeNow by rememberUpdatedState(onValueChange)
     val onValueChangeFinishedNow by rememberUpdatedState(onValueChangeFinished)
+    val onValueChangeCancelledNow by rememberUpdatedState(onValueChangeCancelled)
     // The view pads its line by the thumb's half, so the line itself, which the design draws a gap from
     // each side, starts that far inside the view: the view reaches past the gap by the same amount.
     val thumbHalf = with(LocalDensity.current) { SeekLineLook.LARGE.thumbHalfPx(density).toDp() }
@@ -73,8 +77,14 @@ fun AndroidVolumeSlider(
                     )
                 onTrackedTo = { onValueChangeNow(fraction.toFloat()) }
                 onTrackingStopped = { onValueChangeFinishedNow() }
+                onTrackingCancelled = {
+                    // A touch that ends within one frame never changed [value], so no update puts the line back.
+                    fraction = valueNow.toDouble()
+                    onValueChangeCancelledNow()
+                }
             }
         },
+        onRelease = { line -> line.cancelTouch() },
         update = { line ->
             line.contentDescription = label
             line.accent = colors.primary.toArgb()
@@ -94,6 +104,7 @@ fun AndroidVolumeRow(
     isMuted: Boolean,
     onSetMuted: (Boolean) -> Unit,
     onDragVolume: (Float) -> Unit,
+    onCancelDrag: () -> Unit,
     onSetVolume: suspend (Float) -> Unit,
     receiverWithoutVolume: String? = null,
 ) {
@@ -116,7 +127,7 @@ fun AndroidVolumeRow(
     // Follow the finger from a local value while dragging, moving the output
     // as it goes. When the drag ends, the row calls onSetVolume once with the
     // last level and shows that level until the call returns; then the slider
-    // shows [volume].
+    // shows [volume]. A cancelled drag shows [volume] at once.
     var dragVolume by remember { mutableStateOf<Float?>(null) }
     val scope = rememberCoroutineScope()
     // Mute and the slider follow the level, not the text.
@@ -145,6 +156,10 @@ fun AndroidVolumeRow(
                             if (dragVolume == level) dragVolume = null
                         }
                     }
+                },
+                onValueChangeCancelled = {
+                    dragVolume = null
+                    onCancelDrag()
                 },
                 modifier = Modifier.weight(1f),
             )

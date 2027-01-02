@@ -252,7 +252,10 @@ async fn a_drag_ends_when_a_receiver_takes_the_volume(_cx: &mut TestAppContext) 
     stage.release(end);
     stage.check(WorkBudget::discrete("Release over the slider"));
 
-    assert_eq!(stage.writes(), [RecordedCall::new("set_volume_live", "0.25")]);
+    assert_eq!(
+        stage.writes(),
+        [RecordedCall::new("set_volume_live", "0.25"), RecordedCall::new("cancel_volume_drag", "")]
+    );
     assert_eq!(stage.shown().percent("Volume"), "80");
     stage.finish();
 }

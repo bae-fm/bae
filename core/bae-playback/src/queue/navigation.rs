@@ -31,7 +31,8 @@ impl PlaybackQueue {
     /// Up Next, then the context lane, then (under `Context` repeat) play the
     /// lane again from its start, reshuffled when shuffled, else stop.
     pub async fn next_entry(&mut self) -> Result<NextEntry, DbError> {
-        if self.repeat == RepeatMode::Track {
+        let repeat = self.repeat_mode().await?;
+        if repeat == RepeatMode::Track {
             if let Some(current) = &self.current {
                 return Ok(NextEntry::RepeatCurrent(current.track_id.clone()));
             }
@@ -39,7 +40,7 @@ impl PlaybackQueue {
         if let Some(track) = self.advance_to_front().await? {
             return Ok(NextEntry::Play(track));
         }
-        if self.repeat == RepeatMode::Context {
+        if repeat == RepeatMode::Context {
             if let Some(first) = self.tables.wrap().await? {
                 let track = first.track_id.clone();
                 self.current = Some(first);
@@ -94,17 +95,14 @@ impl PlaybackQueue {
         self.tables.next_in_order().await
     }
 
-    pub async fn set_repeat_mode(&mut self, mode: RepeatMode) -> Result<(), DbError> {
-        if self.repeat == mode {
-            return Ok(());
-        }
-        self.tables.set_repeat(mode).await?;
-        self.repeat = mode;
-        Ok(())
+    /// Set how the queue repeats; `false` when it repeated that way already.
+    pub async fn set_repeat_mode(&self, mode: RepeatMode) -> Result<bool, DbError> {
+        self.tables.set_repeat(mode).await
     }
 
-    pub fn repeat_mode(&self) -> RepeatMode {
-        self.repeat
+    /// How the queue repeats.
+    pub async fn repeat_mode(&self) -> Result<RepeatMode, DbError> {
+        self.tables.repeat().await
     }
 }
 

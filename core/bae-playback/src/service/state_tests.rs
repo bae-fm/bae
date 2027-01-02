@@ -302,16 +302,14 @@ async fn a_failed_read_of_the_volume_fails_the_resume_and_keeps_the_resume_row()
     );
 }
 
-/// With the volume unread, the output sits at the full volume it opened with,
-/// so nothing plays: a play fails with an error rather than starting loud.
+/// A play whose volume can't be read fails with an error rather than starting
+/// at a level bae made up.
 #[tokio::test]
-async fn nothing_plays_while_the_volume_is_unread() {
+async fn nothing_plays_while_the_volume_cannot_be_read() {
     let (home, mut service, mut progress_rx) =
         seeded_playback_service(&[(RESUME_RELEASE, &[TRACK_T])]).await;
     fill_test_release(&mut service, RESUME_RELEASE).await;
     crate::tables::lose_playback_level_for_test(home.directory());
-    service.restore_saved_playback().await;
-    assert!(drained_a_playback_error(&mut progress_rx));
 
     service
         .play_track(
@@ -324,27 +322,6 @@ async fn nothing_plays_while_the_volume_is_unread() {
 
     assert!(matches!(service.slot, PlaybackSlot::Stopped), "nothing plays");
     assert!(drained_a_playback_error(&mut progress_rx), "the failure reaches the person");
-}
-
-/// A launch whose resume row can't be read still takes up the saved volume and
-/// repeat mode, so a play after it is no louder than the person set.
-#[tokio::test]
-async fn an_unreadable_resume_row_still_takes_up_the_level() {
-    let (home, mut service, _progress) =
-        seeded_playback_service(&[(RESUME_RELEASE, &[TRACK_T])]).await;
-    crate::tables::PlaybackQueueTables::new(home.store().clone())
-        .set_repeat(RepeatMode::Context)
-        .await
-        .unwrap();
-    let mut row = crate::tables::PlaybackNowRow::new(home.store().clone()).await.unwrap();
-    row.apply(&crate::progress::PlaybackChange::Volume(0.3)).await.unwrap();
-    row.keep_level().await.unwrap();
-    crate::tables::plant_unreadable_resume_row_for_test(home.directory());
-
-    service.restore_saved_playback().await;
-
-    assert_eq!(service.volume, OutputVolume::Audible(crate::Volume::new(0.3).expect("a level")));
-    assert_eq!(service.playback_queue.repeat_mode(), RepeatMode::Context);
 }
 
 /// A resume row that can't be read resumes nothing, tells the person, and is

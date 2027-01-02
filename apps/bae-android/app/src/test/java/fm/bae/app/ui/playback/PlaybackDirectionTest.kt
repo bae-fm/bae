@@ -70,7 +70,7 @@ class PlaybackDirectionTest {
 
     @Test
     fun muteStaysLeftOfTheVolumeFromRightToLeft() {
-        showFromRightToLeft { AndroidVolumeRow(0.7f, false, {}, {}, {}) }
+        showFromRightToLeft { AndroidVolumeRow(0.7f, false, {}, {}, {}, {}) }
 
         val mute = compose.onNodeWithContentDescription("Mute").fetchSemanticsNode().boundsInRoot
         val slider = compose.runOnIdle { only<SeekLineView>(root).xInWindow() }

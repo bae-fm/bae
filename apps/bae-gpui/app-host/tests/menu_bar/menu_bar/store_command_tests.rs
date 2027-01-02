@@ -114,7 +114,7 @@ async fn previous_track_in_the_menu_skips_back(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn mute_in_the_menu_mutes(_cx: &mut TestAppContext) {
     let call = RecordedCall::new("set_muted", "true");
-    choosing_calls(library(), "menu-title-4", "mute", call).await;
+    choosing_calls(answering(BridgePlayOutcome::Playing), "menu-title-4", "mute", call).await;
 }
 
 #[gpui::test]
@@ -144,16 +144,28 @@ async fn a_repeat_mode_in_the_submenu_sets_it(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_repeat_mode_that_cannot_be_saved_says_so(_cx: &mut TestAppContext) {
+    let call = RecordedCall::new("set_repeat_mode", "Off");
+    choosing_fails("cycle", call, "Set the repeat mode").await;
+}
+
+#[gpui::test]
+async fn a_mute_that_cannot_be_saved_says_so(_cx: &mut TestAppContext) {
+    choosing_fails("mute", RecordedCall::new("set_muted", "true"), "Mute or unmute").await;
+}
+
+/// Choose the command that `words` name, whose `call` the database refuses, and check that the
+/// failure of `operation` is shown and logged.
+async fn choosing_fails(words: &str, call: RecordedCall, operation: &str) {
     let mut library = library();
     let failure = BridgeError::diagnostic(BridgeErrorCategory::DatabaseDamaged, "x");
     library.playback_write = Some(Err(failure));
     let mut chosen = Chosen::over(library).await;
     chosen.menu.input.activate_accessibility();
-    let log = capture_warn_logs(|| chosen.choose("menu-title-4", "cycle"));
-    assert_eq!(chosen.calls(), [RecordedCall::new("set_repeat_mode", "Off")]);
+    let log = capture_warn_logs(|| chosen.choose("menu-title-4", words));
+    assert_eq!(chosen.calls(), [call]);
     let shown = chosen.menu.input.alert_message();
     assert_eq!(shown.as_deref(), Some("Something went wrong reading your library."));
-    assert!(log.contains(r#"operation="Set the repeat mode""#), "{log}");
+    assert!(log.contains(&format!("operation={operation:?}")), "{log}");
     chosen.app.finish();
 }
 

@@ -9,17 +9,16 @@ fn preview_target(path: &str) -> bae_track_audio::PreviewTarget {
 fn a_value_changes_only_when_it_moves_and_every_failure_is_a_change() {
     let values = PlaybackValues::initial();
     assert_eq!(
-        values.change_for(&PlaybackProgress::VolumeChanged { volume: 1.0 }),
-        None,
-        "the volume playback starts at"
-    );
-    assert_eq!(
-        values.change_for(&PlaybackProgress::VolumeChanged { volume: 0.5 }),
-        Some(PlaybackChange::Volume(0.5))
-    );
-    assert_eq!(
         values.change_for(&PlaybackProgress::StateChanged { state: PlaybackState::Stopped }),
-        None
+        None,
+        "the state playback starts in"
+    );
+    let plays = PlaybackState::Playing {
+        track: crate::PlayingTrack { track_id: "track-1".to_string(), duration_ms: None },
+    };
+    assert_eq!(
+        values.change_for(&PlaybackProgress::StateChanged { state: plays.clone() }),
+        Some(PlaybackChange::State(plays))
     );
     let failure = crate::PlaybackErrorReason::SyncDisconnected;
     assert_eq!(

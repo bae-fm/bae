@@ -24,7 +24,13 @@ pub trait Playback: Send + Sync + 'static {
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
     /// Move the output to the level a volume drag is at, storing nothing.
     fn set_volume_live(&self, volume: f32);
-    fn set_muted(&self, muted: bool);
+    /// A volume drag ended with no drop: put the output back at the level playback stores, silent
+    /// when it is muted.
+    fn cancel_volume_drag(&self);
+    fn set_muted(
+        self: Arc<Self>,
+        muted: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
     fn set_repeat_mode(
         self: Arc<Self>,
         mode: BridgeRepeatMode,
@@ -172,8 +178,15 @@ impl Playback for AppHandlePlayback {
         self.playback.set_volume_live(volume);
     }
 
-    fn set_muted(&self, muted: bool) {
-        self.playback.set_muted(muted);
+    fn cancel_volume_drag(&self) {
+        self.playback.cancel_volume_drag();
+    }
+
+    fn set_muted(
+        self: Arc<Self>,
+        muted: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
+        self.playback.clone().set_muted(muted)
     }
 
     fn set_repeat_mode(

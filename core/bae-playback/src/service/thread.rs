@@ -210,10 +210,8 @@ impl PlaybackThread {
             self.diagnostics
                 .event(TelemetryEvent::PlaybackFailed { operation: PlaybackOperation::Panic });
             self.report_the_end(reason);
-            // Its follower ends on hearing that end, which the fan-out
-            // forwards after it kept the levels told before it: the next
-            // service reads the level this one set, and its own follower hears
-            // nothing of this one.
+            // Its follower ends on hearing that end, so the next service's
+            // own follower hears nothing of this one.
             if let Err(error) = self.runtime_handle.block_on(follower.outcome()) {
                 warn!("the ended service's follower ended without hearing its end: {error}");
             }
@@ -244,9 +242,9 @@ impl PlaybackThread {
                 })
             });
             let output = audio_device.open_output();
-            // At full volume until playback restores the level the person set.
+            // Silent until a play gives it the level the library has.
             let audio_output =
-                PlayerOutput::new(output, AudioOutputControls::new(crate::Volume::FULL));
+                PlayerOutput::new(output, AudioOutputControls::new(crate::Volume::SILENT));
             let mut service =
                 self.service(rt.handle().clone(), commands, audio_device, audio_output);
             let (taken_up, starter) = match start {
@@ -300,7 +298,7 @@ impl PlaybackThread {
             load_generation_counter: 0,
             remote_sessions_started: 0,
             preloaded_next: None,
-            volume: OutputVolume::new(),
+            dragged_volume: None,
             preview: PreviewPlayer::new(
                 runtime.clone(),
                 self.progress_tx.clone(),
@@ -317,8 +315,6 @@ impl PlaybackThread {
             ),
             silence: None,
             persisted_position: None,
-            level_unread: false,
-            repeat_unread: false,
             resume_unread: false,
             first_audio_pending: None,
             renderer: Renderer::Local,

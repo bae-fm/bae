@@ -100,11 +100,6 @@ async fn each_change_reads_back_as_written() {
         assert_eq!(preview_now(&db).await.unwrap(), preview);
     }
 
-    row.apply(&PlaybackChange::Volume(0.25)).await.unwrap();
-    row.apply(&PlaybackChange::Muted(true)).await.unwrap();
-    let read = now(&db).await;
-    assert_eq!((read.volume, read.is_muted), (0.25, true));
-
     for reason in [
         PlaybackErrorReason::SyncDisconnected,
         PlaybackErrorReason::OnOtherDevice(bae_store::OtherDevice::Active {
@@ -179,24 +174,18 @@ async fn a_full_disk_failure_reads_back_as_written() {
     assert_eq!(now(&db).await.failure, Some(reason));
 }
 
-/// A new writer puts a stopped row, at the volume and mute kept for the next
-/// start.
+/// A new writer puts a stopped row, whatever the one before it put.
 #[tokio::test]
-async fn a_new_writer_puts_a_stopped_row_at_the_kept_level() {
+async fn a_new_writer_puts_a_stopped_row() {
     let (db, _tmp, tracks) = release_db(1).await;
     let mut row = writer(&db).await;
     let track = PlayingTrack { track_id: tracks[0].clone(), duration_ms: None };
-    row.apply(&PlaybackChange::Volume(0.5)).await.unwrap();
-    row.apply(&PlaybackChange::Muted(true)).await.unwrap();
-    row.keep_level().await.unwrap();
     row.apply(&PlaybackChange::State(PlaybackState::Playing { track })).await.unwrap();
 
     let row = writer(&db).await;
 
     assert_the_row_is_accepted(&row);
-    let read = now(&db).await;
-    assert_eq!(read.state, PlaybackState::Stopped);
-    assert_eq!((read.volume, read.is_muted), (0.5, true));
+    assert_eq!(now(&db).await.state, PlaybackState::Stopped);
 }
 
 /// A failure shows until the person dismisses it, and a failure after the

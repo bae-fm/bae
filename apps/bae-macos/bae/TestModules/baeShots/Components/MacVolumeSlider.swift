@@ -32,6 +32,7 @@ extension ShotScene {
             MacVolumeSlider(
                 controls: controls,
                 onDrag: { _ in },
+                onDragCancelled: {},
                 onChange: { _ in },
                 onSetMuted: { _ in }
             )

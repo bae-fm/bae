@@ -79,6 +79,8 @@ impl GpuiSeekBar {
         cx.subscribe(&track, |bar, _, event, cx| match *event {
             SlimTrackEvent::Dragged(share) => bar.dragged(share, cx),
             SlimTrackEvent::Released(share) => bar.released(share, cx),
+            // The line that disabled the track ended the drag here too.
+            SlimTrackEvent::Cancelled => {}
         })
         .detach();
         cx.observe(&strings, |bar, _, cx| bar.follow_strings(cx)).detach();

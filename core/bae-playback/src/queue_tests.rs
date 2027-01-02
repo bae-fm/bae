@@ -403,13 +403,11 @@ async fn test_restore_takes_up_the_stored_order() {
     let value = f.value().await;
 
     let mut restored = PlaybackQueue::new(crate::tables::PlaybackQueueTables::new(f.db.clone()));
-    let start = crate::tables::playback_start(&f.db).await.unwrap();
-    restored.take_up_repeat(start.repeat);
     restored.take_up_current(current.clone());
     f.queue = restored;
 
     assert_eq!(f.queue.current().cloned(), current);
-    assert_eq!(f.queue.repeat_mode(), RepeatMode::Context);
+    assert_eq!(f.queue.repeat_mode().await.unwrap(), RepeatMode::Context);
     assert_eq!(f.context_order().await, lane, "the shuffled order survives");
     assert_eq!(f.value().await, value);
     assert!(f.value().await.status.has_previous, "the history survives");

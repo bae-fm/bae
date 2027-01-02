@@ -237,12 +237,26 @@ async fn airplay_receiver_death_ends_airplay_and_returns_to_local() {
     );
 }
 
-/// The level set while AirPlay plays carries back to the local output when
-/// the person stops AirPlay: there is one level, and the UI already shows it.
+/// Start a play on `service`'s output. The library has no such track, so the
+/// play gives the output its level and then stops.
+async fn start_a_play(service: &mut PlaybackService) {
+    service
+        .play_track(
+            TRACK_T,
+            TrackStart::Direct,
+            PlayTarget::Playing,
+            bae_diagnostics::TrackTransition::Manual,
+        )
+        .await;
+}
+
+/// A play on the local output after the person stops AirPlay is at the level
+/// set while AirPlay played. Sabotage: play without reading the level, and the
+/// output is at the one it had before AirPlay.
 #[tokio::test]
 async fn stopping_airplay_keeps_the_level_set_on_the_receiver() {
     let (_home, mut service, _progress_rx) = test_playback_service().await;
-    service.set_volume(crate::Volume::new(0.8).unwrap());
+    service.set_volume(crate::Volume::new(0.8).unwrap()).await.unwrap();
     service
         .handle_play_on_airplay(renderer::AirPlayConnect::new(
             Box::new(NoopAirPlaySink),
@@ -250,10 +264,11 @@ async fn stopping_airplay_keeps_the_level_set_on_the_receiver() {
         ))
         .await;
 
-    service.set_volume(crate::Volume::new(0.3).unwrap());
+    service.set_volume(crate::Volume::new(0.3).unwrap()).await.unwrap();
     service.handle_stop_remote().await;
 
     assert!(!service.renderer.is_airplay(), "stop returns to the local renderer");
+    start_a_play(&mut service).await;
     assert_eq!(service.audio_output.get_volume(), 0.3, "the local output plays at the level set");
 }
 
@@ -262,7 +277,7 @@ async fn stopping_airplay_keeps_the_level_set_on_the_receiver() {
 #[tokio::test]
 async fn a_mute_made_on_airplay_holds_after_airplay_ends() {
     let (_home, mut service, _progress_rx) = test_playback_service().await;
-    service.set_volume(crate::Volume::new(0.8).unwrap());
+    service.set_volume(crate::Volume::new(0.8).unwrap()).await.unwrap();
     service
         .handle_play_on_airplay(renderer::AirPlayConnect::new(
             Box::new(NoopAirPlaySink),
@@ -270,13 +285,14 @@ async fn a_mute_made_on_airplay_holds_after_airplay_ends() {
         ))
         .await;
 
-    service.set_volume(crate::Volume::new(0.4).unwrap());
-    service.set_muted(true);
+    service.set_volume(crate::Volume::new(0.4).unwrap()).await.unwrap();
+    service.set_muted(true).await.unwrap();
     service.stop().await;
 
     assert!(!service.renderer.is_airplay(), "stop returns to the local renderer");
+    start_a_play(&mut service).await;
     assert_eq!(service.audio_output.get_volume(), 0.0, "the local output stays muted");
-    service.set_muted(false);
+    service.set_muted(false).await.unwrap();
     assert_eq!(service.audio_output.get_volume(), 0.4, "unmute puts back the level set");
 }
 

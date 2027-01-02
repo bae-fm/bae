@@ -29,6 +29,7 @@ use gpui::{
 const TRACK_WIDTH: Pixels = px(96.);
 
 type VolumeFailed = Rc<dyn Fn(BridgeError, &mut App)>;
+type SetMuted = Rc<dyn Fn(bool, &mut App)>;
 
 /// The volume: mute and a slider, or, while playback is on a receiver that takes no volume from
 /// bae, the line that says where the volume is set. Until core says the volume, the controls keep
@@ -39,6 +40,8 @@ pub struct GpuiVolumeSlider<P: Playback> {
     playback: Arc<P>,
     unanswered: UnansweredCount,
     on_error: VolumeFailed,
+    /// Mute or unmute: the value the mute button sets.
+    on_set_muted: SetMuted,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     /// The store's volume and mute, once core has said them.
@@ -56,6 +59,7 @@ impl<P: Playback> GpuiVolumeSlider<P> {
         playback: Arc<P>,
         unanswered: UnansweredCount,
         on_error: impl Fn(BridgeError, &mut App) + 'static,
+        on_set_muted: impl Fn(bool, &mut App) + 'static,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         cx: &mut Context<Self>,
@@ -66,6 +70,14 @@ impl<P: Playback> GpuiVolumeSlider<P> {
         cx.subscribe(&track, |view, _, event, cx| match *event {
             SlimTrackEvent::Dragged(share) => view.playback.set_volume_live(share as f32),
             SlimTrackEvent::Released(share) => view.commit(share as f32, cx),
+            SlimTrackEvent::Cancelled => view.playback.cancel_volume_drag(),
+        })
+        .detach();
+        // A slider that closes under a drag gets no release.
+        cx.on_release(|view, cx| {
+            if view.track.read(cx).is_dragged() {
+                view.playback.cancel_volume_drag();
+            }
         })
         .detach();
         cx.observe(store, |view, _, cx| view.follow_level(cx)).detach();
@@ -83,6 +95,7 @@ impl<P: Playback> GpuiVolumeSlider<P> {
             playback,
             unanswered,
             on_error: Rc::new(on_error),
+            on_set_muted: Rc::new(on_set_muted),
             strings,
             theme,
             level: None,
@@ -159,7 +172,7 @@ impl<P: Playback> GpuiVolumeSlider<P> {
         } else {
             "volume_up.svg"
         };
-        let playback = self.playback.clone();
+        let on_set_muted = self.on_set_muted.clone();
         let button = GpuiIconButton {
             control: Control::new("volume-mute", label.into_owned(), &self.mute_focus),
             icon,
@@ -169,7 +182,7 @@ impl<P: Playback> GpuiVolumeSlider<P> {
             look: IconButtonLook::Hover { active: false, faint: false },
             theme,
         };
-        Some(button.element(ButtonAction::Press, move |_, _| playback.set_muted(!muted), cx))
+        Some(button.element(ButtonAction::Press, move |_, cx| on_set_muted(!muted, cx), cx))
     }
 }
 

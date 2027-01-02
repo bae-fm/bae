@@ -37,6 +37,7 @@ struct PlaybackDirectionTests {
                 PlaybackSettings(volume: 0.7, isMuted: false, repeatMode: .off)
             ),
             onDrag: { _ in },
+            onDragCancelled: {},
             onChange: { _ in },
             onSetMuted: { _ in }
         )

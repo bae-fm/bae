@@ -10273,6 +10273,12 @@ the button's tooltip names its mode, a screen reader reads the mode as the
 value of *Repeat*, and the button's place stays empty until bae has read the
 mode.
 
+bae reads the mode from the stored queue (§7.8) when a track ends, so a mode
+set while the track played decides what comes next. When bae has already joined
+the next track to the current one without a gap (§7.3), bae plays that next
+track, and the new mode counts from the end of that track. When bae can't read
+the mode as a track ends, playback stops and says why.
+
 **Shuffle** rearranges only what's still to come in what's playing from. The
 current track and those before it don't move. Every row of what's playing from
 has two places, one in its own order and one in the shuffled order, and the
@@ -10659,7 +10665,20 @@ hold the same level. A volume slider moves this device and the receiver as it
 is dragged; the stored row and the other screens take the level the drag ends
 on, in one write. The slider shows the level the drag ended on until that write
 returns, which it does once the app has the stored level (§11.1), and then shows
-the stored level. A UPnP renderer that describes no volume control can't take
+the stored level. The person hears a drag that raises a muted output at once,
+and the write at its end also lifts the mute. A drag ends with no drop when iOS
+or Android takes the touch over, or when its slider leaves the screen. bae then
+writes nothing, and this device and the receiver go back to the stored level,
+silent when the row is muted.
+
+A change of the volume or the mute writes the stored row first, and bae then
+plays at it. When the write fails, this device, the receiver, the slider and
+the next start keep the level from before the change, the app shows the
+database's failure, and playback goes on. When a drag ends and bae can't read
+the stored level to go back to, playback goes on at the level where the drag
+left it, and the next play reads the stored level again (§7.8).
+
+A UPnP renderer that describes no volume control can't take
 a level: the set fails and is told to the person as a command the receiver
 refused, not taken as done. Each receiver says whether it takes a volume: a
 Chromecast and an AirPlay receiver do, a UPnP renderer does when its description
@@ -10667,9 +10686,8 @@ has a RenderingControl service. For one that does not, the now-playing bar on
 macOS, Windows and Linux and the full player on Android and iOS show no mute and
 no slider, and say
 "Volume is set on" the receiver's name in their place, so the refusal is never
-reached from the screen. On macOS, Windows and Linux, when playback moves to
-such a receiver while the person drags the slider, the drag ends and bae stores
-no level for it.
+reached from the screen. When playback moves to such a receiver while the person
+drags the slider, the drag ends and bae stores no level for it.
 
 **Fetching receivers.** A Chromecast or UPnP renderer fetches each track from
 a small HTTP server bae runs for the session, on the local network, with a
@@ -11043,7 +11061,8 @@ stops and says the audio device isn't available, and a preview ends. A paused
 track that has not played since it loaded has no output open, so it stays paused
 and bae says nothing until the person plays or a preview that paused playback
 ends.
-Unmuting restores the level last set; muting leaves the level shown where it
+Unmuting restores the level last set, and setting a level above zero unmutes;
+muting leaves the level shown where it
 was, beside the mute.
 
 **Sample rates.** On macOS bae plays at the native sample rate: when the
@@ -11131,7 +11150,8 @@ in play order — shuffled or not, with the session's removals and reorders —
 which track of it is playing, which play put its tracks there, and repeat and
 shuffle. Beside it a device saves the entry playing and its position while a
 track is loaded, the position never more than a second of playing behind, and
-the volume and mute, which a resumed session comes back at (§9.4).
+the volume and mute, which bae plays at and a resumed session comes back at
+(§9.4).
 
 A restart takes the queue up as it stood: the same order, the same history
 before the playing track, and the saved entry loaded paused at its position.
@@ -11143,10 +11163,13 @@ a computer; off, the library opens with an empty queue and forgets what it
 played. Mobile apps save as they go to the background.
 
 A restart that can't read the saved entry, the queue or the volume resumes
-nothing and says why as a playback error. It never makes up a volume: the
-next play reads the saved one first, and a play whose read fails again stops
-with that error instead of starting at full volume. Until playback saves a track of its own, it leaves the saved entry as it is, so the
-failed restart doesn't write over the place the person was in.
+nothing and says why as a playback error. bae never makes up a volume: each
+play on this device reads the saved one first, and a play whose read fails
+stops with that error instead of starting at full volume. Playback that moves
+to a receiver, or comes back from one to this device, stops the same way when
+it can't read the volume. Until playback saves a track of its own, it leaves the
+saved entry as it is, so the failed restart doesn't write over the place the
+person was in.
 
 ---
 
@@ -11879,17 +11902,18 @@ commands to the library player.
 
 What playback is doing is one row that coven keeps in this process's memory,
 `playback_now`: the playing track, its phase and whether its load waits on
-storage, the volume, the mute, where playback is going (a receiver by its id,
-name, kind, model, address and whether it takes a volume) and the preview. Why
+storage, where playback is going (a receiver by its id, name, kind, model,
+address and whether it takes a volume) and the preview. Why
 playback last failed, or paused a track because it couldn't reach storage
 (§7.6), is a row of its own, `playback_failure`, until playback next plays or
 the person dismisses the failure notice. A failure because an
 AirPlay speaker no longer accepts this device names that speaker as a
 receiver is named above, and Pair again… plays on it. Starting playback with
-the library starts the row at stopped. The library's file keeps the volume and
-mute in `playback_level`, which playback takes up when it resumes what it
-played, and resets to full and unmuted when it doesn't. A track the library no
-longer holds shows as a removed track (§7.1).
+the library starts the row at stopped. The volume and the mute are in one place,
+the row `playback_level` of the library's file: playback plays at it, the slider
+and the mute button show it, and a launch that resumes what bae played comes
+back at it. A launch that doesn't resume resets it to full and unmuted. A track
+the library no longer holds shows as a removed track (§7.1).
 
 The failure notice shows wherever the person is while `playback_failure` holds
 a row: an alert on macOS, Windows, Linux and iOS, a snackbar on Android. A
@@ -11902,7 +11926,8 @@ it.
 A full disk leaves `playback_now` and `playback_failure` writable, since they
 are in memory: a song goes on until it needs the disk, to move the queue on,
 record a play or buffer from storage, and then stops with the full disk's
-line. When bae can't keep the volume for the next start, the song goes on.
+line. When bae can't write the volume or the mute, the song goes on at the
+level from before, and the app shows the failure (§7.7).
 When bae can't put either row in memory, playback stops with an internal
 error, reported as a bug, so the row, the audio and the screens agree.
 
@@ -14584,9 +14609,9 @@ makes them, and no trigger follows them.
 | `playback_manual` | Up next entry, in order: the track it plays |
 | `playback_context` | entry of what's playing from: its track, its place in the list's own order and its place in the shuffled order |
 | `playback_state` | the one row of what this device was playing (§7.8) |
-| `playback_now` | the one row of what this device's playback is doing: track and phase, whether a load waits on storage, pause prompt, volume, mute, receiver and its kind, and preview (§9.4) |
+| `playback_now` | the one row of what this device's playback is doing: track and phase, whether a load waits on storage, pause prompt, receiver and its kind, and preview (§9.4) |
 | `playback_failure` | why this device's playback last failed, while it stands, at most one row: the reason, with the other device that has the audio, the computer that keeps the library and does not answer, that computer with the title of the track whose original it cannot read and what is wrong with the file, or the AirPlay receiver that no longer accepts this device (§9.4) |
-| `playback_level` | the one row of the volume and mute this device's playback resumes at (§9.4) |
+| `playback_level` | the one row of the volume and mute that this device's playback plays at, shows and resumes at (§9.4) |
 | `playback_timeline` | the one row of where this device's playback is, for every surface that shows it: the playing track's line and the preview's, each a position, the moment it was true, whether it moves on from there and how many of the seek bar's seeks playback has taken (§9.4) |
 | `cast_receiver` | receiver the Play on picker lists, as discovery last found it: its id, name, kind (Cast, UPnP or AirPlay) and whether it takes a volume |
 

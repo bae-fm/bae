@@ -6,7 +6,7 @@ use bae_store::WriteStatements;
 
 /// The single device-local `playback_state` row: where playback stood, so a
 /// restart resumes it. The queue it plays from is in the queue tables, and
-/// the volume it resumes at in `playback_level`.
+/// the volume it plays at in `playback_level`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlaybackResumeRow {
     /// The queue entry playing, `None` when its track was deleted.
@@ -58,30 +58,22 @@ coven::read!(
 "#
 );
 
-// What a playback service takes up as it starts: the kept volume, how the
-// queue repeats, the resume row while one is stored, and how many tracks the
-// context lane holds, played or not.
+// What a playback service takes up as it starts: the resume row while one is
+// stored, and how many tracks the context lane holds, played or not.
 coven::read!(
     PlaybackStartRead { context_tracks: u64 },
     r#"
-    SELECT level.*, queue.*, saved.*,
-           (SELECT COUNT(*) FROM playback_context) AS context_tracks
-    FROM @crate::tables::level::KeptLevel AS level
-    JOIN @crate::tables::queue_reads::QueueRepeat AS queue ON 1
+    SELECT saved.*, lane.context_tracks
+    FROM (SELECT COUNT(*) AS context_tracks FROM playback_context) AS lane
     LEFT JOIN @crate::tables::resume::SavedResume AS saved ON 1
 "#
 );
 
-/// What a playback service takes up as it starts. The volume and the resume
-/// row's entry each say for themselves why they can't be read, so one that
-/// can't leaves the rest to take up.
+/// What a playback service takes up as it starts.
 #[derive(Debug)]
 pub struct PlaybackStart {
-    /// The kept volume and whether it is muted.
-    pub level: Result<(crate::Volume, bool), DbError>,
-    pub repeat: crate::RepeatMode,
     /// The resume row, `None` when none is stored.
-    pub resume: Result<Option<PlaybackResumeRow>, DbError>,
+    pub resume: Option<PlaybackResumeRow>,
     /// How many tracks the context lane holds, played or not.
     pub context_tracks: u64,
 }
@@ -90,9 +82,7 @@ pub struct PlaybackStart {
 pub async fn playback_start(store: &Store) -> Result<PlaybackStart, DbError> {
     let row = store.read_row(PlaybackStartReadParams {}).await?;
     Ok(PlaybackStart {
-        level: row.level.into_level(),
-        repeat: row.queue.into_mode(),
-        resume: row.saved.map(SavedResume::into_row).transpose(),
+        resume: row.saved.map(SavedResume::into_row).transpose()?,
         context_tracks: row.context_tracks,
     })
 }

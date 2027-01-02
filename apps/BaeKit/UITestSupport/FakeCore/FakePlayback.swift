@@ -22,6 +22,8 @@
         public var removalRefusal: (any Error)?
         /// What a write of the volume throws, when a test sets it.
         public let volumeWriteFailure = Recorded<BridgeError?>(nil)
+        /// What a write of the mute throws, when a test sets it.
+        public let muteWriteFailure = Recorded<BridgeError?>(nil)
         /// What a write of the repeat mode throws, when a test sets it.
         public let repeatModeWriteFailure = Recorded<BridgeError?>(nil)
         /// What a play of the library, a release or releases answers in place
@@ -207,8 +209,14 @@
             line.record(.setVolumeLive, "\(volume)")
         }
 
-        public override func setMuted(muted: Bool) {
-            line.record(.setMuted, "\(muted)")
+        public override func cancelVolumeDrag() {
+            line.record(.cancelVolumeDrag)
+        }
+
+        public override func setMuted(muted: Bool) async throws {
+            try await line.cancellableWrite(.setMuted, "\(muted)") {
+                if let failure = muteWriteFailure.value { throw failure }
+            }
         }
 
         public override func setVolume(volume: Float) async throws {
@@ -363,6 +371,7 @@
         case previousTrack
         case seekByRatio
         case setVolumeLive
+        case cancelVolumeDrag
         case setMuted
         case setVolume
         case setRepeatMode

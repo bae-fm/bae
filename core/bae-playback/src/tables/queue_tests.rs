@@ -362,7 +362,7 @@ async fn the_playback_start_state_is_one_statement() {
     let counter = db.track_work_for_test().await.unwrap();
     let start = playback_start(&db).await.unwrap();
     assert_eq!(counter.take().app_read_statements, 1);
-    assert_eq!(start.resume.unwrap(), None);
+    assert_eq!(start.resume, None);
     assert_eq!(start.context_tracks, 2);
 
     let state = PlaybackResumeRow { current: Some(current), position_ms: Some(7_000) };
@@ -370,9 +370,7 @@ async fn the_playback_start_state_is_one_statement() {
     let counter = db.track_work_for_test().await.unwrap();
     let start = playback_start(&db).await.unwrap();
     assert_eq!(counter.take().app_read_statements, 1);
-    assert_eq!(start.resume.unwrap(), Some(state));
-    assert_eq!(start.level.unwrap(), (crate::Volume::new(1.0).unwrap(), false));
-    assert_eq!(start.repeat, crate::RepeatMode::Off);
+    assert_eq!(start.resume, Some(state));
 }
 
 /// Opening keeps the queue only when it will be resumed: "restore on launch"
@@ -385,24 +383,27 @@ async fn opening_keeps_the_queue_only_to_resume_it() {
     PlaybackQueueTables::new(db.clone()).set_repeat(crate::RepeatMode::Context).await.unwrap();
     let state = PlaybackResumeRow { current: Some(current.clone()), position_ms: None };
     PlaybackQueueTables::new(db.clone()).save_playback_state(&state).await.unwrap();
-    let mut now = PlaybackNowRow::new(db.clone()).await.unwrap();
-    now.apply(&crate::PlaybackChange::Volume(0.5)).await.unwrap();
-    now.apply(&crate::PlaybackChange::Muted(true)).await.unwrap();
-    now.keep_level().await.unwrap();
+    let half = crate::Volume::new(0.5).unwrap();
+    level::set_volume(&db, half).await.unwrap();
+    level::set_muted(&db, true).await.unwrap();
 
     settle_playback_queue(&db, true).await.unwrap();
     assert_eq!(upcoming(&db).await, vec![tracks[1].clone()], "kept to resume");
     assert_eq!(
         playback_level(&db).await.unwrap(),
-        (crate::Volume::new(0.5).unwrap(), true),
+        PlaybackLevel { volume: half, is_muted: true },
         "kept to resume"
     );
 
     settle_playback_queue(&db, false).await.unwrap();
-    assert_eq!(playback_level(&db).await.unwrap(), (crate::Volume::new(1.0).unwrap(), false));
+    assert_eq!(
+        playback_level(&db).await.unwrap(),
+        PlaybackLevel { volume: crate::Volume::FULL, is_muted: false }
+    );
     assert!(queue_value(&db).await.unwrap().status.context.is_none(), "restore off empties it");
     assert!(load_playback_state(&db).await.unwrap().is_none());
-    assert_eq!(playback_start(&db).await.unwrap().repeat, crate::RepeatMode::Off);
+    let queue = PlaybackQueueTables::new(db.clone());
+    assert_eq!(queue.repeat().await.unwrap(), crate::RepeatMode::Off);
 
     play(&db, ReleaseStart::First).await;
     settle_playback_queue(&db, true).await.unwrap();

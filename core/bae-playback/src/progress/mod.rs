@@ -66,8 +66,6 @@ pub struct PreviewPosition {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlaybackValues {
     pub state: PlaybackState,
-    pub volume: f32,
-    pub is_muted: bool,
     /// Where playback is going: this device's own output, a remote renderer,
     /// or back here after the link to a renderer was lost.
     pub remote: RemotePlayback,
@@ -79,8 +77,6 @@ pub struct PlaybackValues {
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlaybackChange {
     State(PlaybackState),
-    Volume(f32),
-    Muted(bool),
     Remote(RemotePlayback),
     Preview(PreviewState),
     /// Playback or a preview failed; the `playback_failure` row holds why
@@ -122,15 +118,11 @@ pub enum RemotePlayback {
 }
 
 impl PlaybackValues {
-    /// What playback does as it starts: stopped, at full volume, unmuted,
-    /// on this device's output, previewing nothing. The `playback_now` row's
-    /// writer starts from these, with the kept volume and mute in place of
-    /// full and unmuted.
+    /// What playback does as it starts: stopped, on this device's output,
+    /// previewing nothing. The `playback_now` row's writer starts from these.
     pub(crate) fn initial() -> Self {
         Self {
             state: PlaybackState::Stopped,
-            volume: 1.0,
-            is_muted: false,
             remote: RemotePlayback::Local,
             preview: PreviewState::Idle,
         }
@@ -150,12 +142,6 @@ impl PlaybackValues {
         match event {
             PlaybackProgress::StateChanged { state } => {
                 moved(&self.state, state, PlaybackChange::State)
-            }
-            PlaybackProgress::VolumeChanged { volume } => {
-                moved(&self.volume, volume, PlaybackChange::Volume)
-            }
-            PlaybackProgress::MuteChanged { is_muted } => {
-                moved(&self.is_muted, is_muted, PlaybackChange::Muted)
             }
             PlaybackProgress::RemoteStatusChanged { remote } => {
                 moved(&self.remote, remote, PlaybackChange::Remote)
@@ -177,6 +163,8 @@ impl PlaybackValues {
             | PlaybackProgress::TrackCompleted { .. }
             | PlaybackProgress::DecodeStats { .. }
             | PlaybackProgress::ServiceEnded => None,
+            #[cfg(any(test, feature = "test-utils"))]
+            PlaybackProgress::Marked => None,
         }
     }
 }
@@ -274,15 +262,15 @@ impl PlaybackPositions {
                 };
                 preview.seeks += 1;
             }
-            PlaybackProgress::VolumeChanged { .. }
-            | PlaybackProgress::MuteChanged { .. }
-            | PlaybackProgress::RemoteStatusChanged { .. }
+            PlaybackProgress::RemoteStatusChanged { .. }
             | PlaybackProgress::PlaybackError { .. }
             | PlaybackProgress::StaysPaused { .. }
             | PlaybackProgress::PreviewFailed { .. }
             | PlaybackProgress::TrackCompleted { .. }
             | PlaybackProgress::DecodeStats { .. }
             | PlaybackProgress::ServiceEnded => return None,
+            #[cfg(any(test, feature = "test-utils"))]
+            PlaybackProgress::Marked => return None,
         }
         Some(next)
     }
@@ -322,12 +310,6 @@ pub enum PlaybackProgress {
         duration_ms: Option<u64>,
         track_id: String,
         motion: PositionMotion,
-    },
-    VolumeChanged {
-        volume: f32,
-    },
-    MuteChanged {
-        is_muted: bool,
     },
     /// The active renderer changed: playback moved to a remote renderer
     /// (Cast, DLNA, or AirPlay), returned to local output on a user stop, or
@@ -404,6 +386,10 @@ pub enum PlaybackProgress {
     /// A service ended and its end has been told: nothing of it follows, and
     /// whatever comes next is another service's.
     ServiceEnded,
+    /// Test-only: the service came to the mark a test asked for, so each event
+    /// of the commands before it is ahead of this one.
+    #[cfg(any(test, feature = "test-utils"))]
+    Marked,
 }
 
 impl PlaybackProgress {

@@ -74,7 +74,7 @@ internal fun FullPlayer(
                         AndroidTransport(isPlaying, staging.waitsOnStorage, onPrevious = {}, onPlayPause = {}, onNext = {}, full = true)
                     },
                     secondaryControls = { ExpandedSecondaryControls(repeatMode, onCycleRepeat = {}) },
-                    volumeRow = { AndroidVolumeRow(volume, false, {}, {}, {}, receiverWithoutVolume) },
+                    volumeRow = { AndroidVolumeRow(volume, false, {}, {}, {}, {}, receiverWithoutVolume) },
                 )
             }
             if (menuOpen) {

@@ -310,13 +310,14 @@ private struct IosVolumeSlider: UIViewRepresentable {
     func updateUIView(_ view: IosVolumeSliderView, context _: Context) {
         view.bar.accent = UIColor(Theme.textSecondary)
         view.live = playback.setVolumeLive
+        view.cancel = playback.cancelVolumeDrag
         view.commit = { ended, finish in
             messages.perform(
                 "set the volume",
                 receive: { result in
                     finish()
                     if case .failure(let error) = result {
-                        logger.reportFailureAsBug(
+                        logger.reportIfBug(
                             error,
                             operation: "set the volume",
                             detail: "playback did not store the volume",
@@ -335,6 +336,7 @@ private struct IosVolumeSlider: UIViewRepresentable {
 
 private final class IosVolumeSliderView: UIView {
     var live: ((Float) -> Void)?
+    var cancel: (() -> Void)?
     var commit: ((Float, @escaping () -> Void) -> Void)?
     let bar = IosBarTrackView(
         thickness: IosVolumeSlider.thickness,
@@ -377,6 +379,14 @@ private final class IosVolumeSliderView: UIView {
         slider.frame = bar.frame
     }
 
+    /// A drag that the slider leaves the screen under ends with no drop.
+    override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        if newWindow == nil, pan.state == .began || pan.state == .changed {
+            cancel?()
+        }
+    }
+
     func follow(_ volume: Float) {
         guard reading != volume else { return }
         reading = volume
@@ -411,10 +421,8 @@ private final class IosVolumeSliderView: UIView {
         case .ended:
             set(share(pan))
         case .cancelled:
-            if let reading {
-                show(reading)
-                live?(reading)
-            }
+            cancel?()
+            if let reading { show(reading) }
         default: break
         }
     }

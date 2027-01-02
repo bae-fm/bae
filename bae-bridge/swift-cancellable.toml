@@ -207,6 +207,7 @@ every_build = [
     "BridgePlayback.play_tracks",
     "BridgePlayback.remove_entry",
     "BridgePlayback.reorder_entry",
+    "BridgePlayback.set_muted",
     "BridgePlayback.set_repeat_mode",
     "BridgePlayback.set_shuffle",
     "BridgePlayback.set_volume",

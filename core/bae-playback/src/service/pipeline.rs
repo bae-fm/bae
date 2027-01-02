@@ -53,10 +53,9 @@ impl PlaybackService {
         // teardown/prepare work, so the measured wait covers the whole path to
         // Playing.
         let play_started_at = std::time::Instant::now();
-        // The output opened at full volume and the queue repeating off. Nothing
-        // plays until what the person set is known: a failed read is told, and
-        // playback stops.
-        if (self.level_unread || self.repeat_unread) && !self.take_up_unread_settings().await {
+        // This device's output may be one that no play has given a level, or one
+        // that another renderer played in place of. A receiver has its own.
+        if !self.renderer.is_remote() && !self.take_up_level().await {
             self.stop().await;
             return;
         }
@@ -212,8 +211,7 @@ impl PlaybackService {
         // renderer here until history has applied its audible-position offset.
         self.teardown_local_playback();
         self.finish_listening().await;
-        let was_playing_on_device =
-            self.renderer.return_to_local_for_stop(&mut self.audio_output, self.volume);
+        let was_playing_on_device = self.renderer.return_to_local_for_stop(&mut self.audio_output);
         if was_playing_on_device {
             emit_progress(
                 &self.progress_tx,

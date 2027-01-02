@@ -28,6 +28,8 @@ struct MacVolumeSlider: View {
     let controls: Controls
     /// The level a drag is at: moves the output, stores nothing.
     let onDrag: (Float) -> Void
+    /// A drag ended with no level to set.
+    let onDragCancelled: () -> Void
     /// The level a drag or click ends on.
     let onChange: (Float) async -> Void
     /// Mute or unmute: the value the mute button sets.
@@ -50,6 +52,7 @@ struct MacVolumeSlider: View {
                     VolumeSliderTrack(
                         value: settings.volume,
                         onDrag: onDrag,
+                        onDragCancelled: onDragCancelled,
                         onChange: onChange
                     )
                     .frame(width: Self.sliderWidth)
@@ -97,6 +100,7 @@ private struct VolumeSliderTrack: View {
 
     let value: Float
     let onDrag: (Float) -> Void
+    let onDragCancelled: () -> Void
     let onChange: (Float) async -> Void
 
     @Environment(\.accentChoice)
@@ -113,6 +117,7 @@ private struct VolumeSliderTrack: View {
                     level: value,
                     accent: NSColor(accent.color(in: colorScheme)),
                     move: onDrag,
+                    cancel: onDragCancelled,
                     set: onChange
                 )
                 .frame(height: 20)
@@ -129,6 +134,7 @@ struct VolumeSliderInput: NSViewRepresentable {
     let level: Float
     let accent: NSColor
     let move: (Float) -> Void
+    let cancel: () -> Void
     let set: (Float) async -> Void
 
     func makeNSView(context _: Context) -> Control {
@@ -139,11 +145,13 @@ struct VolumeSliderInput: NSViewRepresentable {
         view.commandCount = context.environment.commandCount
         view.apply(level: level, accent: accent)
         view.move = move
+        view.cancel = cancel
         view.set = set
     }
 
     final class Control: NSControl {
         var move: (Float) -> Void = { _ in }
+        var cancel: () -> Void = {}
         var set: (Float) async -> Void = { _ in }
         /// Where a release's write counts.
         var commandCount: UnansweredCount?
@@ -152,8 +160,16 @@ struct VolumeSliderInput: NSViewRepresentable {
         private var accent = NSColor.clear
         private var storedLevel = 0.0
         private var shownLevel = 0.0
-        private var gesture: Int?
+        private var gesture: Gesture?
         private var gestures = 0
+
+        /// The change of the level under way, by its number.
+        private enum Gesture: Equatable {
+            case dragging(Int)
+            /// The level it ended on is being stored.
+            case storing(Int)
+        }
+
         private static let step = 5.0
 
         override init(frame: NSRect) {
@@ -199,13 +215,13 @@ struct VolumeSliderInput: NSViewRepresentable {
             let track = trackRect
             guard isEnabled, track.width > 0 else { return }
             let id = nextGesture()
-            gesture = id
+            gesture = .dragging(id)
             var previous: Double?
             trackHorizontalPointer(from: event, in: track) { level, released in
                 // The drag ended when the control left the window.
-                guard gesture == id else { return }
+                guard gesture == .dragging(id) else { return }
                 if released {
-                    commit(level, gesture: id)
+                    commit(level)
                 }
                 else if level != previous {
                     show(level)
@@ -220,7 +236,9 @@ struct VolumeSliderInput: NSViewRepresentable {
         /// sends that receiver a level.
         override func viewWillMove(toWindow newWindow: NSWindow?) {
             super.viewWillMove(toWindow: newWindow)
-            if newWindow == nil { gesture = nil }
+            guard newWindow == nil else { return }
+            if case .dragging = gesture { cancel() }
+            gesture = nil
         }
 
         private func show(_ level: Double) {
@@ -233,14 +251,14 @@ struct VolumeSliderInput: NSViewRepresentable {
             return gestures
         }
 
-        private func commit(_ level: Double, gesture id: Int? = nil) {
-            let id = id ?? nextGesture()
-            gesture = id
+        private func commit(_ level: Double) {
+            let id = nextGesture()
+            gesture = .storing(id)
             show(level)
             let write = set
             UnansweredCommand.task(counting: commandCount) { [self] in
                 await write(Float(level))
-                guard gesture == id else { return }
+                guard gesture == .storing(id) else { return }
                 gesture = nil
                 show(storedLevel)
             }

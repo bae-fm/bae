@@ -47,6 +47,8 @@ pub enum SlimTrackEvent {
     Dragged(f64),
     /// The share that a drag, a screen reader or an arrow key ends on.
     Released(f64),
+    /// A drag ended with no release, as when the track is disabled under it.
+    Cancelled,
 }
 
 #[derive(Clone)]
@@ -124,16 +126,20 @@ impl GpuiSlimTrack {
         cx.notify();
     }
 
-    /// A disabled track takes no press, and ends a drag without releasing it. An owner that
+    /// A disabled track takes no press, and cancels a drag under way. An owner that
     /// stops drawing the track disables it, since no release would reach it.
     pub fn set_enabled(&mut self, enabled: bool, cx: &mut Context<Self>) {
-        if !enabled {
-            self.drag = None;
+        if !enabled && self.drag.take().is_some() {
+            cx.emit(SlimTrackEvent::Cancelled);
         }
         if self.enabled != enabled {
             self.enabled = enabled;
             cx.notify();
         }
+    }
+
+    pub fn is_dragged(&self) -> bool {
+        self.drag.is_some()
     }
 
     /// Show under the fill the parts of one track that `source` says are on this computer, or

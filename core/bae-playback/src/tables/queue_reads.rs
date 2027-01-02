@@ -21,6 +21,14 @@ impl QueueRepeat {
     }
 }
 
+coven::read!(
+    RepeatNow,
+    r#"
+    SELECT queue.*
+    FROM @crate::tables::queue_reads::QueueRepeat AS queue
+"#
+);
+
 // Whether shuffle is on, including before the queue has a context.
 coven::fragment!(
     QueueShuffle complete { shuffled: bool },

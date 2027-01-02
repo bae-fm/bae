@@ -175,6 +175,51 @@ final class PlayerInteractionTests: HostedTestCase {
         )
     }
 
+    func testADragThatIOSCancelsSetsNoVolume() async throws {
+        let player = try await PlayerFixture.open(for: self, fullPlayer: true)
+        let slider = try await player.screen.element(.any(starting: "Volume"))
+        let middle = CGPoint(x: slider.frame.midX, y: slider.frame.midY)
+        let finger = try HostedFinger(down: middle, in: player.screen.window)
+        for _ in 0..<3 { try await finger.moveUp(12) }
+        try await player.untilCalled("setVolumeLive")
+
+        // Disabling a gesture that is under way cancels it, as iOS does when
+        // it takes the touch over.
+        let pressed = try XCTUnwrap(player.screen.window.hitTest(middle, with: nil))
+        let drag = try XCTUnwrap(
+            sequence(first: pressed, next: \.superview).lazy
+                .compactMap { view in
+                    view.gestureRecognizers?.first { $0 is UIPanGestureRecognizer }
+                }
+                .first
+        )
+        drag.isEnabled = false
+        try await player.untilCalled("cancelVolumeDrag")
+        try await finger.lift()
+
+        try await player.screen.untilSettled("the slider to show the stored level") {
+            player.screen.find(.any(starting: "Volume"))?.value == "100%"
+        }
+        XCTAssertFalse(
+            player.calls.contains { $0.hasPrefix("setVolume(") },
+            "\(player.calls)"
+        )
+    }
+
+    func testAVolumeTheDatabaseCannotStoreIsShownAndIsNoBug() async throws {
+        let player = try await PlayerFixture.open(for: self, fullPlayer: true)
+        let failure = BridgeError.Diagnostic(category: .database, detail: "the disk is full")
+        player.library.handle.fakePlayback.volumeWriteFailure.change { $0 = failure }
+        let line = try XCTUnwrap(DisplayError(failure)).line
+
+        try await player.screen.adjust("Volume", up: false)
+        try await player.screen.untilSettled("the failure") {
+            player.screen.find(.text(line)) != nil
+        }
+
+        XCTAssertEqual(player.library.reporter.operations, [])
+    }
+
     func testAVolumeWriteThatTheLibrarysCloseEndsReportsNoBug() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
         player.library.handle.fakePlayback.volumeWriteFailure.change { $0 = .ShuttingDown }

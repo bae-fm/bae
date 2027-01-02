@@ -33,7 +33,7 @@ coven::read!(
     FROM @bae_playback::tables::now::PlaybackTransport AS playing
     LEFT JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS shown
            ON shown.listed_track_id = playing.track_id
-    JOIN @bae_playback::tables::now::LevelInUse AS level ON 1
+    JOIN @bae_playback::tables::level::VolumeAndMute AS level ON 1
     JOIN @bae_playback::tables::now::PlaybackRemote AS remote ON 1
     LEFT JOIN @bae_playback::tables::failure::PlaybackFailure AS failure ON 1
 "#

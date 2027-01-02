@@ -35,45 +35,24 @@ async fn a_decoder_left_by_an_ended_service_does_not_fail_the_fresh_one() {
     assert!(matches!(first, Some((PlaybackCommand::Stop, _))), "{first:?}");
 }
 
-/// A fresh service says that it isn't muted when the kept level isn't: the row
-/// still says muted when a full disk kept the ended service's mute from being
-/// stored. Sabotage: announce only a mute, and the screens show one while the
-/// sound plays.
+/// A fresh service plays at the level and repeats as the library says, though
+/// the resume row is empty, as it is after a stop.
 #[tokio::test]
-async fn a_fresh_service_says_the_kept_level_is_unmuted() {
-    let (_store, mut service, mut progress_rx) = seeded_playback_service(&[]).await;
-
-    service.restore_saved_playback().await;
-
-    let announced = std::iter::from_fn(|| progress_rx.try_recv().ok()).find_map(|p| match p {
-        PlaybackProgress::MuteChanged { is_muted } => Some(is_muted),
-        _ => None,
-    });
-    assert_eq!(announced, Some(false));
-}
-
-/// A fresh service takes up the repeat mode and the level the tables and rows
-/// hold though the resume row is empty, as it is after a stop. Sabotage: read
-/// them only with a resume row, and it plays at full volume under a screen
-/// showing the person's level.
-#[tokio::test]
-async fn a_fresh_service_takes_up_the_repeat_mode_and_level_of_a_stopped_queue() {
+async fn a_fresh_service_plays_at_the_level_and_repeat_mode_of_a_stopped_queue() {
     let (store, mut service, _progress) = seeded_playback_service(&[]).await;
     let db = store.store();
     crate::tables::PlaybackQueueTables::new(db.clone())
         .set_repeat(RepeatMode::Track)
         .await
         .unwrap();
-    let mut row = crate::tables::PlaybackNowRow::new(db.clone()).await.unwrap();
-    row.apply(&crate::progress::PlaybackChange::Volume(0.3)).await.unwrap();
-    row.apply(&crate::progress::PlaybackChange::Muted(true)).await.unwrap();
-    row.keep_level().await.unwrap();
+    crate::tables::level::set_volume(db, crate::Volume::new(0.3).unwrap()).await.unwrap();
 
     service.restore_saved_playback().await;
 
-    assert_eq!(service.playback_queue.repeat_mode(), RepeatMode::Track);
-    assert_eq!(
-        service.volume,
-        OutputVolume::Muted { level: crate::Volume::new(0.3).expect("a level") }
-    );
+    assert_eq!(service.playback_queue.repeat_mode().await.unwrap(), RepeatMode::Track);
+    assert!(service.take_up_level().await);
+    assert_eq!(service.audio_output.get_volume(), 0.3);
+    crate::tables::level::set_muted(db, true).await.unwrap();
+    assert!(service.take_up_level().await);
+    assert_eq!(service.audio_output.get_volume(), 0.0);
 }

@@ -42,6 +42,8 @@ struct MacNowPlayingBar: View {
     let onToggleRemainingTime: () -> Void
     /// The level a volume drag is at: moves the output, stores nothing.
     let onVolumeDrag: (Float) -> Void
+    /// A drag of the volume slider ended with no level to set.
+    let onVolumeDragCancelled: () -> Void
     /// The level a volume drag or click ends on.
     let onVolumeChange: (Float) async -> Void
     /// Mute or unmute: the value the mute button sets.
@@ -232,6 +234,7 @@ extension MacNowPlayingBar {
             MacVolumeSlider(
                 controls: volumeControls,
                 onDrag: onVolumeDrag,
+                onDragCancelled: onVolumeDragCancelled,
                 onChange: onVolumeChange,
                 onSetMuted: onSetMuted
             )

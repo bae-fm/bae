@@ -3,6 +3,9 @@ package fm.bae.app.ui.playback
 import android.app.Application
 import android.view.MotionEvent
 import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -44,7 +47,7 @@ class AndroidVolumeRowTest {
     private fun show(receiverWithoutVolume: String?) {
         compose.setContent {
             TestTheme {
-                AndroidVolumeRow(0.7f, false, {}, {}, {}, receiverWithoutVolume)
+                AndroidVolumeRow(0.7f, false, {}, {}, {}, {}, receiverWithoutVolume)
             }
         }
     }
@@ -76,7 +79,7 @@ class AndroidVolumeRowTest {
         compose.setContent {
             root = LocalView.current
             TestTheme {
-                AndroidVolumeRow(0.7f, false, {}, {}, { level ->
+                AndroidVolumeRow(0.7f, false, {}, {}, {}, { level ->
                     sets.add(level)
                     stored.await()
                 })
@@ -96,5 +99,57 @@ class AndroidVolumeRowTest {
         stored.complete(Unit)
         compose.waitForIdle()
         assertEquals("the stored level shows once the call that sets it returns", 0.7, line.fraction, 0.01)
+    }
+
+    /** A touch that the system takes over drops no level: it sets none, and the slider shows the stored one. */
+    @Test
+    fun aCancelledDragSetsNoLevel() {
+        val calls = mutableListOf<String>()
+        lateinit var root: View
+        compose.setContent {
+            root = LocalView.current
+            TestTheme {
+                AndroidVolumeRow(0.7f, true, {}, { calls.add("drag") }, { calls.add("cancel") }, { calls.add("set") })
+            }
+        }
+        compose.waitForIdle()
+        val line = only<SeekLineView>(root)
+
+        compose.runOnUiThread {
+            line.touch(MotionEvent.ACTION_DOWN, 0.3)
+            line.touch(MotionEvent.ACTION_CANCEL, 0.3)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf("drag", "cancel"), calls)
+        assertEquals(0.7, line.fraction, 0.01)
+    }
+
+    /** A receiver that takes no volume puts its line in the slider's place, which ends a drag under way. */
+    @Test
+    fun aDragEndsWhenAReceiverTakesTheVolume() {
+        val calls = mutableListOf<String>()
+        var receiver by mutableStateOf<String?>(null)
+        lateinit var root: View
+        compose.setContent {
+            root = LocalView.current
+            TestTheme {
+                AndroidVolumeRow(
+                    0.7f,
+                    false,
+                    {},
+                    { calls.add("drag") },
+                    { calls.add("cancel") },
+                    { calls.add("set") },
+                    receiver,
+                )
+            }
+        }
+        compose.waitForIdle()
+        val line = only<SeekLineView>(root)
+
+        compose.runOnUiThread { line.touch(MotionEvent.ACTION_DOWN, 0.3) }
+        receiver = "Den"
+        compose.waitForIdle()
+        assertEquals(listOf("drag", "cancel"), calls)
     }
 }

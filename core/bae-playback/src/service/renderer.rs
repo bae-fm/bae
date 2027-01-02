@@ -128,14 +128,13 @@ impl Renderer {
     pub(super) fn return_to_local_for_stop(
         &mut self,
         audio_output: &mut crate::audio_output::PlayerOutput,
-        volume: OutputVolume,
     ) -> bool {
         match std::mem::replace(self, Self::Local) {
             Self::Local => false,
             // Dropping the session tells the device to stop.
             Self::Remote(_) => true,
             Self::AirPlay(airplay) => {
-                airplay.restore_local_output(audio_output, volume);
+                airplay.restore_local_output(audio_output);
                 true
             }
         }
@@ -179,16 +178,14 @@ impl AirPlayRenderer {
         Self { device, control, saved_output }
     }
 
-    /// Put the local output back in place of the AirPlay one, playing at
-    /// `volume` — the level set while AirPlay played, and its mute — and
-    /// name the receiver AirPlay played on.
+    /// Put the local output back in place of the AirPlay one, and name the
+    /// receiver AirPlay played on. The next play on the output gives it the
+    /// level.
     fn restore_local_output(
         self,
         audio_output: &mut crate::audio_output::PlayerOutput,
-        volume: OutputVolume,
     ) -> CastReceiver {
         *audio_output = self.saved_output;
-        volume.apply_to(audio_output);
         self.device
     }
 }
@@ -336,8 +333,20 @@ impl PlaybackService {
         let current = self.current_track_position();
         // Carry the current play/pause intent to the device.
         let target = self.current_play_target();
-        // Seed the device with what the user hears, so it matches (0 while muted).
-        let volume = self.volume.audible_level();
+        // No slider shows for a receiver that takes no volume, so a drag under
+        // way is over, with no level to keep or to send.
+        if !device.takes_volume {
+            self.dragged_volume = None;
+        }
+        // The device starts at what the person hears, silent while muted.
+        let volume = match self.level_to_play().await {
+            Ok(volume) => volume,
+            Err(e) => {
+                self.report_unread("read the volume to start the receiver at", e);
+                self.stop().await;
+                return;
+            }
+        };
 
         // Stop the local pipeline (decoder, cpal stream, byte buffers); the
         // queue and its cursor are untouched.
@@ -673,9 +682,6 @@ impl PlaybackService {
 
         let current = self.current_track_position();
         let target = self.current_play_target();
-        // Seed the device with what the user hears, so it matches (0 while muted).
-        let volume = self.volume.audible_level();
-
         // Tear the current local pipeline down; `play_track` rebuilds it below,
         // this time feeding the AirPlay sink.
         self.teardown_local_playback();
@@ -687,7 +693,8 @@ impl PlaybackService {
         let control = Arc::new(crate::airplay_output::AirPlayControl::new(failed.clone()));
         let airplay_output = crate::audio_output::PlayerOutput::new(
             Box::new(crate::airplay_output::AirPlayOutput::new(sink, control.clone(), failed)),
-            crate::audio_output::AudioOutputControls::new(volume),
+            // Silent until a play gives it the level the library has.
+            crate::audio_output::AudioOutputControls::new(crate::Volume::SILENT),
         );
         let saved_output = std::mem::replace(&mut self.audio_output, airplay_output);
         self.renderer =
@@ -727,7 +734,7 @@ impl PlaybackService {
         // Dropping the current output (the AirPlay stream) tears the receiver
         // session down; then restore the local sink.
         self.teardown_local_playback();
-        let device = airplay.restore_local_output(&mut self.audio_output, self.volume);
+        let device = airplay.restore_local_output(&mut self.audio_output);
         let remote_playback = end.remote_playback(device);
         emit_progress(
             &self.progress_tx,

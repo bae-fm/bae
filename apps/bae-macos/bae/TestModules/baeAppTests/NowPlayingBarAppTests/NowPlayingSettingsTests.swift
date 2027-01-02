@@ -258,6 +258,7 @@ extension NowPlayingSettingsTests {
         let size = NSSize(width: 240, height: 60)
         let shown = ShownVolume()
         var moved: [Float] = []
+        var cancels = 0
         var stored: [Float] = []
         var takeTheVolume: () -> Void = {}
         try await HostedComponent.hosting(
@@ -267,6 +268,7 @@ extension NowPlayingSettingsTests {
                     moved.append($0)
                     takeTheVolume()
                 },
+                onDragCancelled: { cancels += 1 },
                 onChange: { stored.append($0) }
             )
             .frame(width: size.width, height: size.height),
@@ -308,6 +310,7 @@ extension NowPlayingSettingsTests {
             )
             #expect(slider.accessibilityValue() as? Int == 80)
             #expect(moved.count == 1, "moved to \(moved)")
+            #expect(cancels == 1)
             #expect(stored == [])
         }
     }
@@ -326,12 +329,14 @@ private final class ShownVolume {
 private struct ShownVolumeSlider: View {
     let shown: ShownVolume
     let onDrag: (Float) -> Void
+    let onDragCancelled: () -> Void
     let onChange: (Float) async -> Void
 
     var body: some View {
         MacVolumeSlider(
             controls: shown.controls,
             onDrag: onDrag,
+            onDragCancelled: onDragCancelled,
             onChange: onChange,
             onSetMuted: { _ in }
         )

@@ -457,53 +457,35 @@ async fn set_repeat_mode_applies_and_reports_each_mode() {
     .await;
 }
 
-/// `set_volume` returns only after the `playback_now` row holds the new
-/// level, so a slider that keeps the dragged level until then draws the
-/// row's level next, and after the level is kept for the next start.
-#[tokio::test]
-async fn set_volume_answers_once_the_row_holds_the_level() {
-    with_fixture(PlaybackTestFixture::new(), async |fixture| {
-        fixture.playback_handle.set_volume(0.42).await.expect("playback stores the volume");
-        let row = bae_playback::tables::now_playing(fixture.library.store())
-            .await
-            .expect("read the playback row");
-        assert_eq!(row.volume, 0.42, "the row holds the level when set_volume returns");
-        let (kept, _) = bae_playback::tables::playback_level(fixture.library.store())
-            .await
-            .expect("read the kept level");
-        assert_eq!(kept.get(), 0.42, "and the level is kept");
-    })
-    .await;
+/// The volume and mute that the library under `fixture` has.
+async fn stored_level(fixture: &PlaybackTestFixture) -> (f32, bool) {
+    let level = bae_playback::tables::playback_level(fixture.library.store())
+        .await
+        .expect("read the level");
+    (level.volume.get(), level.is_muted)
 }
 
+/// `set_volume` and `set_muted` return once the library has the change, so a
+/// slider that keeps the dragged level until then draws the row's level next.
+/// A mute keeps the volume, and a volume above zero lifts the mute.
 #[tokio::test]
-async fn set_muted_round_trips_and_set_volume_clears_mute() {
+async fn a_volume_and_a_mute_answer_once_the_library_has_them() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
-        // Starting says whether playback is muted: read past that.
-        settled_events_on(&fixture.playback_handle, &mut fixture.progress_rx).await;
+        let handle = fixture.playback_handle.clone();
+        handle.set_volume(0.42).await.expect("playback writes the volume");
+        assert_eq!(stored_level(fixture).await, (0.42, false));
 
-        fixture.playback_handle.set_muted(true);
-        assert!(wait_for_mute(&mut fixture.progress_rx).await, "SetMuted(true) mutes");
+        // A mute sent twice stays a mute: the command names the state.
+        for _ in 0..2 {
+            handle.set_muted(true).await.expect("playback writes the mute");
+            assert_eq!(stored_level(fixture).await, (0.42, true));
+        }
+        handle.set_muted(false).await.expect("playback writes the unmute");
+        assert_eq!(stored_level(fixture).await, (0.42, false));
 
-        // A repeated set to the state already held emits nothing; the next
-        // MuteChanged is the unmute that follows. A toggle-shaped implementation
-        // would instead emit an unmute here and re-mute below, so the waited event
-        // would be `true`.
-        fixture.playback_handle.set_muted(true);
-        fixture.playback_handle.set_muted(false);
-        assert!(
-            !wait_for_mute(&mut fixture.progress_rx).await,
-            "the repeated SetMuted(true) was a no-op; only SetMuted(false) emitted"
-        );
-
-        // Mute again, then a non-zero SetVolume clears the mute.
-        fixture.playback_handle.set_muted(true);
-        assert!(wait_for_mute(&mut fixture.progress_rx).await, "muted again");
-        fixture.playback_handle.set_volume(0.7).await.expect("playback stores the volume");
-        assert!(
-            !wait_for_mute(&mut fixture.progress_rx).await,
-            "SetVolume above zero clears the mute"
-        );
+        handle.set_muted(true).await.expect("playback writes the mute");
+        handle.set_volume(0.7).await.expect("playback writes the volume");
+        assert_eq!(stored_level(fixture).await, (0.7, false));
     })
     .await;
 }

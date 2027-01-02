@@ -38,9 +38,7 @@ use crate::error::PlaybackError;
 use crate::preview_player::PreviewPlayer;
 use crate::progress::emit_progress;
 use crate::progress::{PlaybackProgress, PlaybackProgressHandle, PositionMotion};
-use crate::tables::{
-    ContextFill, ContextFilled, LeftOut, ManualPlace, PlaybackStart, ReleaseStart, TracksStart,
-};
+use crate::tables::{ContextFill, ContextFilled, LeftOut, ManualPlace, ReleaseStart, TracksStart};
 use bae_audio::DecodeError;
 use bae_diagnostics::{
     AnomalyKind, Diagnostics, LocalId, PlaybackCommandKind, PlaybackOperation, PlaybackStartSource,
@@ -74,6 +72,7 @@ mod deadline_wait;
 use completion::AudibleCompletion;
 mod file_buffers;
 mod history;
+mod level;
 mod library_follow;
 mod output;
 mod pipeline;
@@ -86,7 +85,6 @@ mod silence;
 mod slot;
 mod state;
 mod thread;
-mod volume;
 
 use crate::stream_pipeline::{
     cancel_and_join_decoder, log_stream_diagnostic, report_dropped_audio_events, spawn_decoder,
@@ -107,7 +105,6 @@ pub use sides::{PlaybackSideCountdown, PlaybackSidePausePrompt, PlaybackTrackInf
 use silence::Silence;
 use slot::{LoadGeneration, PausePhase, PlayIntent, PlayTarget, PlaybackSlot, TrackPhase};
 pub(crate) use thread::{dispatch_command, OwnCommands, PlaybackMessage};
-use volume::OutputVolume;
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]
@@ -436,9 +433,9 @@ pub struct PlaybackService {
     /// Preloaded next track state, either staged into the current gapless source
     /// or held for a stream rebuild.
     preloaded_next: Option<PreloadedNext>,
-    /// The output level and mute, kept in core so no UI keeps its own and unmute
-    /// restores the level the user last set.
-    volume: OutputVolume,
+    /// Where the slider is while the person drags it, which playback plays at
+    /// and the library doesn't have yet; `None` when no drag is under way.
+    dragged_volume: Option<crate::Volume>,
     /// A second player for auditioning a local file. It keeps its own state,
     /// including whether it paused the main player.
     preview: PreviewPlayer,
@@ -453,14 +450,6 @@ pub struct PlaybackService {
     /// in `handle_position_event` waits until the track has played a second
     /// past it; `None` when the row holds no position.
     persisted_position: Option<StreamPosition>,
-    /// The volume and mute `playback_level` kept could not be read, so the
-    /// output sits at the full volume it opened with rather than the level
-    /// the person set. Nothing plays until a read of the level works or the
-    /// person sets one.
-    level_unread: bool,
-    /// How the queue repeats could not be read, so the queue may repeat other
-    /// than its table says. Nothing plays until a read of it works.
-    repeat_unread: bool,
     /// The resume row, or what it resumes with, could not be read, so
     /// the row still holds a resume point playback never took up. Playback
     /// leaves the row alone until it saves a track of its own.
@@ -594,7 +583,8 @@ fn playback_command_kind(command: &PlaybackCommand) -> Option<PlaybackCommandKin
         | PlaybackCommand::ReevaluateSidePauseStaging
         | PlaybackCommand::SetVolume(..)
         | PlaybackCommand::SetVolumeLive(_)
-        | PlaybackCommand::SetMuted(_)
+        | PlaybackCommand::CancelVolumeDrag
+        | PlaybackCommand::SetMuted(..)
         | PlaybackCommand::PreviewPlay(_)
         | PlaybackCommand::PreviewStop
         | PlaybackCommand::PreviewSetPaused(_)
@@ -611,7 +601,8 @@ fn playback_command_kind(command: &PlaybackCommand) -> Option<PlaybackCommandKin
         #[cfg(any(test, feature = "test-utils"))]
         PlaybackCommand::GetQueue(_)
         | PlaybackCommand::TakeFills(_)
-        | PlaybackCommand::Handled(_) => None,
+        | PlaybackCommand::Handled(_)
+        | PlaybackCommand::MarkProgress => None,
     }
 }
 
@@ -657,7 +648,8 @@ fn cancels_side_pause_countdown(command: &PlaybackCommand) -> bool {
         | PlaybackCommand::DecodeFailed { .. }
         | PlaybackCommand::SetVolume(..)
         | PlaybackCommand::SetVolumeLive(_)
-        | PlaybackCommand::SetMuted(_)
+        | PlaybackCommand::CancelVolumeDrag
+        | PlaybackCommand::SetMuted(..)
         | PlaybackCommand::SetRepeatMode(..)
         | PlaybackCommand::ReevaluateSidePauseStaging
         | PlaybackCommand::PreviewStop
@@ -672,6 +664,7 @@ fn cancels_side_pause_countdown(command: &PlaybackCommand) -> bool {
         #[cfg(any(test, feature = "test-utils"))]
         PlaybackCommand::GetQueue(_)
         | PlaybackCommand::TakeFills(_)
-        | PlaybackCommand::Handled(_) => false,
+        | PlaybackCommand::Handled(_)
+        | PlaybackCommand::MarkProgress => false,
     }
 }

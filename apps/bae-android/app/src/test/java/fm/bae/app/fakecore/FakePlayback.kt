@@ -247,7 +247,11 @@ internal open class FakePlayback(
         // The session tells every handle its time zone as it wires up, and no test reads it.
     }
 
-    override fun setMuted(muted: Boolean) {
+    override fun cancelVolumeDrag() {
+        unfaked("cancelVolumeDrag")
+    }
+
+    override suspend fun setMuted(muted: Boolean) {
         unfaked("setMuted")
     }
 

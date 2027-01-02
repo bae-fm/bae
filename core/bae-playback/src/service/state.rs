@@ -383,24 +383,8 @@ impl PlaybackService {
         }
     }
 
-    /// Read what the tables hold for a service to take up. A failed read is
-    /// told as a playback error and leaves the volume and the repeat mode
-    /// unread: the output stays as it opened, and [`Self::play_track`] reads
-    /// them again before anything plays.
-    async fn read_start(&mut self) -> Option<PlaybackStart> {
-        match crate::tables::playback_start(&self.store).await {
-            Ok(start) => Some(start),
-            Err(e) => {
-                self.level_unread = true;
-                self.repeat_unread = true;
-                self.report_unread("read the saved playback state", e);
-                None
-            }
-        }
-    }
-
     /// Tell that a read playback needs couldn't be made.
-    fn report_unread(&self, reading: &str, error: bae_store::DbError) {
+    pub(super) fn report_unread(&self, reading: &str, error: bae_store::DbError) {
         error!("couldn't {reading}: {error}");
         self.telemetry_playback_failed(PlaybackOperation::LoadContext);
         emit_progress(
@@ -409,70 +393,25 @@ impl PlaybackService {
         );
     }
 
-    /// Take up how the table says the queue repeats.
-    fn take_up_repeat(&mut self, repeat: RepeatMode) {
-        self.playback_queue.take_up_repeat(repeat);
-        self.repeat_unread = false;
-    }
-
-    /// Take up the volume and mute `playback_level` kept; whether they could be
-    /// read. A level that couldn't is told as a playback error and stays
-    /// unread.
-    fn take_up_level(&mut self, level: Result<(crate::Volume, bool), bae_store::DbError>) -> bool {
-        let (volume, is_muted) = match level {
-            Ok(level) => level,
-            Err(e) => {
-                self.level_unread = true;
-                self.report_unread("read the volume to resume", e);
-                return false;
-            }
-        };
-        self.level_unread = false;
-        // The saved level is what the UI shows even when the session was muted —
-        // that is the level unmuting puts back — so `VolumeChanged` carries it
-        // either way. The mute is announced, muted or not: after a service
-        // ended, the row says that service's mute, which a full disk can have
-        // left out of the kept level.
-        self.volume.restore(volume, is_muted, &self.audio_output);
-        emit_progress(&self.progress_tx, PlaybackProgress::VolumeChanged { volume: volume.get() });
-        emit_progress(&self.progress_tx, PlaybackProgress::MuteChanged { is_muted });
-        true
-    }
-
-    /// Read again what a failed read left unread of the repeat mode and the
-    /// volume; whether nothing is left unread. A level the person set since
-    /// stays.
-    pub(super) async fn take_up_unread_settings(&mut self) -> bool {
-        let Some(start) = self.read_start().await else {
-            return false;
-        };
-        self.take_up_repeat(start.repeat);
-        !self.level_unread || self.take_up_level(start.level)
-    }
-
     /// Take up what the tables and rows hold, as the library opens or after
-    /// another service ended: the repeat mode and the volume, which outlive a
-    /// stop, and the entry the resume row holds, loaded paused at its saved
-    /// position over the queue the tables hold. A deleted track left no entry
-    /// to resume. When the row or the volume can't be read, nothing resumes,
-    /// the person is told why, and the row stays as it is.
+    /// another service ended: the entry the resume row holds, loaded paused at
+    /// its saved position over the queue the tables hold. A deleted track left
+    /// no entry to resume. When the row or the volume can't be read, nothing
+    /// resumes, the person is told why, and the row stays as it is.
     pub(super) async fn restore_saved_playback(&mut self) {
-        let Some(start) = self.read_start().await else {
-            self.resume_unread = true;
-            return;
-        };
-        self.take_up_repeat(start.repeat);
-        let level_taken_up = self.take_up_level(start.level);
-        let resume = match start.resume {
-            Ok(Some(resume)) => resume,
-            Ok(None) => return,
+        let start = match crate::tables::playback_start(&self.store).await {
+            Ok(start) => start,
             Err(e) => {
                 self.resume_unread = true;
                 self.report_unread("read the saved playback state", e);
                 return;
             }
         };
-        if !level_taken_up {
+        let Some(resume) = start.resume else {
+            return;
+        };
+        // The load below stops without the level, which would clear the row.
+        if !self.take_up_level().await {
             self.resume_unread = true;
             return;
         }
@@ -551,41 +490,6 @@ impl PlaybackService {
     pub(super) fn report_playback_state_save_failure(&self, error: &bae_store::DbError) {
         self.diagnostics.report_failure("save the playback state", error);
         self.telemetry_anomaly(AnomalyKind::ResumePersistFailed);
-    }
-
-    /// Set the output volume. While playing remotely, the device's volume is set
-    /// too so it stays in step and survives the handoff back to local. Unmutes on
-    /// a non-zero level, and always emits `VolumeChanged`.
-    pub(super) fn set_volume(&mut self, volume: crate::Volume) {
-        self.set_volume_live(volume);
-        emit_progress(&self.progress_tx, PlaybackProgress::VolumeChanged { volume: volume.get() });
-    }
-
-    /// Move the output to `volume` while a slider is dragged, the device too
-    /// while playing remotely. The level is announced, and so stored, once, by
-    /// the `set_volume` the drag ends with; lifting a mute is announced here,
-    /// since the screens show it at once.
-    pub(super) fn set_volume_live(&mut self, volume: crate::Volume) {
-        // A level the person sets is the level.
-        self.level_unread = false;
-        let lifted_mute = self.volume.set(volume, &self.audio_output);
-        self.renderer.set_remote_volume(volume);
-        if lifted_mute {
-            emit_progress(&self.progress_tx, PlaybackProgress::MuteChanged { is_muted: false });
-        }
-    }
-
-    /// Mute or unmute. Already in that state means nothing changes and nothing
-    /// emits. Otherwise the new audible level comes back — zero on mute, the
-    /// level from before the mute on unmute. Receiver mute is flaky across
-    /// devices, so the remote device follows that level rather than a mute
-    /// command of its own. The level the person set is unchanged, and is what
-    /// screens show beside the mute.
-    pub(super) fn set_muted(&mut self, muted: bool) {
-        if let Some(level) = self.volume.set_muted(muted, &self.audio_output) {
-            self.renderer.set_remote_volume(level);
-            emit_progress(&self.progress_tx, PlaybackProgress::MuteChanged { is_muted: muted });
-        }
     }
 
     pub(super) async fn pause(&mut self) {

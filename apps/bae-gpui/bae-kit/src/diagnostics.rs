@@ -11,7 +11,7 @@ use std::{
 use crate::{
     bridge_words::{BridgeErrorDetails, DisplayError, LocalizedFailure},
     strings::Strings,
-    BridgeError, BugReporter, CauseChain, ErrorFields, TypedError,
+    BridgeError, BridgeErrorCategory, BugReporter, CauseChain, ErrorFields, TypedError,
 };
 
 /// What the app's code says of a bug.
@@ -130,6 +130,22 @@ impl BugReports {
     ) -> Option<DisplayError> {
         self.report_bug_unless_silent(operation, detail, error);
         error.display_error(strings)
+    }
+
+    /// What to show of `error`, which `operation` ended with. An error that core files as a bug
+    /// of bae's own is reported as [`report_failure_as_bug`](Self::report_failure_as_bug) does.
+    pub fn report_if_bug(
+        &self,
+        operation: &'static str,
+        detail: &'static str,
+        error: &BridgeError,
+        strings: &Strings,
+    ) -> Option<DisplayError> {
+        if matches!(error, BridgeError::Diagnostic { category: BridgeErrorCategory::Internal, .. })
+        {
+            return self.report_failure_as_bug(operation, detail, error, strings);
+        }
+        error.failure(&format!("{operation} failed"), strings)
     }
 }
 

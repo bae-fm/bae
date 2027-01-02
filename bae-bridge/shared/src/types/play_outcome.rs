@@ -54,11 +54,15 @@ pub fn bridge_play_outcome_key(outcome: &BridgePlayOutcome) -> Option<String> {
     }
 }
 
-/// A volume set that playback did not store. Every case is a bug, so the app
-/// shows it in the Internal category.
+/// A volume or a mute that playback did not change, in the class core gave
+/// it. A database failure crosses as its own text, as every database failure
+/// does.
 impl From<bae_playback::SetVolumeError> for super::BridgeError {
     fn from(error: bae_playback::SetVolumeError) -> Self {
-        Self::categorized(error.category(), &error)
+        match error {
+            bae_playback::SetVolumeError::Level(error) => error.into(),
+            error => Self::categorized(error.category(), &error),
+        }
     }
 }
 
@@ -90,6 +94,20 @@ impl From<bae_playback::PlayError> for super::BridgeError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A level that a full disk kept the library from storing crosses as that
+    /// failure. Sabotage: file it as Internal, and the apps report it as a bug.
+    #[test]
+    fn a_level_that_failed_to_store_crosses_as_the_database_failure() {
+        let full_disk = std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR);
+        let failure = bae_playback::SetVolumeError::Level(bae_store::DbError::Io(full_disk));
+
+        let crate::BridgeError::Diagnostic { category, .. } = failure.into() else {
+            panic!("the failure crosses with its category");
+        };
+
+        assert_eq!(category, crate::BridgeErrorCategory::DiskFull);
+    }
 
     /// A play that left releases or tracks out tells the apps how many, and the
     /// apps count nothing.

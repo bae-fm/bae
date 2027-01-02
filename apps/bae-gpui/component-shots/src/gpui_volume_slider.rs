@@ -82,6 +82,7 @@ fn slider(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
                 Arc::new(FakePlayback::default()),
                 UnansweredCount::default(),
                 |error, _| panic!("the volume write failed ({error})"),
+                |_, _| {},
                 strings,
                 theme,
                 cx,

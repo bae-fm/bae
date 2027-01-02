@@ -48,6 +48,7 @@ enum NowPlayingBarFixture {
             onSeek: { _ in },
             onToggleRemainingTime: {},
             onVolumeDrag: { _ in },
+            onVolumeDragCancelled: {},
             onVolumeChange: { _ in },
             onSetMuted: { _ in },
             onSetShuffle: { _ in },

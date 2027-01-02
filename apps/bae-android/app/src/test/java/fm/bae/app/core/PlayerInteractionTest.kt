@@ -24,6 +24,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 
 /**
  * The person's interactions with the now-playing bar, the full player and the queue, in the app's own activity over
@@ -90,13 +92,40 @@ class PlayerInteractionTest : InteractionOnFake() {
 
     @Test
     fun collapseClosesTheFullPlayer() {
-        compose.onNode(hasContentDescription("Now playing, $first", substring = true)).performClick()
-        compose.waitForIdle()
+        openTheFullPlayer()
         perform(
             Interaction.COLLAPSE_FULL_PLAYER,
             action = { compose.onNodeWithContentDescription("Collapse").performClick() },
             shows = { compose.onNodeWithContentDescription("Collapse").assertDoesNotExist() },
         )
+    }
+
+    @Test
+    fun muteMutesThePlayer() {
+        openTheFullPlayer()
+
+        compose.onNodeWithContentDescription("Mute").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Unmute").assertIsDisplayed()
+        assertEquals(listOf("setMuted true"), player.transportCalls)
+    }
+
+    @Test
+    fun aMuteTheDatabaseCannotStoreShowsItsFailure() {
+        player.muteFailure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "the disk is full")
+        openTheFullPlayer()
+
+        compose.onNodeWithContentDescription("Mute").performClick()
+
+        compose.waitForText("Something went wrong reading your library.")
+        compose.onNodeWithContentDescription("Mute").assertExists()
+        assertEquals(listOf("setMuted true"), player.transportCalls)
+    }
+
+    private fun openTheFullPlayer() {
+        compose.onNode(hasContentDescription("Now playing, $first", substring = true)).performClick()
+        compose.waitForIdle()
     }
 
     @Test

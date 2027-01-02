@@ -385,7 +385,7 @@ async fn seek_while_remote_seeks_the_device() {
 #[tokio::test]
 async fn set_volume_while_remote_sets_the_device_volume() {
     let (_home, mut service, state, _rx) = remote_over_fake().await;
-    service.set_volume(crate::Volume::new(0.3).unwrap());
+    service.set_volume(crate::Volume::new(0.3).unwrap()).await.unwrap();
     assert!(
         wait_until(&state, |s| s.volumes.contains(&0.3)),
         "setting the volume while remote must set the device's volume"

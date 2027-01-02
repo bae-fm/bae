@@ -43,4 +43,24 @@ extension BaeLogger {
         )
         return shown
     }
+
+    /// Gives what to show of `error`, which `operation` threw, and reports it
+    /// as `reportFailureAsBug` does when core files it as a bug of bae's own.
+    @discardableResult
+    public func reportIfBug(
+        _ error: any Error,
+        operation: StaticString,
+        detail: StaticString,
+        to reporter: BugReports?
+    ) -> DisplayError? {
+        guard (error as? BridgeError)?.isBug != false else {
+            return displayed(error, of: "\(operation) failed")
+        }
+        return reportFailureAsBug(
+            error,
+            operation: operation,
+            detail: detail,
+            to: reporter
+        )
+    }
 }

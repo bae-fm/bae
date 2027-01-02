@@ -3,7 +3,6 @@
 use super::failure;
 #[cfg(any(test, feature = "test-utils"))]
 use super::failure::PlaybackFailure;
-use super::level;
 use super::preview_target::preview_target_values;
 use super::*;
 use crate::progress::PlaybackValues;
@@ -33,15 +32,6 @@ pub fn subscribe_now_playing(
 pub async fn now_playing(store: &Store) -> Result<NowPlayingValues, DbError> {
     now_playing_of(store.read_row(PlayingNowParams {}).await?)
 }
-
-// The volume and mute playback uses now.
-coven::fragment!(
-    LevelInUse complete { volume: f32, is_muted: bool },
-    r#"
-    SELECT now.volume, now.is_muted
-    FROM playback_now AS now
-"#
-);
 
 coven::fragment!(
     Casting complete {
@@ -121,7 +111,7 @@ impl PreviewedWindow {
 const TABLE: &str = "playback_now";
 
 /// The writer of the `playback_now` row, and with it of the failure's row
-/// (`failure.sql`) and the kept level's (`level.sql`).
+/// (`failure.sql`).
 pub struct PlaybackNowRow {
     store: Store,
     /// What the row says, as this writer last put it.
@@ -130,11 +120,9 @@ pub struct PlaybackNowRow {
 
 impl PlaybackNowRow {
     /// The writer over `store`, which puts the row playback starts with:
-    /// stopped, on this device's output, previewing nothing, at the kept
-    /// volume and mute.
+    /// stopped, on this device's output, previewing nothing.
     pub async fn new(store: Store) -> Result<Self, DbError> {
-        let (volume, is_muted) = level::playback_level(&store).await?;
-        let values = PlaybackValues { volume: volume.get(), is_muted, ..PlaybackValues::initial() };
+        let values = PlaybackValues::initial();
         let row = now_row(&values)?;
         store
             .change_host_tables(move |rows| {
@@ -157,8 +145,6 @@ impl PlaybackNowRow {
         let mut next = self.values.clone();
         match change {
             PlaybackChange::State(state) => next.state = state.clone(),
-            PlaybackChange::Volume(volume) => next.volume = *volume,
-            PlaybackChange::Muted(is_muted) => next.is_muted = *is_muted,
             PlaybackChange::Remote(remote) => next.remote = remote.clone(),
             PlaybackChange::Preview(preview) => next.preview = preview.clone(),
             PlaybackChange::Failed(reason) => {
@@ -177,11 +163,6 @@ impl PlaybackNowRow {
             .await?;
         self.values = next;
         Ok(())
-    }
-
-    /// Keep the row's volume and mute for the next start.
-    pub async fn keep_level(&self) -> Result<(), DbError> {
-        level::keep_level(&self.store, self.values.volume, self.values.is_muted).await
     }
 }
 
@@ -215,8 +196,6 @@ fn now_row(values: &PlaybackValues) -> Result<Vec<Value>, DbError> {
         state.ended_side_kind.map(str::to_owned).into(),
         state.ended_side.into(),
         state.side_resumes_at.into(),
-        f64::from(values.volume).into(),
-        values.is_muted.into(),
         remote.to_owned().into(),
     ];
     row.extend(device.into_columns());
@@ -491,7 +470,7 @@ coven::read!(
     FROM @crate::tables::now::PlaybackTransport AS playing
     JOIN @crate::tables::now::PlaybackRemote AS remote ON 1
     LEFT JOIN @crate::tables::failure::PlaybackFailure AS failure ON 1
-    JOIN @crate::tables::now::LevelInUse AS level ON 1
+    JOIN @crate::tables::level::VolumeAndMute AS level ON 1
 "#
 );
 
@@ -581,7 +560,7 @@ impl PlaybackRemote {
     }
 }
 
-/// What playback put as its state, remote, failure and level.
+/// What playback stored as its state, remote, failure and level.
 #[cfg(any(test, feature = "test-utils"))]
 fn now_playing_of(row: PlayingNowRow) -> Result<NowPlayingValues, DbError> {
     Ok(NowPlayingValues {

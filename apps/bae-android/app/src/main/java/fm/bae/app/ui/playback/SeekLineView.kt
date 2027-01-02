@@ -108,6 +108,9 @@ class SeekLineView(
     /** The person lifted the finger, or the key or screen reader step is done. */
     var onTrackingStopped: () -> Unit = {}
 
+    /** The touch ended without the person lifting the finger, as when the system takes it over. */
+    var onTrackingCancelled: () -> Unit = { onTrackingStopped() }
+
     init {
         isFocusable = true
         clipChildren = false
@@ -289,21 +292,24 @@ class SeekLineView(
 
             MotionEvent.ACTION_UP -> {
                 if (trackingTouch) moveTo(event.x)
-                stopTouch()
+                endTouch { onTrackingStopped() }
             }
 
             MotionEvent.ACTION_CANCEL -> {
-                stopTouch()
+                cancelTouch()
             }
         }
         return true
     }
 
-    private fun stopTouch() {
+    /** Ends a touch under way, which the line gets no more of. */
+    fun cancelTouch() = endTouch { onTrackingCancelled() }
+
+    private inline fun endTouch(tell: () -> Unit) {
         isPressed = false
         if (!trackingTouch) return
         trackingTouch = false
-        onTrackingStopped()
+        tell()
     }
 
     /** Puts the thumb under the finger at [x]. */

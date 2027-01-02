@@ -6,9 +6,16 @@ use crate::renderer::{RendererFlavor, RendererSessionEvent};
 use crate::service::tests::*;
 
 pub(super) fn remote_connect(channel: FakeChannel) -> RemoteConnect {
+    remote_connect_to(test_device(), channel)
+}
+
+pub(super) fn remote_connect_to(
+    device: crate::renderer::CastReceiver,
+    channel: FakeChannel,
+) -> RemoteConnect {
     RemoteConnect::new(
         channel.polled(),
-        test_device(),
+        device,
         crate::renderer::RendererMediaSource::new(
             test_stream_provider(),
             Arc::new(|cover| {

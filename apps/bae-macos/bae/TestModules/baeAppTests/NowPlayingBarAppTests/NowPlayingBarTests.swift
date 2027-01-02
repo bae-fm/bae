@@ -65,6 +65,39 @@ struct NowPlayingBarTests {
         }
     }
 
+    @Test("A volume that the database cannot store shows why, and is no bug")
+    func aVolumeTheDatabaseCannotStoreIsShownAndIsNoBug() async throws {
+        try await Fixture.open { playback, run, line in
+            playback.volumeWriteFailure.change { $0 = Self.fullDisk }
+            try await releaseVolume(in: run, on: line) { control in
+                #expect(run.app.reportedBugs.operations.isEmpty)
+                #expect(
+                    run.target.uiStore.lastError?.detail == "the disk is full"
+                )
+                #expect(control.accessibilityValue() as? Int == 25)
+            }
+        }
+    }
+
+    @Test("A mute that the database cannot store shows why, and is no bug")
+    func aMuteTheDatabaseCannotStoreIsShownAndIsNoBug() async throws {
+        try await Fixture.open { playback, run, _ in
+            playback.muteWriteFailure.change { $0 = Self.fullDisk }
+            try run.click(at: try run.middle(of: "Mute"))
+            try await run.settled("the failure to show") {
+                run.target.uiStore.lastError != nil
+            }
+            #expect(run.app.reportedBugs.operations.isEmpty)
+            #expect(run.target.uiStore.lastError?.detail == "the disk is full")
+            #expect(try run.element(named: "Mute", as: .button) != nil)
+        }
+    }
+
+    private static let fullDisk = BridgeError.Diagnostic(
+        category: .database,
+        detail: "the disk is full"
+    )
+
     @Test("A volume write that the library's close ends reports no bug")
     func aVolumeWriteEndedByTheCloseIsNoBug() async throws {
         let logged = LogCapture()

@@ -23,8 +23,11 @@ async fn playback_values_follow_playback_until_cancelled() {
         .await;
     saved.unwrap();
     assert_eq!(taken.volume, 0.4);
-    playback.set_muted(true);
-    pull_until(|| values.clone().next(), |value| value.is_muted).await;
+    let (saved, taken) = changes
+        .save_after_the_app_takes(playback.clone().set_muted(true), || values.clone().next())
+        .await;
+    saved.unwrap();
+    assert_eq!((taken.volume, taken.is_muted), (0.4, true));
 
     values.clone().cancel().await.unwrap();
     assert!(matches!(values.clone().next().await, Err(bae_bridge_shared::BridgeError::Cancelled)));

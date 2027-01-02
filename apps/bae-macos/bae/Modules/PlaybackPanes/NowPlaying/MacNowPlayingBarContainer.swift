@@ -84,13 +84,13 @@ public struct MacNowPlayingBarContainer: View {
                 }
             },
             onVolumeDrag: { playback.setVolumeLive($0) },
+            onVolumeDragCancelled: { playback.cancelVolumeDrag() },
             onVolumeChange: { level in
                 do {
                     try await playback.setVolume(level)
                 }
                 catch {
-                    // Every way playback can fail to store a volume is a bug.
-                    if let shown = logger.reportFailureAsBug(
+                    if let shown = logger.reportIfBug(
                         error,
                         operation: "set the volume",
                         detail: "playback did not store the volume",

@@ -79,14 +79,13 @@ impl PlaybackProgressHandle {
     /// order: it puts the change the event makes to what playback is doing
     /// into `row`, folds the event into the positions and, read at `clock`'s
     /// now, the timeline, putting a timeline that changed into
-    /// `timeline_row`, then forwards it to every live subscriber. A changed
-    /// volume or mute is also kept for the next start. A panic folding one
-    /// event, a level that can't be kept, or a failed put of the timeline is
-    /// reported through `diagnostics`, and the fan-out forwards that event and
-    /// serves the next. A failed put of `row` is a playback failure: it is
-    /// reported through `diagnostics`, put as the failure when that works, and
-    /// forwarded as a `PlaybackError` after the event it could not put, which
-    /// halts the service as any playback error does.
+    /// `timeline_row`, then forwards it to every live subscriber. A panic
+    /// folding one event or a failed put of the timeline is reported through
+    /// `diagnostics`, and the fan-out forwards that event and serves the next.
+    /// A failed put of `row` is a playback failure: it is reported through
+    /// `diagnostics`, put as the failure when that works, and forwarded as a
+    /// `PlaybackError` after the event it could not put, which halts the
+    /// service as any playback error does.
     pub(crate) fn new(
         mut progress_rx: ProgressReceiver,
         runtime_handle: tokio::runtime::Handle,
@@ -136,58 +135,36 @@ impl PlaybackProgressHandle {
                         match folded {
                             Ok(change) => {
                                 if let Some(change) = change {
-                                    match row.apply(&change).await {
-                                        Ok(()) => {
-                                            if matches!(
-                                                change,
-                                                super::PlaybackChange::Volume(_)
-                                                    | super::PlaybackChange::Muted(_)
-                                            ) {
-                                                // The song goes on: it needs
-                                                // no disk for its level.
-                                                if let Err(e) = row.keep_level().await {
-                                                    diagnostics.report_failure(
-                                                        "keep the volume for the next start",
-                                                        &e,
-                                                    );
-                                                }
-                                            }
-                                        }
-                                        Err(e) => {
-                                            error!(
-                                                "couldn't write what playback is doing ({change:?}): {e}"
-                                            );
+                                    if let Err(e) = row.apply(&change).await {
+                                        error!(
+                                            "couldn't write what playback is doing ({change:?}): {e}"
+                                        );
+                                        diagnostics
+                                            .report_failure("write what playback is doing", &e);
+                                        diagnostics.event(
+                                            bae_diagnostics::TelemetryEvent::PlaybackFailed {
+                                                operation:
+                                                    bae_diagnostics::PlaybackOperation::Write,
+                                            },
+                                        );
+                                        // The change is told below, then this failure, which
+                                        // the screens read from its row when it can be put.
+                                        // Playback halts on hearing it, so the row, the audio
+                                        // and the screens agree.
+                                        let reason = crate::PlaybackErrorReason::of_error(
+                                            &e,
+                                            format!("write what playback is doing: {e}"),
+                                        );
+                                        if let Err(e) = row
+                                            .apply(&super::PlaybackChange::Failed(reason.clone()))
+                                            .await
+                                        {
+                                            error!("couldn't write why playback failed: {e}");
                                             diagnostics
-                                                .report_failure("write what playback is doing", &e);
-                                            diagnostics.event(
-                                                bae_diagnostics::TelemetryEvent::PlaybackFailed {
-                                                    operation:
-                                                        bae_diagnostics::PlaybackOperation::Write,
-                                                },
-                                            );
-                                            // The change is told below, then this failure, which
-                                            // the screens read from its row when it can be put.
-                                            // Playback halts on hearing it, so the row, the audio
-                                            // and the screens agree.
-                                            let reason = crate::PlaybackErrorReason::of_error(
-                                                &e,
-                                                format!("write what playback is doing: {e}"),
-                                            );
-                                            if let Err(e) = row
-                                                .apply(&super::PlaybackChange::Failed(
-                                                    reason.clone(),
-                                                ))
-                                                .await
-                                            {
-                                                error!("couldn't write why playback failed: {e}");
-                                                diagnostics.report_failure(
-                                                    "write why playback failed",
-                                                    &e,
-                                                );
-                                            }
-                                            write_failure =
-                                                Some(PlaybackProgress::PlaybackError { reason });
+                                                .report_failure("write why playback failed", &e);
                                         }
+                                        write_failure =
+                                            Some(PlaybackProgress::PlaybackError { reason });
                                     }
                                 }
                                 match caught_sync("fold a playback event", || {

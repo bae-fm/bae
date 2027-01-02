@@ -75,6 +75,7 @@ struct NowPlayingBarPreview: View {
             onSeek: { _ in },
             onToggleRemainingTime: {},
             onVolumeDrag: { volume = $0 },
+            onVolumeDragCancelled: {},
             onVolumeChange: { volume = $0 },
             onSetMuted: { isMuted = $0 },
             onSetShuffle: { _ in },

@@ -42,27 +42,27 @@ class PlaybackBoardShots : BaeBoardShot() {
     @Test
     fun androidPlaybackFullPlayerTrackRemoved() =
         shot("android.playback.full-player.track-removed") {
-            FullPlayerOverLibrary(removed) { AndroidVolumeRow(0.7f, false, {}, {}, {}) }
+            FullPlayerOverLibrary(removed) { AndroidVolumeRow(0.7f, false, {}, {}, {}, {}) }
         }
 
     /** The full player of a track the library holds, with the volume row. */
     @Test
     fun androidPlaybackFullPlayer() =
         shot("android.playback.full-player") {
-            FullPlayerOverLibrary(playingLowTideHours) { AndroidVolumeRow(0.7f, false, {}, {}, {}) }
+            FullPlayerOverLibrary(playingLowTideHours) { AndroidVolumeRow(0.7f, false, {}, {}, {}, {}) }
         }
 
     /** The full player with its More menu open. */
     @Test
     fun androidPlaybackFullPlayerMore() =
         shot("android.playback.full-player.more") {
-            FullPlayerOverLibrary(playingLowTideHours, menuOpen = true) { AndroidVolumeRow(0.7f, false, {}, {}, {}) }
+            FullPlayerOverLibrary(playingLowTideHours, menuOpen = true) { AndroidVolumeRow(0.7f, false, {}, {}, {}, {}) }
         }
 
     @Test
     fun androidPlaybackFullPlayerNoVolume() =
         shot("android.playback.full-player.no-volume") {
-            FullPlayerOverLibrary(playing) { AndroidVolumeRow(0.7f, false, {}, {}, {}, receiverWithoutVolume = "Living Room") }
+            FullPlayerOverLibrary(playing) { AndroidVolumeRow(0.7f, false, {}, {}, {}, {}, receiverWithoutVolume = "Living Room") }
         }
 }
 

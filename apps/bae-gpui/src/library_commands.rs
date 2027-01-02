@@ -85,7 +85,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> LibraryCommands<H> {
             MenuCommand::PreviousTrack => self.library.playback().previous_track(),
             MenuCommand::Mute => {
                 let muted = self.required_settings(cx).is_muted;
-                self.library.playback().set_muted(!muted);
+                let write = self.library.playback().set_muted(!muted);
+                self.call("Mute or unmute", write, window, cx, |(), _| {});
             }
             MenuCommand::CycleRepeat => {
                 let next = bridge_next_repeat_mode(self.required_settings(cx).repeat_mode);

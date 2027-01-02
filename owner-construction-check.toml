@@ -3360,10 +3360,14 @@ homes = [
     "core/bae-playback/src/tables/now.sql",
     "core/bae-playback/src/tables/failure.rs",
     "core/bae-playback/src/tables/failure.sql",
-    "core/bae-playback/src/tables/level.rs",
-    "core/bae-playback/src/tables/level.sql",
 ]
-tables = ["playback_now", "playback_failure", "playback_level"]
+tables = ["playback_now", "playback_failure"]
+
+[[database.domains]]
+name = "playback level"
+owner = "bae_playback::service::PlaybackService"
+homes = ["core/bae-playback/src/tables/level.rs", "core/bae-playback/src/tables/level.sql"]
+tables = ["playback_level"]
 
 [[database.domains]]
 name = "playback timeline"

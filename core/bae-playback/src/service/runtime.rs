@@ -479,21 +479,29 @@ impl PlaybackService {
             );
             return;
         }
-        match self.side_pause_for_queue_front().await {
-            Ok(Some(decision)) => {
-                self.pause_for_side_end(decision);
-                return;
-            }
-            Ok(None) => {}
-            Err(()) => {
+        let repeat = match self.playback_queue.repeat_mode().await {
+            Ok(repeat) => repeat,
+            Err(e) => {
+                self.queue_failed_halting("read how the queue repeats", e);
                 self.stop().await;
                 return;
             }
-        }
+        };
 
-        // Repeat-track replays the current track, so its preload (the queue's
-        // next) is not what plays.
-        if self.playback_queue.repeat_mode() != RepeatMode::Track {
+        // Repeat-track replays the current track, so no side pause falls after
+        // it and its preload (the queue's next) is not what plays.
+        if repeat != RepeatMode::Track {
+            match self.side_pause_for_queue_front().await {
+                Ok(Some(decision)) => {
+                    self.pause_for_side_end(decision);
+                    return;
+                }
+                Ok(None) => {}
+                Err(()) => {
+                    self.stop().await;
+                    return;
+                }
+            }
             if let Some(preloaded_track_id) = self.next_track_id().map(|s| s.to_string()) {
                 self.advance_and_play_preloaded(&preloaded_track_id, true, PlayTarget::Playing)
                     .await;

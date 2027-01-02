@@ -95,24 +95,15 @@ pub struct QueueEntry {
 /// The playback service's queue: the queue tables, which hold both lanes and
 /// where the context lane stands, and the entry playing now, which may have
 /// left the tables (a drained Up Next entry, or a track played on its own).
-/// The service is the tables' only writer, so the repeat mode it keeps here is
-/// the one they hold.
 pub struct PlaybackQueue {
     tables: PlaybackQueueTables,
     current: Option<QueueEntry>,
-    repeat: RepeatMode,
 }
 
 impl PlaybackQueue {
-    /// The queue over `tables`, with nothing playing and repeat off: what an
-    /// opened library's tables hold until the service takes up what they hold.
+    /// The queue over `tables`, with nothing playing.
     pub fn new(tables: PlaybackQueueTables) -> Self {
-        Self { tables, current: None, repeat: RepeatMode::Off }
-    }
-
-    /// Take up how the tables say the queue repeats.
-    pub fn take_up_repeat(&mut self, repeat: RepeatMode) {
-        self.repeat = repeat;
+        Self { tables, current: None }
     }
 
     /// Play `current` again, the entry the resume row recorded.
