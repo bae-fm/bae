@@ -644,40 +644,55 @@ async fn a_retry_is_refused_while_the_release_imports() {
     );
 }
 
-/// An import waits for a fetch until its end is stored, asked before the store
-/// refused the end or after, and then takes the cover it brought.
+/// When an Import is asked for, beside the refusal of the end of its cover's
+/// fetch.
+#[derive(Clone, Copy, PartialEq)]
+enum Asked {
+    BeforeTheRefusal,
+    AfterTheRefusal,
+}
+
 #[tokio::test(flavor = "multi_thread")]
-async fn an_import_goes_ahead_when_the_fetch_s_end_cannot_be_stored() {
-    for asked_before in [true, false] {
-        let fixture = Fixture::importing(&format!("cover-end-unstored-{asked_before}")).await;
-        let (dir, key) = matchable(&fixture, 200, cover_png()).await;
-        identify_with_cover_held(&fixture, &dir).await;
-        let mut events = fixture.import.every_event();
-        if asked_before {
-            assert_waits(&fixture, &key).await;
-        }
-        crate::tables::ImportTables::refuse_pick_cover_ends_for_test(fixture.temp.path()).await;
+async fn an_import_asked_before_the_fetch_s_end_is_refused_waits_for_the_end() {
+    waits_for_a_refused_end("cover-end-refused-after", Asked::BeforeTheRefusal).await;
+}
 
-        fixture.provider.release();
-        fixture.bugs.reported_about("the disk is full").await;
-        if !asked_before {
-            assert_waits(&fixture, &key).await;
-        }
-        let (_, live) = queue_item(&fixture, &key).await;
-        assert!(
-            !live.row.actions.contains(&crate::CandidateAction::Import),
-            "the import waits: {:?}",
-            live.row.actions
-        );
-        crate::tables::ImportTables::allow_pick_cover_ends_for_test(fixture.temp.path()).await;
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_asked_after_the_fetch_s_end_is_refused_waits_for_the_end() {
+    waits_for_a_refused_end("cover-end-refused-before", Asked::AfterTheRefusal).await;
+}
 
-        assert_eq!(
-            imported_cover(&fixture, &mut events, &key).await,
-            Some(bae_records::CoverSource::Original),
-            "the import is of the fetched cover"
-        );
-        assert_eq!(fixture.bugs.reports().len(), 1, "the refusal is reported once");
+/// An import waits for a fetch until its end is stored, and then takes the
+/// cover it brought.
+async fn waits_for_a_refused_end(name: &str, asked: Asked) {
+    let fixture = Fixture::importing(name).await;
+    let (dir, key) = matchable(&fixture, 200, cover_png()).await;
+    identify_with_cover_held(&fixture, &dir).await;
+    let mut events = fixture.import.every_event();
+    if asked == Asked::BeforeTheRefusal {
+        assert_waits(&fixture, &key).await;
     }
+    crate::tables::ImportTables::refuse_pick_cover_ends_for_test(fixture.temp.path()).await;
+
+    fixture.provider.release();
+    fixture.bugs.reported_about("the disk is full").await;
+    if asked != Asked::BeforeTheRefusal {
+        assert_waits(&fixture, &key).await;
+    }
+    let (_, live) = queue_item(&fixture, &key).await;
+    assert!(
+        !live.row.actions.contains(&crate::CandidateAction::Import),
+        "the import waits: {:?}",
+        live.row.actions
+    );
+    crate::tables::ImportTables::allow_pick_cover_ends_for_test(fixture.temp.path()).await;
+
+    assert_eq!(
+        imported_cover(&fixture, &mut events, &key).await,
+        Some(bae_records::CoverSource::Original),
+        "the import is of the fetched cover"
+    );
+    assert_eq!(fixture.bugs.reports().len(), 1, "the refusal is reported once");
 }
 
 /// Ask to import `key`, which waits for its pick's cover.

@@ -5104,11 +5104,9 @@ cancelled takes none. A cancel that bae can't store fails, and the import goes
 on. An import whose work panics fails as one that errs: its failure is recorded
 on its candidate, it is reported as a bug, and the next import runs.
 
-Work that a row says is going on, such as an import, has not ended until its
-end is stored. When the store refuses the end, bae reports it once and writes
-the end again each second until the store takes it or the library closes. When
-what the library stores of the work is damaged, bae reports that, and the row
-stays until the library opens again.
+bae counts work that a row names, such as an import, as going on until bae has
+stored how it ended. When bae can't store that, it reports the failure once and
+tries again each second until the write succeeds or the library closes.
 
 **The cover.** The cover comes from the folder's own image files, an image
 embedded in a tag, or a catalog's image (the Cover Art Archive for

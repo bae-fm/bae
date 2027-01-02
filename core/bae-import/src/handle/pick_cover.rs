@@ -4,6 +4,7 @@
 use super::*;
 use crate::stored_end::store_end;
 use crate::tables::{EndedPickCover, PickCoverEnd, PickCoverFetch, PickCoverFetched, PickPicture};
+use bae_store::database_failure::{DatabaseFailure, FailedDatabaseCall as _};
 use bae_store::DbError;
 use tokio_util::sync::CancellationToken;
 
@@ -90,8 +91,8 @@ impl ImportServiceHandle {
 
     /// Store how `fetch` ended, once each fetch it replaced has ended, and
     /// return what that leaves to decide. `None` when a decision about the
-    /// candidate ended the fetch or another replaced it, and when its end stays
-    /// unstored ([`store_end`]).
+    /// candidate ended the fetch or another replaced it, when its row can't be
+    /// read, and when bae closes first.
     async fn store_pick_cover_end(
         &self,
         fetch: &PickCoverFetch,
@@ -108,19 +109,7 @@ impl ImportServiceHandle {
                 stop,
                 || self.write_pick_cover_end(fetch, &fetched),
             )
-            .await;
-            let Some(end) = end else {
-                if !stop.is_cancelled() {
-                    self.end_damaged_pick_cover(
-                        &fetch.content_hash,
-                        &fetch.pick.fetch_id,
-                        &fetch.pick.candidate_key,
-                        stop,
-                    )
-                    .await;
-                }
-                return None;
-            };
+            .await?;
             let PickCoverEnd::Stored { ended, dropped } = end else {
                 #[cfg(test)]
                 self.services.pick_cover_waits.send_modify(|waits| *waits += 1);
@@ -160,9 +149,26 @@ impl ImportServiceHandle {
         .await;
     }
 
-    /// Write how `fetch` ended. A picture that can't be written is stored as
-    /// the fetch's failure.
+    /// Write how `fetch` ended, or end the fetch alone when its row can't be
+    /// read, which no wait repairs.
     async fn write_pick_cover_end(
+        &self,
+        fetch: &PickCoverFetch,
+        fetched: &PickCoverFetched,
+    ) -> Result<PickCoverEnd, DbError> {
+        let error = match self.write_fetched_pick_cover(fetch, fetched).await {
+            Err(error) if error.database_failure() == DatabaseFailure::Damaged => error,
+            end => return end,
+        };
+        let (content_hash, fetch_id) = (&fetch.content_hash, &fetch.pick.fetch_id);
+        self.services.tables.end_damaged_pick_cover(content_hash, fetch_id).await?;
+        self.report_cover_failure(fetch, &error.into());
+        Ok(PickCoverEnd::Stored { ended: None, dropped: None })
+    }
+
+    /// Write what `fetch` brought. A picture that can't be written is stored as
+    /// the fetch's failure.
+    async fn write_fetched_pick_cover(
         &self,
         fetch: &PickCoverFetch,
         fetched: &PickCoverFetched,

@@ -659,7 +659,8 @@ impl ImportTables {
             .await
     }
 
-    /// The pick's cover of the content `content_hash`.
+    /// The pick's cover of the content `content_hash`, for a test.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn load_pick_cover(&self, content_hash: &str) -> Result<Option<PickCover>, DbError> {
         let content_hash = content_hash.to_string();
         self.store.read(move |sql| load_pick_cover_on(&sql, &content_hash)).await

@@ -4,7 +4,6 @@
 //! the work goes on until then too: it writes its end again until the store
 //! takes it. So a row never says that work goes on once nothing does it.
 
-use bae_store::database_failure::{DatabaseFailure, FailedDatabaseCall as _};
 use bae_store::DbError;
 use std::future::Future;
 use std::time::Duration;
@@ -17,9 +16,8 @@ pub(crate) const WRITE_AGAIN_AFTER: Duration = Duration::from_secs(1);
 
 /// Store the end of `work` with `write`, and return what the write did. A
 /// refused write is reported once, as `operation`'s failure, and made again
-/// until it lands. `None` when the end stays unstored: `closing` was
-/// cancelled, and a library that opens settles the rows the last one left; or
-/// what the library stores of the work is damaged, which no wait repairs.
+/// until it lands. `None` when `closing` was cancelled first: a library that
+/// opens settles the rows the last one left.
 pub(crate) async fn store_end<T, Written>(
     diagnostics: &bae_diagnostics::Diagnostics,
     operation: &'static str,
@@ -36,17 +34,13 @@ where
             Ok(written) => return Some(written),
             Err(error) => error,
         };
-        let damaged = error.database_failure() == DatabaseFailure::Damaged;
-        if !reported || damaged {
+        if !reported {
             diagnostics.report_failure_as(
                 operation,
                 &error,
                 &format_args!("{work}: {}", bae_util::error_text::CauseChain(&error)),
             );
             reported = true;
-        }
-        if damaged {
-            return None;
         }
         let waited = closing.run_until_cancelled(tokio::time::sleep(WRITE_AGAIN_AFTER)).await;
         if waited.is_none() {
