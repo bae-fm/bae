@@ -1,47 +1,36 @@
 """Releases the catalog service (spec/bae.md §10) from the source it is run from:
-creates the buckets the Worker reads that are missing, deploys the Worker, and
-installs the update job on this Mac with a schedule that runs it every day.
+creates the buckets that are missing, deploys the Worker that answers requests
+and the one that updates the data, with the image of its container, and starts
+an update.
 
-    builds-next bazel run //service:release
+    builds-next bazel run //service:release [-- --again]
 
-The job runs on a Mac because building MusicBrainz's files takes about 18 GB of
-memory, the upload goes to Cloudflare with the login that `wrangler login` made
-there, and a failure is reported with that Mac's `builds-next`.
+With `--again` the update builds each catalog's newest dump although the service
+has it. Before the first release of the job's Worker, give it the address that
+its emails go to: `wrangler secret put EMAIL_TO --name bae-mirror-job`.
 """
 
 import argparse
+import base64
+import gzip
+import hashlib
+import io
 import json
 import os
-import plistlib
-import re
 import resource
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 WRANGLER = "wrangler@4.172.1"
 API = "https://api.cloudflare.com/client/v4"
-AGENT = "fm.bae.catalog-job"
-# The time of day the job looks for a new dump.
-HOUR = 4
-
-# Releases that each catalog has had since its first years, and an artist of one
-# of them with an entry in each of its lists, which the job looks up in each new
-# version before requests read it.
-KNOWN = {
-    "musicbrainz": {
-        "releases": [
-            "425cf29a-1490-43ab-abfa-7b17a2cec351",
-            "a96e1d03-e685-3627-8cba-f5b96be7158f",
-            "9660928f-7cd8-4fef-852d-5599dc4ad3ec",
-        ],
-        "artist": "c0b2500e-0cef-4130-869d-732b23ed9df5",
-    },
-    "discogs": {"releases": ["1", "2", "3"], "artist": "1"},
-}
+REGISTRY = "registry.cloudflare.com"
+MANIFEST = "application/vnd.oci.image.manifest.v1+json"
 
 
 def program(name):
@@ -49,14 +38,6 @@ def program(name):
     if path is None:
         raise SystemExit(f"{name} is not on the PATH")
     return path
-
-
-def replace(path, data, mode=0o644):
-    """Write `data` to `path` in one step, so that a reader sees a whole file."""
-    new = path.with_name(path.name + ".new")
-    new.write_bytes(data)
-    new.chmod(mode)
-    os.replace(new, path)
 
 
 class Cloudflare:
@@ -96,34 +77,176 @@ class Cloudflare:
                 body["locationHint"] = location
             self.call(f"/accounts/{self.account}/r2/buckets", body)
 
+    def has_secret(self, worker, name):
+        """Whether the Worker `worker` has the secret `name`."""
+        try:
+            path = f"/accounts/{self.account}/workers/scripts/{worker}/secrets"
+            return any(secret["name"] == name for secret in self.call(path))
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+            return False
 
-def log_in(support):
-    """Install wrangler in the folder `support`. Gives the command that runs it,
-    the one that prints the login's token, and Cloudflare's API with that login."""
-    subprocess.run(
-        [program("npm"), "install", "--prefix", support / "wrangler", WRANGLER],
-        check=True,
-    )
-    wrangler = [
-        program("node"),
-        str(support / "wrangler/node_modules/wrangler/bin/wrangler.js"),
-    ]
-    token_command = [*wrangler, "auth", "token"]
-    token = subprocess.run(
-        token_command, check=True, capture_output=True, text=True
-    ).stdout.split()[-1]
-    cloudflare = Cloudflare(token, os.environ.get("CLOUDFLARE_ACCOUNT_ID"))
-    return wrangler, token_command, cloudflare
+    def has_updated(self, job):
+        """Whether the job's Worker `job` was deployed before, with the object
+        that runs its updates."""
+        path = f"/accounts/{self.account}/workers/durable_objects/namespaces"
+        return any(
+            space["script"] == job for space in self.call(path + "?per_page=1000")
+        )
 
 
-def deploy(wrangler, cloudflare, staged):
-    """Deploy the Worker whose files the folder `staged` contains."""
-    subprocess.run(
-        [*wrangler, "deploy"],
-        cwd=staged,
-        env=os.environ | {"CLOUDFLARE_ACCOUNT_ID": cloudflare.account},
-        check=True,
-    )
+class Wrangler:
+    """Cloudflare's program, installed in the folder `support`."""
+
+    def __init__(self, support):
+        subprocess.run(
+            [program("npm"), "install", "--prefix", support / "wrangler", WRANGLER],
+            check=True,
+        )
+        self.node = program("node")
+        self.package = support / "wrangler/node_modules/wrangler"
+        self.environment = dict(os.environ)
+        token = self.printed("auth", "token").split()[-1]
+        self.cloudflare = Cloudflare(token, os.environ.get("CLOUDFLARE_ACCOUNT_ID"))
+        self.environment["CLOUDFLARE_ACCOUNT_ID"] = self.cloudflare.account
+
+    def command(self, *arguments):
+        return [self.node, str(self.package / "bin/wrangler.js"), *arguments]
+
+    def printed(self, *arguments):
+        return subprocess.run(
+            self.command(*arguments),
+            env=self.environment,
+            stdout=subprocess.PIPE,
+            text=True,
+            check=True,
+        ).stdout
+
+    def deploy(self, settings, files):
+        """Deploy the Worker with `settings` and `files`, by their names."""
+        with tempfile.TemporaryDirectory() as staged:
+            for name, source in files.items():
+                shutil.copyfile(source, Path(staged) / name)
+            (Path(staged) / "wrangler.json").write_text(json.dumps(settings))
+            subprocess.run(
+                self.command("deploy"), cwd=staged, env=self.environment, check=True
+            )
+
+    def call_job(self, script, job, method, *arguments):
+        """Call `method` of the job's Worker `job`, which no address on the
+        internet reaches."""
+        settings = {
+            "name": "release",
+            "compatibility_date": "2026-12-01",
+            "services": [
+                {
+                    "binding": "RELEASE",
+                    "service": job,
+                    "entrypoint": "Release",
+                    "remote": True,
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "wrangler.json"
+            path.write_text(json.dumps(settings))
+            answer = subprocess.run(
+                [
+                    self.node,
+                    script.resolve(),
+                    self.package / "wrangler-dist/cli.js",
+                    path,
+                    method,
+                    *map(json.dumps, arguments),
+                ],
+                env=self.environment,
+                stdout=subprocess.PIPE,
+                text=True,
+                check=True,
+            ).stdout
+        return json.loads(answer.splitlines()[-1])
+
+
+class Registry:
+    """Cloudflare's registry of images, in the repository `name`."""
+
+    def __init__(self, wrangler, name):
+        login = json.loads(
+            wrangler.printed(
+                "containers",
+                "registries",
+                "credentials",
+                REGISTRY,
+                "--push",
+                "--json",
+            )
+        )
+        pair = f"{login['username']}:{login['password']}".encode()
+        self.authorization = "Basic " + base64.b64encode(pair).decode()
+        self.repository = f"{wrangler.cloudflare.account}/{name}"
+
+    def call(self, method, url, data=None, kind="application/octet-stream"):
+        request = urllib.request.Request(
+            url,
+            data=data,
+            method=method,
+            headers={"Authorization": self.authorization, "Content-Type": kind},
+        )
+        with urllib.request.urlopen(request) as response:
+            return response.headers
+
+    def push_blob(self, data):
+        """Store `data`, and give how a manifest names it."""
+        digest = "sha256:" + hashlib.sha256(data).hexdigest()
+        address = f"https://{REGISTRY}/v2/{self.repository}/blobs/"
+        upload = self.call("POST", address + "uploads/", b"")["Location"]
+        upload = urllib.parse.urljoin(address, upload)
+        separator = "&" if "?" in upload else "?"
+        self.call("PUT", f"{upload}{separator}digest={digest}", data)
+        return {"digest": digest, "size": len(data)}
+
+    def push(self, files):
+        """Store an image for x86-64 Linux with `files`, by their paths in it.
+        Gives the image's reference."""
+        layer = io.BytesIO()
+        with tarfile.open(fileobj=layer, mode="w") as archive:
+            for path, source in files.items():
+                entry = tarfile.TarInfo(path)
+                data = source.read_bytes()
+                entry.size = len(data)
+                entry.mode = 0o755
+                archive.addfile(entry, io.BytesIO(data))
+        unpacked = layer.getvalue()
+        config = {
+            "architecture": "amd64",
+            "os": "linux",
+            "config": {"Entrypoint": ["/catalog-job"]},
+            "rootfs": {
+                "type": "layers",
+                "diff_ids": ["sha256:" + hashlib.sha256(unpacked).hexdigest()],
+            },
+        }
+        manifest = json.dumps(
+            {
+                "schemaVersion": 2,
+                "mediaType": MANIFEST,
+                "config": {
+                    "mediaType": "application/vnd.oci.image.config.v1+json",
+                    **self.push_blob(json.dumps(config).encode()),
+                },
+                "layers": [
+                    {
+                        "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                        **self.push_blob(gzip.compress(unpacked, mtime=0)),
+                    }
+                ],
+            }
+        ).encode()
+        digest = hashlib.sha256(manifest).hexdigest()
+        address = f"https://{REGISTRY}/v2/{self.repository}/manifests/{digest[:12]}"
+        self.call("PUT", address, manifest, MANIFEST)
+        return f"{REGISTRY}/{self.repository}@sha256:{digest}"
 
 
 def raise_address_space():
@@ -132,124 +255,82 @@ def raise_address_space():
     resource.setrlimit(resource.RLIMIT_AS, (most, most))
 
 
-def copies(settings):
-    """The copies of the data, from the buckets the Worker binds: `DATA`, the
-    primary one, and `DATA_<REGION>`, each a copy in that region."""
-    named = []
-    for binding in settings["r2_buckets"]:
-        region = binding["binding"].removeprefix("DATA").removeprefix("_").lower()
-        named.append(
-            {"name": region or "primary", "bucket": binding["bucket_name"]}
-        )
-    named.sort(key=lambda copy: copy["name"] != "primary")
-    return named
-
-
-def refuse_during_an_update(domain, log):
-    """End the release while the job runs: replacing its schedule would end the
-    update under way."""
-    printed = subprocess.run(
-        ["launchctl", "print", f"{domain}/{AGENT}"], capture_output=True, text=True
-    )
-    if re.search(r"^\s*state = running$", printed.stdout, re.MULTILINE):
-        raise SystemExit(f"The update job is running. Release after it ends: {log}")
+def container_files(arguments):
+    """The files of the job's container, by their paths in it."""
+    files = {
+        "catalog-job": arguments.job,
+        "etc/ssl/certs/ca-certificates.crt": arguments.certificates,
+    }
+    for library in arguments.libraries:
+        loader = library.name.startswith("ld-")
+        folder = "lib64" if loader else "lib/x86_64-linux-gnu"
+        files[f"{folder}/{library.name}"] = library
+    return files
 
 
 def main():
     parser = argparse.ArgumentParser()
-    for argument in ("--module", "--job", "--worker", "--settings"):
+    for argument in (
+        "--module",
+        "--worker",
+        "--settings",
+        "--job",
+        "--certificates",
+        "--job-worker",
+        "--job-settings",
+        "--call",
+    ):
         parser.add_argument(argument, required=True, type=Path)
+    parser.add_argument("--libraries", required=True, type=Path, nargs="+")
+    parser.add_argument("--again", action="store_true")
     arguments = parser.parse_args()
     settings = json.loads(arguments.settings.read_text())
+    job_settings = json.loads(arguments.job_settings.read_text())
+    job = job_settings["name"]
 
     raise_address_space()
-
-    home = Path.home()
-    log = str(home / "Library/Logs/bae-catalog-job.log")
-    domain = f"gui/{os.getuid()}"
-    refuse_during_an_update(domain, log)
-    support = home / "Library/Application Support/bae-catalog-service"
+    support = Path.home() / "Library/Application Support/bae-catalog-service"
     support.mkdir(parents=True, exist_ok=True)
-    node = program("node")
-    builds_next = program("builds-next")
-    wrangler, token_command, cloudflare = log_in(support)
+    wrangler = Wrangler(support)
+    cloudflare = wrangler.cloudflare
 
-    data = copies(settings)
-    for copy in data:
-        region = None if copy["name"] == "primary" else copy["name"]
-        cloudflare.create_bucket(copy["bucket"], region)
+    if not cloudflare.has_secret(job, "EMAIL_TO"):
+        raise SystemExit(
+            f"{job} has no address for its emails: wrangler secret put EMAIL_TO --name {job}"
+        )
+    # A change of the files' format that is deployed during an update would have
+    # the update's checks fail.
+    if cloudflare.has_updated(job) and wrangler.call_job(
+        arguments.call, job, "running"
+    ):
+        raise SystemExit("An update is running. Release after it ends.")
 
-    # The Worker is deployed before the job runs, which looks releases up through
-    # it. After a change of the files' format the service therefore fails each
-    # catalog's requests until the job has switched that catalog.
-    with tempfile.TemporaryDirectory() as staged:
-        for source, name in (
-            (arguments.module, "bae_catalog_worker.wasm"),
-            (arguments.worker, "worker.js"),
-            (arguments.settings, "wrangler.json"),
-        ):
-            shutil.copyfile(source, Path(staged) / name)
-        deploy(wrangler, cloudflare, staged)
+    for bucket in settings["r2_buckets"]:
+        # `DATA` is the primary copy, and `DATA_<REGION>` the one in that region.
+        region = bucket["binding"].partition("_")[2].lower()
+        cloudflare.create_bucket(bucket["bucket_name"], region or None)
 
-    job = support / "catalog-job"
-    replace(job, arguments.job.read_bytes(), 0o755)
-    job_settings = support / "settings.json"
-    replace(
-        job_settings,
-        json.dumps(
-            {
-                "api": API,
-                "account": cloudflare.account,
-                "copies": data,
-                "service": "https://" + settings["routes"][0]["pattern"],
-                "token_command": token_command,
-                "work": str(home / "Library/Caches/bae-catalog-service"),
-                "report_command": [
-                    builds_next,
-                    "issue",
-                    "--project",
-                    "bae",
-                    "--area",
-                    "catalog service",
-                ],
-                "known": KNOWN,
-            },
-            indent=2,
-        ).encode(),
+    image = Registry(wrangler, job).push(container_files(arguments))
+    job_settings["containers"][0]["images"]["job"]["image"] = image
+    # The job fills the buckets that the service reads, and looks releases up at
+    # the service's address.
+    job_settings["r2_buckets"] = settings["r2_buckets"]
+    job_settings["vars"]["SERVICE"] = "https://" + settings["routes"][0]["pattern"]
+
+    # Both are deployed before the update starts, which looks releases up in the
+    # service. After a change of the files' format the service therefore fails
+    # each catalog's requests until the update has switched that catalog.
+    wrangler.deploy(
+        settings,
+        {"bae_catalog_worker.wasm": arguments.module, "worker.js": arguments.worker},
     )
+    wrangler.deploy(job_settings, {"worker.js": arguments.job_worker})
 
-    # One catalog after the other, as each build takes much of the memory. Each
-    # run's time and peak memory go to the log.
-    run = '/usr/bin/time -l "$0" musicbrainz "$1"; /usr/bin/time -l "$0" discogs "$1"'
-    path = [str(Path(node).parent), str(Path(builds_next).parent), "/usr/bin", "/bin"]
-    agents = home / "Library/LaunchAgents"
-    agents.mkdir(parents=True, exist_ok=True)
-    agent = agents / f"{AGENT}.plist"
-    replace(
-        agent,
-        plistlib.dumps(
-            {
-                "Label": AGENT,
-                "ProgramArguments": ["/bin/sh", "-c", run, str(job), str(job_settings)],
-                "StartCalendarInterval": {"Hour": HOUR, "Minute": 0},
-                "EnvironmentVariables": {"PATH": ":".join(path)},
-                "WorkingDirectory": str(support),
-                "StandardOutPath": log,
-                "StandardErrorPath": log,
-                "Nice": 10,
-            }
-        ),
-    )
-    loaded = subprocess.run(
-        ["launchctl", "print", f"{domain}/{AGENT}"], capture_output=True
-    )
-    if loaded.returncode == 0:
-        subprocess.run(["launchctl", "bootout", f"{domain}/{AGENT}"], check=True)
-    subprocess.run(["launchctl", "bootstrap", domain, agent], check=True)
-    # A first release, or one that changes the files' format, has no data until
-    # the job runs.
-    subprocess.run(["launchctl", "kickstart", f"{domain}/{AGENT}"], check=True)
-    print(f"The job runs now, and every day at {HOUR}:00. Its log is {log}.")
+    why = wrangler.call_job(arguments.call, job, "start", arguments.again)
+    if why is not None:
+        raise SystemExit(f"Both Workers are deployed, and no update started. {why}")
+    print("An update runs now. Its log is the newest object under runs/ in")
+    print(f"the bucket {settings['r2_buckets'][0]['bucket_name']}.")
 
 
 if __name__ == "__main__":

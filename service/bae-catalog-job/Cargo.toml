@@ -33,14 +33,16 @@ serde_json = { workspace = true }
 # The dumps' checksums are SHA-256; R2 states each object's MD5.
 sha2 = { workspace = true }
 md5 = { workspace = true }
-# Downloads the dumps and calls Cloudflare's storage.
+# Downloads the dumps and calls the job's Worker.
 reqwest = { workspace = true, features = ["json", "rustls"] }
 tokio = { workspace = true, features = ["fs", "io-util", "macros", "process", "rt-multi-thread", "sync", "time"] }
+# Tells what an update uses of its container.
+libc = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 # A panic of the update is caught, so that it cleans up and reports.
 futures-util = { workspace = true }
-# The lock that keeps one update at a time.
+# The clock the job tells the time and waits by.
 coven = { workspace = true }
 # The year Discogs lists its newest dump under.
 time = { workspace = true }

@@ -1795,6 +1795,15 @@ http_file(
     url = "https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.15.0/jna-5.15.0.aar",
 )
 
+# The certificate authorities that Mozilla trusts, as curl publishes them, for
+# the container of the catalog service's update job (service/release.py).
+http_file(
+    name = "certificate_authorities",
+    downloaded_file_path = "cacert.pem",
+    sha256 = "e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12",
+    url = "https://curl.se/ca/cacert-2026-12-03.pem",
+)
+
 # Robolectric's Android runtimes, for SDK 32 and 34, which tests name in
 # @Config, and 35, the targetSdk, for every other test (bazel/android/robolectric).
 [

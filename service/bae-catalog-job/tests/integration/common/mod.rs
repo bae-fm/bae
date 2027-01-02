@@ -1,5 +1,5 @@
-//! A made-up Cloudflare for the job's tests: buckets behind the calls the job
-//! makes, and the service answering from them. It publishes made-up dumps too.
+//! A made-up Cloudflare for the job's tests: the job's Worker with its buckets,
+//! and the service answering from them. It publishes made-up dumps too.
 //! The job downloads, builds, uploads and switches versions as it does against
 //! the real ones, and bae's own clients ask the service.
 
@@ -13,7 +13,7 @@ use axum::http::{HeaderMap, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
-use bae_catalog_job::{CatalogName, Config, CopyOfData, Known, Outcome, Sources, UpdateError};
+use bae_catalog_job::{CatalogName, Config, Failed, Failure, Known, Outcome, Sources, Worker};
 use bae_catalog_service::serve::{Bucket, Host, Read, ReadError, Request, Service};
 use bae_catalogs::discogs::client::{Discogs, DiscogsClient};
 use bae_catalogs::musicbrainz::MusicBrainz;
@@ -28,8 +28,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
 /// The buckets of the two copies.
-pub(crate) const PRIMARY: &str = "data";
-pub(crate) const COPY: &str = "data-weur";
+pub(crate) const PRIMARY: &str = "primary";
+pub(crate) const COPY: &str = "weur";
 
 /// The artist that each made-up dump of Discogs' artists has for the job to
 /// look up: a release of each dump has them.
@@ -83,11 +83,10 @@ pub(crate) struct Cloud {
     pub(crate) near: Mutex<Option<&'static str>>,
     /// The bucket each read of a stored object was from.
     pub(crate) read_from: Mutex<Vec<String>>,
-    /// How many of the next calls about objects Cloudflare refuses the token
-    /// of.
-    pub(crate) refused_tokens: Mutex<u32>,
-    /// How many of the next listings succeed with a null result.
-    pub(crate) null_listings: Mutex<u32>,
+    /// The run's log as it was stored last.
+    pub(crate) log: Mutex<String>,
+    /// What each call that ended a run said of its failures.
+    pub(crate) ended: Mutex<Vec<Vec<Failed>>>,
     /// The published files whose next download breaks off halfway.
     pub(crate) breaking: Mutex<BTreeSet<String>>,
 }
@@ -102,8 +101,8 @@ impl Host for Served<'_> {
     async fn read(&self, read: Read) -> Result<Vec<u8>, ReadError> {
         let bucket = match &read.bucket {
             Bucket::Primary => PRIMARY,
-            Bucket::Named(name) if name == "primary" => PRIMARY,
-            Bucket::Named(name) if name == "weur" => COPY,
+            Bucket::Named(name) if name == PRIMARY => PRIMARY,
+            Bucket::Named(name) if name == COPY => COPY,
             Bucket::Named(name) => return Err(ReadError(format!("no copy named {name}"))),
         };
         self.cloud.read_from.lock().unwrap().push(bucket.to_string());
@@ -176,21 +175,11 @@ async fn serve(
 
 async fn list(
     State(cloud): State<Arc<Cloud>>,
-    UrlPath((_, bucket)): UrlPath<(String, String)>,
+    UrlPath(bucket): UrlPath<String>,
     Query(query): Query<HashMap<String, String>>,
 ) -> Response {
     // Two objects a page, so that a listing is read page by page.
     const PAGE: usize = 2;
-    if let Some(refused) = refusal(&cloud) {
-        return refused;
-    }
-    {
-        let mut null = cloud.null_listings.lock().unwrap();
-        if *null > 0 {
-            *null -= 1;
-            return axum::Json(json!({ "success": true, "result": null })).into_response();
-        }
-    }
     let objects = cloud.objects.lock().unwrap();
     let after = query.get("cursor");
     let mut keys = objects
@@ -200,21 +189,17 @@ async fn list(
         .filter(|key| after.is_none_or(|after| *key > after));
     let page: Vec<&String> = keys.by_ref().take(PAGE).collect();
     let more = keys.next().is_some();
-    let result: Vec<_> = page.iter().map(|key| json!({ "key": key })).collect();
-    let info = json!({ "cursor": page.last(), "is_truncated": more });
-    axum::Json(json!({ "success": true, "result": result, "result_info": info })).into_response()
+    let cursor = page.last().filter(|_| more);
+    axum::Json(json!({ "keys": page, "cursor": cursor })).into_response()
 }
 
 async fn object(
     State(cloud): State<Arc<Cloud>>,
     method: Method,
-    UrlPath((_, bucket, key)): UrlPath<(String, String, String)>,
+    UrlPath((bucket, key)): UrlPath<(String, String)>,
     body: Bytes,
 ) -> Response {
     let pointer = key.ends_with("/current");
-    if let Some(refused) = refusal(&cloud) {
-        return refused;
-    }
     {
         let mut busy = cloud.busy_calls.lock().unwrap();
         if *busy > 0 {
@@ -224,10 +209,7 @@ async fn object(
     }
     let mut objects = cloud.objects.lock().unwrap();
     let at = (bucket, key);
-    let ok = |result| axum::Json(json!({ "success": true, "result": result })).into_response();
-    let failed = || {
-        (StatusCode::INTERNAL_SERVER_ERROR, axum::Json(json!({ "success": false }))).into_response()
-    };
+    let failed = || StatusCode::INTERNAL_SERVER_ERROR.into_response();
     match method {
         Method::PUT => {
             let etag = hex::encode(<md5::Md5 as md5::Digest>::digest(&body));
@@ -247,7 +229,7 @@ async fn object(
             }
             match fault {
                 Some(_) => failed(),
-                None => ok(json!({ "etag": etag })),
+                None => axum::Json(json!({ "etag": etag })).into_response(),
             }
         }
         Method::GET if pointer && cloud.pointer_unreadable.load(Ordering::SeqCst) => failed(),
@@ -257,30 +239,26 @@ async fn object(
         },
         Method::DELETE if cloud.removals_fail.load(Ordering::SeqCst) => failed(),
         Method::DELETE => {
-            if objects.remove(&at).is_none() {
-                return StatusCode::NOT_FOUND.into_response();
-            }
+            objects.remove(&at);
             let mut lost = cloud.removal_answers_lost.lock().unwrap();
             if *lost > 0 {
                 *lost -= 1;
                 return failed();
             }
-            ok(json!({}))
+            StatusCode::NO_CONTENT.into_response()
         }
         _ => StatusCode::METHOD_NOT_ALLOWED.into_response(),
     }
 }
 
-/// Cloudflare's answer to a call whose token it refuses, while it refuses.
-fn refusal(cloud: &Cloud) -> Option<Response> {
-    let mut refused = cloud.refused_tokens.lock().unwrap();
-    if *refused == 0 {
-        return None;
-    }
-    *refused -= 1;
-    let errors = json!([{ "code": 10000, "message": "Authentication error" }]);
-    let body = json!({ "success": false, "errors": errors, "result": null });
-    Some((StatusCode::FORBIDDEN, axum::Json(body)).into_response())
+async fn keep_log(State(cloud): State<Arc<Cloud>>, log: String) -> StatusCode {
+    *cloud.log.lock().unwrap() = log;
+    StatusCode::NO_CONTENT
+}
+
+async fn end(State(cloud): State<Arc<Cloud>>, failures: Bytes) -> StatusCode {
+    cloud.ended.lock().unwrap().push(serde_json::from_slice(&failures).unwrap());
+    StatusCode::NO_CONTENT
 }
 
 /// The published file at `path`, whose download breaks off halfway when the
@@ -325,11 +303,12 @@ async fn discogs_files(
 pub(crate) struct Test {
     pub(crate) cloud: Arc<Cloud>,
     pub(crate) origin: String,
-    pub(crate) folder: TestFolder,
     pub(crate) config: Config,
     /// The job's clock over the cloud's time, which records each wait and
     /// passes it unless the test holds it.
     pub(crate) job_clock: Arc<coven::PollingClock>,
+    /// Has the job's work folder, as long as the test runs.
+    _folder: TestFolder,
 }
 
 impl Test {
@@ -349,14 +328,15 @@ impl Test {
             faults: Mutex::default(),
             near: Mutex::default(),
             read_from: Mutex::default(),
-            refused_tokens: Mutex::default(),
-            null_listings: Mutex::default(),
+            log: Mutex::default(),
+            ended: Mutex::default(),
             breaking: Mutex::default(),
         });
-        let api = "/api/accounts/{account}/r2/buckets/{bucket}/objects";
         let router = Router::new()
-            .route(api, get(list))
-            .route(&format!("{api}/{{*key}}"), axum::routing::any(object))
+            .route("/worker/objects/{bucket}", get(list))
+            .route("/worker/objects/{bucket}/{*key}", axum::routing::any(object))
+            .route("/worker/log", axum::routing::put(keep_log))
+            .route("/worker/ended", axum::routing::put(end))
             .route("/dumps/musicbrainz/{*path}", get(musicbrainz_file))
             .route("/dumps/discogs/", get(discogs_files))
             .fallback(serve)
@@ -367,33 +347,21 @@ impl Test {
             axum::serve(listener, router).await.unwrap();
         });
         let folder = TestFolder::new();
-        // The reports are appended to a file that starts empty.
-        let reports = folder.write("reports", "");
-        let report = format!("printf '%s\\n' \"$@\" >> '{}'", reports.display());
-        let tokens = folder.write("tokens", "");
-        let token = format!("echo asked >> '{}' && echo a-token", tokens.display());
         let config = Config {
-            api: format!("{origin}/api"),
-            account: "an-account".to_string(),
-            copies: vec![
-                CopyOfData { name: "primary".to_string(), bucket: PRIMARY.to_string() },
-                CopyOfData { name: "weur".to_string(), bucket: COPY.to_string() },
-            ],
+            copies: vec![PRIMARY.to_string(), COPY.to_string()],
             service: origin.clone(),
-            // Each time the job asks for a token is kept.
-            token_command: ["sh", "-c", &token, "sh"].map(str::to_string).to_vec(),
             work: folder.path().join("work"),
-            report_command: ["sh", "-c", &report, "sh"].map(str::to_string).to_vec(),
+            again: false,
             known: HashMap::from([
-                ("musicbrainz".to_string(), known_musicbrainz(1)),
+                (CatalogName::MusicBrainz, known_musicbrainz(1)),
                 (
-                    "discogs".to_string(),
+                    CatalogName::Discogs,
                     Known { releases: vec!["1".to_string()], artist: "1".to_string() },
                 ),
             ]),
         };
         let job_clock = Arc::new(coven::PollingClock::new(Arc::clone(&cloud.time)));
-        Self { cloud, origin, folder, config, job_clock }
+        Self { cloud, origin, config, job_clock, _folder: folder }
     }
 
     /// A made-up Cloudflare whose buckets start with `objects`.
@@ -439,13 +407,19 @@ impl Test {
         self.cloud.dumps.lock().unwrap().get_mut(path).expect("a published file").push(0);
     }
 
+    /// The job's Worker.
+    pub(crate) fn worker(&self) -> Worker {
+        Worker::new(&format!("{}/worker/", self.origin), self.job_clock.clone()).unwrap()
+    }
+
     /// Update `catalog` from the newest published dump.
-    pub(crate) async fn update(&self, catalog: CatalogName) -> Result<Outcome, UpdateError> {
+    pub(crate) async fn update(&self, catalog: CatalogName) -> Result<Outcome, Failure> {
         let sources = Sources {
             musicbrainz: format!("{}/dumps/musicbrainz", self.origin),
             discogs: format!("{}/dumps/discogs", self.origin),
         };
-        bae_catalog_job::update(catalog, &self.config, &sources, self.job_clock.clone()).await
+        let clock = self.job_clock.clone();
+        bae_catalog_job::update(catalog, &self.config, &sources, &self.worker(), clock).await
     }
 
     /// Publish `releases` as MusicBrainz's data, and update the service to it.
@@ -468,11 +442,6 @@ impl Test {
     ) {
         self.discogs_dump("20260101", artists, masters, releases);
         self.update(CatalogName::Discogs).await.unwrap();
-    }
-
-    /// How many times the job asked for a token.
-    pub(crate) fn tokens_asked(&self) -> usize {
-        self.folder.read_text("tokens").lines().count()
     }
 
     /// Have the next download of a published file break off halfway.
@@ -510,10 +479,6 @@ impl Test {
         let status = response.status().as_u16();
         let headers = response.headers().clone();
         (status, headers, response.json().await.unwrap())
-    }
-
-    pub(crate) fn reports(&self) -> String {
-        self.folder.read_text("reports")
     }
 
     /// The keys a bucket has that start with `prefix`.

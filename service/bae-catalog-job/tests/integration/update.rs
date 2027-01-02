@@ -3,7 +3,7 @@
 use crate::common::{
     known_musicbrainz, mbid, Kind, MusicBrainzData, Objects, PointerFault, Test, COPY, PRIMARY,
 };
-use bae_catalog_job::{CatalogName, Outcome, UpdateError, GRACE};
+use bae_catalog_job::{CatalogName, Failure, Outcome, UpdateError, GRACE};
 use bae_catalog_service::format::{File, Manifest};
 use coven::Clock as _;
 use std::sync::atomic::Ordering;
@@ -118,7 +118,6 @@ async fn an_update_switches_a_running_worker_to_a_whole_new_version() {
         let keys = test.keys(bucket, "v1/musicbrainz/");
         assert!(keys.iter().all(|key| !key.contains("20260101")), "{keys:?}");
     }
-    assert_eq!(test.reports(), "");
 }
 
 #[tokio::test]
@@ -128,6 +127,20 @@ async fn the_dump_the_service_is_on_is_not_built_again() {
 
     assert_eq!(test.update(CatalogName::MusicBrainz).await.unwrap(), Outcome::UpToDate);
     assert_eq!(test.objects(), before);
+}
+
+#[tokio::test]
+async fn the_dump_the_service_is_on_is_built_again_when_asked() {
+    let mut test = on_the_first_version().await;
+    let before = pointer(&test, "musicbrainz");
+    test.config.again = true;
+    test.cloud.time.advance(Duration::from_secs(1));
+
+    let outcome = test.update(CatalogName::MusicBrainz).await.unwrap();
+
+    assert!(matches!(outcome, Outcome::Switched(version) if version.starts_with("20260101")));
+    assert_ne!(pointer(&test, "musicbrainz"), before);
+    assert_eq!(title_and_artist(&test).await, both("First"));
 }
 
 /// The buckets a request from near the European copy reads, the first read being
@@ -174,21 +187,19 @@ async fn a_copy_that_was_added_is_read_once_the_next_run_has_filled_it() {
 }
 
 #[tokio::test]
-async fn each_failed_update_leaves_the_service_as_it_was_and_is_reported() {
+async fn each_failed_update_leaves_the_service_as_it_was_and_says_so() {
     let mut test = with_a_newer_dump().await;
     let before = keys_of_both_copies(&test);
     // The new version lacks a release the job looks up.
-    test.config.known.insert("musicbrainz".to_string(), known_musicbrainz(2));
+    test.config.known.insert(CatalogName::MusicBrainz, known_musicbrainz(2));
 
     for _ in 0..2 {
-        assert!(test.update(CatalogName::MusicBrainz).await.is_err());
+        let failure = test.update(CatalogName::MusicBrainz).await.unwrap_err().to_string();
+        assert!(failure.starts_with("The service stays on the version it has."), "{failure}");
     }
 
     assert_eq!(keys_of_both_copies(&test), before);
     assert_eq!(title_and_artist(&test).await, both("First"));
-    let reports = test.reports();
-    assert_eq!(reports.matches("--title").count(), 2, "{reports}");
-    assert!(reports.contains("MusicBrainz data failed. The service stays on"), "{reports}");
     assert!(!exists(&test.config.work.join("musicbrainz")));
 }
 
@@ -201,7 +212,6 @@ async fn a_storage_call_that_fails_in_passing_is_made_again() {
 
     assert!(matches!(outcome, Outcome::Switched(_)));
     assert_eq!(title_and_artist(&test).await, both("Second"));
-    assert_eq!(test.reports(), "");
 }
 
 /// A write made again may switch long after the first try began, and a Worker
@@ -222,8 +232,6 @@ async fn a_removal_whose_answer_was_lost_is_done() {
     *test.cloud.removal_answers_lost.lock().unwrap() = 1;
 
     test.update(CatalogName::MusicBrainz).await.unwrap();
-
-    assert_eq!(test.reports(), "");
 }
 
 #[tokio::test]
@@ -245,7 +253,7 @@ async fn a_download_that_differs_from_its_checksum_fails_the_update() {
 
     let failed = test.update(CatalogName::MusicBrainz).await;
 
-    assert!(matches!(failed, Err(UpdateError::Download(_))), "{failed:?}");
+    assert!(matches!(failed, Err(Failure { error: UpdateError::Download(_), .. })), "{failed:?}");
     assert_eq!(keys_of_both_copies(&test), before);
 }
 
@@ -258,7 +266,6 @@ async fn a_pointer_that_was_stored_although_its_write_failed_is_a_switch() {
 
     assert!(matches!(outcome, Outcome::Switched(_)));
     assert_eq!(title_and_artist(&test).await, both("Second"));
-    assert_eq!(test.reports(), "");
 }
 
 #[tokio::test]
@@ -278,11 +285,10 @@ async fn the_upload_stays_when_the_pointer_cannot_be_read_after_its_write_failed
     let test = with_a_newer_dump().await;
     *test.cloud.pointer_fault.lock().unwrap() = Some(PointerFault::AnswerLostThenUnreadable);
 
-    assert!(test.update(CatalogName::MusicBrainz).await.is_err());
+    let failure = test.update(CatalogName::MusicBrainz).await.unwrap_err().to_string();
 
     assert_eq!(title_and_artist(&test).await, both("Second"));
-    let reports = test.reports();
-    assert!(reports.contains("couldn't read which version"), "{reports}");
+    assert!(failure.contains("couldn't read which version"), "{failure}");
 }
 
 #[tokio::test]
@@ -290,11 +296,10 @@ async fn a_failure_after_the_switch_is_reported_as_one() {
     let test = with_a_newer_dump().await;
     test.cloud.removals_fail.store(true, Ordering::SeqCst);
 
-    assert!(test.update(CatalogName::MusicBrainz).await.is_err());
+    let failure = test.update(CatalogName::MusicBrainz).await.unwrap_err().to_string();
 
     assert_eq!(title_and_artist(&test).await, both("Second"));
-    let reports = test.reports();
-    assert!(reports.contains("The service is on the new version"), "{reports}");
+    assert!(failure.contains("The service is on the new version"), "{failure}");
 }
 
 #[tokio::test]
@@ -342,11 +347,11 @@ async fn another_formats_objects_stay_until_the_current_format_is_published() {
         test.cloud.objects.lock().unwrap().insert(key.clone(), b"old".to_vec());
     }
     test.musicbrainz_dump("20260101-000000", &edition("First"));
-    let known = test.config.known.insert("musicbrainz".to_string(), known_musicbrainz(2));
+    let known = test.config.known.insert(CatalogName::MusicBrainz, known_musicbrainz(2));
     assert!(test.update(CatalogName::MusicBrainz).await.is_err());
     assert!(other.iter().all(|key| test.objects().contains_key(key)));
 
-    test.config.known.insert("musicbrainz".to_string(), known.unwrap());
+    test.config.known.insert(CatalogName::MusicBrainz, known.unwrap());
     test.update(CatalogName::MusicBrainz).await.unwrap();
 
     assert!(other.iter().all(|key| !test.objects().contains_key(key)));
@@ -407,41 +412,6 @@ async fn a_version_without_people_answers_albums_until_its_dump_is_built_again()
         let (status, _, body) = test.ask(path).await;
         assert_eq!(status, 200, "{path}: {body}");
     }
-}
-
-#[tokio::test]
-async fn a_token_that_cloudflare_refuses_once_is_asked_for_again() {
-    let test = with_a_newer_dump().await;
-    *test.cloud.refused_tokens.lock().unwrap() = 1;
-
-    let outcome = test.update(CatalogName::MusicBrainz).await.unwrap();
-
-    assert!(matches!(outcome, Outcome::Switched(_)));
-    assert_eq!(test.tokens_asked(), 2);
-    assert_eq!(test.reports(), "");
-}
-
-#[tokio::test]
-async fn a_token_that_cloudflare_refuses_twice_fails_with_what_it_says() {
-    let test = with_a_newer_dump().await;
-    *test.cloud.refused_tokens.lock().unwrap() = 2;
-
-    assert!(test.update(CatalogName::MusicBrainz).await.is_err());
-
-    let reports = test.reports();
-    assert!(reports.contains("Authentication error"), "{reports}");
-}
-
-#[tokio::test]
-async fn a_listing_whose_result_is_null_fails_the_update() {
-    let test = with_a_newer_dump().await;
-    let before = keys_of_both_copies(&test);
-    *test.cloud.null_listings.lock().unwrap() = 1;
-
-    let failed = test.update(CatalogName::MusicBrainz).await;
-
-    assert!(failed.is_err(), "{failed:?}");
-    assert_eq!(keys_of_both_copies(&test), before);
 }
 
 #[tokio::test]

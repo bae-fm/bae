@@ -7,4 +7,5 @@ mod discogs_people;
 mod musicbrainz;
 mod musicbrainz_people;
 mod refusals;
+mod run;
 mod update;

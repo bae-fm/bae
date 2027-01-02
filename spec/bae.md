@@ -12529,10 +12529,10 @@ a MusicBrainz request gets a 503 with `X-RateLimit-Zone: per-ip` and
 Cloudflare stops a request that uses more than 5 seconds of CPU time.
 
 **No record.** The service keeps no record of who asked for what, and leaves
-Cloudflare's logs of the Worker off. Of each failure of its own it keeps the
-failure's text, without the address or the request. A failure of one of the
-job's checks of a new version is the job's to report, and the service keeps no
-text of it.
+Cloudflare's logs of the Worker that answers requests off. Of each failure of
+its own it keeps the failure's text, without the address or the request. When
+one of an update's checks of a new version fails, the update's email and log say
+so, and the service keeps no text of it.
 
 **Copies.** The data is in eastern North America, with each catalog's pointer to
 its current version, and a copy is in western Europe and one in Asia. A request
@@ -12548,19 +12548,39 @@ or a list of covers, uploads them to each copy as a new version, looks up known
 releases and a known artist, with the first page of each of their lists and a
 search for their name, in each copy of the version through the service, and then
 switches the service to the version with one write. A run builds the newest dump
-again when the pointer doesn't name each copy or the version has no files about
-people, and otherwise only when a newer dump is published. Each catalog switches
-on its own. A request reads one version from its start to its end. When a
-download, a call to storage or a look-up breaks off, or gets a 429 or a 5xx, the
-job makes it again, up to five times in all, before the update fails. A download
-of a file that breaks off starts again from the file's beginning. When Cloudflare
-refuses the job's token, the job asks for a new one and makes the call once more.
-A failed update leaves the service on the version it has, removes what the job
-uploaded and its local files, and adds an issue that says what failed. When the
-write that switches fails, the job reads which version the service is on before
-it removes an upload. When something stops the job during an update, the next
-update removes what that one left. The job removes a version once no request can
-read it, and the files of an older format once it has published the current one.
+again when the pointer doesn't name each copy, when the version has no files
+about people, or when the run is asked to, and otherwise only when a newer dump
+is published. The scheduled run never asks for it. Each catalog switches on its
+own. A request reads one version from its start to its end. When a download, a
+call to storage or a look-up breaks off, or gets a 429 or a 5xx, the job makes
+it again, up to five times in all, before the update fails. A download of a file
+that breaks off starts again from the file's beginning. A failed update leaves
+the service on the version it has and removes what the job uploaded and its
+local files. When the write that switches fails, the job reads which version the
+service is on before it removes an upload. When something stops the job during
+an update, the next update removes what that one left. The job removes a version
+once no request can read it, and the files of an older format once it has
+published the current one.
+
+**Where the job runs.** The job runs in a container of Cloudflare's, which a
+second Worker starts each day at 9:00 UTC. A run updates MusicBrainz and then
+Discogs, and the container ends with the run. That Worker has no address on the
+internet. The container reads and writes the copies through it, so the job has
+no token. One run goes on at a time: the Worker skips a scheduled start during a
+run, and a release stops with an error. The Worker stops a run after 12 hours.
+The run's log, with the time, memory and disk that each update used, is an
+object under `runs/` in the first copy's bucket.
+
+**A failed run** sends one email from `mirror@bae.fm` to the person who runs the
+service. The email names each catalog that failed, and says when the run started
+and ended, what failed and what the failure left: the service is on the version
+it had, it is on the new one, or the job couldn't read which. A run that
+couldn't start, that stopped before its end or that reached its time limit sends
+one too. A skipped start sends none. When Cloudflare doesn't take the email, the
+Worker tries again every 30 minutes for a day and writes each refusal to the
+run's log. When the object that starts the container doesn't answer, the Worker
+tries it five times, a minute apart, and then sends the email itself, with five
+tries a minute apart.
 
 ## 11. Crates and conventions
 
@@ -12676,7 +12696,7 @@ composition root work.
 | bae-text | shared | the function that drops case and diacritics from text before bae compares it, and the list of stop words, such as "the" and "and", which don't tell one album or artist from another. bae-text depends on no other bae crate, so the catalog service's WebAssembly module can use it, as bae-types does |
 | bae-catalog-service | catalog service | the code that answers the service's requests (§10) and the format of its files, with the reads of storage and the count of requests behind one trait |
 | bae-catalog-worker | catalog service | that code as a WebAssembly module, and the Worker's JavaScript that reads storage and counts requests for it |
-| bae-catalog-job | catalog service | the job that builds a catalog's files from its dump and updates the service |
+| bae-catalog-job | catalog service | the job that builds a catalog's files from its dump and updates the service, and the JavaScript of the Worker that runs the job in a container, stores what it writes and emails a failure |
 | bae-gen | build tool | what the generators share, with nothing beneath it but std: the write that leaves a generated file alone when its bytes did not change |
 | bae-loc | build tool | the string catalog: checks it and writes each platform's resources |
 | bae-app-icon | build tool | the Linux app's icons, drawn from the design system's sheep |
@@ -14385,11 +14405,12 @@ source of the libraries that the LGPL covers, with the scripts that build them.
 On Linux that includes libfuse, which the AppImage runtime contains.
 
 The catalog service (§10) has a release of its own, which a person runs from the
-source it releases: the release deploys the service's Worker and installs the
-update job on one Mac, with a schedule that runs the job every day. A release
-during an update stops with an error. A change to the format of the service's
-files releases the Worker before the job publishes files of the new format, so
-the service fails a catalog's requests from the release until the job has
+source it releases. The release deploys the Worker that answers requests, then
+the one that runs the update job, with the image of its container, and starts an
+update. The release calls the job's Worker with the login of Cloudflare's
+account, and nothing on the internet can make that call. A release during an
+update stops with an error. After a change to the format of the service's files,
+the service fails a catalog's requests from the release until the update has
 switched that catalog.
 
 ### 11.11 GitHub's check of main

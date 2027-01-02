@@ -1,7 +1,6 @@
-load("//bazel:catalog_service.bzl", "local_program", "worker_module")
+load("//bazel:catalog_service.bzl", "container_program", "sysroot_libraries", "worker_module")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_app_sh_binary")
-load("@rules_python//python:defs.bzl", "py_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -16,17 +15,30 @@ worker_module(
     tags = ["manual"],
 )
 
-# The update job as the release installs it. `manual` keeps CI's `//...` from
+# The update job as its container runs it. `manual` keeps CI's `//...` from
 # building the optimized job, as the apps' local releases are kept from it.
-local_program(
+container_program(
     name = "job",
     program = "//service/bae-catalog-job:catalog-job",
     tags = ["manual"],
 )
 
+# What the update job loads when it starts.
+sysroot_libraries(
+    name = "job_libraries",
+    libraries = [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+    ],
+    sysroot = "@linux_x86_64_sysroot//:sysroot",
+    tags = ["manual"],
+)
+
 # Releases the catalog service from the source it is run from: deploys the
-# Worker, and installs the update job on this Mac with its schedule.
-# `builds-next bazel run //service:release`
+# Worker that answers requests and the one that runs the update job, and starts
+# an update. `builds-next bazel run //service:release`
 mac_app_sh_binary(
     name = "release",
     srcs = ["release.sh"],
@@ -34,19 +46,34 @@ mac_app_sh_binary(
         "$(rootpath release.py)",
         "--module",
         "$(rootpath :module)",
-        "--job",
-        "$(rootpath :job)",
         "--worker",
         "$(rootpath //service/bae-catalog-worker:worker.js)",
         "--settings",
         "$(rootpath //service/bae-catalog-worker:wrangler.json)",
+        "--job",
+        "$(rootpath :job)",
+        "--libraries",
+        "$(rootpaths :job_libraries)",
+        "--certificates",
+        "$(rootpath @certificate_authorities//file)",
+        "--job-worker",
+        "$(rootpath //service/bae-catalog-job:worker.js)",
+        "--job-settings",
+        "$(rootpath //service/bae-catalog-job:wrangler.json)",
+        "--call",
+        "$(rootpath call.mjs)",
     ],
     data = [
+        "call.mjs",
         "release.py",
         ":job",
+        ":job_libraries",
         ":module",
+        "//service/bae-catalog-job:worker.js",
+        "//service/bae-catalog-job:wrangler.json",
         "//service/bae-catalog-worker:worker.js",
         "//service/bae-catalog-worker:wrangler.json",
+        "@certificate_authorities//file",
     ],
     tags = ["manual"],
 )

@@ -8,65 +8,71 @@
 //! the next run removes.
 
 use crate::dumps::{self, Sources};
-use crate::storage::{send_repeating, Buckets};
+use crate::worker::{send_repeating, Worker};
 use crate::{files, BuildError, CatalogName, UpdateError};
 use bae_catalog_service::format::{self, Current, File, Manifest, FORMAT, PIECE};
 use bae_catalog_service::serve::{CHECK_HEADER, POINTER_KEPT_MS};
-use bae_util::error_text::CauseChain;
-use coven::{ClockRef, FileLock, LockMode};
+use coven::ClockRef;
 use futures_util::FutureExt;
 use reqwest::{Client, StatusCode, Url};
-use serde::Deserialize;
 use std::collections::HashMap;
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
-/// The job's settings, which its install writes.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// What a run is told.
+#[derive(Debug)]
 pub struct Config {
-    /// Cloudflare's API.
-    pub api: String,
-    pub account: String,
-    /// The buckets that have the data, the first one the pointers' too. The
-    /// service's Worker binds each under its name.
-    pub copies: Vec<CopyOfData>,
+    /// The names of the copies of the data, the first one the pointers' too.
+    /// The service's Worker has a bucket for each.
+    pub copies: Vec<String>,
     /// The service's address, which the job looks releases up through.
     pub service: String,
-    /// The command whose last line of output is a token that may read and
-    /// write the buckets.
-    pub token_command: Vec<String>,
     /// Where the job downloads and builds.
     pub work: PathBuf,
-    /// The command that reports a failure, to which the job adds `--title`,
-    /// the title and the text.
-    pub report_command: Vec<String>,
+    /// Whether the newest dump is built although the service has it.
+    pub again: bool,
     /// What each catalog has, looked up in each new version before requests
     /// read it.
-    pub known: HashMap<String, Known>,
+    pub known: HashMap<CatalogName, Known>,
 }
 
 /// The ids of what a catalog has.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct Known {
     pub releases: Vec<String>,
     /// An artist with an entry in each of its lists.
     pub artist: String,
 }
 
+impl Known {
+    /// Releases that each catalog has had since its first years, and an artist
+    /// of one of them with an entry in each of its lists.
+    pub fn published() -> HashMap<CatalogName, Self> {
+        let known = |releases: [&str; 3], artist: &str| Self {
+            releases: releases.map(str::to_string).to_vec(),
+            artist: artist.to_string(),
+        };
+        HashMap::from([
+            (
+                CatalogName::MusicBrainz,
+                known(
+                    [
+                        "425cf29a-1490-43ab-abfa-7b17a2cec351",
+                        "a96e1d03-e685-3627-8cba-f5b96be7158f",
+                        "9660928f-7cd8-4fef-852d-5599dc4ad3ec",
+                    ],
+                    "c0b2500e-0cef-4130-869d-732b23ed9df5",
+                ),
+            ),
+            (CatalogName::Discogs, known(["1", "2", "3"], "1")),
+        ])
+    }
+}
+
 /// How long after a switch the version before it is removed: longer than a
 /// Worker keeps the pointer it read, and a request that starts on it takes.
 pub const GRACE: Duration = Duration::from_millis(POINTER_KEPT_MS + 120_000);
-
-/// One bucket that has the data.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CopyOfData {
-    pub name: String,
-    pub bucket: String,
-}
 
 /// What an update did.
 #[derive(Debug, PartialEq, Eq)]
@@ -78,6 +84,7 @@ pub enum Outcome {
 }
 
 /// How far an update got, which says what its failure leaves.
+#[derive(Debug)]
 enum Stage {
     /// The job has uploaded nothing.
     Before,
@@ -90,6 +97,32 @@ enum Stage {
     Switched,
 }
 
+/// Why an update failed, and what the failure left.
+#[derive(Debug, thiserror::Error)]
+#[error("{left} What failed: {error}.")]
+pub struct Failure {
+    pub error: UpdateError,
+    left: &'static str,
+}
+
+impl Failure {
+    fn new(error: UpdateError, stage: &Stage) -> Self {
+        let left = match stage {
+            Stage::Before | Stage::Uploading(_) => "The service stays on the version it has.",
+            Stage::Unknown => {
+                "The job couldn't read which version the service is on after it wrote the \
+                 pointer, so it left the upload, and the next run removes the version the \
+                 pointer doesn't name."
+            }
+            Stage::Switched => {
+                "The service is on the new version, and the job failed after the switch, while \
+                 it removed what it no longer needs."
+            }
+        };
+        Self { error, left }
+    }
+}
+
 /// What the job does the update with.
 struct Job<'a> {
     catalog: CatalogName,
@@ -98,58 +131,37 @@ struct Job<'a> {
     /// Tells the time, and waits out what the job waits for.
     clock: ClockRef,
     http: Client,
-    buckets: Buckets,
+    worker: &'a Worker,
     /// The catalog's folder of the work directory.
     work: PathBuf,
 }
 
-/// Update `catalog` from the newest dump that `sources` publishes. A failure
-/// opens an issue.
+/// Update `catalog` from the newest dump that `sources` publishes, and after a
+/// failure remove what it left.
 pub async fn update(
     catalog: CatalogName,
     config: &Config,
     sources: &Sources,
+    worker: &Worker,
     clock: ClockRef,
-) -> Result<Outcome, UpdateError> {
+) -> Result<Outcome, Failure> {
     let mut stage = Stage::Before;
-    let outcome = attempt(catalog, config, sources, clock, &mut stage).await;
-    if let Err(failure) = &outcome {
-        if let Err(error) = report(catalog, config, failure, &stage).await {
-            tracing::error!(catalog = catalog.as_str(), "opening the issue failed: {error}");
-        }
-    }
-    outcome
+    attempt(catalog, config, sources, worker, clock, &mut stage)
+        .await
+        .map_err(|error| Failure::new(error, &stage))
 }
 
-/// The update, and after a failure the removal of what it left.
 async fn attempt(
     catalog: CatalogName,
     config: &Config,
     sources: &Sources,
+    worker: &Worker,
     clock: ClockRef,
     stage: &mut Stage,
 ) -> Result<Outcome, UpdateError> {
-    files::create_directory(&config.work)?;
-    // One update at a time: each removes what no pointer names, which another
-    // one's upload is until it switches.
-    let _lock = lock(&config.work.join("lock"))?;
-    let api = Url::parse(&config.api)
-        .map_err(|error| UpdateError::Settings(format!("the API's address: {error}")))?;
-    let http = Client::builder()
-        .user_agent("catalog-job")
-        .connect_timeout(Duration::from_secs(30))
-        .read_timeout(Duration::from_secs(300))
-        .build()
-        .map_err(|error| UpdateError::Settings(CauseChain(&error).to_string()))?;
-    let buckets = Buckets::new(
-        http.clone(),
-        api,
-        config.account.clone(),
-        config.token_command.clone(),
-        clock.clone(),
-    );
+    let http = crate::client()?;
     let work = config.work.join(catalog.as_str());
-    let job = Job { catalog, config, sources, clock, http, buckets, work };
+    let job = Job { catalog, config, sources, clock, http, worker, work };
 
     let outcome = AssertUnwindSafe(job.run(stage)).catch_unwind().await;
     let outcome = match outcome {
@@ -178,44 +190,6 @@ async fn attempt(
     outcome
 }
 
-/// Hold the file at `path` locked, failing when another update holds it.
-fn lock(path: &Path) -> Result<FileLock, UpdateError> {
-    FileLock::try_lock(files::create(path)?, LockMode::Exclusive)
-        .map_err(|error| UpdateError::Settings(format!("another update is running: {error}")))
-}
-
-/// Open an issue that says what failed and what the failure left.
-async fn report(
-    catalog: CatalogName,
-    config: &Config,
-    failure: &UpdateError,
-    stage: &Stage,
-) -> Result<(), UpdateError> {
-    let name = match catalog {
-        CatalogName::MusicBrainz => "MusicBrainz",
-        CatalogName::Discogs => "Discogs",
-    };
-    let left = match stage {
-        Stage::Before | Stage::Uploading(_) => "The service stays on the version it has.",
-        Stage::Unknown => {
-            "The job couldn't read which version the service is on after it wrote the pointer, \
-             so it left the upload, and the next run removes the version the pointer doesn't name."
-        }
-        Stage::Switched => {
-            "The service is on the new version, and the job failed after the switch, while it \
-             removed what it no longer needs."
-        }
-    };
-    let mut command = config.report_command.clone();
-    command.push("--title".to_string());
-    command.push(format!("Bug: the catalog service's {name} update fails"));
-    command.push(format!(
-        "The job that updates the catalog service's {name} data failed. {left} What failed: \
-         {failure}. The job runs again on its next schedule."
-    ));
-    crate::run(&command).await.map(drop)
-}
-
 impl Job<'_> {
     /// Seconds since 1970.
     fn now(&self) -> Result<u64, UpdateError> {
@@ -226,21 +200,17 @@ impl Job<'_> {
             .map_err(|error| UpdateError::Settings(format!("the clock is before 1970: {error}")))
     }
 
-    fn primary(&self) -> Result<&CopyOfData, UpdateError> {
+    fn primary(&self) -> Result<&str, UpdateError> {
         self.config
             .copies
             .first()
+            .map(String::as_str)
             .ok_or_else(|| UpdateError::Settings("the settings name no copy".to_string()))
-    }
-
-    /// The names of the copies each version is uploaded to.
-    fn copy_names(&self) -> Vec<String> {
-        self.config.copies.iter().map(|copy| copy.name.clone()).collect()
     }
 
     async fn current(&self) -> Result<Option<Current>, UpdateError> {
         let key = format::current_key(self.catalog);
-        let bytes = self.buckets.get(&self.primary()?.bucket, &key).await?;
+        let bytes = self.worker.get(self.primary()?, &key).await?;
         bytes
             .map(|bytes| {
                 serde_json::from_slice(&bytes).map_err(|error| {
@@ -262,18 +232,17 @@ impl Job<'_> {
             current.as_ref().map(|current| format::version_prefix(self.catalog, &current.version));
         let mut old = Vec::new();
         for copy in &self.config.copies {
-            for object in self.buckets.list(&copy.bucket, format::EVERY_FORMAT).await? {
-                let named = match format::format_of(self.catalog, &object.key) {
+            for key in self.worker.list(copy, format::EVERY_FORMAT).await? {
+                let named = match format::format_of(self.catalog, &key) {
                     // Another catalog's.
                     None => true,
                     Some(FORMAT) => {
-                        object.key == pointer
-                            || kept.as_ref().is_some_and(|kept| object.key.starts_with(kept))
+                        key == pointer || kept.as_ref().is_some_and(|kept| key.starts_with(kept))
                     }
                     Some(_) => current.is_none(),
                 };
                 if !named {
-                    old.push((copy.bucket.as_str(), object.key));
+                    old.push((copy, key));
                 }
             }
         }
@@ -289,8 +258,8 @@ impl Job<'_> {
                 self.clock.wait_out(Duration::from_secs(left)).await;
             }
         }
-        for (bucket, key) in old {
-            self.buckets.delete(bucket, &key).await?;
+        for (copy, key) in old {
+            self.worker.delete(copy, &key).await?;
         }
         Ok(())
     }
@@ -298,8 +267,8 @@ impl Job<'_> {
     async fn remove_version(&self, version: &str) -> Result<(), UpdateError> {
         let prefix = format::version_prefix(self.catalog, version);
         for copy in &self.config.copies {
-            for object in self.buckets.list(&copy.bucket, &prefix).await? {
-                self.buckets.delete(&copy.bucket, &object.key).await?;
+            for key in self.worker.list(copy, &prefix).await? {
+                self.worker.delete(copy, &key).await?;
             }
         }
         Ok(())
@@ -308,7 +277,7 @@ impl Job<'_> {
     /// Whether the version has the files about people.
     async fn has_people(&self, version: &str) -> Result<bool, UpdateError> {
         let key = format::manifest_key(&format::version_prefix(self.catalog, version));
-        let bytes = self.buckets.get(&self.primary()?.bucket, &key).await?.ok_or_else(|| {
+        let bytes = self.worker.get(self.primary()?, &key).await?.ok_or_else(|| {
             UpdateError::Storage(format!("the version {version} has no manifest"))
         })?;
         let manifest: Manifest = serde_json::from_slice(&bytes).map_err(|error| {
@@ -333,8 +302,9 @@ impl Job<'_> {
             // A copy the version lacks, as one the service was just given,
             // is filled by building the dump again, and so are files the
             // version lacks.
-            let filled = self.config.copies.iter().all(|copy| current.copies.contains(&copy.name));
-            if current.version.starts_with(&built_from)
+            let filled = self.config.copies.iter().all(|copy| current.copies.contains(copy));
+            if !self.config.again
+                && current.version.starts_with(&built_from)
                 && filled
                 && self.has_people(&current.version).await?
             {
@@ -353,7 +323,7 @@ impl Job<'_> {
         *stage = Stage::Uploading(version.clone());
         self.upload(&version, &out).await?;
         for copy in &self.config.copies {
-            self.look_up(&copy.name, &version).await?;
+            self.look_up(copy, &version).await?;
         }
         let switched = self.switch(&version, stage).await?;
         tracing::info!(catalog = self.catalog.as_str(), version, "switched");
@@ -370,12 +340,12 @@ impl Job<'_> {
     async fn switch(&self, version: &str, stage: &mut Stage) -> Result<u64, UpdateError> {
         let current = Current {
             version: version.to_string(),
-            copies: self.copy_names(),
+            copies: self.config.copies.clone(),
             switched: self.now()?,
         };
         let pointer = serde_json::to_vec(&current).map_err(BuildError::Json)?;
         let key = format::current_key(self.catalog);
-        let written = self.buckets.put(&self.primary()?.bucket, &key, &pointer).await;
+        let written = self.worker.put(self.primary()?, &key, &pointer).await;
         if let Err(failure) = written {
             match self.current().await {
                 Ok(Some(current)) if current.version == version => tracing::warn!(
@@ -405,9 +375,9 @@ impl Job<'_> {
                 })?;
             let bytes = files::read(&path)?;
             for copy in &self.config.copies {
-                tracing::info!(copy = copy.name, name, bytes = bytes.len(), "uploading");
+                tracing::info!(copy, name, bytes = bytes.len(), "uploading");
                 let key = format!("{prefix}{name}");
-                self.buckets.put(&copy.bucket, &key, &bytes).await?;
+                self.worker.put(copy, &key, &bytes).await?;
             }
         }
         Ok(())
@@ -420,7 +390,7 @@ impl Job<'_> {
         let known = self
             .config
             .known
-            .get(self.catalog.as_str())
+            .get(&self.catalog)
             .filter(|known| !known.releases.is_empty())
             .ok_or_else(|| failed("the settings name no known release".to_string()))?;
         let checked = Checked { job: self, copy, version };
@@ -476,9 +446,8 @@ impl Checked<'_> {
         }
         let check = format!("{}/{}", self.copy, self.version);
         let (status, body) =
-            send_repeating(self.job.clock.as_ref(), what, UpdateError::Check, || async {
-                let request = self.job.http.get(address.clone());
-                Ok(request.header(CHECK_HEADER, check.clone()))
+            send_repeating(self.job.clock.as_ref(), what, UpdateError::Check, || {
+                self.job.http.get(address.clone()).header(CHECK_HEADER, check.clone())
             })
             .await?;
         let answer = serde_json::from_slice(&body)

@@ -7,15 +7,22 @@ mod discogs;
 mod dumps;
 mod files;
 mod musicbrainz;
-mod storage;
+mod run;
 mod update;
+mod usage;
+mod worker;
 mod write;
 
 pub use bae_catalog_service::CatalogName;
 pub use dumps::Sources;
-pub use update::{update, Config, CopyOfData, Known, Outcome, GRACE};
+pub use run::{run, Log};
+pub use update::{update, Config, Failure, Known, Outcome, GRACE};
+pub use usage::most_memory;
+pub use worker::{Failed, Worker};
 
+use bae_util::error_text::CauseChain;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use write::Version;
 
 /// Why an update failed.
@@ -31,30 +38,18 @@ pub enum UpdateError {
     Storage(String),
     #[error("checking the upload: {0}")]
     Check(String),
-    #[error("running {command}: {why}")]
-    Command { command: String, why: String },
     #[error("the job panicked: {0}")]
     Panicked(String),
 }
 
-/// What `command` prints, run with its arguments.
-async fn run(command: &[String]) -> Result<String, UpdateError> {
-    let failed = |why: String| UpdateError::Command {
-        command: command.first().cloned().unwrap_or_default(),
-        why,
-    };
-    let (program, arguments) =
-        command.split_first().ok_or_else(|| failed("the command is empty".to_string()))?;
-    let output = tokio::process::Command::new(program)
-        .args(arguments)
-        .output()
-        .await
-        .map_err(|error| failed(error.to_string()))?;
-    if !output.status.success() {
-        let errors = String::from_utf8_lossy(&output.stderr);
-        return Err(failed(format!("it ended with {}: {}", output.status, errors.trim())));
-    }
-    String::from_utf8(output.stdout).map_err(|error| failed(error.to_string()))
+/// What the job sends its requests with.
+fn client() -> Result<reqwest::Client, UpdateError> {
+    reqwest::Client::builder()
+        .user_agent("catalog-job")
+        .connect_timeout(Duration::from_secs(30))
+        .read_timeout(Duration::from_secs(300))
+        .build()
+        .map_err(|error| UpdateError::Settings(CauseChain(&error).to_string()))
 }
 
 /// Why a version couldn't be built.

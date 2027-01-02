@@ -1053,10 +1053,10 @@ task_types = [
     "bae_catalog_worker::Answer",
     "bae_catalog_worker::Sent",
     # What one update of the catalog service's data builds: the text of one dump
-    # file as it is decompressed, Cloudflare's storage as the update calls it,
+    # file as it is decompressed, the job's Worker as the update calls it,
     # the update itself, and its look-ups in one copy of the version it built.
     "bae_catalog_job::decompress::Decompressed",
-    "bae_catalog_job::storage::Buckets",
+    "bae_catalog_job::worker::Worker",
     "bae_catalog_job::update::Job",
     "bae_catalog_job::update::Checked",
     # A client asking Discogs with the library's stored key, for one call.

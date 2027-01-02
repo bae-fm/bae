@@ -50,11 +50,17 @@ pub(crate) fn entries(directory: &Path) -> Result<Vec<PathBuf>, BuildError> {
     Ok(paths)
 }
 
-/// Remove the file or directory, which may be gone already.
+/// Remove the file or directory, which may be gone already. An update's disk is
+/// at its fullest just before it removes a directory, so each removal of one
+/// logs what is in use.
 #[expect(clippy::disallowed_methods, reason = "a file of the job's own")]
 pub(crate) fn remove(path: &Path) -> Result<(), BuildError> {
     let removed = match std::fs::symlink_metadata(path) {
-        Ok(metadata) if metadata.is_dir() => std::fs::remove_dir_all(path),
+        Ok(metadata) if metadata.is_dir() => {
+            let disk = crate::usage::disk(path).map_err(failed(path))?;
+            tracing::info!(directory = %path.display(), disk, "removing");
+            std::fs::remove_dir_all(path)
+        }
         Ok(_) => std::fs::remove_file(path),
         Err(error) => Err(error),
     };

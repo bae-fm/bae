@@ -1,6 +1,6 @@
 //! Finds each catalog's newest dump and downloads it, checking its checksums.
 
-use crate::storage::{send_repeating, RETRY};
+use crate::worker::{send_repeating, RETRY};
 use crate::{files, CatalogName, UpdateError};
 use bae_util::error_text::CauseChain;
 use bae_util::http::told_wait;
@@ -50,7 +50,7 @@ fn names_a_version(id: &str) -> bool {
 }
 
 async fn text(http: &Client, clock: &dyn Clock, address: &str) -> Result<String, UpdateError> {
-    let request = || async { Ok(http.get(address)) };
+    let request = || http.get(address);
     let (status, body) = send_repeating(clock, address, UpdateError::Download, request).await?;
     if !status.is_success() {
         return Err(failed(format!("{address} answered {status}")));
