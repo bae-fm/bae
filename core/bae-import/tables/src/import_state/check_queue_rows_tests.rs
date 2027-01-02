@@ -173,3 +173,30 @@ async fn a_failed_check_waits_for_the_person_s_retry() {
     assert_eq!(next(&library, &[], &[], Some(true)).await.as_deref(), Some("Album"));
     assert_eq!(tables.started_picture_checks(vec![check]).await.unwrap(), [StartedCheckNow::Owed]);
 }
+
+/// A check that bae failed goes on once a scan finds its folder renamed: the
+/// failure was of the candidate at the old place, and nothing shows it at the new
+/// one.
+#[tokio::test]
+async fn a_failed_check_goes_on_once_its_folder_is_renamed() {
+    use bae_import_base::folder_scanner::{ScanItem, ScannedFile};
+    let library = library().await;
+    let check = owe(&library, "Album", true).await;
+    let failure = SaveFailure::NotWritten { error: "the disk is full".to_string() };
+    library
+        .tables()
+        .fail_picture_check(&check.key, &check.files, &check.check_id, failure)
+        .await
+        .unwrap();
+    assert_eq!(next(&library, &[], &[], Some(true)).await, None);
+
+    let mut renamed = library.candidate("Renamed");
+    let name = library.candidate("Album").files.files[0].file.relative_path.clone();
+    renamed.files.files[0].file =
+        ScannedFile::new(renamed.path.join(&name), name, 1_000, 1).with_test_flac_audio();
+    assert_eq!(renamed.files.content_hash(), check.files.content_hash);
+    library.write(library.store(ScanItem::Valid(renamed), None)).await;
+    library.write(library.pass_without(Some(check.key))).await;
+
+    assert_eq!(next(&library, &[], &[], Some(true)).await.as_deref(), Some("Renamed"));
+}
