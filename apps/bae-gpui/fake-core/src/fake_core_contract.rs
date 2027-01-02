@@ -30,7 +30,7 @@ fn opened(host: &Arc<FakeBridgeHost>, id: &str) -> OpenAnswer<FakeAppHandle> {
 }
 
 pub(super) fn open(host: &Arc<FakeBridgeHost>, id: &str) -> Arc<FakeAppHandle> {
-    opened(host, id).ok().expect("the fixture opens the library").library
+    opened(host, id).expect("the fixture opens the library").library
 }
 
 /// A command that the line holds until its release, answers once when handed on, and cancels
