@@ -474,7 +474,7 @@ pub(super) fn advance(
     };
     let check = started.remove(index);
     // The run ended on its own; only its extraction may still be working.
-    context.import.cancel_candidate_extraction(key);
+    context.import.stop_extraction_of(key, run);
     let (context, started) = (context.clone(), check.started.clone());
     let of = check.of.as_ref().expect("a check that runs has read its candidate");
     let candidate = of.candidate.clone();

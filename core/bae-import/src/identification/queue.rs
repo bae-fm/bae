@@ -129,7 +129,7 @@ impl Queue {
     async fn stop_every_run(&self, context: &Context) {
         for run in &self.runs {
             if matches!(run.state, RunState::Going) {
-                context.import.stop_identification(&run.candidate.key());
+                context.import.stop_run(&run.candidate.key(), run.run);
             }
         }
         checks::stop_all(context, self).await;
@@ -165,7 +165,7 @@ async fn follow_rows(context: &Context, queue: &mut Queue) {
         let over = now.and_then(|now| now.run) != Some(run.run)
             && match &run.state {
                 RunState::Going => {
-                    context.import.stop_identification(&key);
+                    context.import.stop_run(&key, run.run);
                     true
                 }
                 RunState::Settling { .. } if now.is_some() => true,
@@ -218,7 +218,7 @@ async fn end_cancelled(
         };
         let run = queue.runs.remove(index);
         match run.state {
-            RunState::Going => context.import.stop_identification(&run.candidate.key()),
+            RunState::Going => context.import.stop_run(&run.candidate.key(), run.run),
             RunState::Settling { abandon } => abandon.cancel(),
         }
     }
@@ -549,8 +549,9 @@ async fn start(
     // A request made since the loop last read the rows put the candidate on the
     // queue over the run it had: that run stops here, and its settle goes on.
     if let Some(index) = queue.runs.iter().position(|run| run.candidate.key() == key) {
-        if matches!(queue.runs.remove(index).state, RunState::Going) {
-            context.import.stop_identification(&key);
+        let before = queue.runs.remove(index);
+        if matches!(before.state, RunState::Going) {
+            context.import.stop_run(&key, before.run);
         }
     }
     checks::give_way(context, queue, &files).await;

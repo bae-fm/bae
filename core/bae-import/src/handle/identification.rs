@@ -4,6 +4,7 @@
 //! identification queue writes around each run.
 
 use super::*;
+use crate::candidate_runtime::KeyWork;
 
 impl ImportServiceHandle {
     /// Start the identification queue over this import service. There is
@@ -107,7 +108,7 @@ impl ImportServiceHandle {
             .start(run, key.clone(), subject, class, choices, title_search, snapshots)
             .await;
         if !matches!(started, Ok(true)) {
-            self.extraction.cancel(&key);
+            self.runtime.end_work(&key, KeyWork::extraction_of(run));
         }
         Ok(started?)
     }
@@ -120,8 +121,7 @@ impl ImportServiceHandle {
         candidate_key: &crate::CandidateKey,
         run: crate::IdentifyRunId,
     ) -> Result<(), crate::ImportError> {
-        self.identify.cancel_check(candidate_key);
-        self.extraction.cancel(candidate_key);
+        self.stop_run(candidate_key, run);
         Ok(self.services.tables.delete_run(candidate_key, run).await?)
     }
 
@@ -158,8 +158,15 @@ impl ImportServiceHandle {
         Ok(self.runtime.cancel_every_identification().await?)
     }
 
-    /// Stop the run that identifies `candidate_key` and the extraction feeding
-    /// it, once its standing says that it is over.
+    /// Stop `run` of `candidate_key` and the extraction feeding it. A later run
+    /// of the candidate, or the check of its stored answer, may have started
+    /// since `run` was over, and goes on.
+    pub(crate) fn stop_run(&self, candidate_key: &crate::CandidateKey, run: crate::IdentifyRunId) {
+        self.runtime.end_work(candidate_key, KeyWork::of_run(run));
+    }
+
+    /// Stop whichever run identifies `candidate_key`, and the extraction
+    /// feeding it, for a caller that knows of no run.
     pub(crate) fn stop_identification(&self, candidate_key: &crate::CandidateKey) {
         self.identify.cancel(candidate_key);
         self.extraction.cancel(candidate_key);
@@ -191,11 +198,14 @@ impl ImportServiceHandle {
         self.runtime.tell_every_change(std::iter::once(candidate_key)).await;
     }
 
-    /// Stop only the extraction behind `key`, for a run that reached its
-    /// answer and ended on its own. Ending the run here would tear down
-    /// whatever has taken the key over since that answer landed.
-    pub(crate) fn cancel_candidate_extraction(&self, candidate_key: &crate::CandidateKey) {
-        self.extraction.cancel(candidate_key);
+    /// Stop only the extraction feeding `run`, which reached its answer and
+    /// ends on its own.
+    pub(crate) fn stop_extraction_of(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        run: crate::IdentifyRunId,
+    ) {
+        self.runtime.end_work(candidate_key, KeyWork::extraction_of(run));
     }
 
     /// Whether a run is in flight for `key`. A run that reached its verdict

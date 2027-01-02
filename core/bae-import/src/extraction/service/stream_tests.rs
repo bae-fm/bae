@@ -333,7 +333,7 @@ async fn cancelled_ocr_run_does_not_settle() {
     );
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer);
-    let mut watch = start(&handle, folder).await;
+    let mut watch = start(&handle, IdentifyRunId::for_test(1), folder).await;
 
     ocr_entered(entries).await;
     handle.cancel(&crate::CandidateKey::test("cand-1"));

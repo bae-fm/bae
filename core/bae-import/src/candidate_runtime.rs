@@ -49,7 +49,7 @@ mod standing_writes;
 mod work;
 pub use snapshots::ImportPercentsWatch;
 pub(crate) use standing_writes::RunSubject;
-pub(crate) use work::CandidateWork;
+pub(crate) use work::{CandidateWork, KeyWork};
 
 /// Every move of the identification count, identifying and identified, from
 /// the candidate runtime that made it, for a test.

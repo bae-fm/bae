@@ -406,6 +406,62 @@ async fn cancelling_the_run_that_replaced_a_check_leaves_the_check() {
     assert!(!owed(&fixture, &fixture.content_hash(&dir)).await);
 }
 
+/// A check that starts between a cancel's write and the loop's word of it goes
+/// on: the cancel stops the run that it ended, and not the check under the same
+/// key.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancel_leaves_a_check_that_started_since_its_write() {
+    let fixture = Fixture::new("check-before-cancel").await;
+    let (gate, entered) = hold_pictures(&fixture.import, &[], &["printed on the sleeve"]);
+    let entered = Arc::new(std::sync::Mutex::new(entered));
+    let picture_reached = || {
+        let entered = entered.clone();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            entered.lock().unwrap().recv_timeout(HANG_GUARD).expect("a check reads the picture");
+        })
+    };
+    let dir = fixture.pictured_candidate("Held Album");
+    route_catalogs(&fixture, &dir, &[]);
+    fixture.scan(1).await;
+    let key = crate::CandidateKey::folder(&dir);
+
+    let context = fixture.context();
+    let mut bus = fixture.import.every_event();
+    let (commands, mut asked) = mpsc::unbounded_channel();
+    let token = CancellationToken::new();
+    let loop_token = token.clone();
+    let queue = bae_util::test_spawn::task(async move {
+        crate::identification::queue::run(&context, &loop_token, &mut bus, &mut asked).await;
+    });
+    fixture.await_identified_row(&dir).await;
+    picture_reached().await;
+
+    fixture.provider.hold("/release?");
+    let words = LookupChoiceEdit::SearchBy { album: "Other".to_string(), artist: String::new() };
+    fixture.import.edit_candidate_lookup_choices(&key, words).await.unwrap();
+    commands.send(Command::Asked).unwrap();
+    fixture.provider.wait_for_request("/release?", 2).await;
+
+    let cancelled = fixture.import.cancel_identifications(vec![key.clone()]).await.unwrap();
+    assert_eq!(cancelled.len(), 1);
+    commands.send(Command::RestartChecks).unwrap();
+    picture_reached().await;
+    let (done, stopped) = oneshot::channel();
+    commands.send(Command::Cancelled { asked: vec![key], cancelled, done }).unwrap();
+    stopped.await.expect("the loop ends what was cancelled");
+    fixture.provider.release();
+    gate.open();
+    let (drained, ended) = oneshot::channel();
+    let drain = crate::identification::Drain::Every;
+    commands.send(Command::AwaitDrained { drain, drained }).unwrap();
+    tokio::time::timeout(HANG_GUARD, ended).await.expect("the queue drains").unwrap();
+
+    assert!(pictures_read(&fixture, &dir).await);
+    assert!(!owed(&fixture, &fixture.content_hash(&dir)).await);
+    token.cancel();
+    queue.await.unwrap();
+}
+
 /// A catalog number that the person picked off a picture stays picked through a
 /// later run, also once the library was closed and opened and no reading of
 /// the session holds it.

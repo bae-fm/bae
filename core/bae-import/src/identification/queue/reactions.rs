@@ -95,7 +95,7 @@ async fn advance(
     let candidate = held.candidate.clone();
     let answered = AnsweredRun { key: candidate.key(), files: held.files.clone(), run };
     // The run ended on its own; only its extraction may still be working.
-    context.import.cancel_candidate_extraction(&answered.key);
+    context.import.stop_extraction_of(&answered.key, run);
     let settle_token = settle_token.child_token();
     held.state = RunState::Settling { abandon: settle_token.clone() };
     queue.look_for_waiting = true;

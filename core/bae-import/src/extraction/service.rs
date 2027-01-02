@@ -143,26 +143,22 @@ struct SettledReading {
 struct RunningExtraction {
     run: IdentifyRunId,
     key: crate::CandidateKey,
-    /// Whether this is still the key's current extraction.
-    generation: u64,
     snapshots: watch::Sender<Option<SignalsSnapshot>>,
 }
 
 struct ExtractionRelease {
     inner: Arc<ExtractionServiceInner>,
     key: crate::CandidateKey,
-    generation: u64,
+    run: IdentifyRunId,
 }
 
 impl Drop for ExtractionRelease {
     fn drop(&mut self) {
         // A drop may run during an unwind, where a second panic ends the
         // process: a poisoned lock is reported, not unwrapped.
-        if let Err(error) = self.inner.candidates.release_work(
-            CandidateWork::Extraction,
-            &self.key,
-            self.generation,
-        ) {
+        if let Err(error) =
+            self.inner.candidates.release_work(CandidateWork::Extraction, &self.key, self.run)
+        {
             self.inner.diagnostics.report_bug("release a finished extraction", &error);
         }
     }
@@ -233,9 +229,10 @@ impl ExtractionService {
         self.inner.candidates.start_work(
             CandidateWork::Extraction,
             key.clone(),
+            run,
             self.inner.tasks.stop_token(),
-            move |token, generation| {
-                let extraction = RunningExtraction { run, key: key.clone(), generation, snapshots };
+            move |token| {
+                let extraction = RunningExtraction { run, key: key.clone(), snapshots };
                 let tasks = inner.tasks.clone();
                 let refused = inner.clone();
                 // It only reads, so the set's close drops it where it stands.
@@ -250,7 +247,7 @@ impl ExtractionService {
                     debug!("signals: {closed}");
                     refused
                         .candidates
-                        .release_work(CandidateWork::Extraction, &key, generation)
+                        .release_work(CandidateWork::Extraction, &key, run)
                         .expect("candidate work lock poisoned");
                 }
             },
@@ -258,7 +255,7 @@ impl ExtractionService {
         ExtractionWatch(snapshots_rx)
     }
 
-    /// Cancel a candidate's in-flight extraction.
+    /// Cancel a candidate's in-flight extraction, whichever run it feeds.
     pub fn cancel(&self, key: &crate::CandidateKey) {
         self.inner.candidates.cancel_work(CandidateWork::Extraction, key);
     }
@@ -277,7 +274,7 @@ async fn run_extraction(
     let _release = ExtractionRelease {
         inner: inner.clone(),
         key: extraction.key.clone(),
-        generation: extraction.generation,
+        run: extraction.run,
     };
     let extracted = bae_util::task_failure::caught(
         "extract a candidate's signals",
@@ -749,11 +746,8 @@ fn emit_signals(
     snapshot: SignalsSnapshot,
 ) {
     let key = &extraction.key;
-    let sent = inner.candidates.while_work_current(
-        CandidateWork::Extraction,
-        key,
-        extraction.generation,
-        || {
+    let sent =
+        inner.candidates.while_work_current(CandidateWork::Extraction, key, extraction.run, || {
             let signals = snapshot.signals.clone();
             let artwork = snapshot.artwork.clone();
             extraction.snapshots.send_replace(Some(snapshot));
@@ -763,8 +757,7 @@ fn emit_signals(
                 signals,
                 artwork,
             });
-        },
-    );
+        });
     if sent.is_none() {
         debug!("signals: {key} extraction was replaced; its snapshot is not sent");
     }

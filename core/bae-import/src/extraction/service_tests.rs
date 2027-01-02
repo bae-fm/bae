@@ -220,14 +220,15 @@ pub(super) async fn folder_source(handle: &ExtractionService, folder: PathBuf) -
     ExtractionSource::Candidate { candidate }
 }
 
-/// Start an extraction over `folder` as `"cand-1"` and return the watch its
-/// run holds open until it ends.
+/// Start an extraction over `folder` that feeds `run` of `"cand-1"`, and return
+/// the watch it holds open until it ends.
 pub(super) async fn start(
     handle: &ExtractionService,
+    run: IdentifyRunId,
     folder: PathBuf,
 ) -> crate::extraction::ExtractionWatch {
     handle.start(
-        IdentifyRunId::for_test(1),
+        run,
         crate::CandidateKey::test("cand-1"),
         folder_source(handle, folder).await,
         crate::extraction::Pictures::read_for_test(),
@@ -662,16 +663,16 @@ async fn an_aborted_extraction_fails_every_signal_in_one_snapshot() {
         candidates,
         image_reads: ImageReads::new(ScansRunningWatch::of_no_scans()),
     };
-    let generation = inner.candidates.start_work(
+    inner.candidates.start_work(
         CandidateWork::Extraction,
         crate::CandidateKey::test("cand-1"),
+        IdentifyRunId::for_test(1),
         Default::default(),
-        |_, generation| generation,
+        drop,
     );
     let extraction = RunningExtraction {
         run: IdentifyRunId::for_test(1),
         key: crate::CandidateKey::test("cand-1"),
-        generation,
         snapshots: watch::channel(None).0,
     };
 
@@ -728,7 +729,7 @@ async fn a_cancelled_extraction_stops_reading_and_never_settles() {
     );
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer.clone());
-    let mut watch = start(&handle, folder).await;
+    let mut watch = start(&handle, IdentifyRunId::for_test(1), folder).await;
 
     ocr_entered(entries).await;
     handle.cancel(&crate::CandidateKey::test("cand-1"));
@@ -757,8 +758,8 @@ async fn restart_for_same_key_cancels_prior_then_starts_fresh() {
         Arc::new(StubAnalyzer::new().with("p1.jpg", vec!["Artist A".to_string()]));
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer);
-    let _first = start(&handle, folder.clone()).await;
-    let mut second = start(&handle, folder).await;
+    let _first = start(&handle, IdentifyRunId::for_test(1), folder.clone()).await;
+    let mut second = start(&handle, IdentifyRunId::for_test(2), folder).await;
     run_ended(&mut second).await;
 
     assert!(
@@ -768,9 +769,8 @@ async fn restart_for_same_key_cancels_prior_then_starts_fresh() {
 }
 
 /// Three `start`s for one key while the first is still inside OCR: each
-/// cancels its predecessor, and the per-task generation keeps a cancelled
-/// task's teardown from removing a newer task's entry, so the last run still
-/// settles.
+/// cancels its predecessor, and a cancelled task's teardown names its own run,
+/// so it leaves a newer task's entry and the last run still settles.
 #[tokio::test(flavor = "multi_thread")]
 async fn three_starts_cancel_each_predecessor() {
     let tmp = TestFolder::new();
@@ -780,10 +780,10 @@ async fn three_starts_cancel_each_predecessor() {
         Arc::new(StubAnalyzer::new().with("p1.jpg", vec!["Artist A".to_string()]).gated(held));
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer);
-    let _first = start(&handle, folder.clone()).await;
+    let _first = start(&handle, IdentifyRunId::for_test(1), folder.clone()).await;
     ocr_entered(entries).await;
-    let _second = start(&handle, folder.clone()).await;
-    let mut third = start(&handle, folder).await;
+    let _second = start(&handle, IdentifyRunId::for_test(2), folder.clone()).await;
+    let mut third = start(&handle, IdentifyRunId::for_test(3), folder).await;
     gate.open();
     run_ended(&mut third).await;
 

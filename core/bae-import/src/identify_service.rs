@@ -141,9 +141,8 @@ impl IdentifyServiceInner {
         work: CandidateWork,
         key: crate::CandidateKey,
         run: IdentifyRunId,
-        generation: u64,
     ) {
-        self.candidates.release_work(work, &key, generation).expect("candidate work lock poisoned");
+        self.candidates.release_work(work, &key, run).expect("candidate work lock poisoned");
         self.event_tx.send(ImportEvent::IdentifyStateChanged {
             candidate_key: key,
             run,
@@ -270,15 +269,15 @@ impl IdentifyService {
         self.inner.candidates.start_work(
             work,
             key.clone(),
+            run,
             self.inner.tasks.stop_token(),
-            |token, generation| {
+            |token| {
                 let driver = async move {
                     run_driver(
                         inner,
                         run,
                         key,
                         subject,
-                        generation,
                         class,
                         servers,
                         asked,
@@ -295,13 +294,13 @@ impl IdentifyService {
                 // `run_driver`); one that panics past that ends here.
                 let started =
                     self.inner.tasks.spawn_to_end("identify a candidate", driver, move |_| {
-                        panicked.end_run_without_driver(work, panicked_key, run, generation)
+                        panicked.end_run_without_driver(work, panicked_key, run)
                     });
                 // The service has stopped, so the run ends as a cancelled one
                 // does.
                 if let Err(closed) = started {
                     debug!("identify: {closed}");
-                    self.inner.end_run_without_driver(work, refused_key, run, generation);
+                    self.inner.end_run_without_driver(work, refused_key, run);
                 }
             },
         );
@@ -334,7 +333,7 @@ impl IdentifyService {
 
     /// [`Self::cancel`] for the run that checks `key`'s stored answer against
     /// its pictures.
-    pub fn cancel_check(&self, key: &crate::CandidateKey) {
+    fn cancel_check(&self, key: &crate::CandidateKey) {
         self.inner.candidates.cancel_work(CandidateWork::PictureCheck, key);
     }
 }
@@ -365,9 +364,6 @@ async fn run_driver(
     run: IdentifyRunId,
     key: crate::CandidateKey,
     subject: RunSubject,
-    // Whether this is still the key's current run, so a run a later start
-    // superseded cannot deregister its successor.
-    generation: u64,
     class: CallClass,
     // The servers as the run took them when it started.
     servers: AskedServers,
@@ -471,7 +467,7 @@ async fn run_driver(
             driver
                 .inner
                 .candidates
-                .release_work(work_of(&driver.subject), &driver.key, generation)
+                .release_work(work_of(&driver.subject), &driver.key, driver.run)
                 .expect("candidate work lock poisoned");
             return;
         }

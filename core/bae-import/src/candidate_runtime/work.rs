@@ -1,13 +1,13 @@
 //! The work in flight for each candidate: its extraction, its identify run,
 //! and the run that checks its stored answer against its pictures.
 //!
-//! Each start for a key and kind gets a fresh generation and cancels the one
-//! before it; a finishing task releases its own entry only while its
-//! generation is still current, so a cancelled task on its way out cannot
-//! evict its successor.
+//! Each work in flight names the run it is part of: an extraction the run that
+//! it feeds. A start for a key and kind cancels the one before it, and what
+//! ends a run, or reports for it, names the run, so that it can't touch the
+//! work of a later run of the same key.
 
 use super::CandidateRuntime;
-use crate::CandidateKey;
+use crate::{CandidateKey, IdentifyRunId};
 use std::collections::HashMap;
 use tokio_util::sync::CancellationToken;
 
@@ -19,6 +19,10 @@ pub(crate) enum CandidateWork {
     /// The run that checks a stored answer against the folder's pictures,
     /// which nothing shows as identifying.
     PictureCheck,
+}
+
+impl CandidateWork {
+    const ALL: [Self; 3] = [Self::Extraction, Self::Identify, Self::PictureCheck];
 }
 
 /// The work lock is poisoned: a panic left the work in flight partway
@@ -34,58 +38,67 @@ impl std::fmt::Display for WorkLockPoisoned {
 
 bae_diagnostics::kind_only_error!(name WorkLockPoisoned);
 
-/// Every key's work in flight and the counter that hands out generations,
-/// under one lock so a generation and its entry advance together.
+/// Every key's work in flight, each with the run it is part of.
 #[derive(Default)]
 pub(super) struct WorkInFlight {
-    running: HashMap<(CandidateWork, CandidateKey), (u64, CancellationToken)>,
-    next_generation: u64,
+    running: HashMap<(CandidateWork, CandidateKey), (IdentifyRunId, CancellationToken)>,
 }
 
-/// One key's work in flight when it was read, each with its generation.
-pub(crate) struct KeyWork(Vec<(CandidateWork, u64)>);
+/// Work of one key, each with the run it is part of.
+pub(crate) struct KeyWork(Vec<(CandidateWork, IdentifyRunId)>);
+
+impl KeyWork {
+    /// What `run` has in flight: itself and the extraction feeding it.
+    pub(crate) fn of_run(run: IdentifyRunId) -> Self {
+        Self(CandidateWork::ALL.map(|work| (work, run)).to_vec())
+    }
+
+    /// The extraction feeding `run`.
+    pub(crate) fn extraction_of(run: IdentifyRunId) -> Self {
+        Self(vec![(CandidateWork::Extraction, run)])
+    }
+}
 
 impl CandidateRuntime {
-    /// Start `work` for `key` with a fresh generation, cancelling any before
-    /// it, and hand `token` and the generation to the task `construct` builds.
+    /// Start `work` of `run` for `key`, cancelling any before it, and hand
+    /// `token` to the task `construct` builds.
     /// Cancelling the work cancels `token`, and what else cancels `token` ends
     /// the work too: its owner's close, for a token of an owner's set.
     pub(crate) fn start_work<T>(
         &self,
         work: CandidateWork,
         key: CandidateKey,
+        run: IdentifyRunId,
         token: CancellationToken,
-        construct: impl FnOnce(CancellationToken, u64) -> T,
+        construct: impl FnOnce(CancellationToken) -> T,
     ) -> T {
         let mut state = self.work.lock().expect("candidate work lock poisoned");
-        let generation = state.next_generation;
-        state.next_generation += 1;
-        let prior = state.running.insert((work, key), (generation, token.clone()));
+        let prior = state.running.insert((work, key), (run, token.clone()));
         drop(state);
         if let Some((_, prior)) = prior {
             prior.cancel();
         }
-        construct(token, generation)
+        construct(token)
     }
 
-    /// Run `emit` only while `generation` is still `key`'s current `work`,
+    /// Run `emit` only while `run`'s is still `key`'s current `work`,
     /// under the lock a replacement or cancel takes, so work that was
     /// replaced or ended says nothing after that.
     pub(crate) fn while_work_current<R>(
         &self,
         work: CandidateWork,
         key: &CandidateKey,
-        generation: u64,
+        run: IdentifyRunId,
         emit: impl FnOnce() -> R,
     ) -> Option<R> {
         let state = self.work.lock().expect("candidate work lock poisoned");
         match state.running.get(&(work, key.clone())) {
-            Some((current, _)) if *current == generation => Some(emit()),
+            Some((current, _)) if *current == run => Some(emit()),
             _ => None,
         }
     }
 
-    /// Cancel `key`'s `work`.
+    /// Cancel `key`'s `work`, whichever run it is part of.
     pub(crate) fn cancel_work(&self, work: CandidateWork, key: &CandidateKey) {
         let entry = self
             .work
@@ -98,21 +111,21 @@ impl CandidateRuntime {
         }
     }
 
-    /// Remove `key`'s `work` only while it is still `generation`. An error
+    /// Remove `key`'s `work` only while it is still `run`'s. An error
     /// when a panic poisoned the work lock: a caller that may run during an
     /// unwind reports it instead of panicking again.
     pub(crate) fn release_work(
         &self,
         work: CandidateWork,
         key: &CandidateKey,
-        generation: u64,
+        run: IdentifyRunId,
     ) -> Result<(), WorkLockPoisoned> {
         let mut state = match self.work.lock() {
             Ok(state) => state,
             Err(_) => return Err(WorkLockPoisoned),
         };
         let entry = (work, key.clone());
-        if state.running.get(&entry).is_some_and(|(current, _)| *current == generation) {
+        if state.running.get(&entry).is_some_and(|(current, _)| *current == run) {
             state.running.remove(&entry);
         }
         Ok(())
@@ -159,26 +172,26 @@ impl CandidateRuntime {
     pub(crate) fn work_in_flight(&self, key: &CandidateKey) -> KeyWork {
         let state = self.work.lock().expect("candidate work lock poisoned");
         KeyWork(
-            [CandidateWork::Extraction, CandidateWork::Identify, CandidateWork::PictureCheck]
+            CandidateWork::ALL
                 .into_iter()
                 .filter_map(|work| {
-                    let (generation, _) = state.running.get(&(work, key.clone()))?;
-                    Some((work, *generation))
+                    let (run, _) = state.running.get(&(work, key.clone()))?;
+                    Some((work, *run))
                 })
                 .collect(),
         )
     }
 
-    /// End what `work` names of `key`'s work, and nothing that started since.
+    /// End what `work` names of `key`'s work, and nothing of another run.
     pub(crate) fn end_work(&self, key: &CandidateKey, work: KeyWork) {
         let ended: Vec<CancellationToken> = {
             let mut state = self.work.lock().expect("candidate work lock poisoned");
             work.0
                 .into_iter()
-                .filter_map(|(work, generation)| {
+                .filter_map(|(work, run)| {
                     let entry = (work, key.clone());
                     let (current, _) = state.running.get(&entry)?;
-                    if *current != generation {
+                    if *current != run {
                         return None;
                     }
                     state.running.remove(&entry).map(|(_, token)| token)
