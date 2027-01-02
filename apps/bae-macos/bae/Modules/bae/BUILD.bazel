@@ -17,6 +17,7 @@ bae_swift_library(
         "DesktopServices.swift",
         "HostingWindowController.swift",
         "KeychainUnlockRetry.swift",
+        "LibraryRename.swift",
         "LibrarySession.swift",
         "LibraryShutdownCoordinator.swift",
         "LibraryWindowController.swift",

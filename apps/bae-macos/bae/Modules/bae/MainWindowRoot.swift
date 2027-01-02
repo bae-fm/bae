@@ -275,6 +275,8 @@ private struct LibrarySheets<Welcome: View>: ViewModifier {
     @ViewBuilder
     let welcome: (WelcomeStep) -> Welcome
 
+    private var rename: LibraryRename { appDelegate.libraryRename }
+
     func body(content: Content) -> some View {
         content
             .sheet(
@@ -289,16 +291,20 @@ private struct LibrarySheets<Welcome: View>: ViewModifier {
             }
             .sheet(
                 item: Binding(
-                    get: { appDelegate.renameLibrarySheet },
-                    set: { appDelegate.renameLibrarySheet = $0 }
+                    get: { rename.sheet },
+                    set: { if $0 == nil { rename.dismissSheet() } }
                 )
             ) { sheet in
                 MacSettingsLibraryRename(
-                    state: sheet,
-                    isPresented: { appDelegate.renameLibrarySheet === sheet },
-                    onCancel: { appDelegate.renameLibrarySheet = nil },
+                    state: sheet.state,
+                    isPresented: { rename.isOpen(sheet) },
+                    onCancel: { rename.dismissSheet() },
                     onCommit: { presence in
-                        appDelegate.renameLibrary(in: sheet, shownBy: presence)
+                        rename.save(
+                            sheet,
+                            shownBy: presence,
+                            orAlertIn: { appDelegate.uiStore }
+                        )
                     }
                 )
             }

@@ -141,6 +141,73 @@ final class PlayerInteractionTests: HostedTestCase {
         XCTAssertNotEqual(before, "0:40")
     }
 
+    func testTappingRepeatAsksCoreForRepeatAllAndTheButtonReadsAll() async throws {
+        let player = try await PlayerFixture.open(for: self, fullPlayer: true)
+        let button = try await player.screen.element(.button("Repeat"))
+        XCTAssertEqual(button.value, "Off")
+        let over = try await player.screen.performing(
+            .setRepeat,
+            settling: "Repeat to read All",
+            until: { player.screen.find(.button("Repeat"))?.value == "All" }
+        ) {
+            try await player.screen.activate(button)
+            try await player.untilCalled("setRepeatMode")
+            player.library.handle.deliverQueueStatus(.fake(repeatMode: .context))
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(player.calls.contains("setRepeatMode(context)"), "\(player.calls)")
+    }
+
+    func testPullingTheFullPlayerDownClosesIt() async throws {
+        let player = try await PlayerFixture.open(for: self, fullPlayer: true)
+        let before = player.library.line.calls.all
+        let over = try await player.screen.performing(
+            .closeFullPlayer,
+            settling: "the full player to close",
+            until: { player.screen.find(HostedScreen.fullPlayerQueue) == nil }
+        ) {
+            try await player.screen.pullFullPlayer(player.screen.window.bounds.height * 0.65)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNotNil(player.screen.find(HostedScreen.miniPlayer))
+        XCTAssertEqual(player.library.line.calls.all, before)
+    }
+
+    func testTappingMoreOpensTheTrackMenu() async throws {
+        let player = try await PlayerFixture.open(for: self, fullPlayer: true)
+        let more = try await player.screen.element(.button("More"))
+        let over = try await player.screen.performing(
+            .openTrackMenu,
+            settling: "the menu to show its lines",
+            until: { player.screen.find(.button("Add to queue")) != nil }
+        ) {
+            try await player.screen.activate(more)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        try await player.screen.closeMenu()
+    }
+
+    func testTappingPlayOnOpensTheSheetOfReceivers() async throws {
+        let player = try await PlayerFixture.open(for: self, fullPlayer: true, castEnabled: true)
+        let playOn = try await player.screen.element(.button("Play on…"))
+        let over = try await player.screen.performing(
+            .openPlayOn,
+            settling: "the sheet to show",
+            until: { player.screen.find(.any(containing: "Kitchen")) != nil }
+        ) {
+            try await player.screen.activate(playOn)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(
+            player.calls.contains { $0.hasPrefix("startCastDiscovery") },
+            "\(player.calls)"
+        )
+    }
+}
+
+// MARK: - The volume
+
+extension PlayerInteractionTests {
     func testEachVolumeDecrementLowersTheShownLevel() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
         let over = try await player.screen.performing(
@@ -238,69 +305,6 @@ final class PlayerInteractionTests: HostedTestCase {
         XCTAssertFalse(
             logged.lines.contains { $0.hasPrefix("error ") },
             logged.lines.joined(separator: "\n")
-        )
-    }
-
-    func testTappingRepeatAsksCoreForRepeatAllAndTheButtonReadsAll() async throws {
-        let player = try await PlayerFixture.open(for: self, fullPlayer: true)
-        let button = try await player.screen.element(.button("Repeat"))
-        XCTAssertEqual(button.value, "Off")
-        let over = try await player.screen.performing(
-            .setRepeat,
-            settling: "Repeat to read All",
-            until: { player.screen.find(.button("Repeat"))?.value == "All" }
-        ) {
-            try await player.screen.activate(button)
-            try await player.untilCalled("setRepeatMode")
-            player.library.handle.deliverQueueStatus(.fake(repeatMode: .context))
-        }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertTrue(player.calls.contains("setRepeatMode(context)"), "\(player.calls)")
-    }
-
-    func testPullingTheFullPlayerDownClosesIt() async throws {
-        let player = try await PlayerFixture.open(for: self, fullPlayer: true)
-        let before = player.library.line.calls.all
-        let over = try await player.screen.performing(
-            .closeFullPlayer,
-            settling: "the full player to close",
-            until: { player.screen.find(HostedScreen.fullPlayerQueue) == nil }
-        ) {
-            try await player.screen.pullFullPlayer(player.screen.window.bounds.height * 0.65)
-        }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertNotNil(player.screen.find(HostedScreen.miniPlayer))
-        XCTAssertEqual(player.library.line.calls.all, before)
-    }
-
-    func testTappingMoreOpensTheTrackMenu() async throws {
-        let player = try await PlayerFixture.open(for: self, fullPlayer: true)
-        let more = try await player.screen.element(.button("More"))
-        let over = try await player.screen.performing(
-            .openTrackMenu,
-            settling: "the menu to show its lines",
-            until: { player.screen.find(.button("Add to queue")) != nil }
-        ) {
-            try await player.screen.activate(more)
-        }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        try await player.screen.closeMenu()
-    }
-
-    func testTappingPlayOnOpensTheSheetOfReceivers() async throws {
-        let player = try await PlayerFixture.open(for: self, fullPlayer: true, castEnabled: true)
-        let playOn = try await player.screen.element(.button("Play on…"))
-        let over = try await player.screen.performing(
-            .openPlayOn,
-            settling: "the sheet to show",
-            until: { player.screen.find(.any(containing: "Kitchen")) != nil }
-        ) {
-            try await player.screen.activate(playOn)
-        }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertTrue(
-            player.calls.contains { $0.hasPrefix("startCastDiscovery") },
-            "\(player.calls)"
         )
     }
 }

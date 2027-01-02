@@ -114,7 +114,10 @@ final class MainWindowController: LibraryWindowController {
 
     @objc
     func renameLibrary(_: Any?) {
-        appDelegate.presentRenameLibrary()
+        guard let service = appDelegate.appService else {
+            preconditionFailure("Rename Library is disabled without a library")
+        }
+        appDelegate.libraryRename.present(over: service)
     }
 
     @objc

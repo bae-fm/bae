@@ -39,7 +39,7 @@ struct SheetCancelInteractionTests {
 
                     try await run.focusSearchField()
                     try await run.settled()
-                    #expect(delegate.renameLibrarySheet == nil)
+                    #expect(delegate.libraryRename.sheet == nil)
                     #expect(run.window.attachedSheet == nil)
                 }
             }
@@ -73,7 +73,7 @@ struct SheetCancelInteractionTests {
                     try await run.renameLibraryHeld(to: "Music")
                     delegate.closeLibrary()
                     #expect(
-                        delegate.renameLibrarySheet === nil,
+                        delegate.libraryRename.sheet == nil,
                         "Rename Library stayed up while its library closed"
                     )
                     try await run.settled("the library to close") {
@@ -128,7 +128,7 @@ struct SheetCancelInteractionTests {
                         run.window.attachedSheet == nil,
                         "The replaced library's Rename Library stayed up"
                     )
-                    #expect(delegate.renameLibrarySheet == nil)
+                    #expect(delegate.libraryRename.sheet == nil)
                     #expect(run.calls("closeLibrary").count == 1)
                 }
             }

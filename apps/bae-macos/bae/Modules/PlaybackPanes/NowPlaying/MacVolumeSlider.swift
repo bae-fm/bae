@@ -128,6 +128,13 @@ private struct VolumeSliderTrack: View {
 
 private let volumeTrackHeight: CGFloat = 5
 
+/// The change of a volume slider's level under way, by its number.
+private enum VolumeSliderGesture: Equatable {
+    case dragging(Int)
+    /// The level it ended on is being stored.
+    case storing(Int)
+}
+
 /// The native slider changes its fill layer and accessible value as the
 /// pointer moves, and holds the dropped value until its write returns.
 struct VolumeSliderInput: NSViewRepresentable {
@@ -160,15 +167,8 @@ struct VolumeSliderInput: NSViewRepresentable {
         private var accent = NSColor.clear
         private var storedLevel = 0.0
         private var shownLevel = 0.0
-        private var gesture: Gesture?
+        private var gesture: VolumeSliderGesture?
         private var gestures = 0
-
-        /// The change of the level under way, by its number.
-        private enum Gesture: Equatable {
-            case dragging(Int)
-            /// The level it ended on is being stored.
-            case storing(Int)
-        }
 
         private static let step = 5.0
 

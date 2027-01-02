@@ -176,7 +176,11 @@ final class WelcomeFlowTests: HostedTestCase {
             )
         )
     }
+}
 
+// MARK: - A saved code
+
+extension WelcomeFlowTests {
     @MainActor
     private func savedCodes() async throws -> (HostedScreen, FakeBridgeHost) {
         let host = Fixture.host(savedCodes: [.readable(code: FakeSavedRestoreCode())])
@@ -224,7 +228,11 @@ final class WelcomeFlowTests: HostedTestCase {
             host.line.calls.all.contains(RecordedCall("forgetSavedRestoreCode", "library-9"))
         )
     }
+}
 
+// MARK: - A library's row
+
+extension WelcomeFlowTests {
     @MainActor
     private func practiceRow() async throws -> (HostedScreen, FakeBridgeHost) {
         let host = Fixture.host(
@@ -291,6 +299,8 @@ final class WelcomeFlowTests: HostedTestCase {
         )
     }
 }
+
+// MARK: - A request that leaves no join
 
 extension WelcomeFlowTests {
     @MainActor

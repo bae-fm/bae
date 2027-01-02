@@ -90,8 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ) {
         didSet { openLibraryMenu.show(libraryListing.libraries) }
     }
-    /// The Rename Library sheet's state while it is open.
-    var renameLibrarySheet: RenameLibrarySheetState?
+    /// Rename Library over the open library.
+    @ObservationIgnored
+    let libraryRename: LibraryRename
     /// The shared open sequence; each open ends in an `Outcome` this delegate
     /// applies.
     @ObservationIgnored
@@ -112,9 +113,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }()
     /// In-flight library-list reload, cancelled when a newer one supersedes it.
     private let reloadSlot = CancellableTaskSlot()
-    /// The read of the name that Rename Library opens on, cancelled when a
-    /// newer one starts and on library close.
-    private let renameReadSlot = CancellableTaskSlot()
     /// In-flight device reset.
     private let resetSlot = CancellableTaskSlot()
     /// The open library's wait for core to decide that its copy is behind and
@@ -176,56 +174,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.bugReports = bugReports
         self.makeMainWindow = makeMainWindow
         modalWindows = ModalWindows(bugReporter: bugReports)
+        let services: ApplicationServices?
         if runtime.startsApplicationServices {
             // First, because building the services can stop the process, and
             // the crash reporter records only a stop that follows its start.
             startCrashReporting()
-            applicationServices = makeApplicationServices(
+            services = makeApplicationServices(
                 coreReporter,
                 bugReports
             )
         }
         else {
-            applicationServices = nil
+            services = nil
         }
+        applicationServices = services
+        libraryRename = LibraryRename(counting: services?.wiring.unanswered)
         super.init()
     }
 }
 
 extension AppDelegate {
     // MARK: - Library lifecycle
-
-    /// Open Rename Library on the library's name as it stands now.
-    func presentRenameLibrary() {
-        guard let appService else {
-            preconditionFailure("Rename Library is disabled without a library")
-        }
-        let libraryId = appService.libraryId
-        let names = appService.libraryNameStore
-        let unanswered = requiredApplicationServices.wiring.unanswered
-        // The read is a command of the press: it counts as unanswered from
-        // this call until the sheet's state is set, except while its call
-        // waits in a fake core for the answer that the test hands on. The
-        // live wiring has no shared count, so the read then feeds the
-        // process's total.
-        renameReadSlot.replace(
-            "name read of \(libraryId)",
-            counting: unanswered,
-            work: { try await names.current() },
-            onSuccess: { name in
-                self.renameLibrarySheet = RenameLibrarySheetState(
-                    id: libraryId,
-                    newName: name
-                )
-            },
-            onError: {
-                let what = "Failed to read the name of \(libraryId)"
-                if let shown = baeAppLogger.failure(what, $0) {
-                    appService.showError(shown)
-                }
-            }
-        )
-    }
 
     /// Start as core says: open the first of this Mac's libraries, or show
     /// the screen of what keeps one from opening.
@@ -751,7 +720,7 @@ extension AppDelegate {
     private func landOpenedService(_ service: AppService) {
         if let replaced = appService, replaced !== service {
             // Rename Library names the library it opened over.
-            closeRenameLibrary()
+            libraryRename.close()
             closeReplaced(replaced)
         }
         librarySession = LibrarySession(service: service)
@@ -872,14 +841,8 @@ extension AppDelegate {
         librarySession?.startClosing()
         // Rename Library closes with its library, so a rename that fails from
         // here on shows in the app's alert.
-        closeRenameLibrary()
+        libraryRename.close()
         copyResetSlot.cancel()
-    }
-
-    /// Close Rename Library, or end the read that would open it.
-    private func closeRenameLibrary() {
-        renameReadSlot.cancel()
-        renameLibrarySheet = nil
     }
 
     /// Close the library another one replaced, off the main actor: releasing
@@ -940,7 +903,7 @@ extension AppDelegate {
         service.deactivateMediaControls()
         librarySession = nil
         uiStore = UiStore(after: uiStore)
-        renameLibrarySheet = nil
+        libraryRename.dismissSheet()
         loadError = nil
         return true
     }
@@ -967,41 +930,5 @@ extension AppDelegate {
     /// Show `listing` as this Mac's libraries.
     func show(_ listing: BridgeLibraryListing) {
         libraryListing = listing
-    }
-
-    /// Rename the library of `sheet` to the name it holds. The write runs on
-    /// after the sheet closes, as it does when the library closes: the sheet
-    /// shows a failure while `presence` has it on screen, and the app's alert
-    /// shows one once it has closed.
-    func renameLibrary(
-        in sheet: RenameLibrarySheetState,
-        shownBy presence: ScreenPresence
-    ) {
-        guard let appService else { return }
-        let libraryId = sheet.id
-        let trimmed = sheet.newName.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-        sheet.isSaving = true
-        sheet.error = nil
-        UnansweredCommand.task(
-            counting: requiredApplicationServices.wiring.unanswered
-        ) { [self] in
-            do {
-                try await appService.renameLibrary(to: trimmed)
-                if renameLibrarySheet === sheet { renameLibrarySheet = nil }
-            }
-            catch {
-                let what = "Failed to rename \(libraryId)"
-                let shown = baeAppLogger.failure(what, error)
-                sheet.isSaving = false
-                guard let failure = shown else { return }
-                presence.show(
-                    failure,
-                    orAlertIn: uiStore,
-                    title: String(localized: "Save failed")
-                ) { sheet.error = $0 }
-            }
-        }
     }
 }

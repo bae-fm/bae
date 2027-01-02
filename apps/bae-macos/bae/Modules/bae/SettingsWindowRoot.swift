@@ -32,7 +32,9 @@ struct SettingsWindowRoot: View {
                                 warning: warning
                             )
                         },
-                        onRenameLibrary: { appDelegate.presentRenameLibrary() },
+                        onRenameLibrary: {
+                            appDelegate.libraryRename.present(over: appService)
+                        },
                         onRemoveLibrary: { appDelegate.closeLibrary() }
                     )
                     .onAppear { appService.reportScreen(.settings) }
