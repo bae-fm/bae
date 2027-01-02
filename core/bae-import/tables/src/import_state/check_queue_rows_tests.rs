@@ -58,58 +58,72 @@ async fn next(
     }
 }
 
-/// The folder a person has open goes first. Then the folders with one match go
-/// before the rest while bae imports on its own, and after them while it does
-/// not, each in the order their checks were first owed.
-#[tokio::test]
-async fn the_order_of_the_checks() {
+/// A library whose folders owe checks: two with one match and two without,
+/// owed in turn.
+async fn four_owed() -> Library {
     let library = library().await;
     for (name, picked) in [("None 1", false), ("One 1", true), ("None 2", false), ("One 2", true)] {
         owe(&library, name, picked).await;
     }
-    for (picked_first, order) in [
-        (true, ["One 1", "One 2", "None 1", "None 2"]),
-        (false, ["None 1", "None 2", "One 1", "One 2"]),
-    ] {
-        let mut started: Vec<StartedCheck> = Vec::new();
-        for name in order {
-            let running: Vec<&StartedCheck> = started.iter().collect();
-            assert_eq!(
-                next(&library, &[], &running, Some(picked_first)).await.as_deref(),
-                Some(name)
-            );
-            let files = library.files(name);
-            let owed = library.tables().load_picture_check(&files.content_hash).await.unwrap();
-            let check_id = owed.expect("a check is owed").check_id;
-            started.push(StartedCheck { check_id, key: library.key(name), files });
-        }
+    library
+}
+
+/// The checks of [`four_owed`] start in `order`.
+async fn assert_order(picked_first: bool, order: [&str; 4]) {
+    let library = four_owed().await;
+    let mut started: Vec<StartedCheck> = Vec::new();
+    for name in order {
+        let running: Vec<&StartedCheck> = started.iter().collect();
+        assert_eq!(next(&library, &[], &running, Some(picked_first)).await.as_deref(), Some(name));
+        let files = library.files(name);
+        let owed = library.tables().load_picture_check(&files.content_hash).await.unwrap();
+        let check_id = owed.expect("a check is owed").check_id;
+        started.push(StartedCheck { check_id, key: library.key(name), files });
     }
+}
+
+#[tokio::test]
+async fn the_folders_with_one_match_go_first_while_bae_imports_on_its_own() {
+    assert_order(true, ["One 1", "One 2", "None 1", "None 2"]).await;
+}
+
+#[tokio::test]
+async fn the_folders_with_one_match_go_last_while_bae_does_not_import_on_its_own() {
+    assert_order(false, ["None 1", "None 2", "One 1", "One 2"]).await;
+}
+
+/// The folder a person has open goes first, also while another check is being
+/// handed to the reader.
+#[tokio::test]
+async fn the_check_of_the_open_folder_goes_first() {
+    let library = four_owed().await;
     assert_eq!(next(&library, &["One 2"], &[], Some(false)).await.as_deref(), Some("One 2"));
     assert_eq!(next(&library, &["One 2"], &[], None).await.as_deref(), Some("One 2"));
     assert_eq!(next(&library, &[], &[], None).await, None);
 }
 
-/// A check that could not reach its folder waits for the end of a scan, or for
-/// the library to open.
-#[tokio::test]
-async fn an_unreached_check_waits_for_a_scan_or_for_the_library_to_open() {
+/// A library whose one owed check could not reach its folder, and so waits.
+async fn unreached() -> Library {
     let library = library().await;
     let check = owe(&library, "Album", true).await;
-    let tables = library.tables();
-    for opens in [false, true] {
-        tables
-            .leave_check_for_a_scan(&check.files.content_hash, &check.check_id, None)
-            .await
-            .unwrap();
-        assert_eq!(next(&library, &["Album"], &[], Some(true)).await, None);
+    let (hash, check_id) = (&check.files.content_hash, &check.check_id);
+    library.tables().leave_check_for_a_scan(hash, check_id, None).await.unwrap();
+    assert_eq!(next(&library, &["Album"], &[], Some(true)).await, None);
+    library
+}
 
-        if opens {
-            tables.clear_candidate_standings().await.unwrap();
-        } else {
-            library.write(library.rescan()).await;
-        }
-        assert_eq!(next(&library, &[], &[], Some(true)).await.as_deref(), Some("Album"));
-    }
+#[tokio::test]
+async fn an_unreached_check_goes_on_once_a_scan_ends() {
+    let library = unreached().await;
+    library.write(library.rescan()).await;
+    assert_eq!(next(&library, &[], &[], Some(true)).await.as_deref(), Some("Album"));
+}
+
+#[tokio::test]
+async fn an_unreached_check_goes_on_once_the_library_opens() {
+    let library = unreached().await;
+    library.tables().clear_candidate_standings().await.unwrap();
+    assert_eq!(next(&library, &[], &[], Some(true)).await.as_deref(), Some("Album"));
 }
 
 /// A check that could not reach its folder goes on waiting to start when a scan
