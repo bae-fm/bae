@@ -272,7 +272,7 @@ impl RootView {
             }
         });
         let (cancellation, finishing) = (BridgeCancellation::new(), Rc::default());
-        self.lifecycle.operation = Some(LibraryOperation { key, cancellation, finishing, work });
+        self.lifecycle.operation = Some(LibraryOperation::new(key, cancellation, finishing, work));
     }
 
     fn show_host_failure(
@@ -744,7 +744,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             };
             Self::open(weak, services, open, control, runs_finishing, wanted, cx).await;
         });
-        self.lifecycle.operation = Some(LibraryOperation { key, cancellation, finishing, work });
+        self.lifecycle.operation = Some(LibraryOperation::new(key, cancellation, finishing, work));
     }
 }
 

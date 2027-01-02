@@ -8,14 +8,23 @@ use gpui::Task;
 
 pub(super) struct LibraryOperation {
     /// Held while no newer request has replaced this one.
-    pub(super) key: Rc<()>,
+    key: Rc<()>,
     /// Stops what `work` has core finish before it opens a library.
-    pub(super) cancellation: Arc<BridgeCancellation>,
-    pub(super) finishing: Rc<Finishing>,
-    pub(super) work: Task<()>,
+    cancellation: Arc<BridgeCancellation>,
+    finishing: Rc<Finishing>,
+    work: Task<()>,
 }
 
 impl LibraryOperation {
+    pub(super) fn new(
+        key: Rc<()>,
+        cancellation: Arc<BridgeCancellation>,
+        finishing: Rc<Finishing>,
+        work: Task<()>,
+    ) -> Self {
+        Self { key, cancellation, finishing, work }
+    }
+
     /// Ends the operation for a newer request, which waits for it.
     pub(super) fn supersede(self) -> Prior {
         drop(self.key);
