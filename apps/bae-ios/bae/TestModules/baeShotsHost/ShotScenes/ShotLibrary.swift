@@ -277,10 +277,7 @@ final class ShotLibrary {
                 return .stub(libraries)
             },
             switchLibrary: { _ in },
-            prepareDeviceReset: {
-                preconditionFailure("a scene resets no library")
-            },
-            resetDevice: { _, _ in },
+            resetDevice: { _ in },
             restoreFromCode: { _ in },
             leaveLibrary: {},
             signInAgain: { _ in

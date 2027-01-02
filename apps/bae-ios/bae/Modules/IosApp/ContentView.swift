@@ -143,26 +143,22 @@ private struct RecoveryScreen: View {
             switch recovery {
             case .resetOffered(let libraryId, let from, let failure):
                 IosWelcomeReset(
-                    libraryId: libraryId,
                     from: from,
                     failure: failure,
-                    prepare: { try holder.prepareDeviceReset(libraryId) },
-                    onReset: { reset, notice in
+                    onReset: { notice in
                         holder.runCommand {
                             await holder.resetDevice(
                                 libraryId,
                                 from: from,
-                                reset: reset,
                                 notice: notice
                             )
                         }
                     },
-                    onSignIn: { reset, failure in
+                    onSignIn: { failure in
                         holder.runCommand {
                             await holder.resetDeviceSignedIn(
                                 libraryId,
                                 from: from,
-                                reset: reset,
                                 after: failure
                             )
                         }

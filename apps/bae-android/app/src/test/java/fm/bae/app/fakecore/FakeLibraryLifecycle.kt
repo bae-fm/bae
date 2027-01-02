@@ -2,8 +2,6 @@ package fm.bae.app.fakecore
 
 import fm.bae.app.BridgeFixtures
 import uniffi.bae_bridge.BridgeBeforeRemoval
-import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
@@ -12,9 +10,9 @@ import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeOpened
+import uniffi.bae_bridge.BridgePreparedLibrary
 import uniffi.bae_bridge.BridgeStartWork
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
-import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
@@ -57,17 +55,14 @@ internal sealed interface LifecycleCall {
 
     data object FinishRemovals : LifecycleCall
 
-    data class PrepareReset(
+    data class Reset(
         val id: String,
         val device: String,
     ) : LifecycleCall
 
-    data class ConfirmReset(
+    data class ResetSignedIn(
         val id: String,
-    ) : LifecycleCall
-
-    data class ConfirmResetSignedIn(
-        val id: String,
+        val device: String,
     ) : LifecycleCall
 
     data class FinishResetSignedIn(
@@ -119,9 +114,8 @@ internal class FakeLibraryLifecycle(
     var computerAway: String? = null
     var removalFailure: BridgeException? = null
     var remainingFilesError: BridgeException? = null
-    var prepareResetFailure: BridgeException? = null
-    var confirmResetFailure: BridgeException? = null
-    var confirmResetSignedInFailure: BridgeException? = null
+    var resetFailure: BridgeException? = null
+    var resetSignedInFailure: BridgeException? = null
 
     /** The removal that stopped partway, which a start finds. */
     var removalUnfinished: BridgeUnfinishedRemoval? = null
@@ -228,30 +222,25 @@ internal class FakeLibraryLifecycle(
         return BridgeLibraryRemoval.Removed
     }
 
-    override fun prepareDeviceReset(
+    override suspend fun resetDevice(
         libraryId: String,
         deviceName: String,
-    ): BridgeDeviceReset {
-        recorded += LifecycleCall.PrepareReset(libraryId, deviceName)
-        prepareResetFailure?.let { throw it }
-        return object : BridgeDeviceReset(NoHandle) {
-            override suspend fun confirm(setup: BridgeLibrarySetup): BridgeBootstrapResult =
-                line.answerCall("confirm", listOf(libraryId)) {
-                    recorded += LifecycleCall.ConfirmReset(libraryId)
-                    confirmResetFailure?.let { throw it }
-                    recovered(libraryId)
-                }
+        setup: BridgeLibrarySetup,
+    ): BridgePreparedLibrary {
+        recorded += LifecycleCall.Reset(libraryId, deviceName)
+        resetFailure?.let { throw it }
+        return recovered(libraryId)
+    }
 
-            override suspend fun confirmSignedIn(
-                setup: BridgeLibrarySetup,
-                cancellation: BridgeCancellation,
-            ): BridgeBootstrapResult =
-                line.answerCall("confirmSignedIn", listOf(libraryId)) {
-                    recorded += LifecycleCall.ConfirmResetSignedIn(libraryId)
-                    confirmResetSignedInFailure?.let { throw it }
-                    recovered(libraryId)
-                }
-        }
+    override suspend fun resetDeviceSignedIn(
+        libraryId: String,
+        deviceName: String,
+        setup: BridgeLibrarySetup,
+        cancellation: BridgeCancellation,
+    ): BridgePreparedLibrary {
+        recorded += LifecycleCall.ResetSignedIn(libraryId, deviceName)
+        resetSignedInFailure?.let { throw it }
+        return recovered(libraryId)
     }
 
     override suspend fun finishResetSignedIn(
@@ -266,8 +255,8 @@ internal class FakeLibraryLifecycle(
         return BridgeOpened(FakeOpenedHandle(libraryId), warning = null)
     }
 
-    private fun recovered(libraryId: String): BridgeBootstrapResult {
+    private fun recovered(libraryId: String): BridgePreparedLibrary {
         openFailures = openFailures - libraryId
-        return BridgeBootstrapResult.Opened(FakeOpenedLibrary(libraryId))
+        return BridgePreparedLibrary(FakeOpenedLibrary(libraryId), warning = null)
     }
 }

@@ -161,13 +161,12 @@ async fn a_failed_open_offers_reset_from_cloud(_cx: &mut TestAppContext) {
     press(&mut app, "reset-library");
     assert!(shows(&mut app, "Could not open"));
     assert!(shows(&mut app, "Something is wrong with this library’s data."));
-    assert_eq!(app.host.line.call_count("confirm_reset"), 0);
+    assert_eq!(app.host.line.call_count("reset_device"), 0);
     press(&mut app, "ask-to-reset");
     assert!(shows(&mut app, "You will lose edits on this computer that have not synced."));
     answer_with_library(&app.host, "library-1");
     press(&mut app, "alert-answer-0");
-    assert_eq!(app.host.line.call_count("prepare_device_reset"), 1);
-    assert_eq!(app.host.line.call_count("confirm_reset"), 1);
+    assert_eq!(app.host.line.call_count("reset_device"), 1);
     assert!(!has(&mut app, "ask-to-reset"));
     app.finish();
 }
@@ -235,7 +234,7 @@ async fn cancel_leaves_the_reset_screen(_cx: &mut TestAppContext) {
     press(&mut app, "reset-library");
     press(&mut app, "reset-cancel");
     assert!(has(&mut app, "open-library-library-1"));
-    assert_eq!(app.host.line.call_count("confirm_reset"), 0);
+    assert_eq!(app.host.line.call_count("reset_device"), 0);
     app.finish();
 }
 
@@ -249,7 +248,7 @@ async fn a_failed_reset_retries_without_the_warning(_cx: &mut TestAppContext) {
     assert!(shows(&mut app, "Could not reset from cloud"));
     answer_with_library(&app.host, "library-1");
     press(&mut app, "reset-retry");
-    assert_eq!(app.host.line.call_count("confirm_reset"), 2);
+    assert_eq!(app.host.line.call_count("reset_device"), 2);
     assert!(!has(&mut app, "reset-retry"));
     app.finish();
 }
@@ -268,10 +267,10 @@ async fn signing_in_again_on_the_reset_screen_resets(_cx: &mut TestAppContext) {
     assert!(!has(&mut app, "reset-retry"));
     answer_with_library(&app.host, "library-1");
     press(&mut app, "reset-sign-in");
-    let signed_in = app.host.line.arguments("confirm_reset_signed_in");
+    let signed_in = app.host.line.arguments("reset_device_signed_in");
     assert_eq!(signed_in.len(), 1, "{signed_in:?}");
     assert!(signed_in[0].starts_with("library-1"), "{signed_in:?}");
-    assert_eq!(app.host.line.call_count("confirm_reset"), 1);
+    assert_eq!(app.host.line.call_count("reset_device"), 1);
     assert!(!has(&mut app, "reset-sign-in"));
     assert!(shows(&mut app, "No albums"));
     app.finish();
@@ -280,7 +279,7 @@ async fn signing_in_again_on_the_reset_screen_resets(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn cancel_gives_up_a_reset_s_sign_in_and_shows_its_failure_again(_cx: &mut TestAppContext) {
     let mut app = refused_reset().await;
-    cancel_sign_in(&mut app, "confirm_reset_signed_in", "library-1");
+    cancel_sign_in(&mut app, "reset_device_signed_in", "library-1");
     assert!(shows(&mut app, "Could not reset from cloud"));
     app.finish();
 }
@@ -305,7 +304,7 @@ async fn a_reset_under_way_offers_no_cancel(_cx: &mut TestAppContext) {
          library's first answers",
     );
     app.counted(budget, |app| {
-        sign_in_held(app, "confirm_reset_signed_in", "library-1");
+        sign_in_held(app, "reset_device_signed_in", "library-1");
         app.host.bootstrap.state(BridgeBootstrapState {
             status: BridgeBootstrapStatus::Committing,
             cancellable: false,
@@ -314,7 +313,7 @@ async fn a_reset_under_way_offers_no_cancel(_cx: &mut TestAppContext) {
         run_holding(app);
         assert!(shows(app, "Finishing…"));
         assert!(!has(app, "reset-sign-in-cancel"));
-        app.host.line.release("confirm_reset_signed_in");
+        app.host.line.release("reset_device_signed_in");
     });
     assert!(!has(&mut app, "reset-sign-in"));
     assert_eq!(app.host.line.call_count("open"), 1);

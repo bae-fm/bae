@@ -25,13 +25,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
-import fm.bae.app.PreparedReset
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.LibraryHome
 import fm.bae.app.data.SyncLine
 import fm.bae.app.performBridgeAction
-import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.CountdownLine
 import fm.bae.app.ui.LocalNowMs
@@ -51,11 +49,14 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import uniffi.bae_bridge.bridgeRecoveryLines
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_shared.bridgeResetWords
 import uniffi.bae_bridge_sync.BridgeComputerRoute
 import uniffi.bae_bridge_sync.BridgeStorageSetup
 import uniffi.bae_bridge_sync.BridgeStorageSetupRun
@@ -98,8 +99,8 @@ private class SyncFixRunner(
             makeCancellation = session.newCancellation,
         )
 
-    /** The reset the person is shown the warning of; null while none is. */
-    var resetting by mutableStateOf<PreparedReset?>(null)
+    /** Where the reset that the person is asked about loads the library from; null while none is asked about. */
+    var resetting by mutableStateOf<BridgeStoredAt?>(null)
 
     fun perform(
         operation: String,
@@ -163,9 +164,8 @@ private class SyncFixRunner(
     private fun runDeviceFix(fix: BridgeSyncFix) {
         when (fix) {
             is BridgeSyncFix.ResetDevice -> {
-                perform("prepare the device reset") {
-                    resetting = AppSessionHolder.prepareDeviceReset(context, session.libraryId, fix.from)
-                }
+                error = null
+                resetting = fix.from
             }
 
             BridgeSyncFix.RemoveFromThisDevice -> {
@@ -381,12 +381,13 @@ private fun SyncDialogs(
             onCancel = runner.keyReplacement::cancel,
         )
     }
-    runner.resetting?.let { prepared ->
+    runner.resetting?.let { from ->
         DeviceResetDialog(
-            prepared = prepared,
+            words = remember(from) { bridgeResetWords(from) },
+            warningKey = bridgeRecoveryLines().resetWarning,
             onConfirm = {
                 runner.resetting = null
-                actions.resetDevice(prepared)
+                actions.resetDevice(from)
             },
             onDismiss = { runner.resetting = null },
         )

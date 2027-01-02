@@ -38,7 +38,9 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
         assertEquals(LifecycleCall.Open(SECOND_LIBRARY_ID, true), device.calls.last())
     }
 
-    private fun prepareCall() = LifecycleCall.PrepareReset(SECOND_LIBRARY_ID, deviceName(compose.activity))
+    private fun resetCall(libraryId: String) = LifecycleCall.Reset(libraryId, deviceName(compose.activity))
+
+    private fun signedInResetCall(libraryId: String) = LifecycleCall.ResetSignedIn(libraryId, deviceName(compose.activity))
 
     private val behind =
         BridgeCopyReset(
@@ -58,13 +60,13 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
     private val signedOutOfDropbox =
         BridgeException.Diagnostic(BridgeErrorCategory.SignedOut(BridgeCloudProvider.DROPBOX), "Dropbox refused the saved sign-in")
 
-    /** The calls that confirmed a reset, with or without a new sign-in. */
-    private fun confirmations() = device.calls.filter { it is LifecycleCall.ConfirmReset || it is LifecycleCall.ConfirmResetSignedIn }
+    /** The calls that reset a library, with or without a new sign-in. */
+    private fun resets() = device.calls.filter { it is LifecycleCall.Reset || it is LifecycleCall.ResetSignedIn }
 
     /** The open library's copy is behind, and the provider refuses the sign-in of its reset. */
     private fun reachRefusedReset() {
         openLibrary()
-        device.confirmResetFailure = signedOutOfDropbox
+        device.resetFailure = signedOutOfDropbox
         decideCopyIsBehind()
         compose.requireShown("Sign in again…")
     }
@@ -75,11 +77,11 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
     @Test
     fun retryAfterACopysFailedResetShowsItsNoticeOverTheLibrary() {
         openLibrary()
-        device.confirmResetFailure = fileRefused
+        device.resetFailure = fileRefused
         decideCopyIsBehind()
         compose.requireShown("Could not reset from cloud")
 
-        device.confirmResetFailure = null
+        device.resetFailure = null
         perform(Interaction.RETRY_RESET, { compose.clickText("Retry") }) {
             compose.requireShown(TWELVE_DISC_ALBUM)
             compose.requireShown(copyResetNotice)
@@ -97,20 +99,7 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
         compose.clickText(SECOND_LIBRARY)
 
         compose.requireShown("No albums yet")
-        assertEquals(emptyList<LifecycleCall>(), device.calls.filterIsInstance<LifecycleCall.PrepareReset>())
-        assertEquals(emptyList<LifecycleCall>(), confirmations())
-    }
-
-    @Test
-    fun aCopysResetThatCannotBePreparedOffersRetryAndKeepsItsNotice() {
-        openLibrary()
-        device.prepareResetFailure = fileRefused
-        decideCopyIsBehind()
-        compose.requireShown("Could not reset from cloud")
-
-        device.prepareResetFailure = null
-        compose.clickText("Retry")
-        compose.requireShown(copyResetNotice)
+        assertEquals(emptyList<LifecycleCall>(), resets())
     }
 
     @Test
@@ -121,8 +110,7 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
 
         perform(Interaction.OPEN_RESET_WARNING, { compose.clickText("Reset from cloud…") }) {
             compose.requireShown("Reset from cloud?")
-            assertEquals(listOf(prepareCall()), device.calls.filterIsInstance<LifecycleCall.PrepareReset>())
-            assertEquals(emptyList<LifecycleCall.ConfirmReset>(), device.calls.filterIsInstance<LifecycleCall.ConfirmReset>())
+            assertEquals(emptyList<LifecycleCall>(), resets())
         }
     }
 
@@ -147,7 +135,7 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
         perform(Interaction.CONFIRM_RESET, { compose.clickText("Reset") }) {
             compose.requireShown("No albums yet")
             val calls = device.calls
-            assertEquals(listOf(LifecycleCall.ConfirmReset(SECOND_LIBRARY_ID)), calls.filterIsInstance<LifecycleCall.ConfirmReset>())
+            assertEquals(listOf(resetCall(SECOND_LIBRARY_ID)), resets())
             assertEquals(listOf(OpenPrepared(SECOND_LIBRARY_ID, true)), calls.filterIsInstance<OpenPrepared>())
         }
     }
@@ -155,19 +143,15 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
     @Test
     fun retryResetsAgainAndOpensTheLibrary() {
         reachResetOffered()
-        device.confirmResetFailure = fileRefused
+        device.resetFailure = fileRefused
         compose.clickText("Reset from cloud…")
         compose.clickText("Reset")
         compose.requireShown("Could not reset from cloud")
 
-        device.confirmResetFailure = null
+        device.resetFailure = null
         perform(Interaction.RETRY_RESET, { compose.clickText("Retry") }) {
             compose.requireShown("No albums yet")
-            assertEquals(List(2) { prepareCall() }, device.calls.filterIsInstance<LifecycleCall.PrepareReset>())
-            assertEquals(
-                List(2) { LifecycleCall.ConfirmReset(SECOND_LIBRARY_ID) },
-                device.calls.filterIsInstance<LifecycleCall.ConfirmReset>(),
-            )
+            assertEquals(List(2) { resetCall(SECOND_LIBRARY_ID) }, resets())
         }
     }
 
@@ -212,8 +196,8 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
             compose.requireShown(copyResetNotice)
             compose.onAllNodesWithText("Reset from cloud?").assertCountEquals(0)
             assertEquals(
-                listOf(LifecycleCall.ConfirmReset(RUN_LIBRARY_ID), LifecycleCall.ConfirmResetSignedIn(RUN_LIBRARY_ID)),
-                confirmations(),
+                listOf(resetCall(RUN_LIBRARY_ID), signedInResetCall(RUN_LIBRARY_ID)),
+                resets(),
             )
         }
     }
@@ -221,14 +205,14 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
     @Test
     fun aClosedSignInPageShowsTheRefusalAgain() {
         reachRefusedReset()
-        device.confirmResetSignedInFailure = BridgeException.Cancelled()
+        device.resetSignedInFailure = BridgeException.Cancelled()
 
         compose.clickText("Sign in again…")
         compose.waitForIdle()
 
         assertEquals(
-            listOf(LifecycleCall.ConfirmReset(RUN_LIBRARY_ID), LifecycleCall.ConfirmResetSignedIn(RUN_LIBRARY_ID)),
-            confirmations(),
+            listOf(resetCall(RUN_LIBRARY_ID), signedInResetCall(RUN_LIBRARY_ID)),
+            resets(),
         )
         compose.requireShown("Could not reset from cloud")
         compose.requireShown("Signed out of Dropbox")

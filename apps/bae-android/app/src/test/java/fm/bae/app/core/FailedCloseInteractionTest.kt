@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.deviceName
 import fm.bae.app.fakecore.FakeCoreState
 import fm.bae.app.fakecore.LifecycleCall
 import fm.bae.app.fakecore.SettingsLibrary
@@ -70,8 +71,8 @@ class FailedCloseInteractionTest : LifecycleInteraction() {
             compose.requireShown(CLOSE_FAILURE)
             assertEquals(listOf(LifecycleCall.Close(SettingsLibrary.ID)), device.calls.filterIsInstance<LifecycleCall.Close>())
             assertEquals(
-                listOf(LifecycleCall.ConfirmReset(SettingsLibrary.ID)),
-                device.calls.filterIsInstance<LifecycleCall.ConfirmReset>(),
+                listOf(LifecycleCall.Reset(SettingsLibrary.ID, deviceName(compose.activity))),
+                device.calls.filterIsInstance<LifecycleCall.Reset>(),
             )
         }
     }

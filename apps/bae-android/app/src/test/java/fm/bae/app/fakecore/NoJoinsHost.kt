@@ -2,7 +2,6 @@ package fm.bae.app.fakecore
 
 import uniffi.bae_bridge.BridgeBeforeRemoval
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
@@ -11,6 +10,7 @@ import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeOpened
+import uniffi.bae_bridge.BridgePreparedLibrary
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreListing
@@ -101,10 +101,18 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
         control: BridgeJoinControl,
     ): BridgeBootstrapResult = unfaked("joinWithPairing")
 
-    override fun prepareDeviceReset(
+    override suspend fun resetDevice(
         libraryId: String,
         deviceName: String,
-    ): BridgeDeviceReset = unfaked("prepareDeviceReset")
+        setup: BridgeLibrarySetup,
+    ): BridgePreparedLibrary = unfaked("resetDevice")
+
+    override suspend fun resetDeviceSignedIn(
+        libraryId: String,
+        deviceName: String,
+        setup: BridgeLibrarySetup,
+        cancellation: BridgeCancellation,
+    ): BridgePreparedLibrary = unfaked("resetDeviceSignedIn")
 
     override suspend fun restoreFromCode(
         code: String,

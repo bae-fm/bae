@@ -94,13 +94,7 @@ struct FakeLibrary {
                     return try await host.listLibraries()
                 },
                 switchLibrary: { line.record("switchLibrary", $0.id) },
-                prepareDeviceReset: {
-                    try host.prepareDeviceReset(
-                        libraryId: "library-1",
-                        deviceName: "iPhone"
-                    )
-                },
-                resetDevice: { _, _ in line.record("resetDevice") },
+                resetDevice: { _ in line.record("resetDevice") },
                 restoreFromCode: { _ in line.record("restoreFromCode") },
                 leaveLibrary: { line.record("leaveLibrary") },
                 signInAgain: nil

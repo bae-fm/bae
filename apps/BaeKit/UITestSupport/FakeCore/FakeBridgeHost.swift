@@ -28,8 +28,6 @@
         /// What each of those calls fails with in place of `bootstrapResult`,
         /// when a test sets it.
         public let bootstrapError = Recorded<BridgeError?>(nil)
-        /// What preparing a reset fails with, when a test sets it.
-        public let prepareResetError = Recorded<BridgeError?>(nil)
         /// Where each restore, join and pairing says it stands, in order.
         public let bootstrapStates = Recorded<[BridgeBootstrapState]>([])
         /// What the app follows of the restore, join, pairing or reset it set
@@ -87,28 +85,50 @@
             }
         }
 
-        /// The reset of a library on this device, which the caller confirms
-        /// after the person accepted its warning. Each confirmation answers
-        /// as `bootstrapError` and `bootstrapResult` say, the one that signs
-        /// in as `answerSigningIn` does.
-        open override func prepareDeviceReset(
+        /// The reset of a library on this device, which answers as
+        /// `bootstrapError` and `bootstrapResult` say.
+        open override func resetDevice(
             libraryId: String,
-            deviceName: String
-        ) throws -> BridgeDeviceReset {
-            line.record("prepareDeviceReset", "\(libraryId), \(deviceName)")
-            if let error = prepareResetError.value { throw error }
-            return FakeDeviceReset(
-                confirm: { [self] in
-                    try await answerBootstrap("confirmDeviceReset", libraryId)
-                },
-                confirmSignedIn: { [self] cancellation in
-                    try await answerSigningIn(
-                        "confirmDeviceResetSignedIn",
-                        libraryId,
-                        cancellation: cancellation
-                    )
-                }
+            deviceName: String,
+            setup: BridgeLibrarySetup
+        ) async throws -> BridgePreparedLibrary {
+            try prepared(
+                by: try await answerBootstrap("resetDevice", libraryId)
             )
+        }
+
+        /// The reset that signs in first, which answers as `answerSigningIn`
+        /// does.
+        open override func resetDeviceSignedIn(
+            libraryId: String,
+            deviceName: String,
+            setup: BridgeLibrarySetup,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgePreparedLibrary {
+            try prepared(
+                by: try await answerSigningIn(
+                    "resetDeviceSignedIn",
+                    libraryId,
+                    cancellation: cancellation
+                )
+            )
+        }
+
+        /// The library that `result`, which a reset was told to answer, has.
+        private func prepared(
+            by result: BridgeBootstrapResult
+        ) throws -> BridgePreparedLibrary {
+            switch result {
+            case .opened(let library):
+                return BridgePreparedLibrary(library: library, warning: nil)
+            case .published(let library, let warning):
+                return BridgePreparedLibrary(
+                    library: library,
+                    warning: warning
+                )
+            case .savedCodeRemoved, .declined, .underWay:
+                throw line.fail("A reset answered what opens no library")
+            }
         }
 
         // MARK: What the welcome lists

@@ -58,14 +58,14 @@ struct WelcomeResetTests {
                         "Resetting will discard edits on this device that have not\u{00a0}synced."
                     )
                 )
-                #expect(welcome.calls("confirmDeviceReset").isEmpty)
+                #expect(welcome.calls("resetDevice").isEmpty)
                 welcome.host.succeedReset(of: Self.library.id)
                 try await welcome.countPress(.welcomeRecovery(.reset), "Reset")
                 {
                     welcome.app.libraryIsOpen
                 }
             }
-            #expect(welcome.calls("confirmDeviceReset") == [Self.library.id])
+            #expect(welcome.calls("resetDevice") == [Self.library.id])
             #expect(welcome.window.attachedSheet == nil)
             #expect(try welcome.shows("No albums"))
         }
@@ -86,7 +86,7 @@ struct WelcomeResetTests {
             #expect(try welcome.libraryRow(Self.library.title) != nil)
             #expect(
                 welcome.host.line.calls.all.allSatisfy {
-                    $0.name != "prepareDeviceReset"
+                    $0.name != "resetDevice"
                 }
             )
         }
@@ -112,7 +112,7 @@ struct WelcomeResetTests {
                     welcome.app.libraryIsOpen
                 }
             }
-            #expect(welcome.calls("confirmDeviceReset") == [Self.library.id])
+            #expect(welcome.calls("resetDevice") == [Self.library.id])
             #expect(welcome.window.attachedSheet == nil)
         }
     }

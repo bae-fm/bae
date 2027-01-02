@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.PreparedReset
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.ui.components.AndroidDialog
@@ -14,14 +13,16 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NARROW_DIALOG_WIDTH
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge_shared.BridgeResetWords
 
 /**
- * The question before a device reset, which names where the library is loaded from, and its warning: edits on this
- * device that haven't synced are discarded.
+ * The question before a device reset, which names where the library is loaded from in [words], and its warning, the
+ * `Core` table key [warningKey]: edits on this device that haven't synced are discarded.
  */
 @Composable
 fun DeviceResetDialog(
-    prepared: PreparedReset,
+    words: BridgeResetWords,
+    warningKey: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -30,8 +31,8 @@ fun DeviceResetDialog(
         onDismissRequest = onDismiss,
         parts =
             deviceResetParts(
-                context.coreString(prepared.words.question),
-                context.coreString(prepared.warningKey),
+                context.coreString(words.question),
+                context.coreString(warningKey),
                 onConfirm,
                 onDismiss,
             ),

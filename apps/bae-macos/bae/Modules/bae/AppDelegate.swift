@@ -587,11 +587,10 @@ extension AppDelegate {
         screen = .home
     }
 
-    /// Reset this Mac's copy of a library: close it if it is open, then load
-    /// it again `from` where it is stored under a fresh device id. The person
-    /// saw the warning before choosing, so nothing is shown after. A failed
-    /// reset returns to the screen it was started from, with why, and a
-    /// cancelled sign-in returns there as it was.
+    /// Reset this Mac's copy of a library, after the person saw the warning:
+    /// close it if it is open, then load it again `from` where it is stored
+    /// under a fresh device id. A failed reset returns to the screen it was
+    /// started from, with why, and a cancelled sign-in, to that screen as is.
     func resetDevice(
         libraryId: String,
         from: BridgeStoredAt,
@@ -617,7 +616,8 @@ extension AppDelegate {
             try await $0.resetDeviceSignedIn(
                 libraryId: libraryId,
                 deviceName: $1,
-                steps: $2
+                setup: $2.setup,
+                cancellation: $2.cancellation
             )
         }
     }
@@ -628,7 +628,7 @@ extension AppDelegate {
         notice: String?,
         by confirm:
             @escaping @MainActor (BridgeHost, String, DeviceResetSteps)
-            async throws -> (library: OpenedLibrary, warning: BridgeError?)
+            async throws -> BridgePreparedLibrary
     ) {
         let host = requiredApplicationServices.host
         let deviceName = requiredApplicationServices.deviceName

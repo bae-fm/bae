@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.DisplayError
 import fm.bae.app.FailedStep
-import fm.bae.app.LocaleErrorDisplays
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
 import fm.bae.app.activity.AndroidWelcomeOpening
@@ -604,10 +603,8 @@ private fun ResetOffered(
     words = bridgeResetWords(from),
     error = error,
     lines = bridgeRecoveryLines(),
-    prepare = { error("a shot was tapped") },
-    errors = LocaleErrorDisplays(LocalContext.current),
-    onReset = { _, _ -> },
-    onSignIn = { _, _ -> },
+    onReset = {},
+    onSignIn = {},
     onLeave = {},
 )
 

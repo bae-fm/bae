@@ -398,20 +398,20 @@ fn reset_unfinished_sign_in_refused(
 
 fn resetting(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     let host = fixture::resettable(BridgeStoredAt::Cloud);
-    host.line.hold("confirm_reset");
+    host.line.hold("reset_device");
     // What the reset answers once the picture is taken.
     host.bootstrap.answer(Err(fixture::cancelled()));
     after(r, name, board, host, |hands| {
         ask_to_reset(hands, &BridgeStoredAt::Cloud)?;
-        hands.press_holding("Reset", "confirm_reset")?;
+        hands.press_holding("Reset", "reset_device")?;
         hands.host.bootstrap.step(fixture::downloading(50));
-        hands.settle_holding("confirm_reset")
+        hands.settle_holding("reset_device")
     })
 }
 
 fn signing_in(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     let host = fixture::resettable(BridgeStoredAt::Cloud);
-    host.line.hold("confirm_reset_signed_in");
+    host.line.hold("reset_device_signed_in");
     // Dropbox refuses the reset's saved sign-in, and the sign-in again answers once the picture
     // is taken.
     host.bootstrap.answer(Err(fixture::signed_out()));
@@ -419,7 +419,7 @@ fn signing_in(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<Ca
     after(r, name, board, host, |hands| {
         ask_to_reset(hands, &BridgeStoredAt::Cloud)?;
         hands.press("Reset")?;
-        hands.press_holding("Sign in again…", "confirm_reset_signed_in")
+        hands.press_holding("Sign in again…", "reset_device_signed_in")
     })
 }
 

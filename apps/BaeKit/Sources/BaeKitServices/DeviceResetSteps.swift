@@ -3,63 +3,6 @@ import BaeKitStore
 import Foundation
 import Observation
 
-extension BridgeHost {
-    /// Load a closed library from storage again under a fresh device id,
-    /// returning its open store and the error a partly finished reset
-    /// reported. The caller closed the library and showed the reset's warning
-    /// before calling; nothing is shown after. The reset writes each step of
-    /// loading the library into `setup`'s stream as it runs.
-    public func resetDevice(
-        libraryId: String,
-        deviceName: String,
-        setup: BridgeLibrarySetup
-    ) async throws -> (library: OpenedLibrary, warning: BridgeError?) {
-        let reset = try prepareDeviceReset(
-            libraryId: libraryId,
-            deviceName: deviceName
-        )
-        return Self.reset(try await reset.confirm(setup: setup))
-    }
-
-    /// Reset as `resetDevice` does, once the provider refused the sign-in core
-    /// kept: sign in again to the provider of the library's location, then
-    /// reset through that sign-in. Cancelling `steps` stops a sign-in that
-    /// still waits.
-    @MainActor
-    public func resetDeviceSignedIn(
-        libraryId: String,
-        deviceName: String,
-        steps: DeviceResetSteps
-    ) async throws -> (library: OpenedLibrary, warning: BridgeError?) {
-        let reset = try prepareDeviceReset(
-            libraryId: libraryId,
-            deviceName: deviceName
-        )
-        return Self.reset(
-            try await reset.confirmSignedIn(
-                setup: steps.setup,
-                cancellation: steps.cancellation
-            )
-        )
-    }
-
-    /// A reset's open store, and the error a partly finished reset reported.
-    private static func reset(_ result: BridgeBootstrapResult) -> (
-        library: OpenedLibrary, warning: BridgeError?
-    ) {
-        switch result {
-        case .opened(let library):
-            return (library, nil)
-        case .published(let library, let warning):
-            return (library, warning)
-        case .savedCodeRemoved, .declined, .underWay:
-            preconditionFailure(
-                "a device reset reads no code and runs on a library this device lists"
-            )
-        }
-    }
-}
-
 extension BridgeError {
     /// Whether a reset that failed with this error offers Sign in again: the
     /// provider refused the sign-in the reset started from.

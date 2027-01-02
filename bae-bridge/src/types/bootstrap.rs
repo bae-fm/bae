@@ -134,6 +134,43 @@ impl BridgeClosingStep {
     }
 }
 
+/// A library that a device reset left ready to open.
+#[derive(Clone, uniffi::Record)]
+pub struct BridgePreparedLibrary {
+    pub library: Arc<crate::OpenedLibrary>,
+    /// What failed once the library was published: keeping it on this device.
+    pub warning: Option<BridgeError>,
+}
+impl BridgePreparedLibrary {
+    /// The library that `loading` published, with what failed after that.
+    pub(crate) fn loaded(
+        loading: Result<coven::CovenHandle, bae_app_base::RestoreFromCodeError>,
+        host: Arc<crate::BridgeHost>,
+    ) -> Result<Self, BridgeError> {
+        let error = match loading {
+            Ok(handle) => {
+                let library = Arc::new(crate::OpenedLibrary::new(handle, host));
+                return Ok(Self { library, warning: None });
+            }
+            Err(error) => error,
+        };
+        let category = error.category();
+        match error {
+            bae_app_base::RestoreFromCodeError::Cancelled => Err(BridgeError::Cancelled),
+            bae_app_base::RestoreFromCodeError::Restore(error) => match *error {
+                coven::BootstrapError::Published { handle, source } => Ok(Self {
+                    library: Arc::new(crate::OpenedLibrary::new(handle, host)),
+                    warning: Some(BridgeError::categorized(
+                        category,
+                        &bae_diagnostics::ByCause(&source),
+                    )),
+                }),
+                error => Err(BridgeError::categorized(category, &bae_diagnostics::ByCause(&error))),
+            },
+        }
+    }
+}
+
 #[derive(Clone, uniffi::Enum)]
 pub enum BridgeBootstrapResult {
     Opened {

@@ -119,23 +119,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
             try await screen.activate(retry)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertEqual(resetCalls(session), ["confirmDeviceReset", "confirmDeviceReset"])
-        _ = try await screen.element(.text(Self.noticeSentence()))
-    }
-
-    @MainActor
-    func testACopysResetThatCannotBePreparedKeepsItsNotice() async throws {
-        let (screen, session) = try await openedInSession()
-        session.host.prepareResetError.change {
-            $0 = .Diagnostic(category: .network, detail: "the device name is unreadable")
-        }
-        try await decideCopyIsBehind(screen, session)
-        try await screen.untilSettled("the failed preparation to offer Retry") {
-            screen.find(.button("Retry")) != nil
-        }
-        session.host.prepareResetError.change { $0 = nil }
-        succeedResets(session)
-        try await screen.settledTap(.button("Retry"))
+        XCTAssertEqual(resetCalls(session), ["resetDevice", "resetDevice"])
         _ = try await screen.element(.text(Self.noticeSentence()))
     }
 
@@ -156,7 +140,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
     @MainActor
     private func resetCalls(_ session: FakeSession) -> [String] {
         let names: Set = [
-            "confirmDeviceReset", "confirmDeviceResetSignedIn",
+            "resetDevice", "resetDeviceSignedIn",
             "finishReset", "finishResetSignedIn",
         ]
         return session.line.calls.all.map(\.name).filter { names.contains($0) }
@@ -183,7 +167,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
             try await screen.activate(signIn)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertEqual(resetCalls(session), ["confirmDeviceReset", "confirmDeviceResetSignedIn"])
+        XCTAssertEqual(resetCalls(session), ["resetDevice", "resetDeviceSignedIn"])
         _ = try await screen.element(.text(Self.noticeSentence()))
     }
 
@@ -192,7 +176,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
         let (screen, session) = try await openedWithARefusedReset()
         session.host.bootstrapError.change { $0 = .Cancelled }
         try await screen.settledTap(.button("Sign in again…"))
-        XCTAssertEqual(resetCalls(session), ["confirmDeviceReset", "confirmDeviceResetSignedIn"])
+        XCTAssertEqual(resetCalls(session), ["resetDevice", "resetDeviceSignedIn"])
         _ = try await screen.element(.text("Could not reset from cloud"))
         _ = try await screen.element(.text("Signed out of Dropbox"))
         _ = try await screen.element(.button("Sign in again…"))

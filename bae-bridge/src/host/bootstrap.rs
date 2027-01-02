@@ -437,89 +437,64 @@ impl BridgeHost {
             .await
     }
 
-    /// The caller closes the active library and shows the reset warning before
-    /// confirming. Confirming again finishes a reset that stopped partway,
-    /// whose warning the person already saw.
-    pub fn prepare_device_reset(
+    /// Load this device's closed copy of a library from storage again, after
+    /// the person accepted the reset's warning. A reset of a copy whose reset
+    /// stopped partway finishes it. Writes where the reset stands into
+    /// `setup`'s stream: the new installation's open, then each step of
+    /// loading the library.
+    pub async fn reset_device(
         self: Arc<Self>,
         library_id: String,
         device_name: String,
-    ) -> Result<Arc<BridgeDeviceReset>, BridgeError> {
-        Ok(Arc::new(BridgeDeviceReset {
-            host: self,
-            store: bae_bridge_shared::from_app::store(&library_id)?,
-            device_name,
-        }))
-    }
-}
-#[derive(uniffi::Object)]
-pub struct BridgeDeviceReset {
-    host: Arc<BridgeHost>,
-    store: coven::StoreId,
-    device_name: String,
-}
-#[uniffi::export(async_runtime = "tokio")]
-impl BridgeDeviceReset {
-    /// Reset the device after the person accepted the warning: coven loads
-    /// the library from storage again, telling `callback` how far it has
-    /// come.
-    /// Reset, writing where the reset stands into `setup`'s stream: the
-    /// new installation's open, then each step of loading the library.
-    pub async fn confirm(
-        self: Arc<Self>,
         setup: Arc<crate::BridgeLibrarySetup>,
-    ) -> Result<BridgeBootstrapResult, BridgeError> {
+    ) -> Result<BridgePreparedLibrary, BridgeError> {
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
-        self.host
-            .operations
+        self.operations
             .clone()
             .run_to_completion(self.clone(), "reset device", move || async move {
-                self.host.closed(self.store).await?;
-                match bae_app_base::reset_device(
-                    self.host.library_builder(),
-                    self.store,
-                    &self.device_name,
+                self.closed(store).await?;
+                let reset = bae_app_base::reset_device(
+                    self.library_builder(),
+                    store,
+                    &device_name,
                     |status| steps.reset(status),
-                    &self.host.diagnostics,
+                    &self.diagnostics,
                 )
-                .await
-                {
-                    Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self.host.clone())),
-                    Err(error) => BridgeBootstrapResult::failure(error, self.host.clone()).await,
-                }
+                .await;
+                BridgePreparedLibrary::loaded(reset, self)
             })
             .await
     }
 
-    /// `confirm` once the provider refused the Dropbox or OneDrive sign-in coven kept: sign in
-    /// again to the provider of the library's location, then reset. `cancellation` stops only
+    /// `reset_device` once the provider refused the Dropbox or OneDrive sign-in coven kept: sign
+    /// in again to the provider of the library's location, then reset. `cancellation` stops only
     /// the sign-in, as dropping the call does: a reset under way goes on.
-    pub async fn confirm_signed_in(
+    pub async fn reset_device_signed_in(
         self: Arc<Self>,
+        library_id: String,
+        device_name: String,
         setup: Arc<crate::BridgeLibrarySetup>,
         cancellation: Arc<BridgeCancellation>,
-    ) -> Result<BridgeBootstrapResult, BridgeError> {
+    ) -> Result<BridgePreparedLibrary, BridgeError> {
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         let (cancel, _cancel_on_drop) = cancellation.watched();
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
-        self.host
-            .operations
+        self.operations
             .clone()
             .run_to_completion(self.clone(), "sign in again and reset device", move || async move {
-                self.host.closed(self.store).await?;
-                match bae_app_base::reset_device_signed_in(
-                    &self.host.coven,
-                    self.host.library_builder(),
-                    self.store,
-                    &self.device_name,
+                self.closed(store).await?;
+                let reset = bae_app_base::reset_device_signed_in(
+                    &self.coven,
+                    self.library_builder(),
+                    store,
+                    &device_name,
                     |status| steps.reset(status),
                     &cancel,
-                    &self.host.diagnostics,
+                    &self.diagnostics,
                 )
-                .await
-                {
-                    Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self.host.clone())),
-                    Err(error) => BridgeBootstrapResult::failure(error, self.host.clone()).await,
-                }
+                .await;
+                BridgePreparedLibrary::loaded(reset, self)
             })
             .await
     }

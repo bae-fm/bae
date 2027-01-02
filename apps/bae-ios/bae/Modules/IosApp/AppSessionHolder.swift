@@ -360,20 +360,13 @@ extension AppSessionHolder {
                 try await host.listLibraries()
             },
             switchLibrary: { [weak self] in self?.switchLibrary($0) },
-            prepareDeviceReset: { [weak self] in
-                guard let self else {
-                    preconditionFailure("the app outlives its libraries")
-                }
-                return try prepareDeviceReset(libraryId)
-            },
-            resetDevice: { [weak self] reset, from in
+            resetDevice: { [weak self] from in
                 self?
                     .runCommand {
                         await self?
                             .resetDevice(
                                 libraryId,
                                 from: from,
-                                reset: reset,
                                 notice: nil
                             )
                     }
@@ -661,16 +654,7 @@ extension AppSessionHolder {
 /// restore code, finishing either when it stopped partway, and finishing a
 /// removal.
 extension AppSessionHolder {
-    /// The reset for `libraryId`, whose warning the caller shows before
-    /// confirming it.
-    func prepareDeviceReset(_ libraryId: String) throws -> BridgeDeviceReset {
-        try host.prepareDeviceReset(
-            libraryId: libraryId,
-            deviceName: Self.deviceName
-        )
-    }
-
-    /// Reset this iPhone's copy after the person accepted `reset`'s warning, or
+    /// Reset this iPhone's copy after the person accepted the reset's warning, or
     /// without one when core decided it: the open session of that library
     /// closes first, then coven loads the library again `from` where it is
     /// stored, under a new device id, and `notice`, when there is one, shows over it. A
@@ -679,7 +663,6 @@ extension AppSessionHolder {
     func resetDevice(
         _ libraryId: String,
         from: BridgeStoredAt,
-        reset: BridgeDeviceReset,
         notice: DisplayError?
     ) async {
         if let open = current, open.libraryId == libraryId {
@@ -691,8 +674,12 @@ extension AppSessionHolder {
             from: from,
             failed: { .resetOffered(libraryId: libraryId, from: from, $0) },
             notice: notice
-        ) { steps in
-            try await reset.confirm(setup: steps.setup)
+        ) { [host] steps in
+            try await host.resetDevice(
+                libraryId: libraryId,
+                deviceName: Self.deviceName,
+                setup: steps.setup
+            )
         }
     }
 
@@ -705,7 +692,6 @@ extension AppSessionHolder {
     func resetDeviceSignedIn(
         _ libraryId: String,
         from: BridgeStoredAt,
-        reset: BridgeDeviceReset,
         after failure: ScreenFailure
     ) async {
         await resetShowing(
@@ -713,10 +699,12 @@ extension AppSessionHolder {
             from: from,
             failed: { .resetOffered(libraryId: libraryId, from: from, $0 ?? failure) },
             notice: failure.resetNotice
-        ) { steps in
+        ) { [host] steps in
             // Nothing cancels here: the person gives up a sign-in by closing
             // the provider's page.
-            try await reset.confirmSignedIn(
+            try await host.resetDeviceSignedIn(
+                libraryId: libraryId,
+                deviceName: Self.deviceName,
                 setup: steps.setup,
                 cancellation: steps.cancellation
             )
@@ -732,33 +720,9 @@ extension AppSessionHolder {
             "Another installation uses this device's id; resetting \(libraryId) at once"
         )
         let notice = reset.notice.map { DisplayError(line: $0.text) }
-        let prepared: BridgeDeviceReset
-        do {
-            prepared = try prepareDeviceReset(libraryId)
-        }
-        catch {
-            logger.failure("Preparing the reset of \(libraryId) failed", error)
-            if let open = current, open.libraryId == libraryId {
-                current = nil
-                closeFailure = await closeShowing(open)
-            }
-            screen = .recovery(
-                .resetOffered(
-                    libraryId: libraryId,
-                    from: reset.from,
-                    ScreenFailure(
-                        resetFrom: reset.from,
-                        failedWith: error,
-                        notice: notice
-                    )
-                )
-            )
-            return
-        }
         await resetDevice(
             libraryId,
             from: reset.from,
-            reset: prepared,
             notice: notice
         )
     }
@@ -884,13 +848,13 @@ extension AppSessionHolder {
         from: BridgeStoredAt,
         failed: (ScreenFailure?) -> Recovery,
         notice: DisplayError?,
-        reset: (DeviceResetSteps) async throws -> BridgeBootstrapResult
+        reset: (DeviceResetSteps) async throws -> BridgePreparedLibrary
     ) async {
         let steps = wiring.resetSteps()
         screen = .resetting(steps, from: from)
-        let result: BridgeBootstrapResult
+        let prepared: BridgePreparedLibrary
         do {
-            result = try await reset(steps)
+            prepared = try await reset(steps)
         }
         catch {
             steps.stop()
@@ -907,15 +871,6 @@ extension AppSessionHolder {
             return
         }
         steps.stop()
-        switch result {
-        case .opened(let library):
-            openBootstrapped(library, warning: nil, notice: notice)
-        case .published(let library, let warning):
-            openBootstrapped(library, warning: warning, notice: notice)
-        case .declined, .underWay, .savedCodeRemoved:
-            preconditionFailure(
-                "a device reset reads no code and runs on a library this iPhone lists"
-            )
-        }
+        openBootstrapped(prepared.library, warning: prepared.warning, notice: notice)
     }
 }

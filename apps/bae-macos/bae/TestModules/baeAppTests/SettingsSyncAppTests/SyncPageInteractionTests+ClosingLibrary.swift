@@ -186,9 +186,9 @@ extension SyncPageInteractionTests {
                 let order = settings.app.line.calls.all.dropFirst(before)
                     .map(\.name)
                     .filter {
-                        ["closeLibrary", "confirmDeviceReset"].contains($0)
+                        ["closeLibrary", "resetDevice"].contains($0)
                     }
-                #expect(order == ["closeLibrary", "confirmDeviceReset"])
+                #expect(order == ["closeLibrary", "resetDevice"])
                 #expect(try !settings.says(replaced, in: main))
                 #expect(main.attachedSheet == nil)
             }

@@ -7,12 +7,9 @@ public struct SessionActions {
     public let listLibraries: () async throws -> BridgeLibraryListing
     /// Open another of this iPhone's libraries in place of the open one.
     public let switchLibrary: (BridgeLibrary) -> Void
-    /// The reset of the open library, whose warning the caller shows before
-    /// it confirms the reset with `resetDevice`.
-    public let prepareDeviceReset: () throws -> BridgeDeviceReset
     /// Reset the open library's copy from where the library is stored, once
     /// the person accepted the reset's warning.
-    public let resetDevice: (BridgeDeviceReset, BridgeStoredAt) -> Void
+    public let resetDevice: (BridgeStoredAt) -> Void
     /// Close the open library and ask for the person's restore code to
     /// restore it over this iPhone's copy. Takes what the restore does to the
     /// copy, which the screen says first.
@@ -27,15 +24,13 @@ public struct SessionActions {
     public init(
         listLibraries: @escaping () async throws -> BridgeLibraryListing,
         switchLibrary: @escaping (BridgeLibrary) -> Void,
-        prepareDeviceReset: @escaping () throws -> BridgeDeviceReset,
-        resetDevice: @escaping (BridgeDeviceReset, BridgeStoredAt) -> Void,
+        resetDevice: @escaping (BridgeStoredAt) -> Void,
         restoreFromCode: @escaping (BridgeMessage) -> Void,
         leaveLibrary: @escaping () -> Void,
         signInAgain: ((BridgeStorageSetupRun) async throws -> BridgeStorageSetup)?
     ) {
         self.listLibraries = listLibraries
         self.switchLibrary = switchLibrary
-        self.prepareDeviceReset = prepareDeviceReset
         self.resetDevice = resetDevice
         self.restoreFromCode = restoreFromCode
         self.leaveLibrary = leaveLibrary
@@ -52,10 +47,7 @@ extension EnvironmentValues {
         switchLibrary: { _ in
             preconditionFailure("a library's screens run inside its session")
         },
-        prepareDeviceReset: {
-            preconditionFailure("a library's screens run inside its session")
-        },
-        resetDevice: { _, _ in
+        resetDevice: { _ in
             preconditionFailure("a library's screens run inside its session")
         },
         restoreFromCode: { _ in

@@ -76,7 +76,7 @@ struct CopyResetTests {
                     && welcome.window.attachedSheet != nil
             }
             #expect(welcome.calls("closeLibrary") == [""])
-            #expect(welcome.calls("confirmDeviceReset") == [Self.library.id])
+            #expect(welcome.calls("resetDevice") == [Self.library.id])
             try Self.expectNotice(in: welcome)
         }
     }
@@ -137,7 +137,7 @@ struct CopyResetTests {
                 welcome.app.libraryIsOpen
             }
             #expect(welcome.calls("closeLibrary") == [""])
-            #expect(welcome.calls("confirmDeviceReset") == [Self.library.id])
+            #expect(welcome.calls("resetDevice") == [Self.library.id])
             #expect(welcome.window.attachedSheet == nil)
             #expect(try welcome.shows("No albums"))
         }
@@ -152,7 +152,7 @@ struct CopyResetTests {
                 try Self.decide(Self.nothingUnsent, in: welcome)
             }
             #expect(welcome.calls("closeLibrary").isEmpty)
-            #expect(welcome.calls("confirmDeviceReset").isEmpty)
+            #expect(welcome.calls("resetDevice").isEmpty)
             #expect(welcome.window.attachedSheet == nil)
             #expect(welcome.app.libraryIsOpen)
             #expect(try welcome.shows("No albums"))
@@ -171,7 +171,7 @@ struct CopyResetTests {
                 try welcome.shows("Your libraries")
             }
             #expect(welcome.calls("closeLibrary") == [""])
-            #expect(welcome.calls("confirmDeviceReset").isEmpty)
+            #expect(welcome.calls("resetDevice").isEmpty)
             #expect(welcome.window.attachedSheet == nil)
             #expect(welcome.app.libraryIsOpen == false)
         }
@@ -200,7 +200,7 @@ struct CopyResetTests {
                 welcome.app.libraryIsOpen
                     && welcome.window.attachedSheet != nil
             }
-            #expect(welcome.calls("confirmDeviceReset") == [Self.library.id])
+            #expect(welcome.calls("resetDevice") == [Self.library.id])
             try Self.expectNotice(in: welcome)
         }
     }

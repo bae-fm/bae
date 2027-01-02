@@ -148,7 +148,6 @@ extension ShotScene {
             ShotWelcome()
                 .stage(
                     IosWelcomeReset(
-                        libraryId: BoardWelcome.homeMusic.id,
                         from: .cloud,
                         failure: ScreenFailure(
                             step: .libraryOpen(libraryId: BoardWelcome.homeMusic.id),
@@ -159,9 +158,8 @@ extension ShotScene {
                                 )
                             )
                         ),
-                        prepare: { throw UnpreparedReset() },
-                        onReset: { _, _ in },
-                        onSignIn: { _, _ in }
+                        onReset: { _ in },
+                        onSignIn: { _ in }
                     )
                 )
         },
@@ -169,7 +167,6 @@ extension ShotScene {
             ShotWelcome()
                 .stage(
                     IosWelcomeReset(
-                        libraryId: BoardWelcome.homeMusic.id,
                         from: BoardWelcome.keptOn,
                         failure: ScreenFailure(
                             step: .libraryOpen(libraryId: BoardWelcome.homeMusic.id),
@@ -180,9 +177,8 @@ extension ShotScene {
                                 )
                             )
                         ),
-                        prepare: { throw UnpreparedReset() },
-                        onReset: { _, _ in },
-                        onSignIn: { _, _ in }
+                        onReset: { _ in },
+                        onSignIn: { _ in }
                     )
                 )
         },
@@ -224,12 +220,10 @@ extension ShotScene {
             ShotWelcome()
                 .stage(
                     IosWelcomeReset(
-                        libraryId: BoardWelcome.homeMusic.id,
                         from: .cloud,
                         failure: nil,
-                        prepare: { throw UnpreparedReset() },
-                        onReset: { _, _ in },
-                        onSignIn: { _, _ in }
+                        onReset: { _ in },
+                        onSignIn: { _ in }
                     )
                 )
         },
@@ -237,12 +231,10 @@ extension ShotScene {
             ShotWelcome()
                 .stage(
                     IosWelcomeReset(
-                        libraryId: BoardWelcome.homeMusic.id,
                         from: BoardWelcome.keptOn,
                         failure: nil,
-                        prepare: { throw UnpreparedReset() },
-                        onReset: { _, _ in },
-                        onSignIn: { _, _ in }
+                        onReset: { _ in },
+                        onSignIn: { _ in }
                     )
                 )
         },
@@ -250,18 +242,10 @@ extension ShotScene {
             ShotWelcome()
                 .stage(
                     IosWelcomeReset(
-                        libraryId: BoardWelcome.resetLibraryId,
                         from: .cloud,
                         failure: nil,
-                        prepare: {
-                            try FakeBridgeHost()
-                                .prepareDeviceReset(
-                                    libraryId: BoardWelcome.resetLibraryId,
-                                    deviceName: "iPhone"
-                                )
-                        },
-                        onReset: { _, _ in },
-                        onSignIn: { _, _ in }
+                        onReset: { _ in },
+                        onSignIn: { _ in }
                     )
                 )
         },
@@ -269,18 +253,10 @@ extension ShotScene {
             ShotWelcome()
                 .stage(
                     IosWelcomeReset(
-                        libraryId: BoardWelcome.resetLibraryId,
                         from: BoardWelcome.keptOn,
                         failure: nil,
-                        prepare: {
-                            try FakeBridgeHost()
-                                .prepareDeviceReset(
-                                    libraryId: BoardWelcome.resetLibraryId,
-                                    deviceName: "iPhone"
-                                )
-                        },
-                        onReset: { _, _ in },
-                        onSignIn: { _, _ in }
+                        onReset: { _ in },
+                        onSignIn: { _ in }
                     )
                 )
         },
@@ -310,12 +286,10 @@ extension ShotScene {
             ShotWelcome()
                 .stage(
                     IosWelcomeReset(
-                        libraryId: BoardWelcome.homeMusic.id,
                         from: .cloud,
                         failure: refusedReset,
-                        prepare: { throw UnpreparedReset() },
-                        onReset: { _, _ in },
-                        onSignIn: { _, _ in }
+                        onReset: { _ in },
+                        onSignIn: { _ in }
                     )
                 )
         },
@@ -484,6 +458,3 @@ private final class UnreachedHost: FakeBridgeHost, @unchecked Sendable {
         )
     }
 }
-
-/// A reset a scene shows offered, which no scene starts.
-private struct UnpreparedReset: Error {}

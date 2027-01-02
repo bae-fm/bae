@@ -19,19 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
-import fm.bae.app.ErrorDisplays
 import fm.bae.app.FailedStep
 import fm.bae.app.LocalCoreWaits
-import fm.bae.app.LocaleErrorDisplays
-import fm.bae.app.PreparedReset
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
-import fm.bae.app.session.BaeApp
 import fm.bae.app.session.DeviceResetRun
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -48,13 +43,9 @@ import fm.bae.app.ui.welcome.RestoreOver
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeRecoveryLines
-import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeResetWords
 import uniffi.bae_bridge_shared.bridgeResetWords
-
-private val logger = BaeLogger("bae.LibraryLifecycleScreens")
 
 /**
  * bae can't open this device's copy of the library, and only a device reset
@@ -67,9 +58,7 @@ private val logger = BaeLogger("bae.LibraryLifecycleScreens")
  * notice that the failed reset was to show. When the provider refused the
  * sign-in the reset started from, the notice names the provider and Sign in
  * again… takes Retry's place: it signs in, then resets. Back leaves
- * without resetting. Preparing the reset reads this device's state and can
- * fail; a failed preparation shows the same notice and Retry as a failed
- * reset. [words] name where the reset loads the library from.
+ * without resetting. [words] name where the reset loads the library from.
  */
 @Composable
 fun AndroidWelcomeReset(
@@ -77,46 +66,25 @@ fun AndroidWelcomeReset(
     words: BridgeResetWords,
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
-    prepare: () -> PreparedReset,
-    errors: ErrorDisplays,
-    onReset: (BridgeDeviceReset, DisplayError?) -> Unit,
-    onSignIn: (BridgeDeviceReset, ScreenFailure) -> Unit,
+    onReset: (DisplayError?) -> Unit,
+    onSignIn: (ScreenFailure) -> Unit,
     modifier: Modifier = Modifier,
     onLeave: () -> Unit,
 ) {
     val context = LocalContext.current
-    var offered by remember(libraryId) { mutableStateOf<PreparedReset?>(null) }
-    var prepareFailure by remember(libraryId, error) { mutableStateOf<ScreenFailure?>(null) }
+    var asksToReset by remember(libraryId) { mutableStateOf(false) }
     BackHandler(onBack = onLeave)
 
-    // Runs [then] on the prepared reset; a failed preparation replaces the screen's failure and keeps [notice],
-    // which the reset was to show.
-    fun prepared(
-        notice: DisplayError?,
-        then: (PreparedReset) -> Unit,
-    ) {
-        try {
-            prepareFailure = null
-            then(prepare())
-        } catch (e: BridgeException) {
-            logger.error("preparing the device reset for $libraryId failed", e)
-            prepareFailure = ScreenFailure.resetFailed(e, errors, words, notice)
-        }
-    }
-    val offer = ErrorAction(context.coreString(words.offer)) { prepared(notice = null) { offered = it } }
-    val shown = prepareFailure ?: error
-    val step = shown?.step
-    val reason = shown?.error
+    val offer = ErrorAction(context.coreString(words.offer)) { asksToReset = true }
+    val step = error?.step
+    val reason = error?.error
     when {
-        shown != null && step is FailedStep.DeviceReset -> {
-            val signIn =
-                ErrorAction(
-                    stringResource(R.string.sign_in_again),
-                ) { prepared(step.notice) { onSignIn(it.reset, shown) } }
-            val retry = reason.retryAction { prepared(step.notice) { onReset(it.reset, step.notice) } }
+        error != null && step is FailedStep.DeviceReset -> {
+            val signIn = ErrorAction(stringResource(R.string.sign_in_again)) { onSignIn(error) }
+            val retry = reason.retryAction { onReset(step.notice) }
             AndroidNotice(
                 title = context.coreString(step.title),
-                advice = shown.signedOutLine,
+                advice = error.signedOutLine,
                 error = reason,
                 look = NoticeLook.CENTERED,
                 action = if (step.offersSignIn) signIn else retry,
@@ -147,14 +115,15 @@ fun AndroidWelcomeReset(
             )
         }
     }
-    offered?.let { prepared ->
+    if (asksToReset) {
         DeviceResetDialog(
-            prepared = prepared,
+            words = words,
+            warningKey = lines.resetWarning,
             onConfirm = {
-                offered = null
-                onReset(prepared.reset, null)
+                asksToReset = false
+                onReset(null)
             },
-            onDismiss = { offered = null },
+            onDismiss = { asksToReset = false },
         )
     }
 }
@@ -179,22 +148,15 @@ internal fun ResetOfferedRecovery(
         words = remember(screen.from) { bridgeResetWords(screen.from) },
         error = screen.error,
         lines = lines,
-        prepare = { AppSessionHolder.prepareDeviceReset(context, libraryId, screen.from) },
-        errors = remember(context) { LocaleErrorDisplays(context) },
-        onReset = { reset, notice ->
+        onReset = { notice ->
             scope.launch {
-                val run = DeviceResetRun(libraryId, screen.from, notice) { setup -> reset.confirm(setup) }
+                val run = DeviceResetRun(libraryId, screen.from, signsIn = false, notice)
                 AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
             }
         },
-        onSignIn = { reset, failure ->
+        onSignIn = { failure ->
             scope.launch {
-                val run =
-                    DeviceResetRun(libraryId, screen.from, failure.resetNotice, shownBefore = failure) { setup ->
-                        // Nothing cancels this: the person gives up a sign-in by closing the provider's page.
-                        val libraries = (context.applicationContext as BaeApp).libraries
-                        reset.confirmSignedIn(setup, libraries.newCancellation())
-                    }
+                val run = DeviceResetRun(libraryId, screen.from, signsIn = true, failure.resetNotice, failure)
                 AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
             }
         },

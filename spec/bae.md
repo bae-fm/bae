@@ -13749,8 +13749,7 @@ counts the same body runs and layout questions when it repeats an interaction
 on the same fixture, give or take the work that lands in a different run-loop
 turn from run to run. The test prints its interaction's layout questions and turns. The fake stops the test and names the call when the
 test supplies no answer for it. The harness tests
-its settle wait on the fake core, and the device reset confirmation shot uses a
-fake host. The playback, scroll and Settings cases run in the fake interaction
+its settle wait on the fake core. The playback, scroll and Settings cases run in the fake interaction
 bundles. The playlist and queue tests locate the tracks on screen, check
 that the list permits a move, and exercise the list's drop handler. They
 check the library request and the order on screen. The queue test counts

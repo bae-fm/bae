@@ -550,11 +550,11 @@ extension WelcomeInteractionTests {
                 }
             }
             #expect(
-                welcome.calls("confirmDeviceResetSignedIn") == [
+                welcome.calls("resetDeviceSignedIn") == [
                     Self.syncedLibrary.id
                 ]
             )
-            #expect(welcome.calls("confirmDeviceReset").isEmpty)
+            #expect(welcome.calls("resetDevice").isEmpty)
             #expect(welcome.window.attachedSheet == nil)
             #expect(try welcome.shows("No albums"))
         }
@@ -588,11 +588,11 @@ extension WelcomeInteractionTests {
                 }
             }
             #expect(
-                welcome.calls("confirmDeviceResetSignedIn") == [
+                welcome.calls("resetDeviceSignedIn") == [
                     Self.syncedLibrary.id
                 ]
             )
-            #expect(welcome.calls("confirmDeviceReset").isEmpty)
+            #expect(welcome.calls("resetDevice").isEmpty)
             #expect(try welcome.shows("No albums"))
         }
     }
@@ -657,7 +657,7 @@ extension WelcomeInteractionTests {
                     try welcome.control("Sign in again…") != nil
                 }
                 try await Self.pressSignInAgain(
-                    holding: "confirmDeviceResetSignedIn",
+                    holding: "resetDeviceSignedIn",
                     in: welcome
                 )
                 try await Self.cancelSignIn(
@@ -676,7 +676,7 @@ extension WelcomeInteractionTests {
             try await welcome.withKeyFocus {
                 try await Self.failResetOntoTheWelcome(in: welcome)
                 try await Self.pressSignInAgain(
-                    holding: "confirmDeviceResetSignedIn",
+                    holding: "resetDeviceSignedIn",
                     in: welcome
                 )
                 let line = welcome.host.line
@@ -740,7 +740,7 @@ extension WelcomeInteractionTests {
             try await welcome.withKeyFocus {
                 try await Self.failResetOntoTheWelcome(in: welcome)
                 try await Self.pressSignInAgain(
-                    holding: "confirmDeviceResetSignedIn",
+                    holding: "resetDeviceSignedIn",
                     in: welcome
                 )
                 #expect(try welcome.control("Cancel") != nil)
@@ -757,7 +757,7 @@ extension WelcomeInteractionTests {
                 welcome.host.succeedReset(of: Self.syncedLibrary.id)
                 try #require(
                     welcome.host.line.handOnHeld(
-                        call: "confirmDeviceResetSignedIn"
+                        call: "resetDeviceSignedIn"
                     )
                 )
                 try await welcome.settle { welcome.app.libraryIsOpen }

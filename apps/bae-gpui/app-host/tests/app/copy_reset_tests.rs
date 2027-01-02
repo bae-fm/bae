@@ -61,7 +61,7 @@ fn behind_with_unsent_work_from(from: BridgeStoredAt, intro: BridgeMessage) -> B
 /// What the app asks of core about the open library and its reset.
 fn session_calls(app: &FakeApp) -> Vec<String> {
     let calls = app.host.line.calls().into_iter().map(|call| call.name);
-    calls.filter(|name| matches!(name.as_str(), "close_library" | "confirm_reset")).collect()
+    calls.filter(|name| matches!(name.as_str(), "close_library" | "reset_device")).collect()
 }
 
 fn says(app: &mut FakeApp, sentence: &str) -> bool {
@@ -76,7 +76,7 @@ async fn a_behind_copy_resets_without_asking_and_says_what_it_did_not_keep(
 
     app.counted(budgets::reset_behind_copy(), |app| decide(app, Ok(behind_with_unsent_work())));
 
-    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    assert_eq!(session_calls(&app), ["close_library", "reset_device"]);
     app.assert_library_shows();
     assert!(says(&mut app, INTRO));
     assert!(says(&mut app, "bae did not keep 2 edits that had not synced."));
@@ -160,10 +160,10 @@ async fn signing_in_again_on_the_welcome_resets(_cx: &mut TestAppContext) {
 
     app.counted(budgets::reset_behind_copy(), |app| app.window.click("reset-sign-in"));
 
-    let signed_in = app.host.line.arguments("confirm_reset_signed_in");
+    let signed_in = app.host.line.arguments("reset_device_signed_in");
     assert_eq!(signed_in.len(), 1, "{signed_in:?}");
     assert!(signed_in[0].starts_with("library-1"), "{signed_in:?}");
-    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    assert_eq!(session_calls(&app), ["close_library", "reset_device"]);
     app.assert_library_shows();
     assert!(says(&mut app, "No albums"));
     app.finish();
@@ -177,7 +177,7 @@ async fn a_behind_copy_with_nothing_unsent_resets_and_says_nothing(_cx: &mut Tes
         decide(app, Ok(BridgeCopyReset { from: BridgeStoredAt::Cloud, notice: None }))
     });
 
-    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    assert_eq!(session_calls(&app), ["close_library", "reset_device"]);
     app.assert_library_shows();
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
     app.finish();
@@ -243,7 +243,7 @@ async fn a_behind_copy_resets_when_the_quits_save_fails(_cx: &mut TestAppContext
     });
 
     assert_eq!(app.cx.windows().len(), 1, "the failed save cancelled the quit");
-    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    assert_eq!(session_calls(&app), ["close_library", "reset_device"]);
     app.assert_library_shows();
     app.finish();
 }
@@ -282,7 +282,7 @@ async fn a_behind_copy_resets_when_the_open_library_is_picked_over_a_quit(
     });
 
     assert_eq!(app.cx.windows().len(), 1, "the request cancelled the quit");
-    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    assert_eq!(session_calls(&app), ["close_library", "reset_device"]);
     app.assert_library_shows();
     assert!(says(&mut app, INTRO));
     app.finish();
@@ -301,7 +301,7 @@ async fn a_behind_copy_resets_when_the_switch_that_cancels_a_quit_fails(_cx: &mu
     });
 
     assert_eq!(app.cx.windows().len(), 1, "the request cancelled the quit");
-    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    assert_eq!(session_calls(&app), ["close_library", "reset_device"]);
     app.assert_library_shows();
     assert!(says(&mut app, INTRO));
     app.cx.update(|cx| {

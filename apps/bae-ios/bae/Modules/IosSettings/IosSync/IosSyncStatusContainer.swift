@@ -45,9 +45,9 @@ struct IosSyncStatusContainer: View {
     @Environment(\.clockNow)
     private var clockNow
 
-    /// The reset whose question shows, once the reset's row prepared it.
+    /// Whether the question shows that the reset's row asks.
     @State
-    private var offered: BridgeDeviceReset?
+    private var asksToReset = false
 
     /// Where bae's iPhone builds come from: bae ships them on GitHub.
     private static let releases = URL(string: "https://github.com/bae-fm/bae/releases")!
@@ -110,11 +110,10 @@ struct IosSyncStatusContainer: View {
         case .resetDevice(_, let from, let words):
             row(
                 Text(verbatim: words.localizedLine),
-                confirmation: .reset($offered, from: from) {
-                    actions.resetDevice($0, from)
-                },
-                prepareReset
-            )
+                confirmation: .reset(asking: $asksToReset, from: from) {
+                    actions.resetDevice(from)
+                }
+            ) { asksToReset = true }
         case .enterRestoreCode(let warning):
             row(Text(verbatim: localizedCoreString("core.sync.enter_restore_code"))) {
                 actions.restoreFromCode(warning)
@@ -157,15 +156,6 @@ struct IosSyncStatusContainer: View {
                     messages.show(late)
                 }
             }
-        }
-    }
-
-    private func prepareReset() {
-        do {
-            offered = try actions.prepareDeviceReset()
-        }
-        catch {
-            failure = logger.failure("Preparing the reset failed", error)
         }
     }
 }

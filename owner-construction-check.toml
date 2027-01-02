@@ -1617,9 +1617,6 @@ task_types = [
     "bae_track_audio::storage_tries::Standing",
     # One track's decode for a caller outside the library.
     "bae_track_audio::track_decode::TrackDecode",
-    # One device reset the app confirms once, or again to finish one that
-    # stopped partway.
-    "bae_bridge::host::bootstrap::BridgeDeviceReset",
     # One background task or thread a caller started, reporting its failure.
     "bae_diagnostics::background::ReportedTask",
     "bae_diagnostics::background::ReportedThread",
@@ -2376,7 +2373,7 @@ task_types = [
     "BridgeHost::join_with_pairing",
     "BridgeHost::resume_join",
     "BridgeHost::resume_restore",
-    "BridgeDeviceReset::confirm",
+    "BridgeHost::reset_device",
     "BridgeJoinControl::new",
 ]
 # An owner's constructor builds the owner and the parts it holds that nothing

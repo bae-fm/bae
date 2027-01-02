@@ -307,7 +307,7 @@ private fun RestoreOverScreen(
     OnboardingScreen(
         oauthProvidersError = oauthProvidersError,
         onBootstrapped = { result ->
-            scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, notice = null, onScreen) }
+            scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, onScreen) }
         },
         restoreOver = restoreOver,
         modifier = modifier.countsLayout("RestoreOverScreen"),
@@ -340,7 +340,7 @@ private class Routing(
 ) {
     /** Open the library that setup or a restore produced, in the routing's scope. */
     fun openBootstrapped(result: BridgeBootstrapResult) {
-        scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, notice = null, onScreen) }
+        scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, onScreen) }
     }
 
     /** Show the screen that finishes deleting the files [removal] left on this device. */
@@ -375,9 +375,9 @@ private fun Routing.sessionActions(
 ) = SessionActions(
     oauthProviders = oauthProviders,
     switchLibrary = { library -> openListed(library) },
-    resetDevice = { prepared ->
+    resetDevice = { from ->
         scope.launch {
-            val run = DeviceResetRun(session.libraryId, prepared.from) { setup -> prepared.reset.confirm(setup) }
+            val run = DeviceResetRun(session.libraryId, from, signsIn = false)
             AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
         }
     },

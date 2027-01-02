@@ -3,6 +3,7 @@ package fm.bae.app.core
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.deviceName
 import fm.bae.app.fakecore.FakeCoreState
 import fm.bae.app.fakecore.LifecycleCall
 import fm.bae.app.fakecore.SettingsLibrary
@@ -32,7 +33,7 @@ class ResetFromComputerTest : LifecycleInteraction() {
     @Test
     fun aFailedResetAndItsNoticeNameTheComputer() {
         openLibrary()
-        device.confirmResetFailure =
+        device.resetFailure =
             BridgeException.Diagnostic(BridgeErrorCategory.Storage(BridgeStorageFailure.File), "could not replace library files")
         val intro = BridgeMessage("core.sync.copy_reset.notice_from_computer", listOf(BridgeMessageArg("computer", KeptLibrary.COMPUTER)))
         handle.sync().copyBehind.complete(
@@ -41,15 +42,15 @@ class ResetFromComputerTest : LifecycleInteraction() {
         compose.waitForIdle()
         compose.requireShown("Could not reset from Ana’s Mac")
 
-        device.confirmResetFailure = null
+        device.resetFailure = null
         perform(Interaction.RETRY_RESET, { compose.clickText("Retry") }) {
             compose.requireShown(TWELVE_DISC_ALBUM)
             compose.requireShown(
                 "Another installation of this device had newer changes, so bae reset this device’s copy from Ana’s Mac.",
             )
             assertEquals(
-                List(2) { LifecycleCall.ConfirmReset(SettingsLibrary.ID) },
-                device.calls.filterIsInstance<LifecycleCall.ConfirmReset>(),
+                List(2) { LifecycleCall.Reset(SettingsLibrary.ID, deviceName(compose.activity)) },
+                device.calls.filterIsInstance<LifecycleCall.Reset>(),
             )
         }
     }

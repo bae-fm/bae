@@ -3,8 +3,8 @@ use std::{future::Future, sync::Arc};
 use bae_gpui_bae_kit::{
     BridgeBootstrapResult, BridgeBootstrapState, BridgeCancellation, BridgeCodeInfo,
     BridgeCodeMetadata, BridgeError, BridgeHost, BridgeInviteInfo, BridgeJoinControl,
-    BridgeLibrarySetup, BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore,
-    BridgeUnfinishedSetup,
+    BridgeLibrarySetup, BridgePreparedLibrary, BridgeS3Credentials, BridgeUnfinishedJoin,
+    BridgeUnfinishedRestore, BridgeUnfinishedSetup,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
@@ -282,16 +282,15 @@ impl LibraryBootstrapHost for BridgeHost {
         setup: Arc<Self::Setup>,
         cancellation: Arc<BridgeCancellation>,
     ) -> SetupAnswer<Self> {
-        live_outcome(match request {
+        let BridgePreparedLibrary { library, warning } = match request {
             ResetLibrary::Confirm { library_id, device_name } => {
-                self.prepare_device_reset(library_id, device_name)?.confirm(setup).await?
+                self.reset_device(library_id, device_name, setup).await?
             }
             ResetLibrary::ConfirmSignedIn { library_id, device_name } => {
-                self.prepare_device_reset(library_id, device_name)?
-                    .confirm_signed_in(setup, cancellation)
-                    .await?
+                self.reset_device_signed_in(library_id, device_name, setup, cancellation).await?
             }
-        })
+        };
+        Ok(BootstrapOutcome::Prepared { library, warning })
     }
 
     #[cfg(all(feature = "dev-reset", unix))]
