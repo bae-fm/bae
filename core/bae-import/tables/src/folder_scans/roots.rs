@@ -19,6 +19,29 @@ pub(super) fn next_folder_scan_generation(sql: &WriteContext<'_>) -> Result<i64,
     Ok(sql.returning_one(&NextScanGenerationParams {})?.last_generation)
 }
 
+// The last scan of a watched folder, and whether it ended having read the folder
+// whole.
+coven::read!(
+    LastScan(watched_folder_path: Vec<u8>) { generation: i64, read_whole: bool },
+    r#"
+    SELECT root.generation,
+        root.status IS NOT NULL AND root.status IN ('complete', 'unwatched') AS read_whole
+    FROM folder_scan_roots AS root
+    WHERE root.watched_folder_path = :watched_folder_path
+"#
+);
+
+/// The generation of the last scan of `watched_folder_path`, when it ended
+/// having read the folder whole: `None` while a scan runs or after one failed.
+pub(crate) fn ended_scan_on(
+    sql: &impl bae_store::ReadStatements,
+    watched_folder_path: &std::path::Path,
+) -> Result<Option<i64>, DbError> {
+    let root = LastScanParams { watched_folder_path: coven::path_bytes(watched_folder_path) };
+    let last = bae_store::statement_optional(sql, &root)?;
+    Ok(last.filter(|scan| scan.read_whole).map(|scan| scan.generation))
+}
+
 #[cfg(test)]
 coven::write!(DeleteGenerationCounter, r#"DELETE FROM folder_scan_generation_sequence"#);
 

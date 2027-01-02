@@ -228,7 +228,7 @@ async fn checked(library: &import::Library, artist: usize) {
     let files = CandidateFiles::of(&candidate);
     let hash = &files.content_hash;
     let owed = tables.load_picture_check(hash).await.unwrap().expect("a check is owed").check_id;
-    tables.leave_check_for_a_scan(hash, &owed).await.unwrap();
+    tables.leave_check_for_a_scan(hash, &owed, None).await.unwrap();
     library.write(library.rescan()).await;
     let failure = SaveFailure::NotWritten { error: "the disk is full".to_string() };
     tables.fail_picture_check(&key, &files, &owed, failure).await.unwrap();

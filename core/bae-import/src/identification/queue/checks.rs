@@ -14,19 +14,28 @@
 
 use super::*;
 use crate::stored_end::store_end;
-use crate::tables::{DamagedCheck, NextCheck, StartedCheck, StartedCheckNow, WaitingCheck};
+use crate::tables::{
+    DamagedCheck, NextCheck, ScannedBefore, StartedCheck, StartedCheckNow, WaitingCheck,
+};
 use futures_util::stream::FuturesUnordered;
 use tokio::sync::oneshot;
 
 /// One check that the loop has started.
 struct Check {
     started: StartedCheck,
-    /// The candidate as its run reads it; `None` for one that could not be read.
-    candidate: Option<FolderCandidate>,
+    /// What its run reads; `None` for one whose row or candidate could not be
+    /// read.
+    of: Option<CheckedFolder>,
     run: IdentifyRunId,
     /// What the catalogs know the calls of its run by.
     work: CallWork,
     state: CheckState,
+}
+
+/// The folder that the run of a check reads.
+struct CheckedFolder {
+    candidate: FolderCandidate,
+    scanned: ScannedBefore,
 }
 
 enum CheckState {
@@ -265,7 +274,7 @@ async fn start(
     checking: &mut JoinSet<(IdentifyRunId, CheckEnd)>,
     waiting: WaitingCheck,
 ) {
-    let WaitingCheck { candidate, check: owed } = waiting;
+    let WaitingCheck { candidate, check: owed, scanned } = waiting;
     let key = candidate.key();
     let started = StartedCheck {
         check_id: owed.check_id,
@@ -293,8 +302,9 @@ async fn start(
                 .await;
             let error = match started_run {
                 Ok(true) => {
-                    let (candidate, state) = (Some(candidate), CheckState::Running);
-                    queue.checks.started.push(Check { started, candidate, run, work, state });
+                    let of = Some(CheckedFolder { candidate, scanned });
+                    let state = CheckState::Running;
+                    queue.checks.started.push(Check { started, of, run, work, state });
                     queue.checks.handing_out.push(handing_out);
                     return;
                 }
@@ -308,7 +318,7 @@ async fn start(
     };
     let (doing, error) = failed;
     let failure = crate::SaveFailure::NotWritten { error: format!("could not {doing}: {error}") };
-    let check = Check { started, candidate: None, run, work, state: CheckState::Running };
+    let check = Check { started, of: None, run, work, state: CheckState::Running };
     settle_stop(context, queue, settle_token, checking, check, Stopped::Failed(failure));
 }
 
@@ -326,12 +336,12 @@ fn end_damaged(
     let DamagedCheck { check_id, content_hash, key, files } = damaged;
     let stopped = match files {
         Some(_) => Stopped::Failed(crate::SaveFailure::NotWritten { error: why }),
-        None => Stopped::Unreached,
+        None => Stopped::Unreached(None),
     };
     let files = files.unwrap_or(CandidateFiles { content_hash, file_edit_revision: 0 });
     let check = Check {
         started: StartedCheck { check_id, key, files },
-        candidate: None,
+        of: None,
         run: context.import.new_identification_run(),
         work: context.catalogs.new_work(),
         state: CheckState::Running,
@@ -342,8 +352,9 @@ fn end_damaged(
 /// What stopped a check, which stays owed.
 enum Stopped {
     /// Its run ended having said nothing, as one does whose folder can't be
-    /// reached: it waits for a scan to find the folder.
-    Unreached,
+    /// reached: it waits for a scan to find the folder, one that ends after the
+    /// folder was as the check's run found it.
+    Unreached(Option<ScannedBefore>),
     /// bae failed it, which its candidate's pane shows, and Retry identifies the
     /// candidate again.
     Failed(crate::SaveFailure),
@@ -381,8 +392,9 @@ async fn store_stop(
         closing,
         || async {
             match &stopped {
-                Stopped::Unreached => {
-                    context.tables.leave_check_for_a_scan(&files.content_hash, check_id).await
+                Stopped::Unreached(scanned) => {
+                    let hash = &files.content_hash;
+                    context.tables.leave_check_for_a_scan(hash, check_id, scanned.clone()).await
                 }
                 Stopped::Failed(failure) => {
                     context.import.fail_picture_check(key, files, check_id, failure.clone()).await
@@ -451,7 +463,8 @@ pub(super) fn advance(
     let answer = match report {
         RunReport::Unanswered(IdentifyState::Idle) => {
             let check = started.remove(index);
-            settle_stop(context, queue, settle_token, checking, check, Stopped::Unreached);
+            let stopped = Stopped::Unreached(check.of.as_ref().map(|of| of.scanned.clone()));
+            settle_stop(context, queue, settle_token, checking, check, stopped);
             return;
         }
         RunReport::Unanswered(_) => return,
@@ -461,7 +474,8 @@ pub(super) fn advance(
     // The run ended on its own; only its extraction may still be working.
     context.import.cancel_candidate_extraction(key);
     let (context, started) = (context.clone(), check.started.clone());
-    let candidate = check.candidate.clone().expect("a check that runs has read its candidate");
+    let of = check.of.as_ref().expect("a check that runs has read its candidate");
+    let candidate = of.candidate.clone();
     settle(queue, settle_token, checking, check, |closing| async move {
         let check_id = started.check_id.clone();
         match settle_check(&context, &candidate, run, check_id, answer, &closing).await {

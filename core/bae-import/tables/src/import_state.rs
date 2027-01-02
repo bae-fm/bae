@@ -60,7 +60,9 @@ pub mod verdict_rows;
 
 pub(super) use candidate_rows::CandidateRows;
 pub use cards_read::{first_with_cards, key_verdicts_of, runs_by_key, KeyVerdicts};
-pub use check_queue_rows::{DamagedCheck, NextCheck, StartedCheck, StartedCheckNow, WaitingCheck};
+pub use check_queue_rows::{
+    DamagedCheck, NextCheck, ScannedBefore, StartedCheck, StartedCheckNow, WaitingCheck,
+};
 pub use claim_rows::{
     claimed_records_of_json, store_claims_of_albums_on, store_claims_of_releases_on,
 };

@@ -59,7 +59,9 @@ pub use import_state::{
     CoversToFetch, DamagedPickCover, EndedPickCover, PickCover, PickCoverEnd, PickCoverFetch,
     PickCoverFetched, PickCoverState, PickPicture, ReplacedPickFetch,
 };
-pub use import_state::{DamagedCheck, NextCheck, StartedCheck, StartedCheckNow, WaitingCheck};
+pub use import_state::{
+    DamagedCheck, NextCheck, ScannedBefore, StartedCheck, StartedCheckNow, WaitingCheck,
+};
 pub use import_state::{EarlierState, OwedPick, PictureCheck};
 pub use release_edit::{
     release_edit_form_on, release_edit_layout_on, release_save_inputs_unchanged_on,

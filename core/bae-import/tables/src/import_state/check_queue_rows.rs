@@ -53,6 +53,15 @@ pub enum NextCheck {
 pub struct WaitingCheck {
     pub candidate: FolderCandidate,
     pub check: PictureCheck,
+    pub scanned: ScannedBefore,
+}
+
+/// The watched folder of a check's candidate as the check's row was read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScannedBefore {
+    watched_folder_path: std::path::PathBuf,
+    /// The generation of its last scan, when that had read the folder whole.
+    ended_scan: Option<i64>,
 }
 
 #[derive(Debug, Clone)]
@@ -172,7 +181,12 @@ fn first_answerable_on(
         let candidate = entry.candidate;
         match load_picture_check_on(sql, &content_hash) {
             Ok(Some(check)) => {
-                return Ok(Some(NextCheck::Waiting(Box::new(WaitingCheck { candidate, check }))));
+                let watched_folder_path = candidate.watched_folder_path.clone();
+                let ended_scan =
+                    crate::folder_scans::roots::ended_scan_on(sql, &watched_folder_path)?;
+                let scanned = ScannedBefore { watched_folder_path, ended_scan };
+                let waiting = WaitingCheck { candidate, check, scanned };
+                return Ok(Some(NextCheck::Waiting(Box::new(waiting))));
             }
             Ok(None) => {}
             Err(error) if error.database_failure() == DatabaseFailure::Damaged => {
@@ -261,15 +275,23 @@ impl ImportTables {
 
     /// Record that the check `check_id` of the files `content_hash` could not
     /// reach its folder: it waits for the end of a scan. Nothing is written once
-    /// it is owed no more.
+    /// it is owed no more, nor when a scan of the folder has ended since the
+    /// check started, as `scanned` tells: the check then goes on waiting to start.
     pub async fn leave_check_for_a_scan(
         &self,
         content_hash: &str,
         check_id: &str,
+        scanned: Option<ScannedBefore>,
     ) -> Result<(), DbError> {
         let (content_hash, check_id) = (content_hash.to_string(), check_id.to_string());
         self.store
             .call(move |sql| {
+                if let Some(ScannedBefore { watched_folder_path, ended_scan }) = &scanned {
+                    let now = crate::folder_scans::roots::ended_scan_on(sql, watched_folder_path)?;
+                    if now.is_some() && now != *ended_scan {
+                        return Ok(());
+                    }
+                }
                 sql.run(&StopCheckParams {
                     content_hash: &content_hash,
                     check_id: &check_id,

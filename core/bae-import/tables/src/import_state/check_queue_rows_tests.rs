@@ -97,7 +97,10 @@ async fn an_unreached_check_waits_for_a_scan_or_for_the_library_to_open() {
     let check = owe(&library, "Album", true).await;
     let tables = library.tables();
     for opens in [false, true] {
-        tables.leave_check_for_a_scan(&check.files.content_hash, &check.check_id).await.unwrap();
+        tables
+            .leave_check_for_a_scan(&check.files.content_hash, &check.check_id, None)
+            .await
+            .unwrap();
         assert_eq!(next(&library, &["Album"], &[], Some(true)).await, None);
 
         if opens {
@@ -107,6 +110,31 @@ async fn an_unreached_check_waits_for_a_scan_or_for_the_library_to_open() {
         }
         assert_eq!(next(&library, &[], &[], Some(true)).await.as_deref(), Some("Album"));
     }
+}
+
+/// A check that could not reach its folder goes on waiting to start when a scan
+/// of the folder ended while it ran: no later scan is to come.
+#[tokio::test]
+async fn a_scan_that_ends_while_a_check_runs_has_it_wait_again() {
+    let library = library().await;
+    let check = owe(&library, "Album", true).await;
+    let tables = library.tables();
+    let started = || async {
+        match tables.next_picture_check(Vec::new(), Vec::new(), Some(true)).await.unwrap() {
+            Some(NextCheck::Waiting(waiting)) => Some(waiting.scanned),
+            other => panic!("the check waits: {other:?}"),
+        }
+    };
+    let (hash, check_id) = (&check.files.content_hash, &check.check_id);
+
+    let scanned = started().await;
+    library.write(library.rescan()).await;
+    tables.leave_check_for_a_scan(hash, check_id, scanned).await.unwrap();
+    assert_eq!(next(&library, &[], &[], Some(true)).await.as_deref(), Some("Album"));
+
+    let scanned = started().await;
+    tables.leave_check_for_a_scan(hash, check_id, scanned).await.unwrap();
+    assert_eq!(next(&library, &[], &[], Some(true)).await, None);
 }
 
 /// A check that bae failed waits while its candidate shows the failure. Once the

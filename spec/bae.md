@@ -4174,7 +4174,8 @@ A check that can't finish:
 - When bae can't reach the folder or its drive, it stores nothing of what the
   check read, keeps the check and stores that it couldn't reach the folder. bae
   tries the check again once a scan of a watched folder ends, or the library
-  opens again.
+  opens again. When a scan of the check's own watched folder ended while the
+  check ran, bae tries the check again at once.
 - When the folder's files changed or are gone, bae ends the check. A folder
   that was renamed or moved keeps it.
 - When a catalog fails, bae shows the Lookup error with *Retry*, as in any run,
