@@ -123,3 +123,36 @@ impl ImportTables {
         self.store.subscribe_optional(statement).process(move |row| step_of(&apply, row))
     }
 }
+
+#[cfg(any(test, feature = "test-utils"))]
+impl ImportTables {
+    /// Refuse the delete of each apply's step, in the library file in
+    /// `directory`, as a full disk would.
+    pub async fn refuse_catalog_apply_step_ends_for_test(directory: &std::path::Path) {
+        let refused = "CREATE TRIGGER refuse_apply_step_ends BEFORE DELETE ON \
+                       import_catalog_apply_step \
+                       BEGIN SELECT RAISE(ABORT, 'planted: no step ends'); END;";
+        Self::plant_in_catalog_apply_steps_for_test(directory, refused).await;
+    }
+
+    /// Undo [`Self::refuse_catalog_apply_step_ends_for_test`].
+    pub async fn take_catalog_apply_step_ends_for_test(directory: &std::path::Path) {
+        let repair = "DROP TRIGGER refuse_apply_step_ends;";
+        Self::plant_in_catalog_apply_steps_for_test(directory, repair).await;
+    }
+
+    async fn plant_in_catalog_apply_steps_for_test(
+        directory: &std::path::Path,
+        damage: &'static str,
+    ) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "import_catalog_apply_step",
+                damage,
+            )
+        })
+        .await;
+    }
+}

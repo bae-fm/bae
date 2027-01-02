@@ -150,3 +150,33 @@ async fn a_step_replaces_the_step_its_row_holds() {
     tables.start_catalog_apply_step(&apply, busy).await.unwrap();
     step_until(&mut query, Some(busy)).await;
 }
+
+/// A step that the store doesn't delete as its read ends fails the apply, and
+/// stops showing once the store works.
+#[tokio::test]
+async fn a_step_ends_once_the_store_works() {
+    let (sessions, db, directory) =
+        bae_import_base::test_fixtures::test_sessions_over(crate::TEST_SCHEMA).await;
+    let tables = ImportTables::new(db);
+    let bugs = std::sync::Arc::new(bae_diagnostics::RecordingBugReporter::default());
+    let reads = ReleaseReads::new(
+        tables.clone(),
+        sessions,
+        bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone()),
+        crate::release_reads::test_tasks(),
+    );
+    let apply = CatalogApplyId::new(&coven::UuidIds);
+    let steps = CatalogApplySteps::shown(apply.clone());
+    let mut query = tables.subscribe_catalog_apply_step(&apply);
+    let reading = CatalogApplyStep::ReadingRelease(Catalog::Discogs);
+
+    let started = reads.start(&steps, reading).await.unwrap();
+    ImportTables::refuse_catalog_apply_step_ends_for_test(directory.path()).await;
+    started.end().await.expect_err("the step is not deleted");
+    bugs.reported_about("planted: no step ends").await;
+    step_until(&mut query, Some(reading)).await;
+
+    ImportTables::take_catalog_apply_step_ends_for_test(directory.path()).await;
+    step_until(&mut query, None).await;
+    assert_eq!(bugs.reports().len(), 1, "{:?}", bugs.reports());
+}
