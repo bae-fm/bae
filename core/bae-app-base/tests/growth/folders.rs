@@ -60,6 +60,8 @@ pub(crate) struct Folders {
     pub(crate) picture: String,
     /// The id of the reading of a catalog's release into a form.
     pub(crate) apply: String,
+    /// The id of the check that [`CHECK_OWED`] owes against its pictures.
+    pub(crate) owed_check: String,
 }
 
 /// The watched folder's scans: as many folders as the library has albums, ten
@@ -80,13 +82,16 @@ pub(crate) async fn folders(store: &Store, holds: Holds) -> Folders {
     }
     boxed(&library).await;
     sheeted(&library, SHEETED, holds.tracks).await;
-    lookups::owe_check(&library, &library.candidate(&other_folder(CHECK_OWED))).await;
+    let owes = library.candidate(&other_folder(CHECK_OWED));
+    lookups::owe_check(&library, &owes).await;
+    let owed = library.tables().load_picture_check(&owes.files.content_hash()).await.unwrap();
+    let owed_check = owed.expect("a check is owed").check_id;
     for artist in 0..artists {
         library.write(library.identifying(&other_folder(artist * 10 + QUEUED), "queued")).await;
     }
     let (content_hash, LookedUp { search, picture }) = named(&library, holds.tracks).await;
     let apply = lookups::start_apply(&library).await;
-    Folders { library, content_hash, search, picture, apply }
+    Folders { library, content_hash, search, picture, apply, owed_check }
 }
 
 /// File `name` of `folder`, of the role `role`.
@@ -208,10 +213,10 @@ pub(crate) fn other_folder(number: usize) -> String {
 }
 
 /// Which of the first artist's folders bae answered before reading its
-/// pictures. It waits to be identified again.
-pub(crate) const CHECK_OWED: usize = 0;
+/// pictures, so that it waits for its check.
+pub(crate) const CHECK_OWED: usize = 5;
 /// Which of an artist's ten folders waits to be identified.
-pub(crate) const QUEUED: usize = CHECK_OWED;
+pub(crate) const QUEUED: usize = 0;
 /// Which of an artist's ten folders is combined with the next one.
 pub(crate) const COMBINED: usize = 1;
 /// Which of them is being identified.

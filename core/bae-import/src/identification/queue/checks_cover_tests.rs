@@ -226,3 +226,20 @@ async fn a_check_whose_write_fails_keeps_the_first_answer() {
 
     assert_check_failed(&fixture, &dir, &first, &mut events).await;
 }
+
+/// A check that bae failed, while the store refused to say so, shows its
+/// failure once the store works.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_check_shows_its_failure_once_the_store_works() {
+    let (fixture, dir, gate) = held_check("check-failure-refused").await;
+    let mut events = fixture.import.every_event();
+    first_answer(&fixture, &dir).await;
+    let first = stored_draft(&fixture, &dir).await;
+    crate::tables::ImportTables::fail_check_writes_for_test(fixture.temp.path()).await;
+    crate::tables::ImportTables::refuse_check_stops_for_test(fixture.temp.path()).await;
+    gate.open();
+    fixture.bugs.reported_about("planted: no stop is stored").await;
+    crate::tables::ImportTables::take_check_stops_for_test(fixture.temp.path()).await;
+
+    assert_check_failed(&fixture, &dir, &first, &mut events).await;
+}

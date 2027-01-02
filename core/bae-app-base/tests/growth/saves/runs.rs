@@ -11,7 +11,7 @@ use bae_identify::signals::{
 use bae_identify::{IdentifyState, RunLookups, TerminalVerdict};
 use bae_import::test_searches::typed_query;
 use bae_import::test_verdicts::found_release;
-use bae_import::{CandidateKey, IdentifyRunId};
+use bae_import::{CandidateFiles, CandidateKey, IdentifyRunId, SaveFailure};
 use bae_import_tables::import_state::tests::{
     every_cell_verdict, fetched, metadata_draft, release_pick, sample_match,
 };
@@ -201,7 +201,8 @@ async fn covered(library: &import::Library) {
 /// A folder linked to a release and answered before its pictures are read,
 /// with a pick whose cover is still to fetch, then answered again by a run that
 /// reads no release: the check against the pictures agrees. Then an answer
-/// whose cover's fetch ends before its check, which the person's skip ends.
+/// whose cover's fetch ends before its check. That check can't reach its folder
+/// until a scan ends, then fails, the person retries it, and their skip ends it.
 async fn checked(library: &import::Library, artist: usize) {
     let tables = library.tables();
     let folder = "Checked";
@@ -224,6 +225,14 @@ async fn checked(library: &import::Library, artist: usize) {
     let pick = tables.load_pick_cover(&hash).await.unwrap().expect("the pick's cover is to fetch");
     let cover = PickCoverFetch { content_hash: hash, pick };
     lookups::end_fetch(library, &cover, PickCoverFetched::Nothing).await;
+    let files = CandidateFiles::of(&candidate);
+    let hash = &files.content_hash;
+    let owed = tables.load_picture_check(hash).await.unwrap().expect("a check is owed").check_id;
+    tables.leave_check_for_a_scan(hash, &owed).await.unwrap();
+    library.write(library.rescan()).await;
+    let failure = SaveFailure::NotWritten { error: "the disk is full".to_string() };
+    tables.fail_picture_check(&key, &files, &owed, failure).await.unwrap();
+    assert_eq!(tables.ask_identification(&key).await.unwrap(), [key]);
     library.write(library.skip(folder)).await;
 }
 

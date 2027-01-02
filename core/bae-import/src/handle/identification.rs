@@ -285,10 +285,10 @@ impl ImportServiceHandle {
         &self,
         candidate_key: &crate::CandidateKey,
         files: &crate::CandidateFiles,
-        check_id: Option<String>,
+        check_id: &str,
         failure: crate::SaveFailure,
-    ) -> Result<(), crate::ImportError> {
-        Ok(self.runtime.fail_picture_check(candidate_key, files, check_id, failure).await?)
+    ) -> Result<(), bae_store::DbError> {
+        self.runtime.fail_picture_check(candidate_key, files, check_id, failure).await
     }
 
     /// `run`'s answer is disposed of with no write ever asked for it. An

@@ -11,15 +11,13 @@ use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::LookupRef;
 use bae_catalogs::remote_image::{ArchiveCover, RemoteImage, RemoteImageSet};
 use bae_identify::RunLookups;
-use bae_import_base::candidate_standing::{
-    CandidateFiles, IdentificationChange, MetadataAuthor, SaveFailure,
-};
+use bae_import_base::candidate_standing::MetadataAuthor;
 use bae_import_base::cover_art::{PickFetch, PreparedCover};
 use bae_import_base::{
     CandidateDraft, CandidateKey, CandidateMetadataDraft, Credited, MetadataProvenance,
     PersonAssignment, ReleaseLink, TrackPersonAssignments,
 };
-use bae_store::{statement_optional, statement_rows, WriteStatements as _};
+use bae_store::{statement_optional, WriteStatements as _};
 use bae_util::content_type::ContentType;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -118,7 +116,7 @@ coven::write!(
         :earlier_cover)
     ON CONFLICT (content_hash) DO UPDATE SET
         check_id = excluded.check_id, covers = excluded.covers,
-        cover_fetch_ended = excluded.cover_fetch_ended, asked = excluded.asked
+        cover_fetch_ended = excluded.cover_fetch_ended, asked = excluded.asked, stopped = NULL
 "#
 );
 
@@ -208,32 +206,6 @@ coven::read!(
              WHERE named.key = 'person_id')) AS held_artists
     FROM import_candidate_picture_check AS owed
     WHERE owed.content_hash = :content_hash
-"#
-);
-
-// Each key a scan holds the files of an owed check at. `CROSS JOIN` reads
-// the owed checks first, not every candidate the scans hold.
-coven::read!(
-    OwedPictureChecks { candidate_key: CandidateKey },
-    r#"
-    SELECT scan.candidate_key
-    FROM import_candidate_picture_check AS owed
-    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
-        ON scan.content_hash = owed.content_hash
-    ORDER BY owed.content_hash, scan.candidate_key
-"#
-);
-
-// The keys of [`OwedPictureChecks`] for the check of one candidate's files.
-coven::read!(
-    OwedPictureChecksOf(content_hash: String) { candidate_key: CandidateKey },
-    r#"
-    SELECT scan.candidate_key
-    FROM import_candidate_picture_check AS owed
-    JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
-        ON scan.content_hash = owed.content_hash
-    WHERE owed.content_hash = :content_hash
-    ORDER BY scan.candidate_key
 "#
 );
 
@@ -440,60 +412,6 @@ impl ImportTables {
         self.store.read(move |sql| load_picture_check_on(&sql, &content_hash)).await
     }
 
-    /// Each key a scan holds the files of an owed check at: of every owed
-    /// check, or of the one the files `content_hash` are owed.
-    pub async fn owed_picture_checks(
-        &self,
-        content_hash: Option<&str>,
-    ) -> Result<Vec<CandidateKey>, DbError> {
-        let content_hash = content_hash.map(str::to_string);
-        self.store
-            .read(move |sql| {
-                Ok(match content_hash {
-                    Some(content_hash) => {
-                        statement_rows(&sql, &OwedPictureChecksOfParams { content_hash })?
-                            .into_iter()
-                            .map(|row| row.candidate_key)
-                            .collect()
-                    }
-                    None => statement_rows(&sql, &OwedPictureChecksParams {})?
-                        .into_iter()
-                        .map(|row| row.candidate_key)
-                        .collect(),
-                })
-            })
-            .await
-    }
-
-    /// Record at `candidate_key` that bae failed a check of the stored answer
-    /// of `files` as their failed identification. Nothing is written once the
-    /// check is owed no more: a person's decision ended it, or, where
-    /// `check_id` names the mark that was checked, another is stored.
-    pub async fn fail_picture_check(
-        &self,
-        candidate_key: &CandidateKey,
-        files: &CandidateFiles,
-        check_id: Option<String>,
-        failure: SaveFailure,
-    ) -> Result<(), DbError> {
-        let (candidate_key, files) = (candidate_key.clone(), files.clone());
-        self.store
-            .call(move |sql| {
-                let owed = load_picture_check_on(sql, &files.content_hash)?;
-                let stands = owed
-                    .is_some_and(|owed| check_id.is_none_or(|check_id| owed.check_id == check_id));
-                if stands {
-                    super::change_identification_on(
-                        sql,
-                        &candidate_key,
-                        &IdentificationChange::CheckFailed { files, failure },
-                    )?;
-                }
-                Ok(())
-            })
-            .await
-    }
-
     /// Store `signals` for the candidate `content_hash` as ones that include
     /// what its pictures say, with no answer, as a test starts from.
     #[cfg(any(test, feature = "test-utils"))]
@@ -525,18 +443,60 @@ impl ImportTables {
 
 #[cfg(any(test, feature = "test-utils"))]
 impl crate::ImportTables {
-    /// Plant damage for a test: every write that would end an owed check, in
-    /// the library under `directory`, fails, as a full disk fails it.
-    pub async fn fail_check_writes_for_test(directory: &std::path::Path) {
+    /// Run `damage`, which a test plants, on the library file in `directory`.
+    async fn plant_in_picture_checks_for_test(directory: &std::path::Path, damage: &'static str) {
         let directory = directory.to_path_buf();
         bae_util::test_spawn::on_blocking_pool(move || {
             bae_store::test_fixtures::planted_damage::plant_in_library_file(
                 &directory,
-                "import_candidate_picture_check",
-                "CREATE TRIGGER fail_check_write BEFORE DELETE ON import_candidate_picture_check \
-                 BEGIN SELECT RAISE(ABORT, 'the disk is full'); END;",
+                "import_candidate_standing",
+                damage,
             )
         })
         .await;
+    }
+
+    /// Plant damage for a test: every write that would end an owed check, in
+    /// the library under `directory`, fails, as a full disk fails it.
+    pub async fn fail_check_writes_for_test(directory: &std::path::Path) {
+        let refused = "CREATE TRIGGER fail_check_write BEFORE DELETE ON \
+                       import_candidate_picture_check \
+                       BEGIN SELECT RAISE(ABORT, 'the disk is full'); END;";
+        Self::plant_in_picture_checks_for_test(directory, refused).await;
+    }
+
+    /// Refuse each write of what stopped a check, in the library file in
+    /// `directory`, as a full disk would.
+    pub async fn refuse_check_stops_for_test(directory: &std::path::Path) {
+        let refused = "CREATE TRIGGER refuse_unreached_check BEFORE UPDATE ON \
+                       import_candidate_picture_check WHEN NEW.stopped IS NOT NULL \
+                       BEGIN SELECT RAISE(ABORT, 'planted: no stop is stored'); END;
+                       CREATE TRIGGER refuse_failed_check BEFORE INSERT ON \
+                       import_candidate_standing WHEN NEW.identification = 'not_written' \
+                       BEGIN SELECT RAISE(ABORT, 'planted: no stop is stored'); END;";
+        Self::plant_in_picture_checks_for_test(directory, refused).await;
+    }
+
+    /// Undo [`Self::refuse_check_stops_for_test`].
+    pub async fn take_check_stops_for_test(directory: &std::path::Path) {
+        let repair = "DROP TRIGGER refuse_unreached_check; DROP TRIGGER refuse_failed_check;";
+        Self::plant_in_picture_checks_for_test(directory, repair).await;
+    }
+
+    /// Fail each read and write of the owed checks, in the library file in
+    /// `directory`.
+    pub async fn lose_picture_checks_for_test(directory: &std::path::Path) {
+        // A rename that leaves the triggers and the views as they are, which
+        // SQLite otherwise reads again with functions this connection lacks.
+        let lost = "PRAGMA legacy_alter_table = ON;
+                    ALTER TABLE import_candidate_picture_check RENAME TO lost_picture_check;";
+        Self::plant_in_picture_checks_for_test(directory, lost).await;
+    }
+
+    /// Undo [`Self::lose_picture_checks_for_test`].
+    pub async fn find_picture_checks_for_test(directory: &std::path::Path) {
+        let found = "PRAGMA legacy_alter_table = ON;
+                     ALTER TABLE lost_picture_check RENAME TO import_candidate_picture_check;";
+        Self::plant_in_picture_checks_for_test(directory, found).await;
     }
 }

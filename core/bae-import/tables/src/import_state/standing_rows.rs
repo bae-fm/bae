@@ -571,8 +571,9 @@ pub(super) fn end_identification_of_files_on(
 
 impl ImportTables {
     /// Remove every candidate's standing, every run's published state and
-    /// every typed search: what the library opens with, since nothing they
-    /// describe outlives the process that wrote it.
+    /// every typed search, and have each check that could not reach its folder
+    /// wait again: what the library opens with, since nothing they describe
+    /// outlives the process that wrote it.
     pub async fn clear_candidate_standings(&self) -> Result<(), DbError> {
         self.store
             .call(|sql| {
@@ -580,6 +581,7 @@ impl ImportTables {
                 sql.run(&ClearIdentificationBatchParams {})?;
                 super::run_rows::delete_every_run_on(sql)?;
                 super::search_rows::delete_every_search_on(sql)?;
+                super::check_queue_rows::retry_unreached_checks_on(sql)?;
                 Ok(())
             })
             .await

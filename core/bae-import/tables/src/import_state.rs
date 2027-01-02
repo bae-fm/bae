@@ -15,6 +15,7 @@ pub mod candidate_rows;
 pub mod card_fragments;
 pub mod cards_fragment;
 pub mod cards_read;
+pub mod check_queue_rows;
 pub mod claim_rows;
 pub mod cover_fetch;
 pub mod cover_rows;
@@ -59,6 +60,7 @@ pub mod verdict_rows;
 
 pub(super) use candidate_rows::CandidateRows;
 pub use cards_read::{first_with_cards, key_verdicts_of, runs_by_key, KeyVerdicts};
+pub use check_queue_rows::{DamagedCheck, NextCheck, StartedCheck, StartedCheckNow, WaitingCheck};
 pub use claim_rows::{
     claimed_records_of_json, store_claims_of_albums_on, store_claims_of_releases_on,
 };

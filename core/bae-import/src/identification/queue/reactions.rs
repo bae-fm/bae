@@ -11,7 +11,7 @@ pub(super) async fn handle_events(
     queue: &mut Queue,
     settle_token: &CancellationToken,
     settling: &mut JoinSet<(AnsweredRun, Settled)>,
-    checking: &mut JoinSet<(IdentifyRunId, CheckSettled)>,
+    checking: &mut JoinSet<(IdentifyRunId, checks::CheckEnd)>,
     events: Vec<ImportEvent>,
 ) {
     let mut rows_changed = false;
@@ -31,7 +31,7 @@ pub(super) async fn handle_events(
                 );
             }
         } else {
-            rows_changed |= follow_candidate(context, queue, event).await;
+            rows_changed |= changes_rows(queue, event);
         }
     }
     if rows_changed {
@@ -39,51 +39,35 @@ pub(super) async fn handle_events(
     }
 }
 
-/// Bring the check of each candidate `event` is about up to date. Returns
-/// whether the event tells of a change that may have moved a candidate's
-/// identification.
-async fn follow_candidate(context: &Context, queue: &mut Queue, event: ImportEvent) -> bool {
+/// Whether `event` tells of a change that may have moved a candidate's
+/// identification or its check.
+fn changes_rows(queue: &mut Queue, event: ImportEvent) -> bool {
     match event {
-        // The check its answer is owed joins the queue, as after its folder was
-        // renamed or left the scan and came back.
-        ImportEvent::Scan(ScanEvent::FolderCandidate { candidate }) => {
-            checks::join(context, queue, &candidate.key()).await;
-        }
         ImportEvent::Scan(
-            ScanEvent::CandidateDiscovered { candidate }
-            | ScanEvent::CandidateBindingChanged { candidate },
-        ) => checks::follow_check(context, queue, &candidate.key()).await,
-        ImportEvent::Scan(ScanEvent::InvalidCandidate(candidate)) => {
-            checks::follow_check(context, queue, &candidate.key()).await;
-        }
-        ImportEvent::Scan(
-            ScanEvent::CandidateMetadataChanged { candidate_key }
-            | ScanEvent::CandidateSkipChanged { candidate_key, .. }
-            | ScanEvent::CandidateRemoved { candidate_key },
-        ) => checks::follow_check(context, queue, &candidate_key).await,
+            ScanEvent::FolderCandidate { .. }
+            | ScanEvent::CandidateDiscovered { .. }
+            | ScanEvent::CandidateBindingChanged { .. }
+            | ScanEvent::InvalidCandidate(_)
+            | ScanEvent::CandidateMetadataChanged { .. }
+            | ScanEvent::CandidateSkipChanged { .. }
+            | ScanEvent::CandidateRemoved { .. },
+        )
+        | ImportEvent::ImportAwaitsPickCover { .. } => true,
         // Taken by an import, which says so once, in its first report: its
         // `Preparing`, sent before it writes anything.
-        ImportEvent::ImportProgress {
-            candidate_key,
-            progress: ImportProgress::Preparing { .. },
-        } => checks::follow_check(context, queue, &candidate_key).await,
-        ImportEvent::ImportAwaitsPickCover { candidate_keys } => {
-            for key in &candidate_keys {
-                checks::follow_check(context, queue, key).await;
-            }
-        }
-        // A scan that finds a folder as it was announces only that it ended,
-        // which may be what a check that could not reach the folder waits for.
+        ImportEvent::ImportProgress { progress: ImportProgress::Preparing { .. }, .. } => true,
+        // The write of a scan's end has each check that could not reach its
+        // folder wait again. A scan that finds a folder as it was announces
+        // nothing else.
         ImportEvent::Scan(ScanEvent::Finished) => {
-            checks::retry_unreached(queue);
-            return false;
+            queue.checks.follow_rows();
+            false
         }
         ImportEvent::Scan(ScanEvent::WatchedFoldersChanged { .. })
         | ImportEvent::ImportProgress { .. }
         | ImportEvent::IdentifyStateChanged { .. }
-        | ImportEvent::SignalsUpdated { .. } => return false,
+        | ImportEvent::SignalsUpdated { .. } => false,
     }
-    true
 }
 
 /// One report of `run`, which is going.

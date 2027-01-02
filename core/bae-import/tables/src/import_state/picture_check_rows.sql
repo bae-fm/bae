@@ -20,6 +20,12 @@ CREATE TABLE IF NOT EXISTS import_candidate_picture_check (
     -- The draft, its author and provenance, the release link and the cover's
     -- name, as one JSON value.
     earlier       TEXT NOT NULL CHECK (json_valid(earlier)),
+    -- What stopped the check's last run, NULL for none: 'unreached', its folder
+    -- was out of reach, until a scan of a watched folder ends or the library
+    -- opens; 'failed', bae failed it, which its candidate shows as a failed
+    -- identification, until the files are queued to be identified. It waits
+    -- again too once no candidate shows that failure.
+    stopped       TEXT CHECK (stopped IN ('unreached', 'failed')),
     -- Last: the fetched bytes of an earlier catalog cover.
     earlier_cover BLOB,
     CHECK (covers IS NOT NULL OR cover_fetch_ended = 0),

@@ -12,7 +12,10 @@ pub(super) async fn finish(
     answered: AnsweredRun,
     settled: Settled,
 ) {
-    let AnsweredRun { key, files, run } = answered;
+    let AnsweredRun { key, files: _, run } = answered;
+    // The check of a stored answer waits now, and so does the one that an
+    // earlier answer is still owed where this run stored none.
+    queue.checks.follow_rows();
     queue.look_for_covers |= matches!(settled, Settled::Stored { cover_to_fetch: true, .. });
     let Some(index) = queue.index_of(run) else {
         debug!("identification: {key} settled for a run the queue has dropped");
@@ -22,10 +25,6 @@ pub(super) async fn finish(
         // cover's row what may import it.
         if matches!(settled, Settled::Stored { import_asked: true, .. }) {
             info!("identification: {key} is past its run; the Import asked of it is dropped");
-        }
-        // An answer the write stored is checked whoever cancelled its run.
-        if matches!(settled, Settled::Stored { check_owed: true, .. }) {
-            checks::join(context, queue, &key).await;
         }
         return;
     };
@@ -54,9 +53,6 @@ pub(super) async fn finish(
             NoWrite::Missing { .. } | NoWrite::Unwritable { .. } | NoWrite::Inapplicable { .. },
         ) => {}
     }
-    // The check of a stored answer joins its queue, and so does the one an
-    // earlier answer is still owed where this run stored none.
-    checks::join_files(context, queue, &files.content_hash).await;
 }
 
 #[cfg(test)]

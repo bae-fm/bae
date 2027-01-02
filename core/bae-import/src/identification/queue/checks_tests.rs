@@ -1,6 +1,5 @@
 //! The checks of stored answers against their folders' pictures: what a first
-//! answer shows, how a check changes it, what ends one, and the order they go
-//! in.
+//! answer shows, how a check changes it, and what ends one.
 
 use super::*;
 use crate::extraction::{ArtworkAnalysis, ArtworkAnalyzer, ArtworkUnreadable};
@@ -832,63 +831,74 @@ async fn a_picture_that_cannot_be_read_is_left_out_of_the_check() {
     reopened.stop_and_join();
 }
 
-/// One waiting check of a folder named `name`, whose stored answer picked a
-/// release or did not.
-fn waiting(context: &Context, name: &str, picked: bool) -> Check {
-    let candidate = FolderCandidate {
-        path: PathBuf::from("/watched").join(name),
-        file_root: PathBuf::from("/watched").join(name),
-        name: name.to_string(),
-        files: crate::folder_scanner::CategorizedFiles { files: Vec::new(), parts: Vec::new() },
-        watched_folder_path: PathBuf::from("/watched"),
-        scope: crate::folder_scanner::ReleaseFileScope::Recursive,
-        file_edit_revision: 0,
-        relative_folder: crate::RelativeFolder::test(name),
-        grouping: None,
-    };
-    Check {
-        identity: CandidateFiles::of(&candidate),
-        candidate,
-        work: context.catalogs.new_work(),
-        picked,
-        state: CheckState::Waiting,
-    }
+/// A library closed while it owes the check of its one folder, whose pictures
+/// print [`CODE`], and whose first answer picked another release.
+async fn closed_owing_a_check(name: &str) -> (Fixture, PathBuf) {
+    let fixture = Fixture::importing(name).await;
+    let (first_gate, _entered) = hold_pictures(&fixture.import, &[CODE], &[]);
+    let dir = fixture.pictured_candidate("Held Album");
+    route_catalogs(&fixture, &dir, &[("mb-barcode", "DE")]);
+    fixture.scan(1).await;
+    first_answer(&fixture, &dir).await;
+    fixture.identification().stop();
+    first_gate.open();
+    fixture.import.stop_and_join();
+    assert!(owed(&fixture, &fixture.content_hash(&dir)).await);
+    (fixture, dir)
 }
 
-/// The folder a person has open goes first. Then the folders with one match go
-/// before the rest while bae imports on its own, and after them while it does
-/// not, each in the order they joined.
+/// A library that can't read its owed checks as it opens reads them again, and
+/// runs them once the store works.
 #[tokio::test(flavor = "multi_thread")]
-async fn the_order_of_the_checks() {
-    let fixture = Fixture::new("check-order").await;
-    let context = fixture.context();
-    let checks = Checks {
-        checks: vec![
-            waiting(&context, "none 1", false),
-            waiting(&context, "one 1", true),
-            waiting(&context, "none 2", false),
-            waiting(&context, "one 2", true),
-        ],
-        ..Checks::default()
-    };
-    let order = |imports: bool| {
-        let mut left = Checks {
-            checks: checks
-                .checks
-                .iter()
-                .map(|check| waiting(&context, &check.candidate.name, check.picked))
-                .collect(),
-            ..Checks::default()
-        };
-        std::iter::from_fn(|| {
-            let index = left.next_waiting(imports)?;
-            Some(left.checks.remove(index).candidate.name)
-        })
-        .collect::<Vec<_>>()
-    };
+async fn a_library_reads_its_owed_checks_again_once_the_store_works() {
+    let (fixture, dir) = closed_owing_a_check("check-store-fails").await;
+    let hash = fixture.content_hash(&dir);
+    let reopened = fixture.parts.start().await.unwrap();
+    let (gate, _entered) = hold_pictures(&reopened, &[CODE], &[]);
+    gate.open();
+    crate::tables::ImportTables::lose_picture_checks_for_test(fixture.temp.path()).await;
 
-    assert_eq!(order(true), ["one 1", "one 2", "none 1", "none 2"]);
-    assert_eq!(order(false), ["none 1", "none 2", "one 1", "one 2"]);
-    let shown = [checks.checks[3].candidate.key()];
-    assert_eq!(checks.shown_waiting(&shown), Some(3));
+    let identification = reopened.start_identification_queue();
+    fixture.bugs.reported_about("import_candidate_picture_check").await;
+    crate::tables::ImportTables::find_picture_checks_for_test(fixture.temp.path()).await;
+
+    tokio::time::timeout(HANG_GUARD, identification.drained_for_test())
+        .await
+        .expect("the check runs");
+    assert!(!owed(&fixture, &hash).await);
+    assert_eq!(picked(&fixture, &dir).await.as_deref(), Some("mb-barcode"));
+    identification.stop();
+    reopened.stop_and_join();
+}
+
+/// A check that could not reach its folder, while the store refuses to say so,
+/// waits for a scan once the store takes that, and then runs.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_out_of_reach_waits_for_a_scan_once_the_store_says_so() {
+    let (fixture, dir) = closed_owing_a_check("check-unreached-refused").await;
+    let hash = fixture.content_hash(&dir);
+    let away = fixture.temp.join("away");
+    fixture.temp.rename(&fixture.root, &away);
+    let reopened = fixture.parts.start().await.unwrap();
+    let (gate, _entered) = hold_pictures(&reopened, &[CODE], &[]);
+    gate.open();
+    crate::tables::ImportTables::refuse_check_stops_for_test(fixture.temp.path()).await;
+
+    let identification = reopened.start_identification_queue();
+    fixture.bugs.reported_about("planted: no stop is stored").await;
+    crate::tables::ImportTables::take_check_stops_for_test(fixture.temp.path()).await;
+    tokio::time::timeout(HANG_GUARD, identification.drained_for_test())
+        .await
+        .expect("the check waits for a scan to find the folder");
+    assert!(owed(&fixture, &hash).await);
+    assert_eq!(fixture.bugs.reports().len(), 1, "{:?}", fixture.bugs.reports());
+
+    fixture.temp.rename(&away, &fixture.root);
+    fixture.read_root(&reopened, &fixture.root).await;
+    tokio::time::timeout(HANG_GUARD, identification.drained_for_test())
+        .await
+        .expect("the check runs");
+    assert!(!owed(&fixture, &hash).await);
+    identification.stop();
+    reopened.stop_and_join();
 }

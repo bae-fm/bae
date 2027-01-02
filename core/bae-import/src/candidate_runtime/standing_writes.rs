@@ -297,14 +297,14 @@ impl CandidateRuntime {
         Ok(())
     }
 
-    /// bae failed a check of the stored answer of `files` at `key`, which
-    /// shows as a failed identification while the check is owed: the one
-    /// `check_id` names, or any for `None`.
+    /// bae failed the check that `check_id` names, of the stored answer of
+    /// `files` at `key`, which shows as a failed identification while the check
+    /// is owed.
     pub(crate) async fn fail_picture_check(
         &self,
         key: &CandidateKey,
         files: &CandidateFiles,
-        check_id: Option<String>,
+        check_id: &str,
         failure: SaveFailure,
     ) -> Result<(), DbError> {
         tracing::error!("identification: the check of {key} failed: {}", failure.error());

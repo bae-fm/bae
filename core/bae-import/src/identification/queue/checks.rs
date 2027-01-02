@@ -2,281 +2,171 @@
 //! queue of their own beside the runs. A check takes none of the queue's
 //! slots, and nothing shows it as identifying.
 //!
-//! A check joins when a first answer is stored, as the library opens, and when
-//! a run of its files ends having stored none. An identification of its files
-//! replaces it, and a person's decision about them ends it: the decision's own
-//! write deletes the mark that the check's write needs.
+//! The queue is the rows of `import_candidate_picture_check`. The write that
+//! stores a first answer writes a row, and an identification of the files
+//! replaces the check while it runs. A person's decision about them ends it: the
+//! decision's own write deletes the row, which the check's write needs. The loop
+//! keeps in memory the checks that it has started, and reads the rows for the
+//! next one.
 //!
 //! A check's run asks no catalog what the first answer's run asked, which the
-//! mark stores: it looks up what the pictures add.
+//! row stores: it looks up what the pictures add.
 
 use super::*;
-use crate::tables::PictureCheck;
+use crate::stored_end::store_end;
+use crate::tables::{DamagedCheck, NextCheck, StartedCheck, StartedCheckNow, WaitingCheck};
 use futures_util::stream::FuturesUnordered;
 use tokio::sync::oneshot;
 
-/// One folder candidate whose stored answer is to be checked.
+/// One check that the loop has started.
 struct Check {
-    candidate: FolderCandidate,
-    identity: CandidateFiles,
-    /// What the catalogs know the calls of every run of this check by.
+    started: StartedCheck,
+    /// The candidate as its run reads it; `None` for one that could not be read.
+    candidate: Option<FolderCandidate>,
+    run: IdentifyRunId,
+    /// What the catalogs know the calls of its run by.
     work: CallWork,
-    /// Whether the stored answer picked one release.
-    picked: bool,
     state: CheckState,
 }
 
 enum CheckState {
-    Waiting,
-    Running {
-        run: IdentifyRunId,
-        /// The mark the run is of.
-        check_id: String,
-    },
+    Running,
+    /// Its answer is settled, or what stopped it is stored.
     Settling {
-        run: IdentifyRunId,
-        check_id: String,
         /// Tells the settle to give its answer up before it writes.
         abandon: CancellationToken,
     },
-    /// Its run ended having said nothing, as one does whose folder cannot be
-    /// reached: it waits for a scan to find the folder.
-    Unreached,
 }
 
-impl Check {
-    fn is_waiting(&self) -> bool {
-        matches!(self.state, CheckState::Waiting)
-    }
-}
-
-/// The checks on the queue.
+/// What the loop keeps of the checks in memory.
 #[derive(Default)]
 pub(super) struct Checks {
-    /// In the order they joined.
-    checks: Vec<Check>,
+    started: Vec<Check>,
     /// For each run of a check, what resolves once each of its pictures has
     /// been handed to the reader.
     handing_out: FuturesUnordered<oneshot::Receiver<()>>,
+    /// Whether the rows may have changed since the loop last compared the
+    /// started checks with them.
+    rows_changed: bool,
+    /// Whether the loop is to look for a check to start: from a change that may
+    /// have left one waiting until it finds none that it has room for.
+    look_for_waiting: bool,
+    /// Whether the store failed the last read of the rows, so the loop reads
+    /// them again after [`WRITE_AGAIN_AFTER`] if nothing wakes it sooner.
+    read_failed: bool,
 }
 
 impl Checks {
-    /// Wait until the run of one check has handed its pictures to the reader;
-    /// `None` when none is handing any out.
-    pub(super) async fn next_handed_out(&mut self) -> Option<()> {
-        // A run that ends without handing its pictures out drops its end too.
-        self.handing_out.next().await.map(|_dropped| ())
+    /// Checks of a library that opens, which looks for the ones left owed.
+    pub(super) fn of_an_opened_library() -> Self {
+        Self { look_for_waiting: true, ..Self::default() }
     }
 
-    /// The work of every check of a folder that `shown` holds.
+    /// Something other than a check may have changed the rows.
+    pub(super) fn follow_rows(&mut self) {
+        self.rows_changed = true;
+        self.look_for_waiting = true;
+    }
+
+    /// Whether the store failed the last read of the rows.
+    pub(super) fn read_failed(&self) -> bool {
+        self.read_failed
+    }
+
+    /// Wait until the run of one check has handed its pictures to the reader,
+    /// which makes room for the next; `None` when none is handing any out.
+    pub(super) async fn next_handed_out(&mut self) -> Option<()> {
+        // A run that ends without handing its pictures out drops its end too.
+        self.handing_out.next().await.map(|_dropped| self.look_for_waiting = true)
+    }
+
+    /// The work of every started check of a folder that `shown` holds.
     pub(super) fn awaited_work<'a>(
         &'a self,
         shown: &'a [crate::CandidateKey],
     ) -> impl Iterator<Item = CallWork> + 'a {
-        self.checks
+        self.started
             .iter()
-            .filter(|check| shown.contains(&check.candidate.key()))
+            .filter(|check| shown.contains(&check.started.key))
             .map(|check| check.work)
     }
 
-    /// Whether no check is left that can go on: each waits for a scan to find
-    /// its folder, or for the app to register its picture reader.
+    /// Whether no check can go on: none is started and none waits, or the
+    /// started ones wait for the app to register its picture reader.
     #[cfg(any(test, feature = "test-utils"))]
     pub(super) fn is_idle(&self, reader_awaited: bool) -> bool {
-        reader_awaited
-            || self.checks.iter().all(|check| matches!(check.state, CheckState::Unreached))
+        !self.rows_changed
+            && !self.look_for_waiting
+            && (reader_awaited || (self.started.is_empty() && self.handing_out.is_empty()))
     }
 
     /// Whether a run of a check of `key` is under way, its extraction under
     /// the key.
     pub(super) fn is_running(&self, key: &crate::CandidateKey) -> bool {
-        self.checks.iter().any(|check| {
-            matches!(check.state, CheckState::Running { .. }) && check.candidate.key() == *key
-        })
-    }
-
-    fn index_of_key(&self, key: &crate::CandidateKey) -> Option<usize> {
-        self.checks.iter().position(|check| check.candidate.key() == *key)
-    }
-
-    fn index_of_identity(&self, identity: &CandidateFiles) -> Option<usize> {
-        self.checks.iter().position(|check| &check.identity == identity)
-    }
-
-    /// The waiting check of a folder that `shown` holds.
-    fn shown_waiting(&self, shown: &[crate::CandidateKey]) -> Option<usize> {
-        self.checks
+        self.started
             .iter()
-            .position(|check| check.is_waiting() && shown.contains(&check.candidate.key()))
+            .any(|check| matches!(check.state, CheckState::Running) && check.started.key == *key)
     }
 
-    /// The waiting check to start next. With "Import automatically when
-    /// identified" on (`imports`), the folders with one match go first; with
-    /// it off, the folders without one do. Each of the two goes in the order
-    /// it joined.
-    fn next_waiting(&self, imports: bool) -> Option<usize> {
-        self.checks
-            .iter()
-            .enumerate()
-            .filter(|(_, check)| check.is_waiting())
-            .min_by_key(|(index, check)| (check.picked != imports, *index))
-            .map(|(index, _)| index)
-    }
-}
-
-/// The candidate at `key` with the check that its stored answer is owed;
-/// `None` when it can no longer be answered or is owed none.
-async fn owed_check(
-    context: &Context,
-    key: &crate::CandidateKey,
-) -> Result<Option<(FolderCandidate, PictureCheck)>, crate::ImportError> {
-    let Some(candidate) = context.import.answerable_candidate(key).await? else {
-        return Ok(None);
-    };
-    let owed = context.tables.load_picture_check(&candidate.files.content_hash()).await?;
-    Ok(owed.map(|owed| (candidate, owed)))
-}
-
-/// Put the check that the stored answer of the candidate at `key` is owed on
-/// the queue, or bring the one on it up to date with what is stored. An
-/// identification of the same files decides the answer, so no check of them is
-/// on the queue beside it. Where the files of the key's check have left the
-/// key, their check goes on at another key that holds them.
-pub(super) async fn join(context: &Context, queue: &mut Queue, key: &crate::CandidateKey) {
-    if let Some(left) = join_at(context, queue, key).await {
-        join_files(context, queue, &left).await;
-    }
-}
-
-/// Join the check owed to the files `content_hash` where a scan holds them, as
-/// after their folder was renamed, or after a run of them ended.
-pub(super) async fn join_files(context: &Context, queue: &mut Queue, content_hash: &str) {
-    match context.tables.owed_picture_checks(Some(content_hash)).await {
-        Ok(keys) => {
-            for key in &keys {
-                join_at(context, queue, key).await;
+    /// Note whether a read of the rows failed, and report the first of the
+    /// failures in a row.
+    fn note_read<T>(
+        &mut self,
+        context: &Context,
+        operation: &'static str,
+        read: Result<T, crate::ImportError>,
+    ) -> Option<T> {
+        let failed_before = std::mem::replace(&mut self.read_failed, read.is_err());
+        match read {
+            Ok(read) => Some(read),
+            Err(error) => {
+                if !failed_before {
+                    record(context, operation, None, Err(error));
+                }
+                None
             }
         }
-        Err(error) => {
-            record(context, "Read the folders that hold checked files", None, Err(error.into()));
-        }
     }
 }
 
-/// [`join`] for the key alone. Returns the content hash of a check it took off
-/// the key, whose files are stored there no more.
-async fn join_at(
-    context: &Context,
-    queue: &mut Queue,
-    key: &crate::CandidateKey,
-) -> Option<String> {
-    let owed = match owed_check(context, key).await {
-        Ok(owed) => owed,
-        Err(error) => {
-            record(context, "Read the check a candidate is owed", Some(key), Err(error));
-            return None;
-        }
-    };
-    let identity = owed.as_ref().map(|(candidate, _)| CandidateFiles::of(candidate));
-    // A check of other files of the key is of nothing stored any more.
-    let mut left = None;
-    if let Some(index) = queue.checks.index_of_key(key) {
-        let held = &queue.checks.checks[index].identity;
-        if identity.as_ref() != Some(held) {
-            left = Some(held.content_hash.clone());
-            drop_check(context, queue, index).await;
-        }
-    }
-    let (Some((candidate, owed)), Some(identity)) = (owed, identity) else {
-        return left;
-    };
-    match context.tables.files_being_identified(&identity).await {
-        Ok(false) => {}
-        Ok(true) => return left,
-        Err(error) => {
-            record(
-                context,
-                "Read whether checked files are being identified",
-                Some(key),
-                Err(error.into()),
-            );
-            return left;
-        }
-    }
-    let Some(index) = queue.checks.index_of_identity(&identity) else {
-        queue.checks.checks.push(Check {
-            candidate,
-            identity,
-            work: context.catalogs.new_work(),
-            picked: owed.pick.is_some(),
-            state: CheckState::Waiting,
-        });
-        return left;
-    };
-    let check = &mut queue.checks.checks[index];
-    let starts_again = match &check.state {
-        CheckState::Unreached => true,
-        CheckState::Running { check_id, .. } => *check_id != owed.check_id,
-        // A settle's write is refused where the mark is another.
-        CheckState::Waiting | CheckState::Settling { .. } => false,
-    };
-    if starts_again {
-        stop(context, check).await;
-        check.candidate = candidate;
-        check.picked = owed.pick.is_some();
-        check.state = CheckState::Waiting;
-    }
-    left
-}
-
-/// A decision reached the candidate at `key`: bring its check up to
-/// date, where the queue has one.
-pub(super) async fn follow_check(context: &Context, queue: &mut Queue, key: &crate::CandidateKey) {
-    if queue.checks.index_of_key(key).is_some() {
-        join(context, queue, key).await;
-    }
-}
-
-/// Join each check that a closed library left owed.
-pub(super) async fn join_owed(context: &Context, queue: &mut Queue) {
-    match context.tables.owed_picture_checks(None).await {
-        Ok(owed) => {
-            for key in owed {
-                join(context, queue, &key).await;
-            }
-        }
-        Err(error) => {
-            record(context, "Read the checks left owed", None, Err(error.into()));
-        }
-    }
-}
-
-/// Take off the queue each check whose files are being identified: the
-/// identification decides their answer.
-pub(super) async fn drop_replaced(context: &Context, queue: &mut Queue) {
-    if queue.checks.checks.is_empty() {
+/// Stop each started check that its row names no more, or whose files another
+/// run or folder decides now. An answer being settled is given up where it is
+/// still owed; otherwise its own write has landed or is refused.
+async fn follow(context: &Context, queue: &mut Queue) {
+    if !std::mem::take(&mut queue.checks.rows_changed) || queue.checks.started.is_empty() {
         return;
     }
-    let replaced = match context.tables.picture_checks_replaced().await {
-        Ok(replaced) => replaced,
-        Err(error) => {
-            record(context, "Read which checks are replaced by a run", None, Err(error.into()));
-            return;
-        }
+    let started = queue.checks.started.iter().map(|check| check.started.clone()).collect();
+    let now = context.tables.started_picture_checks(started).await.map_err(Into::into);
+    let now = queue.checks.note_read(context, "Read what the started checks are owed", now);
+    let Some(now) = now else {
+        queue.checks.rows_changed = true;
+        return;
     };
-    while let Some(index) =
-        queue.checks.checks.iter().position(|check| replaced.contains(&check.identity.content_hash))
-    {
-        drop_check(context, queue, index).await;
+    for (check, now) in std::mem::take(&mut queue.checks.started).into_iter().zip(now) {
+        match (now, &check.state) {
+            (StartedCheckNow::Displaced | StartedCheckNow::Gone, CheckState::Running) => {
+                stop(context, &check).await;
+                continue;
+            }
+            (StartedCheckNow::Displaced, CheckState::Settling { abandon }) => abandon.cancel(),
+            (StartedCheckNow::Gone, CheckState::Settling { .. }) | (StartedCheckNow::Owed, _) => {}
+        }
+        queue.checks.started.push(check);
     }
 }
 
-/// A scan ended: each check whose folder could not be reached waits to start
-/// again, and ends as it did where the folder is still out of reach.
-pub(super) fn retry_unreached(queue: &mut Queue) {
-    for check in &mut queue.checks.checks {
-        if matches!(check.state, CheckState::Unreached) {
-            check.state = CheckState::Waiting;
+/// Stop each started check of `files`, which an identification is about to
+/// start for: the two would run under one key, and the identification decides
+/// what the check would.
+pub(super) async fn give_way(context: &Context, queue: &mut Queue, files: &CandidateFiles) {
+    for check in std::mem::take(&mut queue.checks.started) {
+        let gives_way = check.started.files.content_hash == files.content_hash;
+        if gives_way {
+            stop(context, &check).await;
+        }
+        if !gives_way || matches!(check.state, CheckState::Settling { .. }) {
+            queue.checks.started.push(check);
         }
     }
 }
@@ -284,29 +174,22 @@ pub(super) fn retry_unreached(queue: &mut Queue) {
 /// Stop what `check` has going.
 async fn stop(context: &Context, check: &Check) {
     match &check.state {
-        CheckState::Running { run, .. } => {
-            let key = check.candidate.key();
+        CheckState::Running => {
+            let key = &check.started.key;
             record(
                 context,
                 "End a check against a folder's pictures",
-                Some(&key),
-                context.import.cancel_picture_check(&key, *run).await,
+                Some(key),
+                context.import.cancel_picture_check(key, check.run).await,
             );
         }
-        CheckState::Settling { abandon, .. } => abandon.cancel(),
-        CheckState::Waiting | CheckState::Unreached => {}
+        CheckState::Settling { abandon } => abandon.cancel(),
     }
-}
-
-/// Take the check at `index` off the queue, ending what it has going.
-async fn drop_check(context: &Context, queue: &mut Queue, index: usize) {
-    let check = queue.checks.checks.remove(index);
-    stop(context, &check).await;
 }
 
 /// Stop every run of a check, at shutdown.
 pub(super) async fn stop_all(context: &Context, queue: &Queue) {
-    for check in &queue.checks.checks {
+    for check in &queue.checks.started {
         stop(context, check).await;
     }
 }
@@ -314,233 +197,325 @@ pub(super) async fn stop_all(context: &Context, queue: &Queue) {
 /// Start again, as a check, each check whose run is under way: what it asks has
 /// changed since it started.
 pub(super) async fn restart(context: &Context, queue: &mut Queue) {
-    for check in &mut queue.checks.checks {
-        if matches!(check.state, CheckState::Running { .. }) {
-            stop(context, check).await;
-            check.state = CheckState::Waiting;
+    for check in std::mem::take(&mut queue.checks.started) {
+        match check.state {
+            CheckState::Running => stop(context, &check).await,
+            CheckState::Settling { .. } => queue.checks.started.push(check),
         }
     }
+    queue.checks.look_for_waiting = true;
 }
 
 /// Start the checks there is room for: at once the ones of folders a person
 /// has open, and otherwise one at a time, each once the one before it has
 /// handed its pictures to the reader.
-pub(super) async fn fill(context: &Context, queue: &mut Queue) {
-    loop {
-        let index = match queue.checks.shown_waiting(&context.shown.now()) {
-            Some(index) => index,
-            None => {
-                if !queue.checks.handing_out.is_empty()
-                    || !queue.checks.checks.iter().any(Check::is_waiting)
-                {
-                    return;
-                }
-                match context.import.imports_when_identified().await {
-                    Ok(imports) => queue.checks.next_waiting(imports).expect("a check waits"),
-                    Err(error) => {
-                        while let Some(index) =
-                            queue.checks.checks.iter().position(Check::is_waiting)
-                        {
-                            fail_to_start(
-                                context,
-                                queue,
-                                index,
-                                "read which check goes first",
-                                &error,
-                            )
-                            .await;
-                        }
-                        return;
-                    }
-                }
-            }
+pub(super) async fn fill(
+    context: &Context,
+    queue: &mut Queue,
+    settle_token: &CancellationToken,
+    checking: &mut JoinSet<(IdentifyRunId, CheckEnd)>,
+) {
+    follow(context, queue).await;
+    while queue.checks.look_for_waiting && !queue.checks.rows_changed {
+        let next = next_check(context, queue).await;
+        let Some(next) = queue.checks.note_read(context, "Read the next check to start", next)
+        else {
+            return;
         };
-        start(context, queue, index).await;
+        match next {
+            Some(NextCheck::Waiting(check)) => {
+                start(context, queue, settle_token, checking, *check).await;
+            }
+            Some(NextCheck::Damaged { check, error }) => {
+                let why = format!("could not read the check: {error}");
+                record(
+                    context,
+                    "Read a check against a folder's pictures",
+                    Some(&check.key),
+                    Err(error.into()),
+                );
+                end_damaged(context, queue, settle_token, checking, check, why);
+            }
+            None => queue.checks.look_for_waiting = false,
+        }
     }
 }
 
-/// Start the run of the waiting check at `index`.
-async fn start(context: &Context, queue: &mut Queue, index: usize) {
-    let check = &queue.checks.checks[index];
-    let (key, work) = (check.candidate.key(), check.work);
-    let (candidate, owed) = match owed_check(context, &key).await {
-        Ok(Some((candidate, owed))) if CandidateFiles::of(&candidate) == check.identity => {
-            (candidate, owed)
-        }
-        // A decision ended the check, or the files are others at this key.
-        Ok(_) => {
-            let gone = queue.checks.checks.remove(index);
-            join_files(context, queue, &gone.identity.content_hash).await;
-            return;
-        }
-        Err(error) => {
-            fail_to_start(context, queue, index, "read the check", &error).await;
-            return;
-        }
+/// The next check to start. With "Import automatically when identified" on,
+/// the folders with one match go first; with it off, the folders without one
+/// do.
+async fn next_check(
+    context: &Context,
+    queue: &Queue,
+) -> Result<Option<NextCheck>, crate::ImportError> {
+    let picked_first = match queue.checks.handing_out.is_empty() {
+        true => Some(context.import.imports_when_identified().await?),
+        false => None,
     };
-    let CandidateRunStart { choices, title_search } =
-        match candidate_run_start(context, &candidate).await {
-            Ok(start) => start,
-            Err(error) => {
-                fail_to_start(context, queue, index, "read what the check runs from", &error).await;
-                return;
-            }
-        };
-    let class = CallClass::of_work(CallPriority::Deferred, work);
-    info!("identification: checking {key}'s answer against its pictures");
-    let run = context.import.new_identification_run();
-    let (handed_out, handing_out) = oneshot::channel();
-    let started = context
-        .import
-        .start_picture_check(run, candidate, class, choices, title_search, owed.asked, handed_out)
-        .await;
-    let error = match started {
-        Ok(true) => {
-            let check = &mut queue.checks.checks[index];
-            check.picked = owed.pick.is_some();
-            check.state = CheckState::Running { run, check_id: owed.check_id };
-            queue.checks.handing_out.push(handing_out);
-            return;
-        }
-        Ok(false) => {
-            crate::ImportError::Internal { detail: "no catalog is switched on to ask".to_string() }
-        }
-        Err(error) => error,
-    };
-    fail_to_start(context, queue, index, "start the check's run", &error).await;
+    let started = queue.checks.started.iter().map(|check| check.started.check_id.clone()).collect();
+    let shown = context.shown.now();
+    Ok(context.tables.next_picture_check(shown, started, picked_first).await?)
 }
 
-/// [`fail`] for a check whose run could not start.
-async fn fail_to_start(
+/// Start the run of the check that `waiting` holds.
+async fn start(
     context: &Context,
     queue: &mut Queue,
-    index: usize,
-    doing: &str,
-    error: &crate::ImportError,
+    settle_token: &CancellationToken,
+    checking: &mut JoinSet<(IdentifyRunId, CheckEnd)>,
+    waiting: WaitingCheck,
 ) {
-    let check = queue.checks.checks.remove(index);
+    let WaitingCheck { candidate, check: owed } = waiting;
+    let key = candidate.key();
+    let started = StartedCheck {
+        check_id: owed.check_id,
+        key: key.clone(),
+        files: CandidateFiles::of(&candidate),
+    };
+    let (run, work) = (context.import.new_identification_run(), context.catalogs.new_work());
+    let class = CallClass::of_work(CallPriority::Deferred, work);
+    info!("identification: checking {key}'s answer against its pictures");
+    let (handed_out, handing_out) = oneshot::channel();
+    let failed = match candidate_run_start(context, &candidate).await {
+        Err(error) => ("read what the check runs from", error),
+        Ok(CandidateRunStart { choices, title_search }) => {
+            let started_run = context
+                .import
+                .start_picture_check(
+                    run,
+                    candidate.clone(),
+                    class,
+                    choices,
+                    title_search,
+                    owed.asked,
+                    handed_out,
+                )
+                .await;
+            let error = match started_run {
+                Ok(true) => {
+                    let (candidate, state) = (Some(candidate), CheckState::Running);
+                    queue.checks.started.push(Check { started, candidate, run, work, state });
+                    queue.checks.handing_out.push(handing_out);
+                    return;
+                }
+                Ok(false) => crate::ImportError::Internal {
+                    detail: "no catalog is switched on to ask".to_string(),
+                },
+                Err(error) => error,
+            };
+            ("start the check's run", error)
+        }
+    };
+    let (doing, error) = failed;
     let failure = crate::SaveFailure::NotWritten { error: format!("could not {doing}: {error}") };
-    fail(context, &check, None, failure).await;
+    let check = Check { started, candidate: None, run, work, state: CheckState::Running };
+    settle_stop(context, queue, settle_token, checking, check, Stopped::Failed(failure));
 }
 
-/// Record that bae failed `check`, which the queue no longer holds, as its
-/// candidate's identification, so that its pane shows the failure and Retry
-/// identifies it again. The mark stays. Nothing is recorded once the check is
-/// owed no more: the mark `check_id` names, or, where no run of it started,
-/// any.
-async fn fail(
+/// End the check whose row, or whose candidate's, can't be read, as `why`
+/// says. It fails as its candidate's identification; where the candidate itself
+/// can't be read, which shows nothing, it waits for a scan to store it again.
+fn end_damaged(
     context: &Context,
-    check: &Check,
-    check_id: Option<String>,
-    failure: crate::SaveFailure,
+    queue: &mut Queue,
+    settle_token: &CancellationToken,
+    checking: &mut JoinSet<(IdentifyRunId, CheckEnd)>,
+    damaged: DamagedCheck,
+    why: String,
 ) {
-    let key = check.candidate.key();
-    record(
-        context,
-        "Record that a check against a folder's pictures failed",
-        Some(&key),
-        context.import.fail_picture_check(&key, &check.identity, check_id, failure).await,
-    );
+    let DamagedCheck { check_id, content_hash, key, files } = damaged;
+    let stopped = match files {
+        Some(_) => Stopped::Failed(crate::SaveFailure::NotWritten { error: why }),
+        None => Stopped::Unreached,
+    };
+    let files = files.unwrap_or(CandidateFiles { content_hash, file_edit_revision: 0 });
+    let check = Check {
+        started: StartedCheck { check_id, key, files },
+        candidate: None,
+        run: context.import.new_identification_run(),
+        work: context.catalogs.new_work(),
+        state: CheckState::Running,
+    };
+    settle_stop(context, queue, settle_token, checking, check, stopped);
 }
 
-/// One report of the run of a check; a run that no check on the queue names
-/// is nothing to this.
+/// What stopped a check, which stays owed.
+enum Stopped {
+    /// Its run ended having said nothing, as one does whose folder can't be
+    /// reached: it waits for a scan to find the folder.
+    Unreached,
+    /// bae failed it, which its candidate's pane shows, and Retry identifies the
+    /// candidate again.
+    Failed(crate::SaveFailure),
+}
+
+/// How a check ended, as the loop hears it once that is stored.
+pub(super) enum CheckEnd {
+    /// The check's answer is stored.
+    Stored { picked_unattended: bool, cover_to_fetch: bool },
+    /// The row says what stopped the check.
+    Stopped,
+    /// What stopped the check is not stored: the queue gave the check up or the
+    /// library closes, or what it stores of the candidate is damaged, which is
+    /// reported.
+    Unstored,
+    /// The write refused the answer: the check is owed no more, or the
+    /// candidate can no longer be answered as these files.
+    Refused,
+    /// The answer was given up with no write asked for.
+    Abandoned,
+}
+
+/// Store what stopped the check `started`.
+async fn store_stop(
+    context: &Context,
+    started: &StartedCheck,
+    stopped: Stopped,
+    closing: &CancellationToken,
+) -> CheckEnd {
+    let StartedCheck { check_id, key, files } = started;
+    let stored = store_end(
+        &context.diagnostics,
+        "Record what stopped a check against a folder's pictures",
+        key,
+        closing,
+        || async {
+            match &stopped {
+                Stopped::Unreached => {
+                    context.tables.leave_check_for_a_scan(&files.content_hash, check_id).await
+                }
+                Stopped::Failed(failure) => {
+                    context.import.fail_picture_check(key, files, check_id, failure.clone()).await
+                }
+            }
+        },
+    )
+    .await;
+    stored.map_or(CheckEnd::Unstored, |()| CheckEnd::Stopped)
+}
+
+/// Store what stopped `check`, beside the queue.
+fn settle_stop(
+    context: &Context,
+    queue: &mut Queue,
+    settle_token: &CancellationToken,
+    checking: &mut JoinSet<(IdentifyRunId, CheckEnd)>,
+    check: Check,
+    stopped: Stopped,
+) {
+    let (context, started) = (context.clone(), check.started.clone());
+    settle(queue, settle_token, checking, check, |closing| async move {
+        store_stop(&context, &started, stopped, &closing).await
+    });
+}
+
+/// Run `end`, which stores how `check` ended, beside the queue. The check stays
+/// with the queue until then.
+fn settle<End>(
+    queue: &mut Queue,
+    settle_token: &CancellationToken,
+    checking: &mut JoinSet<(IdentifyRunId, CheckEnd)>,
+    mut check: Check,
+    end: impl FnOnce(CancellationToken) -> End,
+) where
+    End: std::future::Future<Output = CheckEnd> + Send + 'static,
+{
+    let abandon = settle_token.child_token();
+    check.state = CheckState::Settling { abandon: abandon.clone() };
+    let (run, end) = (check.run, end(abandon));
+    queue.checks.started.push(check);
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the settle catches its own panic, and the queue joins every settle in its set and tells of a failed join"
+    )]
+    checking.spawn(async move { (run, end.await) });
+}
+
+/// One report of the run of a check; a run that no started check names is
+/// nothing to this.
 pub(super) fn advance(
     context: &Context,
     queue: &mut Queue,
     settle_token: &CancellationToken,
-    checking: &mut JoinSet<(IdentifyRunId, CheckSettled)>,
+    checking: &mut JoinSet<(IdentifyRunId, CheckEnd)>,
     key: &crate::CandidateKey,
     run: IdentifyRunId,
     report: RunReport,
 ) {
-    let Some(check) = queue.checks.checks.iter_mut().find(|check| {
-        matches!(check.state, CheckState::Running { run: running, .. } if running == run)
-            && check.candidate.key() == *key
+    let started = &mut queue.checks.started;
+    let Some(index) = started.iter().position(|check| {
+        matches!(check.state, CheckState::Running) && check.run == run && check.started.key == *key
     }) else {
         return;
     };
     let answer = match report {
         RunReport::Unanswered(IdentifyState::Idle) => {
-            check.state = CheckState::Unreached;
+            let check = started.remove(index);
+            settle_stop(context, queue, settle_token, checking, check, Stopped::Unreached);
             return;
         }
         RunReport::Unanswered(_) => return,
         RunReport::Answered(answer) => answer,
     };
-    let CheckState::Running { check_id, .. } =
-        std::mem::replace(&mut check.state, CheckState::Waiting)
-    else {
-        unreachable!("the check was found running");
-    };
+    let check = started.remove(index);
     // The run ended on its own; only its extraction may still be working.
     context.import.cancel_candidate_extraction(key);
-    let abandon = settle_token.child_token();
-    check.state =
-        CheckState::Settling { run, check_id: check_id.clone(), abandon: abandon.clone() };
-    let candidate = check.candidate.clone();
-    let context = context.clone();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the settle catches its own panic, and the queue joins every settle in its set and tells of a failed join"
-    )]
-    checking.spawn(async move {
-        let settled = settle_check(&context, &candidate, run, check_id, answer, &abandon).await;
-        (run, settled)
+    let (context, started) = (context.clone(), check.started.clone());
+    let candidate = check.candidate.clone().expect("a check that runs has read its candidate");
+    settle(queue, settle_token, checking, check, |closing| async move {
+        let check_id = started.check_id.clone();
+        match settle_check(&context, &candidate, run, check_id, answer, &closing).await {
+            CheckSettled::Stored { picked_unattended, cover_to_fetch } => {
+                CheckEnd::Stored { picked_unattended, cover_to_fetch }
+            }
+            CheckSettled::Failed(failure) => {
+                store_stop(&context, &started, Stopped::Failed(failure), &closing).await
+            }
+            CheckSettled::Refused => CheckEnd::Refused,
+            CheckSettled::Abandoned => CheckEnd::Abandoned,
+        }
     });
 }
 
-/// What one settled check does to the queue, and the import it starts.
+/// What one ended check does to the queue, and the import it starts.
 pub(super) async fn finish(
     context: &Context,
     queue: &mut Queue,
     run: IdentifyRunId,
-    settled: CheckSettled,
+    end: CheckEnd,
 ) {
-    // A stored match gets its cover whatever became of the check, and the
-    // cover's row says what may import it.
-    queue.look_for_covers |= matches!(settled, CheckSettled::Stored { cover_to_fetch: true, .. });
-    let index = queue.checks.checks.iter().position(|check| {
-        matches!(check.state, CheckState::Settling { run: settling, .. } if settling == run)
-    });
-    let Some(index) = index else {
-        // The queue dropped the check after the write of its pick had begun.
+    // A stored match gets its cover, and the cover's row says what may import
+    // it.
+    queue.look_for_covers |= matches!(end, CheckEnd::Stored { cover_to_fetch: true, .. });
+    let started = &mut queue.checks.started;
+    let Some(index) = started.iter().position(|check| check.run == run) else {
         return;
     };
-    let check = queue.checks.checks.remove(index);
-    let key = check.candidate.key();
-    match settled {
-        CheckSettled::Stored { picked_unattended, cover_to_fetch } => {
+    let given_up = match &started[index].state {
+        CheckState::Settling { abandon } => abandon.is_cancelled(),
+        CheckState::Running => unreachable!("a check that ended was settling"),
+    };
+    if matches!(end, CheckEnd::Unstored) && !given_up {
+        // The store holds damage, which each run of the check would meet again:
+        // the check stays with the queue, which so doesn't start it.
+        return;
+    }
+    let key = started.remove(index).started.key;
+    queue.checks.look_for_waiting = true;
+    match end {
+        CheckEnd::Stored { picked_unattended, cover_to_fetch } => {
             info!("identification: checked {key}'s answer against its pictures");
             if picked_unattended && !cover_to_fetch {
                 context.import.import_when_identified(&key, false, true).await;
             }
         }
-        CheckSettled::Failed(failure) => {
-            let CheckState::Settling { ref check_id, .. } = check.state else {
-                unreachable!("the check was found settling");
-            };
-            fail(context, &check, Some(check_id.clone()), failure).await;
+        CheckEnd::Stopped => {
+            info!("identification: the check of {key}'s answer stopped and is still owed");
         }
-        // The mark the run was of is gone or is another, which is a check of
-        // its own.
-        CheckSettled::Refused => {
-            let CheckState::Settling { check_id, .. } = check.state else {
-                unreachable!("the check was found settling");
-            };
-            match owed_check(context, &key).await {
-                Ok(Some((_, owed))) if owed.check_id != check_id => {
-                    join(context, queue, &key).await;
-                }
-                Ok(_) => {
-                    info!("identification: the check of {key}'s answer was refused");
-                }
-                Err(error) => {
-                    record(context, "Read the check a candidate is owed", Some(&key), Err(error));
-                }
-            }
+        CheckEnd::Refused => {
+            info!("identification: the check of {key}'s answer was refused");
         }
-        CheckSettled::Abandoned => {
+        CheckEnd::Abandoned | CheckEnd::Unstored => {
             info!("identification: the check of {key}'s answer was given up");
         }
     }

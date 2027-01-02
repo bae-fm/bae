@@ -2,9 +2,9 @@
 //! of `import_candidate_standing` that say `queued`: whoever asks for an
 //! identification, and whatever ends one, writes the candidate's row in the
 //! write that does so, and the loop takes the next row. In memory the loop keeps
-//! what the rows do not say: the tasks of the runs it has going, and the checks.
-//! Which candidate each open pane shows is in memory too, and the panes change
-//! it ([`ShownCandidates`]). Surfaces read the rows.
+//! what the rows do not say: the tasks of the runs it has going, and the checks
+//! it has started. Which candidate each open pane shows is in memory too, and the
+//! panes change it ([`ShownCandidates`]). Surfaces read the rows.
 
 use super::*;
 use crate::tables::NextIdentification;
@@ -143,6 +143,7 @@ impl Queue {
 /// refused the answer it is given up, and otherwise it settles to its end.
 async fn follow_rows(context: &Context, queue: &mut Queue) {
     queue.look_for_waiting = true;
+    queue.checks.follow_rows();
     let running: Vec<_> = queue.runs.iter().map(|run| run.candidate.key()).collect();
     let shown = context.shown.now();
     let keys = running.iter().chain(&shown);
@@ -158,7 +159,6 @@ async fn follow_rows(context: &Context, queue: &mut Queue) {
         .filter(|held| shown.contains(&held.key))
         .map(|held| held.files.clone())
         .collect();
-    let mut ended = Vec::new();
     for run in std::mem::take(&mut queue.runs) {
         let key = run.candidate.key();
         let now = in_flight.iter().find(|held| held.key == key);
@@ -177,15 +177,9 @@ async fn follow_rows(context: &Context, queue: &mut Queue) {
                     refused
                 }
             };
-        if over {
-            ended.push(run.files);
-        } else {
+        if !over {
             queue.runs.push(run);
         }
-    }
-    checks::drop_replaced(context, queue).await;
-    for files in ended {
-        checks::join_files(context, queue, &files.content_hash).await;
     }
 }
 
@@ -209,7 +203,7 @@ async fn is_refused(context: &Context, key: &crate::CandidateKey, run: IdentifyR
 /// A person cancelled the identification of each of `asked`, whose write ended
 /// `cancelled`: their runs stop, and an answer being settled is given up. A run
 /// the loop did not start, such as a library release's re-identify sheet, stops
-/// too. The check an earlier answer is owed goes on.
+/// too. The check that an earlier answer is owed goes on.
 async fn end_cancelled(
     context: &Context,
     queue: &mut Queue,
@@ -217,6 +211,7 @@ async fn end_cancelled(
     cancelled: &[crate::tables::CancelledIdentification],
 ) {
     queue.look_for_waiting = true;
+    queue.checks.follow_rows();
     for run in cancelled.iter().filter_map(|cancelled| cancelled.run) {
         let Some(index) = queue.index_of(run) else {
             continue;
@@ -233,9 +228,6 @@ async fn end_cancelled(
         if !held && !queue.checks.is_running(key) {
             context.import.stop_identification(key);
         }
-    }
-    for cancelled in cancelled {
-        checks::join(context, queue, &cancelled.key).await;
     }
     info!("identification: cancelled {} candidate(s)", cancelled.len());
 }
@@ -269,7 +261,12 @@ pub(super) async fn run(
     bus: &mut crate::ImportEvents,
     commands: &mut mpsc::UnboundedReceiver<Command>,
 ) {
-    let mut queue = Queue { look_for_waiting: true, look_for_covers: true, ..Queue::default() };
+    let mut queue = Queue {
+        look_for_waiting: true,
+        look_for_covers: true,
+        checks: checks::Checks::of_an_opened_library(),
+        ..Queue::default()
+    };
     // Nothing is awaited as the queue starts, whatever a queue before it left
     // awaited.
     context.catalogs.await_work(Awaiting::Identification, &queue.awaited);
@@ -278,18 +275,17 @@ pub(super) async fn run(
     #[cfg(any(test, feature = "test-utils"))]
     let mut commands_taken: Vec<tokio::sync::oneshot::Sender<()>> = Vec::new();
     let mut settling = JoinSet::<(AnsweredRun, Settled)>::new();
-    let mut checking = JoinSet::<(IdentifyRunId, CheckSettled)>::new();
+    let mut checking = JoinSet::<(IdentifyRunId, checks::CheckEnd)>::new();
     let mut fetching = JoinSet::<String>::new();
     // Shutdown cancels the settles and the covers' downloads and waits for
     // them rather than aborting a durable write.
     let settle_token = token.child_token();
     let fetch_token = token.child_token();
-    checks::join_owed(context, &mut queue).await;
 
     loop {
         queue.await_shown_work(context);
         fill_slots(context, &mut queue).await;
-        checks::fill(context, &mut queue).await;
+        checks::fill(context, &mut queue, &settle_token, &mut checking).await;
         fetch_covers(context, &mut queue, &fetch_token, &mut fetching).await;
         #[cfg(any(test, feature = "test-utils"))]
         {
@@ -386,8 +382,8 @@ pub(super) async fn run(
                 }
             },
             Some(result) = checking.join_next() => match result {
-                Ok((run, settled)) => {
-                    checks::finish(context, &mut queue, run, settled).await;
+                Ok((run, end)) => {
+                    checks::finish(context, &mut queue, run, end).await;
                 }
                 Err(error) => {
                     context.diagnostics.bug(TaskFailed::of_join(SETTLE_CHECK, error));
@@ -423,9 +419,11 @@ pub(super) async fn run(
                 .await;
             }
             // The store failed the last take, or the last read of the covers to
-            // fetch: the loop makes it again.
+            // fetch or of the checks: the loop makes it again.
             () = tokio::time::sleep(WRITE_AGAIN_AFTER),
-                if queue.take_failed || queue.cover_read_failed => {}
+                if queue.take_failed
+                    || queue.cover_read_failed
+                    || queue.checks.read_failed() => {}
         }
     }
 }
@@ -546,7 +544,7 @@ async fn start(
             context.import.stop_identification(&key);
         }
     }
-    checks::drop_replaced(context, queue).await;
+    checks::give_way(context, queue, &files).await;
     let work = context.catalogs.new_work();
     let priority = match admission {
         Admission::Requested => CallPriority::Requested,
@@ -554,7 +552,6 @@ async fn start(
     };
     let class = CallClass::of_work(priority, work);
     info!("identification: identifying {key} as {class:?}");
-    let content_hash = files.content_hash.clone();
     queue.runs.push(Run {
         candidate: candidate.clone(),
         files,
@@ -578,7 +575,7 @@ async fn start(
             .fail_identification_start(&key, run, crate::SaveFailure::NotWritten { error })
             .await,
     );
-    checks::join_files(context, queue, &content_hash).await;
+    queue.checks.follow_rows();
 }
 
 /// Start the driver of `run`, or say why it could not start.

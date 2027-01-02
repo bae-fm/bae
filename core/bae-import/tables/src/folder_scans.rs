@@ -155,7 +155,7 @@ coven::read!(
 /// The end of a generation whose tree was read in full: remove the entries
 /// and sidecars it did not see, rebuild the groupings they fed, and mark the
 /// root complete, or not watched, for `unwatched`, when its directories could
-/// not all be watched.
+/// not all be watched. Each check that could not reach its folder waits again.
 fn finish_read_tree(
     sql: &WriteContext<'_>,
     watched_folder_path: &Path,
@@ -172,6 +172,7 @@ fn finish_read_tree(
         Some(reason) => store_unwatched(sql, watched_folder_path, generation, reason)?,
     };
     let regrouped = super::release_groupings::rebuild_groupings(sql, &pruned, &pruned_sidecars)?;
+    crate::import_state::check_queue_rows::retry_unreached_checks_on(sql)?;
     Ok(FinishedScan { pruned, regrouped })
 }
 

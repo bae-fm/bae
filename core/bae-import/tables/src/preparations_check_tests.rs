@@ -281,7 +281,7 @@ async fn a_failed_check_that_a_decision_ended_is_not_recorded() {
             error: "the disk is full".to_string(),
         };
         tables
-            .fail_picture_check(&pane_candidate_key(), &files, Some(owed.check_id), failure)
+            .fail_picture_check(&pane_candidate_key(), &files, &owed.check_id, failure)
             .await
             .unwrap();
 

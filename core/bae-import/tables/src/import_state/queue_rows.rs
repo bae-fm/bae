@@ -91,6 +91,7 @@ fn admit_on(
     files: &CandidateFiles,
     admission: Admission,
 ) -> Result<Vec<CandidateKey>, DbError> {
+    super::check_queue_rows::retry_failed_check_on(sql, &files.content_hash)?;
     let place = place_behind_on(sql)?;
     let admit = IdentificationChange::Admit { files: files.clone(), admission, place };
     Ok(change_identification_on(sql, key, &admit)?.copies)
@@ -444,20 +445,6 @@ impl CandidateBeingIdentified {
     }
 }
 
-// The stored answers that are owed a check while their files are being
-// identified, whose run decides the answer in place of the check.
-coven::read!(
-    ChecksReplaced { content_hash: String },
-    r#"
-    SELECT owed.content_hash
-    FROM import_candidate_picture_check AS owed
-    WHERE EXISTS (
-        SELECT 1 FROM import_candidate_standing AS standing
-        WHERE standing.content_hash = owed.content_hash
-            AND standing.identification IN ('queued', 'running', 'finalizing', 'reading_pick'))
-"#
-);
-
 // The candidates on the queue, in its order.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
@@ -580,19 +567,6 @@ impl ImportTables {
         let request = InFlightOfKeysParams { keys: crate::key_hex_list(keys.into_iter()) };
         let in_flight = self.store.read_rows(request).await?;
         in_flight.into_iter().map(CandidateBeingIdentified::of).collect()
-    }
-
-    /// Whether a candidate with the files `files` is being identified.
-    pub async fn files_being_identified(&self, files: &CandidateFiles) -> Result<bool, DbError> {
-        let files = files.clone();
-        self.store.read(move |sql| Ok(!copies_in_flight_on(&sql, &files)?.is_empty())).await
-    }
-
-    /// The content hashes of the stored answers that are owed a check and
-    /// whose files are being identified.
-    pub async fn picture_checks_replaced(&self) -> Result<Vec<String>, DbError> {
-        let replaced = self.store.read_rows(ChecksReplacedParams {}).await?;
-        Ok(replaced.into_iter().map(|owed| owed.content_hash).collect())
     }
 
     /// The candidates on the queue, in its order, each with the admission that

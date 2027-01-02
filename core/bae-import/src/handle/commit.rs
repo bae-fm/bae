@@ -21,6 +21,7 @@ impl ImportServiceHandle {
     /// The candidate at `key` as an identification can still answer it: a
     /// stored, actionable release that is not set aside, imported or claimed
     /// by an import.
+    #[cfg(test)]
     pub(crate) async fn answerable_candidate(
         &self,
         key: &crate::CandidateKey,

@@ -4170,16 +4170,22 @@ A check that can't finish:
   the reader refuses or whose file bae can't read, and counts it as read
   (§3.3).
 - When bae can't reach the folder or its drive, it stores nothing of what the
-  check read, keeps the check and tries it again once a scan of a watched folder
-  ends.
+  check read, keeps the check and stores that it couldn't reach the folder. bae
+  tries the check again once a scan of a watched folder ends, or the library
+  opens again.
 - When the folder's files changed or are gone, bae ends the check. A folder
   that was renamed or moved keeps it.
 - When a catalog fails, bae shows the Lookup error with *Retry*, as in any run,
   and counts the pictures as read.
 - When bae itself fails, it shows a failed identification with *Retry* and
-  keeps the check.
+  keeps the check, which waits while that failure shows.
 
-Closing bae keeps every owed check, and opening the library queues them again.
+When the store refuses to store either, bae writes it again after a wait, until
+the store takes it or the library closes.
+
+The stored checks are the queue: bae reads the next one to run from them, and
+reads them again after a wait when it can't read them. Closing bae keeps every
+owed check, and opening the library starts them again.
 For a candidate with no picture, the first answer is final. Picking another
 server, or switching a catalog off, starts a check under way again. Identifying a library
 release again reads its pictures before it answers.
@@ -14668,7 +14674,7 @@ Keyed by the candidate's content hash.
 | `import_candidate_release_link`, `import_candidate_release_link_partner`, `import_candidate_release_link_album` | the pressing or album the candidate is linked to |
 | `import_candidate_claimed_record`, `import_candidate_offered_cover` | what the link claims (§3.5, §3.7): the records its claimed releases describe it by, merged, or a linked album's albums; and the covers a linked pressing offers the picker, in order. They follow each later store of a claimed release or change to the albums kept for its album, and go with the link |
 | `import_candidate_pane_failure` | the pane's last command, when it failed, and why |
-| `import_candidate_picture_check`, `import_candidate_check_release` | the check a stored answer is owed against the folder's pictures (§3.4): an id that names it, what the answer's run asked and got (the server each catalog was asked at and the lookup choices, each lookup with what its catalog answered, the releases it read and how each read that failed did so), the covers that the release the answer picked offers, in the order a fetch tries them (§3.7), where the answer picked one, whether a fetch of those covers ended, the draft, author, provenance, link and cover the candidate had before the pick, with its row of `import_candidate_pick_cover` then, if it had one, and the catalog releases that link and provenance name and that the run read, which stay stored while the row does. The check's write and a person's decision about the candidate delete it |
+| `import_candidate_picture_check`, `import_candidate_check_release` | the check a stored answer is owed against the folder's pictures (§3.4): an id that names it, what the answer's run asked and got (the server each catalog was asked at and the lookup choices, each lookup with what its catalog answered, the releases it read and how each read that failed did so), the covers that the release the answer picked offers, in the order a fetch tries them (§3.7), where the answer picked one, whether a fetch of those covers ended, the draft, author, provenance, link and cover the candidate had before the pick, with its row of `import_candidate_pick_cover` then, if it had one, and the catalog releases that link and provenance name and that the run read, which stay stored while the row does; and what stopped the check's last run, if something did: bae couldn't reach the folder, until a scan of a watched folder ends or the library opens, or bae failed it, until the candidate is queued to be identified. The rows are the queue of the checks. The check's write and a person's decision about the candidate delete it |
 | `import_candidate_pick_cover` | the covers of the pressing identification picked, while the draft has none of them: the list in the order a fetch tries them (§3.7), each a picture of the Cover Art Archive; an id that names the fetch; the fetches it replaced that have not ended, each with its id and the covers of it that this list has too, which a library that opens runs again; the copy of the files that an import after it is of; whether *Import automatically when identified* may import once it ends (not while bae still owes the answer's check against the pictures, nor after the person retried the fetch or cancelled an identification, or after bae queued a later run; a check's write that keeps the covers allows it again); and either, while it is to fetch, whether Import was asked of it, or how it failed. The verdict's write stores the row when the list has a cover. A fetch that gets a picture, or finds none in the list, deletes it, and a fetch that fails writes how it failed into it. A decision about the candidate, a removal and an import delete it in their own writes. The write that admits a later run keeps it and stops it from starting an import. An index has the rows still to fetch |
 | `import_candidate_failure` | why the last import failed: the failure's category and its causes |
 
