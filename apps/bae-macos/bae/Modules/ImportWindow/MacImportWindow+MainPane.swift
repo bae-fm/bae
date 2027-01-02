@@ -33,7 +33,12 @@ extension MacImportWindow {
                     catch { uiStore.showError(error) }
                 }
             },
-            onCancelAllImports: { importer.cancelAllImports() }
+            onCancelAllImports: {
+                UnansweredCommand.task(counting: importer.unanswered) {
+                    do { try await importer.cancelAllImports() }
+                    catch { uiStore.showError(error) }
+                }
+            }
         )
     }
 

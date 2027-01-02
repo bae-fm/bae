@@ -131,10 +131,6 @@ impl Importer for FakeImporter {
         CatalogApply { apply: None, steps: PulledValues::map(source, std::convert::identity) }
     }
 
-    fn cancel_all_imports(&self) {
-        self.settings.line.record_infallible("cancel_all_imports");
-    }
-
     fn add_watched_folder(
         self: Arc<Self>,
         path: Vec<u8>,
@@ -238,6 +234,7 @@ impl Importer for FakeImporter {
         identify_automatically(candidate_key: Vec<u8>);
         cancel_candidate_identification(candidate_key: Vec<u8>);
         cancel_all_identification();
+        cancel_all_imports();
         rerun_identify_for_candidate(candidate_key: Vec<u8>);
         auto_identify_release(release_id: String);
         edit_release_lookup_choices(release_id: String, edit: BridgeLookupChoiceEdit);

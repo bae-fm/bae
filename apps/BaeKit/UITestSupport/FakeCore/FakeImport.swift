@@ -90,6 +90,10 @@
             /// does.
             public let cancelIdentificationFailure = Recorded<BridgeError?>(nil)
 
+            /// How core refuses *Cancel all* of the imports, when the test says
+            /// it does.
+            public let cancelAllImportsFailure = Recorded<BridgeError?>(nil)
+
             /// How core refuses to identify a folder again, when the test says
             /// it does.
             public let rerunIdentifyFailure = Recorded<BridgeError?>(nil)
@@ -733,8 +737,12 @@
                 ) {}
             }
 
-            public override func cancelAllImports() {
-                line.record("import.cancelAllImports")
+            public override func cancelAllImports() async throws {
+                try await line.cancellableWrite("import.cancelAllImports") {
+                    if let failure = cancelAllImportsFailure.value {
+                        throw failure
+                    }
+                }
             }
 
             public override func subscribeImportCounts()

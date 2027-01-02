@@ -389,7 +389,7 @@ coven::write!(
 
 /// Store `standing` as `candidate_key`'s row, or remove the row when nothing
 /// is running for it.
-fn write_on(
+pub(super) fn write_on(
     sql: &WriteContext<'_>,
     candidate_key: &CandidateKey,
     standing: &StoredStanding,
@@ -569,56 +569,6 @@ pub(super) fn end_identification_of_files_on(
     Ok(())
 }
 
-/// Claim `candidate_key` for `import_id`, queued. `false`, changing nothing,
-/// when an import already owns it: one import of a candidate at a time.
-fn claim_import_on(
-    sql: &WriteContext<'_>,
-    candidate_key: &CandidateKey,
-    import_id: &str,
-) -> Result<bool, DbError> {
-    let mut standing = load_standing_on(sql, candidate_key)?;
-    if standing.import.is_some() {
-        return Ok(false);
-    }
-    standing.import = Some(StoredImport {
-        import_id: import_id.to_string(),
-        step: ImportStep::Preparing(PrepareStep::Queued),
-    });
-    write_on(sql, candidate_key, &standing)?;
-    super::pick_cover_rows::delete_pick_cover_to_fetch_of_candidate(sql, candidate_key)?;
-    Ok(true)
-}
-
-/// The step the import `import_id` that owns `candidate_key` is at now, or
-/// its end with `None`, inside the caller's write; whether it moved. Only the
-/// import holding a claim moves or ends it, so it moves nothing when that
-/// import does not own the candidate.
-pub fn move_import_on(
-    sql: &WriteContext<'_>,
-    candidate_key: &CandidateKey,
-    import_id: &str,
-    next: Option<ImportStep>,
-) -> Result<bool, DbError> {
-    let mut standing = load_standing_on(sql, candidate_key)?;
-    if standing.import.as_ref().is_none_or(|import| import.import_id != import_id) {
-        return Ok(false);
-    }
-    standing.import = next.map(|step| StoredImport { import_id: import_id.to_string(), step });
-    write_on(sql, candidate_key, &standing)?;
-    Ok(true)
-}
-
-/// What a test's claim of a candidate for an import did.
-#[cfg(any(test, feature = "test-utils"))]
-#[derive(Debug, Clone, PartialEq)]
-pub enum ImportClaim {
-    /// The import owns the candidate, and the identification change the
-    /// claim made with it, when it was asked to make one, did this.
-    Claimed { identification: Option<IdentificationMove> },
-    /// Another import owns it; nothing changed.
-    Refused,
-}
-
 impl ImportTables {
     /// Remove every candidate's standing, every run's published state and
     /// every typed search: what the library opens with, since nothing they
@@ -706,94 +656,6 @@ impl ImportTables {
             })
             .await
     }
-
-    /// Claim `candidate_key` for `import_id` whatever the scan holds at it,
-    /// for a test, and, when the claim lands, make `identification` to the
-    /// candidate's identification in the same write.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn claim_candidate_import(
-        &self,
-        candidate_key: &CandidateKey,
-        import_id: &str,
-        identification: Option<IdentificationChange>,
-    ) -> Result<ImportClaim, DbError> {
-        let candidate_key = candidate_key.clone();
-        let import_id = import_id.to_string();
-        self.store
-            .call(move |sql| {
-                if !claim_import_on(sql, &candidate_key, &import_id)? {
-                    return Ok(ImportClaim::Refused);
-                }
-                let identification = identification
-                    .map(|change| change_identification_on(sql, &candidate_key, &change))
-                    .transpose()?
-                    .map(|moves| moves.own);
-                Ok(ImportClaim::Claimed { identification })
-            })
-            .await
-    }
-
-    /// Claim the scanned candidate at `candidate_key`, prepared from the
-    /// files `files` names, for `import_id`, ending its identification in
-    /// the same write. The write reads the candidate's entry and standing
-    /// itself, and is refused unless the scan lists it with those files and
-    /// it may still be edited — and, with `refuse_identifying`, while it is
-    /// being identified.
-    pub async fn claim_scanned_candidate_import(
-        &self,
-        candidate_key: &CandidateKey,
-        files: &bae_import_base::CandidateFiles,
-        import_id: &str,
-        refuse_identifying: bool,
-    ) -> Result<(), bae_import_base::ImportError> {
-        let candidate_key = candidate_key.clone();
-        let files = files.clone();
-        let import_id = import_id.to_string();
-        self.store
-            .write(move |sql| {
-                let sql = &sql;
-                let entry = crate::release_groupings::require_editable_files_on(
-                    sql,
-                    &candidate_key,
-                    &files.content_hash,
-                    files.file_edit_revision,
-                )?;
-                if refuse_identifying && entry.runtime.identifying() {
-                    return Err(bae_import_base::ImportError::CandidateBeingIdentified);
-                }
-                // The standing the gate just read, in this write, holds no
-                // import.
-                assert!(
-                    claim_import_on(sql, &candidate_key, &import_id)?,
-                    "the unclaimed candidate {candidate_key} refused a claim"
-                );
-                change_identification_on(sql, &candidate_key, &IdentificationChange::Ended)?;
-                Ok(())
-            })
-            .await
-    }
-
-    /// The step the import `import_id` that owns `candidate_key` is at now,
-    /// or its end with `None`.
-    pub async fn move_candidate_import(
-        &self,
-        candidate_key: &CandidateKey,
-        import_id: &str,
-        next: Option<ImportStep>,
-    ) -> Result<(), bae_import_base::ImportError> {
-        let candidate_key = candidate_key.clone();
-        let import_id = import_id.to_string();
-        let moved = {
-            let (candidate_key, import_id) = (candidate_key.clone(), import_id.clone());
-            self.store
-                .call(move |sql| move_import_on(sql, &candidate_key, &import_id, next))
-                .await?
-        };
-        match moved {
-            true => Ok(()),
-            false => Err(CandidateStateRefusal::NotOwner { import_id, candidate_key }.into()),
-        }
-    }
 }
 
 /// A column of a candidate's standing a planted write failure keys on.
@@ -849,9 +711,31 @@ impl ImportTables {
         column: StandingColumn,
         value: &str,
     ) {
+        Self::allow_standing_writes_for_test(directory, column, value, "NEW", ["INSERT", "UPDATE"])
+            .await;
+    }
+
+    /// Undo [`Self::fail_standing_writes_leaving_for_test`] of the same
+    /// `column` and `value`, as a disk that has room again.
+    pub async fn allow_standing_writes_leaving_for_test(
+        directory: &std::path::Path,
+        column: StandingColumn,
+        value: &str,
+    ) {
+        Self::allow_standing_writes_for_test(directory, column, value, "OLD", ["DELETE", "UPDATE"])
+            .await;
+    }
+
+    async fn allow_standing_writes_for_test(
+        directory: &std::path::Path,
+        column: StandingColumn,
+        value: &str,
+        row: &str,
+        statements: [&str; 2],
+    ) {
         let column = column.name();
-        let repair = ["INSERT", "UPDATE"].map(|statement| {
-            format!("DROP TRIGGER fail_standing_{statement}_NEW_{column}_{value};")
+        let repair = statements.map(|statement| {
+            format!("DROP TRIGGER fail_standing_{statement}_{row}_{column}_{value};")
         });
         let (directory, repair) = (directory.to_path_buf(), repair.concat());
         bae_util::test_spawn::on_blocking_pool(move || {

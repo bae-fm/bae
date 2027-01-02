@@ -170,14 +170,12 @@ pub(crate) async fn setup_import_service() -> TestService {
 
 impl ImportService {
     /// Queue `import_id` of the candidate at `key` as asking for an import
-    /// does — its claim on the candidate and its cancel — for a test that runs
-    /// the worker's steps itself.
+    /// does, for a test that runs the worker's steps itself.
     pub(crate) async fn queue_import_for_test(&self, key: &crate::CandidateKey, import_id: &str) {
         self.runtime
             .claim_for_import(key, import_id, false)
             .await
             .expect("a test queues an import of a candidate no import owns");
-        self.import_cancels.register(key, import_id);
     }
 }
 

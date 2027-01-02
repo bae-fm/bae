@@ -67,6 +67,7 @@ pub use bae_import_list::selection;
 pub mod service;
 pub use bae_import_base::session;
 pub(crate) mod shared_album;
+mod stored_end;
 pub use bae_import_list as import_list;
 pub use bae_import_tables as tables;
 #[cfg(any(test, feature = "test-utils"))]
@@ -135,9 +136,8 @@ pub(crate) struct ImportServices {
     /// How far the scans of whole watched folders have got, which the scan
     /// passes count and the apps follow.
     scan_counter: scan_counts::ScanCounter,
-    /// The imports between their claim and their end, which a person can
-    /// cancel: shared by the handle that claims and cancels them and the
-    /// worker that runs them.
+    /// The handle of the worker's running import, which drops its work: shared
+    /// by the handle whose cancels end imports and the worker that runs them.
     import_cancels: import_cancel::ImportCancels,
     /// The fetches of picks' covers running now, which an import waits for.
     pick_cover_fetches: pick_cover_fetches::PickCoverFetches,

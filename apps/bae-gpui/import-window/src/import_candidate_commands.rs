@@ -47,6 +47,8 @@ enum ImportTaskKey {
     RemoveFolder(Vec<u8>),
     /// Taking every candidate off the identification queue.
     CancelIdentification,
+    /// Cancelling every import that has not begun writing its release.
+    CancelImports,
 }
 
 /// The candidate commands of one import screen. A repeated command cancels the one it replaces,
@@ -310,8 +312,9 @@ impl<I: Importer> ImportCandidateCommands<I> {
     }
 
     /// Cancels every import that has not begun writing its release.
-    pub fn cancel_all_imports(&self) {
-        self.importer.cancel_all_imports();
+    pub fn cancel_all_imports(&mut self, window: &Window, cx: &mut App) {
+        let cancel = self.importer.clone().cancel_all_imports();
+        self.start(ImportTaskKey::CancelImports, window, cx, cancel, |(), _| {});
     }
 
     /// Imports the candidate at `key`; core holds everything it imports. The pane states why an
@@ -353,7 +356,8 @@ impl<I: Importer> Drop for ImportCandidateCommands<I> {
                 | ImportTaskKey::CombineFolder(_)
                 | ImportTaskKey::RefreshFolder(_)
                 | ImportTaskKey::RemoveFolder(_)
-                | ImportTaskKey::CancelIdentification => running.detach(),
+                | ImportTaskKey::CancelIdentification
+                | ImportTaskKey::CancelImports => running.detach(),
                 ImportTaskKey::RevealSources(_) | ImportTaskKey::RevealSelection => {}
             }
         }

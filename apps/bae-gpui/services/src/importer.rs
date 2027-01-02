@@ -115,7 +115,6 @@ macro_rules! importer {
         pub trait Importer: Send + Sync + 'static {
             /// A new apply of a catalog release, which the pick that follows its step names.
             fn catalog_apply(&self) -> CatalogApply;
-            fn cancel_all_imports(&self);
             $(
                 $(#[$doc])*
                 fn $name(
@@ -130,10 +129,6 @@ macro_rules! importer {
                 let apply = self.import.catalog_apply();
                 let steps = pulled!(self.import.subscribe_catalog_apply_step(apply.clone()));
                 CatalogApply { apply: Some(apply), steps }
-            }
-
-            fn cancel_all_imports(&self) {
-                self.import.cancel_all_imports()
             }
 
             $(
@@ -228,6 +223,7 @@ importer! {
     fn cancel_candidate_identification(candidate_key: Vec<u8>) -> () =
         import.cancel_candidate_identification;
     fn cancel_all_identification() -> () = import.cancel_all_identification;
+    fn cancel_all_imports() -> () = import.cancel_all_imports;
     fn rerun_identify_for_candidate(candidate_key: Vec<u8>) -> () =
         import.rerun_identify_for_candidate;
     fn auto_identify_release(release_id: String) -> () = import.auto_identify_release;

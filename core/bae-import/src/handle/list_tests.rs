@@ -112,11 +112,7 @@ async fn importing_shows_a_queued_and_a_running_import_until_it_ends() {
 
     handle
         .runtime
-        .move_import(
-            &key,
-            "import-1",
-            Some(crate::ImportStep::Running(crate::ImportPhase::ReadingFiles)),
-        )
+        .move_import(&key, "import-1", crate::ImportStep::Running(crate::ImportPhase::ReadingFiles))
         .await
         .unwrap();
     list.shows(&[&key]).await;

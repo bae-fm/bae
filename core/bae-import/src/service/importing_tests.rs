@@ -207,6 +207,57 @@ async fn a_failed_import_whose_candidate_changed_meanwhile_files_no_bug_report()
         .await;
 
     assert_eq!(bugs.reports(), Vec::new());
+    assert!(
+        !test.service.runtime.import_claimed(&candidate_key).await.unwrap(),
+        "the import that ended claims its candidate no more"
+    );
+}
+
+/// A failed import whose end the store refuses goes on until the store takes
+/// it: its row says so, bae reports the refusal once, and the row ends with the
+/// failure once the store works again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_import_ends_once_the_store_takes_its_end() {
+    let mut test = setup_import_service().await;
+    let bugs = Arc::new(bae_diagnostics::HeardBugReports::new());
+    test.service.diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
+    let folder = test.temp.path().join("album");
+    test.temp.create_folder(&folder);
+    let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
+    test.temp.copy_fixture(&fixture, folder.join("01 Track 1.flac"));
+    let (key, stored) = store_scanned_candidate(&test, &folder, "Album").await;
+    let content_hash = stored.candidate.content_hash.clone();
+    test.service.ids =
+        Arc::new(IdsThatPanicOnce { panicked: std::sync::atomic::AtomicBool::new(false) });
+    test.service.queue_import_for_test(&key, "import-fails").await;
+    let step = crate::tables::import_state::StandingColumn::ImportStep;
+    let validating = "validating_source_files";
+    crate::tables::ImportTables::fail_standing_writes_leaving_for_test(
+        test.temp.path(),
+        step,
+        validating,
+    )
+    .await;
+
+    let import =
+        test.service.do_import(local_import_command("import-fails", &key, &folder), stored);
+    let repair = async {
+        let (operation, _) =
+            bae_diagnostics::test_panic::report_about(&bugs, "Recording that failure").await;
+        assert_eq!(operation, "Record a failed import");
+        assert!(test.service.runtime.import_claimed(&key).await.unwrap(), "the import goes on");
+        crate::tables::ImportTables::allow_standing_writes_leaving_for_test(
+            test.temp.path(),
+            step,
+            validating,
+        )
+        .await;
+    };
+    tokio::join!(import, repair);
+
+    assert!(!test.service.runtime.import_claimed(&key).await.unwrap(), "the import is over");
+    let failure = test.service.tables.load_import_failure(&content_hash).await.unwrap();
+    assert!(failure.is_some(), "its failure is the candidate's");
 }
 
 /// The library album a person picks for an import to join: an album of its

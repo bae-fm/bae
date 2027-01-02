@@ -524,25 +524,23 @@ impl ImportServiceHandle {
         command: ImportCommand,
         expectation: crate::tables::ImportExpectation,
     ) -> Result<(), crate::ImportError> {
+        #[cfg(test)]
+        self.services.import_cancels.pass(crate::import_cancel::HoldPoint::Claimed).await;
         let candidate_key = command.candidate_key.clone();
         let import_id = command.import_id.clone();
-        self.services.import_cancels.register(&candidate_key, &import_id);
         let message = crate::service::ImportWorkerMessage::Import { command, expectation };
         if let Err(ended) = self.worker.send(message) {
-            self.services.import_cancels.forget(&candidate_key, &import_id);
-            self.release_import_claim(&candidate_key, &import_id).await?;
+            crate::stored_end::store_end(
+                &self.services.diagnostics,
+                "End an import that the worker could not take",
+                &candidate_key,
+                &self.tasks.stop_token(),
+                || self.runtime.end_import(&candidate_key, &import_id),
+            )
+            .await;
             return Err(ended.end.into());
         }
         Ok(())
-    }
-
-    async fn release_import_claim(
-        &self,
-        candidate_key: &crate::CandidateKey,
-        import_id: &str,
-    ) -> Result<(), crate::ImportError> {
-        let _commit = self.services.folder_state_commit.lock("release an import claim").await;
-        self.runtime.move_import(candidate_key, import_id, None).await
     }
 
     /// Claim a candidate the way committing an import does, for a test with no
@@ -565,7 +563,7 @@ impl ImportServiceHandle {
         import_id: &str,
     ) {
         self.runtime
-            .move_import(candidate_key, import_id, None)
+            .end_import(candidate_key, import_id)
             .await
             .expect("a test ends the claim it made");
     }
@@ -580,7 +578,7 @@ impl ImportServiceHandle {
         step: crate::ImportStep,
     ) {
         self.runtime
-            .move_import(candidate_key, import_id, Some(step))
+            .move_import(candidate_key, import_id, step)
             .await
             .expect("a test moves the claim it made");
     }

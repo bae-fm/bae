@@ -24,7 +24,7 @@ async fn a_finished_import_keeps_a_key_whose_answer_is_still_being_written() {
     report(&runtime, key, &files, run(1), manual_only()).await;
     claim(&runtime, key).await;
 
-    runtime.move_import(key, "imp-1", None).await.unwrap();
+    runtime.end_import(key, "imp-1").await.unwrap();
     let recorded = runtime.snapshot(key).await.unwrap().expect("the answer keeps the key");
     assert!(recorded.import.is_none());
     assert!(matches!(
@@ -49,7 +49,7 @@ async fn a_preparing_step_is_the_step_written() {
     claim(&runtime, key).await;
 
     runtime
-        .move_import(key, "imp-1", Some(ImportStep::Preparing(PrepareStep::ValidatingSourceFiles)))
+        .move_import(key, "imp-1", ImportStep::Preparing(PrepareStep::ValidatingSourceFiles))
         .await
         .unwrap();
 
@@ -284,7 +284,7 @@ async fn a_claim_is_the_queued_step_until_the_worker_takes_it_up() {
         Some(ImportInFlight { step: ImportStep::Preparing(PrepareStep::Queued) })
     );
 
-    runtime.move_import(key, "imp-1", None).await.unwrap();
+    runtime.end_import(key, "imp-1").await.unwrap();
     assert!(
         runtime.snapshot(key).await.unwrap().is_none(),
         "with nothing else running, releasing the claim empties the key"
@@ -299,7 +299,7 @@ async fn only_the_claiming_import_moves_its_claim() {
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     claim(&runtime, key).await;
     measuring(&runtime, key, 60).await;
-    runtime.move_import(key, "imp-1", None).await.unwrap();
+    runtime.end_import(key, "imp-1").await.unwrap();
     runtime.record_event(&ImportEvent::ImportProgress {
         candidate_key: key.clone(),
         progress: ImportProgress::Cancelled { import_id: "imp-1".to_string() },
@@ -324,13 +324,11 @@ async fn only_the_claiming_import_moves_its_claim() {
     };
     assert!(
         not_owner(
-            runtime
-                .move_import(key, "imp-1", Some(ImportStep::Running(ImportPhase::ReadingFiles)))
-                .await
+            runtime.move_import(key, "imp-1", ImportStep::Running(ImportPhase::ReadingFiles)).await
         ),
         "nor may the ended import move it"
     );
-    assert!(not_owner(runtime.move_import(key, "imp-1", None).await));
+    assert!(!runtime.end_import(key, "imp-1").await.unwrap());
     assert_eq!(
         runtime.snapshot(key).await.unwrap().and_then(|runtime| runtime.import),
         queued,
@@ -363,7 +361,7 @@ async fn an_import_outlives_its_candidate_leaving_the_scan(
         "{departure:?} let a second import claim the key"
     );
 
-    runtime.move_import(key, "imp-1", None).await.unwrap();
+    runtime.end_import(key, "imp-1").await.unwrap();
     runtime.record_event(&ImportEvent::ImportProgress {
         candidate_key: key.clone(),
         progress: ImportProgress::Failed {

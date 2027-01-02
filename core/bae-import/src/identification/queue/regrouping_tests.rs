@@ -647,7 +647,7 @@ async fn an_import_in_progress_refuses(way: Way, decision: Refused) {
         .expect("the decision returns")
         .expect("the decision does not panic");
     assert!(matches!(refused, Err(crate::ImportError::CandidateImportInProgress)), "{refused:?}");
-    fixture.tables().move_candidate_import(&claimed, "import-1", None).await.unwrap();
+    fixture.tables().end_candidate_import(&claimed, "import-1").await.unwrap();
     assert_eq!(
         fixture.import.load_list(crate::ImportListRequest::of(Default::default())).await.unwrap(),
         listed
@@ -700,7 +700,7 @@ async fn an_import_of_a_combination_taking_from_a_folder_refuses_reading_it_as_o
         .await;
 
     assert!(matches!(refused, Err(crate::ImportError::CandidateImportInProgress)), "{refused:?}");
-    fixture.tables().move_candidate_import(&combined, "import-1", None).await.unwrap();
+    fixture.tables().end_candidate_import(&combined, "import-1").await.unwrap();
 }
 
 /// A combine made after the run's answer is stored, and before the queue takes

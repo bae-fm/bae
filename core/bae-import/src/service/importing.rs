@@ -1,6 +1,8 @@
 use super::cover_image::ImportCover;
 use super::*;
-use crate::import_cancel::{ImportRunEnd, ImportStop};
+use crate::import_cancel::ImportStop;
+use crate::stored_end::store_end;
+use crate::tables::FailedImportEnd;
 use crate::types::{ImportStep, TrackAudio};
 use bae_util::task_failure::{caught, TaskFailed};
 
@@ -19,88 +21,105 @@ impl ImportService {
             expectation,
             command.destination,
         );
-        let run = self
+        let ended = self
             .import_cancels
-            .run(&candidate_key, &import_id, async {
+            .run(&import_id, async {
                 caught("an import", work).await.unwrap_or_else(|bug| {
                     Err(TaskFailed::Panicked(self.diagnostics.panicked(bug)).into())
                 })
             })
             .await;
-        let result = match run {
-            ImportRunEnd::Ran(result) => result,
-            // Whoever cancelled it while it waited already said it ended.
-            ImportRunEnd::CancelledWaiting => return,
-            // It wrote nothing and failed at nothing: no failure is recorded,
-            // and its claim ends.
-            ImportRunEnd::CancelledRunning => {
-                info!("Import of {candidate_key} was cancelled");
-                // No caller waits on the worker to hear it: a bug.
-                if let Err(error) = self.runtime.move_import(&candidate_key, &import_id, None).await
-                {
-                    self.diagnostics.report_failure_as(
-                        "End a cancelled import",
-                        &error,
-                        &format_args!(
-                            "{candidate_key}: {}",
-                            bae_util::error_text::CauseChain(&error)
-                        ),
-                    );
-                }
-                self.event_tx.send(crate::ImportEvent::ImportProgress {
-                    candidate_key,
-                    progress: ImportProgress::Cancelled { import_id },
-                });
-                return;
+        match ended {
+            Ok(()) => {}
+            Err(ImportStop::Dropped) => self.end_dropped_import(candidate_key, import_id).await,
+            Err(ImportStop::Failed(error)) => {
+                let import = ImportRun { import_id: &import_id, candidate_key: &candidate_key };
+                self.end_failed_import(import, &content_hash, edit_revision, error).await;
             }
-        };
-        if let Err(e) = result {
-            error!("Import failed: {}", e);
-            self.diagnostics.event(TelemetryEvent::ImportFailed {});
-            // The failure is recorded as what it is; the progress event carries
-            // the error's diagnostic text, which the variant Displays build
-            // from their `#[from]` source messages.
-            let failed_at = bae_store::utc_now(self.clock.as_ref());
-            let failure = crate::ImportFailure::of(&e, failed_at);
-            let error = e.to_string();
+        }
+    }
 
-            // The row goes first and the event second: the event is what the
-            // pane showing this import redraws from, and the row is what a
-            // relaunched pane reads instead. The same write ends the import's
-            // claim: the two commit or roll back together, so no read sees
-            // the import ended without its failure. No caller waits on the
-            // worker, so a write that will not land is a bug, reported with
-            // the import's own failure, the one the person was waiting to see;
-            // a refusal because the candidate changed is not.
-            match self
-                .tables
-                .fail_candidate_import(
-                    &content_hash,
-                    edit_revision,
-                    &failure,
-                    &candidate_key,
-                    &import_id,
-                )
-                .await
-            {
-                Ok(()) => {}
-                // The candidate changed meanwhile: an expected refusal, with
-                // no failure to record on it.
-                Err(crate::ImportError::CandidateState(refusal)) => warn!(
-                    "{candidate_key} changed meanwhile; its failed import ({error}) has no failure to record: {refusal}"
-                ),
-                Err(write) => self.diagnostics.report_failure_as(
-                    "Record a failed import",
-                    &write,
-                    &format_args!("Import of {candidate_key} failed: {error}. Recording that failure failed: {}", bae_util::error_text::CauseChain(&write)),
-                ),
-            }
-
+    /// End an import whose work was dropped before it wrote anything: no
+    /// failure is recorded, and its claim ends. A cancel ended it in its row
+    /// and said so; a stop of the worker leaves both to this.
+    async fn end_dropped_import(&self, candidate_key: crate::CandidateKey, import_id: String) {
+        let ended = store_end(
+            &self.diagnostics,
+            "End an import that a stop dropped",
+            &candidate_key,
+            self.import_cancels.stopping(),
+            || self.runtime.end_import(&candidate_key, &import_id),
+        )
+        .await;
+        if ended == Some(true) {
+            info!("Import of {candidate_key} was stopped");
             self.event_tx.send(crate::ImportEvent::ImportProgress {
                 candidate_key,
-                progress: ImportProgress::Failed { error, import_id },
+                progress: ImportProgress::Cancelled { import_id },
             });
         }
+    }
+
+    /// End an import that failed with `error`, which its candidate's row then
+    /// shows. One that a cancel ended failed at nothing: the step it was to
+    /// take next was no longer its to take.
+    async fn end_failed_import(
+        &self,
+        import: ImportRun<'_>,
+        content_hash: &str,
+        edit_revision: u64,
+        error: crate::ImportError,
+    ) {
+        let ImportRun { import_id, candidate_key } = import;
+        // The failure is recorded as what it is; the progress event carries
+        // the error's diagnostic text, which the variant Displays build
+        // from their `#[from]` source messages.
+        let failed_at = bae_store::utc_now(self.clock.as_ref());
+        let failure = crate::ImportFailure::of(&error, failed_at);
+        let error = error.to_string();
+
+        // The row goes first and the event second: the event is what the
+        // pane showing this import redraws from, and the row is what a
+        // relaunched pane reads instead. The same write ends the import's
+        // claim: the two commit or roll back together, so no read sees
+        // the import ended without its failure. No caller waits on the
+        // worker, so a write that will not land is a bug, reported with
+        // the import's own failure, the one the person was waiting to see;
+        // a refusal because the candidate changed is not.
+        let ended = store_end(
+            &self.diagnostics,
+            "Record a failed import",
+            &format!("Import of {candidate_key} failed: {error}. Recording that failure failed"),
+            self.import_cancels.stopping(),
+            || {
+                self.tables.fail_candidate_import(
+                    content_hash,
+                    edit_revision,
+                    &failure,
+                    candidate_key,
+                    import_id,
+                )
+            },
+        )
+        .await;
+        match ended {
+            Some(FailedImportEnd::NotOwner) => {
+                debug!("{candidate_key}'s import was cancelled as it went on: {error}");
+                return;
+            }
+            // The candidate changed meanwhile: an expected refusal, with
+            // no failure to record on it.
+            Some(FailedImportEnd::CandidateChanged(refusal)) => warn!(
+                "{candidate_key} changed meanwhile; its failed import has no failure to record: {refusal}"
+            ),
+            Some(FailedImportEnd::Recorded) | None => {}
+        }
+        error!("Import failed: {error}");
+        self.diagnostics.event(TelemetryEvent::ImportFailed {});
+        self.event_tx.send(crate::ImportEvent::ImportProgress {
+            candidate_key: candidate_key.clone(),
+            progress: ImportProgress::Failed { error, import_id: import_id.to_string() },
+        });
     }
 
     /// Prepare and run a folder import from its stored candidate and metadata
@@ -126,11 +145,7 @@ impl ImportService {
                     candidate_key: candidate_key.clone(),
                     progress: ImportProgress::Preparing { import_id: import_id.clone(), step },
                 },
-                self.runtime.move_import(
-                    &candidate_key,
-                    &import_id,
-                    Some(ImportStep::Preparing(step)),
-                ),
+                self.runtime.move_import(&candidate_key, &import_id, ImportStep::Preparing(step)),
             )
             .await?;
         let stored_candidate = match self
@@ -398,7 +413,7 @@ impl ImportService {
                 self.runtime.move_import(
                     candidate_key,
                     import_id,
-                    Some(ImportStep::Running(ImportPhase::ReadingFiles)),
+                    ImportStep::Running(ImportPhase::ReadingFiles),
                 ),
             )
             .await?;
@@ -542,7 +557,7 @@ impl ImportService {
                 self.runtime.move_import(
                     candidate_key,
                     import_id,
-                    Some(ImportStep::Running(ImportPhase::MeasuringLoudness)),
+                    ImportStep::Running(ImportPhase::MeasuringLoudness),
                 ),
             )
             .await?;
@@ -595,16 +610,18 @@ impl ImportService {
 
         let previews = self.release_previews(discovered_files, &file_ids).await?;
 
-        // Past here the release is written in one transaction, which a cancel
-        // no longer interrupts; one that came first stops the import here.
-        self.import_cancels.begin_writing(candidate_key, import_id)?;
+        // Past here the release is written in one transaction, which neither a
+        // cancel nor a stop interrupts. Once the import's row says that it
+        // writes, a cancel is refused; where one came first, the row is no
+        // longer this import's and the step is refused instead.
+        self.import_cancels.begin_writing()?;
         self.event_tx
             .send_once_written(
                 super::progress::phase_progress(run, &db_release.id, None, ImportPhase::Finalizing),
                 self.runtime.move_import(
                     candidate_key,
                     import_id,
-                    Some(ImportStep::Running(ImportPhase::Finalizing)),
+                    ImportStep::Running(ImportPhase::Finalizing),
                 ),
             )
             .await?;

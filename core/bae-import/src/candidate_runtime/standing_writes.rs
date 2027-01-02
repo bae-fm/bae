@@ -11,7 +11,9 @@ use super::CandidateRuntime;
 use crate::candidate_standing::{IdentificationChange, IdentificationStage};
 #[cfg(any(test, feature = "test-utils"))]
 use crate::tables::ImportClaim;
-use crate::tables::{CancelledIdentification, IdentificationMoves, NextIdentification};
+use crate::tables::{
+    CancelledIdentification, IdentificationMoves, ImportCancel, NextIdentification,
+};
 #[cfg(test)]
 use crate::triage::TriageRuntimeFacts;
 use crate::CandidateKey;
@@ -373,18 +375,48 @@ impl CandidateRuntime {
     }
 
     /// The step `import_id`, which owns `key`, is at now, written before the
-    /// import starts it, or its end with `None`: its claim released,
-    /// cancelled, or ended. Refused when that import does not own the key.
+    /// import starts it. Refused when that import does not own the key, as
+    /// one that a person cancelled does not.
     pub(crate) async fn move_import(
         &self,
         key: &CandidateKey,
         import_id: &str,
-        next: Option<ImportStep>,
+        step: ImportStep,
     ) -> Result<(), crate::ImportError> {
-        self.tables.move_candidate_import(key, import_id, next).await?;
+        self.tables.move_candidate_import(key, import_id, step).await?;
         #[cfg(any(test, feature = "test-utils"))]
         self.tell_every_change(std::iter::once(key)).await;
         Ok(())
+    }
+
+    /// `import_id` of `key` is over, with nothing else to store; `false` when
+    /// it does not own the key, so its end is stored already.
+    pub(crate) async fn end_import(
+        &self,
+        key: &CandidateKey,
+        import_id: &str,
+    ) -> Result<bool, DbError> {
+        let ended = self.tables.end_candidate_import(key, import_id).await?;
+        #[cfg(any(test, feature = "test-utils"))]
+        self.tell_every_change(std::iter::once(key)).await;
+        Ok(ended)
+    }
+
+    /// Cancel the import that owns `key`, unless it is writing its release.
+    pub(crate) async fn cancel_import(&self, key: &CandidateKey) -> Result<ImportCancel, DbError> {
+        let cancelled = self.tables.cancel_candidate_import(key).await?;
+        #[cfg(any(test, feature = "test-utils"))]
+        self.tell_every_change(std::iter::once(key)).await;
+        Ok(cancelled)
+    }
+
+    /// Cancel each import that is not writing its release, and return their
+    /// candidates and ids.
+    pub(crate) async fn cancel_every_import(&self) -> Result<Vec<(CandidateKey, String)>, DbError> {
+        let cancelled = self.tables.cancel_every_import().await?;
+        #[cfg(any(test, feature = "test-utils"))]
+        self.tell_every_change(cancelled.iter().map(|(key, _)| key)).await;
+        Ok(cancelled)
     }
 
     /// Whether an import owns `key`, read from its claim, for a test.

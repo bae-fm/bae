@@ -190,7 +190,7 @@ async fn covered(library: &import::Library) {
     lookups::cover_to_fetch(library, &candidate).await;
     let claim = tables.claim_candidate_import(&key, "import", None).await.unwrap();
     assert!(matches!(claim, ImportClaim::Claimed { .. }), "nothing else imports the folder");
-    tables.move_candidate_import(&key, "import", None).await.unwrap();
+    tables.end_candidate_import(&key, "import").await.unwrap();
 
     let skipped = "Covered and skipped";
     library.write(library.scan(skipped)).await;

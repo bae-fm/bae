@@ -169,6 +169,12 @@ forward! {
                 .map_err(BridgeError::from)
         }
 
+        /// Cancel every import that has not begun writing its release. When
+        /// this fails, each of them goes on.
+        fn cancel_all_imports() -> () {
+            this.library.import().cancel_all_imports().await.map_err(BridgeError::from)
+        }
+
         /// Stop identifying one candidate — take it off the identification
         /// queue, ending its run if one started — storing nothing, and go back
         /// to the draft.
@@ -541,14 +547,5 @@ forward! {
             .map(|folder| coven::path_bytes(folder))
             .collect())
     }
-    }
-}
-
-forward! {
-    BridgeImport: sync this => {
-        /// Cancel every import that has not begun writing its release.
-        fn cancel_all_imports() {
-            this.library.import().cancel_all_imports_in_background();
-        }
     }
 }

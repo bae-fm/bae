@@ -542,7 +542,7 @@ async fn an_active_import_omits_its_previous_persisted_failure_from_the_detail()
         .move_candidate_import(
             &key,
             "import-1",
-            Some(bae_import_base::ImportStep::Running(bae_import_base::ImportPhase::ReadingFiles)),
+            bae_import_base::ImportStep::Running(bae_import_base::ImportPhase::ReadingFiles),
         )
         .await
         .unwrap();
@@ -580,7 +580,7 @@ async fn the_pane_s_import_status_says_the_step_the_import_is_at() {
         bae_import_base::ImportStep::Running(bae_import_base::ImportPhase::MeasuringLoudness),
         bae_import_base::ImportStep::Running(bae_import_base::ImportPhase::Finalizing),
     ] {
-        tables.move_candidate_import(&key, "import-1", Some(step)).await.unwrap();
+        tables.move_candidate_import(&key, "import-1", step).await.unwrap();
         let detail = import_list
             .load_import_candidate(&key)
             .await

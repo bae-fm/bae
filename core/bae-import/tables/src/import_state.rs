@@ -25,6 +25,7 @@ pub mod failure_rows;
 pub mod file_decision_rows;
 pub mod fragments;
 pub mod identify_state_rows;
+pub mod import_claim_rows;
 pub mod import_commit;
 pub mod layout;
 pub mod ledger_rows;
@@ -65,9 +66,13 @@ pub use cover_rows::StoredCover;
 use failure_rows::delete_failure_on;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 use failure_rows::load_failure_on;
-pub use failure_rows::{error_of, failure_of};
+pub use failure_rows::{error_of, failure_of, FailedImportEnd};
 pub(super) use file_decision_rows::load_candidate_file_edits_on;
 use file_decision_rows::{delete_file_edits, insert_file_edits, settle_scanned_candidates};
+use import_claim_rows::move_import_on;
+pub use import_claim_rows::ImportCancel;
+#[cfg(any(test, feature = "test-utils"))]
+pub use import_claim_rows::ImportClaim;
 pub use import_commit::ImportCommitError;
 pub use import_commit::{
     ImportCommitGuard, ImportExpectation, ImportRows, NewAlbum, PreparedImportFile,
@@ -107,8 +112,6 @@ use signal_rows::{delete_signals, store_candidate_signals};
 #[cfg(any(test, feature = "test-utils"))]
 pub use standing_rows::plant_facts_on;
 #[cfg(any(test, feature = "test-utils"))]
-pub use standing_rows::ImportClaim;
-#[cfg(any(test, feature = "test-utils"))]
 pub use standing_rows::StandingColumn;
 pub use standing_rows::{load_standing_on, standing_of};
 pub use verdict_rows::folder_check_of;
@@ -118,9 +121,7 @@ pub use verdict_rows::{
 // The source releases' tests store a run's releases as a release run does.
 #[cfg(test)]
 pub(super) use run_rows::store_release_run_on;
-pub use standing_rows::{
-    change_identification_on, move_import_on, IdentificationMoves, RuntimeFactColumns,
-};
+pub use standing_rows::{change_identification_on, IdentificationMoves, RuntimeFactColumns};
 
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::LookupRef;

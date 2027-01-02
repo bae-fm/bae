@@ -127,6 +127,57 @@ async fn a_waiting_import_cancelled_ends_at_once_and_never_runs() {
     shut_down(handle).await;
 }
 
+/// Ask to import `key`, and cancel it with `cancel` once its claim is stored
+/// and before its command is on its way to the worker.
+async fn cancel_between_claim_and_command<F>(
+    handle: &ImportServiceHandle,
+    key: &crate::CandidateKey,
+    cancel: impl FnOnce(ImportServiceHandle) -> F,
+) where
+    F: std::future::Future<Output = Result<(), crate::ImportError>>,
+{
+    let claimed = handle.hold_imports(crate::import_cancel::HoldPoint::Claimed);
+    let mut events = handle.every_event();
+    let start = bae_util::test_spawn::task({
+        let (handle, key) = (handle.clone(), key.clone());
+        async move { handle.start_import(&key).await }
+    });
+    claimed.reached().await;
+
+    cancel(handle.clone()).await.unwrap();
+
+    assert_left_as_it_stood(handle, key).await;
+    claimed.release();
+    let import_id = start.await.unwrap().unwrap().expect_queued();
+    await_cancelled(&mut events, &[&import_id]).await;
+    // The worker takes the cancelled import's command up before this one's.
+    assert_imports_again(handle, key).await;
+    assert_eq!(album_count(handle).await, 1, "the cancelled import wrote no release");
+}
+
+/// A Cancel that arrives once an import has its candidate, and before its
+/// command is on its way to the worker, stops it.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_cancelled_before_its_command_is_sent_never_runs() {
+    let (handle, _tmp, key, _) = two_importable().await;
+    let cancelled = key.clone();
+    cancel_between_claim_and_command(&handle, &key, |handle| async move {
+        handle.cancel_import(&cancelled).await
+    })
+    .await;
+    shut_down(handle).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn cancelling_every_import_ends_one_whose_command_is_not_sent() {
+    let (handle, _tmp, key, _) = two_importable().await;
+    cancel_between_claim_and_command(&handle, &key, |handle| async move {
+        handle.cancel_all_imports().await
+    })
+    .await;
+    shut_down(handle).await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn cancelling_every_import_ends_the_running_and_the_waiting() {
     let (handle, _tmp, running, waiting) = two_importable().await;
@@ -168,6 +219,75 @@ async fn a_stop_cancels_the_running_import_and_each_waiting_one() {
         assert_left_as_it_stood(&handle, key).await;
     }
     runs.release();
+}
+
+/// The store refuses to change `key`'s row away from a queued import.
+async fn refuse_ending_the_queued_import(library: &TestFolder) {
+    crate::tables::ImportTables::fail_standing_writes_leaving_for_test(
+        library.path(),
+        crate::tables::import_state::StandingColumn::ImportStep,
+        "queued",
+    )
+    .await;
+}
+
+async fn allow_ending_the_queued_import(library: &TestFolder) {
+    crate::tables::ImportTables::allow_standing_writes_leaving_for_test(
+        library.path(),
+        crate::tables::import_state::StandingColumn::ImportStep,
+        "queued",
+    )
+    .await;
+}
+
+/// A Cancel that can't be written fails and leaves the import waiting, and a
+/// second one ends it once the store takes writes again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancel_that_cannot_be_stored_fails_and_can_be_asked_again() {
+    let (handle, tmp, running, waiting) = two_importable().await;
+    let runs = handle.hold_imports(crate::import_cancel::HoldPoint::Run);
+    let mut events = handle.every_event();
+    let running_id = handle.start_import(&running).await.unwrap().expect_queued();
+    let waiting_id = handle.start_import(&waiting).await.unwrap().expect_queued();
+    runs.reached().await;
+    refuse_ending_the_queued_import(&tmp[0]).await;
+
+    handle.cancel_import(&waiting).await.unwrap_err();
+    handle.cancel_all_imports().await.unwrap_err();
+
+    for key in [&running, &waiting] {
+        let runtime = handle.candidate_runtime(key).await.unwrap().expect("the import goes on");
+        assert!(runtime.import.is_some(), "{key} still imports");
+    }
+
+    allow_ending_the_queued_import(&tmp[0]).await;
+    handle.cancel_import(&waiting).await.unwrap();
+    await_cancelled(&mut events, &[&waiting_id]).await;
+    handle.cancel_all_imports().await.unwrap();
+    await_cancelled(&mut events, &[&running_id]).await;
+    runs.release();
+    assert_left_as_it_stood(&handle, &waiting).await;
+    assert_left_as_it_stood(&handle, &running).await;
+    shut_down(handle).await;
+}
+
+/// Once an import writes its release, a Cancel says that it came too late, a
+/// Cancel all leaves the import alone, and the release lands.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancel_of_an_import_that_writes_its_release_comes_too_late() {
+    let (handle, _tmp, key, _) = two_importable().await;
+    let writes = handle.hold_imports(crate::import_cancel::HoldPoint::Write);
+    let mut events = handle.every_event();
+    let import_id = handle.start_import(&key).await.unwrap().expect_queued();
+    writes.reached().await;
+
+    let refused = handle.cancel_import(&key).await;
+    handle.cancel_all_imports().await.unwrap();
+    writes.release();
+
+    assert!(matches!(refused, Err(crate::ImportError::ImportWriting)), "{refused:?}");
+    await_import_outcome(&mut events, &import_id).await.expect("the release lands");
+    shut_down(handle).await;
 }
 
 /// Cancelling what is not importing changes nothing and is not an error.

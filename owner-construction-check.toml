@@ -1706,8 +1706,9 @@ task_types = [
     "bae_import_base::folder_scanner::scan::Walk",
     "bae_import_base::folder_scanner::scan::ScanRoot",
     # One extraction in flight, what it consumes and the release it reads; one
-    # identification run's driver; one import's artist rows and registration; one
-    # loudness pass and its track streams; a test's hold on a sender.
+    # identification run's driver; one import's artist rows and the handle that
+    # drops its work; one loudness pass and its track streams; a test's hold on a
+    # sender.
     "bae_import::extraction::service::RunningExtraction",
     "bae_import::extraction::service::ExtractionInputs",
     "bae_import::extraction::service::ExtractionRelease",
@@ -1716,7 +1717,7 @@ task_types = [
     "bae_import_base::left_out::FolderInputs",
     "bae_import::identify_service::Driver",
     "bae_import_base::assemble::PersonRows",
-    "bae_import::import_cancel::RegisteredImport",
+    "bae_import::import_cancel::RunningImport",
     "bae_import::loudness::LoudnessProgressSink",
     "bae_import::loudness::LoudnessProgress",
     "bae_track_audio::track_sources::SourceStream",

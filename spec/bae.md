@@ -3300,7 +3300,8 @@ still waiting or running.
 While imports wait or run on a Mac, Windows or Linux, whoever started them,
 the list's filter row shows *Importing…*. Clicking it opens a popover that
 counts them and offers *Cancel all*, which cancels every import that has not
-begun writing its release (§3.7).
+begun writing its release (§3.7). When bae can't store the cancel, each of them
+goes on, and an alert says why.
 
 Imported lists first the releases that still have files in coven's upload queue,
 the first queued first, and then the rest in the list's order. Only a
@@ -5084,9 +5085,18 @@ Ana clicks Import. bae:
 
 Nothing durable is written before the last step, so a cancel before it leaves
 the library as it was. Once the write begins, a cancel is refused and the
-import completes. An import whose work panics fails as one that errs: its
-failure is recorded on its candidate, it is reported as a bug, and the next
-import runs.
+import completes. A cancel ends the import in its row
+(`import_candidate_standing`), whether the import waits or runs, and an import
+writes each step to that row before it takes the step, so an import that was
+cancelled takes none. A cancel that bae can't store fails, and the import goes
+on. An import whose work panics fails as one that errs: its failure is recorded
+on its candidate, it is reported as a bug, and the next import runs.
+
+Work that a row says is going on, such as an import, has not ended until its
+end is stored. When the store refuses the end, bae reports it once and writes
+the end again each second until the store takes it or the library closes. When
+what the library stores of the work is damaged, bae reports that, and the row
+stays until the library opens again.
 
 **The cover.** The cover comes from the folder's own image files, an image
 embedded in a tag, or a catalog's image (the Cover Art Archive for
@@ -14670,7 +14680,7 @@ Beside them, keyed by the candidate's key as the import list names it:
 
 | Table | Holds |
 |---|---|
-| `import_candidate_standing` | where a candidate something is running for stands, and the only place that is held: its identification queued, which makes the queued rows the identification queue (§3.4), each with who asked for it, its place, and the run taken from it once one is; running; writing its answer (drafting the pressing it picked unattended first, and whether Import was asked of that answer) or failed to write it or to start (what a run starts from, or whether an answer is stored already, could not be read), for the files it names; its import at the step it has reached: queued for the worker, validating its source files, reading files, measuring loudness, or finalizing (writing its release). A change that cannot be written fails what asked for it. A candidate's identification ends in the write that removes the candidate, reads it with other files or combines it into another release, except that a queued candidate read with other files, which can still be identified, is queued for those, so a folder removed and found again starts with none, and in the write of a person's decision about it — a pick, its files' tags, a cleared draft, a linked album, a skip — or of an import's claim, so no read sees the decision beside the identification it answers. A second import of a candidate is refused while one stands. A panic while bae works out a candidate's state ends the app, after reporting it as a bug, since what the list shows could no longer be trusted. A stored verdict ends the run it answers in its own transaction, a release ends its import in its own, and a failed import's failure ends it in the failure's. What each run published is `import_identify_run`'s. The fetch of a pick's cover is no stage of identification (`import_candidate_pick_cover`). No row outlives the process: the table is emptied as the library opens. An index has the rows that name files, by those files, and two have the queue, in the order bae takes it and by place |
+| `import_candidate_standing` | where a candidate something is running for stands, and the only place that is held: its identification queued, which makes the queued rows the identification queue (§3.4), each with who asked for it, its place, and the run taken from it once one is; running; writing its answer (drafting the pressing it picked unattended first, and whether Import was asked of that answer) or failed to write it or to start (what a run starts from, or whether an answer is stored already, could not be read), for the files it names; its import at the step it has reached: queued for the worker, validating its source files, reading files, measuring loudness, or finalizing (writing its release). A change that cannot be written fails what asked for it. A candidate's identification ends in the write that removes the candidate, reads it with other files or combines it into another release, except that a queued candidate read with other files, which can still be identified, is queued for those, so a folder removed and found again starts with none, and in the write of a person's decision about it — a pick, its files' tags, a cleared draft, a linked album, a skip — or of an import's claim, so no read sees the decision beside the identification it answers. A second import of a candidate is refused while one stands. A panic while bae works out a candidate's state ends the app, after reporting it as a bug, since what the list shows could no longer be trusted. A stored verdict ends the run it answers in its own transaction, a release ends its import in its own, and a failed import's failure ends it in the failure's, and a cancel ends an import that is not finalizing yet in the cancel's, so an import that no longer has its candidate finds so at its next step. What each run published is `import_identify_run`'s. The fetch of a pick's cover is no stage of identification (`import_candidate_pick_cover`). No row outlives the process: the table is emptied as the library opens. An index has the rows that name files, by those files, and two have the queue, in the order bae takes it and by place |
 | `import_catalog_apply_step` | the network read each running apply of a catalog release (an import pick's or the release editor's) waits on: reading a release from its catalog, with that catalog, or fetching the cover from the Cover Art Archive, or, while MusicBrainz turns everyone away and keeps one of a release read's calls waiting, that MusicBrainz is busy (`musicbrainz_busy`). A row exists only while its read runs, and a write of the row that fails fails the apply with its error. No apply outlives the process, so the table is emptied as the library opens |
 | `import_album_link_wait` | each candidate with a *Not sure* that MusicBrainz keeps waiting as it reads the releases of the candidate's pressings. Each *Not sure* that starts or stops waiting, or ends, writes whether any of the candidate's waits, and a write of the row that fails fails that *Not sure* with its error. No *Not sure* outlives the process, so the table is emptied as the library opens |
 | `import_identification_batch` | the identifications counted as one batch for the count the list's chrome draws: each candidate admitted since the batch opened, and whether its identification has ended. Each change to an identification moves it in that change's own write; the batch's rows go once every one has ended, and the table is emptied as the library opens |

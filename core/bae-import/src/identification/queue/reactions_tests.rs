@@ -425,3 +425,57 @@ async fn a_candidate_removed_mid_flight_does_not_wedge_the_queue() {
     // The queue still answers a later drain.
     fixture.drain_automatic().await;
 }
+
+/// A run that ended with no answer, whose end the store refuses, stays with the
+/// queue and its candidate reads as being identified, until the store takes the
+/// end. bae reports the refusal once, and needs no event to write it again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_with_no_answer_ends_once_the_store_takes_its_end() {
+    use crate::tables::{import_state::StandingColumn::Identification, ImportTables};
+    let fixture = Fixture::new("unanswered-not-written").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.scan(1).await;
+    let bugs = std::sync::Arc::new(bae_diagnostics::HeardBugReports::new());
+    let mut context = fixture.context();
+    context.diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
+    let run = fixture.import.new_identification_run();
+    fixture.import.ask_identification(&key).await.unwrap();
+    let taken = fixture.import.take_next_identification(run, Vec::new()).await.unwrap();
+    let candidate = taken.expect("the candidate waits").taken().candidate;
+    let mut queue = Queue::default();
+    queue.runs.push(Run {
+        files: CandidateFiles::of(&candidate),
+        candidate,
+        admission: Admission::Requested,
+        run,
+        work: context.catalogs.new_work(),
+        state: RunState::Going,
+    });
+    let (token, library) = (CancellationToken::new(), fixture.temp.path());
+    let (mut settling, mut fetching) = (JoinSet::new(), JoinSet::new());
+    ImportTables::fail_standing_writes_leaving_for_test(library, Identification, "queued").await;
+
+    let ended = RunReport::Unanswered(IdentifyState::Idle);
+    advance(&context, &mut queue, &token, &mut settling, run, ended).await;
+    bae_diagnostics::test_panic::report_about(&bugs, "the disk is full").await;
+
+    assert!(queue.index_of(run).is_some(), "the run has not ended");
+    assert_eq!(
+        fixture.identification_status(&key).await,
+        Some(crate::IdentificationStatus::Queued)
+    );
+
+    ImportTables::allow_standing_writes_leaving_for_test(library, Identification, "queued").await;
+    let (answered, settled) = tokio::time::timeout(HANG_GUARD, settling.join_next())
+        .await
+        .expect("the run ends once the store takes its end")
+        .expect("the run's end is under way")
+        .unwrap();
+    finish(&context, &mut queue, &token, &mut fetching, answered, settled).await;
+
+    assert!(queue.runs.is_empty());
+    assert_eq!(fixture.identification_status(&key).await, None);
+    assert!(bugs.all_taken(), "the refusal is reported once");
+}

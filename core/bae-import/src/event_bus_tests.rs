@@ -40,7 +40,7 @@ async fn an_import_s_progress_is_recorded_before_any_reader_hears_it() {
         .move_import(
             &crate::CandidateKey::test("candidate"),
             "import-1",
-            Some(crate::ImportStep::Running(crate::ImportPhase::ReadingFiles)),
+            crate::ImportStep::Running(crate::ImportPhase::ReadingFiles),
         )
         .await
         .unwrap();

@@ -97,7 +97,7 @@ pub(super) fn progress(key: &crate::CandidateKey, percent: u8) -> ImportEvent {
 pub(super) async fn claim(runtime: &CandidateRuntime, key: &crate::CandidateKey) {
     runtime.claim_for_import(key, "imp-1", false).await.unwrap();
     runtime
-        .move_import(key, "imp-1", Some(ImportStep::Preparing(PrepareStep::ValidatingSourceFiles)))
+        .move_import(key, "imp-1", ImportStep::Preparing(PrepareStep::ValidatingSourceFiles))
         .await
         .unwrap();
     runtime.record_event(&ImportEvent::ImportProgress {
@@ -113,7 +113,7 @@ pub(super) async fn claim(runtime: &CandidateRuntime, key: &crate::CandidateKey)
 /// it starts, and report `percent` of it, as the measuring does.
 pub(super) async fn measuring(runtime: &CandidateRuntime, key: &crate::CandidateKey, percent: u8) {
     runtime
-        .move_import(key, "imp-1", Some(ImportStep::Running(ImportPhase::MeasuringLoudness)))
+        .move_import(key, "imp-1", ImportStep::Running(ImportPhase::MeasuringLoudness))
         .await
         .unwrap();
     runtime.record_event(&progress(key, percent));
@@ -211,7 +211,7 @@ async fn a_finished_import_leaves_nothing_in_flight() {
         claim(&runtime, key).await;
         measuring(&runtime, key, 42).await;
 
-        runtime.move_import(key, "imp-1", None).await.unwrap();
+        runtime.end_import(key, "imp-1").await.unwrap();
         runtime.record_event(&ImportEvent::ImportProgress {
             candidate_key: key.clone(),
             progress: ending.clone(),

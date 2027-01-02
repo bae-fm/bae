@@ -251,8 +251,8 @@ impl ImportServiceHandle {
         &self,
         candidate_key: &crate::CandidateKey,
         run: crate::IdentifyRunId,
-    ) -> Result<(), crate::ImportError> {
-        Ok(self.runtime.run_ended(candidate_key, run).await?)
+    ) -> Result<(), bae_store::DbError> {
+        self.runtime.run_ended(candidate_key, run).await
     }
 
     /// A terminal result `run` reached for `files` could not be committed, for

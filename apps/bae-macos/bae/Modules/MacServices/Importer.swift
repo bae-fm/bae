@@ -134,7 +134,7 @@ public final class Importer: Sendable, Observable {
             @escaping @Sendable () async throws -> Void = {},
         cancelCandidateIdentification:
             @escaping @Sendable (Data) async throws -> Void = { _ in },
-        cancelAllImports: @escaping @Sendable () -> Void = {},
+        cancelAllImports: @escaping @Sendable () async throws -> Void = {},
         identifyAutomatically:
             @escaping @Sendable (Data) async throws -> Void = { _ in },
         retryCandidateCover:
@@ -458,8 +458,8 @@ extension Importer {
     }
 
     /// Cancel every import that has not begun writing its release.
-    public func cancelAllImports() {
-        operations.cancelAllImports()
+    public func cancelAllImports() async throws {
+        try await operations.cancelAllImports()
     }
 
     /// Show identification's results: the stored verdict as it stood when

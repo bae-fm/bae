@@ -17,6 +17,7 @@ mod checks;
 mod finish;
 mod reactions;
 
+use crate::stored_end::WRITE_AGAIN_AFTER;
 use bae_util::task_failure::TaskFailed;
 use finish::finish;
 use reactions::handle_events;
@@ -38,11 +39,12 @@ struct Run {
 enum RunState {
     /// It asks the catalogs, holding one of the queue's slots.
     Going,
-    /// It answered, and its answer is settled. It holds no slot: reading the
-    /// release the answer picks runs beside the queue rather than ahead of the
-    /// next run.
+    /// It answered, and its answer is settled, or it ended with no answer, and
+    /// its end is stored. It holds no slot: reading the release the answer picks
+    /// runs beside the queue rather than ahead of the next run.
     Settling {
-        /// Tells the settle to give its answer up before it writes.
+        /// Tells the settle to give its answer up before it writes, and the end
+        /// not to be written again.
         abandon: CancellationToken,
     },
 }
@@ -62,7 +64,7 @@ pub(super) struct Queue {
     /// from a change that may have left one waiting until it finds none.
     look_for_waiting: bool,
     /// Whether the store failed the last take, so the loop takes again after
-    /// [`TAKE_AGAIN_AFTER`] if nothing wakes it sooner.
+    /// [`WRITE_AGAIN_AFTER`] if nothing wakes it sooner.
     take_failed: bool,
     /// The checks of stored answers against their folders' pictures, which
     /// take no slot.
@@ -424,7 +426,7 @@ pub(super) async fn run(
                 .await;
             }
             // The store failed the last take: the loop fills the queue again.
-            () = tokio::time::sleep(TAKE_AGAIN_AFTER), if queue.take_failed => {}
+            () = tokio::time::sleep(WRITE_AGAIN_AFTER), if queue.take_failed => {}
         }
     }
 }
@@ -452,11 +454,6 @@ fn fetch_cover(
 fn pending(bus: &mut crate::ImportEvents) -> impl Iterator<Item = ImportEvent> + '_ {
     std::iter::from_fn(|| bus.try_recv().ok())
 }
-
-/// How long the loop waits before it takes again after the store failed a take:
-/// nothing tells it that the store works again, such as once a full disk has
-/// room.
-const TAKE_AGAIN_AFTER: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// Taking the next candidate off the queue, as a failure of it is named.
 const TAKE_NEXT: &str = "Take the next candidate to identify";

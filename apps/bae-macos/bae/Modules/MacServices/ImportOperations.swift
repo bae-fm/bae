@@ -66,7 +66,7 @@ struct ImportOperations: Sendable {
     let rerunIdentifyForCandidate: @Sendable (Data) async throws -> Void
     let cancelAllIdentification: @Sendable () async throws -> Void
     let cancelCandidateIdentification: @Sendable (Data) async throws -> Void
-    let cancelAllImports: @Sendable () -> Void
+    let cancelAllImports: @Sendable () async throws -> Void
     let identifyAutomatically: @Sendable (Data) async throws -> Void
     let retryCandidateCover: @Sendable (Data) async throws -> BridgePaneOutcome
     let setCandidateCover:
@@ -263,7 +263,7 @@ extension ImportOperations {
                     .cancelCandidateIdentification(candidateKey: $0)
             },
             cancelAllImports: {
-                handle.import().cancelAllImports()
+                try await handle.import().cancelAllImports()
             },
             identifyAutomatically: {
                 try await handle.import()

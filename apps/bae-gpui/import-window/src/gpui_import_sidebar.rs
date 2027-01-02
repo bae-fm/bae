@@ -507,7 +507,9 @@ fn controls_actions<I: Importer>(
     };
     let on_cancel_imports: WindowAction = {
         let commands = commands.clone();
-        Rc::new(move |_, cx| commands.read(cx).cancel_all_imports())
+        Rc::new(move |window, cx| {
+            commands.update(cx, |commands, cx| commands.cancel_all_imports(window, cx));
+        })
     };
 
     let list = &stores.list;

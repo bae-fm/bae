@@ -35,7 +35,7 @@ async fn standings_a_crash_left(fixture: &Fixture) {
         .move_candidate_import(
             &crate::CandidateKey::test("/watched/Writing"),
             "import-1",
-            Some(crate::ImportStep::Running(crate::ImportPhase::Finalizing)),
+            crate::ImportStep::Running(crate::ImportPhase::Finalizing),
         )
         .await
         .unwrap();

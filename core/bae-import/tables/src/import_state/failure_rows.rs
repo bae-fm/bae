@@ -89,26 +89,40 @@ pub(crate) fn delete_failure_on(sql: &WriteContext<'_>, content_hash: &str) -> R
     Ok(())
 }
 
+/// What the write that ends a failed import did.
+#[derive(Debug)]
+pub enum FailedImportEnd {
+    /// The failure is the candidate's.
+    Recorded,
+    /// The candidate changed meanwhile, so the import ended with no failure to
+    /// record on it.
+    CandidateChanged(CandidateStateRefusal),
+    /// The import did not own the candidate: a person cancelled it, which
+    /// ended it.
+    NotOwner,
+}
+
 /// Record that an import of `content_hash` at `edit_revision` failed, inside
-/// the caller's write.
+/// the caller's write, unless the candidate changed, which writes nothing and
+/// is the refusal returned.
 fn save_failure_on(
     sql: &WriteContext<'_>,
     content_hash: &str,
     edit_revision: u64,
     failure: &ImportFailure,
-) -> Result<(), bae_import_base::ImportError> {
-    let current_revision = bae_store::statement_optional(
+) -> Result<Result<(), CandidateStateRefusal>, DbError> {
+    let Some(stored) = bae_store::statement_optional(
         sql,
         &CandidateEditRevisionParams { content_hash: content_hash.to_owned() },
     )?
-    .ok_or_else(|| CandidateStateRefusal::NoState(content_hash.to_string()))?
-    .edit_revision;
-    if current_revision != to_i64(edit_revision, "candidate edit revision")? {
-        return Err(CandidateStateRefusal::FilesChanged {
+    else {
+        return Ok(Err(CandidateStateRefusal::NoState(content_hash.to_string())));
+    };
+    if stored.edit_revision != to_i64(edit_revision, "candidate edit revision")? {
+        return Ok(Err(CandidateStateRefusal::FilesChanged {
             content_hash: content_hash.to_string(),
             revision: edit_revision,
-        }
-        .into());
+        }));
     }
     let failed_at = failure.failed_at.to_rfc3339();
     let UiError::Diagnostic { category, detail, fields: _ } = &failure.error;
@@ -118,7 +132,7 @@ fn save_failure_on(
         category: category_column(category.clone()),
         failed_at,
     })?;
-    Ok(())
+    Ok(Ok(()))
 }
 
 impl ImportTables {
@@ -144,7 +158,7 @@ impl ImportTables {
         let content_hash = content_hash.to_string();
         let failure = failure.clone();
         self.store
-            .write(move |sql| save_failure_on(&sql, &content_hash, edit_revision, &failure))
+            .write(move |sql| Ok(save_failure_on(&sql, &content_hash, edit_revision, &failure)??))
             .await
     }
 
@@ -159,20 +173,20 @@ impl ImportTables {
         failure: &ImportFailure,
         candidate_key: &bae_import_base::CandidateKey,
         import_id: &str,
-    ) -> Result<(), bae_import_base::ImportError> {
+    ) -> Result<FailedImportEnd, DbError> {
         let content_hash = content_hash.to_string();
         let failure = failure.clone();
         let candidate_key = candidate_key.clone();
         let import_id = import_id.to_string();
         self.store
-            .write(move |sql| {
-                let sql = &sql;
-                save_failure_on(sql, &content_hash, edit_revision, &failure)?;
-                // The failing import is the worker's, which holds its claim
-                // until this write ends it.
-                let ended = super::move_import_on(sql, &candidate_key, &import_id, None)?;
-                assert!(ended, "the failing import {import_id} does not own {candidate_key}");
-                Ok(())
+            .call(move |sql| {
+                if !super::move_import_on(sql, &candidate_key, &import_id, None)? {
+                    return Ok(FailedImportEnd::NotOwner);
+                }
+                Ok(match save_failure_on(sql, &content_hash, edit_revision, &failure)? {
+                    Ok(()) => FailedImportEnd::Recorded,
+                    Err(refusal) => FailedImportEnd::CandidateChanged(refusal),
+                })
             })
             .await
     }

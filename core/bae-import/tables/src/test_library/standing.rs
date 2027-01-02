@@ -138,7 +138,7 @@ impl Library {
         let import_id = format!("import-{display_path}");
         let step = import_step(step);
         Write::step(async move {
-            tables.move_candidate_import(&key, &import_id, Some(step)).await.unwrap();
+            tables.move_candidate_import(&key, &import_id, step).await.unwrap();
         })
     }
 
@@ -149,7 +149,7 @@ impl Library {
         let key = self.key(display_path);
         let import_id = format!("import-{display_path}");
         Write::step(async move {
-            tables.move_candidate_import(&key, &import_id, None).await.unwrap();
+            tables.end_candidate_import(&key, &import_id).await.unwrap();
         })
     }
 

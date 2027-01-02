@@ -131,7 +131,7 @@ async fn every_standing_reads_back_as_written() {
         bae_import_base::ImportStep::Running(bae_import_base::ImportPhase::MeasuringLoudness),
         bae_import_base::ImportStep::Running(bae_import_base::ImportPhase::Finalizing),
     ] {
-        tables.move_candidate_import(key, "import-1", Some(step)).await.unwrap();
+        tables.move_candidate_import(key, "import-1", step).await.unwrap();
         assert_eq!(
             tables.load_candidate_standing(key).await.unwrap(),
             StoredStanding {
@@ -160,7 +160,7 @@ async fn nothing_running_removes_the_row() {
 
     change(&db, key, vec![IdentificationChange::Withdraw]).await;
     assert_eq!(tables.load_candidate_standing(key).await.unwrap().identification, None);
-    tables.move_candidate_import(key, "import-1", None).await.unwrap();
+    tables.end_candidate_import(key, "import-1").await.unwrap();
 
     assert!(tables.load_candidate_standings().await.unwrap().is_empty());
     assert_eq!(tables.load_candidate_standing(key).await.unwrap(), StoredStanding::default());
@@ -384,7 +384,7 @@ async fn the_batch_row_matches_a_full_count_after_every_write() {
     assert_eq!(share.identified_fraction, 0.5);
     tables.claim_candidate_import(three, "import-2", None).await.unwrap();
     assert_batch(&db, (1, 2), "a claim that changes no identification").await;
-    tables.move_candidate_import(one, "import-1", None).await.unwrap();
+    tables.end_candidate_import(one, "import-1").await.unwrap();
     assert_batch(&db, (1, 2), "an import's end").await;
     tables.clear_candidate_standings().await.unwrap();
     assert_batch(&db, (0, 0), "the clear as the library opens").await;
@@ -456,18 +456,14 @@ async fn the_imports_in_flight_are_the_rows_an_import_holds() {
         .move_candidate_import(
             &bae_import_base::CandidateKey::test_rooted("/music/Two"),
             "import-2",
-            Some(bae_import_base::ImportStep::Running(bae_import_base::ImportPhase::Finalizing)),
+            bae_import_base::ImportStep::Running(bae_import_base::ImportPhase::Finalizing),
         )
         .await
         .unwrap();
     assert_eq!(imports_in_flight(&db).await, 2);
 
     tables
-        .move_candidate_import(
-            &bae_import_base::CandidateKey::test_rooted("/music/One"),
-            "import-1",
-            None,
-        )
+        .end_candidate_import(&bae_import_base::CandidateKey::test_rooted("/music/One"), "import-1")
         .await
         .unwrap();
     assert_eq!(imports_in_flight(&db).await, 1);

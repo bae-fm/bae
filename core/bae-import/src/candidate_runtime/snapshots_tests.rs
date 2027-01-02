@@ -295,7 +295,7 @@ async fn an_import_percent_moves_the_percents_not_the_runtime() {
     // A percent tick writes no row, so the runtime query's next value is the
     // one the import's move below produces.
 
-    runtime.move_import(key, "imp-1", None).await.unwrap();
+    runtime.end_import(key, "imp-1").await.unwrap();
     runtime.record_event(&ImportEvent::ImportProgress {
         candidate_key: key.clone(),
         progress: ImportProgress::Complete {

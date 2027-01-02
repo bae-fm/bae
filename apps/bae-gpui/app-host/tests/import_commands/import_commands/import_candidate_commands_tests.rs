@@ -6,7 +6,9 @@ use std::{
     sync::Arc,
 };
 
-use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeCandidateActionGroup};
+use bae_gpui_bae_kit::{
+    BridgeCandidateAction, BridgeCandidateActionGroup, BridgeError, BridgeErrorCategory,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImporter, OwedAnswers};
 use bae_gpui_import_window::ImportCandidateCommands;
@@ -35,6 +37,9 @@ struct Screen {
     count: UnansweredCount,
     settling: Settling,
     selection: Entity<ImportSelection>,
+    importer: Arc<FakeImporter>,
+    /// The window's alert, which a command's failure shows in.
+    alert: Entity<AppErrorAlert>,
     commands: ImportCandidateCommands<FakeImporter>,
     revealed: Rc<RefCell<Vec<PathBuf>>>,
     window: WindowHandle<Empty>,
@@ -71,12 +76,12 @@ impl Screen {
         let importer: Arc<FakeImporter> = FakeImporter::new(line.clone());
         importer.source_folders.lock().unwrap().set(FIRST.to_vec(), vec![Ok(vec![FIRST.to_vec()])]);
         let alert = cx.new(AppErrorAlert::new);
-        let ui = cx.new(|cx| UiStore::new(alert, cx));
+        let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
         let revealed: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
         let show = revealed.clone();
         let send_texts = send_one_text(commit_fields(&line, stored));
         let commands = ImportCandidateCommands::new(
-            importer,
+            importer.clone(),
             selection.clone(),
             ui,
             strings,
@@ -86,7 +91,8 @@ impl Screen {
             count.clone(),
         );
         let window = cx.add_window(|_, _| Empty);
-        Self { line, count, settling, selection, commands, revealed, window }
+        alert.update(cx, |alert, cx| alert.place_pending(window.window_id(), cx));
+        Self { line, count, settling, selection, importer, alert, commands, revealed, window }
     }
 
     fn run<V>(
@@ -222,4 +228,22 @@ fn a_selection_action_whose_field_is_not_stored_sends_nothing(cx: &mut TestAppCo
     assert_eq!(question, None);
     assert_eq!(commands_sent(&test.line), ["end_editing"]);
     test.selection.read_with(cx, |selection, _| assert!(!selection.is_running()));
+}
+
+/// *Cancel all* of the imports asks core, and says why where core could not cancel them.
+#[gpui::test]
+fn a_refused_cancel_of_every_import_is_told(cx: &mut TestAppContext) {
+    let mut test = Screen::new(FakeImportListFixtures::default(), cx);
+    let refusal =
+        BridgeError::diagnostic(BridgeErrorCategory::Database, "The cancel could not be written");
+    test.importer.failures.lock().unwrap().push_back(refusal);
+
+    test.run(cx, |commands, window, cx| commands.cancel_all_imports(window, cx));
+    test.settle(cx);
+
+    assert_eq!(commands_sent(&test.line), ["cancel_all_imports"]);
+    let shown = test.alert.read_with(cx, |alert, _| {
+        alert.shown_error(test.window.window_id()).and_then(|error| error.detail.clone())
+    });
+    assert_eq!(shown.as_deref(), Some("The cancel could not be written"));
 }
