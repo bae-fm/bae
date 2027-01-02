@@ -8,7 +8,7 @@ use bae_catalogs::test_releases::{mb_barcode_search_json_placed, mb_release_json
 use bae_identify::signals::ArtworkScan;
 use bae_identify::LookupChoiceEdit;
 use bae_import_base::test_fixtures::gate;
-use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_channels::{next_matching, HANG_GUARD};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
@@ -179,11 +179,13 @@ async fn a_check_takes_no_place_and_shows_nowhere() {
     let keys: Vec<_> = dirs.iter().map(|dir| crate::CandidateKey::folder(dir)).collect();
     route_catalogs(&fixture, &dirs[0], &[("mb-barcode", "DE")]);
     fixture.scan(5).await;
+    let mut counts = fixture.import.every_identification_count_for_test();
     for dir in &dirs {
         first_answer(&fixture, dir).await;
     }
-    fixture.await_not_standing(&keys).await;
-    let mut counts = fixture.import.every_identification_count_for_test();
+    next_matching(&mut counts, HANG_GUARD, |count| (count == (0, 0)).then_some(()))
+        .await
+        .expect("the count of the first answers ends");
     for dir in &dirs {
         assert!(owed(&fixture, &fixture.content_hash(dir)).await);
         assert_eq!(picked(&fixture, dir).await.as_deref(), Some("mb-title"));

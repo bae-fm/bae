@@ -38,17 +38,13 @@ impl CandidateRuntime {
     /// now, and of every count what the count reads as when it moved.
     #[cfg(any(test, feature = "test-utils"))]
     pub(crate) async fn tell_every_change(&self, keys: impl Iterator<Item = &CandidateKey>) {
+        let mut told = self.told_count.lock().await;
         let count = self
             .identification_progress()
             .await
             .expect("a test reads back the count it just moved");
-        let moved = {
-            let mut told = self.told_count.lock().expect("told count lock poisoned");
-            let moved = *told != count;
+        if *told != count {
             *told = count;
-            moved
-        };
-        if moved {
             self.every_count
                 .lock()
                 .expect("count readers lock poisoned")

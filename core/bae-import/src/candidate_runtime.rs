@@ -154,9 +154,11 @@ pub struct CandidateRuntime {
     /// every key's runtime as each write of its standing leaves it.
     #[cfg(any(test, feature = "test-utils"))]
     every_count: TestReaders<(u32, u32)>,
-    /// The count the test readers of every count were last told.
+    /// The count the test readers of every count were last told. Its lock is
+    /// held from a read of the tables until the readers are told what it read,
+    /// so that no reader hears an older read after a newer one.
     #[cfg(any(test, feature = "test-utils"))]
-    told_count: Arc<Mutex<(u32, u32)>>,
+    told_count: Arc<tokio::sync::Mutex<(u32, u32)>>,
     #[cfg(any(test, feature = "test-utils"))]
     every_change: TestReaders<CandidateRuntimeChange>,
     /// The directory a test runtime's database is in, kept as long as the
