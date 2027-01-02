@@ -526,6 +526,7 @@ coven::write!(
     SET state = 'off', failure = NULL, failure_status = NULL, error_detail = NULL,
         musicbrainz_busy = 0
     WHERE catalog = :catalog AND state <> 'off'
+    RETURNING search_run
 "#
 );
 
@@ -652,8 +653,11 @@ impl ImportTables {
     /// Stop asking `catalog` on every search: its part closes, and the
     /// releases it returned go. Each search keeps its run, so another
     /// catalog's answer still lands; `catalog`'s, still out, finds its part
-    /// no longer searching.
-    pub async fn switch_search_source_off(&self, catalog: LookupCatalog) -> Result<(), DbError> {
+    /// no longer searching. Returns the searches whose part closed.
+    pub async fn switch_search_source_off(
+        &self,
+        catalog: LookupCatalog,
+    ) -> Result<Vec<SearchRun>, DbError> {
         self.store
             .call(move |sql| {
                 // A part holds releases only while it stands answered, so they go
@@ -670,8 +674,8 @@ impl ImportTables {
                 for search in held {
                     lay_out_search_on(sql, search.search_run)?;
                 }
-                sql.run(&SwitchSourceOffParams { catalog: catalog.as_str() })?;
-                Ok(())
+                let closed = sql.returning(&SwitchSourceOffParams { catalog: catalog.as_str() })?;
+                Ok(closed.into_iter().map(|part| SearchRun::of(part.search_run)).collect())
             })
             .await
     }

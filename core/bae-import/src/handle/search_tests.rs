@@ -367,3 +367,23 @@ async fn a_catalog_whose_switch_off_failed_still_answers() {
     fixture.provider.release();
     fixture.await_search_cards(&key, |groups| found(groups) == ["mb-typed"]).await;
 }
+
+/// Switching a catalog off gives up the lookups of the searches whose parts it
+/// closed. A search that was stored after that, by a start that read the catalog
+/// as on, still says that it searches, and its lookup goes on.
+#[test]
+fn a_switch_off_gives_up_the_lookups_of_the_parts_it_closed_alone() {
+    let lookups = SearchLookups::new();
+    let catalog = LookupCatalog::MusicBrainz;
+    let start = |name: &str, run: SearchRun| {
+        let key = crate::CandidateKey::test(name);
+        lookups.start(&key, run, catalog, CancellationToken::new).expect("no newer search").stop
+    };
+    let (closed, later) = (SearchRun::of(1), SearchRun::of(2));
+    let (closed_lookup, later_lookup) = (start("Album", closed), start("Other", later));
+
+    lookups.give_up(&[closed], catalog);
+
+    assert!(closed_lookup.is_cancelled());
+    assert!(!later_lookup.is_cancelled());
+}

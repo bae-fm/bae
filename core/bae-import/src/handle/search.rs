@@ -87,10 +87,10 @@ impl SearchLookups {
         }
     }
 
-    /// Give up every lookup of `catalog` under way.
-    fn give_up(&self, catalog: LookupCatalog) {
+    /// Give up the lookup of `catalog` under way in each of the searches `runs`.
+    fn give_up(&self, runs: &[SearchRun], catalog: LookupCatalog) {
         let mut searches = self.0.lock().expect("search lookups lock poisoned");
-        for lookups in searches.values_mut() {
+        for lookups in searches.values_mut().filter(|lookups| runs.contains(&lookups.run)) {
             if let Some(stop) = lookups.asking.remove(&catalog) {
                 stop.cancel();
             }
@@ -190,9 +190,10 @@ impl ImportServiceHandle {
         catalog: LookupCatalog,
     ) -> Result<(), bae_store::DbError> {
         if !self.catalog_state(catalog).await?.is_on() {
-            self.services.tables.switch_search_source_off(catalog).await?;
-            // Their parts are closed, so their answers would land nowhere.
-            self.searches.give_up(catalog);
+            let closed = self.services.tables.switch_search_source_off(catalog).await?;
+            // The answers to their closed parts would land nowhere. A search
+            // stored since then, which read the catalog as on, goes on asking it.
+            self.searches.give_up(&closed, catalog);
             return Ok(());
         }
         let asking = self.services.tables.searches_asking(catalog).await?;
