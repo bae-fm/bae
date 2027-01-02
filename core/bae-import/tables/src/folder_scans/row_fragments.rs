@@ -52,12 +52,13 @@ coven::fragment!(
 "#
 );
 
-// Each candidate's content hash and the revision of its file decisions,
-// under its key.
+// Each candidate's content hash, the revision of its file decisions and
+// whether the scan settled on it, under its key.
 coven::fragment!(
-    ScanContent { content_hash: sql, file_edit_revision: sql, candidate_key: sql },
+    ScanContent { content_hash: sql, file_edit_revision: sql, candidate_key: sql, settled: sql },
     r#"
-    SELECT scan.path AS candidate_key, scan.content_hash, scan.file_edit_revision
+    SELECT scan.path AS candidate_key, scan.content_hash, scan.file_edit_revision,
+        scan.kind = 'valid' AS settled
     FROM scan_candidate AS scan
 "#
 );
@@ -428,3 +429,13 @@ impl CandidateFiles {
         self.modified_at_ns
     }
 }
+
+// How many scans have ended having read their folder whole.
+coven::fragment!(
+    WholeScans { whole_scans_ended: i64 },
+    r#"
+    SELECT scans.whole_scans_ended
+    FROM folder_scan_generation_sequence AS scans
+    WHERE scans.singleton = 1
+"#
+);

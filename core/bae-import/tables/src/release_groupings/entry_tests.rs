@@ -105,3 +105,49 @@ async fn a_pane_write_is_refused_while_an_import_holds_the_candidate() {
     let pick = tables.set_candidate_album_pick(&key, bae_import_base::AlbumPick::New).await;
     assert!(matches!(pick, Err(ImportError::CandidateImportInProgress)), "{pick:?}");
 }
+
+/// The SQL that picks the candidates that may be identified picks those whose
+/// entries say so, wherever a release stands.
+#[tokio::test]
+async fn the_identifiable_candidates_are_the_entries_that_may_be_identified() {
+    use crate::release_groupings::tests::{sidecar_in, sidecar_of};
+    use bae_import_base::CandidateKey;
+    let library = crate::test_library::Library::new().await;
+    let valid = [
+        "Free",
+        "Skipped",
+        "Imported",
+        "Importing",
+        "Joined 1",
+        "Joined 2",
+        "Box/CD1",
+        "Box/CD2",
+        "Box/CD3",
+        "Box/CD4",
+    ];
+    library.write(valid.iter().map(|folder| library.scan(folder)).sum()).await;
+    library.write(library.scan_as("Found", "tentative")).await;
+    library.write(library.skip("Skipped")).await;
+    library.write(library.imported("Imported", "2026-01-01T00:00:00Z")).await;
+    library.write(library.importing("Importing", "queued")).await;
+    library.write(library.combine(&["Joined 1", "Joined 2"], "joined")).await;
+    library.write(library.combine(&["Box/CD1", "Box/CD2"], "first")).await;
+    library.write(library.combine(&["Box/CD3", "Box/CD4"], "second")).await;
+    sidecar_in(&library.db, sidecar_of("Box", &["cover.jpg"])).await;
+
+    let folders = valid.iter().chain(&["Found"]).map(|folder| library.key(folder));
+    let groupings = ["joined", "first", "second"].map(CandidateKey::grouping);
+    let keys: Vec<CandidateKey> = folders.chain(groupings).collect();
+    let mut expected = Vec::new();
+    for key in &keys {
+        let entry = library.tables().load_candidate_entry(key).await.unwrap();
+        if entry.expect("the scan stores it").identifiable() {
+            expected.push(key.clone());
+        }
+    }
+    assert_eq!(expected, [library.key("Free"), CandidateKey::grouping("joined")]);
+
+    let mut identifiable = library.tables().identifiable_candidates_for_test(&keys).await.unwrap();
+    identifiable.sort_by_key(|key| keys.iter().position(|asked| asked == key));
+    assert_eq!(identifiable, expected);
+}

@@ -33,7 +33,7 @@ coven::fragment!(
         kind: String,
         source_kind: sql,
         name: String,
-        relative_folder: bae_import_base::RelativeFolder,
+        relative_folder: Vec<u8>,
         folder: Vec<u8>,
         file_root: Vec<u8>,
         scope: String,

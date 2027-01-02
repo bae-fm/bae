@@ -18,7 +18,8 @@ coven::read!(
     CandidateEntryAt(key: bae_import_base::CandidateKey),
     r#"
     SELECT entry.*
-    FROM @crate::release_groupings::fragments::EnteredCandidate(key: :key) AS entry
+    FROM @crate::release_groupings::fragments::EnteredCandidate(
+        keys: (SELECT :key AS candidate_key)) AS entry
 "#
 );
 
@@ -181,6 +182,18 @@ fn scanned_entry_of(row: EnteredCandidate) -> Result<ScannedEntry, DbError> {
         Some(entry) => ScannedEntry::Release(Box::new(entry)),
         None => ScannedEntry::InvalidFolder,
     })
+}
+
+/// The release that a read of [`EnteredCandidate`] returned for a key the read
+/// found a release at.
+pub(crate) fn release_entry_of(row: EnteredCandidate) -> Result<CandidateEntry, DbError> {
+    let key = row.scan.path.clone();
+    match scanned_entry_of(row)? {
+        ScannedEntry::Release(entry) => Ok(*entry),
+        ScannedEntry::InvalidFolder => {
+            Err(DbError::unreadable(format!("the release stored at {key}"), None::<String>))
+        }
+    }
 }
 
 /// The release at `key` that the import list shows, from what a read of

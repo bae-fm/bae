@@ -313,13 +313,20 @@ impl CandidateRow {
     /// The row of a read that spreads [`super::fragments::ScanItems`].
     pub fn of(scan: super::fragments::ScanItems) -> Result<Self, DbError> {
         let invalid = InvalidColumns::of(&scan)?;
+        let relative_folder =
+            RelativeFolder::from_bytes(scan.relative_folder.clone()).map_err(|error| {
+                DbError::unreadable(
+                    format!("the folder of {}: {error}", scan.path),
+                    &scan.relative_folder,
+                )
+            })?;
         Ok(Self {
             watched_folder_path: path_column::decode(scan.watched_folder_path)?,
             path: scan.path,
             generation: scan.generation,
             kind: scan.kind,
             name: scan.name,
-            relative_folder: scan.relative_folder,
+            relative_folder,
             folder: path_column::decode(scan.folder)?,
             file_root: path_column::decode(scan.file_root)?,
             scope: scan.scope,

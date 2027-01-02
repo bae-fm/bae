@@ -32,7 +32,8 @@ coven::read!(
     EntryFileTagsAt(key: bae_import_base::CandidateKey),
     r#"
     SELECT entry.*, tags.*
-    FROM @crate::release_groupings::fragments::EnteredCandidate(key: :key) AS entry
+    FROM @crate::release_groupings::fragments::EnteredCandidate(
+        keys: (SELECT :key AS candidate_key)) AS entry
     LEFT JOIN @crate::folder_scans::fragments::TagSnapshot(
         wanted: (SELECT 0 AS at, :key AS candidate_key, '[]' AS found)) AS tags ON 1
 "#
@@ -42,7 +43,8 @@ coven::read!(
     EntryTagSnapshotAt(key: bae_import_base::CandidateKey),
     r#"
     SELECT entry.*, tags.*
-    FROM @crate::release_groupings::fragments::EnteredCandidate(key: :key) AS entry
+    FROM @crate::release_groupings::fragments::EnteredCandidate(
+        keys: (SELECT :key AS candidate_key)) AS entry
     LEFT JOIN @crate::folder_scans::fragments::TagSnapshot(
         wanted: (SELECT 0 AS at, :key AS candidate_key, NULL AS found)) AS tags ON 1
 "#

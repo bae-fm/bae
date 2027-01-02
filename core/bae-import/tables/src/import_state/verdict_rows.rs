@@ -744,7 +744,8 @@ coven::read!(
     CandidateAnswer(key: bae_import_base::CandidateKey),
     r#"
     SELECT entry.*, answered.*
-    FROM @crate::release_groupings::fragments::EnteredCandidate(key: :key) AS entry
+    FROM @crate::release_groupings::fragments::EnteredCandidate(
+        keys: (SELECT :key AS candidate_key)) AS entry
     JOIN @crate::import_state::verdict_rows::AnsweredFiles(files: (
         SELECT scanned.content_hash AS content_hash,
                scanned.file_edit_revision AS edit_revision

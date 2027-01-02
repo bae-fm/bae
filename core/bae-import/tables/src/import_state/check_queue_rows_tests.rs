@@ -12,7 +12,14 @@ use crate::{AnswerPictures, NewImportCandidateVerdict};
 /// picked a release or did not.
 async fn owe(library: &Library, name: &str, picked: bool) -> StartedCheck {
     library.write(library.scan(name)).await;
-    let (key, files) = (library.key(name), library.files(name));
+    owe_stored(library, library.key(name), picked).await
+}
+
+/// Store an answer of the release stored at `key` that owes a check, which
+/// picked a release or did not.
+async fn owe_stored(library: &Library, key: CandidateKey, picked: bool) -> StartedCheck {
+    let entry = library.tables().load_candidate_entry(&key).await.unwrap();
+    let files = CandidateFiles::of(&entry.expect("a release is stored").candidate);
     let pick = picked.then(|| crate::VerdictPick {
         link: release_link("rel-1"),
         metadata: bae_import_base::CandidateMetadataDraft {
@@ -199,12 +206,24 @@ async fn a_failed_check_waits_for_the_person_s_retry() {
     assert_eq!(tables.started_picture_checks(vec![check]).await.unwrap(), [StartedCheckNow::Owed]);
 }
 
+/// The release of `check`, of the folder Album, as a scan reads it once the folder
+/// is renamed.
+fn renamed(library: &Library, check: &StartedCheck) -> FolderCandidate {
+    use bae_import_base::folder_scanner::ScannedFile;
+    let mut renamed = library.candidate("Renamed");
+    let name = library.candidate("Album").files.files[0].file.relative_path.clone();
+    renamed.files.files[0].file =
+        ScannedFile::new(renamed.path.join(&name), name, 1_000, 1).with_test_flac_audio();
+    assert_eq!(renamed.files.content_hash(), check.files.content_hash);
+    renamed
+}
+
 /// A check that bae failed goes on once a scan finds its folder renamed: the
 /// failure was of the candidate at the old place, and nothing shows it at the new
 /// one.
 #[tokio::test]
 async fn a_failed_check_goes_on_once_its_folder_is_renamed() {
-    use bae_import_base::folder_scanner::{ScanItem, ScannedFile};
+    use bae_import_base::folder_scanner::ScanItem;
     let library = library().await;
     let check = owe(&library, "Album", true).await;
     let failure = SaveFailure::NotWritten { error: "the disk is full".to_string() };
@@ -215,13 +234,140 @@ async fn a_failed_check_goes_on_once_its_folder_is_renamed() {
         .unwrap();
     assert_eq!(next(&library, &[], &[], Some(true)).await, None);
 
-    let mut renamed = library.candidate("Renamed");
-    let name = library.candidate("Album").files.files[0].file.relative_path.clone();
-    renamed.files.files[0].file =
-        ScannedFile::new(renamed.path.join(&name), name, 1_000, 1).with_test_flac_audio();
-    assert_eq!(renamed.files.content_hash(), check.files.content_hash);
+    let renamed = renamed(&library, &check);
     library.write(library.store(ScanItem::Valid(renamed), None)).await;
     library.write(library.pass_without(Some(check.key))).await;
 
     assert_eq!(next(&library, &[], &[], Some(true)).await.as_deref(), Some("Renamed"));
+}
+
+/// The check `check` is still owed, and it waits to start, and a run of it goes
+/// on, if and only if its release may be identified, which `identifiable` says.
+async fn assert_waits_if(library: &Library, check: &StartedCheck, identifiable: bool) {
+    let tables = library.tables();
+    let entry = tables.load_candidate_entry(&check.key).await.unwrap().expect("a stored release");
+    assert_eq!(entry.identifiable(), identifiable, "{entry:?}");
+    let owed = tables.load_picture_check(&check.files.content_hash).await.unwrap();
+    assert!(owed.is_some(), "the check is owed");
+
+    let next = tables.next_picture_check(Vec::new(), Vec::new(), Some(true)).await.unwrap();
+    assert_eq!(next.is_some(), identifiable, "{next:?}");
+    let now = match identifiable {
+        true => StartedCheckNow::Owed,
+        false => StartedCheckNow::Displaced,
+    };
+    assert_eq!(tables.started_picture_checks(vec![check.clone()]).await.unwrap(), [now]);
+}
+
+/// A check waits while an import holds its release, and goes on once the import
+/// ended.
+#[tokio::test]
+async fn a_check_waits_while_an_import_holds_its_release() {
+    let library = library().await;
+    let check = owe(&library, "Album", true).await;
+    assert_waits_if(&library, &check, true).await;
+    library.write(library.importing("Album", "queued")).await;
+    assert_waits_if(&library, &check, false).await;
+    library.write(library.import_ended("Album")).await;
+    assert_waits_if(&library, &check, true).await;
+}
+
+/// The check of a renamed folder waits until the scan settles on the release that
+/// it found in the folder.
+#[tokio::test]
+async fn a_check_waits_until_the_scan_settles_on_its_renamed_folder() {
+    use bae_import_base::folder_scanner::ScanItem;
+    let library = library().await;
+    let check = owe(&library, "Album", true).await;
+    let renamed = renamed(&library, &check);
+    library.write(library.store(ScanItem::Discovered(renamed.clone()), None)).await;
+    library.write(library.pass_without(Some(check.key.clone()))).await;
+    let check = StartedCheck { key: library.key("Renamed"), ..check };
+    assert_waits_if(&library, &check, false).await;
+
+    library.write(library.store(ScanItem::Valid(renamed), None)).await;
+    assert_waits_if(&library, &check, true).await;
+}
+
+/// The check of a combined release waits while the release is blocked.
+#[tokio::test]
+async fn a_check_waits_while_its_combined_release_is_blocked() {
+    use crate::release_groupings::tests::{sidecar_in, sidecar_of};
+    let library = library().await;
+    let discs = ["Box/CD1", "Box/CD2", "Box/CD3", "Box/CD4"];
+    library.write(discs.iter().map(|disc| library.scan(disc)).sum()).await;
+    library.write(library.combine(&discs[..2], "first")).await;
+    let check = owe_stored(&library, CandidateKey::grouping("first"), true).await;
+    assert_waits_if(&library, &check, true).await;
+
+    library.write(library.combine(&discs[2..], "second")).await;
+    sidecar_in(&library.db, sidecar_of("Box", &["cover.jpg"])).await;
+    assert_waits_if(&library, &check, false).await;
+}
+
+/// The checks a run goes on for are told in the order they were asked in.
+#[tokio::test]
+async fn the_started_checks_are_told_in_their_order() {
+    let library = library().await;
+    let owed = owe(&library, "Owed", true).await;
+    let importing = owe(&library, "Importing", true).await;
+    library.write(library.importing("Importing", "queued")).await;
+    let gone = StartedCheck { check_id: "another check".to_string(), ..owed.clone() };
+    let changed = CandidateFiles { file_edit_revision: 7, ..owed.files.clone() };
+    let changed = StartedCheck { files: changed, ..owed.clone() };
+
+    let started = vec![importing, gone, owed, changed];
+    let now = library.tables().started_picture_checks(started).await.unwrap();
+
+    use StartedCheckNow::{Displaced, Gone, Owed};
+    assert_eq!(now, [Displaced, Gone, Owed, Displaced]);
+}
+
+/// The damaged check that goes next, as its folder and its files.
+async fn next_damaged(library: &Library) -> (CandidateKey, Option<CandidateFiles>) {
+    match library.tables().next_picture_check(Vec::new(), Vec::new(), Some(true)).await.unwrap() {
+        Some(NextCheck::Damaged { check, .. }) => (check.key, check.files),
+        other => panic!("the next check is damaged: {other:?}"),
+    }
+}
+
+/// A check whose release can't be read is told as damaged, with no files, and
+/// the next check goes on once that one started.
+#[tokio::test]
+async fn a_check_of_a_damaged_release_is_told_without_its_files() {
+    let library = library().await;
+    let damaged = owe(&library, "Damaged", true).await;
+    owe(&library, "Good", true).await;
+    let folder = library._tmp.as_ref().expect("the library's own folder").path();
+    ImportTables::damage_scan_candidate_for_test(folder, "Damaged").await;
+
+    assert_eq!(next_damaged(&library).await, (damaged.key.clone(), None));
+    let after = next(&library, &[], &[&damaged], Some(true)).await;
+    assert_eq!(after.as_deref(), Some("Good"));
+}
+
+/// A check whose own row can't be read is told as damaged, with the files that
+/// it is of.
+#[tokio::test]
+async fn a_damaged_check_is_told_with_its_files() {
+    let library = library().await;
+    let check = owe(&library, "Album", true).await;
+    let folder = library._tmp.as_ref().expect("the library's own folder").path();
+    ImportTables::damage_picture_checks_for_test(folder).await;
+
+    assert_eq!(next_damaged(&library).await, (check.key, Some(check.files)));
+}
+
+/// A run stops once its release can't be read: the next look for a check tells
+/// the damage, and the check then waits for a scan to store the release again.
+#[tokio::test]
+async fn a_started_check_of_a_damaged_release_is_displaced() {
+    let library = library().await;
+    let damaged = owe(&library, "Damaged", true).await;
+    let good = owe(&library, "Good", true).await;
+    let folder = library._tmp.as_ref().expect("the library's own folder").path();
+    ImportTables::damage_scan_candidate_for_test(folder, "Damaged").await;
+
+    let now = library.tables().started_picture_checks(vec![damaged, good]).await.unwrap();
+    assert_eq!(now, [StartedCheckNow::Displaced, StartedCheckNow::Owed]);
 }

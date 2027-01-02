@@ -37,6 +37,10 @@ pub(crate) const SHEETED: &str = "Sheeted Album";
 pub(crate) const SHEET: &str = "sheet.cue";
 pub(crate) const SHEET_AUDIO: &str = "sheet.flac";
 
+/// The folder that bae answered before reading its pictures, so that it waits
+/// for its check. The person's search for it has no answer yet.
+pub(crate) const CHECK_OWED: &str = "Answered Album";
+
 /// The image of a folder that has one, and of an artist's folder.
 pub(crate) const IMAGE: &str = "cover.jpg";
 
@@ -82,7 +86,8 @@ pub(crate) async fn folders(store: &Store, holds: Holds) -> Folders {
     }
     boxed(&library).await;
     sheeted(&library, SHEETED, holds.tracks).await;
-    let owes = library.candidate(&other_folder(CHECK_OWED));
+    library.write(library.scan_batch([(CHECK_OWED.to_string(), None)])).await;
+    let owes = library.candidate(CHECK_OWED);
     lookups::owe_check(&library, &owes).await;
     lookups::search(&library, &owes).await;
     let owed = library.tables().load_picture_check(&owes.files.content_hash()).await.unwrap();
@@ -213,10 +218,6 @@ pub(crate) fn other_folder(number: usize) -> String {
     format!("{}/Album {number:04}", artist_folder(number / 10))
 }
 
-/// Which of the first artist's folders bae answered before reading its
-/// pictures, so that it waits for its check. The person's search for it has no
-/// answer yet.
-pub(crate) const CHECK_OWED: usize = 5;
 /// Which of an artist's ten folders waits to be identified.
 pub(crate) const QUEUED: usize = 0;
 /// Which of an artist's ten folders is combined with the next one.

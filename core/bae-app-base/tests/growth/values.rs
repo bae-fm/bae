@@ -141,14 +141,22 @@ impl GrownLibrary {
                 text(self.folders.library.files(&other_folder(LOOKED_UP)).content_hash)
             }
             // The folder that owes a check against its pictures.
-            ("PicturesReadOf" | "PictureCheckOf" | "StartedCheckOwed", "content_hash") => {
-                text(self.folders.library.files(&other_folder(CHECK_OWED)).content_hash)
+            ("PicturesReadOf" | "PictureCheckOf", "content_hash") => {
+                text(self.folders.library.files(CHECK_OWED).content_hash)
             }
             // The next of every check that waits, with none started.
-            ("WaitingChecks", "started") => list(&json!([])),
-            ("WaitingChecks", "keys") => Value::Null,
-            ("WaitingChecks", "picked_first") => Value::Integer(1),
-            ("StartedCheckOwed", "check_id") => text(self.folders.owed_check.clone()),
+            ("NextWaitingCheck", "started") => list(&json!([])),
+            ("NextWaitingCheck", "keys") => Value::Null,
+            ("NextWaitingCheck", "picked_first") => Value::Integer(1),
+            // A run of that check, which goes on.
+            ("StartedChecksOwed", "started") => {
+                let files = self.folders.library.files(CHECK_OWED);
+                list(&json!([{
+                    "check_id": self.folders.owed_check,
+                    "key": hex::encode(self.folders.library.key(CHECK_OWED).as_bytes()),
+                    "content_hash": files.content_hash,
+                }]))
+            }
             ("StatesOf", "candidate") => text(self.folders.content_hash.clone()),
             ("WatchedAmong", "folders") => {
                 list(&json!([hex::encode_upper(coven::path_bytes(&self.folders.library.root))]))

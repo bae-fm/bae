@@ -34,6 +34,7 @@ pub mod folder_readings;
 pub mod fragments;
 mod member_songs;
 pub mod row_fragments;
+pub(crate) use entry::release_entry_of;
 pub use entry::{
     listed_entry_of, load_candidate_entry_on, require_editable_files_on, require_workable_on,
     CandidateEntry, ScannedEntry,

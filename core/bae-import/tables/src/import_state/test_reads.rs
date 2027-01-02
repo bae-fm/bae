@@ -39,6 +39,30 @@ impl crate::ImportTables {
     }
 }
 
+// Those of `:keys`, a JSON array of keys in hex, that may be identified.
+#[cfg(test)]
+coven::read!(
+    IdentifiableOf(keys: String) { key: CandidateKey },
+    r#"
+    SELECT identifiable.identifiable_key AS key
+    FROM @crate::release_groupings::fragments::IdentifiableCandidates(
+        keys: (SELECT unhex(asked.value) AS candidate_key
+               FROM json_each(:keys) AS asked)) AS identifiable
+"#
+);
+
+#[cfg(test)]
+impl crate::ImportTables {
+    /// Those of `keys` that `IdentifiableCandidates` picks.
+    pub(crate) async fn identifiable_candidates_for_test(
+        &self,
+        keys: &[CandidateKey],
+    ) -> Result<Vec<CandidateKey>, bae_store::DbError> {
+        let request = IdentifiableOfParams { keys: crate::key_hex_list(keys.iter()) };
+        Ok(self.store.read_rows(request).await?.into_iter().map(|row| row.key).collect())
+    }
+}
+
 // Whether the stored draft of `:content_hash` is blank and whether it is
 // valid.
 #[cfg(test)]

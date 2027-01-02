@@ -27,17 +27,39 @@ coven::fragment!(
 "#);
 
 coven::fragment!(
-    EnteredCandidate(key: bae_import_base::CandidateKey),
+    EnteredCandidate with keys(candidate_key BLOB),
     r#"
     SELECT scan.*, grouping.*, standing.*, imported.*
-    FROM @crate::folder_scans::fragments::ScanItems(
-        keys: (SELECT :key AS candidate_key)) AS scan
-    LEFT JOIN @crate::release_groupings::fragments::GroupingOfCandidate(keys: (SELECT :key AS candidate_key))
-        AS grouping ON 1
-    LEFT JOIN @crate::import_state::fragments::Standing(
-        keys: (SELECT :key AS candidate_key)) AS standing ON 1
-    LEFT JOIN @crate::import_origin::fragments::ImportedRelease(keys: (SELECT :key AS candidate_key))
-        AS imported ON 1
+    FROM @crate::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys)) AS scan
+    LEFT JOIN @crate::release_groupings::fragments::GroupingOfCandidate(keys: (SELECT * FROM keys))
+        AS grouping ON grouping.grouping_of_key = scan.path
+    LEFT JOIN @crate::import_state::fragments::Standing(keys: (SELECT * FROM keys)) AS standing
+        ON standing.standing_key = scan.path
+    LEFT JOIN @crate::import_origin::fragments::ImportedRelease(keys: (SELECT * FROM keys))
+        AS imported ON imported.imported_key = scan.path
+"#
+);
+
+// The candidates of `keys` that may be identified, as
+// `CandidateEntry::identifiable` says of a candidate's entry: the scan settled
+// on the release, no grouping took it in, and it is not blocked, skipped,
+// imported on this device or claimed by an import.
+coven::fragment!(
+    IdentifiableCandidates complete with keys(candidate_key BLOB) { identifiable_key: sql },
+    r#"
+    SELECT scan.candidate_key AS identifiable_key
+    FROM keys
+    CROSS JOIN @crate::folder_scans::row_fragments::ScanContent AS scan
+        ON scan.candidate_key = keys.candidate_key
+    JOIN @crate::release_groupings::fragments::GroupingOfCandidate(keys: (SELECT * FROM keys))
+        AS grouping ON grouping.grouping_of_key = scan.candidate_key
+    LEFT JOIN @crate::import_state::fragments::Standing(keys: (SELECT * FROM keys)) AS standing
+        ON standing.standing_key = scan.candidate_key
+    LEFT JOIN @crate::import_origin::fragments::ImportedRelease(keys: (SELECT * FROM keys))
+        AS imported ON imported.imported_key = scan.candidate_key
+    WHERE scan.settled AND NOT grouping.taken_in AND grouping.blocked IS NULL
+        AND grouping.skipped IS NOT 1 AND imported.imported_key IS NULL
+        AND standing.import_step IS NULL
 "#
 );
 

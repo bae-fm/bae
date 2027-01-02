@@ -184,28 +184,38 @@ coven::read!(
 "#
 );
 
-// The check, with `held_artists`, a JSON array of the artists its earlier
-// state names that the library holds.
-coven::read!(
-    PictureCheckOf(content_hash: String) {
+// The check of each of `files`, with `held_artists`, a JSON array of the artists
+// its earlier state names that the library holds.
+coven::fragment!(
+    StoredPictureCheck with files(content_hash TEXT) {
+        checked_hash: sql,
         check_id: String,
         covers: Option<String>,
         cover_fetch_ended: bool,
         asked: String,
         earlier: String,
         earlier_cover: Option<Vec<u8>>,
-        held_artists: String,
+        held_artists: String
     },
     r#"
-    SELECT owed.check_id, owed.covers, owed.cover_fetch_ended, owed.asked, owed.earlier,
-        owed.earlier_cover,
+    SELECT owed.content_hash AS checked_hash, owed.check_id, owed.covers,
+        owed.cover_fetch_ended, owed.asked, owed.earlier, owed.earlier_cover,
         (SELECT json_group_array(artist.person_id)
          FROM @bae_records::records::spread_fragments::PersonRow AS artist
          WHERE artist.person_id IN (
              SELECT named.value FROM json_tree(owed.earlier) AS named
              WHERE named.key = 'person_id')) AS held_artists
-    FROM import_candidate_picture_check AS owed
-    WHERE owed.content_hash = :content_hash
+    FROM files
+    CROSS JOIN import_candidate_picture_check AS owed ON owed.content_hash = files.content_hash
+"#
+);
+
+coven::read!(
+    PictureCheckOf(content_hash: String),
+    r#"
+    SELECT stored.*
+    FROM @crate::import_state::picture_check_rows::StoredPictureCheck(
+        files: (SELECT :content_hash AS content_hash)) AS stored
 "#
 );
 
@@ -320,17 +330,18 @@ pub(super) fn mark_pictures_read_on(
     Ok(())
 }
 
-/// The check the candidate `content_hash` is owed. A picked artist of its
-/// earlier draft that the library no longer holds is left out, as the draft's
-/// own rows leave one out.
+/// The check the candidate `content_hash` is owed.
 pub(super) fn load_picture_check_on(
     sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<Option<PictureCheck>, DbError> {
     let request = PictureCheckOfParams { content_hash: content_hash.to_string() };
-    let Some(row) = statement_optional(sql, &request)? else {
-        return Ok(None);
-    };
+    statement_optional(sql, &request)?.map(|row| picture_check_of(row.stored)).transpose()
+}
+
+/// The check that `row` stores. A picked artist of its earlier draft that the
+/// library no longer holds is left out, as the draft's own rows leave one out.
+pub(super) fn picture_check_of(row: StoredPictureCheck) -> Result<PictureCheck, DbError> {
     let mut stored: StoredEarlier = serde_json::from_str(&row.earlier).map_err(|error| {
         DbError::unreadable_json("a candidate's earlier state", &row.earlier, error)
     })?;
@@ -368,7 +379,7 @@ pub(super) fn load_picture_check_on(
     let asked = serde_json::from_str(&row.asked).map_err(|error| {
         DbError::unreadable_json("what an answer's run asked", &row.asked, error)
     })?;
-    Ok(Some(PictureCheck {
+    Ok(PictureCheck {
         check_id: row.check_id,
         asked,
         pick,
@@ -382,7 +393,7 @@ pub(super) fn load_picture_check_on(
             link: stored.link,
             pick_cover: stored.pick_cover.map(StoredPickCover::pick_cover).transpose()?,
         },
-    }))
+    })
 }
 
 fn drop_artists_not_held(draft: &mut CandidateDraft, held: &HashSet<String>) {
@@ -475,6 +486,14 @@ impl crate::ImportTables {
                        import_candidate_standing WHEN NEW.identification = 'not_written' \
                        BEGIN SELECT RAISE(ABORT, 'planted: no stop is stored'); END;";
         Self::plant_in_picture_checks_for_test(directory, refused).await;
+    }
+
+    /// Plant damage for a test: what each owed check's first run asked, in the
+    /// library under `directory`, is stored as no such value, so every read of a
+    /// check fails.
+    pub async fn damage_picture_checks_for_test(directory: &std::path::Path) {
+        let damage = "UPDATE import_candidate_picture_check SET asked = '[]';";
+        Self::plant_in_picture_checks_for_test(directory, damage).await;
     }
 
     /// Undo [`Self::refuse_check_stops_for_test`].

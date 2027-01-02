@@ -37,8 +37,7 @@ coven::read!(
     WholeScansEnded,
     r#"
     SELECT scans.whole_scans_ended
-    FROM folder_scan_generation_sequence AS scans
-    WHERE scans.singleton = 1
+    FROM @crate::folder_scans::row_fragments::WholeScans AS scans
 "#
 );
 
