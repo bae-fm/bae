@@ -47,11 +47,6 @@ pub struct BridgeHost {
     oauth_clients: Mutex<coven::OAuthClients>,
     #[cfg(not(desktop))]
     presenter: Mutex<Option<Arc<dyn coven::OAuthPresenter>>>,
-    /// bae's relay, where this build has one.
-    relay: Option<coven::Relay>,
-    /// The phone's key for the relay, once the app handed the host what uses it.
-    #[cfg(all(feature = "oauth-providers", not(desktop)))]
-    phone_key: Mutex<Option<Arc<bae_own_computer::PhoneKey>>>,
     /// What every library's playback plays on.
     speaker: Speaker,
     receiver_discovery: ReceiverDiscovery,
@@ -142,8 +137,6 @@ impl BridgeHost {
             self.playback_output(),
             self.receiver_discovery,
             self.local_network.clone(),
-            #[cfg(desktop)]
-            self.relay.is_some(),
             &self.coven,
             self.diagnostics.clone(),
             self.clock.clone(),
@@ -305,7 +298,6 @@ impl BridgeHost {
             .computer_finder(Arc::new(self.local_network.clone()));
         #[cfg(feature = "memory-storage")]
         let builder = self.memory_storage.connect(builder);
-        let builder = self.at_relay(builder);
         #[cfg(desktop)]
         {
             builder.oauth_presenter(Arc::new(coven::DesktopOAuthPresenter))
@@ -355,9 +347,6 @@ impl BridgeHost {
             oauth_clients: Mutex::new(coven::OAuthClients::new(None, None)),
             #[cfg(not(desktop))]
             presenter: Mutex::new(None),
-            relay: relay::of_build(),
-            #[cfg(all(feature = "oauth-providers", not(desktop)))]
-            phone_key: Mutex::new(None),
             speaker,
             receiver_discovery,
             local_network,
@@ -970,12 +959,7 @@ mod bootstrap;
 pub use bootstrap::*;
 mod local_network;
 pub use local_network::*;
-#[cfg(any(test, all(feature = "oauth-providers", not(desktop))))]
-mod phone_attester;
-#[cfg(any(test, all(feature = "oauth-providers", not(desktop))))]
-pub use phone_attester::*;
 mod library_sessions;
-mod relay;
 pub(crate) use library_sessions::{CloseUnderWay, LibrarySessions, OpenCalls, OpenRecord};
 // The session tests stand in their own answer for an open library's standing.
 #[cfg(test)]

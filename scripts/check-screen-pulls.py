@@ -134,10 +134,6 @@ ALLOWED_CALLBACKS = {
     "BridgeMulticastLock": (
         "core takes Android's multicast lock while it looks for a computer"
     ),
-    "BridgePhoneAttester": (
-        "core has the phone's hardware attest a key and sign with it, to vouch "
-        "at the relay for the computer that keeps a library"
-    ),
     "ArtworkAnalyzerCallback": (
         "identification asks the platform's image analyzer for the barcodes "
         "and text on a cover, and uses the answer itself"

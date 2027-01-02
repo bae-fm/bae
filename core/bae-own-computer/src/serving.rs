@@ -12,7 +12,7 @@ use bae_networks::{
     ChosenNetwork, Firewall, FirewallReader, NetworkAddress, NetworkError, NetworkLister, NoReach,
 };
 use bae_store::Store;
-use bae_sync_status::{KeepingHere, RelaySwitch, SyncStatus};
+use bae_sync_status::{KeepingHere, SyncStatus};
 use bae_util::error_text::CauseChain;
 use tracing::{debug, info, warn};
 
@@ -136,9 +136,6 @@ pub(crate) struct Server {
     /// None on a system whose firewall bae doesn't read.
     firewall: Option<Arc<FirewallReader>>,
     local_network: LocalNetwork,
-    /// Whether the library's builder has a relay, which coven refuses to serve
-    /// through otherwise.
-    has_relay: bool,
     diagnostics: Diagnostics,
     /// What coven was last told to serve, while it serves that.
     served: Option<Served>,
@@ -155,8 +152,6 @@ pub(crate) struct Server {
     unreachable: bool,
     /// Whether the sync status says that no device can connect.
     recorded_unreachable: bool,
-    /// What the sync status was last told of the relay's switch.
-    relay: Option<RelaySwitch>,
 }
 
 /// What coven serves, with the networks it serves on.
@@ -204,7 +199,6 @@ impl Server {
         networks: Arc<NetworkLister>,
         firewall: Option<Arc<FirewallReader>>,
         local_network: LocalNetwork,
-        has_relay: bool,
         diagnostics: Diagnostics,
     ) -> Self {
         Self {
@@ -213,7 +207,6 @@ impl Server {
             networks,
             firewall,
             local_network,
-            has_relay,
             diagnostics,
             served: None,
             announced: None,
@@ -223,17 +216,12 @@ impl Server {
             firewall_unread: false,
             unreachable: false,
             recorded_unreachable: false,
-            relay: None,
         }
     }
 
     /// Bring the server and the announcement in line with `wanted`, and say how
     /// both stand.
     pub(crate) async fn bring_in_line(&mut self, wanted: Wanted<'_>) -> (ServingStatus, Discovery) {
-        // Ones that bae can't read turn the relay off, as the page shows them.
-        let on = wanted.preferences.as_ref().is_ok_and(|preferences| preferences.relay);
-        let switch = if on { RelaySwitch::On } else { RelaySwitch::Off };
-        self.tell_relay(self.has_relay.then_some(switch)).await;
         let mut status = match self.serve(&wanted).await {
             Ok(status) => {
                 self.not_running = None;
@@ -335,7 +323,6 @@ impl Server {
                 .collect(),
             external: preferences.external.clone(),
             name: wanted.here.name.clone(),
-            relay: self.has_relay && preferences.relay,
         };
         let serving = match (self.store.serving(), &self.served) {
             (Some(serving), Some(served)) if served.options == options => serving,
@@ -447,19 +434,6 @@ impl Server {
         self.recorded_unreachable == self.unreachable
     }
 
-    async fn tell_relay(&mut self, relay: Option<RelaySwitch>) {
-        if self.relay == relay {
-            return;
-        }
-        match self.sync_status.record_relay(relay).await {
-            Ok(()) => self.relay = relay,
-            // Told again the next time the server is brought in line.
-            Err(error) => {
-                self.diagnostics.report_failure("say whether the relay is turned on", &error)
-            }
-        }
-    }
-
     /// Stop serving and announcing: the library is elsewhere, or closes.
     pub(crate) async fn stop(&mut self) {
         // The announcement first, so that no device finds a server that stops.
@@ -468,7 +442,6 @@ impl Server {
             self.stop_serving().await;
         }
         self.tell_unreachable(false).await;
-        self.tell_relay(None).await;
     }
 }
 

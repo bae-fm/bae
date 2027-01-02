@@ -65,7 +65,6 @@ words bae puts on screen, and what each means, are in [words.md](words.md).
 - [9. Across the apps](#9-across-the-apps)
 - [10. The catalog service](#10-the-catalog-service)
 - [11. Crates and conventions](#11-crates-and-conventions)
-- [12. The relay](#12-the-relay)
 - [Appendix A. Schema](#appendix-a-schema)
 - [Appendix B. Synced tables](#appendix-b-synced-tables)
 - [Appendix C. Settings](#appendix-c-settings)
@@ -616,16 +615,14 @@ iOS yet.
 
 bae builds in two editions from one source:
 
-- **bae** signs in to Dropbox and OneDrive, uses iCloud on Apple devices, can
-  reach a library on one of the person's own computers through bae's relay
-  (§6.5, §12), sends typed telemetry (§11.2), and asks MusicBrainz and Discogs
+- **bae** signs in to Dropbox and OneDrive, uses iCloud on Apple
+  devices, sends typed telemetry (§11.2), and asks MusicBrainz and Discogs
   at bae's mirrors of them (§10) unless the person picks a catalog's own
   service (§3.4).
 - **baeium** uses S3-compatible storage or one of the person's own computers
-  (§6.5), sends no telemetry, has no
-  mirrors (its code holds no address of the service) and no relay (nor an
-  address of one, §12), and needs nothing proprietary to build or run. On iOS it works with a free personal
-  signing identity; on Android it reads barcodes with ZXing.
+  (§6.5), sends no telemetry, has no mirrors (its code holds no address of the
+  service), and needs nothing proprietary to build or run. On iOS it works with
+  a free personal signing identity; on Android it reads barcodes with ZXing.
 
 The build decides which edition a device runs, and a device never switches
 editions while it runs.
@@ -9747,85 +9744,21 @@ or opens. A library elsewhere, or with no storage recorded, shows no notice.
 - **Sleep.** bae does not keep the computer awake for the other devices. A
   transfer that the computer's sleep cuts off goes on once it wakes, from the
   bytes it has.
-- **The choices stay on this computer.** The network, the port, the external
-  address and whether the relay is on never sync. They are in a file beside the
-  library and not in its database, so a reset and a restore over this device's
-  copy keep them: otherwise the codes, the devices that know the external
-  address and the phones that come through the relay would lose the computer.
-  bae writes the file before the setup, and deletes it when the setup fails.
-  When bae cannot read the file, no device can connect, and the notice *bae
+- **The choices stay on this computer.** The network, the port and the external
+  address never sync. They are in a file beside the library and not in its
+  database, so a reset and a restore over this device's copy keep them: otherwise
+  the codes and the devices that know the external address would lose the
+  computer. bae writes the file before the setup, and deletes it when the setup
+  fails. When bae cannot read the file, no device can connect, and the notice *bae
   could not start listening for devices* says why. The page then shows the
-  choices that a new library starts with. When the person changes one, bae
-  reads the file again. It saves the four choices when the file is gone or
-  damaged, and leaves the file and says why when it still cannot be read, since
-  the file may have the person's choices.
+  choices that a new library starts with. When the person changes one, bae reads
+  the file again. It saves the three choices when the file is gone or damaged,
+  and leaves the file and says why when it still cannot be read, since the file
+  may have the person's choices.
 - **The external address** can have a port. Without one it takes the port that
   bae listens on, also after the person changes that port. An IPv6 address with a
   port is in brackets, as in `[2001:db8::5]:4610`. An empty field takes the address
   back.
-
-**The relay.** Where no address of the computer answers, a device can reach the
-computer through bae's relay (§12). Ana turns the relay on for the library on
-the computer that keeps it, where it is off until she does. Her other devices
-then hear from the computer that they may use the relay. They try the
-computer's addresses first and go on trying them while the relay carries their
-connection. A restore, a join, a pairing and a reset work through the relay
-too. bae gives each library the relay's address as it opens or adds the
-library. A build that has no relay, such as baeium, keeps Ana's choice, serves
-the computer's addresses alone, and shows nothing of the relay. So does bae
-while no relay runs.
-
-Turning the relay off closes the computer's connection to it, and the other
-devices hear that the relay is off. Phones keep their vouches, and a vouch that
-has not ended by its date counts as soon as the relay is on again.
-
-- **Who vouches.** The relay passes bytes for a computer while a phone vouches
-  for the computer (§12.1). Each iPhone and Android phone that has the library
-  vouches by itself once it has heard that the relay is on and has a connection
-  to the computer, directly or through the relay on another phone's vouch. This
-  holds for a phone that came before the relay was on and for one that came
-  after, and the phone goes on after bae starts again. A phone renews its vouch
-  by itself. A phone that left the library and came back vouches at once.
-- **The phone's key.** The phone's hardware has one key for the relay, and the
-  libraries on the phone share it, since the relay counts the computers of a
-  phone by its key. bae keeps one value for the key among this device's
-  secrets, beside the pairings with AirPlay receivers: the key's id, and how
-  far the key came at the relay. Removing or resetting a library leaves the
-  value. The libraries use the key one after the other. When the phone's
-  hardware gives no answer in 2 minutes, bae goes on without one and tries
-  again later. When bae cannot read the value, as in a locked keychain, it
-  makes no other key and reads the value again at the next try.
-- **How the computer stands with the relay.** bae shows one of these states on
-  the computer: the relay is off; the computer connects to the relay now, after
-  the library opened or Ana turned the relay on; no phone vouches yet; it runs;
-  the relay has blocked the computer; the computer has used up what the relay
-  carries in a day, with the time at which the limit ends; or the relay is on
-  and the computer has no connection to it. The last state also covers a
-  computer that no device can connect to, since the computer connects to the
-  relay while it listens for devices, and a copy of this computer that took its
-  place at the relay.
-- **How a phone stands as one that vouches.** bae shows one of these states on
-  the phone: it vouches; it asks the relay now; it has to connect to the
-  computer once, such as at home, because the computer does not know its key;
-  nobody could answer, which is so when the relay, the computer, the phone or
-  its maker's service does not answer, or when the relay refuses for now; the
-  phone vouches for as many computers as the relay takes of one; or the phone
-  cannot prove itself to the relay. Beside the state are the date on which the
-  phone's vouch ends, which a failed renewal leaves, and the time of the next
-  try where a time decides that. The relay may refuse at that time again. While
-  the relay is off, the phone shows none of this.
-- **A phone that cannot prove itself.** When the phone's own system says so,
-  bae asks the system again each time bae starts. When the relay says so, bae
-  keeps the answer for each library on the phone, and asks the relay again in
-  another version of bae and once 7 days after each such answer. A phone whose
-  maker revoked its keys counts as such a phone.
-- **The other devices.** bae shows on a device that the relay carries its
-  connection. A device that the relay turns away, because no phone vouches, the
-  computer is blocked or a limit is reached, says *Waiting for Ana's Mac*, as
-  when the computer sleeps. The computer shows the cause.
-
-None of these states stops or delays sync. A phone that does not vouch uses the
-relay on the vouch of another phone.
 
 **What the keeping computer leaves out.** Its albums have one state, so bae
 shows no import destination on the import screens or in Settings, no *Local* and
@@ -12504,7 +12437,7 @@ read it, and the files of an older format once it has published the current one.
 
 ### 11.1 Crates
 
-Each bae crate is one of eight kinds, and the Kind column of the table below
+Each bae crate is one of seven kinds, and the Kind column of the table below
 names each crate's kind. A crate whose parts are of two kinds names both.
 
 - **Domain.** A domain is the only code that writes a set of the library's
@@ -12546,8 +12479,6 @@ names each crate's kind. A crate whose parts are of two kinds names both.
   the Worker that runs it, or the job that updates its data. A crate of this
   kind opens no library, uses shared crates and no domain or interface, and no
   app's crate uses it.
-- **Relay.** The crate of bae's relay (§12). The crate opens no library, uses no
-  other bae crate, and no other bae crate uses it.
 
 `deny.toml` lets only bae-app-desktop depend on bae-mcp and bae-subsonic,
 which it starts, and only bae-app-base depend on bae-cast, which it starts.
@@ -12612,12 +12543,11 @@ composition root work.
 | bae-mirror | shared | the macros that write field-for-field conversions |
 | bae-networks | shared | the networks this machine is on: its addresses, the notice that one changed, and the person's choice of the networks a server is reached on (this machine alone, one network or every network) with the addresses the choice gives. On Windows it also reads the firewall's settings and rules, and decides on which of those networks the firewall lets devices connect to bae. bae-own-computer asks it for a library that the computer keeps. The preferences keep the choice for the Subsonic server, bae-own-computer keeps it for the library's other devices, and the apps read the networks' names from the system |
 | bae-local-discovery | shared | browsing the local network for the service types a caller names, which bae-cast finds Cast and AirPlay receivers through; announcing a computer of the person's there, on the desktop alone; and finding that computer's addresses. An announcement contains a port, addresses and a hash of the computer's public key, and its names come from the hash, so a stranger on the network learns no name of the computer, the person or the library. bae-own-computer makes the announcements and the searches for a computer |
-| bae-own-computer | domain | a library that a computer keeps (§6.5). On the computer: the file of its serving preferences, the setup that makes it the keeping one, and the task that serves the open library and announces the computer. On each device: the source of found addresses that coven asks, whether the system refused bae the local network, and the events that start a search again. On a phone: the value that bae keeps for the phone's key at the relay, and the lending of that key to one library at a time |
+| bae-own-computer | domain | a library that a computer keeps (§6.5). On the computer: the file of its serving preferences, the setup that makes it the keeping one, and the task that serves the open library and announces the computer. On each device: the source of found addresses that coven asks, whether the system refused bae the local network, and the events that start a search again |
 | bae-text | shared | the function that drops case and diacritics from text before bae compares it, and the list of stop words, such as "the" and "and", which don't tell one album or artist from another. bae-text depends on no other bae crate, so the catalog service's WebAssembly module can use it, as bae-types does |
 | bae-catalog-service | catalog service | the code that answers the service's requests (§10) and the format of its files, with the reads of storage and the count of requests behind one trait |
 | bae-catalog-worker | catalog service | that code as a WebAssembly module, and the Worker's JavaScript that reads storage and counts requests for it |
 | bae-catalog-job | catalog service | the job that builds a catalog's files from its dump and updates the service |
-| bae-relay-worker | relay | the checks of the relay's signatures and attestations as a WebAssembly module, and the Worker's JavaScript: the connections, the streams, the vouches, the limits and the database |
 | bae-gen | build tool | what the generators share, with nothing beneath it but std: the write that leaves a generated file alone when its bytes did not change |
 | bae-loc | build tool | the string catalog: checks it and writes each platform's resources |
 | bae-app-icon | build tool | the Linux app's icons, drawn from the design system's sheep |
@@ -14334,12 +14264,6 @@ files releases the Worker before the job publishes files of the new format, so
 the service fails a catalog's requests from the release until the job has
 switched that catalog.
 
-The relay (§12) has a release of its own too, which a person runs from the source
-it releases. The release creates the relay's database and deploys its Worker. The
-relay's domain name, bae's team id at Apple and the digest of bae's Android
-certificate are settings in that source, and the release stops with an error
-that names each one that is empty.
-
 ### 11.11 GitHub's check of main
 
 GitHub builds and tests bae's `main` after a push, and the README shows whether
@@ -14404,393 +14328,6 @@ rows in a larger library takes longer there:
   track that moves or leaves
 - as a library opens, bae forgets what it was doing to each folder when the
   library last closed
-
-## 12. The relay
-
-A person can keep a library on a computer of their own. The relay passes
-encrypted bytes between that computer and the person's other devices when they
-cannot reach each other directly. The relay is a web service of bae's with a
-domain name of its own, outside bae.fm. The bae edition uses it for a library
-that a computer keeps (§6.5), and baeium has no address of it (§1.2).
-
-A device and the computer speak TLS with each other through the relay, from end
-to end, so the relay reads none of their bytes. The relay has no web address for
-a library, and answers each request that is none of the WebSocket connections
-below with a 404 and no content.
-
-bae limits the relay so that it is of little use to anybody else. A real phone
-with bae's app has to vouch for a computer before the relay passes a byte for
-it, a phone vouches for few computers, and each computer has limits that fit a
-household (§12.7).
-
-### 12.1 Words
-
-- **Computer:** the computer that keeps the library. An Ed25519 key of the
-  computer's own names it. The computer uses this key for nothing that a member
-  of the library signs.
-- **Device:** a phone or another computer that connects to the computer.
-- **Phone:** an iPhone or an Android phone with bae's app that vouches. A
-  phone is also a device, over connections of their own.
-- **Vouch:** the statement of one phone that one computer may use the relay,
-  until a date.
-
-The relay cannot see which devices are paired with a computer, or whether a
-phone belongs to the computer's person. The computer knows, so a vouch needs the
-computer's agreement.
-
-### 12.2 Connections
-
-Each side opens a WebSocket to the relay's name over TLS:
-
-| Address | Who opens it |
-|---|---|
-| `/computer/<key>` | the computer with this key |
-| `/device/<key>` | a device, for the computer with this key |
-| `/enroll` | a phone, to enroll a key |
-| `/phone/<id>` | an enrolled phone, to vouch, renew and read |
-
-A key is the 32 raw bytes of an Ed25519 public key, and a phone's id is the
-SHA-256 of its key (§12.3), 32 bytes as well. An address has them as 64
-lowercase hexadecimal digits, and a message as the 32 bytes.
-
-A message of the protocol is one binary WebSocket message: a byte for its kind,
-and then its fields, one after the other. `u8`, `u16`, `u32` and `u64` are
-numbers of 1, 2, 4 and 8 bytes with the high byte first. A time is a `u64` of
-seconds since 1970 in UTC, and 0 stands for no time. A field without a length is
-the rest of the message.
-
-The computer and each device send the text message `ping` every 30 seconds, and
-the relay answers with the text `pong`. The relay takes a side as lost that sent
-nothing for 90 seconds. A side that hears nothing for 90 seconds connects again.
-The relay looks for lost sides when a computer, a device or a phone's request
-arrives for the computer, 90 seconds after the last bytes of a stream, and then
-every hour while a stream is open.
-
-The relay closes a connection with one of the codes in §12.9. The text of the
-close is the reason's name, and after a space the time from which the relay
-accepts again, if there is one: `day-limit 1798848000`. A connection that ends
-with no code of that table ended with a restart of the relay, a new version of
-it, or the network. The side connects again after a second, and doubles that
-wait each time up to a minute. A device that has no work may wait longer than a
-minute before it connects again.
-
-### 12.3 What each side signs
-
-A signature is over these bytes, one after the other: a label in ASCII, a zero
-byte, the length of the relay's name as a `u8`, the relay's name in lowercase
-ASCII, and the fields of the label.
-
-| Label | Fields | Who signs |
-|---|---|---|
-| `bae relay computer` | challenge | the computer, to prove its key |
-| `bae relay agreement` | challenge, the phone's id | the computer, to agree to a phone |
-| `bae relay enrollment` | challenge | a phone's hardware, in an attestation |
-| `bae relay request` | challenge, the request without its signature | an enrolled phone |
-
-A challenge is 32 random bytes that the relay sends, and is valid for one
-answer. The label keeps a signature from being valid in TLS or in coven. The
-name keeps another server from passing a challenge on.
-
-The computer signs with Ed25519, and its signature has 64 bytes. The relay
-refuses the weak keys for which many signatures are valid.
-
-A phone's key is an ECDSA key on P-256 in the phone's hardware. The key as an
-uncompressed point has 65 bytes, and their SHA-256 is the phone's id.
-
-- **An iPhone** makes the key with App Attest, whose key identifier is this id
-  in Base64, before or after it opens the connection to enroll. The app gives App Attest the SHA-256 of the bytes above as the
-  `clientDataHash`, for the attestation and for each request. The attestation is
-  the attestation object, and the signature of a request is the assertion object,
-  each as App Attest returns it. The count in an assertion has to be higher than
-  in the key's last one.
-- **An Android phone** makes a signing key in its hardware once it has the
-  relay's challenge, since Android attests a key only as it makes it. The SHA-256
-  of the bytes above is the attestation challenge. The attestation is the key's
-  chain of certificates from the key's own to Google's root, each in DER after
-  its length as a `u16`. The signature of a request is ECDSA with SHA-256 over
-  the bytes above, in DER.
-
-### 12.4 The computer
-
-| Kind | From | Message | Fields |
-|---|---|---|---|
-| 1 | relay | Challenge | challenge |
-| 32 | computer | Proof | signature of `bae relay computer` |
-| 2 | relay | Vouches | for each valid vouch: the phone's id, its end as a time |
-| 3 | relay | Agreement asked | the phone's id, challenge |
-| 33 | computer | Agree | the phone's id, the challenge that it answers, signature of `bae relay agreement` |
-| 34 | computer | Disagree | the phone's id, the challenge that it answers |
-| 35 | computer | End agreement | the phone's id |
-| 4 | relay | Agreement ended | the phone's id |
-| 10 | relay | Agreement not ended | the phone's id |
-| 5 | relay | Opened | stream as a `u32` |
-| 6 | relay | Ended | stream as a `u32`, reason as a `u16`, time |
-| 36 | computer | End stream | stream as a `u32` |
-
-The relay sends the challenge first, and the computer answers with the proof
-within 30 seconds. The relay answers a proof that it accepts with the vouches,
-which may be none, and sends them again after each change. A connection that
-proves the key of a computer replaces an older one of the same computer, whose
-streams end.
-
-A computer without a vouch may stay connected, to receive one. The relay passes
-nothing else for it.
-
-When a phone asks to vouch, the relay sends the computer the phone's id with a
-challenge. The computer agrees or disagrees within 30 seconds. An answer after
-that has no effect, and the vouches say which phones the relay has.
-
-The computer ends its agreement to a phone when the phone's device leaves the
-library. The vouch then ends, and the vouches of other phones go on. The relay
-confirms with *Agreement ended*, also when there was no vouch, and says
-*Agreement not ended* when its database failed. The computer sends *End
-agreement* again, over a new connection too, until the relay has confirmed it.
-The relay gives one answer to a message and to the repeats of it that arrive
-before that answer.
-
-### 12.5 Streams
-
-Each device's connection is one stream of bytes to the computer. The relay
-numbers a computer's streams from 1 up for each connection of the computer. The
-device has one stream alone and calls it 0.
-
-| Kind | From | Message | Fields |
-|---|---|---|---|
-| 5 | relay, to the device | Opened | stream 0 as a `u32` |
-| 16 | device, computer, relay | Data | stream as a `u32`, 1 to 65,536 bytes |
-| 17 | device, computer, relay | Grant | stream as a `u32`, count of bytes as a `u32` |
-
-The relay sends *Opened* to both sides when it joined them. The relay passes
-*Data* and *Grant* on to the other side with the other side's number of the
-stream, and keeps the order of the bytes.
-
-**Flow control.** Each direction of a stream has its own credit, which starts at
-0. The receiver grants the sender the bytes that it has room for, and the sender
-sends no more than the sum of its grants. A receiver has at most 524,288 bytes
-granted and not yet received in one direction. A receiver grants again as it
-uses bytes up, in counts of 65,536 or more where it can, since each message
-costs. So a device that reads slowly holds up its own stream and no other. A
-side that sends more than its credit, or grants more than the most, broke the
-protocol. The relay holds grants back while the computer's streams move more
-bytes than its rate allows (§12.7).
-
-**The end of a stream.** The device ends its stream by closing its connection
-with the code 1000, and the computer with *End stream*. Bytes that a side sent
-before it ended the stream still arrive. The computer hears of each end that it
-did not ask for with *Ended*, and drops a message about a stream that has ended.
-The relay does the same, as an end and a message can cross. A message about a
-stream that the relay never opened breaks the protocol.
-
-**Who may open one.** The relay joins each device that knows the computer's key,
-and proves nothing about it: the computer checks each device inside TLS.
-
-### 12.6 The phone
-
-| Kind | From | Message | Fields |
-|---|---|---|---|
-| 1 | relay | Challenge | challenge |
-| 48 | phone | Enroll | platform as a `u8` (1 iPhone, 2 Android), attestation |
-| 49 | phone | Vouch | the computer's key, signature |
-| 50 | phone | Renew | the computer's key, signature |
-| 51 | phone | Read | the computer's key, signature |
-| 8 | relay | Enrolled | none |
-| 9 | relay | Vouched | the vouch's end as a time |
-| 7 | relay | Refused | reason as a `u16`, time |
-
-The relay sends a challenge as the connection opens, and on `/phone/<id>` after
-each of its answers. The phone sends one message for each challenge and waits for
-the answer. A phone's message has at most 32,768 bytes. The relay closes a
-phone's connection after 2 minutes. A phone that heard no answer to *Vouch*,
-*Renew* or *Read* sends the message again with a new signature, and the result is
-the same.
-
-**Enrolling** happens once for each key. The relay answers one *Enroll* and
-closes the connection with 1000. A phone that heard no answer sends *Read* for a
-computer: the refusal 4030 says that the key is not enrolled, and the phone then
-enrolls a new key. The relay takes the phone's id from the key that the
-attestation names, and checks:
-
-- that the attestation is for this challenge, and that its certificates lead to
-  Apple's App Attest root or to one of Google's roots;
-- that the app is bae: `fm.bae.bae` of bae's team at Apple, or `fm.bae.app`
-  signed with bae's certificate on Android. The relay refuses an iPhone app that
-  a person signed with their own Apple ID, baeium, development builds and App
-  Attest's development environment;
-- on Android, that the phone's hardware made the key, that the phone is locked and
-  started its maker's system, and that Google revoked none of the certificates.
-
-The relay asks neither vendor about a phone. A scheduled job fetches Google's
-roots and list of revoked certificates every 6 hours and keeps the last good
-copy. While that copy is older than 7 days, the relay enrolls no Android phone.
-Google asks to trust the keys that a factory put into phones after their
-certificates' end, and the relay does.
-
-**Vouching** needs the phone's request and the computer's agreement. The relay
-asks the computer, and writes the vouch when the agreement arrives, in one
-transaction with the checks of both limits below. A request that waits for the
-computer is no vouch and takes no place. A vouch ends after 90 days. A repeat
-for a computer that the phone vouches for moves the end to 90 days from then.
-Several phones may vouch for one computer.
-
-**Renewing** moves the end of a vouch to 90 days from then, and needs no
-agreement. The app renews as it connects. A phone cannot renew a vouch that
-ended, for whatever reason: the phone vouches again, and the computer agrees
-again.
-
-**Reading** gives the end of the phone's vouch for a computer.
-
-**A phone's two limits.** A phone vouches for 5 computers at one time. A vouch
-that ends frees its place. A phone also vouches for at most 10 different
-computers in 30 days, counted from the start of each vouch, whether it still
-lasts or not. A repeat or a renewal of a valid vouch counts for neither. A
-refusal names the limit and the time from which the relay would accept, and the
-later of the two when both refuse.
-
-**A revoked phone.** When Google revokes a certificate of an enrolled phone, the
-job marks the phone's key and ends its vouches in one transaction. The relay
-refuses each later request of that key. Another phone has to vouch for its
-computers.
-
-**When a change takes effect.** One row of the relay's database decides whether
-a vouch is valid. The relay reads the computer's rows as the computer connects,
-as each device connects, when the first of the vouches ends, and when a row
-changed. A vouch, a renewal and the end of an agreement tell the computer's
-connection at once. A job that runs each minute tells it of a revocation, a
-block, and each change that it did not hear of, so open streams end within two
-minutes of the change. When the database fails, the job goes on each minute
-until the connection has read the change.
-
-### 12.7 Limits
-
-| Limit | Value | Past it |
-|---|---|---|
-| bytes a second for a computer, all streams, both ways | 4,000,000, with 8,000,000 at once | the relay holds grants back, and the streams slow down |
-| bytes a UTC day for a computer, all streams, both ways | 12,000,000,000 | the streams end until the next day begins |
-| device connections open at once for a computer | 16 | the relay refuses the new one |
-| new connections a minute from one internet address | 120 | the relay refuses the new one |
-| enrollments a minute from one internet address | 10 | the relay refuses the new one |
-| requests an hour of one phone | 60 | the relay refuses the request until the next hour |
-
-What a household needs of them:
-
-- **Bytes a second.** The largest common files, stereo at 24 bits and 192 kHz,
-  have 1.15 MB a second before compression. Three people who each play one need
-  3.5 MB a second.
-- **Bytes a day.** A FLAC file of CD quality has about 0.45 GB an hour. Four
-  people who each play for 5 hours need 9 GB. A new phone's first sync of 20,000
-  albums with a cover copy of 100 KB each needs 2 GB, and takes 9 minutes at the
-  rate above.
-- **Connections open at once.** Six people with a phone and a computer each need
-  12, and 4 are left for connections that a phone lost as it changed networks
-  and the relay has yet to notice.
-- **New connections.** After a restart of the relay, a household of 12 devices
-  and a computer opens 13. Nine such households behind one address of a mobile
-  network can return within one minute.
-- **Enrollments.** A phone enrolls once. Ten phones behind one address can enroll
-  within one minute.
-- **Requests.** A phone that renews and reads for 5 computers makes 10 requests
-  each time that it does.
-
-An IPv6 address counts by its first 64 bits. Cloudflare counts connections and
-enrollments for each of its locations by itself and approximately. The relay
-checks the limit of an address before it does anything else for a connection.
-
-### 12.8 What the relay keeps
-
-The relay runs at Cloudflare as a Worker, with an object for each computer (a
-Durable Object) and one database (D1).
-
-| What | Where | How long |
-|---|---|---|
-| a phone: its id, key, platform, Apple's count, whether it is revoked, and its requests in the hour of its last one | database | 90 days after its last request, or longer while a vouch of it is kept |
-| the serial numbers of an Android phone's certificates | database | as long as the phone |
-| a vouch: the phone, the computer, its start and end, and whether the computer ended it | database | 90 days after its end, so that the phone can hear why it ended, or longer while a block keeps its place |
-| a block: the computer and its time | database | until the relay's owner removes it |
-| which computers have yet to hear of a change | database | until their object read it |
-| a computer's counts of each day: the most device connections open at once, connections made, bytes each way | database | 90 days |
-| Google's roots and the serial numbers that it revoked | database | until the next good copy |
-| the valid vouches | the computer's object | while the computer is connected. After a restart, until the object runs again, at the latest when the first of them ends |
-| the counts of the current day, and of a day that the database lacks | the computer's object | until the database has them and the day is over |
-| for each open connection: when the relay last heard of it, a device's stream and credit, and a computer's next stream number and the challenge that it has yet to answer | with the connection | as long as the connection |
-
-An object hibernates while nothing moves: Cloudflare removes it from memory and
-keeps its connections open. The object stores the day's bytes after each 16 MiB
-and a second after the last ones, so a restart loses fewer than 16 MiB of the
-count.
-
-The relay stores nothing for a key that has no vouch, no block and no counts. The
-relay keeps no internet address and nothing of what it passes, and Cloudflare's
-logs of the Worker are off.
-
-### 12.9 What each side is told
-
-A device hears *not here* for a computer that is unknown, not connected, not
-vouched for or blocked, and the computer hears which. Whoever has a computer's
-key can still learn that the computer is connected and that a phone vouches for
-it, as the relay then opens a stream.
-
-| Code | Name | The computer | A device | A phone |
-|---|---|---|---|---|
-| 1000 | finished | *Ended*: the device ended the stream | closed: the computer ended the stream | closed: the relay answered *Enroll* |
-| 4000 | broken-message | closed: it broke the protocol. *Ended*: the device did | closed: it broke the protocol | closed: it broke the protocol |
-| 4001 | wrong-proof | closed: a proof or an agreement is not signed with its key over the relay's challenge | | |
-| 4002 | time-up | closed: it proved no key in 30 seconds, or was silent for 90 | closed: it was silent for 90 seconds | closed: 2 minutes are over |
-| 4003 | replaced | closed: a newer connection proved the same key | closed: the computer connected again | |
-| 4004 | blocked | closed: the relay's owner blocked it | | |
-| 4005 | relay-failed | closed or *Ended*: the relay could not read its database | closed: the same | *Refused*: the relay could not finish the request |
-| 4006 | too-many-connections | closed: its address opened too many | closed: the same | closed: the same |
-| 4010 | not-here | | closed: see above, also for an open stream | |
-| 4011 | too-many-devices | | closed: 16 are open | |
-| 4012 | day-limit | *Ended*, with the time the next day begins | closed, with the same time | |
-| 4013 | | *Ended*: its last vouch ended | | |
-| 4014 | | *Ended*: the relay lost the device | | |
-| 4020 | too-many-enrollments | | | closed: its address enrolled too many |
-| 4021 | | | | *Refused*: the relay takes no phones of its platform |
-| 4022 | | | | *Refused*: the copy of Google's lists is older than 7 days |
-| 4023 | | | | *Refused*: the attestation is not valid for this key and challenge |
-| 4024 | | | | *Refused*: the attestation is for another app |
-| 4025 | | | | *Refused*: the app is a development build |
-| 4026 | | | | *Refused*: the phone is unlocked or did not start its maker's system |
-| 4027 | | | | *Refused*: Google revoked a certificate of the phone |
-| 4030 | | | | *Refused*: the key is not enrolled |
-| 4031 | | | | *Refused*: the signature is not valid for this request |
-| 4032 | | | | *Refused*: too many requests this hour, with the time the next begins |
-| 4033 | | | | *Refused*: it vouches for 5 computers, with the time a place is free |
-| 4034 | | | | *Refused*: it vouched for 10 computers in 30 days, with the time one stops counting |
-| 4035 | | | | *Refused*: the computer is not connected |
-| 4036 | | | | *Refused*: the computer disagreed |
-| 4037 | | | | *Refused*: the computer did not answer in 30 seconds |
-| 4038 | | | | *Refused*: the vouch reached its end |
-| 4039 | | | | *Refused*: the vouch ended before its time, as the computer ended its agreement |
-| 4040 | | | | *Refused*: it has no vouch for this computer |
-
-The relay never tells a failure of its own as *no vouch* or *not here*. When the relay
-cannot read its database, it opens no stream and closes the connection of a
-computer that connects, and the side tries again. Streams that are open go on
-until the last vouch ends that the relay read before.
-
-A refusal with 4033 has no time when only blocks take the places.
-
-### 12.10 The owner
-
-The relay's owner has two programs, which use the login that Cloudflare's tool
-made on their Mac. The relay has no address for them.
-
-- **The list** shows each computer that stands out in the last 30 days, and by
-  what: 6 GB or more in a day, 12 or more connections open at once, 500 or more
-  connections in a day, a phone whose vouches in those days were also for other
-  computers, or a block. When the read fails, the program says so.
-- **The block** of a computer's key goes into the relay's database, and the
-  program says when it takes effect. The relay refuses the computer and its
-  devices from then on, and closes the open connections within two minutes. The
-  same program removes a block. The relay blocks nobody by itself.
-
-A blocked computer is not connected, so a phone that asks to vouch for it hears
-that, also when the block arrives while the computer decides. A renewal of a
-valid vouch works, so the household can use the relay again when the block goes.
-A block keeps a place taken, among the 5 of each phone whose vouch for the
-computer was valid when the block was set, for as long as the block lasts, also
-when that vouch ends.
 
 ---
 ## Appendix A. Schema
@@ -15159,7 +14696,6 @@ no trigger follows them.
 | `full_disk` | the causes of the first write that a full disk stopped with nobody waiting for it, at most one row, until the library closes (§6.4) |
 | `sync_unreachable` | that no device can connect to this computer, which keeps the library, at most one row, while that holds (§6.5) |
 | `sync_local_network_refused` | that the system refused bae the local network, at most one row, from a search that the system refused until one that it let run (§6.5) |
-| `sync_relay` | whether the person has the relay on for the library that this computer keeps, one row while this computer keeps the library and this build of bae has a relay (§6.5) |
 
 ### A.12 Local cache (bae-local-cache)
 
@@ -15356,7 +14892,7 @@ which reads only the concern it uses.
 | `mcp_enabled`, `mcp_port` | off, 47777 | the MCP server; its token is in the keyring |
 | `subsonic_enabled`, `_port`, `_username`, `_network` | off, 4533, none, this machine only | the Subsonic server; `_network` is this machine only, one network by its interface, or every network; its password is in the keyring |
 
-A computer that keeps the library has four more settings, in a file and not in
+A computer that keeps the library has three more settings, in a file and not in
 the row, so that they survive a reset and a restore over this device's copy
 (§6.5):
 
@@ -15365,7 +14901,6 @@ the row, so that they survive a reset and a restore over this device's copy
 | `network` | every network | the networks that devices connect on: one network by its interface, or every network |
 | `port` | 4610 | the port that devices connect to, 1 to 65535 |
 | `external` | none | the address that devices use away from home: a host name or an IP address, with a port where it differs from `port` |
-| `relay` | off | whether the library's other devices also reach the computer through bae's relay, in a build that has one |
 
 A save format holds a name and a codec: FLAC, WAV or AIFF at the source's
 depth or at 16 bits; MP3 at one of the 14 bitrates its encoder writes at a
@@ -15793,21 +15328,6 @@ wrong with the file (§7.6), and a pin there waits with the same reason (§4.3).
 A release read from several folders can't be worked on when a folder it reads
 changed or is gone, its parent folder's files go with another release or are
 claimed by several, or a download into that folder is still running.
-
-### G.4 A phone at the relay
-
-What a phone shows of its vouch (§6.5), by the answer that the phone got. The
-codes are the relay's (§12.9).
-
-| State | Answer |
-|---|---|
-| needs a connection to the computer | 4036, and the phone had no connection to give the computer its key's id on |
-| nobody could answer | no answer or a failure: of the relay, the computer, the phone or its maker's service; too many enrollments or requests (4020, 4032); an old copy of Google's lists (4022); a computer that is not connected, does not answer, or disagrees though it has the key's id (4035, 4037, 4036); and bae's own faults (4000, 4031), which the log names |
-| too many computers | 4033, 4034 |
-| cannot prove itself | the phone's system cannot attest a key, or the relay refused the phone for good (4021, 4023 to 4027) |
-
-After one 4023, the phone attests another key and shows no state of it. An
-enrolled phone that gets 4030 enrolls another key.
 
 ---
 

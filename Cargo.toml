@@ -101,7 +101,6 @@ members = [
     "service/bae-catalog-service",
     "service/bae-catalog-worker",
     "service/bae-catalog-job",
-    "service/bae-relay-worker",
 ]
 resolver = "2"
 
@@ -148,14 +147,14 @@ allow_attributes_without_reason = "deny"
 # most, the features it needs and whether it is optional.
 
 # Every consumer, including tests, uses coven's application facade.
-coven = { git = "https://github.com/bae-fm/coven", rev = "fb46c8947654b0d1a114b0dd1adf3ac3b7390735" }
+coven = { git = "https://github.com/bae-fm/coven", rev = "985b3ba1e4755c9c7fb148afec048c73997c47fe" }
 # The compiler bae-fragments-build runs. Every other crate writes its
 # statements with the macros coven re-exports.
-sqlive-compose = { git = "https://github.com/bae-fm/coven", rev = "fb46c8947654b0d1a114b0dd1adf3ac3b7390735" }
+sqlive-compose = { git = "https://github.com/bae-fm/coven", rev = "985b3ba1e4755c9c7fb148afec048c73997c47fe" }
 # coven's schema SQL and what the compiler must know of coven, and what sqlive
 # reads of a SELECT: crates that compile no coven runtime.
-coven-schema = { git = "https://github.com/bae-fm/coven", rev = "fb46c8947654b0d1a114b0dd1adf3ac3b7390735" }
-sqlive-reads = { git = "https://github.com/bae-fm/coven", rev = "fb46c8947654b0d1a114b0dd1adf3ac3b7390735" }
+coven-schema = { git = "https://github.com/bae-fm/coven", rev = "985b3ba1e4755c9c7fb148afec048c73997c47fe" }
+sqlive-reads = { git = "https://github.com/bae-fm/coven", rev = "985b3ba1e4755c9c7fb148afec048c73997c47fe" }
 # OptionalExtension, dynamic parameters and SQLite callback errors are not
 # re-exported by coven. This is the version coven's SQL contexts use.
 rusqlite = { version = "0.42.0", features = ["functions", "fallible_uint"] }
@@ -275,11 +274,9 @@ bytes = "1"
 cbc = "0.1"
 chacha20poly1305 = "0.10"
 chardetng = "0.1"
-ciborium = { version = "0.2.2", default-features = false, features = ["std"] }
 coreaudio-rs = { version = "0.14", default-features = false }
 cpal = "0.18.2"
 ctr = "0.9"
-der = { version = "0.8.3", default-features = false }
 ebur128 = "0.1.10"
 ed25519-dalek = { version = "3.0.0", default-features = false }
 encoding_rs = "0.8"
@@ -323,10 +320,6 @@ image = { version = "0.25", default-features = false }
 # Text keys that order a list, with another key between any two: David
 # Greenspan's fractional indexing.
 jittered-fractional-indexing = "0.1.3"
-# The signatures of the phones that vouch for a computer at the relay, and of
-# their makers' certificates.
-p256 = { version = "0.14.0", default-features = false }
-p384 = { version = "0.14.0", default-features = false }
 ocrs = { version = "=0.14.0", default-features = false }
 rten = { version = "=0.28.0", default-features = false, features = ["onnx_format"] }
 rxing = { version = "=0.9.4", default-features = false, features = ["decoders", "encoding_rs", "multi_barcode_readers", "oned", "qrcode"] }
@@ -419,7 +412,6 @@ uniffi_bindgen = "0.32"
 percent-encoding = "=2.3.2"
 raw-window-handle = "=0.6.2"
 x11rb = "0.13.2"
-x509-cert = { version = "0.3.2", default-features = false }
 url = "2.5"
 uuid = "1.0"
 velopack = "=1.2.161"

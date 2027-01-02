@@ -42,7 +42,7 @@ impl BridgeComputerRoute {
     fn from_core(route: coven::ComputerRoute) -> Option<Self> {
         match route {
             coven::ComputerRoute::Local => Some(Self::LocalNetwork),
-            coven::ComputerRoute::External | coven::ComputerRoute::Relay => Some(Self::Internet),
+            coven::ComputerRoute::External => Some(Self::Internet),
             coven::ComputerRoute::None => None,
         }
     }

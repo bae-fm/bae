@@ -369,9 +369,6 @@ RUST_TARGETS = {
         "core/bae-records/build.rs": False,
         "core/bae-records/src/lib.rs": False,
     },
-    "service/bae-relay-worker": {
-        "service/bae-relay-worker/src/lib.rs": False,
-    },
     "tools/bae-schema-manifest": {
         "tools/bae-schema-manifest/src/lib.rs": False,
     },

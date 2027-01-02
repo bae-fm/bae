@@ -586,7 +586,7 @@ register_toolchains("@rust_toolchains//:all")
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
-    commit = "fb46c8947654b0d1a114b0dd1adf3ac3b7390735",
+    commit = "985b3ba1e4755c9c7fb148afec048c73997c47fe",
     remote = "https://github.com/bae-fm/coven",
 )
 
@@ -1332,25 +1332,6 @@ java_toolchains = use_extension("@rules_java//java:extensions.bzl", "toolchains"
 use_repo(java_toolchains, "remote_java_tools", "remotejdk17_macos_aarch64")
 
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
-
-# workerd, Cloudflare's Workers runtime, which runs the tests of the relay's
-# Worker (service/bae-relay-worker): the files of its npm packages, pinned by
-# checksum.
-_WORKERD = "1.20261229.1"
-
-[
-    http_archive(
-        name = "workerd_" + platform.replace("-", "_"),
-        build_file_content = 'exports_files(["bin/workerd"])',
-        sha256 = checksum,
-        strip_prefix = "package",
-        url = "https://registry.npmjs.org/@cloudflare/workerd-{0}/-/workerd-{0}-{1}.tgz".format(platform, _WORKERD),
-    )
-    for platform, checksum in {
-        "darwin-arm64": "1eb5056aae13ee7efec7b19a0c76b2ec28c032a705048127336a93852e66f346",
-        "linux-64": "5a8895b05c9f44443dbfe35cc5a945d0f8b8ab5e578144a73bed075f5b393af7",
-    }.items()
-]
 
 # The Ocrs 0.14 models, published by Robert Knight under CC BY-SA 4.0.
 _OCRS_MODELS = "https://ocrs-models.s3-accelerate.amazonaws.com/"

@@ -14,7 +14,6 @@ async fn services(
         library,
         folder.path().join("serving.json"),
         LocalNetwork::empty(Diagnostics::noop()),
-        false,
         runtime,
         Diagnostics::noop(),
     )

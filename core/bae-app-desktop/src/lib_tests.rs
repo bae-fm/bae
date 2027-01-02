@@ -14,7 +14,6 @@ fn started(
         library,
         &bae_app_dir::AppDir::at(folder.path()).unwrap(),
         bae_own_computer::LocalNetwork::empty(Diagnostics::noop()),
-        false,
         runtime,
         Diagnostics::noop(),
     )

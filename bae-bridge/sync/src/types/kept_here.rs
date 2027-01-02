@@ -166,10 +166,7 @@ impl BridgeServing {
 impl BridgeKeptHere {
     fn from_core(kept: bae_own_computer::KeptHere) -> Self {
         let bae_own_computer::KeptHere { preferences, networks, status, discovery } = kept;
-        // The relay's switch is no fact of the page: a build with no relay has
-        // none to show.
-        let bae_own_computer::ServingPreferences { network, port, external, relay: _ } =
-            preferences;
+        let bae_own_computer::ServingPreferences { network, port, external } = preferences;
         Self {
             network: BridgeServedNetwork::from_core(network),
             port,

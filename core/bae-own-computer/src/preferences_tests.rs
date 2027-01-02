@@ -17,7 +17,6 @@ async fn reads_back(external: Option<&str>) {
         network: ServedNetwork::Interface("en0".into()),
         port: 4700,
         external: external.map(|text| text.parse().unwrap()),
-        relay: true,
     };
     file(&directory).write(chosen.clone()).await.unwrap();
     assert_eq!(file(&directory).read().await.unwrap(), chosen);

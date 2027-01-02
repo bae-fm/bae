@@ -111,19 +111,6 @@ impl Store {
         Ok(self.inner.handle.unsent_work().await.map_err(DbError::from)?.writes)
     }
 
-    /// Wait until each write that this device committed is in storage.
-    pub async fn until_sent_for_test(&self) {
-        let mut unsent = self.inner.handle.subscribe_unsent_work();
-        while unsent
-            .next_inline()
-            .await
-            .expect("the live query goes on")
-            .expect("read the unsent work")
-            .writes
-            > 0
-        {}
-    }
-
     /// How many files wait in this device's upload queue.
     pub async fn queued_upload_count_for_test(&self) -> Result<i64, DbError> {
         self.read(|sql| {

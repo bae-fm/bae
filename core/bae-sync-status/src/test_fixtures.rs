@@ -40,22 +40,6 @@ pub fn lose_operations_view_for_test(directory: &std::path::Path) {
 }
 
 coven::read!(
-    RelayNow,
-    r#"
-    SELECT standing.* FROM @crate::sync_status::relay::RelayStanding AS standing
-"#
-);
-
-/// Follow what the device of `store` shows of the relay.
-pub fn subscribe_relay(
-    store: &bae_store::Store,
-) -> coven::LiveQuery<Option<crate::Relay>, bae_store::DbError> {
-    store
-        .subscribe(RelayNowParams {})
-        .process(|rows| bae_store::exactly_one::<RelayNowParams, _>(rows)?.standing.shown())
-}
-
-coven::read!(
     KeptFullDisk { detail: String },
     r#"
     SELECT kept.full_disk_detail AS detail

@@ -287,13 +287,12 @@ CONFIGS = [
         "bae-bridge/build-android-host.sh",
         cfgs=["bae_phone"],
     ),
-    # The WebAssembly modules of the catalog service and the relay
-    # (bazel/catalog_service.bzl).
+    # The catalog service's WebAssembly module (bazel/catalog_service.bzl).
     Config(  # noqa: F821
         "worker",
         ["wasm32-unknown-unknown"],
-        ["-p", "bae-catalog-worker", "-p", "bae-relay-worker"],
-        what="the Workers of the catalog service and the relay",
+        ["-p", "bae-catalog-worker"],
+        what="the catalog service's Worker",
     ),
     # Every member's libraries and binaries with the bridge features an app
     # release turns on: all but those that only Debug builds add. cargo turns

@@ -20,7 +20,7 @@ mod chosen {
     ) -> RootLibrary {
         let diagnostics = bae_diagnostics::Diagnostics::noop();
         let local_network = bae_own_computer::LocalNetwork::empty(diagnostics.clone());
-        RootLibrary::start(library, app_dir, local_network, false, runtime, diagnostics)
+        RootLibrary::start(library, app_dir, local_network, runtime, diagnostics)
             .expect("the desktop's servers start")
     }
 }

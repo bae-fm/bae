@@ -4296,7 +4296,7 @@
    "title": "Every platform: Sync status of a library that a computer keeps: every state, as a table",
    "w": 1300,
    "x": 0,
-   "y": 27114
+   "y": 23824
   },
   "android.playback.cast-pin.refused-snackbar.dc.html": {
    "h": 916,
@@ -7793,14 +7793,6 @@
    "w": 412,
    "x": 492,
    "y": 22288
-  },
-  "android.settings.sync.through-relay.dc.html": {
-   "h": 916,
-   "page": "sync",
-   "title": "Sync: through bae\u2019s relay",
-   "w": 412,
-   "x": 0,
-   "y": 25578
   },
   "android.storage.pinning.kept-on-no-answer.dc.html": {
    "h": 916,
@@ -11530,22 +11522,6 @@
    "x": 770,
    "y": 9440
   },
-  "gpui.settings.sync.relay-switch.dc.html": {
-   "h": 600,
-   "page": "gpui-sync",
-   "title": "Windows and Linux: Sync, the switch for bae\u2019s relay",
-   "w": 690,
-   "x": 0,
-   "y": 10660
-  },
-  "gpui.settings.sync.through-relay.dc.html": {
-   "h": 600,
-   "page": "gpui-sync",
-   "title": "Windows and Linux: Sync, through bae\u2019s relay",
-   "w": 690,
-   "x": 770,
-   "y": 10660
-  },
   "gpui.storage.release-menu.kept-here.dc.html": {
    "h": 660,
    "page": "gpui-storage",
@@ -11753,14 +11729,6 @@
    "w": 402,
    "x": 482,
    "y": 21274
-  },
-  "ios.settings.sync.through-relay.dc.html": {
-   "h": 874,
-   "page": "sync",
-   "title": "Sync: through bae\u2019s relay",
-   "w": 402,
-   "x": 0,
-   "y": 24564
   },
   "ios.storage.pinning.kept-on-no-answer.dc.html": {
    "h": 874,
@@ -12049,22 +12017,6 @@
    "w": 690,
    "x": 770,
    "y": 20534
-  },
-  "mac.settings.sync.relay-switch.dc.html": {
-   "h": 600,
-   "page": "sync",
-   "title": "MacOS: Sync, the switch for bae\u2019s relay",
-   "w": 690,
-   "x": 0,
-   "y": 23824
-  },
-  "mac.settings.sync.through-relay.dc.html": {
-   "h": 600,
-   "page": "sync",
-   "title": "MacOS: Sync, through bae\u2019s relay",
-   "w": 690,
-   "x": 770,
-   "y": 23824
   },
   "mac.storage.release-menu.kept-here.dc.html": {
    "h": 660,
@@ -12614,7 +12566,6 @@
   "row-sync-setup-set-up-sync-this-mac",
   "row-sync-sync-the-library-kept-on-this-mac",
   "row-sync-sync-a-library-that-another-computer-keeps",
-  "row-sync-sync-baes-relay",
   "row-sync-sync-states-of-a-library-that-a-computer-keeps",
   "row-settings-settings-the-library-kept-on-this-mac",
   "row-people-a-library-that-a-computer-keeps",
@@ -12628,7 +12579,6 @@
   "row-gpui-sync-setup-set-up-sync-this-computer",
   "row-gpui-sync-sync-the-library-kept-on-this-computer",
   "row-gpui-sync-sync-a-library-that-another-computer-keeps",
-  "row-gpui-sync-sync-baes-relay",
   "row-gpui-settings-settings-the-library-kept-on-this-computer",
   "row-gpui-people-a-library-that-a-computer-keeps",
   "row-gpui-storage-storage-manager-a-library-that-a-computer-keeps",
@@ -15207,15 +15157,6 @@
    "x": 0,
    "y": 20294
   },
-  "row-sync-sync-baes-relay": {
-   "kind": "title1",
-   "maxW": 3000,
-   "page": "sync",
-   "text": "Sync: bae\u2019s relay",
-   "w": 240,
-   "x": 0,
-   "y": 23584
-  },
   "row-sync-sync-states-of-a-library-that-a-computer-keeps": {
    "kind": "title1",
    "maxW": 3000,
@@ -15223,7 +15164,7 @@
    "text": "Sync states of a library that a computer keeps",
    "w": 240,
    "x": 0,
-   "y": 26874
+   "y": 23584
   },
   "row-settings-settings-the-library-kept-on-this-mac": {
    "kind": "title1",
@@ -15332,15 +15273,6 @@
    "w": 240,
    "x": 0,
    "y": 9200
-  },
-  "row-gpui-sync-sync-baes-relay": {
-   "kind": "title1",
-   "maxW": 3000,
-   "page": "gpui-sync",
-   "text": "Sync: bae\u2019s relay",
-   "w": 240,
-   "x": 0,
-   "y": 10420
   },
   "row-gpui-settings-settings-the-library-kept-on-this-computer": {
    "kind": "title1",
@@ -16782,10 +16714,6 @@
   "android.settings.sync.kept-on.dc.html",
   "android.settings.sync.kept-on-no-answer.dc.html",
   "android.settings.restore-code.printed-kept-on.dc.html",
-  "mac.settings.sync.relay-switch.dc.html",
-  "mac.settings.sync.through-relay.dc.html",
-  "ios.settings.sync.through-relay.dc.html",
-  "android.settings.sync.through-relay.dc.html",
   "all.settings.sync.states-table-kept.dc.html",
   "mac.settings.import.kept-here.dc.html",
   "mac.settings.storage.kept-here.dc.html",
@@ -16859,8 +16787,6 @@
   "gpui.settings.sync.kept-here-firewall-wifi.dc.html",
   "gpui.settings.sync.kept-on.dc.html",
   "gpui.settings.sync.kept-on-no-answer.dc.html",
-  "gpui.settings.sync.relay-switch.dc.html",
-  "gpui.settings.sync.through-relay.dc.html",
   "gpui.settings.import.kept-here.dc.html",
   "gpui.settings.storage.kept-here.dc.html",
   "gpui.settings.devices.kept-here.dc.html",

@@ -450,12 +450,12 @@ export interface CloudHomeProps { keyId?: string; oldKey?: string }
 export declare function MacCloudHome(props: CloudHomeProps & { provider?: 's3' | 'dropbox' | 'onedrive' | 'icloud'; endpoint?: string; region?: string; bucket?: string; account?: string; folder?: string; bare?: boolean }): React.ReactElement;
 export declare function AndroidCloudHome(props: CloudHomeProps): React.ReactElement;
 
-/** The Sync settings of a library kept on this Mac: the networks devices reach it on, its port, its external address, and what stops them. relay adds the switch for bae's relay. */
-export interface MacKeptHereProps { network?: string; addresses?: string | { text: string; after?: string }[]; port?: string; external?: string; externalInvalid?: boolean; problem?: 'port-taken' | 'network-gone' | 'failed' | 'firewall' | 'firewall-wifi' | 'not-announced' | 'local-network-off'; relay?: 'off' | 'on'; open?: boolean; items?: string; chosen?: string; menuRight?: number }
+/** The Sync settings of a library kept on this Mac: the networks devices reach it on, its port, its external address, and what stops them. */
+export interface MacKeptHereProps { network?: string; addresses?: string | { text: string; after?: string }[]; port?: string; external?: string; externalInvalid?: boolean; problem?: 'port-taken' | 'network-gone' | 'failed' | 'firewall' | 'firewall-wifi' | 'not-announced' | 'local-network-off'; open?: boolean; items?: string; chosen?: string; menuRight?: number }
 export declare function MacKeptHere(props: MacKeptHereProps): React.ReactElement;
 
 /** The computer that keeps the library, on its other devices, and how this device reaches it. bare: the one row Kept on. */
-export interface KeptOnProps { name: string; via?: 'local' | 'internet' | 'relay'; bare?: boolean }
+export interface KeptOnProps { name: string; via?: 'local' | 'internet'; bare?: boolean }
 export declare function MacKeptOn(props: KeptOnProps): React.ReactElement;
 export declare function AndroidKeptOn(props: KeptOnProps): React.ReactElement;
 

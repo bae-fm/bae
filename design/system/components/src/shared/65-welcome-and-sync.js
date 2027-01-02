@@ -6,7 +6,7 @@
   function restoreKeptNote(name) { return 'Print this code or save it in a password manager. It adds a new device while ' + name + ' keeps this library. It cannot bring the library back if you lose ' + name + '.'; }
   function restoreNote(props) { return props.keptOn ? restoreKeptNote(props.keptOn) : RESTORE_NOTE; }
   // How a device reaches the computer that keeps its library (`via`), as the Sync page's Connection row says it.
-  var KEPT_CONNECTION = { local: 'On your local network', internet: 'Over the internet', relay: 'Through bae’s relay' };
+  var KEPT_CONNECTION = { local: 'On your local network', internet: 'Over the internet' };
   // Whether the originals a notice names are several, given as a count (`10 files`), or one file's name.
   function originalsMany(files) { return /^\d+ files$/.test(files); }
   var RESTORE_S3_NOTE = 'You will also need your S3 access key and secret.';

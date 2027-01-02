@@ -1,13 +1,10 @@
-"""What the releases of bae's two Workers ship: the catalog service
-(service/release.py) and the relay (service/relay.py).
+"""What the catalog service's release ships (service/release.py).
 
-A Worker's WebAssembly module is its crate built for the Worker. The one that a
-release ships is optimized and stripped, as each of bae's releases is
-(release.bzl). No crash reporter reads its symbols, so it keeps no line tables.
-The one that a test runs has the build's own settings, since `--config=lints`
-refuses an optimized target that CI's `//...` reaches (no_optimized.bzl).
+Its Worker's WebAssembly module is bae-catalog-worker built for the Worker,
+optimized and stripped, as each of bae's releases is (release.bzl). No crash
+reporter reads its symbols, so it keeps no line tables.
 
-The catalog service's update job is installed on a Mac, optimized as a local release of an app is
+Its update job is installed on a Mac, optimized as a local release of an app is
 (bazel/macos/local_release.bzl).
 """
 
@@ -25,22 +22,10 @@ _CODEGEN_UNITS = "@rules_rust//rust/settings:codegen_units"
 _EXTRA_RUSTC_FLAG = "@rules_rust//rust/settings:extra_rustc_flag"
 _PER_CRATE_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
 
-_OPTIMIZED = [
-    "//command_line_option:compilation_mode",
-    _LTO,
-    _CODEGEN_UNITS,
-    _EXTRA_RUSTC_FLAG,
-    _PER_CRATE_FLAGS,
-]
-
-def _worker_transition_impl(settings, attr):
-    worker = {
+def _worker_transition_impl(_settings, _attr):
+    return {
         "//command_line_option:platforms": [str(Label("//bazel/platforms:wasm32"))],
         "//bazel/config:bridge": "worker",
-    }
-    if not attr.optimized:
-        return {output: settings[output] for output in _OPTIMIZED} | worker
-    return worker | {
         "//command_line_option:compilation_mode": "opt",
         _LTO: "fat",
         _CODEGEN_UNITS: 1,
@@ -52,11 +37,16 @@ def _worker_transition_impl(settings, attr):
 
 _worker_transition = transition(
     implementation = _worker_transition_impl,
-    inputs = _OPTIMIZED,
+    inputs = [],
     outputs = [
         "//command_line_option:platforms",
         "//bazel/config:bridge",
-    ] + _OPTIMIZED,
+        "//command_line_option:compilation_mode",
+        _LTO,
+        _CODEGEN_UNITS,
+        _EXTRA_RUSTC_FLAG,
+        _PER_CRATE_FLAGS,
+    ],
 )
 
 def _worker_module_impl(ctx):
@@ -64,9 +54,8 @@ def _worker_module_impl(ctx):
     if len(modules) != 1:
         fail("the library builds no one .wasm file: %s" % ctx.files.library)
 
-    # The name the Worker's JavaScript imports, in a folder of this target's own,
-    # since a package can build one module both optimized and not.
-    module = ctx.actions.declare_file(ctx.label.name + "/" + ctx.attr.module)
+    # The name the Worker's JavaScript imports.
+    module = ctx.actions.declare_file("bae_catalog_worker.wasm")
     ctx.actions.symlink(output = module, target_file = modules[0])
     return DefaultInfo(files = depset([module]))
 
@@ -74,8 +63,6 @@ worker_module = rule(
     implementation = _worker_module_impl,
     attrs = {
         "library": attr.label(cfg = _worker_transition, mandatory = True),
-        "module": attr.string(mandatory = True),
-        "optimized": attr.bool(default = True),
     },
 )
 

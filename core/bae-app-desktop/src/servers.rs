@@ -45,15 +45,13 @@ impl DesktopServices {
     /// Start the MCP and Subsonic servers the config enables, and keep them in
     /// step with later config changes, and serve the library to its other
     /// devices while this computer keeps it, by the preferences in the file at
-    /// `serving_preferences` and announced on `local_network`. `has_relay` says
-    /// whether the builder that opened the library has a relay. A server that
+    /// `serving_preferences` and announced on `local_network`. A server that
     /// can't run says so in its status. A panic in a server, a request or a
     /// config change is reported to `diagnostics`.
     pub(crate) async fn start(
         library: &OpenLibrary,
         serving_preferences: PathBuf,
         local_network: LocalNetwork,
-        has_relay: bool,
         runtime: Handle,
         diagnostics: Diagnostics,
     ) -> Self {
@@ -117,7 +115,6 @@ impl DesktopServices {
             serving_preferences,
             Machine::this_computer(),
             local_network,
-            has_relay,
             runtime.clone(),
             diagnostics.clone(),
         )

@@ -1,5 +1,5 @@
 {
-  "checksum": "ff5d174049cc697492e22237c683f2ce84f1f4c83dc21d8af3b4e65372e8552f",
+  "checksum": "d3ab0bf04fb637329f355f199eb48ebfaaf19e7514b66f0d9cf106a5c89368c9",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -5983,12 +5983,33 @@
     },
     "chacha20 0.10.2": {
       "common_attrs": {
-        "crate_features": [
-          "cipher",
-          "rng",
-          "xchacha",
-          "zeroize"
-        ],
+        "crate_features": {
+          "common": [
+            "cipher",
+            "xchacha",
+            "zeroize"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "rng"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "rng"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "rng"
+            ],
+            "x86_64-apple-darwin": [
+              "rng"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "rng"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "rng"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
@@ -6000,19 +6021,51 @@
               "target": "cipher"
             },
             {
-              "id": "rand_core 0.10.1",
-              "target": "rand_core"
-            },
-            {
               "id": "zeroize 1.9.0",
               "target": "zeroize"
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "aarch64-unknown-linux-gnu": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
             "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))": [
               {
                 "id": "cpufeatures 0.3.0",
                 "target": "cpufeatures"
+              }
+            ],
+            "x86_64-apple-darwin": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
               }
             ]
           }
@@ -7592,7 +7645,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -7687,7 +7740,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -7784,7 +7837,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -7969,7 +8022,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -8017,7 +8070,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -8109,7 +8162,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/base"
@@ -8193,7 +8246,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/domains"
@@ -8293,7 +8346,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/owners"
@@ -8377,7 +8430,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/transactions"
@@ -8445,7 +8498,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -8591,7 +8644,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -8672,7 +8725,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -8732,7 +8785,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-kept-objects"
@@ -8776,7 +8829,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -8825,7 +8878,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -8934,10 +8987,6 @@
               "target": "tokio_rustls"
             },
             {
-              "id": "tokio-tungstenite 0.30.0",
-              "target": "tokio_tungstenite"
-            },
-            {
               "id": "tracing 0.1.44",
               "target": "tracing"
             },
@@ -9023,7 +9072,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -9123,7 +9172,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -9217,7 +9266,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -9293,7 +9342,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -9377,7 +9426,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/history"
@@ -9469,7 +9518,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/invites"
@@ -9571,7 +9620,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/keys"
@@ -9675,7 +9724,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/loop"
@@ -9751,7 +9800,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -9847,7 +9896,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/operations"
@@ -9939,7 +9988,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/retention"
@@ -10027,7 +10076,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -12464,11 +12513,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -12547,11 +12591,6 @@
                 "alias": "try_lock_0_2_5",
                 "id": "try-lock 0.2.5",
                 "target": "try_lock"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typeid_1_0_3",
@@ -14061,11 +14100,6 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_10_5",
-                "id": "rand 0.10.5",
-                "target": "rand"
-              },
-              {
                 "alias": "rand_chacha_0_3_1",
                 "id": "rand_chacha 0.3.1",
                 "target": "rand_chacha"
@@ -14376,11 +14410,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -14434,11 +14463,6 @@
                 "alias": "try_lock_0_2_5",
                 "id": "try-lock 0.2.5",
                 "target": "try_lock"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typenum_1_20_1",
@@ -15808,11 +15832,6 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_10_5",
-                "id": "rand 0.10.5",
-                "target": "rand"
-              },
-              {
                 "alias": "rand_chacha_0_3_1",
                 "id": "rand_chacha 0.3.1",
                 "target": "rand_chacha"
@@ -16123,11 +16142,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -16181,11 +16195,6 @@
                 "alias": "try_lock_0_2_5",
                 "id": "try-lock 0.2.5",
                 "target": "try_lock"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typenum_1_20_1",
@@ -17545,11 +17554,6 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_10_5",
-                "id": "rand 0.10.5",
-                "target": "rand"
-              },
-              {
                 "alias": "rand_chacha_0_3_1",
                 "id": "rand_chacha 0.3.1",
                 "target": "rand_chacha"
@@ -17880,11 +17884,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -17938,11 +17937,6 @@
                 "alias": "try_lock_0_2_5",
                 "id": "try-lock 0.2.5",
                 "target": "try_lock"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typenum_1_20_1",
@@ -20362,11 +20356,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -20440,11 +20429,6 @@
                 "alias": "ttf_parser_0_25_1",
                 "id": "ttf-parser 0.25.1",
                 "target": "ttf_parser"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typed_path_0_12_4",
@@ -23474,11 +23458,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -23537,11 +23516,6 @@
                 "alias": "ttf_parser_0_25_1",
                 "id": "ttf-parser 0.25.1",
                 "target": "ttf_parser"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typed_path_0_12_4",
@@ -25711,11 +25685,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -25769,11 +25738,6 @@
                 "alias": "try_lock_0_2_5",
                 "id": "try-lock 0.2.5",
                 "target": "try_lock"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typenum_1_20_1",
@@ -27148,11 +27112,6 @@
                 "target": "rand"
               },
               {
-                "alias": "rand_0_10_5",
-                "id": "rand 0.10.5",
-                "target": "rand"
-              },
-              {
                 "alias": "rand_chacha_0_3_1",
                 "id": "rand_chacha 0.3.1",
                 "target": "rand_chacha"
@@ -27483,11 +27442,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -27541,11 +27495,6 @@
                 "alias": "try_lock_0_2_5",
                 "id": "try-lock 0.2.5",
                 "target": "try_lock"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typenum_1_20_1",
@@ -29970,11 +29919,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -30048,11 +29992,6 @@
                 "alias": "ttf_parser_0_25_1",
                 "id": "ttf-parser 0.25.1",
                 "target": "ttf_parser"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typed_path_0_12_4",
@@ -33112,11 +33051,6 @@
                 "target": "tokio_stream"
               },
               {
-                "alias": "tokio_tungstenite_0_30_0",
-                "id": "tokio-tungstenite 0.30.0",
-                "target": "tokio_tungstenite"
-              },
-              {
                 "alias": "tokio_util_0_7_18",
                 "id": "tokio-util 0.7.18",
                 "target": "tokio_util"
@@ -33180,11 +33114,6 @@
                 "alias": "ttf_parser_0_25_1",
                 "id": "ttf-parser 0.25.1",
                 "target": "ttf_parser"
-              },
-              {
-                "alias": "tungstenite_0_30_0",
-                "id": "tungstenite 0.30.0",
-                "target": "tungstenite"
               },
               {
                 "alias": "typed_path_0_12_4",
@@ -39684,10 +39613,31 @@
         "use_cc_toolchain": 0
       },
       "common_attrs": {
-        "crate_features": [
-          "std",
-          "sys_rng"
-        ],
+        "crate_features": {
+          "common": [
+            "sys_rng"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "std"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "std"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "std"
+            ],
+            "x86_64-apple-darwin": [
+              "std"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "std"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "std"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
@@ -54896,7 +54846,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -64246,7 +64196,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -64331,7 +64281,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -64378,7 +64328,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -64442,7 +64392,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -66684,55 +66634,6 @@
       ],
       "version": "0.1.18"
     },
-    "tokio-tungstenite 0.30.0": {
-      "common_attrs": {
-        "crate_features": [
-          "handshake"
-        ],
-        "deps": [
-          {
-            "id": "futures-util 0.3.34",
-            "target": "futures_util"
-          },
-          {
-            "id": "log 0.4.34",
-            "target": "log"
-          },
-          {
-            "id": "tokio 1.53.3",
-            "target": "tokio"
-          },
-          {
-            "id": "tungstenite 0.30.0",
-            "target": "tungstenite"
-          }
-        ],
-        "edition": "2018"
-      },
-      "library_target_name": "tokio_tungstenite",
-      "license": "MIT",
-      "license_file": "LICENSE",
-      "license_ids": [
-        "MIT"
-      ],
-      "name": "tokio-tungstenite",
-      "package_url": "https://github.com/snapview/tokio-tungstenite",
-      "repository": {
-        "Http": {
-          "sha256": "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71",
-          "url": "https://static.crates.io/crates/tokio-tungstenite/0.30.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "tokio_tungstenite",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "0.30.0"
-    },
     "tokio-util 0.7.18": {
       "common_attrs": {
         "crate_features": {
@@ -68281,76 +68182,6 @@
         }
       ],
       "version": "0.25.1"
-    },
-    "tungstenite 0.30.0": {
-      "common_attrs": {
-        "crate_features": [
-          "data-encoding",
-          "handshake",
-          "http",
-          "httparse",
-          "sha1"
-        ],
-        "deps": [
-          {
-            "id": "bytes 1.12.1",
-            "target": "bytes"
-          },
-          {
-            "id": "data-encoding 2.11.1",
-            "target": "data_encoding"
-          },
-          {
-            "id": "http 1.5.0",
-            "target": "http"
-          },
-          {
-            "id": "httparse 1.10.1",
-            "target": "httparse"
-          },
-          {
-            "id": "log 0.4.34",
-            "target": "log"
-          },
-          {
-            "id": "rand 0.10.5",
-            "target": "rand"
-          },
-          {
-            "id": "sha1 0.11.0",
-            "target": "sha1"
-          },
-          {
-            "id": "thiserror 2.0.21",
-            "target": "thiserror"
-          }
-        ],
-        "edition": "2021"
-      },
-      "library_target_name": "tungstenite",
-      "license": "MIT OR Apache-2.0",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "tungstenite",
-      "package_url": "https://github.com/snapview/tungstenite-rs",
-      "repository": {
-        "Http": {
-          "sha256": "e48ac77174b19c110a50ab2128b24215ac9cb40e0e12e093fb602d175c569d22",
-          "url": "https://static.crates.io/crates/tungstenite/0.30.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "tungstenite",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "0.30.0"
     },
     "typed-path 0.12.4": {
       "common_attrs": {
@@ -74010,7 +73841,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "fb46c8947654b0d1a114b0dd1adf3ac3b7390735"
+            "Rev": "985b3ba1e4755c9c7fb148afec048c73997c47fe"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -80034,7 +79865,6 @@
     "tokio-macros 2.7.2",
     "tokio-rustls 0.26.6",
     "tokio-stream 0.1.18",
-    "tokio-tungstenite 0.30.0",
     "tokio-util 0.7.18",
     "toml 1.1.8+spec-1.1.0",
     "toml_datetime 1.1.2+spec-1.1.0",
@@ -80060,7 +79890,6 @@
     "trait-variant 0.1.3",
     "try-lock 0.2.5",
     "ttf-parser 0.25.1",
-    "tungstenite 0.30.0",
     "typed-path 0.12.4",
     "typeid 1.0.3",
     "typenum 1.20.1",

@@ -22,8 +22,9 @@ pub fn host_call<T>(
     bae_util::task_failure::caught_sync(operation, call).map_err(bug)
 }
 
-/// [`host_call`] for a host method that answers later, such as one that shows
-/// the person a sheet or that waits for the phone's hardware.
+/// [`host_call`] for a host method that answers later: the native sign-in
+/// sheet, which only a phone's host presents, and the sheet that asks for an
+/// AirPlay receiver's code.
 #[cfg(any(test, all(feature = "oauth-providers", not(desktop)), feature = "cast"))]
 pub async fn host_call_async<T>(
     bug: impl FnOnce(Bug) -> Bug,

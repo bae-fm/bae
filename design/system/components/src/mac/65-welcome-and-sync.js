@@ -135,7 +135,6 @@
 
     // What the Sync settings of a library kept on this computer show in place of the cloud home: the networks its devices reach it on (`network`, with the `addresses` they connect at), its `port` and the `external` address for devices away from home. With no external address, its row says what to set up on the router first. `items`, `chosen`, `open` and `menuRight` are the network pop-up's.
     // `problem` is why no device can connect: 'network-gone' (the chosen network is not connected) and 'port-taken' stand at their rows; 'failed' (bae could not listen) and 'firewall' (Windows Firewall blocks bae) are a notice under the box. 'firewall-wifi' (Windows Firewall blocks bae on Wi-Fi alone) leaves devices connecting on the other networks. Two more leave devices connecting at the addresses they have, and stop them finding this computer by themselves: 'not-announced' (announcing it on the local network failed) and 'local-network-off' (macOS refuses bae the local network). `externalInvalid`: the external address is no address.
-    // `relay`: 'off' or 'on' adds the switch for bae's relay. With no `relay` there is no switch, as in the baeium edition.
     function KeptHere(props) {
       var problem = props.problem, port = props.port || '4610';
       var reached = !problem || problem === 'firewall-wifi' || problem === 'not-announced' || problem === 'local-network-off';
@@ -156,13 +155,11 @@
             h(P.PortField, { value: port, state: problem === 'port-taken' ? 'error' : null })),
           h(P.Row, props.externalInvalid ? { label: 'External address', note: 'Enter an address such as music.example.com or 203.0.113.5:' + port + '.', noteTone: 'danger' }
             : { label: 'External address', note: external ? 'For devices away from home' : 'For devices away from home. Forward port ' + port + ' on your router to ' + P.deviceName + ', then enter your home’s address.' },
-            h('div', { className: 'bae-m-kepthere-external' }, h(P.TextField, { label: 'External address', labelHidden: true, value: external, placeholder: 'music.example.com', state: props.externalInvalid ? 'error' : null }))),
-          props.relay ? h(P.Row, { label: 'Use bae’s relay', note: 'The relay connects devices that cannot reach ' + P.deviceName + ' directly. It passes on encrypted data that it cannot read. For 90 days it keeps how much each library moves, how many connections it makes and on which days, with no addresses.' },
-            h(P.Switch, { on: props.relay !== 'off', label: 'Use bae’s relay' })) : null),
+            h('div', { className: 'bae-m-kepthere-external' }, h(P.TextField, { label: 'External address', labelHidden: true, value: external, placeholder: 'music.example.com', state: props.externalInvalid ? 'error' : null })))),
         notice ? h(P.Notice, notice) : null,
         h(P.Note, null, 'Devices connect while this library is open in bae and ' + P.deviceName + ' is awake.'));
     }
-    // What the Sync settings show, in place of the cloud home, on every other device of a library that a computer keeps: the computer's name (`name`) and how this device reaches it (`via`: 'local', 'internet' or 'relay'). While the computer does not answer, the status names it and this section is not there. `bare` draws one row, Kept on, for a box that holds other rows too, as the welcome window's library details do.
+    // What the Sync settings show, in place of the cloud home, on every other device of a library that a computer keeps: the computer's name (`name`) and how this device reaches it (`via`: 'local' or 'internet'). While the computer does not answer, the status names it and this section is not there. `bare` draws one row, Kept on, for a box that holds other rows too, as the welcome window's library details do.
     function KeptOn(props) {
       if (props.bare) return h(P.Row, { label: 'Kept on', value: props.name });
       return h(P.Section, { title: 'Kept on ' + props.name },

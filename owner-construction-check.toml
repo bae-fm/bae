@@ -48,7 +48,6 @@ crate_order = [
     "bae-catalog-service",
     "bae-catalog-worker",
     "bae-catalog-job",
-    "bae-relay-worker",
     "bae-local-cache",
     "bae-records",
     "bae-members",
@@ -1017,8 +1016,6 @@ non_owner_types = [
     "bae_gpui::search_card::SearchCardParts",
     # What the import worker is told.
     "bae_import::service::ImportWorkerMessage",
-    # What a library asks of the phone's key for the relay while it has the key.
-    "bae_own_computer::phone_key::Ask",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and
@@ -1026,8 +1023,6 @@ non_owner_types = [
 # are capability types stay listed there too, so retained fields and getters
 # are still checked.
 task_types = [
-    # One use of the phone's key for the relay, which the next use waits for.
-    "bae_own_computer::phone_key::Use",
     # One read of a file's audio, one output stream, and the stream's control.
     "bae_track_audio::data_source::AudioDataReader",
     # A place of the open-files budget, taken for one piece of work.
@@ -1839,8 +1834,6 @@ task_types = [
 "bae_own_computer::keeping::KeptLibraryWatch" = "bae_own_computer::keeping::Keeping"
 "bae_own_computer::local_network::FrontSignal" = "bae_own_computer::local_network::LocalNetwork"
 "bae_own_computer::local_network::RefusalWatch" = "bae_own_computer::local_network::LocalNetwork"
-# The use of the phone's one key for the relay, which one library has at a time.
-"bae_own_computer::phone_key::Lent" = "bae_own_computer::phone_key::PhoneKey"
 # Import events off the bus, the percents of the running imports, and the
 # snapshots of the extraction feeding one identify run.
 "bae_import::event_bus::ImportEvents" = "bae_import::event_bus::ImportEventBus"
@@ -2392,8 +2385,6 @@ task_types = [
 # An owner's constructor builds the owner and the parts it holds that nothing
 # else shares.
 "bae-bridge/src/host/library_sessions.rs" = ["LibrarySessions::new", "OpenLibrary::new"]
-# The phone's app hands the host what uses the phone's key for the relay.
-"bae-bridge/src/host/phone_attester.rs" = ["PlatformAttester::new", "BridgeHost::set_phone_attester"]
 # A dev reset creates the library and opens it.
 "bae-bridge/src/host/dev_reset.rs" = ["BridgeHost::run_dev_reset"]
 # The sink, clock and id source the app built at launch, taken back as core's
@@ -2666,8 +2657,6 @@ task_types = [
 # server and the file its choices are in.
 "core/bae-own-computer/src/keeping.rs" = ["Keeping::start", "Keeping::start_following"]
 "core/bae-own-computer/src/preferences.rs" = ["PreferencesFile::new"]
-# The process's use of the phone's key for the relay, which its libraries share.
-"core/bae-own-computer/src/phone_key.rs" = ["PhoneKey::new"]
 # The server starts the announcement, and stops it as it withdraws it.
 "core/bae-own-computer/src/serving.rs" = ["Server::new", "Server::announce"]
 # The process's local network, and each look's search over it, which the look's
@@ -3328,12 +3317,7 @@ homes = [
     "core/bae-sync-status/src/sync_status.sql",
     "core/bae-sync-status/src/sync_status/",
 ]
-tables = [
-    "sync_start_failure",
-    "sync_unreachable",
-    "sync_local_network_refused",
-    "sync_relay",
-]
+tables = ["sync_start_failure", "sync_unreachable", "sync_local_network_refused"]
 
 [[database.domains]]
 name = "full disk"

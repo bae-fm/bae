@@ -41,14 +41,11 @@ pub struct ServingPreferences {
     /// Where devices reach this computer from away: a host name or an IP
     /// address, with a port where it isn't `port`.
     pub external: Option<coven::ServingAddress>,
-    /// Whether devices also reach this computer through bae's relay. A build
-    /// that has no relay keeps the choice and serves without one.
-    pub relay: bool,
 }
 
 impl Default for ServingPreferences {
     fn default() -> Self {
-        Self { network: ServedNetwork::Every, port: DEFAULT_PORT, external: None, relay: false }
+        Self { network: ServedNetwork::Every, port: DEFAULT_PORT, external: None }
     }
 }
 
@@ -58,24 +55,23 @@ struct Stored {
     network: ServedNetwork,
     port: std::num::NonZeroU16,
     external: Option<String>,
-    relay: bool,
 }
 
 impl TryFrom<Stored> for ServingPreferences {
     type Error = coven::InvalidAddress;
 
     fn try_from(stored: Stored) -> Result<Self, coven::InvalidAddress> {
-        let Stored { network, port, external, relay } = stored;
+        let Stored { network, port, external } = stored;
         let external = external.map(|text| text.parse()).transpose()?;
-        Ok(Self { network, port: port.get(), external, relay })
+        Ok(Self { network, port: port.get(), external })
     }
 }
 
 impl From<ServingPreferences> for Stored {
     fn from(preferences: ServingPreferences) -> Self {
-        let ServingPreferences { network, port, external, relay } = preferences;
+        let ServingPreferences { network, port, external } = preferences;
         let port = std::num::NonZeroU16::new(port).expect("no setter takes port 0");
-        Self { network, port, external: external.map(|address| address.to_string()), relay }
+        Self { network, port, external: external.map(|address| address.to_string()) }
     }
 }
 
@@ -172,7 +168,7 @@ impl PreferencesFile {
     ) -> Result<(), ServingPreferencesError> {
         self.work("write the serving preferences", move |path| {
             let json = serde_json::to_vec_pretty(&preferences)
-                .expect("the preferences are text, a number, a flag and an enum");
+                .expect("the preferences are text, a number and an enum");
             if let Some(directory) = path.parent() {
                 std::fs::create_dir_all(directory).map_err(|error| file_error(&path, error))?;
             }

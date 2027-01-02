@@ -5,7 +5,6 @@ use bae_app_base::followed::query_matching;
 use bae_app_base::test_libraries::kept_computer::{KeepingComputer, KeptDevice, NewDevice};
 use bae_app_base::test_libraries::{loaded, on_app_runtime, start_capture_playback};
 use bae_app_base::BootstrapStatus;
-use bae_catalogs::providers::Providers;
 use bae_diagnostics::Diagnostics;
 use bae_own_computer::test_fixtures::{served_at, Finds};
 use bae_own_computer::LocalNetwork;
@@ -25,35 +24,22 @@ const TAGGED_TITLES: [&str; 2] = ["Tagged One", "Tagged Two"];
 
 /// The library on the computer that keeps it, with an album that was imported
 /// before the computer came to keep the library.
-pub(super) struct Household {
-    pub(super) computer: KeepingComputer,
+struct Household {
+    computer: KeepingComputer,
     release: String,
-    pub(super) first_track: String,
+    first_track: String,
     /// The person's own folder, which the computer serves the audio from.
     music: TestFolder,
 }
 
 impl Household {
     async fn new() -> Self {
-        Self::on(KeepingComputer::before_setup).await
-    }
-
-    /// [`Self::new`] on the computer that `before_setup` makes, whose library asks
-    /// the catalogs it is given.
-    pub(super) async fn on(before_setup: impl AsyncFnOnce(Providers) -> KeepingComputer) -> Self {
-        Self::set_up(bae_preferences::ImportDestination::default(), before_setup).await
+        Self::importing_to(bae_preferences::ImportDestination::default()).await
     }
 
     /// The library of a person who had chosen `destination` for imports before
     /// the computer came to keep the library.
     async fn importing_to(destination: bae_preferences::ImportDestination) -> Self {
-        Self::set_up(destination, KeepingComputer::before_setup).await
-    }
-
-    async fn set_up(
-        destination: bae_preferences::ImportDestination,
-        before_setup: impl AsyncFnOnce(Providers) -> KeepingComputer,
-    ) -> Self {
         let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
         let listed =
             fakes.seed_discogs_test_release(bae_catalogs::test_releases::discogs_test_release(
@@ -61,7 +47,7 @@ impl Household {
                 "Harbor Lights",
                 &[("Track One", "0:10"), ("Track Two", "0:10")],
             ));
-        let computer = before_setup(fakes.providers()).await;
+        let computer = KeepingComputer::before_setup(fakes.providers()).await;
         let music = TestFolder::new();
         for (name, title) in TRACKS.into_iter().zip(TAGGED_TITLES) {
             music.write(name, bae_import::test_fixtures::tagged_flac_bytes(title));
@@ -82,7 +68,7 @@ impl Household {
 }
 
 /// Play `track` on `device` until its audio plays.
-pub(super) async fn plays(device: &KeptDevice, track: &str) {
+async fn plays(device: &KeptDevice, track: &str) {
     let (playback, _capture) = start_capture_playback(&device.library).await;
     let mut progress = playback.subscribe_progress();
     device.library.play_track(&playback, track).await;
@@ -140,38 +126,6 @@ async fn computer_name(computer: &KeepingComputer) -> String {
     computer.device.library.membership().this_device_name().await.unwrap()
 }
 
-/// `laptop` with the library of `computer`, which pairs with the code that the
-/// computer shows.
-pub(super) async fn paired(computer: &KeptDevice, laptop: NewDevice) -> KeptDevice {
-    let adding = computer.library.membership().add_device().await.unwrap();
-    let control = bae_app_base::JoinControl::checking_often();
-    let diagnostics = Diagnostics::noop();
-    let pairing = bae_app_base::join_with_pairing(
-        laptop.builder(),
-        &adding.qr_text,
-        None,
-        "Laptop",
-        laptop.clock(),
-        |_| {},
-        &control,
-        &diagnostics,
-    );
-    let approving = async {
-        let mut status = computer.library.membership().follow_add_device(adding.id);
-        let status = query_matching(&mut status, |status| {
-            matches!(status, Some(coven::AddDeviceStatus::Waiting { request: Some(_) }))
-        })
-        .await;
-        let Some(coven::AddDeviceStatus::Waiting { request: Some(request) }) = status else {
-            unreachable!("the status matched a waiting request")
-        };
-        computer.library.membership().approve_add_device(&request).await.unwrap();
-    };
-    let (paired, ()) = tokio::join!(Box::pin(pairing), approving);
-    let handle = paired.unwrap().expect("the approved request lets the laptop in");
-    laptop.opened(handle).await
-}
-
 /// Ana's laptop pairs with the code her computer shows, and plays an album
 /// that the computer serves from her own music folder.
 #[test]
@@ -180,7 +134,34 @@ fn a_paired_device_plays_an_album_from_the_keeping_computer() {
         let household = Household::new().await;
         let computer = &household.computer.device;
         let _often = computer.library.store().sync_often(SYNC_OFTEN);
-        let laptop = paired(computer, NewDevice::new()).await;
+        let adding = computer.library.membership().add_device().await.unwrap();
+        let laptop = NewDevice::new();
+        let control = bae_app_base::JoinControl::checking_often();
+        let diagnostics = Diagnostics::noop();
+        let pairing = bae_app_base::join_with_pairing(
+            laptop.builder(),
+            &adding.qr_text,
+            None,
+            "Laptop",
+            laptop.clock(),
+            |_| {},
+            &control,
+            &diagnostics,
+        );
+        let approving = async {
+            let mut status = computer.library.membership().follow_add_device(adding.id);
+            let status = query_matching(&mut status, |status| {
+                matches!(status, Some(coven::AddDeviceStatus::Waiting { request: Some(_) }))
+            })
+            .await;
+            let Some(coven::AddDeviceStatus::Waiting { request: Some(request) }) = status else {
+                unreachable!("the status matched a waiting request")
+            };
+            computer.library.membership().approve_add_device(&request).await.unwrap();
+        };
+        let (paired, ()) = tokio::join!(Box::pin(pairing), approving);
+        let handle = paired.unwrap().expect("the approved request lets the laptop in");
+        let laptop = laptop.opened(handle).await;
 
         plays(&laptop, &household.first_track).await;
 
