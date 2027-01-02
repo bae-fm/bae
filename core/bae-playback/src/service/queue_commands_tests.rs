@@ -1,4 +1,5 @@
 use super::*;
+use crate::service::api::QueueEditReply;
 use crate::service::tests::*;
 
 /// A queue command whose write fails answers the failure to its caller: the

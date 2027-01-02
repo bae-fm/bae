@@ -90,12 +90,12 @@ use crate::stream_pipeline::{
     cancel_and_join_decoder, log_stream_diagnostic, report_dropped_audio_events, spawn_decoder,
     DecodeFailureReport, DecoderSetup,
 };
+use api::PlayReply;
 pub(crate) use api::PlaybackCommand;
 pub use api::{
     LoadingTrack, PlayError, PlayOutcome, PlaybackHandle, PlaybackPauseReason, PlaybackState,
     QueueEditError, SaveStateError, SetVolumeError,
 };
-use api::{PlayReply, QueueEditReply};
 use bae_track_audio::{stream_decode, PreparedAudioSegment, StreamDecodeParams};
 use file_buffers::{prepare_track_for_playback, FileBuffers};
 use library_follow::LibraryFollow;
