@@ -58,8 +58,7 @@ async fn an_update_that_the_system_ends_is_a_failure_and_the_next_goes_on() {
     let test = Test::start().await;
 
     let left = test.config.work.join("musicbrainz");
-    std::fs::create_dir_all(&left).unwrap();
-    std::fs::write(left.join("dump"), "what the ended update left").unwrap();
+    test.folder.write(left.join("dump"), "what the ended update left");
 
     let next = format!("test ! -e '{}' && echo second", left.display());
     run(&test, "echo out of memory >&2; kill -9 $$", &next).await;

@@ -308,7 +308,7 @@ pub(crate) struct Test {
     /// passes it unless the test holds it.
     pub(crate) job_clock: Arc<coven::PollingClock>,
     /// Has the job's work folder, as long as the test runs.
-    _folder: TestFolder,
+    pub(crate) folder: TestFolder,
 }
 
 impl Test {
@@ -361,7 +361,7 @@ impl Test {
             ]),
         };
         let job_clock = Arc::new(coven::PollingClock::new(Arc::clone(&cloud.time)));
-        Self { cloud, origin, config, job_clock, _folder: folder }
+        Self { cloud, origin, config, job_clock, folder }
     }
 
     /// A made-up Cloudflare whose buckets start with `objects`.
