@@ -36,7 +36,8 @@ fun retryTimeText(
         .format(Date(atMs))
 
 /**
- * The words for what holds transfers back ("Paused", "Waiting for network", "Retrying at 6:40 PM"), from core's catalog; a retry's clock time is in the person's locale.
+ * The words for what holds transfers back ("Paused", "Waiting for network", "Retrying at 6:40 PM"), from core's
+ * catalog; a retry's clock time is in the person's locale.
  */
 fun Context.transferWaitText(wait: BridgeTransferWait): String {
     val key = bridgeTransferWaitKey(wait)

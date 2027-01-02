@@ -97,37 +97,6 @@ struct ImportListControlsTests {
         }
     }
 
-    @Test("A refused Cancel all of the imports says why")
-    func aRefusedCancelOfTheImportsIsTold() async throws {
-        let cause = "The cancel could not be written"
-        try await ImportListFixture.open(
-            prepare: { fake in
-                fake.cancelAllImportsFailure.change {
-                    $0 = .Diagnostic(category: .database, detail: cause)
-                }
-            }
-        ) { run in
-            run.window.identifier = ErrorAlertWindow.main.identifier
-            try await run.withKeyFocus {
-                Self.publishCounts(in: run, imports: 2)
-                try await run.settled("the imports to start")
-                try run.press("Importing\u{2026}")
-                let cancel = try await run.layerControl(
-                    named: "Cancel all",
-                    "the imports' popover to open"
-                )
-
-                try run.press(cancel)
-                try await run.settled("the refusal to show") {
-                    run.window.attachedSheet != nil
-                }
-
-                #expect(run.calls("import.cancelAllImports") == [""])
-                try await run.closeAlert(saying: cause)
-            }
-        }
-    }
-
     /// Tab follows the order the buttons stand in while macOS's Keyboard
     /// navigation setting is on, which a test can turn on only in a hosted
     /// window.
@@ -335,6 +304,39 @@ struct ImportListControlsTests {
                 }
                 : []
         )
+    }
+}
+
+/// What a refused Cancel all of the imports says.
+extension ImportListControlsTests {
+    @Test("A refused Cancel all of the imports says why")
+    func aRefusedCancelOfTheImportsIsTold() async throws {
+        let cause = "The cancel could not be written"
+        let prepare: (FakeImport) -> Void = { fake in
+            fake.cancelAllImportsFailure.change {
+                $0 = .Diagnostic(category: .database, detail: cause)
+            }
+        }
+        try await ImportListFixture.open(prepare: prepare) { run in
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            try await run.withKeyFocus {
+                Self.publishCounts(in: run, imports: 2)
+                try await run.settled("the imports to start")
+                try run.press("Importing\u{2026}")
+                let cancel = try await run.layerControl(
+                    named: "Cancel all",
+                    "the imports' popover to open"
+                )
+
+                try run.press(cancel)
+                try await run.settled("the refusal to show") {
+                    run.window.attachedSheet != nil
+                }
+
+                #expect(run.calls("import.cancelAllImports") == [""])
+                try await run.closeAlert(saying: cause)
+            }
+        }
     }
 }
 

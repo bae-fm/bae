@@ -165,9 +165,9 @@ pub struct DamagedPickCover {
 
 // Each pick's cover as one JSON value, by the content hash it is of.
 coven::fragment!(
-    PickCoverRow { pick_cover: String, pick_cover_hash: sql, pick_cover_to_fetch: sql },
+    PickCoverRow { pick_cover: String, pick_cover_hash: sql },
     r#"
-    SELECT pick.content_hash AS pick_cover_hash, pick.error IS NULL AS pick_cover_to_fetch,
+    SELECT pick.content_hash AS pick_cover_hash,
         json_object('fetch_id', pick.fetch_id, 'candidate_key', hex(pick.candidate_key),
             'covers', json(pick.covers), 'replaced', json(pick.replaced),
             'import_asked', pick.import_asked, 'automatic_import', pick.automatic_import,

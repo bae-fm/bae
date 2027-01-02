@@ -4,7 +4,6 @@ import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
-import MacComponents
 import MacServices
 import SettingsWindow
 import WelcomeScreen
