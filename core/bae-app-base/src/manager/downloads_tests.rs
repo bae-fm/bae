@@ -215,8 +215,8 @@ async fn a_move_to_this_device_whose_connection_drops_goes_on_by_itself() {
     let transfers = test.library.transfers();
     let held = hold_partway(&test, &release_id, "track.flac").await;
     let mut watch = transfers.watch_download_transfers();
-    let folder = temp_dir.create_folder("local");
-    transfers.move_releases_to_this_device(vec![release_id.clone()], &folder).await.unwrap();
+    let folder = TestFolder::new();
+    transfers.move_releases_to_this_device(vec![release_id.clone()], folder.path()).await.unwrap();
     let (stored, resume) = held.stalled().await;
     let partway = watch.until(|moves| {
         matches!(
@@ -231,16 +231,16 @@ async fn a_move_to_this_device_whose_connection_drops_goes_on_by_itself() {
 }
 
 /// The one track of `release_id` is on this device alone, in the release's
-/// folder below `folder`, with the bytes `track`.
+/// folder in `folder`, with the bytes `track`.
 async fn assert_moved(
     manager: &LibraryManager,
     release_id: &str,
-    folder: &std::path::Path,
+    folder: &TestFolder,
     track: &[u8],
 ) {
     assert!(release_files(manager, release_id).await.iter().all(|file| !file.stored));
     let copy = folder.join(crate::test_libraries::TEST_RELEASE_FOLDER).join("track.flac");
-    assert!(std::fs::read(copy).unwrap() == track, "the copy has the track's bytes");
+    assert!(folder.read(copy) == track, "the copy has the track's bytes");
 }
 
 /// Where each read of `stored` since request `before` started.
@@ -315,7 +315,7 @@ fn a_move_to_this_device_left_at_quit_finishes_once_the_library_opens() {
         let moves = vec![release_id.clone()];
         device.transfers().move_releases_to_this_device(moves, folder.path()).await.unwrap();
         finishes_after_a_quit(device, &release_id).await;
-        assert_moved(device.manager(), &release_id, folder.path(), b"track-bytes").await;
+        assert_moved(device.manager(), &release_id, &folder, b"track-bytes").await;
     });
 }
 

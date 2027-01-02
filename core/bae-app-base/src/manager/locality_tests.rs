@@ -451,7 +451,7 @@ async fn a_release_moved_to_this_device_has_every_file_here() {
 
     assert!(release_files(manager, &release_id).await.iter().all(|file| !file.stored));
     assert_eq!(
-        std::fs::read(folder.join(FOLDER).join("track.flac")).unwrap(),
+        temp_dir.read(folder.join(FOLDER).join("track.flac")),
         b"track-bytes",
         "the copy is in the release's folder"
     );
