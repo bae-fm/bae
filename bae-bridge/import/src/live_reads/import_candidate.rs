@@ -33,6 +33,10 @@ impl LiveImportCandidate {
         if let Some(shown) =
             self.shown.lock().expect("import candidate shown mutex poisoned").as_mut()
         {
+            #[expect(
+                clippy::read_kept_state,
+                reason = "kept finding: tells the identification queue, which keeps the candidates the panes show in memory"
+            )]
             shown.show(key.clone());
         }
         self.read.set(key)
