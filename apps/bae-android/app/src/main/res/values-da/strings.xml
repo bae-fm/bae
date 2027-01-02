@@ -356,7 +356,6 @@
     <string name="loading_closing_library">Lukker biblioteket…</string>
     <string name="loading_removing_library">Forlader biblioteket…</string>
     <string name="progress_loading">Indlæser</string>
-    <string name="pending_update_no_store">Ingen appbutik på denne enhed kan opdatere bae.</string>
     <string name="restore_code_title">Gendannelseskode</string>
     <string name="restore_code_explanation">Udskriv denne kode, eller gem den i en adgangskodeadministrator. Den får dig tilbage til dit bibliotek, hvis du mister alle dine enheder.</string>
     <string name="restore_code_explanation_kept_on">Udskriv denne kode, eller gem den i en adgangskodeadministrator. Den tilføjer en ny enhed, så længe %1$s opbevarer dette bibliotek. Den kan ikke bringe biblioteket tilbage, hvis du mister %1$s.</string>

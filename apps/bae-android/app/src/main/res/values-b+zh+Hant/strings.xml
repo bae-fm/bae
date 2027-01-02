@@ -351,7 +351,6 @@
     <string name="loading_closing_library">正在關閉資料庫…</string>
     <string name="loading_removing_library">正在離開資料庫…</string>
     <string name="progress_loading">正在載入</string>
-    <string name="pending_update_no_store">此裝置上沒有可以更新 bae 的 App 商店。</string>
     <string name="restore_code_title">還原碼</string>
     <string name="restore_code_explanation">列印此還原碼，或將其儲存到密碼管理器。如果你遺失了所有裝置，它能讓你找回資料庫。</string>
     <string name="restore_code_explanation_kept_on">列印此復原碼，或將其儲存到密碼管理器。只要 %1$s 保存著此資料庫，它就能加入新裝置。如果你遺失了 %1$s，它無法找回此資料庫。</string>

@@ -358,7 +358,6 @@
     <string name="loading_closing_library">Kitaplık kapatılıyor…</string>
     <string name="loading_removing_library">Kitaplıktan ayrılınıyor…</string>
     <string name="progress_loading">Yükleniyor</string>
-    <string name="pending_update_no_store">Bu cihazdaki hiçbir uygulama mağazası bae’yi güncelleyemiyor.</string>
     <string name="restore_code_title">Geri yükleme kodu</string>
     <string name="restore_code_explanation">Bu kodu yazdırın veya bir parola yöneticisine kaydedin. Tüm cihazlarınızı kaybederseniz sizi kitaplığınıza geri getirir.</string>
     <string name="restore_code_explanation_kept_on">Bu kodu yazdırın veya bir parola yöneticisine kaydedin. %1$s bu kitaplığı sakladığı sürece yeni bir aygıt ekler. %1$s kaybolursa kitaplığı geri getiremez.</string>

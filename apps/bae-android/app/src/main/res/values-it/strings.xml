@@ -364,7 +364,6 @@
     <string name="loading_closing_library">Chiusura della libreria…</string>
     <string name="loading_removing_library">Uscita dalla libreria…</string>
     <string name="progress_loading">Caricamento</string>
-    <string name="pending_update_no_store">Nessuno store di app su questo dispositivo può aggiornare bae.</string>
     <string name="restore_code_title">Codice di ripristino</string>
     <string name="restore_code_explanation">Stampa questo codice o salvalo in un gestore di password. Ti riporta nella tua libreria se perdi tutti i tuoi dispositivi.</string>
     <string name="restore_code_explanation_kept_on">Stampa questo codice o salvalo in un gestore di password. Aggiunge un nuovo dispositivo finché %1$s conserva questa libreria. Non può recuperare la libreria se perdi %1$s.</string>

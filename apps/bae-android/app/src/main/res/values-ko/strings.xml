@@ -351,7 +351,6 @@
     <string name="loading_closing_library">라이브러리를 닫는 중…</string>
     <string name="loading_removing_library">라이브러리에서 나가는 중…</string>
     <string name="progress_loading">불러오는 중</string>
-    <string name="pending_update_no_store">이 기기에는 bae를 업데이트할 수 있는 앱 스토어가 없습니다.</string>
     <string name="restore_code_title">복원 코드</string>
     <string name="restore_code_explanation">이 코드를 인쇄하거나 비밀번호 관리자에 저장하세요. 모든 기기를 잃어버렸을 때 라이브러리로 돌아갈 수 있습니다.</string>
     <string name="restore_code_explanation_kept_on">이 코드를 인쇄하거나 비밀번호 관리자에 저장하세요. %1$s이(가) 이 라이브러리를 보관하는 동안 새 기기를 추가합니다. %1$s을(를) 잃어버리면 이 코드로 라이브러리를 되찾을 수 없습니다.</string>

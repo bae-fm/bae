@@ -9011,7 +9011,11 @@ storage* where the line names the place the library is kept.
   - Update needed: *Another device uses a newer bae.* / *Update this one to
     keep syncing with it.*, with *Update…* (on Android and iOS, *Update*).
     Desktop apps use the same update check as About (Appendix C). Android opens
-    bae's page in the Play Store. On iOS, bae opens its releases page on GitHub.
+    the page of the place the person got bae from: bae's page in Google Play or
+    in F-Droid when that app installed bae, and otherwise the Android part of
+    bae.fm's installation page, in the browser. When the store's app can't open
+    the page, bae opens the same page on the store's website. Each edition opens
+    its own page in a store. On iOS, bae opens its releases page on GitHub.
   - Signed out of Dropbox, and of OneDrive with its name: *Your changes stay on
     this Mac until you sign in to Dropbox again.*, with *Sign in to Dropbox…*.
   - Signed out of iCloud, on the Mac and iOS, while iCloud refuses the account:

@@ -356,7 +356,6 @@
     <string name="loading_closing_library">A könyvtár bezárása…</string>
     <string name="loading_removing_library">Kilépés a könyvtárból…</string>
     <string name="progress_loading">Betöltés</string>
-    <string name="pending_update_no_store">Ezen az eszközön nincs olyan alkalmazásbolt, amely frissíteni tudná a bae-t.</string>
     <string name="restore_code_title">Helyreállítási kód</string>
     <string name="restore_code_explanation">Nyomtasd ki ezt a kódot, vagy mentsd jelszókezelőbe. Visszajuttat a könyvtáradhoz, ha elveszíted az összes eszközödet.</string>
     <string name="restore_code_explanation_kept_on">Nyomtasd ki ezt a kódot, vagy mentsd jelszókezelőbe. Új eszközt ad hozzá, amíg %1$s őrzi ezt a könyvtárat. Nem tudja visszahozni a könyvtárat, ha %1$s elvész.</string>

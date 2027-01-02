@@ -358,7 +358,6 @@
     <string name="loading_closing_library">Bibliotheek wordt gesloten…</string>
     <string name="loading_removing_library">Bibliotheek wordt verlaten…</string>
     <string name="progress_loading">Laden</string>
-    <string name="pending_update_no_store">Geen enkele appwinkel op dit apparaat kan bae bijwerken.</string>
     <string name="restore_code_title">Herstelcode</string>
     <string name="restore_code_explanation">Print deze code of bewaar hem in een wachtwoordmanager. Hij brengt je terug in je bibliotheek als je al je apparaten kwijtraakt.</string>
     <string name="restore_code_explanation_kept_on">Print deze code of bewaar hem in een wachtwoordmanager. Hij voegt een nieuw apparaat toe zolang %1$s deze bibliotheek bewaart. Hij kan de bibliotheek niet terughalen als je %1$s kwijtraakt.</string>

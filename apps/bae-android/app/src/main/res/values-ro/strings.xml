@@ -363,7 +363,6 @@
     <string name="loading_closing_library">Se închide biblioteca…</string>
     <string name="loading_removing_library">Se părăsește biblioteca…</string>
     <string name="progress_loading">Se încarcă</string>
-    <string name="pending_update_no_store">Niciun magazin de aplicații de pe acest dispozitiv nu poate actualiza bae.</string>
     <string name="restore_code_title">Cod de restaurare</string>
     <string name="restore_code_explanation">Imprimă acest cod sau salvează-l într-un manager de parole. Te readuce în biblioteca ta dacă pierzi toate dispozitivele.</string>
     <string name="restore_code_explanation_kept_on">Imprimă acest cod sau salvează-l într-un manager de parole. Adaugă un dispozitiv nou cât timp %1$s păstrează această bibliotecă. Nu poate readuce biblioteca dacă pierzi %1$s.</string>

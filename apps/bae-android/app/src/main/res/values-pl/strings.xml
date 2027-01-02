@@ -372,7 +372,6 @@
     <string name="loading_closing_library">Zamykanie biblioteki…</string>
     <string name="loading_removing_library">Opuszczanie biblioteki…</string>
     <string name="progress_loading">Ładowanie</string>
-    <string name="pending_update_no_store">Żaden sklep z aplikacjami na tym urządzeniu nie może zaktualizować bae.</string>
     <string name="restore_code_title">Kod przywracania</string>
     <string name="restore_code_explanation">Wydrukuj ten kod lub zapisz go w menedżerze haseł. Pozwala wrócić do biblioteki, jeśli stracisz wszystkie urządzenia.</string>
     <string name="restore_code_explanation_kept_on">Wydrukuj ten kod lub zapisz go w menedżerze haseł. Dodaje nowe urządzenie, dopóki %1$s przechowuje tę bibliotekę. Nie przywróci biblioteki, jeśli stracisz %1$s.</string>

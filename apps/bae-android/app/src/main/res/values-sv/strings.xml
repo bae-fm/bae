@@ -356,7 +356,6 @@
     <string name="loading_closing_library">Stänger biblioteket…</string>
     <string name="loading_removing_library">Lämnar biblioteket…</string>
     <string name="progress_loading">Läser in</string>
-    <string name="pending_update_no_store">Ingen appbutik på den här enheten kan uppdatera bae.</string>
     <string name="restore_code_title">Återställningskod</string>
     <string name="restore_code_explanation">Skriv ut koden eller spara den i en lösenordshanterare. Den tar dig tillbaka till ditt bibliotek om du förlorar alla dina enheter.</string>
     <string name="restore_code_explanation_kept_on">Skriv ut koden eller spara den i en lösenordshanterare. Den lägger till en ny enhet så länge %1$s förvarar det här biblioteket. Den kan inte återställa biblioteket om du förlorar %1$s.</string>

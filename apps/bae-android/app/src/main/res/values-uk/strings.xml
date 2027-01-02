@@ -372,7 +372,6 @@
     <string name="loading_closing_library">Закриття бібліотеки…</string>
     <string name="loading_removing_library">Вихід із бібліотеки…</string>
     <string name="progress_loading">Завантаження</string>
-    <string name="pending_update_no_store">Жодна крамниця застосунків на цьому пристрої не може оновити bae.</string>
     <string name="restore_code_title">Код відновлення</string>
     <string name="restore_code_explanation">Роздрукуйте цей код або збережіть його в менеджері паролів. Він поверне вас до бібліотеки, якщо ви втратите всі пристрої.</string>
     <string name="restore_code_explanation_kept_on">Роздрукуйте цей код або збережіть його в менеджері паролів. Він додає новий пристрій, доки %1$s зберігає цю бібліотеку. Він не поверне бібліотеку, якщо ви втратите %1$s.</string>

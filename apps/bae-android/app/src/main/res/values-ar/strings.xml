@@ -386,7 +386,6 @@
     <string name="loading_closing_library">جارٍ إغلاق المكتبة…</string>
     <string name="loading_removing_library">جارٍ مغادرة المكتبة…</string>
     <string name="progress_loading">جارٍ التحميل</string>
-    <string name="pending_update_no_store">لا يوجد متجر تطبيقات على هذا الجهاز يمكنه تحديث bae.</string>
     <string name="restore_code_title">رمز الاستعادة</string>
     <string name="restore_code_explanation">اطبع هذا الرمز أو احفظه في مدير كلمات مرور. يعيدك إلى مكتبتك إذا فقدت جميع أجهزتك.</string>
     <string name="restore_code_explanation_kept_on">اطبع هذا الرمز أو احفظه في مدير كلمات مرور. يضيف جهازًا جديدًا ما دام %1$s يحتفظ بهذه المكتبة. لا يمكنه استرجاع المكتبة إذا فقدت %1$s.</string>

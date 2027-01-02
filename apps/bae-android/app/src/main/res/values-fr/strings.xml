@@ -364,7 +364,6 @@
     <string name="loading_closing_library">Fermeture de la bibliothèque…</string>
     <string name="loading_removing_library">Départ de la bibliothèque…</string>
     <string name="progress_loading">Chargement</string>
-    <string name="pending_update_no_store">Aucune boutique d’applications sur cet appareil ne peut mettre à jour bae.</string>
     <string name="restore_code_title">Code de restauration</string>
     <string name="restore_code_explanation">Imprimez ce code ou enregistrez-le dans un gestionnaire de mots de passe. Il vous rend votre bibliothèque si vous perdez tous vos appareils.</string>
     <string name="restore_code_explanation_kept_on">Imprimez ce code ou enregistrez-le dans un gestionnaire de mots de passe. Il ajoute un nouvel appareil tant que %1$s conserve cette bibliothèque. Il ne peut pas restituer la bibliothèque si vous perdez %1$s.</string>

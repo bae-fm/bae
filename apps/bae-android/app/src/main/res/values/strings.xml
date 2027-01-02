@@ -441,8 +441,6 @@
     <string name="loading_closing_library">Closing the library…</string>
     <string name="loading_removing_library">Leaving the library…</string>
     <string name="progress_loading">Loading</string>
-    <!-- %1$s = the time left until the next check, as minutes and seconds -->
-    <string name="pending_update_no_store">No app store on this device can update bae.</string>
     <string name="restore_code_title">Restore code</string>
     <string name="restore_code_explanation">Print this code or save it in a password manager. It gets you back into your library if you lose all your devices.</string>
     <string name="restore_code_explanation_kept_on">Print this code or save it in a password manager. It adds a new device while %1$s keeps this library. It cannot bring the library back if you lose %1$s.</string>

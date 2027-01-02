@@ -54,6 +54,7 @@ kt_jvm_library(
         "SyncCauseText.kt",
         "SyncStatusText.kt",
         "SyncStorageRows.kt",
+        "UpdatePage.kt",
     ],
     deps = [
         "//apps/bae-android/app:res",

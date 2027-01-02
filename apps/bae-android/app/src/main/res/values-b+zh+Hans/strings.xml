@@ -351,7 +351,6 @@
     <string name="loading_closing_library">正在关闭资料库…</string>
     <string name="loading_removing_library">正在退出资料库…</string>
     <string name="progress_loading">正在加载</string>
-    <string name="pending_update_no_store">此设备上没有可以更新 bae 的应用商店。</string>
     <string name="restore_code_title">恢复码</string>
     <string name="restore_code_explanation">打印此恢复码，或将其保存到密码管理器。如果你丢失了所有设备，它能让你找回你的库。</string>
     <string name="restore_code_explanation_kept_on">打印此恢复码，或将其保存到密码管理器。只要 %1$s 保存着此库，它就能添加新设备。如果你丢失了 %1$s，它无法找回此库。</string>

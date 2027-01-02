@@ -1,8 +1,8 @@
 package fm.bae.app.ui.work
 
 /**
- * An interaction that a work budget counts, one entry of [Interaction], [AlbumPinInteraction], [QueueInteraction] or
- * [PersonNoticeInteraction].
+ * An interaction that a work budget counts, one entry of [Interaction], [AlbumPinInteraction], [QueueInteraction],
+ * [PersonNoticeInteraction] or [SyncInteraction].
  */
 sealed interface BudgetedInteraction {
     val countsWork: Boolean get() = true

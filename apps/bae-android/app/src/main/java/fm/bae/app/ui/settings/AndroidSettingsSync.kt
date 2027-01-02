@@ -1,9 +1,6 @@
 package fm.bae.app.ui.settings
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -127,7 +124,7 @@ private class SyncFixRunner(
             }
 
             BridgeSyncFix.CheckForUpdates -> {
-                error = openStoreListing(context)
+                error = openUpdatePage(context)
             }
 
             is BridgeSyncFix.SignIn -> {
@@ -506,16 +503,3 @@ private fun syncFixLabel(fix: BridgeSyncFix): String? {
         BridgeSyncFix.OpenSystemSettings, BridgeSyncFix.TurnOnLocalNetwork -> null
     }
 }
-
-/** Open bae's page in the device's app store; the error to show when no store can open it. */
-private fun openStoreListing(context: Context): DisplayError? =
-    try {
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-        null
-    } catch (e: ActivityNotFoundException) {
-        logger.warning("no app store can open bae's listing", e)
-        DisplayError(context.getString(R.string.pending_update_no_store))
-    }

@@ -356,7 +356,6 @@
     <string name="loading_closing_library">Κλείσιμο της βιβλιοθήκης…</string>
     <string name="loading_removing_library">Αποχώρηση από τη βιβλιοθήκη…</string>
     <string name="progress_loading">Φόρτωση</string>
-    <string name="pending_update_no_store">Κανένα κατάστημα εφαρμογών σε αυτή τη συσκευή δεν μπορεί να ενημερώσει το bae.</string>
     <string name="restore_code_title">Κωδικός επαναφοράς</string>
     <string name="restore_code_explanation">Εκτυπώστε αυτόν τον κωδικό ή αποθηκεύστε τον σε έναν διαχειριστή κωδικών. Σας επαναφέρει στη βιβλιοθήκη σας αν χάσετε όλες τις συσκευές σας.</string>
     <string name="restore_code_explanation_kept_on">Εκτυπώστε αυτόν τον κωδικό ή αποθηκεύστε τον σε έναν διαχειριστή κωδικών. Προσθέτει μια νέα συσκευή όσο το %1$s κρατά αυτή τη βιβλιοθήκη. Δεν μπορεί να επαναφέρει τη βιβλιοθήκη αν χάσετε το %1$s.</string>

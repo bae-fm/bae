@@ -358,7 +358,6 @@
     <string name="loading_closing_library">A fechar a biblioteca…</string>
     <string name="loading_removing_library">A sair da biblioteca…</string>
     <string name="progress_loading">A carregar</string>
-    <string name="pending_update_no_store">Nenhuma loja de aplicações neste dispositivo pode atualizar o bae.</string>
     <string name="restore_code_title">Código de restauração</string>
     <string name="restore_code_explanation">Imprima este código ou guarde-o num gestor de palavras-passe. Devolve-lhe a sua biblioteca se perder todos os seus dispositivos.</string>
     <string name="restore_code_explanation_kept_on">Imprima este código ou guarde-o num gestor de palavras-passe. Adiciona um novo dispositivo enquanto %1$s guardar esta biblioteca. Não pode recuperar a biblioteca se perder %1$s.</string>

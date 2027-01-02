@@ -365,7 +365,6 @@
     <string name="loading_closing_library">Zatvaranje fonoteke…</string>
     <string name="loading_removing_library">Napuštanje fonoteke…</string>
     <string name="progress_loading">Učitavanje</string>
-    <string name="pending_update_no_store">Nijedna trgovina aplikacija na ovom uređaju ne može ažurirati bae.</string>
     <string name="restore_code_title">Kod za vraćanje</string>
     <string name="restore_code_explanation">Ispišite ovaj kod ili ga spremite u upravitelj lozinki. Vraća vas u vašu fonoteku ako izgubite sve svoje uređaje.</string>
     <string name="restore_code_explanation_kept_on">Ispišite ovaj kod ili ga spremite u upravitelj lozinki. Dodaje novi uređaj dok %1$s čuva ovu fonoteku. Ne može vratiti fonoteku ako izgubite %1$s.</string>

@@ -370,7 +370,6 @@
     <string name="loading_closing_library">Zatvára sa knižnica…</string>
     <string name="loading_removing_library">Opúšťa sa knižnica…</string>
     <string name="progress_loading">Načítava sa</string>
-    <string name="pending_update_no_store">Žiadny obchod s aplikáciami v tomto zariadení nemôže aktualizovať bae.</string>
     <string name="restore_code_title">Kód na obnovenie</string>
     <string name="restore_code_explanation">Vytlačte si tento kód alebo ho uložte do správcu hesiel. Vráti vás do knižnice, ak prídete o všetky zariadenia.</string>
     <string name="restore_code_explanation_kept_on">Vytlačte si tento kód alebo ho uložte do správcu hesiel. Pridá nové zariadenie, kým túto knižnicu uchováva %1$s. Nedokáže knižnicu vrátiť, ak prídete o %1$s.</string>

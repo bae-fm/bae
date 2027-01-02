@@ -372,7 +372,6 @@
     <string name="loading_closing_library">Zavírá se knihovna…</string>
     <string name="loading_removing_library">Opouští se knihovna…</string>
     <string name="progress_loading">Načítání</string>
-    <string name="pending_update_no_store">Na tomto zařízení není žádný obchod s aplikacemi, který by mohl bae aktualizovat.</string>
     <string name="restore_code_title">Kód pro obnovení</string>
     <string name="restore_code_explanation">Vytiskněte si tento kód nebo si ho uložte do správce hesel. Vrátí vás do knihovny, když přijdete o všechna zařízení.</string>
     <string name="restore_code_explanation_kept_on">Vytiskněte si tento kód nebo si ho uložte do správce hesel. Přidá nové zařízení, dokud tuto knihovnu uchovává %1$s. Nedokáže knihovnu vrátit, když přijdete o %1$s.</string>

@@ -356,7 +356,6 @@
     <string name="loading_closing_library">Suljetaan kirjastoa…</string>
     <string name="loading_removing_library">Poistutaan kirjastosta…</string>
     <string name="progress_loading">Ladataan</string>
-    <string name="pending_update_no_store">Mikään tämän laitteen sovelluskauppa ei voi päivittää bae-sovellusta.</string>
     <string name="restore_code_title">Palautuskoodi</string>
     <string name="restore_code_explanation">Tulosta tämä koodi tai tallenna se salasanahallintaan. Sillä pääset takaisin kirjastoosi, jos menetät kaikki laitteesi.</string>
     <string name="restore_code_explanation_kept_on">Tulosta tämä koodi tai tallenna se salasanahallintaan. Se lisää uuden laitteen niin kauan kuin %1$s säilyttää tätä kirjastoa. Se ei voi palauttaa kirjastoa, jos %1$s katoaa.</string>

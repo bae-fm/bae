@@ -358,7 +358,6 @@
     <string name="loading_closing_library">Библиотеката се затваря…</string>
     <string name="loading_removing_library">Напускане на библиотеката…</string>
     <string name="progress_loading">Зарежда се</string>
-    <string name="pending_update_no_store">Няма магазин за приложения на това устройство, който да актуализира bae.</string>
     <string name="restore_code_title">Код за възстановяване</string>
     <string name="restore_code_explanation">Отпечатайте този код или го запазете в мениджър на пароли. Той ви връща във вашата библиотека, ако загубите всичките си устройства.</string>
     <string name="restore_code_explanation_kept_on">Отпечатайте този код или го запазете в мениджър на пароли. Той добавя ново устройство, докато %1$s пази тази библиотека. Не може да върне библиотеката, ако загубите %1$s.</string>
