@@ -2,18 +2,20 @@
 //! came to.
 
 use std::{
+    borrow::Cow,
     rc::{Rc, Weak},
     sync::Arc,
 };
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeErrorDetails, text, BridgeCancellation, BridgeError, BridgeOpenError,
-    BridgeStartWork, BridgeStoredAt, BridgeUnfinishedRemoval,
+    bridge_words::BridgeErrorDetails, strings::Strings, text, BridgeCancellation, BridgeError,
+    BridgeOpenError, BridgeStartWork, BridgeStoredAt, BridgeUnfinishedRemoval,
 };
 use bae_gpui_bae_kit_services::{
-    close_library, CallWork, LibraryBootstrapHost, LibraryLoading, LibrarySession,
-    LibrarySessionOpener, LibraryStartup, Outcome, RestoreFinishing, StartupAnswer,
+    close_library, CallWork, LibraryBootstrap, LibraryBootstrapHost, LibraryLoading,
+    LibraryOpenProgress, LibrarySession, LibrarySessionOpener, LibraryStartup, Outcome,
+    RestoreFinishing, StartupAnswer,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_components::GpuiProgressContainer;
@@ -36,14 +38,20 @@ use crate::{
 
 /// The library that a request opens.
 pub(super) enum LibraryOpen<H> {
-    /// The first library on this computer, which starting the app opens.
+    /// A library that a call to core finds and opens.
+    Call(OpenCall),
+    /// The library of this id, which a create, restore, join or reset prepared.
+    Prepared(String, Prepared<H>),
+}
+
+/// The call to core that finds and opens a library, and says meanwhile which work it runs.
+pub(super) enum OpenCall {
+    /// Starts the app, which opens the first library on this computer.
     First,
     ById(String),
     /// A library whose reset stopped as its provider refused the saved sign-in: the person signs
     /// in again, and the reset goes on.
     AfterSignIn(SignedInReset),
-    /// The library of this id, which a create, restore, join or reset prepared.
-    Prepared(String, Prepared<H>),
 }
 
 /// A reset that stopped partway, to finish through a new sign-in.
@@ -56,12 +64,12 @@ pub(crate) struct SignedInReset {
     pub(super) shown_before: Option<LoadError>,
 }
 
-impl<H> LibraryOpen<H> {
-    /// What the open does first.
+impl OpenCall {
+    /// What the call does first.
     fn first_work(&self) -> BridgeStartWork {
         match self {
             Self::First => BridgeStartWork::FindingLibraries,
-            Self::ById(_) | Self::Prepared(..) => BridgeStartWork::Opening,
+            Self::ById(_) => BridgeStartWork::Opening,
             Self::AfterSignIn(reset) => {
                 BridgeStartWork::FinishingReset { from: reset.from.clone() }
             }
@@ -76,6 +84,19 @@ struct FollowedWork {
     _work: Entity<CallWork>,
     _heard: Subscription,
     _shown: Subscription,
+}
+
+/// What the screens of an open's call show, which the window follows from before the call starts.
+struct CallProgress<H: LibraryBootstrapHost> {
+    /// The steps of the open.
+    opening: Rc<LibraryOpenProgress>,
+    /// Where finishing a reset or a restore stands.
+    finishing: Entity<LibraryBootstrap<H>>,
+}
+
+/// What the screen of an open says while no step of it runs.
+fn opening_title(strings: &Strings) -> Cow<'static, str> {
+    text!(strings, Localizable, "Opening the library…")
 }
 
 /// An open's answer, with the library itself when its window has gone.
@@ -93,13 +114,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         wanted: Weak<()>,
         cx: &mut AsyncApp,
     ) {
-        let first = open.first_work();
-        let Ok((loading, work, language, restore_playback)) = weak.update(cx, |root, cx| {
-            let loading =
-                Rc::new(LibraryLoading::new(&services.wiring, cancellation, log_feed_failure, cx));
-            let work = root.follow_work(&loading, first, finishing, wanted.clone(), cx);
-            let language = root.strings.read(cx).locales().device_language.id.to_string();
-            (loading, work, language, services.restore.read(cx).on())
+        let Ok(language) = weak.read_with(cx, |root, cx| {
+            root.strings.read(cx).locales().device_language.id.to_string()
         }) else {
             return;
         };
@@ -115,77 +131,100 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 Self::make_service(&weak, unanswered, sorts, pick_path, session, cx)
             })
         };
-        let host = services.host.clone();
         let is_current = || wanted.strong_count() != 0;
-        let (library_id, outcome, shown_before, not_removed) = match open {
-            LibraryOpen::First => {
-                let LibraryStartup { answer, not_removed } =
-                    opener.start(host, restore_playback, &loading, is_current, cx).await;
-                cx.update(|_| drop(work));
-                let (unfinished, error) = match answer {
-                    StartupAnswer::Library { library_id, opened } => {
-                        // The notice shows over a library that opened.
-                        let (over, without) = match &opened {
-                            Outcome::Opened(..) => (not_removed, None),
-                            _ => (None, not_removed),
-                        };
-                        weak.update_unless_released(cx, |root, cx| {
-                            root.show_not_removed(without, is_current(), cx)
-                        });
-                        Self::opened(weak, library_id, opened, None, over, wanted, cx).await;
-                        return;
-                    }
-                    StartupAnswer::RemovalUnfinished(removal) => (Some(removal), None),
-                    StartupAnswer::LibrariesNotFound(error) => {
-                        // A listing that the host's end stopped is no failure.
-                        if !error.is_silent() {
-                            log_failure("Find the device's libraries", &error);
-                        }
-                        (None, Some(error))
-                    }
-                    StartupAnswer::NoLibrary => (None, None),
-                    // The welcome lists the library with why it doesn't open.
-                    StartupAnswer::Unreadable { error, .. } => {
-                        log_failure("Read the first library", &error);
-                        (None, None)
-                    }
-                };
-                weak.update_unless_released(cx, |root, cx| {
-                    match unfinished {
-                        Some(removal) => root.record_unfinished_removal(Some(removal), cx),
-                        None => root.show_not_removed(not_removed, is_current(), cx),
-                    }
-                    if is_current() {
-                        match error {
-                            Some(error) => root.show_list_failure(error, cx),
-                            None => root.show_home(cx),
-                        }
-                    }
-                });
+        let call = match open {
+            LibraryOpen::Call(call) => call,
+            LibraryOpen::Prepared(id, Prepared { open, warning }) => {
+                if is_current() {
+                    weak.update_unless_released(cx, |root, cx| root.show_prepared_open(cx));
+                }
+                let outcome = opener.open_with(open, warning, is_current, cx).await;
+                Self::opened(weak, id, outcome, None, None, wanted, cx).await;
                 return;
             }
-            LibraryOpen::ById(id) => {
-                let open =
-                    opener.open_by_id(host, id.clone(), restore_playback, &loading, is_current, cx);
-                (id, open.await, None, None)
+        };
+        let Ok((loading, work, restore_playback)) = weak.update(cx, |root, cx| {
+            let loading = LibraryLoading::new(&services.wiring, cancellation);
+            let work = root.follow_work(&loading, call.first_work(), finishing, wanted.clone(), cx);
+            (loading, work, services.restore.read(cx).on())
+        }) else {
+            return;
+        };
+        let (library_id, outcome, shown_before) = match call {
+            OpenCall::First => {
+                let startup = opener.start(loading, restore_playback, is_current, cx).await;
+                cx.update(|_| drop(work));
+                Self::started(weak, startup, wanted, cx).await;
+                return;
             }
-            LibraryOpen::AfterSignIn(SignedInReset { library_id, shown_before, .. }) => {
+            OpenCall::ById(id) => {
+                let open = opener.open_by_id(loading, id.clone(), restore_playback, is_current, cx);
+                (id, open.await, None)
+            }
+            OpenCall::AfterSignIn(SignedInReset { library_id, shown_before, .. }) => {
                 let open = opener.finish_reset_signed_in(
-                    host,
+                    loading,
                     library_id.clone(),
                     restore_playback,
-                    &loading,
                     is_current,
                     cx,
                 );
-                (library_id, open.await, shown_before, None)
-            }
-            LibraryOpen::Prepared(id, Prepared { open, warning }) => {
-                (id, opener.open_with(open, warning, is_current, cx).await, None, None)
+                (library_id, open.await, shown_before)
             }
         };
         cx.update(|_| drop(work));
-        Self::opened(weak, library_id, outcome, shown_before, not_removed, wanted, cx).await;
+        Self::opened(weak, library_id, outcome, shown_before, None, wanted, cx).await;
+    }
+
+    /// Shows what starting the app came to, unless a newer request replaced the start.
+    async fn started(
+        weak: WeakEntity<Self>,
+        startup: LibraryStartup<Opened<H::Handle>>,
+        wanted: Weak<()>,
+        cx: &mut AsyncApp,
+    ) {
+        let is_current = || wanted.strong_count() != 0;
+        let LibraryStartup { answer, not_removed } = startup;
+        let (unfinished, error) = match answer {
+            StartupAnswer::Library { library_id, opened } => {
+                // The notice shows over a library that opened.
+                let (over, without) = match &opened {
+                    Outcome::Opened(..) => (not_removed, None),
+                    _ => (None, not_removed),
+                };
+                weak.update_unless_released(cx, |root, cx| {
+                    root.show_not_removed(without, is_current(), cx)
+                });
+                Self::opened(weak, library_id, opened, None, over, wanted, cx).await;
+                return;
+            }
+            StartupAnswer::RemovalUnfinished(removal) => (Some(removal), None),
+            StartupAnswer::LibrariesNotFound(error) => {
+                // A listing that the host's end stopped is no failure.
+                if !error.is_silent() {
+                    log_failure("Find the device's libraries", &error);
+                }
+                (None, Some(error))
+            }
+            StartupAnswer::NoLibrary => (None, None),
+            // The welcome lists the library with why it doesn't open.
+            StartupAnswer::Unreadable { error, .. } => {
+                log_failure("Read the first library", &error);
+                (None, None)
+            }
+        };
+        weak.update_unless_released(cx, |root, cx| {
+            match unfinished {
+                Some(removal) => root.record_unfinished_removal(Some(removal), cx),
+                None => root.show_not_removed(not_removed, is_current(), cx),
+            }
+            if is_current() {
+                match error {
+                    Some(error) => root.show_list_failure(error, cx),
+                    None => root.show_home(cx),
+                }
+            }
+        });
     }
 
     /// Shows what opening the library `library_id` came to, unless a newer request replaced this
@@ -235,55 +274,58 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
     }
 
-    /// Follows the work of `loading`'s call, which begins with `first`. `finishing` hears each
-    /// work, and the window shows its screen until a newer request shows its own.
+    /// Follows the work of the call that `loading` makes, which begins with `first`. `finishing`
+    /// hears each work, and the window shows its screen until a newer request shows its own.
     fn follow_work(
         &mut self,
-        loading: &Rc<LibraryLoading<H>>,
+        loading: &LibraryLoading<H>,
         first: BridgeStartWork,
         finishing: Rc<Finishing>,
         wanted: Weak<()>,
         cx: &mut Context<Self>,
     ) -> FollowedWork {
+        let progress = CallProgress {
+            opening: Rc::new(loading.follow_opening(log_feed_failure, cx)),
+            finishing: loading.follow_finishing(log_feed_failure, cx),
+        };
         let work = loading.follow_work(first.clone(), log_feed_failure, cx);
         finishing.hear(&first);
         if wanted.strong_count() != 0 {
-            self.show_work(first, loading, cx);
+            self.show_work(first, &progress, cx);
         }
         let app: &mut App = cx;
         let heard = app.observe(&work, move |work, cx| finishing.hear(work.read(cx).now()));
-        let loading = loading.clone();
         let shown = cx.observe(&work, move |root, work, cx| {
             if wanted.strong_count() != 0 {
-                root.show_work(work.read(cx).now().clone(), &loading, cx);
+                root.show_work(work.read(cx).now().clone(), &progress, cx);
             }
         });
         FollowedWork { _work: work, _heard: heard, _shown: shown }
     }
 
-    /// Shows the screen of `work`, which core runs for `loading`'s call.
+    /// Shows the screen of `work`, which core runs for the call of `progress`.
     fn show_work(
         &mut self,
         work: BridgeStartWork,
-        loading: &LibraryLoading<H>,
+        progress: &CallProgress<H>,
         cx: &mut Context<Self>,
     ) {
         let screen = match work {
             BridgeStartWork::FindingLibraries => AppScreen::Loading(LoadingWork::FindingLibraries),
             BridgeStartWork::Opening => {
-                let progress = loading.open_progress().clone();
+                let opening = progress.opening.clone();
                 let view = GpuiProgressContainer::of_steps(
-                    |strings| text!(strings, Localizable, "Opening the library…"),
-                    progress.steps(),
+                    opening_title,
+                    opening.steps(),
                     self.strings.clone(),
                     self.theme.clone(),
                     cx,
                 );
-                AppScreen::Loading(LoadingWork::Opening(ProgressScreen { view, _read: progress }))
+                AppScreen::Loading(LoadingWork::Opening(ProgressScreen { view, _read: opening }))
             }
             BridgeStartWork::FinishingReset { from } => {
                 let view = reset_progress(
-                    loading.finishing(),
+                    &progress.finishing,
                     from,
                     self.theme.clone(),
                     self.strings.clone(),
@@ -294,11 +336,18 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 AppScreen::Loading(LoadingWork::Resetting(view))
             }
             BridgeStartWork::FinishingRestore { library_id } => {
-                let finishing = RestoreFinishing::Running(loading.finishing().clone());
+                let finishing = RestoreFinishing::Running(progress.finishing.clone());
                 AppScreen::RestoreUnfinished { library_id, finishing }
             }
         };
         self.set_screen(screen, cx);
+    }
+
+    /// Shows that a prepared library opens, which tells no steps.
+    fn show_prepared_open(&mut self, cx: &mut Context<Self>) {
+        let (strings, theme) = (self.strings.clone(), self.theme.clone());
+        let view = GpuiProgressContainer::of_title(opening_title, strings, theme, cx);
+        self.set_screen(AppScreen::Loading(LoadingWork::OpeningPrepared(view)), cx);
     }
 
     /// Shows the removal that left its library on this computer, which the app's start found: on

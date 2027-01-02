@@ -52,6 +52,8 @@ pub(super) enum LoadingWork {
     /// Reading which libraries this computer holds, at launch.
     FindingLibraries,
     Opening(ProgressScreen<Rc<LibraryOpenProgress>>),
+    /// Opening a library that a create, restore, join or reset prepared.
+    OpeningPrepared(Entity<GpuiProgressContainer>),
     Closing(ProgressScreen<LibraryClosingSteps>),
     /// Resetting this computer's copy of a library.
     Resetting(Entity<GpuiProgressContainer>),
@@ -72,7 +74,7 @@ impl LoadingWork {
             Self::FindingLibraries => None,
             Self::Opening(progress) => Some(&progress.view),
             Self::Closing(progress) => Some(&progress.view),
-            Self::Resetting(view) => Some(view),
+            Self::OpeningPrepared(view) | Self::Resetting(view) => Some(view),
             #[cfg(all(feature = "dev-reset", unix))]
             Self::SettingUp(progress) => Some(&progress.view),
         }

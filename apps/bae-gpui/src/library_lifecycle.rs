@@ -52,7 +52,7 @@ mod library_main_window;
 mod library_windows;
 mod opening;
 mod operation;
-use opening::{LibraryOpen, SignedInReset};
+use opening::{LibraryOpen, OpenCall, SignedInReset};
 use operation::{Finishing, LibraryOperation};
 mod panel_openers;
 mod setup_screens;
@@ -694,10 +694,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             let open = match request {
                 LibraryRequest::Open(id) => match prepared {
                     Some(prepared) => LibraryOpen::Prepared(id, prepared),
-                    None => LibraryOpen::ById(id),
+                    None => LibraryOpen::Call(OpenCall::ById(id)),
                 },
-                LibraryRequest::Discover => LibraryOpen::First,
-                LibraryRequest::FinishResetSignedIn(reset) => LibraryOpen::AfterSignIn(reset),
+                LibraryRequest::Discover => LibraryOpen::Call(OpenCall::First),
+                LibraryRequest::FinishResetSignedIn(reset) => {
+                    LibraryOpen::Call(OpenCall::AfterSignIn(reset))
+                }
                 LibraryRequest::Reset(reset, offered, shown_before) => {
                     let running = match resetting {
                         Some(running) => running,
@@ -729,7 +731,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     let Some(id) = Self::finish_dev_reset(reset, &weak, &wanted, cx).await else {
                         return;
                     };
-                    LibraryOpen::ById(id)
+                    LibraryOpen::Call(OpenCall::ById(id))
                 }
                 LibraryRequest::CloseWindow(window) => {
                     window.update_unless_closed(cx, |window, cx| {

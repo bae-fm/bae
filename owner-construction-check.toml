@@ -979,6 +979,10 @@ non_owner_types = [
     # host, the bug reporter and the count of answers that a test waits for.
     # Each clone shares them, and none ends one.
     "bae_gpui_bae_kit_services::host_wiring::HostWiring",
+    # What the screen of a library whose restore an open finishes shows: the run
+    # that the open makes, or why it stopped. Each clone shares the run, and
+    # none ends it.
+    "bae_gpui_bae_kit_services::library_loading::RestoreFinishing",
     # What the views of a person read and write with, which the pictures sheet and the person
     # page are both built with. Each clone shares its parts, and none ends one.
     "bae_gpui_picture_gallery::PictureServices",
@@ -1213,6 +1217,8 @@ task_types = [
     "bae_gpui::library_commands::LibraryCommands",
     "bae_gpui::menu_bar::MenuBarParts",
     "bae_gpui::menu_bar::GpuiMenuBarContainer",
+    # The library request that the main window runs, with what cancels it.
+    "bae_gpui::library_lifecycle::operation::LibraryOperation",
     # The Storage Manager's footer, its queue rows and their pause buttons are built over the
     # open library's stores and writes for as long as they show.
     "bae_gpui_storage_manager::queue_pause_button::QueuePauses",
@@ -1454,6 +1460,10 @@ task_types = [
     # One restore, join or reset attempt and what cancels it.
     "bae_gpui_bae_kit_services::library_bootstrap::Running",
     "bae_gpui_bae_kit_services::library_bootstrap::Control",
+    # One call that starts the app or opens a library by its id, with what cancels
+    # it, and the window's read of the work it runs.
+    "bae_gpui_bae_kit_services::library_loading::LibraryLoading",
+    "bae_gpui_bae_kit_services::library_loading::CallWork",
     "bae_bridge_shared::lists::values::LiveListWindow",
     "bae_bridge_albums::live_reads::album_selection::LiveAlbumSelection",
     "bae_bridge_search::screens::LiveLibrarySearch",
@@ -2133,9 +2143,25 @@ task_types = [
 "apps/bae-gpui/bae-kit-store/src/unanswered_count.rs" = ["UnansweredCount::default"]
 # The GPUI app opens a library through these calls. Each starts the bridge's
 # bootstrap and returns the new session handle to the opener.
-"apps/bae-gpui/bae-kit-services/src/lib.rs" = ["BridgeHost::open_library", "OpenedLibrary::open"]
+"apps/bae-gpui/bae-kit-services/src/lib.rs" = [
+    "BridgeHost::start_app",
+    "BridgeHost::open_library",
+    "BridgeHost::finish_reset_signed_in",
+    "OpenedLibrary::open",
+]
+# A call that starts the app or opens a library returns the library it opened, and gives the window
+# the run to show of a reset or restore that it finishes first.
+"apps/bae-gpui/bae-kit-services/src/library_loading.rs" = [
+    "LibraryLoading::start_app",
+    "LibraryLoading::open_library",
+    "LibraryLoading::finish_reset_signed_in",
+    "LibraryLoading::follow_finishing",
+    "LibraryLoading::follow_work",
+]
 "apps/bae-gpui/bae-kit-services/src/library_session_opener.rs" = [
+    "LibrarySessionOpener::start",
     "LibrarySessionOpener::open_by_id",
+    "LibrarySessionOpener::finish_reset_signed_in",
     "LibrarySessionOpener::open_with",
     "LibrarySessionOpener::finish_open",
     "LibrarySessionOpener::read",
@@ -2161,7 +2187,14 @@ task_types = [
 "apps/bae-gpui/welcome-screen/src/gpui_welcome_create.rs" = ["GpuiWelcomeCreate::new"]
 "apps/bae-gpui/welcome-screen/src/gpui_welcome_bootstrap_status.rs" = ["GpuiWelcomeBootstrapStatus::new", "reset_progress"]
 # The welcome makes the one-attempt owner; a restore, join or reset starts there and returns its store.
-"apps/bae-gpui/bae-kit-services/src/library_bootstrap.rs" = ["LibraryBootstrap::default", "LibraryBootstrap::start", "LibraryBootstrap::take_answer"]
+# An open that finishes a reset or restore makes the owner that follows it.
+"apps/bae-gpui/bae-kit-services/src/library_bootstrap.rs" = [
+    "LibraryBootstrap::default",
+    "LibraryBootstrap::following",
+    "LibraryBootstrap::start",
+    "LibraryBootstrap::reset",
+    "LibraryBootstrap::take_answer",
+]
 # The GPUI app restores, joins and resets through these calls, as it opens a library through BridgeHost::open_library.
 "apps/bae-gpui/bae-kit-services/src/library_bootstrap_host.rs" = ["BridgeHost::join_control", "BridgeHost::join", "BridgeHost::restore", "BridgeHost::reset"]
 # Creating a library returns its opened store.
@@ -2206,7 +2239,7 @@ task_types = [
 "apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::set_screen"]
 # The app's shutdown takes the open library's service, to close it.
 "apps/bae-gpui/src/library_lifecycle/closing.rs" = ["RootView::shutdown"]
-"apps/bae-gpui/src/library_lifecycle/opening.rs" = ["RootView::make_service", "RootView::publish"]
+"apps/bae-gpui/src/library_lifecycle/opening.rs" = ["RootView::open", "RootView::follow_work", "RootView::make_service", "RootView::publish"]
 "apps/bae-gpui/src/library_lifecycle/setup_screens.rs" = ["RootView::make_welcome", "RootView::start_reset"]
 # A companion window's root, its content and RootView's hold on it are composed over the library
 # that is open, and the content again as that library changes.

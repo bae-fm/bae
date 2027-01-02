@@ -201,6 +201,20 @@ impl GpuiProgressContainer {
         view
     }
 
+    /// The view of a call that tells no steps, which shows `title`.
+    pub fn of_title(
+        title: fn(&Strings) -> Cow<'static, str>,
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        let idle_theme = theme.clone();
+        let idle = move |strings: &Strings, cx: &App| {
+            GpuiSpinner::new(title(strings), idle_theme.read(cx).theme()).into_any_element()
+        };
+        cx.new(|cx| Self::new(strings, theme, ProgressLook::Stage, idle, cx))
+    }
+
     /// The view of a call's `steps`, which shows `title` while no step runs.
     pub fn of_steps<S: SetupStep>(
         title: fn(&Strings) -> Cow<'static, str>,
@@ -209,16 +223,9 @@ impl GpuiProgressContainer {
         theme: Entity<GpuiWindowTheme>,
         cx: &mut App,
     ) -> Entity<Self> {
-        let idle_theme = theme.clone();
-        Self::following_steps(
-            move |strings, cx| {
-                GpuiSpinner::new(title(strings), idle_theme.read(cx).theme()).into_any_element()
-            },
-            steps,
-            strings,
-            theme,
-            cx,
-        )
+        let view = Self::of_title(title, strings, theme, cx);
+        Self::follow_steps(&view, steps, cx);
+        view
     }
 
     /// The view of a call's `steps`, which shows `idle` while no step runs.

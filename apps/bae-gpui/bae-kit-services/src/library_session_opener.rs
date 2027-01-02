@@ -67,14 +67,12 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
     /// this, and each open below, running through cleanup after superseding it.
     pub async fn start<W: LibraryBootstrapHost<Handle = H>>(
         &self,
-        host: Arc<W>,
+        loading: LibraryLoading<W>,
         restore_playback: bool,
-        loading: &LibraryLoading<W>,
         is_current: impl Fn() -> bool,
         cx: &mut AsyncApp,
     ) -> LibraryStartup<Outcome<S>> {
-        let (written, cancellation) = loading.handed();
-        let startup = match host.start_app(restore_playback, written, cancellation).await {
+        let startup = match loading.start_app(restore_playback).await {
             Ok(startup) => startup,
             Err(error) => {
                 let answer = StartupAnswer::LibrariesNotFound(error);
@@ -99,15 +97,13 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
     /// Open the library `library_id`, whose unfinished reset or restore core finishes first.
     pub async fn open_by_id<W: LibraryBootstrapHost<Handle = H>>(
         &self,
-        host: Arc<W>,
+        loading: LibraryLoading<W>,
         library_id: String,
         restore_playback: bool,
-        loading: &LibraryLoading<W>,
         is_current: impl Fn() -> bool,
         cx: &mut AsyncApp,
     ) -> Outcome<S> {
-        let (written, cancellation) = loading.handed();
-        let opening = host.open_library(library_id, restore_playback, written, cancellation);
+        let opening = loading.open_library(library_id, restore_playback);
         self.finish_open(opening, is_current, cx).await
     }
 
@@ -115,16 +111,13 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
     /// sign-in, and open the library.
     pub async fn finish_reset_signed_in<W: LibraryBootstrapHost<Handle = H>>(
         &self,
-        host: Arc<W>,
+        loading: LibraryLoading<W>,
         library_id: String,
         restore_playback: bool,
-        loading: &LibraryLoading<W>,
         is_current: impl Fn() -> bool,
         cx: &mut AsyncApp,
     ) -> Outcome<S> {
-        let (written, cancellation) = loading.handed();
-        let opening =
-            host.finish_reset_signed_in(library_id, restore_playback, written, cancellation);
+        let opening = loading.finish_reset_signed_in(library_id, restore_playback);
         self.finish_open(opening, is_current, cx).await
     }
 

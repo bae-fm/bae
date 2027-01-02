@@ -3,13 +3,13 @@ use std::{rc::Rc, sync::Arc};
 use bae_bridge::{
     BridgeLibraryLoading, BridgeLibraryOpening, BridgeLibrarySetup, StartWorkSubscription,
 };
-use bae_gpui_bae_kit::{BridgeCancellation, BridgeError, BridgeStartWork};
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeCancellation, BridgeError, BridgeStartWork};
 use bae_gpui_bae_kit_store::{pulled, PulledValues, ScreenSubscription, UnansweredCount};
 use gpui::{App, AppContext, Entity};
 
 use crate::{
     HostWiring, LibraryBootstrap, LibraryBootstrapHost, LibraryOpenProgress, LibraryOpening,
-    LibrarySetupObject,
+    LibrarySetupObject, LibraryStartup, OpenAnswer,
 };
 
 /// What a call that opens a library is handed, which core writes its work and its steps into.
@@ -42,54 +42,84 @@ impl LibraryLoadingObject for BridgeLibraryLoading {
     }
 }
 
-/// One start of the app, or one open of a library, as the app follows it: which work core says
-/// runs, and the steps of that work. Make one for each call.
+/// One call that starts the app or opens a library by its id. The window makes one for each call,
+/// starts to follow what the call says with the `follow_` methods, then makes the call, which takes
+/// this whole.
 pub struct LibraryLoading<H: LibraryBootstrapHost> {
+    host: Arc<H>,
+    reporter: BugReports,
+    /// What core writes the call's work and steps into.
     loading: Arc<H::Loading>,
+    /// What stops the call.
     cancellation: Arc<BridgeCancellation>,
-    open_progress: Rc<LibraryOpenProgress>,
-    finishing: Entity<LibraryBootstrap<H>>,
 }
 
 impl<H: LibraryBootstrapHost> LibraryLoading<H> {
-    /// `cancellation` stops the call, and `report_error` hears of steps that can't be read.
-    pub fn new(
-        wiring: &HostWiring<H>,
-        cancellation: Arc<BridgeCancellation>,
+    /// `cancellation` stops the call.
+    pub fn new(wiring: &HostWiring<H>, cancellation: Arc<BridgeCancellation>) -> Self {
+        Self {
+            host: wiring.host().clone(),
+            reporter: wiring.reporter().clone(),
+            loading: wiring.host().clone().loading(),
+            cancellation,
+        }
+    }
+
+    /// Starts the app, as [`crate::LibraryHost::start_app`] says.
+    pub(crate) async fn start_app(
+        self,
+        restore_playback: bool,
+    ) -> Result<LibraryStartup<OpenAnswer<H::Handle>>, BridgeError> {
+        self.host.start_app(restore_playback, self.loading, self.cancellation).await
+    }
+
+    /// Opens the library `library_id`, as [`crate::LibraryHost::open_library`] says.
+    pub(crate) async fn open_library(
+        self,
+        library_id: String,
+        restore_playback: bool,
+    ) -> OpenAnswer<H::Handle> {
+        self.host.open_library(library_id, restore_playback, self.loading, self.cancellation).await
+    }
+
+    /// Finishes the reset of `library_id`, as [`crate::LibraryHost::finish_reset_signed_in`] says.
+    pub(crate) async fn finish_reset_signed_in(
+        self,
+        library_id: String,
+        restore_playback: bool,
+    ) -> OpenAnswer<H::Handle> {
+        let Self { host, loading, cancellation, .. } = self;
+        host.finish_reset_signed_in(library_id, restore_playback, loading, cancellation).await
+    }
+
+    /// The steps of the open. `report_error` hears of steps that can't be read.
+    pub fn follow_opening(
+        &self,
         report_error: fn(BridgeError),
         cx: &mut App,
-    ) -> Self {
-        let loading = wiring.host().clone().loading();
-        let open_progress = Rc::new(LibraryOpenProgress::new(
-            loading.opening().as_ref(),
-            wiring.reporter().clone(),
+    ) -> LibraryOpenProgress {
+        LibraryOpenProgress::new(
+            self.loading.opening().as_ref(),
+            self.reporter.clone(),
             move |error, _| report_error(error),
             cx,
-        ));
-        let finishing = cx.new(|cx| {
-            let reporter = wiring.reporter().clone();
-            let control = cancellation.clone();
-            LibraryBootstrap::following(loading.setup(), control, reporter, report_error, cx)
-        });
-        Self { loading, cancellation, open_progress, finishing }
+        )
     }
 
-    /// What the call is handed: what it writes its work and steps into, and what stops it.
-    pub(crate) fn handed(&self) -> (Arc<H::Loading>, Arc<BridgeCancellation>) {
-        (self.loading.clone(), self.cancellation.clone())
+    /// Where finishing a reset or a restore stands, which runs until this is dropped.
+    /// `report_error` hears of a state or steps that can't be read.
+    pub fn follow_finishing(
+        &self,
+        report_error: fn(BridgeError),
+        cx: &mut App,
+    ) -> Entity<LibraryBootstrap<H>> {
+        cx.new(|cx| {
+            let (control, reporter) = (self.cancellation.clone(), self.reporter.clone());
+            LibraryBootstrap::following(self.loading.setup(), control, reporter, report_error, cx)
+        })
     }
 
-    /// The steps of the open.
-    pub fn open_progress(&self) -> &Rc<LibraryOpenProgress> {
-        &self.open_progress
-    }
-
-    /// Where finishing a reset or a restore stands, which runs until the call answers.
-    pub fn finishing(&self) -> &Entity<LibraryBootstrap<H>> {
-        &self.finishing
-    }
-
-    /// Follows the work that core says the call runs, which begins with `first`.
+    /// The work that core says the call runs, which begins with `first`.
     pub fn follow_work(
         &self,
         first: BridgeStartWork,

@@ -747,12 +747,9 @@ fn open_by_id(
         BugReports::new(Arc::new(RecordingBugReporter::default())),
         UnansweredCount::default(),
     );
-    let loading = cx.update(|cx| {
-        LibraryLoading::new(&wiring, BridgeCancellation::new(), |error| panic!("{error}"), cx)
-    });
-    let (opened, mut app) = (host.clone(), cx.to_async());
-    let outcome =
-        async move { opener.open_by_id(opened, id, false, &loading, current, &mut app).await };
+    let loading = LibraryLoading::new(&wiring, BridgeCancellation::new());
+    let mut app = cx.to_async();
+    let outcome = async move { opener.open_by_id(loading, id, false, current, &mut app).await };
     (host, outcome)
 }
 
