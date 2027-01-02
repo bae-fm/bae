@@ -4,9 +4,6 @@ import BaeKitViews
 import MacServices
 import SettingsWindow
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("WelcomeView")
 
 /// First-run and add-a-library entry point. A thin switcher over the flows:
 /// choose, the code sheets over it, and restore from a saved code, each with
@@ -58,19 +55,9 @@ public struct WelcomeView: View {
 
     /// Which step shows, which the welcome's own buttons change.
     private let step: WelcomeStep
-    /// Listing the joins or restores under way failed; shown above the
-    /// chooser.
+    /// What this Mac has under way, which the chooser goes on with.
     @State
-    private var resumeError: DisplayError?
-    /// The library whose unfinished join or restore on this Mac can't be
-    /// read, which the listing failed on: the chooser offers to discard it.
-    @State
-    private var unreadableInstallation: String?
-    /// Whether the chooser already went on with what was under way. It does
-    /// so once, as it first shows: Back from a join or restore that failed
-    /// again shows the chooser, and the next start goes on with it.
-    @State
-    private var resumed = false
+    private var unfinished = UnfinishedSetups()
     /// Libraries on this Mac and the restore codes saved for others, which
     /// the first screen shows. A `WelcomeListingsScope` around this view
     /// keeps them, so they outlast it.
@@ -105,7 +92,9 @@ public struct WelcomeView: View {
             switch step.mode {
             case .choose:
                 chooser
-                    .readTaskUntilComplete { await resumeUnfinished() }
+                    .readTaskUntilComplete {
+                        await unfinished.resume(from: setup, goOn: goOn)
+                    }
             case .create:
                 MacWelcomeCreate(
                     form: setup.createForm { onLibraryReady($0, nil) },
@@ -130,15 +119,17 @@ public struct WelcomeView: View {
 
     private var chooser: some View {
         MacWelcomeLibraries(
-            resumeError: resumeError,
+            resumeError: unfinished.error,
             loadError: loadError,
             launchProblems: launchProblems,
             canDeleteActiveLibrary: canDeleteActiveLibrary,
             onOpenLibrary: onOpenLibrary,
             onOfferReset: onOfferReset,
             onRetry: onRetry,
-            unreadableInstallation: unreadableInstallation,
-            onDiscardInstallation: discardInstallation,
+            unreadableInstallation: unfinished.unreadableLibraryId,
+            onDiscardInstallation: {
+                await unfinished.discard($0, from: setup, goOn: goOn)
+            },
             onChoose: { step.mode = $0 },
             listings: listings
         )
@@ -158,55 +149,12 @@ public struct WelcomeView: View {
         )
     }
 
-    /// Go on with what this device has under way, one at a time: a join's
-    /// waiting screen, so bae goes on checking for its approval, or else a
-    /// restore that stopped after it recorded itself, finished at once.
-    private func resumeUnfinished() async {
-        guard !resumed else { return }
-        resumed = true
-        resumeError = nil
-        unreadableInstallation = nil
-        do {
-            switch try await setup.unfinishedSetup() {
-            case .join(let join): step.mode = .resume(join)
-            case .restore(let restore): step.mode = .resumeRestore(restore)
-            case nil: break
-            }
+    /// Go on with `setup`, which this Mac has under way.
+    private func goOn(with setup: BridgeUnfinishedSetup) {
+        switch setup {
+        case .join(let join): step.mode = .resume(join)
+        case .restore(let restore): step.mode = .resumeRestore(restore)
         }
-        catch is CancellationError {}
-        catch {
-            let failure = logger.failure(
-                "listing what is under way failed",
-                error
-            )
-            if let libraryId = (error as? BridgeError)?
-                .unreadableInstallationLibraryId
-            {
-                unreadableInstallation = libraryId
-            }
-            else {
-                resumeError = failure
-            }
-        }
-    }
-
-    /// Delete the unreadable unfinished join or restore of `libraryId` from
-    /// this Mac, then list what is under way again: another may be unreadable
-    /// too, and a join that can resume goes on.
-    private func discardInstallation(_ libraryId: String) async {
-        do {
-            try await setup.discardUnfinishedInstallation(libraryId)
-        }
-        catch is CancellationError {
-            return
-        }
-        catch {
-            let what = "discarding the unfinished installation failed"
-            resumeError = logger.failure(what, error)
-            return
-        }
-        resumed = false
-        await resumeUnfinished()
     }
 
     /// The code screen keeps the first form it is handed for as long as it

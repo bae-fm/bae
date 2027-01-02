@@ -147,6 +147,7 @@ baekit_swift_library(
         "TaskHolds.swift",
         "TrackListReads.swift",
         "TypedCastCode.swift",
+        "UnfinishedSetups.swift",
         "UnpinAsk.swift",
         "Waiting.swift",
         "WelcomeListings.swift",

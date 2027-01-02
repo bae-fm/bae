@@ -48,15 +48,9 @@ public struct WelcomeScreen: View {
 
     @State
     private var mode = Mode.home
+    /// What this iPhone has under way, which the first screen goes on with.
     @State
-    private var resumeError: DisplayError?
-    @State
-    private var unreadableInstallation: String?
-    /// Whether the first screen already went on with what was under way. It
-    /// does so once: Back from a join that failed again shows the first
-    /// screen, and the next start goes on with it.
-    @State
-    private var resumed = false
+    private var unfinished = UnfinishedSetups()
     @State
     private var cameraRefused: DisplayError?
 
@@ -79,7 +73,9 @@ public struct WelcomeScreen: View {
             switch mode {
             case .home:
                 home(takeRemovalRequest: takeRemovalRequest)
-                    .readTaskUntilComplete { await resumeUnfinished() }
+                    .readTaskUntilComplete {
+                        await unfinished.resume(from: setup, goOn: goOn)
+                    }
                     .failureAlert($cameraRefused)
             case .code(let scanner):
                 codeScreen(.code, scanner: scanner)
@@ -97,9 +93,11 @@ public struct WelcomeScreen: View {
     private func home(takeRemovalRequest: @escaping () -> String?) -> some View {
         IosWelcomeLibraries(
             takeRemovalRequest: takeRemovalRequest,
-            unreadableInstallation: unreadableInstallation,
-            resumeError: resumeError,
-            onDiscardInstallation: discardInstallation,
+            unreadableInstallation: unfinished.unreadableLibraryId,
+            resumeError: unfinished.error,
+            onDiscardInstallation: {
+                await unfinished.discard($0, from: setup, goOn: goOn)
+            },
             onOpen: onOpen,
             onFilesRemain: onFilesRemain,
             onScanCode: scan,
@@ -156,50 +154,11 @@ public struct WelcomeScreen: View {
         )
     }
 
-    /// Go on with what this iPhone has under way, one at a time: a join's
-    /// waiting screen, so bae goes on checking for its approval, or else a
-    /// restore that stopped after it recorded itself, finished at once.
-    private func resumeUnfinished() async {
-        guard !resumed else { return }
-        resumed = true
-        resumeError = nil
-        unreadableInstallation = nil
-        do {
-            switch try await setup.unfinishedSetup() {
-            case .join(let join): mode = .resume(join)
-            case .restore(let restore): mode = .resumeRestore(restore)
-            case nil: break
-            }
+    /// Go on with `setup`, which this iPhone has under way.
+    private func goOn(with setup: BridgeUnfinishedSetup) {
+        switch setup {
+        case .join(let join): mode = .resume(join)
+        case .restore(let restore): mode = .resumeRestore(restore)
         }
-        catch is CancellationError {}
-        catch {
-            let failure = logger.failure("Listing what is under way failed", error)
-            if let libraryId = (error as? BridgeError)?
-                .unreadableInstallationLibraryId
-            {
-                unreadableInstallation = libraryId
-            }
-            else {
-                resumeError = failure
-            }
-        }
-    }
-
-    /// Delete the unreadable unfinished join or restore of `libraryId` from
-    /// this iPhone, then list what is under way again: another may be
-    /// unreadable too, and a join that can resume goes on.
-    private func discardInstallation(_ libraryId: String) async {
-        do {
-            try await setup.discardUnfinishedInstallation(libraryId)
-        }
-        catch is CancellationError {
-            return
-        }
-        catch {
-            resumeError = logger.failure("Discarding the unfinished installation failed", error)
-            return
-        }
-        resumed = false
-        await resumeUnfinished()
     }
 }
