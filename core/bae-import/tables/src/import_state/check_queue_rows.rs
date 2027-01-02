@@ -56,10 +56,10 @@ pub struct WaitingCheck {
     pub scanned: ScannedBefore,
 }
 
-/// The last scan that had read its watched folder whole when a check was read
-/// to start, by its generation.
+/// How many scans had ended having read their watched folder whole when a check
+/// was read to start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ScannedBefore(Option<i64>);
+pub struct ScannedBefore(i64);
 
 #[derive(Debug, Clone)]
 pub struct DamagedCheck {
@@ -178,7 +178,7 @@ fn first_answerable_on(
         let candidate = entry.candidate;
         match load_picture_check_on(sql, &content_hash) {
             Ok(Some(check)) => {
-                let scanned = ScannedBefore(crate::folder_scans::roots::last_whole_scan_on(sql)?);
+                let scanned = ScannedBefore(crate::folder_scans::roots::whole_scans_ended_on(sql)?);
                 let waiting = WaitingCheck { candidate, check, scanned };
                 return Ok(Some(NextCheck::Waiting(Box::new(waiting))));
             }
@@ -282,7 +282,7 @@ impl ImportTables {
         self.store
             .call(move |sql| {
                 if let Some(ScannedBefore(before)) = scanned {
-                    if crate::folder_scans::roots::last_whole_scan_on(sql)? > before {
+                    if crate::folder_scans::roots::whole_scans_ended_on(sql)? != before {
                         return Ok(());
                     }
                 }

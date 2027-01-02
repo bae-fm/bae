@@ -20,10 +20,13 @@ CREATE TABLE IF NOT EXISTS folder_discovery (
 ) STRICT;
 
 -- The one row handing out scan generations, so each root's generation is
--- stored before its scan begins.
+-- stored before its scan begins. `whole_scans_ended` counts the scans that ended
+-- having read their folder whole, in the write that ends each: scans of
+-- different folders may end in another order than they began.
 CREATE TABLE IF NOT EXISTS folder_scan_generation_sequence (
     singleton       INTEGER PRIMARY KEY CHECK (singleton = 1),
-    last_generation INTEGER NOT NULL CHECK (last_generation >= 0)
+    last_generation INTEGER NOT NULL CHECK (last_generation >= 0),
+    whole_scans_ended INTEGER NOT NULL DEFAULT 0 CHECK (whole_scans_ended >= 0)
 ) STRICT;
 
 INSERT OR IGNORE INTO folder_scan_generation_sequence (singleton, last_generation)

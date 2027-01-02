@@ -19,23 +19,32 @@ pub(super) fn next_folder_scan_generation(sql: &WriteContext<'_>) -> Result<i64,
     Ok(sql.returning_one(&NextScanGenerationParams {})?.last_generation)
 }
 
-// The latest of the watched folders' last scans that read its folder whole.
-coven::read!(
-    LastWholeScan { generation: Option<i64> },
+coven::write!(
+    CountWholeScan,
     r#"
-    SELECT MAX(CASE WHEN root.status IN ('complete', 'unwatched') THEN root.generation END)
-        AS generation
-    FROM folder_scan_roots AS root
+    UPDATE folder_scan_generation_sequence SET whole_scans_ended = whole_scans_ended + 1
+    WHERE singleton = 1
 "#
 );
 
-/// The generation of the latest scan that ended having read its watched folder
-/// whole, among the last scans of the folders. Each scan has a generation of its
-/// own, so a later one tells that another has ended.
-pub(crate) fn last_whole_scan_on(
-    sql: &impl bae_store::ReadStatements,
-) -> Result<Option<i64>, DbError> {
-    Ok(bae_store::statement_row(sql, &LastWholeScanParams {})?.generation)
+/// Count the scan that ends in this write, having read its folder whole.
+pub(super) fn count_whole_scan(sql: &WriteContext<'_>) -> Result<(), DbError> {
+    sql.run(&CountWholeScanParams {})?;
+    Ok(())
+}
+
+coven::read!(
+    WholeScansEnded,
+    r#"
+    SELECT scans.whole_scans_ended
+    FROM folder_scan_generation_sequence AS scans
+    WHERE scans.singleton = 1
+"#
+);
+
+/// How many scans have ended having read their folder whole.
+pub(crate) fn whole_scans_ended_on(sql: &impl bae_store::ReadStatements) -> Result<i64, DbError> {
+    Ok(bae_store::statement_row(sql, &WholeScansEndedParams {})?.whole_scans_ended)
 }
 
 #[cfg(test)]

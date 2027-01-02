@@ -3165,9 +3165,12 @@ runs = [
 capability = "SQLite"
 # Each scan of a watched folder takes the next number, which keys the rows it
 # writes, so finishing it can prune the rows of every other scan and a late
-# write of an older scan is refused.
+# write of an older scan is refused. The scans that end having read their folder
+# whole are counted too: a check that could not reach its folder compares the
+# count with the one it started at, and no row tells the order scans ended in.
 counters = [
     { column = "folder_scan_generation_sequence.last_generation", reason = "numbers the scans of watched folders" },
+    { column = "folder_scan_generation_sequence.whole_scans_ended", reason = "counts the scans that ended, which no row keeps" },
 ]
 
 [[database.domains]]

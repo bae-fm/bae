@@ -46,8 +46,7 @@ pub use import_state::{
 };
 pub use import_state::{
     CancelledIdentification, CandidateBeingIdentified, FailedImportEnd, FoundReleases,
-    IdentificationMoves, ImportCancel,
-    NextIdentification, TakenIdentification,
+    IdentificationMoves, ImportCancel, NextIdentification, TakenIdentification,
 };
 pub use import_state::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,

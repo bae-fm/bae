@@ -366,9 +366,8 @@ pub(super) enum CheckEnd {
     Stored { picked_unattended: bool, cover_to_fetch: bool },
     /// The row says what stopped the check.
     Stopped,
-    /// What stopped the check is not stored: the queue gave the check up or the
-    /// library closes, or what it stores of the candidate is damaged, which is
-    /// reported.
+    /// What stopped the check is not stored: the queue gave the check up, or the
+    /// library closes.
     Unstored,
     /// The write refused the answer: the check is owed no more, or the
     /// candidate can no longer be answered as these files.

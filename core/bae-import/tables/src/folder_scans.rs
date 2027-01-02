@@ -172,6 +172,7 @@ fn finish_read_tree(
         Some(reason) => store_unwatched(sql, watched_folder_path, generation, reason)?,
     };
     let regrouped = super::release_groupings::rebuild_groupings(sql, &pruned, &pruned_sidecars)?;
+    roots::count_whole_scan(sql)?;
     crate::import_state::check_queue_rows::retry_unreached_checks_on(sql)?;
     Ok(FinishedScan { pruned, regrouped })
 }

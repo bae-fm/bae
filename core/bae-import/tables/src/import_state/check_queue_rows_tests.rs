@@ -151,6 +151,31 @@ async fn a_scan_that_ends_while_a_check_runs_has_it_wait_again() {
     assert_eq!(next(&library, &[], &[], Some(true)).await, None);
 }
 
+/// Two watched folders are scanned at once, and the scan that started first ends
+/// last: a check that runs as it ends waits again all the same.
+#[tokio::test]
+async fn a_scan_that_started_first_and_ends_last_has_a_running_check_wait_again() {
+    let library = library().await;
+    let check = owe(&library, "Album", true).await;
+    let tables = library.tables();
+    let (local, other) =
+        (bae_import_base::VolumeKind::Local, bae_import_base::watched_path::host_root("/other"));
+    tables.add_watched_import_folder(&other).await.unwrap();
+    let first = tables.begin_folder_scan(&other, local).await.unwrap();
+    library.write(library.rescan()).await;
+
+    let Some(NextCheck::Waiting(waiting)) =
+        tables.next_picture_check(Vec::new(), Vec::new(), Some(true)).await.unwrap()
+    else {
+        panic!("the check waits");
+    };
+    tables.finish_folder_scan(&other, first, None).await.unwrap();
+    let (hash, check_id) = (&check.files.content_hash, &check.check_id);
+    tables.leave_check_for_a_scan(hash, check_id, Some(waiting.scanned)).await.unwrap();
+
+    assert_eq!(next(&library, &[], &[], Some(true)).await.as_deref(), Some("Album"));
+}
+
 /// A check that bae failed waits while its candidate shows the failure. Once the
 /// person's Retry of it ended with no answer, the check goes on.
 #[tokio::test]
