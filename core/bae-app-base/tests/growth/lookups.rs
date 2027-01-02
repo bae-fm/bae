@@ -18,7 +18,7 @@ use bae_import_tables::test_fixtures::extracted_signals;
 use bae_import_tables::test_library as import;
 use bae_import_tables::test_verdicts::fetched_release;
 use bae_import_tables::{
-    AnswerPictures, NewImportCandidateVerdict, PickCoverFetch, PickCoverFetched,
+    AnswerPictures, NewImportCandidateVerdict, PickCoverEnd, PickCoverFetch, PickCoverFetched,
 };
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 
@@ -145,16 +145,20 @@ pub(crate) async fn owe_check(library: &import::Library, candidate: &FolderCandi
     assert!(library.tables().store_verdict(&verdict, &coven::UuidIds).await.unwrap());
 }
 
-/// End `cover`'s fetch with `fetched`.
+/// End `cover`'s fetch with `fetched`, after each fetch that it replaced.
 pub(crate) async fn end_fetch(
     library: &import::Library,
     cover: &PickCoverFetch,
     fetched: PickCoverFetched,
 ) {
     let PickCoverFetch { content_hash, pick } = cover;
-    let ended =
-        library.tables().end_pick_cover_fetch(content_hash, &pick.fetch_id, fetched).await.unwrap();
-    assert!(ended.ended.is_some(), "the cover was to fetch");
+    let tables = library.tables();
+    for replaced in &pick.replaced {
+        let nothing = PickCoverFetched::Nothing;
+        tables.end_pick_cover_fetch(content_hash, &replaced.fetch_id, nothing).await.unwrap();
+    }
+    let ended = tables.end_pick_cover_fetch(content_hash, &pick.fetch_id, fetched).await.unwrap();
+    assert!(matches!(ended, PickCoverEnd::Stored { ended: Some(_), .. }), "the cover was to fetch");
 }
 
 /// Start to read a release of a catalog into a form. Returns the id of that.

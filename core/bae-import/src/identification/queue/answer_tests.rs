@@ -410,7 +410,7 @@ async fn identifying_again_before_the_write_stores_the_match_and_its_cover_to_fe
     assert!(queue.runs.is_empty(), "the later run decides the candidate's identification");
     let settled = settle_answer(&context, &candidate, run, answer, &abandon).await;
 
-    assert!(matches!(settled, Settled::Stored { cover: Some(_), .. }), "{settled:?}");
+    assert!(matches!(settled, Settled::Stored { cover_to_fetch: true, .. }), "{settled:?}");
     let row = fixture.stored_for(&dir).await.expect("the candidate's row");
     assert!(
         matches!(row.release_link, Some(crate::ReleaseLink::Pressing(_))),

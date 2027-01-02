@@ -96,14 +96,24 @@ pub enum PickCoverFetched {
 }
 
 /// What the write of a fetch's end did.
-#[derive(Debug, Default)]
-pub struct PickCoverEnd {
-    /// What the end of the pick's fetch leaves to decide; `None` for a fetch
-    /// that a decision ended or another replaced.
-    pub ended: Option<EndedPickCover>,
-    /// The entry of a picture that a replaced fetch brought and the draft did
-    /// not take, since the list that replaced it does not have it.
-    pub dropped: Option<ArchiveCover>,
+#[derive(Debug)]
+pub enum PickCoverEnd {
+    /// Nothing: a fetch that this one replaced has not ended, and its picture
+    /// comes first.
+    AfterReplaced,
+    Stored {
+        /// What the end of the pick's fetch leaves to decide; `None` for a
+        /// fetch that a decision ended or another replaced.
+        ended: Option<EndedPickCover>,
+        /// The entry of a picture that a replaced fetch brought and the draft
+        /// did not take, since the list that replaced it does not have it.
+        dropped: Option<ArchiveCover>,
+    },
+}
+
+impl PickCoverEnd {
+    /// The end of a fetch that leaves nothing to decide.
+    const NOTHING_LEFT: Self = Self::Stored { ended: None, dropped: None };
 }
 
 /// What an ended fetch leaves to decide: whether the candidate is imported.
@@ -134,6 +144,23 @@ impl EndedPickCover {
 pub struct PickCoverFetch {
     pub content_hash: String,
     pub pick: PickCover,
+}
+
+/// The covers that the rows say are to fetch.
+#[derive(Debug, Default)]
+pub struct CoversToFetch {
+    /// Each with the replaced fetches that have not ended, before it.
+    pub fetches: Vec<PickCoverFetch>,
+    pub damaged: Vec<DamagedPickCover>,
+}
+
+/// A cover to fetch whose row can't be read.
+#[derive(Debug)]
+pub struct DamagedPickCover {
+    pub content_hash: String,
+    pub fetch_id: String,
+    pub candidate_key: bae_import_base::CandidateKey,
+    pub error: DbError,
 }
 
 // Each pick's cover as one JSON value, by the content hash it is of.
@@ -181,13 +208,24 @@ coven::read!(
 "#
 );
 
+// Each cover to fetch, as the columns hold it: a row that can't be decoded
+// fails for itself alone.
 coven::read!(
-    PickCoversToFetch { content_hash: String, pick_cover: String },
+    PickCoversToFetch {
+        content_hash: String,
+        fetch_id: String,
+        candidate_key: bae_import_base::CandidateKey,
+        covers: String,
+        replaced: String,
+        import_asked: bool,
+        automatic_import: bool,
+    },
     r#"
-    SELECT pick.pick_cover_hash AS content_hash, pick.pick_cover
-    FROM @crate::import_state::pick_cover_rows::PickCoverRow AS pick
-    WHERE pick.pick_cover_to_fetch
-    ORDER BY pick.pick_cover_hash
+    SELECT pick.content_hash, pick.fetch_id, pick.candidate_key, pick.covers, pick.replaced,
+        pick.import_asked = 1 AS import_asked, pick.automatic_import
+    FROM import_candidate_pick_cover AS pick
+    WHERE pick.error IS NULL
+    ORDER BY pick.content_hash
 "#
 );
 
@@ -252,26 +290,11 @@ coven::write!(
 "#
 );
 
-// An import takes the draft's cover as it is: a fetch still recorded for the
-// candidate's files, which nothing runs, is over.
 coven::write!(
-    DeletePickCoverToFetchOfCandidate(candidate_key: &'p bae_import_base::CandidateKey),
+    DeletePickCoverFetch(content_hash: &'p str, fetch_id: &'p str),
     r#"
     DELETE FROM import_candidate_pick_cover
-    WHERE error IS NULL
-      AND content_hash IN (
-        SELECT scan.content_hash
-        FROM @crate::folder_scans::row_fragments::ScanContent AS scan
-        WHERE scan.candidate_key = :candidate_key)
-"#
-);
-
-coven::write!(
-    ForgetImportsAskedAfterPickCovers(content_hash: Option<&'p str>),
-    r#"
-    UPDATE import_candidate_pick_cover
-    SET import_asked = 0
-    WHERE error IS NULL AND (:content_hash IS NULL OR content_hash = :content_hash)
+    WHERE content_hash = :content_hash AND fetch_id = :fetch_id AND error IS NULL
 "#
 );
 
@@ -349,6 +372,23 @@ fn state_columns(state: &PickCoverState) -> (Option<bool>, Option<&str>, Option<
             (None, Some(detail.as_str()), Some(category_column(category.clone())))
         }
     }
+}
+
+/// The cover to fetch that `row` holds.
+fn pick_cover_to_fetch(row: &PickCoversToFetchRow) -> Result<PickCover, DbError> {
+    let covers = serde_json::from_str(&row.covers)
+        .map_err(|error| DbError::unreadable_json("a pick's covers", &row.covers, error))?;
+    let replaced = serde_json::from_str(&row.replaced).map_err(|error| {
+        DbError::unreadable_json("the fetches a pick's cover fetch replaced", &row.replaced, error)
+    })?;
+    Ok(PickCover {
+        fetch_id: row.fetch_id.clone(),
+        candidate_key: row.candidate_key.clone(),
+        covers,
+        replaced,
+        state: PickCoverState::ToFetch { import_asked: row.import_asked },
+        automatic_import: row.automatic_import,
+    })
 }
 
 /// The pick's cover that the JSON value `json` of a row holds.
@@ -549,16 +589,6 @@ pub(super) fn ask_import_after_pick_cover_on(
     Ok(asked)
 }
 
-/// Forget the cover still to fetch of the files the scan holds at
-/// `candidate_key`, inside the write of the import that claims them.
-pub(super) fn delete_pick_cover_to_fetch_of_candidate(
-    sql: &WriteContext<'_>,
-    candidate_key: &bae_import_base::CandidateKey,
-) -> Result<(), DbError> {
-    sql.run(&DeletePickCoverToFetchOfCandidateParams { candidate_key })?;
-    Ok(())
-}
-
 /// Forget the cover of the pick of the files the scan holds at
 /// `candidate_key`.
 pub(crate) fn delete_pick_cover_of_candidate(
@@ -571,13 +601,24 @@ pub(crate) fn delete_pick_cover_of_candidate(
 
 impl ImportTables {
     /// Every cover still to fetch, with the replaced fetches that have not
-    /// ended, which a library that opens fetches.
-    pub async fn pick_covers_to_fetch(&self) -> Result<Vec<PickCoverFetch>, DbError> {
+    /// ended.
+    pub async fn pick_covers_to_fetch(&self) -> Result<CoversToFetch, DbError> {
         self.store
             .read(move |sql| {
-                let mut fetches = Vec::new();
+                let mut left = CoversToFetch::default();
                 for row in statement_rows(&sql, &PickCoversToFetchParams {})? {
-                    let pick = pick_cover_of(&row.pick_cover)?;
+                    let pick = match pick_cover_to_fetch(&row) {
+                        Ok(pick) => pick,
+                        Err(error) => {
+                            left.damaged.push(DamagedPickCover {
+                                content_hash: row.content_hash,
+                                fetch_id: row.fetch_id,
+                                candidate_key: row.candidate_key,
+                                error,
+                            });
+                            continue;
+                        }
+                    };
                     let replaced = pick.replaced.iter().map(|replaced| PickCoverFetch {
                         content_hash: row.content_hash.clone(),
                         pick: PickCover {
@@ -589,10 +630,31 @@ impl ImportTables {
                             automatic_import: false,
                         },
                     });
-                    fetches.extend(replaced);
-                    fetches.push(PickCoverFetch { content_hash: row.content_hash, pick });
+                    left.fetches.extend(replaced);
+                    left.fetches.push(PickCoverFetch { content_hash: row.content_hash, pick });
                 }
-                Ok(fetches)
+                Ok(left)
+            })
+            .await
+    }
+
+    /// End the fetch `fetch_id` of the cover of the content `content_hash`,
+    /// whose row can't be read: the row goes, and the candidate keeps the cover
+    /// its draft has.
+    pub async fn end_damaged_pick_cover(
+        &self,
+        content_hash: &str,
+        fetch_id: &str,
+    ) -> Result<(), DbError> {
+        let (content_hash, fetch_id) = (content_hash.to_string(), fetch_id.to_string());
+        self.store
+            .call(move |sql| {
+                let fetch =
+                    DeletePickCoverFetchParams { content_hash: &content_hash, fetch_id: &fetch_id };
+                if sql.run(&fetch)? == 1 {
+                    super::picture_check_rows::mark_cover_fetch_ended_on(sql, &content_hash)?;
+                }
+                Ok(())
             })
             .await
     }
@@ -601,23 +663,6 @@ impl ImportTables {
     pub async fn load_pick_cover(&self, content_hash: &str) -> Result<Option<PickCover>, DbError> {
         let content_hash = content_hash.to_string();
         self.store.read(move |sql| load_pick_cover_on(&sql, &content_hash)).await
-    }
-
-    /// Forget that Import was asked of the cover to fetch of `content_hash`,
-    /// or of each one for `None`.
-    pub async fn forget_imports_asked_after_pick_covers(
-        &self,
-        content_hash: Option<&str>,
-    ) -> Result<(), DbError> {
-        let content_hash = content_hash.map(str::to_string);
-        self.store
-            .write(move |sql| {
-                sql.run(&ForgetImportsAskedAfterPickCoversParams {
-                    content_hash: content_hash.as_deref(),
-                })?;
-                Ok::<_, DbError>(())
-            })
-            .await
     }
 
     /// Ask for the candidate at `candidate_key` to be imported once its
@@ -663,7 +708,8 @@ impl ImportTables {
     /// the draft has the picture of an entry before it, and a failure into the
     /// row. Nothing is written for a fetch that a decision ended; the draft's
     /// other edits since the pick do not end it. A fetch that another replaced
-    /// leaves its picture alone to store, and decides nothing.
+    /// leaves its picture alone to store, and decides nothing. The other one
+    /// ends after it, so that its end is decided over the picture it brought.
     pub async fn end_pick_cover_fetch(
         &self,
         content_hash: &str,
@@ -676,13 +722,13 @@ impl ImportTables {
             .write(move |sql| {
                 let sql = &sql;
                 let Some(mut pick) = load_pick_cover_on(sql, &content_hash)? else {
-                    return Ok::<_, DbError>(PickCoverEnd::default());
+                    return Ok::<_, DbError>(PickCoverEnd::NOTHING_LEFT);
                 };
                 if pick.fetch_id != fetch_id {
                     let Some(at) =
                         pick.replaced.iter().position(|replaced| replaced.fetch_id == fetch_id)
                     else {
-                        return Ok(PickCoverEnd::default());
+                        return Ok(PickCoverEnd::NOTHING_LEFT);
                     };
                     pick.replaced.remove(at);
                     let mut dropped = None;
@@ -692,11 +738,14 @@ impl ImportTables {
                         }
                     }
                     store_pick_cover(sql, &content_hash, &pick)?;
-                    return Ok(PickCoverEnd { ended: None, dropped });
+                    return Ok(PickCoverEnd::Stored { ended: None, dropped });
                 }
                 let Some(ended) = EndedPickCover::of(&pick) else {
-                    return Ok(PickCoverEnd::default());
+                    return Ok(PickCoverEnd::NOTHING_LEFT);
                 };
+                if !pick.replaced.is_empty() {
+                    return Ok(PickCoverEnd::AfterReplaced);
+                }
                 match &fetched {
                     PickCoverFetched::Image(picture) => {
                         if !take_pick_picture(sql, &content_hash, &pick, &fetch_id, picture)? {
@@ -717,7 +766,7 @@ impl ImportTables {
                         store_pick_cover(sql, &content_hash, &pick)?;
                     }
                 }
-                Ok(PickCoverEnd { ended: Some(ended), dropped: None })
+                Ok(PickCoverEnd::Stored { ended: Some(ended), dropped: None })
             })
             .await
     }
@@ -755,36 +804,63 @@ impl ImportTables {
 
 #[cfg(any(test, feature = "test-utils"))]
 impl crate::ImportTables {
-    /// Refuse every change of a stored cover of a pick, in the library file in
-    /// `directory`, as a full disk would.
-    pub async fn refuse_pick_cover_changes_for_test(directory: &std::path::Path) {
+    async fn plant_in_pick_covers_for_test(directory: &std::path::Path, damage: String) {
         let directory = directory.to_path_buf();
         bae_util::test_spawn::on_blocking_pool(move || {
             bae_store::test_fixtures::planted_damage::plant_in_library_file(
                 &directory,
-                "import_candidate_pick_cover",
-                "CREATE TRIGGER refuse_pick_cover_changes BEFORE UPDATE ON \
-                 import_candidate_pick_cover \
-                 BEGIN SELECT RAISE(ABORT, 'planted: the disk is full'); END;",
+                "import_candidate_standing",
+                &damage,
             )
         })
         .await;
     }
-}
 
-#[cfg(any(test, feature = "test-utils"))]
-impl crate::ImportTables {
-    /// Damage each stored cover of a pick, in the library file in
-    /// `directory`, so that none can be read.
-    pub async fn damage_pick_covers_for_test(directory: &std::path::Path) {
-        let directory = directory.to_path_buf();
-        bae_util::test_spawn::on_blocking_pool(move || {
-            bae_store::test_fixtures::planted_damage::plant_in_library_file(
-                &directory,
-                "import_candidate_pick_cover",
-                "UPDATE import_candidate_pick_cover SET covers = '[{}]';",
-            )
-        })
-        .await;
+    /// Refuse the end of each fetch of a pick's cover, in the library file in
+    /// `directory`, as a full disk would. An Import can still be asked.
+    pub async fn refuse_pick_cover_ends_for_test(directory: &std::path::Path) {
+        let refusal = "BEGIN SELECT RAISE(ABORT, 'planted: the disk is full'); END;";
+        let refused = format!(
+            "CREATE TRIGGER refuse_pick_cover_deletes BEFORE DELETE ON \
+             import_candidate_pick_cover {refusal}
+             CREATE TRIGGER refuse_pick_cover_failures BEFORE UPDATE ON \
+             import_candidate_pick_cover WHEN NEW.error IS NOT NULL {refusal}"
+        );
+        Self::plant_in_pick_covers_for_test(directory, refused).await;
+    }
+
+    /// Undo [`Self::refuse_pick_cover_ends_for_test`], as a disk that has room
+    /// again.
+    pub async fn allow_pick_cover_ends_for_test(directory: &std::path::Path) {
+        let repair = "DROP TRIGGER refuse_pick_cover_deletes; \
+                      DROP TRIGGER refuse_pick_cover_failures;";
+        Self::plant_in_pick_covers_for_test(directory, repair.to_string()).await;
+    }
+
+    /// Fail each read and write of the covers of picks, in the library file in
+    /// `directory`.
+    pub async fn lose_pick_covers_for_test(directory: &std::path::Path) {
+        // A rename that leaves the triggers and the views as they are, which
+        // SQLite otherwise reads again with functions this connection lacks.
+        let lost = "PRAGMA legacy_alter_table = ON;
+                    ALTER TABLE import_candidate_pick_cover RENAME TO lost_pick_cover;";
+        Self::plant_in_pick_covers_for_test(directory, lost.to_string()).await;
+    }
+
+    /// Undo [`Self::lose_pick_covers_for_test`].
+    pub async fn find_pick_covers_for_test(directory: &std::path::Path) {
+        let found = "PRAGMA legacy_alter_table = ON;
+                     ALTER TABLE lost_pick_cover RENAME TO import_candidate_pick_cover;";
+        Self::plant_in_pick_covers_for_test(directory, found.to_string()).await;
+    }
+
+    /// Damage the stored cover of the pick of the files `content_hash`, in the
+    /// library file in `directory`, so that it can't be read.
+    pub async fn damage_pick_cover_for_test(directory: &std::path::Path, content_hash: &str) {
+        let damage = format!(
+            "UPDATE import_candidate_pick_cover SET covers = '[{{}}]' \
+             WHERE content_hash = '{content_hash}';"
+        );
+        Self::plant_in_pick_covers_for_test(directory, damage).await;
     }
 }

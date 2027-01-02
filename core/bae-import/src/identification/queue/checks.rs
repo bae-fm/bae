@@ -494,34 +494,26 @@ pub(super) fn advance(
 pub(super) async fn finish(
     context: &Context,
     queue: &mut Queue,
-    fetch_token: &CancellationToken,
-    fetching: &mut JoinSet<()>,
     run: IdentifyRunId,
     settled: CheckSettled,
 ) {
+    // A stored match gets its cover whatever became of the check, and the
+    // cover's row says what may import it.
+    queue.look_for_covers |= matches!(settled, CheckSettled::Stored { cover_to_fetch: true, .. });
     let index = queue.checks.checks.iter().position(|check| {
         matches!(check.state, CheckState::Settling { run: settling, .. } if settling == run)
     });
     let Some(index) = index else {
-        // The queue dropped the check after the write of its pick had begun. A
-        // stored match still gets its cover, and the cover's row says what may
-        // import it.
-        if let CheckSettled::Stored { cover: Some(cover), .. } = settled {
-            fetch_cover(context, fetch_token, fetching, cover);
-        }
+        // The queue dropped the check after the write of its pick had begun.
         return;
     };
     let check = queue.checks.checks.remove(index);
     let key = check.candidate.key();
     match settled {
-        CheckSettled::Stored { picked_unattended, cover, cover_under_way } => {
+        CheckSettled::Stored { picked_unattended, cover_to_fetch } => {
             info!("identification: checked {key}'s answer against its pictures");
-            match cover {
-                Some(cover) => fetch_cover(context, fetch_token, fetching, cover),
-                None if picked_unattended && !cover_under_way => {
-                    context.import.import_when_identified(&key, false, true).await;
-                }
-                None => {}
+            if picked_unattended && !cover_to_fetch {
+                context.import.import_when_identified(&key, false, true).await;
             }
         }
         CheckSettled::Failed(failure) => {

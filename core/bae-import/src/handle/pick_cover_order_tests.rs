@@ -63,23 +63,40 @@ async fn check_answer(
     }
 }
 
-/// Store `answer` as a check's and run the fetch it starts, if it starts one.
+/// Store `answer` as a check's and run the fetch that it puts in the row, if it
+/// puts one there, as the queue does for its own checks.
 async fn store_check(
     fixture: &Fixture,
     dir: &Path,
     answer: &NewImportCandidateVerdict,
 ) -> Option<tokio::task::JoinHandle<()>> {
     let key = crate::CandidateKey::folder(dir);
+    let before = pick_cover(fixture, dir).await;
     let written = fixture.import.save_check_verdict_if_current(&key, answer).await.unwrap();
-    let crate::CheckWrite::Stored { cover, .. } = written else {
+    let crate::CheckWrite::Stored { cover_to_fetch } = written else {
         panic!("the check lands");
     };
-    cover.map(|running| {
-        let import = fixture.import.clone();
-        bae_util::test_spawn::task(async move {
-            import.fetch_pick_cover(running, &CancellationToken::new()).await
-        })
-    })
+    if !cover_to_fetch {
+        return None;
+    }
+    let pick = pick_cover(fixture, dir).await.expect("a cover to fetch");
+    if before.is_some_and(|before| before.fetch_id == pick.fetch_id) {
+        return None;
+    }
+    let fetch = crate::tables::PickCoverFetch { content_hash: fixture.content_hash(dir), pick };
+    let import = fixture.import.clone();
+    Some(bae_util::test_spawn::task(async move {
+        import.fetch_pick_cover(fetch, &CancellationToken::new()).await
+    }))
+}
+
+/// Resolves once a fetch has waited for one that it replaced.
+async fn waits_for_the_replaced(fixture: &Fixture) {
+    let mut waits = fixture.import.services.pick_cover_waits.subscribe();
+    tokio::time::timeout(HANG_GUARD, waits.wait_for(|waits| *waits > 0))
+        .await
+        .expect("the new fetch waits for the replaced one")
+        .expect("the library counts the waits");
 }
 
 async fn refused(fixture: &Fixture, dir: &Path, answer: &NewImportCandidateVerdict) -> bool {
@@ -173,7 +190,7 @@ async fn a_picture_on_its_way_reaches_a_draft_whose_new_list_has_its_cover() {
 
     let answer = check_answer(&fixture, &dir, None, covers).await;
     let fetch = store_check(&fixture, &dir, &answer).await;
-    fixture.import.services.pick_cover_fetches.waited_reaches(1).await;
+    waits_for_the_replaced(&fixture).await;
     fixture.provider.release();
     ended(fetch).await;
     drained(&fixture).await;
@@ -196,7 +213,7 @@ async fn an_import_asked_while_a_replaced_fetch_runs_takes_its_picture() {
     let covers = vec![newer(), offered(&fixture, &dir).await.remove(0)];
     let answer = check_answer(&fixture, &dir, None, covers).await;
     let fetch = store_check(&fixture, &dir, &answer).await;
-    fixture.import.services.pick_cover_fetches.waited_reaches(1).await;
+    waits_for_the_replaced(&fixture).await;
     let mut events = fixture.import.every_event();
 
     assert_eq!(fixture.import.start_import(&key).await.unwrap(), crate::ImportStart::WhenPickReady);
@@ -224,8 +241,7 @@ async fn a_reopened_library_runs_the_replaced_fetch_too() {
     // Stored and never run, as a library closed at once leaves it.
     let key = crate::CandidateKey::folder(&dir);
     let written = fixture.import.save_check_verdict_if_current(&key, &answer).await.unwrap();
-    assert!(matches!(written, crate::CheckWrite::Stored { cover: Some(_), .. }));
-    drop(written);
+    assert!(matches!(written, crate::CheckWrite::Stored { cover_to_fetch: true }));
     close_library(&fixture).await;
     fixture.provider.release();
 
@@ -258,7 +274,7 @@ async fn a_cover_chosen_while_a_replaced_fetch_runs_stays() {
     let covers = vec![newer(), offered(&fixture, &dir).await.remove(0)];
     let answer = check_answer(&fixture, &dir, None, covers).await;
     let fetch = store_check(&fixture, &dir, &answer).await;
-    fixture.import.services.pick_cover_fetches.waited_reaches(1).await;
+    waits_for_the_replaced(&fixture).await;
 
     let folders = crate::CoverSelection::Local(FOLDERS_OWN.to_string());
     fixture.import.set_candidate_cover(&key, folders).await.unwrap();

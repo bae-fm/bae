@@ -43,10 +43,11 @@
 //! run that stores an auto-importable verdict, however it was admitted, ends
 //! the identification with that write.
 //!
-//! The loop then fetches the cover of each pick a verdict stores, of each
-//! failed fetch a person retries, and, as the library opens, of each pick that
-//! a closed library left to fetch, each as a task that no identification waits
-//! on. The candidate's import is decided when its cover's fetch ends, or at the
+//! The loop also fetches each pick's cover that its row says is to fetch
+//! (`import_candidate_pick_cover`), each as a task that no identification waits
+//! on: after a verdict stores a pick, after a person retries a failed fetch, and
+//! as the library opens. The candidate's import is decided when its cover's
+//! fetch ends, or at the
 //! verdict's write when the pick offers no cover: it starts when "Import
 //! automatically when identified" is on, or when a person asked for it
 //! meanwhile.
@@ -108,6 +109,8 @@ enum Command {
     Shown,
     /// Start again, as checks, the checks against pictures that are running.
     RestartChecks,
+    /// A person's retry left the cover of a pick to fetch again.
+    CoverToFetch,
     /// A person cancelled the identification of `asked`, or of every candidate
     /// with none named, whose write ended `cancelled`. `done` hears once their
     /// runs have stopped.
@@ -152,7 +155,6 @@ pub(crate) fn start(
     let mut bus =
         context.import.take_event_feed().expect("one identification queue per import service");
     let (command_tx, mut command_rx) = mpsc::unbounded_channel();
-    let (retried_cover_tx, mut retried_cover_rx) = mpsc::unbounded_channel();
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -169,13 +171,7 @@ pub(crate) fn start(
         async move {
             let ran = bae_util::task_failure::caught(
                 "run the identification queue",
-                queue::run(
-                    &loop_context,
-                    &loop_token,
-                    &mut bus,
-                    &mut command_rx,
-                    &mut retried_cover_rx,
-                ),
+                queue::run(&loop_context, &loop_token, &mut bus, &mut command_rx),
             )
             .await;
             // A queue that panicked is reported and stopped as a shutdown
@@ -211,7 +207,6 @@ pub(crate) fn start(
         tasks,
         executor_thread,
         command_tx,
-        retried_cover_tx,
         context.shown.clone(),
         context.import.clone(),
     )

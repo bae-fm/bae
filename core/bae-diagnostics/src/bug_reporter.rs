@@ -56,6 +56,8 @@ impl PanicDetails<'_> {
 #[derive(Default)]
 pub struct RecordingBugReporter {
     reports: std::sync::Mutex<Vec<(String, String, ErrorFields)>>,
+    /// Told of each report as it is kept.
+    notice: tokio::sync::Notify,
 }
 
 #[cfg(any(test, feature = "recording-bug-reporter"))]
@@ -71,6 +73,24 @@ impl RecordingBugReporter {
         let reports = self.reports.lock().expect("bug reports mutex poisoned");
         reports.iter().map(|(_, _, fields)| fields.clone()).collect()
     }
+
+    /// Resolves once a report whose detail holds `text` is kept: for a test
+    /// whose bug is reported after the call it made returned.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn reported_about(&self, text: &str) {
+        let heard = async {
+            loop {
+                let notified = self.notice.notified();
+                if self.reports().iter().any(|(_, detail)| detail.contains(text)) {
+                    return;
+                }
+                notified.await;
+            }
+        };
+        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, heard)
+            .await
+            .expect("the bug is reported");
+    }
 }
 
 #[cfg(any(test, feature = "recording-bug-reporter"))]
@@ -81,6 +101,7 @@ impl BugReporter for RecordingBugReporter {
             detail.to_string(),
             fields.clone(),
         ));
+        self.notice.notify_waiters();
     }
 
     fn report_private(&self, operation: &'static str, detail: &str, fields: &ErrorFields) {

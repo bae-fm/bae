@@ -51,7 +51,6 @@ pub use bae_import_base::track_table::{
     TrackArtistDisplay, TrackAudition, TrackSource, TrackTableRow, TrackTableRun, TrackTableSide,
 };
 pub use picked_servers::{ask_as_now_picked, ask_as_picked};
-mod pick_cover_fetches;
 mod picked_servers;
 mod pictures;
 pub use bae_import_base::probe;
@@ -139,8 +138,13 @@ pub(crate) struct ImportServices {
     /// The handle of the worker's running import, which drops its work: shared
     /// by the handle whose cancels end imports and the worker that runs them.
     import_cancels: import_cancel::ImportCancels,
-    /// The fetches of picks' covers running now, which an import waits for.
-    pick_cover_fetches: pick_cover_fetches::PickCoverFetches,
+    /// Wakes the fetches of picks' covers that wait for one they replaced, as
+    /// each fetch stops.
+    pick_cover_stops: std::sync::Arc<tokio::sync::watch::Sender<()>>,
+    /// How many times a fetch of a pick's cover waited for one it replaced,
+    /// which a test waits on.
+    #[cfg(test)]
+    pick_cover_waits: std::sync::Arc<tokio::sync::watch::Sender<usize>>,
     /// Where a panic in import or scan work is reported as the bug it is.
     diagnostics: bae_diagnostics::Diagnostics,
     /// Cancelled when the library closes, before its store does: the live
@@ -182,7 +186,9 @@ impl ImportServices {
             folder_state_commit: folder_state_commit::FolderStateCommit::new(),
             scan_counter: scan_counts::ScanCounter::new(),
             import_cancels: import_cancel::ImportCancels::new(),
-            pick_cover_fetches: pick_cover_fetches::PickCoverFetches::new(),
+            pick_cover_stops: std::sync::Arc::new(tokio::sync::watch::Sender::new(())),
+            #[cfg(test)]
+            pick_cover_waits: std::sync::Arc::new(tokio::sync::watch::Sender::new(0)),
             diagnostics,
             closing,
         }

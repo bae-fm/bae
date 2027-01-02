@@ -327,11 +327,10 @@ async fn an_open_candidate_runs_first_before_the_queue_takes_the_panes_command()
     let (commands, mut asked) = tokio::sync::mpsc::unbounded_channel();
     let (taken, started) = tokio::sync::oneshot::channel();
     commands.send(Command::AwaitCommandsTaken { taken }).unwrap();
-    let (_retried, mut retried_covers) = tokio::sync::mpsc::unbounded_channel();
     let token = CancellationToken::new();
     let loop_token = token.clone();
     let queue = bae_util::test_spawn::task(async move {
-        super::run(&context, &loop_token, &mut bus, &mut asked, &mut retried_covers).await;
+        super::run(&context, &loop_token, &mut bus, &mut asked).await;
     });
     tokio::time::timeout(HANG_GUARD, started)
         .await
@@ -472,13 +471,11 @@ async fn a_decision_announced_before_a_request_leaves_the_requested_run_going() 
     let (drained, answered) = tokio::sync::oneshot::channel();
     commands.send(Command::AwaitDrained { drain: Drain::Every, drained }).unwrap();
 
-    let (_retried, mut retried_covers) = tokio::sync::mpsc::unbounded_channel();
-
     let context = fixture.context();
     let token = CancellationToken::new();
     let loop_token = token.clone();
     let queue = bae_util::test_spawn::task(async move {
-        super::run(&context, &loop_token, &mut bus, &mut asked, &mut retried_covers).await;
+        super::run(&context, &loop_token, &mut bus, &mut asked).await;
     });
     tokio::time::timeout(HANG_GUARD, answered)
         .await

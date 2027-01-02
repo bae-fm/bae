@@ -4,30 +4,22 @@ use super::*;
 
 /// What one settled answer leaves the queue to do. Its settle wrote where its
 /// candidate and the copies that waited for it stand. The cover its stored
-/// pick is still to get is fetched in `fetching`, whatever became of the run:
-/// the import that waits for it is decided when the fetch ends.
+/// pick is still to get is fetched whatever became of the run: the import that
+/// waits for it is decided when the fetch ends.
 pub(super) async fn finish(
     context: &Context,
     queue: &mut Queue,
-    fetch_token: &CancellationToken,
-    fetching: &mut JoinSet<()>,
     answered: AnsweredRun,
-    mut settled: Settled,
+    settled: Settled,
 ) {
     let AnsweredRun { key, files, run } = answered;
-    let cover = match &mut settled {
-        Settled::Stored { cover, .. } => cover.take(),
-        _ => None,
-    };
+    queue.look_for_covers |= matches!(settled, Settled::Stored { cover_to_fetch: true, .. });
     let Some(index) = queue.index_of(run) else {
         debug!("identification: {key} settled for a run the queue has dropped");
         // The person cancelled after the write of this run's pick had begun,
         // asked to identify it again, or asked to import it. A stored match
         // still gets its cover, and the write that ended the run says in the
         // cover's row what may import it.
-        if let Some(cover) = cover {
-            fetch_cover(context, fetch_token, fetching, cover);
-        }
         if matches!(settled, Settled::Stored { import_asked: true, .. }) {
             info!("identification: {key} is past its run; the Import asked of it is dropped");
         }
@@ -40,10 +32,10 @@ pub(super) async fn finish(
     queue.runs.remove(index);
     queue.look_for_waiting = true;
     match settled {
-        Settled::Stored { picked_unattended, import_asked, cover: _, check_owed } => {
+        Settled::Stored { picked_unattended, import_asked, cover_to_fetch, check_owed } => {
             info!("identification: stored the verdict for {key}");
             // A stored row with no pick imports nothing, whoever asked.
-            if cover.is_some() {
+            if cover_to_fetch {
                 info!("identification: fetching the cover of {key}'s pick");
             } else if picked_unattended && !check_owed {
                 context.import.import_when_identified(&key, import_asked, true).await;
@@ -61,9 +53,6 @@ pub(super) async fn finish(
         | Settled::NoWrite(
             NoWrite::Missing { .. } | NoWrite::Unwritable { .. } | NoWrite::Inapplicable { .. },
         ) => {}
-    }
-    if let Some(cover) = cover {
-        fetch_cover(context, fetch_token, fetching, cover);
     }
     // The check of a stored answer joins its queue, and so does the one an
     // earlier answer is still owed where this run stored none.

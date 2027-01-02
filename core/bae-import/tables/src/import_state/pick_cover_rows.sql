@@ -4,9 +4,10 @@
 -- while the row it started from (`fetch_id`) is still stored. A person's
 -- decision about the candidate, a skip, a removal and an import each delete the
 -- row in their own write. A later run of identification keeps it, and stops
--- its fetch from starting an import. Without an error the cover is to fetch,
--- which a library that opens does; with one it failed, and stays so until the
--- person retries it.
+-- its fetch from starting an import. Without an error the cover is to fetch:
+-- the identification queue fetches it, also after the library opens again, and
+-- an import waits for it. With one it failed, and stays so until the person
+-- retries it.
 CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     content_hash  TEXT PRIMARY KEY,
     fetch_id      TEXT NOT NULL,
@@ -37,7 +38,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_pick_cover (
     CHECK ((category IS NULL) = (error IS NULL))
 ) STRICT;
 
--- The covers still to fetch, which a library that opens reads without the
+-- The covers still to fetch, which the identification queue reads without the
 -- failed ones.
 CREATE INDEX IF NOT EXISTS import_candidate_pick_cover_to_fetch
     ON import_candidate_pick_cover (content_hash) WHERE error IS NULL;

@@ -454,7 +454,7 @@ async fn a_run_with_no_answer_ends_once_the_store_takes_its_end() {
         state: RunState::Going,
     });
     let (token, library) = (CancellationToken::new(), fixture.temp.path());
-    let (mut settling, mut fetching) = (JoinSet::new(), JoinSet::new());
+    let mut settling = JoinSet::new();
     ImportTables::fail_standing_writes_leaving_for_test(library, Identification, "queued").await;
 
     let ended = RunReport::Unanswered(IdentifyState::Idle);
@@ -473,7 +473,7 @@ async fn a_run_with_no_answer_ends_once_the_store_takes_its_end() {
         .expect("the run ends once the store takes its end")
         .expect("the run's end is under way")
         .unwrap();
-    finish(&context, &mut queue, &token, &mut fetching, answered, settled).await;
+    finish(&context, &mut queue, answered, settled).await;
 
     assert!(queue.runs.is_empty());
     assert_eq!(fixture.identification_status(&key).await, None);

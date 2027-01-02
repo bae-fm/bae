@@ -115,18 +115,16 @@ pub struct RunVerdictLanded {
     pub ended: bae_import_base::candidate_standing::IdentificationMove,
     /// The candidates with the same files that it answered too.
     pub copies: Vec<bae_import_base::CandidateKey>,
-    /// The cover its pick is still to get.
-    pub cover: Option<crate::PickCoverFetch>,
+    /// Whether its pick is still to get a cover.
+    pub cover_to_fetch: bool,
 }
 
 /// What the verdict of a check against the pictures did as it landed.
 #[derive(Debug)]
 pub struct CheckVerdictLanded {
-    /// The cover its pick is to get, for a fetch to start.
-    pub cover: Option<crate::PickCoverFetch>,
-    /// The fetch of the candidate's cover still recorded as to fetch once the
-    /// write lands, this one's or an earlier answer's.
-    pub to_fetch: Option<String>,
+    /// Whether the candidate's cover is still to fetch once the write lands,
+    /// for this pick or an earlier answer's.
+    pub cover_to_fetch: bool,
 }
 
 /// What a save did.
@@ -531,18 +529,10 @@ pub(super) fn save_preparation_on(
     Ok(CandidateSaved::Landed { reshaped, ended_fetch })
 }
 
-/// The fetch that a verdict's save stored to run, for its caller to run.
-fn stored_fetch_on(
-    sql: &WriteContext<'_>,
-    content_hash: &str,
-    extras: &CandidateSaveExtras,
-) -> Result<Option<crate::PickCoverFetch>, DbError> {
-    if !matches!(extras.pick_cover, Some(PickCoverChange::Fetch(_))) {
-        return Ok(None);
-    }
-    Ok(super::pick_cover_rows::load_pick_cover_on(sql, content_hash)?
-        .filter(|pick| matches!(pick.state, crate::PickCoverState::ToFetch { .. }))
-        .map(|pick| crate::PickCoverFetch { content_hash: content_hash.to_string(), pick }))
+/// Whether the cover of the pick of the content `content_hash` is to fetch.
+fn cover_to_fetch_on(sql: &WriteContext<'_>, content_hash: &str) -> Result<bool, DbError> {
+    let pick = super::pick_cover_rows::load_pick_cover_on(sql, content_hash)?;
+    Ok(pick.is_some_and(|pick| matches!(pick.state, crate::PickCoverState::ToFetch { .. })))
 }
 
 impl ImportTables {
@@ -670,7 +660,11 @@ impl ImportTables {
                         if !ended.ended_run(run) {
                             super::pick_cover_rows::hold_pick_cover_import(&sql, &prep.content_hash)?;
                         }
-                        let cover = stored_fetch_on(&sql, &prep.content_hash, &extras)?;
+                        // A run that stores no pick leaves an earlier one's
+                        // fetch as it is.
+                        let cover_to_fetch =
+                            matches!(extras.pick_cover, Some(PickCoverChange::Fetch(_)))
+                                && cover_to_fetch_on(&sql, &prep.content_hash)?;
                         // An Import asked while the pick was read is the
                         // person's decision, which does not wait for the
                         // pictures.
@@ -681,14 +675,18 @@ impl ImportTables {
                             )?;
                         }
                         // It waits on for the cover, when one is to fetch.
-                        if ended.ended_with_import_asked() && cover.is_some() {
+                        if ended.ended_with_import_asked() && cover_to_fetch {
                             super::pick_cover_rows::ask_import_after_pick_cover_on(
                                 &sql,
                                 &prep.content_hash,
                                 &candidate_key,
                             )?;
                         }
-                        Ok(RunVerdictSaved::Landed(RunVerdictLanded { ended, copies, cover }))
+                        Ok(RunVerdictSaved::Landed(RunVerdictLanded {
+                            ended,
+                            copies,
+                            cover_to_fetch,
+                        }))
                     }
                     CandidateSaved::Superseded => Ok(RunVerdictSaved::Superseded),
                     // A run's verdict brings a catalog's cover or keeps the
@@ -724,14 +722,8 @@ impl ImportTables {
                             &sql,
                             &prep.content_hash,
                         )?;
-                        let cover = stored_fetch_on(&sql, &prep.content_hash, &extras)?;
-                        let to_fetch =
-                            super::pick_cover_rows::load_pick_cover_on(&sql, &prep.content_hash)?
-                                .filter(|pick| {
-                                    matches!(pick.state, crate::PickCoverState::ToFetch { .. })
-                                })
-                                .map(|pick| pick.fetch_id);
-                        Ok(Some(CheckVerdictLanded { cover, to_fetch }))
+                        let cover_to_fetch = cover_to_fetch_on(&sql, &prep.content_hash)?;
+                        Ok(Some(CheckVerdictLanded { cover_to_fetch }))
                     }
                     CandidateSaved::Superseded => Ok(None),
                     CandidateSaved::CoverRefused(refusal) => {

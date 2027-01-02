@@ -474,6 +474,33 @@ async fn an_import_asked_during_a_retry_waits_for_it() {
     );
 }
 
+/// Scan two releases, start each one's cover, ask to import both, and close the
+/// library with both covers still to fetch. The catalog answers after that.
+async fn two_covers_left_to_fetch(fixture: &Fixture) -> (PathBuf, PathBuf) {
+    fixture.set_identify_automatically(false).await;
+    let dirs = ["Album", "Other"].map(|folder| {
+        let dir = fixture.disc_id_candidate(folder);
+        fixture.temp.write(dir.join(FOLDERS_OWN), cover_png());
+        // A name the other release has no file of, so that neither is a copy.
+        fixture.temp.write(dir.join(format!("{folder}.png")), cover_png());
+        dir
+    });
+    fixture.route_disc_id_match(&dirs[0], "mb-cover", "rg-cover", 2);
+    fixture.provider.route(COVER, 200, cover_png());
+    fixture.scan(2).await;
+    assert_ne!(fixture.content_hash(&dirs[0]), fixture.content_hash(&dirs[1]));
+    fixture.provider.hold(COVER);
+    for dir in &dirs {
+        fixture.start_explicit_lookup(dir).await;
+        fixture.await_state(dir, |row| row.pick_cover.is_some()).await;
+        let asked = fixture.import.start_import(&crate::CandidateKey::folder(dir)).await;
+        assert_eq!(asked.unwrap(), crate::ImportStart::WhenPickReady);
+    }
+    close_library(fixture).await;
+    fixture.provider.release();
+    dirs.into()
+}
+
 /// Close the fixture's library: its identification queue, then its import.
 async fn close_library(fixture: &Fixture) {
     let identification = fixture.identification().clone();
@@ -617,48 +644,105 @@ async fn a_retry_is_refused_while_the_release_imports() {
     );
 }
 
-/// An import does not wait for a fetch that stopped without storing how it
-/// ended.
+/// An import waits for a fetch until its end is stored, asked before the store
+/// refused the end or after, and then takes the cover it brought.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_import_goes_ahead_when_the_fetch_s_end_cannot_be_stored() {
-    let fixture = Fixture::importing("cover-end-unstored").await;
-    let (dir, key) = matchable(&fixture, 200, cover_png()).await;
-    identify_with_cover_held(&fixture, &dir).await;
-    let mut events = fixture.import.every_event();
-    fixture.import.start_import(&key).await.unwrap();
-    crate::tables::ImportTables::refuse_remote_covers_for_test(fixture.temp.path()).await;
-    crate::tables::ImportTables::refuse_pick_cover_changes_for_test(fixture.temp.path()).await;
+    for asked_before in [true, false] {
+        let fixture = Fixture::importing(&format!("cover-end-unstored-{asked_before}")).await;
+        let (dir, key) = matchable(&fixture, 200, cover_png()).await;
+        identify_with_cover_held(&fixture, &dir).await;
+        let mut events = fixture.import.every_event();
+        if asked_before {
+            assert_waits(&fixture, &key).await;
+        }
+        crate::tables::ImportTables::refuse_pick_cover_ends_for_test(fixture.temp.path()).await;
 
-    fixture.provider.release();
+        fixture.provider.release();
+        fixture.bugs.reported_about("the disk is full").await;
+        if !asked_before {
+            assert_waits(&fixture, &key).await;
+        }
+        let (_, live) = queue_item(&fixture, &key).await;
+        assert!(
+            !live.row.actions.contains(&crate::CandidateAction::Import),
+            "the import waits: {:?}",
+            live.row.actions
+        );
+        crate::tables::ImportTables::allow_pick_cover_ends_for_test(fixture.temp.path()).await;
 
-    assert!(matches!(
-        imported_cover(&fixture, &mut events, &key).await,
-        Some(bae_records::CoverSource::ReleaseFile { .. })
-    ));
+        assert_eq!(
+            imported_cover(&fixture, &mut events, &key).await,
+            Some(bae_records::CoverSource::Original),
+            "the import is of the fetched cover"
+        );
+        assert_eq!(fixture.bugs.reports().len(), 1, "the refusal is reported once");
+    }
 }
 
-/// A library whose covers left to fetch can't be read offers Import again
-/// where it was asked, and an import forgets the cover it will not get.
+/// Ask to import `key`, which waits for its pick's cover.
+async fn assert_waits(fixture: &Fixture, key: &crate::CandidateKey) {
+    assert_eq!(fixture.import.start_import(key).await.unwrap(), crate::ImportStart::WhenPickReady);
+}
+
+/// A library that opens with a cover left to fetch whose row can't be read
+/// offers Import again for that release, and fetches the others' covers.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_library_that_cannot_read_the_covers_left_to_fetch_offers_import() {
     let fixture = Fixture::importing("cover-left-unread").await;
-    let (dir, key) = matchable(&fixture, 200, cover_png()).await;
-    identify_with_cover_held(&fixture, &dir).await;
-    fixture.import.start_import(&key).await.unwrap();
-    close_library(&fixture).await;
-    fixture.provider.release();
-    crate::tables::ImportTables::damage_pick_covers_for_test(fixture.temp.path()).await;
+    let (damaged, good) = two_covers_left_to_fetch(&fixture).await;
+    let hash = fixture.content_hash(&damaged);
+    crate::tables::ImportTables::damage_pick_cover_for_test(fixture.temp.path(), &hash).await;
 
     let reopened = fixture.parts.start().await.unwrap();
+    let mut events = reopened.every_event();
     let identification = reopened.start_identification_queue();
+
+    assert_eq!(
+        imported_cover(&fixture, &mut events, &crate::CandidateKey::folder(&good)).await,
+        Some(bae_records::CoverSource::Original),
+        "the other release is imported with its cover"
+    );
     tokio::time::timeout(HANG_GUARD, identification.drained_for_test())
         .await
         .expect("the reopened queue has nothing to do");
-
-    let (_, live) = queue_item(&fixture, &key).await;
+    let (_, live) = queue_item(&fixture, &crate::CandidateKey::folder(&damaged)).await;
     assert!(live.row.actions.contains(&crate::CandidateAction::Import), "{:?}", live.row.actions);
-    reopened.claim_candidate_for_import(&key, "import-1").await;
-    assert_eq!(pick_cover(&fixture, &dir).await, None);
+    assert_eq!(pick_cover(&fixture, &damaged).await, None, "its fetch is over");
+    let reports = fixture.bugs.reports();
+    assert!(
+        matches!(&reports[..], [(operation, _)] if operation == "Read the covers of picks left to fetch"),
+        "{reports:?}"
+    );
+    bae_util::test_spawn::on_blocking_pool(move || {
+        identification.stop();
+        reopened.stop_and_join();
+    })
+    .await;
+}
+
+/// A library that can't read the covers left to fetch as it opens reads them
+/// again, and keeps the imports that wait for them.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_library_reads_the_covers_left_to_fetch_again_once_the_store_works() {
+    let fixture = Fixture::importing("cover-left-store-fails").await;
+    let (dir, other) = two_covers_left_to_fetch(&fixture).await;
+    let reopened = fixture.parts.start().await.unwrap();
+    // The two imports may end in either order.
+    let imports = [dir, other].map(|dir| (dir, reopened.every_event()));
+    crate::tables::ImportTables::lose_pick_covers_for_test(fixture.temp.path()).await;
+
+    let identification = reopened.start_identification_queue();
+    fixture.bugs.reported_about("import_candidate_pick_cover").await;
+    crate::tables::ImportTables::find_pick_covers_for_test(fixture.temp.path()).await;
+
+    for (dir, mut events) in imports {
+        assert_eq!(
+            imported_cover(&fixture, &mut events, &crate::CandidateKey::folder(&dir)).await,
+            Some(bae_records::CoverSource::Original),
+            "the import waited for the cover"
+        );
+    }
     bae_util::test_spawn::on_blocking_pool(move || {
         identification.stop();
         reopened.stop_and_join();

@@ -10,9 +10,9 @@ pub(crate) enum VerdictWrite {
     Refused,
     /// The row landed. `import_asked`: a person asked, while the release the
     /// answer picks unattended was read, for the candidate to be imported once
-    /// it was stored. `cover` is the pick's, still to fetch, which carries
-    /// that ask.
-    Stored { import_asked: bool, cover: Option<crate::pick_cover_fetches::RunningPickCover> },
+    /// it was stored. `cover_to_fetch`: the pick's cover is still to fetch, and
+    /// its row carries that ask.
+    Stored { import_asked: bool, cover_to_fetch: bool },
 }
 
 /// What the write of a check's verdict did.
@@ -20,11 +20,10 @@ pub(crate) enum VerdictWrite {
 pub(crate) enum CheckWrite {
     /// The check is owed no more, or the candidate can no longer be answered.
     Refused,
-    /// The check's answer landed. `cover` is the one its pick is to get,
-    /// running. `cover_under_way`: a fetch of the candidate's cover is under
-    /// way, this one or an earlier answer's, whose end decides the automatic
-    /// import.
-    Stored { cover: Option<crate::pick_cover_fetches::RunningPickCover>, cover_under_way: bool },
+    /// The check's answer landed. `cover_to_fetch`: the candidate's cover is
+    /// still to fetch, its pick's or an earlier answer's, and the fetch's end
+    /// decides the automatic import.
+    Stored { cover_to_fetch: bool },
 }
 
 impl ImportServiceHandle {
@@ -51,11 +50,7 @@ impl ImportServiceHandle {
             };
             #[cfg(any(test, feature = "test-utils"))]
             this.runtime.tell_every_change(std::iter::once(&candidate_key)).await;
-            let cover = landed.cover.map(|fetch| this.services.pick_cover_fetches.run(fetch));
-            let cover_under_way = landed
-                .to_fetch
-                .is_some_and(|fetch_id| this.services.pick_cover_fetches.is_running(&fetch_id));
-            Ok(CheckWrite::Stored { cover, cover_under_way })
+            Ok(CheckWrite::Stored { cover_to_fetch: landed.cover_to_fetch })
         })
         .await
     }
@@ -91,7 +86,7 @@ impl ImportServiceHandle {
             match this.save_candidate_verdict_if_current_write(&candidate_key, &row, run).await {
                 Ok(Some(landed)) => Ok(VerdictWrite::Stored {
                     import_asked: landed.ended.ended_with_import_asked(),
-                    cover: landed.cover.map(|fetch| this.services.pick_cover_fetches.run(fetch)),
+                    cover_to_fetch: landed.cover_to_fetch,
                 }),
                 Ok(None) => {
                     this.runtime.end_identification_answer(&candidate_key, run).await?;

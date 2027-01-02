@@ -5282,9 +5282,12 @@ bae fetches the cover of a pressing that identification picks after it stores
 the pick, and then writes the cover into the draft. The write that stores the
 pick also records that the cover is still to fetch, so when the library closes
 during the fetch, bae fetches the cover the next time the library opens, and
-runs again each replaced fetch that had not ended. When bae cannot read then
-which covers are left to fetch, it forgets the imports asked of them, and their
-releases offer Import again. Another pick, the files'
+runs again each replaced fetch that had not ended. When the store fails the read
+of which covers are left to fetch, bae reads them again each second, and the
+imports asked of them wait. When one cover's row is damaged, bae reports that,
+ends that fetch alone, and the release offers Import again with the cover its
+draft has. An Import waits for as long as the row says that the cover is to
+fetch, also while the store refuses the fetch's end (*Work that a row says is going on*, above). Another pick, the files'
 own tags, a cleared draft, a linked album, keeping their own draft, unlinking,
 another cover, a file decision, combining the release, a skip and a removal end
 the fetch, and take a failed fetch's line and *Retry* with them. An edit of the

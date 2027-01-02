@@ -9,8 +9,6 @@ pub struct IdentificationHandle {
     tasks: TaskTracker,
     executor_thread: Arc<Mutex<Option<bae_diagnostics::ReportedThread>>>,
     commands: mpsc::UnboundedSender<Command>,
-    /// The covers of picks a person retried, running, for the queue to fetch.
-    retried_covers: mpsc::UnboundedSender<crate::pick_cover_fetches::RunningPickCover>,
     /// The candidates the open panes show, which the queue reads.
     shown: ShownCandidates,
     /// The import service the queue runs over, for the pane's identification
@@ -24,7 +22,6 @@ impl IdentificationHandle {
         tasks: TaskTracker,
         executor_thread: bae_diagnostics::ReportedThread,
         commands: mpsc::UnboundedSender<Command>,
-        retried_covers: mpsc::UnboundedSender<crate::pick_cover_fetches::RunningPickCover>,
         shown: ShownCandidates,
         import: ImportServiceHandle,
     ) -> Self {
@@ -33,7 +30,6 @@ impl IdentificationHandle {
             tasks,
             executor_thread: Arc::new(Mutex::new(Some(executor_thread))),
             commands,
-            retried_covers,
             shown,
             import,
         }
@@ -162,15 +158,15 @@ impl IdentificationHandle {
     ) -> Result<crate::PaneOutcome, crate::ImportError> {
         self.import
             .run_pane_command(&candidate_key, crate::PaneCommand::RetryCover, async {
-                if let Some(fetch) = self.import.retry_pick_cover(&candidate_key).await? {
-                    // A stopped queue leaves it to fetch, for the next
-                    // library to open.
-                    if self.retried_covers.send(fetch).is_err() {
-                        warn!(
-                            "identification: the queue has stopped; {candidate_key}'s cover is \
-                             fetched when the library opens again"
-                        );
-                    }
+                // A stopped queue leaves it to fetch, for the next library to
+                // open.
+                if self.import.retry_pick_cover(&candidate_key).await?
+                    && self.commands.send(Command::CoverToFetch).is_err()
+                {
+                    warn!(
+                        "identification: the queue has stopped; {candidate_key}'s cover is \
+                         fetched when the library opens again"
+                    );
                 }
                 Ok(())
             })

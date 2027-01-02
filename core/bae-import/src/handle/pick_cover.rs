@@ -2,8 +2,9 @@
 //! stored, and what its end decides: whether the candidate is imported.
 
 use super::*;
-use crate::pick_cover_fetches::RunningPickCover;
-use crate::tables::{EndedPickCover, PickCoverFetch, PickCoverFetched, PickPicture};
+use crate::stored_end::store_end;
+use crate::tables::{EndedPickCover, PickCoverEnd, PickCoverFetch, PickCoverFetched, PickPicture};
+use bae_store::DbError;
 use tokio_util::sync::CancellationToken;
 
 /// The fetch's download, as the report of its panic names it.
@@ -13,59 +14,41 @@ const FETCH_PICK_COVER: &str = "fetch the cover of an identification's pick";
 const STORE_PICK_COVER: &str = "store the cover of an identification's pick";
 
 impl ImportServiceHandle {
-    /// Run `running`: fetch its cover from its catalog, write it into the
-    /// candidate's draft, or the failure into its record, and import the
-    /// candidate when that was asked or is automatic. The end is stored after
-    /// that of each fetch this one replaced, so that it is decided over the
-    /// pictures they bring. A decision about the candidate made meanwhile ends
-    /// the fetch: nothing is written. `stop` gives the download up and leaves
-    /// the cover to fetch.
-    pub(crate) async fn fetch_pick_cover(
-        &self,
-        running: RunningPickCover,
-        stop: &CancellationToken,
-    ) {
-        let fetch = running.fetch().clone();
-        let download = async {
-            let downloaded =
-                bae_util::task_failure::caught(FETCH_PICK_COVER, self.download_pick_cover(&fetch))
-                    .await;
-            let replaced: Vec<&str> =
-                fetch.pick.replaced.iter().map(|replaced| replaced.fetch_id.as_str()).collect();
-            self.services.pick_cover_fetches.ended(&replaced).await;
-            downloaded
-        };
+    /// Fetch the cover of `fetch` from its catalog, write it into the
+    /// candidate's draft, or the failure into its row, and import the candidate
+    /// when that was asked or is automatic. An import waits for the row, so the
+    /// fetch goes on until its end is stored. A decision about the candidate
+    /// made meanwhile ends the fetch: nothing is written. `stop` gives the
+    /// fetch up and leaves the cover to fetch.
+    pub(crate) async fn fetch_pick_cover(&self, fetch: PickCoverFetch, stop: &CancellationToken) {
+        let download =
+            bae_util::task_failure::caught(FETCH_PICK_COVER, self.download_pick_cover(&fetch));
         let Some(downloaded) = stop.run_until_cancelled(download).await else {
             return;
         };
-        let fetched = downloaded.unwrap_or_else(|panicked| {
-            let panicked = self.services.diagnostics.panicked(panicked);
-            PickCoverFetched::Failed {
-                error: crate::ImportError::Internal { detail: panicked.to_string() }.ui_error(),
-            }
-        });
+        let fetched = downloaded.unwrap_or_else(|panicked| self.panicked_fetch(panicked));
         let store = bae_util::task_failure::caught(
             STORE_PICK_COVER,
-            self.store_pick_cover_end(&fetch, fetched),
+            self.store_pick_cover_end(&fetch, fetched, stop),
         );
-        match store.await {
-            Ok(Ok(Some(ended))) => self.import_after_pick_cover(ended).await,
-            // A decision about the candidate ended the fetch, or another
-            // replaced it.
-            Ok(Ok(None)) => {}
-            // The failure that made it store a failed fetch is reported, and
-            // that write failed too.
-            Ok(Err(error)) => {
-                warn!(
-                    "identification: could not store how the fetch of {}'s cover ended: {error}",
-                    fetch.pick.candidate_key
-                );
-                self.give_up_pick_cover(running).await;
-            }
+        let ended = match store.await {
+            Ok(ended) => ended,
             Err(panicked) => {
-                self.services.diagnostics.panicked(panicked);
-                self.give_up_pick_cover(running).await;
+                let failed = self.panicked_fetch(panicked);
+                self.store_pick_cover_end(&fetch, failed, stop).await
             }
+        };
+        self.services.pick_cover_stops.send_replace(());
+        if let Some(ended) = ended {
+            self.import_after_pick_cover(ended).await;
+        }
+    }
+
+    /// Report the panic of a fetch, which is how the fetch ended.
+    fn panicked_fetch(&self, panicked: bae_util::task_failure::Bug) -> PickCoverFetched {
+        let panicked = self.services.diagnostics.panicked(panicked);
+        PickCoverFetched::Failed {
+            error: crate::ImportError::Internal { detail: panicked.to_string() }.ui_error(),
         }
     }
 
@@ -105,84 +88,103 @@ impl ImportServiceHandle {
         );
     }
 
-    /// Store how `fetch` ended. A picture that cannot be written is stored as
-    /// the fetch's failure.
+    /// Store how `fetch` ended, once each fetch it replaced has ended, and
+    /// return what that leaves to decide. `None` when a decision about the
+    /// candidate ended the fetch or another replaced it, and when its end stays
+    /// unstored ([`store_end`]).
     async fn store_pick_cover_end(
         &self,
         fetch: &PickCoverFetch,
         fetched: PickCoverFetched,
-    ) -> Result<Option<EndedPickCover>, crate::ImportError> {
-        let _commit = self.services.folder_state_commit.lock("store a pick's cover").await;
-        match self.write_pick_cover_end(fetch, fetched).await {
-            Ok(ended) => Ok(ended),
-            Err(error) => {
-                self.report_cover_failure(fetch, &error);
-                let failed = PickCoverFetched::Failed { error: error.ui_error() };
-                self.write_pick_cover_end(fetch, failed).await
+        stop: &CancellationToken,
+    ) -> Option<EndedPickCover> {
+        let mut stops = self.services.pick_cover_stops.subscribe();
+        loop {
+            stops.mark_unchanged();
+            let end = store_end(
+                &self.services.diagnostics,
+                "Store how the fetch of a pick's cover ended",
+                &fetch.pick.candidate_key,
+                stop,
+                || self.write_pick_cover_end(fetch, &fetched),
+            )
+            .await;
+            let Some(end) = end else {
+                if !stop.is_cancelled() {
+                    self.end_damaged_pick_cover(
+                        &fetch.content_hash,
+                        &fetch.pick.fetch_id,
+                        &fetch.pick.candidate_key,
+                        stop,
+                    )
+                    .await;
+                }
+                return None;
+            };
+            let PickCoverEnd::Stored { ended, dropped } = end else {
+                #[cfg(test)]
+                self.services.pick_cover_waits.send_modify(|waits| *waits += 1);
+                stop.run_until_cancelled(stops.changed())
+                    .await?
+                    .expect("this holds the sender of the stops");
+                continue;
+            };
+            if let Some(entry) = dropped {
+                debug!(
+                    "identification: the list of {}'s pick does not have the cover {entry:?} that \
+                     a replaced fetch brought",
+                    fetch.content_hash
+                );
             }
+            return ended;
         }
     }
 
+    /// End the fetch `fetch_id` of a cover whose row can't be read, which no
+    /// wait repairs: the candidate offers Import again, with the cover its
+    /// draft has.
+    pub(crate) async fn end_damaged_pick_cover(
+        &self,
+        content_hash: &str,
+        fetch_id: &str,
+        candidate_key: &crate::CandidateKey,
+        stop: &CancellationToken,
+    ) {
+        store_end(
+            &self.services.diagnostics,
+            "End the fetch of a cover that can't be read",
+            candidate_key,
+            stop,
+            || self.services.tables.end_damaged_pick_cover(content_hash, fetch_id),
+        )
+        .await;
+    }
+
+    /// Write how `fetch` ended. A picture that can't be written is stored as
+    /// the fetch's failure.
     async fn write_pick_cover_end(
         &self,
         fetch: &PickCoverFetch,
-        fetched: PickCoverFetched,
-    ) -> Result<Option<EndedPickCover>, crate::ImportError> {
-        let end = self
-            .services
-            .tables
-            .end_pick_cover_fetch(&fetch.content_hash, &fetch.pick.fetch_id, fetched)
-            .await?;
-        if let Some(entry) = end.dropped {
-            debug!(
-                "identification: the list of {}'s pick does not have the cover {entry:?} that a \
-                 replaced fetch brought",
-                fetch.content_hash
-            );
-        }
-        Ok(end.ended)
-    }
-
-    /// The fetch is over though its end could not be stored: the import that
-    /// waited for it, asked or automatic, goes ahead with the draft's cover.
-    async fn give_up_pick_cover(&self, running: RunningPickCover) {
-        let fetch = running.fetch().clone();
-        // An ask made before the fetch stops is read here, and one made after
-        // it starts an import at once. The record stays to fetch, and no
-        // Import waits for it.
-        let left = {
-            let _commit = self.services.folder_state_commit.lock("give up a pick's cover").await;
-            drop(running);
-            let left = self.services.tables.load_pick_cover(&fetch.content_hash).await;
-            self.forget_asked_imports(Some(&fetch.content_hash)).await;
-            left
-        };
-        match left {
-            Ok(Some(pick)) if pick.fetch_id == fetch.pick.fetch_id => {
-                if let Some(ended) = EndedPickCover::of(&pick) {
-                    self.import_after_pick_cover(ended).await;
-                }
-            }
-            // A decision about the candidate ended the fetch.
-            Ok(_) => {}
-            Err(error) => self.report_cover_failure(&fetch, &error.into()),
-        }
-    }
-
-    /// Forget that Import was asked of the cover to fetch of `content_hash`,
-    /// or of each one for `None`, so that its row offers Import again.
-    async fn forget_asked_imports(&self, content_hash: Option<&str>) {
-        if let Err(error) =
-            self.services.tables.forget_imports_asked_after_pick_covers(content_hash).await
+        fetched: &PickCoverFetched,
+    ) -> Result<PickCoverEnd, DbError> {
+        let _commit = self.services.folder_state_commit.lock("store a pick's cover").await;
+        let tables = &self.services.tables;
+        let (content_hash, fetch_id) = (&fetch.content_hash, &fetch.pick.fetch_id);
+        let error = match tables.end_pick_cover_fetch(content_hash, fetch_id, fetched.clone()).await
         {
-            self.services
-                .diagnostics
-                .report_failure("Forget an Import asked of a pick's cover", &error);
-        }
+            Err(error) if matches!(fetched, PickCoverFetched::Image(_)) => {
+                crate::ImportError::from(error)
+            }
+            end => return end,
+        };
+        let failed = PickCoverFetched::Failed { error: error.ui_error() };
+        let end = tables.end_pick_cover_fetch(content_hash, fetch_id, failed).await?;
+        self.report_cover_failure(fetch, &error);
+        Ok(end)
     }
 
     /// Ask for the candidate at `candidate_key` to be imported once the fetch
-    /// of its pick's cover ends; `false`, asking nothing, when none is running.
+    /// of its pick's cover ends; `false`, asking nothing, when none is to fetch.
     /// The ask ends a later run of identification, and with
     /// `refuse_identifying` it is refused while one is under way. The caller
     /// holds the folder-state commit lock, under which a fetch's end is
@@ -193,12 +195,6 @@ impl ImportServiceHandle {
         candidate_key: &crate::CandidateKey,
         refuse_identifying: bool,
     ) -> Result<bool, crate::ImportError> {
-        let Some(pick) = self.services.tables.load_pick_cover(content_hash).await? else {
-            return Ok(false);
-        };
-        if !self.services.pick_cover_fetches.is_running(&pick.fetch_id) {
-            return Ok(false);
-        }
         let Some(candidate_keys) = self
             .services
             .tables
@@ -214,34 +210,19 @@ impl ImportServiceHandle {
         Ok(true)
     }
 
-    /// The fetches that a closed library left to run, now running. When they
-    /// can't be read, none runs and no Import waits for one.
-    pub(crate) async fn pick_covers_left_to_fetch(
-        &self,
-    ) -> Result<Vec<RunningPickCover>, crate::ImportError> {
-        match self.services.tables.pick_covers_to_fetch().await {
-            Ok(left) => Ok(self.services.pick_cover_fetches.resume(left)),
-            Err(error) => {
-                self.services.pick_cover_fetches.resume(Vec::new());
-                self.forget_asked_imports(None).await;
-                Err(error.into())
-            }
-        }
-    }
-
-    /// Store that the candidate's failed cover is to fetch again, and return
-    /// the fetch, running; `None` when it has no failed cover. Refused for a
-    /// candidate an import has claimed or imported.
+    /// Store that the candidate's failed cover is to fetch again, for the queue
+    /// to fetch; `false` when it has no failed cover. Refused for a candidate
+    /// an import has claimed or imported.
     pub(crate) async fn retry_pick_cover(
         &self,
         candidate_key: &crate::CandidateKey,
-    ) -> Result<Option<RunningPickCover>, crate::ImportError> {
+    ) -> Result<bool, crate::ImportError> {
         let this = self.clone();
         let candidate_key = candidate_key.clone();
         self.committed(async move {
             let _commit = this.services.folder_state_commit.lock("retry a pick's cover").await;
             let candidate = this.editable_candidate(&candidate_key).await?.candidate;
-            Ok(this
+            let retried = this
                 .services
                 .tables
                 .retry_pick_cover(
@@ -249,8 +230,8 @@ impl ImportServiceHandle {
                     &candidate_key,
                     this.services.ids.new_id().to_string(),
                 )
-                .await?
-                .map(|fetch| this.services.pick_cover_fetches.run(fetch)))
+                .await?;
+            Ok(retried.is_some())
         })
         .await
     }

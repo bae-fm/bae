@@ -15,8 +15,8 @@ pub(super) enum Settled {
         /// Whether a person asked for the candidate to be imported while the
         /// release was read.
         import_asked: bool,
-        /// The pick's cover, still to fetch: the import waits for it.
-        cover: Option<crate::pick_cover_fetches::RunningPickCover>,
+        /// Whether the pick's cover is still to fetch: the import waits for it.
+        cover_to_fetch: bool,
         /// The answer was reached without the folder's pictures and is to be
         /// checked against them: the check decides the automatic import.
         check_owed: bool,
@@ -75,11 +75,9 @@ pub(super) enum CheckSettled {
     Stored {
         /// Whether the verdict picked its release unattended.
         picked_unattended: bool,
-        /// The pick's cover, for the queue to fetch.
-        cover: Option<crate::pick_cover_fetches::RunningPickCover>,
-        /// Whether a fetch of the candidate's cover is under way, whose end
+        /// Whether the candidate's cover is still to fetch: the fetch's end
         /// decides the automatic import.
-        cover_under_way: bool,
+        cover_to_fetch: bool,
     },
     /// The write ran and refused the answer: the check is owed no more, or the
     /// candidate can no longer be answered as these files.
@@ -322,8 +320,8 @@ async fn save_check(
         pictures: AnswerPictures::Check { check_id },
     };
     match context.import.save_check_verdict_if_current(&candidate.key(), &row).await {
-        Ok(crate::CheckWrite::Stored { cover, cover_under_way }) => {
-            CheckSettled::Stored { picked_unattended, cover, cover_under_way }
+        Ok(crate::CheckWrite::Stored { cover_to_fetch }) => {
+            CheckSettled::Stored { picked_unattended, cover_to_fetch }
         }
         Ok(crate::CheckWrite::Refused) => CheckSettled::Refused,
         Err(error) => {
@@ -483,10 +481,10 @@ pub(super) async fn save(
     match context.import.save_candidate_verdict_if_current(&candidate_key, run, &row).await {
         // An Import asked of the answer is the person's decision, which ends
         // the check in the answer's own write.
-        Ok(crate::VerdictWrite::Stored { import_asked, cover }) => Settled::Stored {
+        Ok(crate::VerdictWrite::Stored { import_asked, cover_to_fetch }) => Settled::Stored {
             picked_unattended,
             import_asked,
-            cover,
+            cover_to_fetch,
             check_owed: unread && !import_asked,
         },
         Ok(crate::VerdictWrite::Refused) => {

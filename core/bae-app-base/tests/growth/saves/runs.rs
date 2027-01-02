@@ -172,9 +172,9 @@ async fn decided_while_identified(library: &import::Library, artist: usize) {
 
 /// The cover of a folder's pick: the person identifies the folder again before
 /// the cover is fetched, then asks to import the folder once it is, which ends
-/// that run, and takes that back, and the catalog has no picture at the cover's
-/// address. Then the covers still to fetch of a folder that is imported
-/// without waiting and of one that the person skips.
+/// that run, and the catalog has no picture at the cover's address. Then the
+/// cover still to fetch of a folder whose row can't be read, and of one that the
+/// person skips.
 async fn covered(library: &import::Library) {
     let tables = library.tables();
     let folder = "Covered";
@@ -184,10 +184,10 @@ async fn covered(library: &import::Library) {
     let (hash, key) = (cover.content_hash.as_str(), candidate.key());
     library.write(library.identifying(folder, "queued")).await;
     assert!(tables.ask_import_after_pick_cover(hash, &key, false).await.unwrap().is_some());
-    tables.forget_imports_asked_after_pick_covers(Some(hash)).await.unwrap();
     lookups::end_fetch(library, &cover, PickCoverFetched::Nothing).await;
 
-    lookups::cover_to_fetch(library, &candidate).await;
+    let unread = lookups::cover_to_fetch(library, &candidate).await;
+    tables.end_damaged_pick_cover(&unread.content_hash, &unread.pick.fetch_id).await.unwrap();
     let claim = tables.claim_candidate_import(&key, "import", None).await.unwrap();
     assert!(matches!(claim, ImportClaim::Claimed { .. }), "nothing else imports the folder");
     tables.end_candidate_import(&key, "import").await.unwrap();

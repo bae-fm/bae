@@ -32,6 +32,11 @@ pub fn plant_in_library_file(directory: &std::path::Path, table: &str, damage: &
             for function in [&crate::FOLD_CASE, &crate::NAME_KEY, &crate::NAME_LIST_KEY] {
                 crate::schema::register_bare_function(&connection, function);
             }
+            // The collation that the records' indexes name, which SQLite looks
+            // up as a table is renamed.
+            connection
+                .create_collation("natural_order", bae_util::natural_order::compare)
+                .expect("the collation registers");
             let holds_table: bool = connection
                 .query_row(
                     "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE name = ?)",

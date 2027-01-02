@@ -66,6 +66,13 @@ pub(super) struct Queue {
     /// Whether the store failed the last take, so the loop takes again after
     /// [`WRITE_AGAIN_AFTER`] if nothing wakes it sooner.
     take_failed: bool,
+    /// The fetches of picks' covers that the loop runs, by id.
+    covers: std::collections::HashSet<String>,
+    /// Whether the loop is to look for the covers that the rows say are to
+    /// fetch: from a change that may have left one until it has read them.
+    look_for_covers: bool,
+    /// [`Self::take_failed`] for the last read of the covers to fetch.
+    cover_read_failed: bool,
     /// The checks of stored answers against their folders' pictures, which
     /// take no slot.
     checks: checks::Checks,
@@ -261,9 +268,8 @@ pub(super) async fn run(
     token: &CancellationToken,
     bus: &mut crate::ImportEvents,
     commands: &mut mpsc::UnboundedReceiver<Command>,
-    retried_covers: &mut mpsc::UnboundedReceiver<crate::pick_cover_fetches::RunningPickCover>,
 ) {
-    let mut queue = Queue { look_for_waiting: true, ..Queue::default() };
+    let mut queue = Queue { look_for_waiting: true, look_for_covers: true, ..Queue::default() };
     // Nothing is awaited as the queue starts, whatever a queue before it left
     // awaited.
     context.catalogs.await_work(Awaiting::Identification, &queue.awaited);
@@ -273,26 +279,18 @@ pub(super) async fn run(
     let mut commands_taken: Vec<tokio::sync::oneshot::Sender<()>> = Vec::new();
     let mut settling = JoinSet::<(AnsweredRun, Settled)>::new();
     let mut checking = JoinSet::<(IdentifyRunId, CheckSettled)>::new();
-    let mut fetching = JoinSet::<()>::new();
+    let mut fetching = JoinSet::<String>::new();
     // Shutdown cancels the settles and the covers' downloads and waits for
     // them rather than aborting a durable write.
     let settle_token = token.child_token();
     let fetch_token = token.child_token();
-    // The covers a closed library left to fetch.
-    match context.import.pick_covers_left_to_fetch().await {
-        Ok(fetches) => {
-            for fetch in fetches {
-                fetch_cover(context, &fetch_token, &mut fetching, fetch);
-            }
-        }
-        Err(error) => record(context, "Read the covers of picks left to fetch", None, Err(error)),
-    }
     checks::join_owed(context, &mut queue).await;
 
     loop {
         queue.await_shown_work(context);
         fill_slots(context, &mut queue).await;
         checks::fill(context, &mut queue).await;
+        fetch_covers(context, &mut queue, &fetch_token, &mut fetching).await;
         #[cfg(any(test, feature = "test-utils"))]
         {
             for taken in std::mem::take(&mut commands_taken) {
@@ -305,7 +303,8 @@ pub(super) async fn run(
             let idle = queue.checks.is_idle(context.import.picture_reader_awaited())
                 && settling.is_empty()
                 && checking.is_empty()
-                && fetching.is_empty();
+                && fetching.is_empty()
+                && !queue.look_for_covers;
             for (drain, drained) in std::mem::take(&mut waiting_for_drain) {
                 if !idle || !queue.is_drained(context, drain).await {
                     waiting_for_drain.push((drain, drained));
@@ -341,11 +340,6 @@ pub(super) async fn run(
                 }
                 return;
             }
-            // Heard before the commands: a test's wait for the queue to drain,
-            // sent after a retry, then finds its fetch running.
-            Some(fetch) = retried_covers.recv() => {
-                fetch_cover(context, &fetch_token, &mut fetching, fetch);
-            }
             Some(command) = commands.recv() => {
                 // Every event sent before the command is on the bus by now, and
                 // is heard first, so the command finds what they did done.
@@ -362,6 +356,7 @@ pub(super) async fn run(
                 match command {
                     Command::Asked | Command::Shown => follow_rows(context, &mut queue).await,
                     Command::RestartChecks => checks::restart(context, &mut queue).await,
+                    Command::CoverToFetch => queue.look_for_covers = true,
                     Command::Cancelled { asked, cancelled, done } => {
                         end_cancelled(context, &mut queue, &asked, &cancelled).await;
                         if done.send(()).is_err() {
@@ -384,7 +379,7 @@ pub(super) async fn run(
             // fail its join.
             Some(result) = settling.join_next() => match result {
                 Ok((answered, settled)) => {
-                    finish(context, &mut queue, &fetch_token, &mut fetching, answered, settled).await;
+                    finish(context, &mut queue, answered, settled).await;
                 }
                 Err(error) => {
                     context.diagnostics.bug(TaskFailed::of_join(SETTLE_ANSWER, error));
@@ -392,8 +387,7 @@ pub(super) async fn run(
             },
             Some(result) = checking.join_next() => match result {
                 Ok((run, settled)) => {
-                    checks::finish(context, &mut queue, &fetch_token, &mut fetching, run, settled)
-                        .await;
+                    checks::finish(context, &mut queue, run, settled).await;
                 }
                 Err(error) => {
                     context.diagnostics.bug(TaskFailed::of_join(SETTLE_CHECK, error));
@@ -404,11 +398,14 @@ pub(super) async fn run(
             Some(()) = queue.checks.next_handed_out() => {}
             // A fetch catches the panics of its download and of its write, so
             // its join fails when its runtime ends.
-            Some(result) = fetching.join_next() => {
-                if let Err(error) = result {
+            Some(result) = fetching.join_next() => match result {
+                Ok(fetch_id) => {
+                    queue.covers.remove(&fetch_id);
+                }
+                Err(error) => {
                     context.diagnostics.bug(TaskFailed::of_join(FETCH_COVER, error));
                 }
-            }
+            },
             event = bus.recv() => {
                 let Some(event) = event else {
                     info!("identification: the import event stream closed");
@@ -425,8 +422,10 @@ pub(super) async fn run(
                 )
                 .await;
             }
-            // The store failed the last take: the loop fills the queue again.
-            () = tokio::time::sleep(WRITE_AGAIN_AFTER), if queue.take_failed => {}
+            // The store failed the last take, or the last read of the covers to
+            // fetch: the loop makes it again.
+            () = tokio::time::sleep(WRITE_AGAIN_AFTER),
+                if queue.take_failed || queue.cover_read_failed => {}
         }
     }
 }
@@ -434,20 +433,67 @@ pub(super) async fn run(
 /// The fetch of a pick's cover, as a failed join of its task names it.
 const FETCH_COVER: &str = "store the cover of an identification's pick";
 
-/// Fetch a pick's cover beside the queue's runs, holding no slot.
-fn fetch_cover(
+/// Reading which covers are to fetch, as a failure of it is named.
+const READ_COVERS: &str = "Read the covers of picks left to fetch";
+
+/// Fetch each cover that its row says is to fetch and that the queue does not
+/// fetch yet, beside the queue's runs, holding no slot. A cover whose row can't
+/// be read is reported and its fetch ended, so that its candidate offers Import
+/// again with the cover its draft has.
+async fn fetch_covers(
     context: &Context,
+    queue: &mut Queue,
     token: &CancellationToken,
-    fetching: &mut JoinSet<()>,
-    fetch: crate::pick_cover_fetches::RunningPickCover,
+    fetching: &mut JoinSet<String>,
 ) {
-    let import = context.import.clone();
-    let token = token.clone();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the fetch catches the panics of its download and of its write, and the queue joins every fetch in its set and tells of a failed join"
-    )]
-    fetching.spawn(async move { import.fetch_pick_cover(fetch, &token).await });
+    if !queue.look_for_covers {
+        return;
+    }
+    let read = context.tables.pick_covers_to_fetch().await;
+    let failed_before = std::mem::replace(&mut queue.cover_read_failed, read.is_err());
+    let crate::tables::CoversToFetch { fetches, damaged } = match read {
+        Ok(left) => left,
+        // A failure after another is the same one still.
+        Err(error) => {
+            if !failed_before {
+                record(context, READ_COVERS, None, Err(error.into()));
+            }
+            return;
+        }
+    };
+    queue.look_for_covers = false;
+    for cover in damaged {
+        let crate::tables::DamagedPickCover { content_hash, fetch_id, candidate_key, error } =
+            cover;
+        if !queue.covers.insert(fetch_id.clone()) {
+            continue;
+        }
+        record(context, READ_COVERS, Some(&candidate_key), Err(error.into()));
+        let (import, token) = (context.import.clone(), token.clone());
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the queue joins every fetch in its set and tells of a failed join"
+        )]
+        fetching.spawn(async move {
+            import.end_damaged_pick_cover(&content_hash, &fetch_id, &candidate_key, &token).await;
+            fetch_id
+        });
+    }
+    for fetch in fetches {
+        let fetch_id = fetch.pick.fetch_id.clone();
+        if !queue.covers.insert(fetch_id.clone()) {
+            continue;
+        }
+        let (import, token) = (context.import.clone(), token.clone());
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the fetch catches the panics of its download and of its write, and the queue joins every fetch in its set and tells of a failed join"
+        )]
+        fetching.spawn(async move {
+            import.fetch_pick_cover(fetch, &token).await;
+            fetch_id
+        });
+    }
 }
 
 /// The events on the bus not yet taken off it.
