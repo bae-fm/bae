@@ -132,24 +132,15 @@ async fn one_statement_reads_a_whole_preparation() {
 }
 
 #[tokio::test]
-async fn one_statement_answers_which_files_hold_a_verdict() {
+async fn one_statement_answers_whether_a_run_is_owed() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::ImportTables::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     let key = bae_import_base::CandidateKey::folder(&candidate.path);
-    let held = bae_import_base::CandidateFiles::of(&candidate);
-    let decided_since = bae_import_base::CandidateFiles { file_edit_revision: 1, ..held.clone() };
-    let files = [held.clone(), decided_since];
-
     for stored in [false, true] {
         if stored {
             save_verdict(&db, &candidate, "mb-verdict").await;
         }
-        let counter = db.track_work_for_test().await.unwrap();
-        let found = tables.answered_files(&files).await.unwrap();
-        assert_eq!(counter.take().app_read_statements, 1);
-        assert_eq!(found, stored.then(|| held.clone()).into_iter().collect());
-
         let counter = db.track_work_for_test().await.unwrap();
         assert_eq!(tables.automatic_run_owed(&key).await.unwrap(), !stored);
         assert_eq!(counter.take().app_read_statements, 1);

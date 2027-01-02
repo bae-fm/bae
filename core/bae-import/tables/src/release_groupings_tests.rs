@@ -21,7 +21,11 @@ async fn a_changed_release_rebuilds_the_grouping_in_the_same_write() {
     let tables = crate::ImportTables::new(db.clone());
     let root = host_root("/music");
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("test"), members.clone())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("test"),
+            members.clone(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     let Some(ScanItem::Valid(before)) =
@@ -94,7 +98,11 @@ async fn a_track_two_readings_hold_is_taken_from_the_one_chosen_for_it() {
     // folder leaves the disk, so only the combined release still holds its
     // track.
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("test"), members.clone())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("test"),
+            members.clone(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     let generation =
@@ -137,10 +145,10 @@ async fn a_release_read_apart_already_is_refused_a_second_separation() {
     let (db, _temp, members) = scanned(&["Volume A", "Volume B"]).await;
     let tables = crate::ImportTables::new(db.clone());
     let key = bae_import_base::CandidateKey::grouping("test");
-    tables.combine_releases(key.clone(), members).await.unwrap();
-    tables.separate_picked_grouping(&key).await.unwrap();
+    tables.combine_releases(key.clone(), members, crate::FoundReleases::Leave).await.unwrap();
+    tables.separate_picked_grouping(&key, crate::FoundReleases::Leave).await.unwrap();
 
-    let refused = tables.separate_picked_grouping(&key).await;
+    let refused = tables.separate_picked_grouping(&key, crate::FoundReleases::Leave).await;
 
     assert!(
         matches!(
@@ -178,7 +186,7 @@ async fn folders_whose_names_show_the_same_combine_into_no_importable_release() 
     .await;
     let tables = crate::ImportTables::new(db.clone());
     let key = bae_import_base::CandidateKey::grouping("test");
-    tables.combine_releases(key.clone(), members).await.unwrap();
+    tables.combine_releases(key.clone(), members, crate::FoundReleases::Leave).await.unwrap();
     let Some(ScanItem::Invalid(release)) = stored(&db, &key).await else {
         panic!("the grouping's release cannot be imported");
     };
@@ -191,11 +199,19 @@ async fn a_release_is_taken_into_one_grouping_at_most() {
     let (db, _temp, members) = scanned(&["Volume A", "Volume B", "Volume C"]).await;
     let tables = crate::ImportTables::new(db.clone());
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("first"), members[..2].to_vec())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("first"),
+            members[..2].to_vec(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     let error = tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("second"), members[1..].to_vec())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("second"),
+            members[1..].to_vec(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .expect_err("a release in one grouping is not taken into another");
     assert!(
@@ -217,7 +233,11 @@ async fn a_combination_that_does_not_compose_is_refused_as_its_reason() {
     let key = bae_import_base::CandidateKey::grouping("twice");
 
     let error = tables
-        .combine_releases(key.clone(), vec![members[0].clone(), members[0].clone()])
+        .combine_releases(
+            key.clone(),
+            vec![members[0].clone(), members[0].clone()],
+            crate::FoundReleases::Leave,
+        )
         .await
         .expect_err("one folder is not read twice into a release");
 
@@ -234,7 +254,7 @@ async fn fewer_than_two_folders_are_refused_as_too_few() {
     for (key, picked) in [("none", vec![]), ("one", members.clone())] {
         let key = bae_import_base::CandidateKey::grouping(key);
         let error = tables
-            .combine_releases(key.clone(), picked)
+            .combine_releases(key.clone(), picked, crate::FoundReleases::Leave)
             .await
             .expect_err("fewer than two folders are not combined");
         assert!(
@@ -338,7 +358,11 @@ async fn releases_in_one_folder_read_its_files_and_only_one_grouping_does() {
     sidecar_in(&db, sidecar_of("Album", &["cover.jpg"])).await;
 
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("discs"), members[..2].to_vec())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("discs"),
+            members[..2].to_vec(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     assert_eq!(
@@ -354,7 +378,11 @@ async fn releases_in_one_folder_read_its_files_and_only_one_grouping_does() {
     );
 
     let error = tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("more"), members[2..4].to_vec())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("more"),
+            members[2..4].to_vec(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .expect_err("the album's files already go with a release");
     assert!(
@@ -371,6 +399,7 @@ async fn releases_in_one_folder_read_its_files_and_only_one_grouping_does() {
         .combine_releases(
             bae_import_base::CandidateKey::grouping("apart"),
             vec![members[2].clone(), members[4].clone()],
+            crate::FoundReleases::Leave,
         )
         .await
         .unwrap();
@@ -417,7 +446,11 @@ async fn a_release_reading_the_folders_files_replaces_its_sidecar() {
     let tables = crate::ImportTables::new(db.clone());
     sidecar_in(&db, sidecar_of("Album", &["cover.jpg"])).await;
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("discs"), members.clone())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("discs"),
+            members.clone(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
 
@@ -472,12 +505,20 @@ async fn a_grouping_that_comes_to_read_taken_files_waits_for_them() {
     let tables = crate::ImportTables::new(db.clone());
     sidecar_in(&db, sidecar_of("Album", &["cover.jpg"])).await;
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("first"), members[..2].to_vec())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("first"),
+            members[..2].to_vec(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     // Each of these sits in a disc folder of its own, so none is shared.
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("second"), members[2..].to_vec())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("second"),
+            members[2..].to_vec(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     assert!(!release_files(&db, &bae_import_base::CandidateKey::grouping("second"))
@@ -505,7 +546,10 @@ async fn a_grouping_that_comes_to_read_taken_files_waits_for_them() {
         .contains(&"cover.jpg".to_string()));
 
     let (_, regrouped) = tables
-        .separate_picked_grouping(&bae_import_base::CandidateKey::grouping("first"))
+        .separate_picked_grouping(
+            &bae_import_base::CandidateKey::grouping("first"),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     assert_eq!(regrouped.written.len(), 1);
@@ -529,11 +573,19 @@ async fn groupings_contend_only_for_files_that_are_there() {
     let (db, _temp, members) = scanned(&["Box/CD1", "Box/CD2", "Box/CD3", "Box/CD4"]).await;
     let tables = crate::ImportTables::new(db.clone());
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("first"), members[..2].to_vec())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("first"),
+            members[..2].to_vec(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("second"), members[2..].to_vec())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("second"),
+            members[2..].to_vec(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
 
@@ -552,7 +604,10 @@ async fn groupings_contend_only_for_files_that_are_there() {
     }
 
     let (_, regrouped) = tables
-        .separate_picked_grouping(&bae_import_base::CandidateKey::grouping("first"))
+        .separate_picked_grouping(
+            &bae_import_base::CandidateKey::grouping("first"),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     assert_eq!(regrouped.written.len(), 1);
@@ -569,7 +624,11 @@ async fn a_grouping_waits_for_its_folders_files_to_finish_downloading() {
     let (db, _temp, members) = scanned(&["Album/Disc 1", "Album/Disc 2"]).await;
     let tables = crate::ImportTables::new(db.clone());
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("discs"), members.clone())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("discs"),
+            members.clone(),
+            crate::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     sidecar_in(&db, FolderSidecar { files: SidecarFiles::Downloading, ..sidecar_of("Album", &[]) })

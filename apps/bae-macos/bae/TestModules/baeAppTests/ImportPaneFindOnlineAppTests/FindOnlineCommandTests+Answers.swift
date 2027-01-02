@@ -47,6 +47,31 @@ extension FindOnlineCommandTests {
         }
     }
 
+    @Test("A refused Retry of the identification says why and stays")
+    func aFailedRetryOfTheIdentificationIsTold() async throws {
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.onFindOnline()
+        ) { fake in
+            fake.rerunIdentifyFailure.change { $0 = Self.refusal }
+        } _: { run in
+            try await run.withKeyFocus {
+                try await Self.showFailedIdentification(in: run)
+                let retry = try run.control("Retry")
+
+                try HostedInput.click(retry, in: run.window)
+                try await run.settled("the refusal to show") {
+                    run.window.attachedSheet != nil
+                }
+
+                #expect(
+                    run.calls(Self.rerunCall) == [ImportPaneFixture.encodedKey]
+                )
+                try await run.closeAlert(saying: Self.cause)
+                #expect(try run.element(named: "Retry", as: .button) != nil)
+            }
+        }
+    }
+
     @Test("A refused None of these says why and keeps Find online")
     func aFailedKeepMyInfoIsToldAndKeepsThePane() async throws {
         try await ImportPaneFixture.openInMainWindow(

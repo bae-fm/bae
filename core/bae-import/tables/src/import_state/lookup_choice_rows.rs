@@ -8,7 +8,7 @@
 //! Its tables are `lookup_choice_rows.sql`, which every device's library holds.
 
 use super::*;
-use bae_identify::{ChoiceChange, LookupChoices, SearchWords};
+use bae_identify::{LookupChoices, SearchWords};
 use bae_store::statement_optional;
 use bae_store::WriteStatements as _;
 
@@ -242,16 +242,21 @@ impl ImportTables {
     }
 
     /// Make `edit` to what the identification of the candidate at `key` asks
-    /// about, and answer what the change asks of it. One write reads the
-    /// candidate's entry and its stored choices and stores the edited ones,
-    /// so each change is made to the value the one before it left. It
-    /// refuses a candidate the import list doesn't show, and one whose files
-    /// this device imported.
+    /// about, and, where that changes what its lookups ask, put it on the
+    /// identification queue as [`Self::ask_identification`] does, in the same
+    /// write. Returns the keys it queued: none where the lookups ask what they
+    /// asked before, or for a release that is set aside.
+    ///
+    /// The write reads the candidate's entry and its stored choices and stores
+    /// the edited ones, so each change is made to the value the one before it
+    /// left. It refuses a candidate the import list doesn't show, one whose
+    /// files this device imported, and a change of the lookups of one that may
+    /// not be identified; a refusal leaves the choices as they were.
     pub async fn edit_pane_lookup_choices(
         &self,
         key: &bae_import_base::CandidateKey,
         edit: bae_identify::LookupChoiceEdit,
-    ) -> Result<ChoiceChange, bae_import_base::ImportError> {
+    ) -> Result<Vec<bae_import_base::CandidateKey>, bae_import_base::ImportError> {
         let key = key.clone();
         self.store
             .write(move |sql| {
@@ -267,12 +272,11 @@ impl ImportTables {
                 let content_hash = entry.candidate.files.content_hash();
                 let stored = load_lookup_choices_on(sql, &content_hash)?;
                 let choices = stored.clone().edited(edit);
-                let change = match choices.asks_the_same_as(&stored) {
-                    true => ChoiceChange::Ranking,
-                    false => ChoiceChange::Lookups,
-                };
                 replace_lookup_choices_on(sql, &content_hash, &choices)?;
-                Ok(change)
+                if choices.asks_the_same_as(&stored) {
+                    return Ok(Vec::new());
+                }
+                super::queue_rows::ask_on(sql, &key)
             })
             .await
     }

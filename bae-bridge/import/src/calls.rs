@@ -138,6 +138,28 @@ forward! {
                 .map_err(BridgeError::from)
         }
 
+        /// Identify a folder candidate again, over what the candidate says its
+        /// lookup asks about and the sources the library asks now. A run reads
+        /// its inputs once, at its start, so this puts the candidate on the
+        /// queue as a person's request, over whatever is going for it and any
+        /// stored answer. Fails, queueing nothing, when that cannot be written
+        /// or an import has claimed the candidate.
+        ///
+        /// Re-asking the providers that failed is the same command: every
+        /// lookup goes out again, and the response cache answers the ones that
+        /// had already succeeded.
+        ///
+        /// A library release being re-identified has no candidate row to read
+        /// those inputs from, so its sheet starts its runs with
+        /// `auto_identify_release` instead.
+        fn rerun_identify_for_candidate(candidate_key: Vec<u8>) -> () {
+            this.library
+                .identification()
+                .rerun_identify(candidate_key.into())
+                .await
+                .map_err(BridgeError::from)
+        }
+
         /// Take every candidate off the identification queue.
         fn cancel_all_identification() -> () {
             this.library
@@ -524,23 +546,6 @@ forward! {
 
 forward! {
     BridgeImport: sync this => {
-        /// Identify a folder candidate again, over what the candidate says its
-        /// lookup asks about and the sources the library asks now. A run reads
-        /// its inputs once, at its start, so this cancels whatever is going for
-        /// the candidate and starts a new interactive run in its place, over
-        /// any stored answer.
-        ///
-        /// Re-asking the providers that failed is the same command: every
-        /// lookup goes out again, and the response cache answers the ones that
-        /// had already succeeded.
-        ///
-        /// A library release being re-identified has no candidate row to read
-        /// those inputs from, so its sheet starts its runs with
-        /// `auto_identify_release` instead.
-        fn rerun_identify_for_candidate(candidate_key: Vec<u8>) {
-            this.library.identification().rerun_identify(candidate_key.into());
-        }
-
         /// Cancel every import that has not begun writing its release.
         fn cancel_all_imports() {
             this.library.import().cancel_all_imports_in_background();

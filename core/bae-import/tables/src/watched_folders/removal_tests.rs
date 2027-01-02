@@ -88,7 +88,7 @@ async fn picked_grouping(
             .unwrap();
     }
     tables.finish_folder_scan(root, generation, None).await.unwrap();
-    tables.combine_releases(key.clone(), members).await.unwrap();
+    tables.combine_releases(key.clone(), members, crate::FoundReleases::Leave).await.unwrap();
 }
 
 /// Removing a watched folder removes everything decided under it: skips,
@@ -215,6 +215,7 @@ async fn a_folder_taking_over_the_watched_folders_inside_it_keeps_what_was_decid
         .combine_releases(
             bae_import_base::CandidateKey::grouping("picked"),
             vec![volume_a.clone(), volume_b.clone()],
+            crate::FoundReleases::Leave,
         )
         .await
         .unwrap();

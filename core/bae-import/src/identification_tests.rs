@@ -485,15 +485,15 @@ impl Fixture {
     }
 
     /// Ask to identify `dir`, as a person does.
-    pub(crate) fn start_explicit_lookup(&self, dir: &Path) {
-        self.identification().rerun_identify(crate::CandidateKey::folder(dir));
+    pub(crate) async fn start_explicit_lookup(&self, dir: &Path) {
+        self.identification().rerun_identify(crate::CandidateKey::folder(dir)).await.unwrap();
     }
 
     /// Ask to identify `dir` and wait until the queue has taken the request
     /// and started its run.
     pub(crate) async fn start_explicit_lookup_and_await_run(&self, dir: &Path) {
         let key = crate::CandidateKey::folder(dir);
-        self.start_explicit_lookup(dir);
+        self.start_explicit_lookup(dir).await;
         tokio::time::timeout(HANG_GUARD, self.identification().commands_taken_for_test())
             .await
             .expect("the queue takes the request");
@@ -575,7 +575,7 @@ impl Fixture {
     }
 
     /// Start the queue if needed, and wait until every release found so far is
-    /// admitted and every automatic job has ended.
+    /// admitted and every automatic identification has ended.
     pub(crate) async fn drain_automatic(&self) {
         tokio::time::timeout(HANG_GUARD, self.identification().automatic_drained_for_test())
             .await

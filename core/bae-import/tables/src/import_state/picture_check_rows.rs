@@ -486,7 +486,7 @@ impl ImportTables {
                     super::change_identification_on(
                         sql,
                         &candidate_key,
-                        &IdentificationChange::StartFailed { files, failure },
+                        &IdentificationChange::CheckFailed { files, failure },
                     )?;
                 }
                 Ok(())

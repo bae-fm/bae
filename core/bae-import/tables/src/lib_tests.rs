@@ -244,6 +244,7 @@ pub async fn scan_dated_a_b_c(db: &Store, root: &std::path::Path) {
                     seed: crate::ScanItemSeed::Untagged,
                     folder_date: date,
                 })],
+                crate::FoundReleases::Leave,
             )
             .await
             .unwrap();

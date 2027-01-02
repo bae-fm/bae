@@ -1,5 +1,5 @@
 //! What a person's request does to the queue: a run of its own, ahead of
-//! every waiting automatic job and its calls as requested, that supersedes a
+//! every automatic one that waits and its calls as requested, that supersedes a
 //! run going, and runs while automatic identification is off.
 
 use super::*;
@@ -52,7 +52,7 @@ async fn a_rerun_after_a_verdict_is_a_run_of_its_own() {
         ("/discid/", 200, discid_json("mb-retry-2", "rg-retry-2", &[probed, 0])),
         ("/release/mb-retry-2?", 200, mb_release_json("mb-retry-2", "rg-retry-2", &[probed, 0])),
     ]);
-    fixture.identification().rerun_identify(key.clone());
+    fixture.identification().rerun_identify(key.clone()).await.unwrap();
     fixture
         .await_state(&dir, |row| {
             matches!(
@@ -97,7 +97,7 @@ async fn a_requested_lookup_runs_while_automatic_lookup_is_off() {
     fixture.set_identify_automatically(false).await;
     fixture.scan(1).await;
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
 
     tokio::time::timeout(HANG_GUARD, fixture.await_identified_row(&dir))
         .await
@@ -127,7 +127,7 @@ async fn explicit_lookup_stores_its_verdict_for_a_pre_filled_candidate() {
     fixture.set_identify_automatically(false).await;
     fixture.scan(1).await;
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
 
     tokio::time::timeout(HANG_GUARD, fixture.await_identified_row(&dir))
         .await
@@ -178,7 +178,7 @@ async fn explicit_lookup_for_an_answered_candidate_runs_it_again() {
         .unwrap();
     assert!(matches!(wrote, crate::VerdictWrite::Stored { .. }), "the seeded verdict lands");
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
 
     fixture
         .await_state(&dir, |row| {
@@ -224,7 +224,7 @@ async fn explicit_lookup_during_an_active_run_supersedes_it() {
     };
 
     // The person presses again while the first run is still at the provider.
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
 
     let replacement = tokio::time::timeout(HANG_GUARD, async {
         loop {
@@ -271,7 +271,7 @@ async fn a_rerun_with_no_driver_runs_identification_again() {
         mb_release_json("mb-rerun-2", "rg-rerun-2", &[probed, 0]),
     );
 
-    fixture.identification().rerun_identify(crate::CandidateKey::folder(&dir));
+    fixture.identification().rerun_identify(crate::CandidateKey::folder(&dir)).await.unwrap();
 
     fixture.provider.wait_for_request("/discid/", 1).await;
 }
@@ -301,7 +301,7 @@ async fn a_request_on_a_waiting_candidate_takes_the_next_slot() {
         fixture.first_queued(&dirs).await.expect("one candidate is over the cap and waiting");
     let waiting_key = crate::CandidateKey::folder(&waiting);
 
-    fixture.start_explicit_lookup(&waiting);
+    fixture.start_explicit_lookup(&waiting).await;
 
     // Still waiting: every slot is held, and a request is not a fifth one.
     tokio::time::timeout(HANG_GUARD, fixture.identification().commands_taken_for_test())
@@ -315,7 +315,7 @@ async fn a_request_on_a_waiting_candidate_takes_the_next_slot() {
             .unwrap()
             .and_then(|runtime| runtime.identification),
         Some(crate::IdentificationRuntime::Queued(crate::Admission::Requested)),
-        "the request waits for a slot like any other job, as one a person asked for"
+        "the request waits for a slot like any other, as one a person asked for"
     );
     assert_eq!(
         fixture.provider.count_containing("query=barcode"),
@@ -374,7 +374,7 @@ async fn a_request_superseding_a_run_keeps_the_rest_of_its_group() {
     };
     let other = if running == first { second } else { first };
 
-    fixture.start_explicit_lookup(&other);
+    fixture.start_explicit_lookup(&other).await;
 
     fixture
         .await_identification_status(
@@ -421,7 +421,7 @@ async fn a_requested_run_is_counted() {
     fixture.scan(1).await;
 
     let mut counts = fixture.import.every_identification_count_for_test();
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.await_identified_row(&dir).await;
 
     let progress = tokio::time::timeout(HANG_GUARD, async {

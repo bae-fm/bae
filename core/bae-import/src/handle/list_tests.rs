@@ -140,7 +140,7 @@ async fn identifying_shows_a_queued_and_a_running_run_until_it_ends() {
     start_run(&handle, &key, crate::IdentifyRunId::for_test(1)).await;
     list.shows(&[&key]).await;
 
-    handle.cancel_identification(&key).await.unwrap();
+    handle.cancel_identifications(vec![key.clone()]).await.unwrap();
     list.shows(&[]).await;
     shut_down(handle).await;
 }
@@ -700,6 +700,7 @@ async fn a_claimed_import_reaches_its_row_on_the_page() {
     let fixture = Fixture::new("live-state-on-the-page").await;
     let dir = fixture.disc_id_candidate("Album Title");
     let key = crate::CandidateKey::folder(&dir);
+    fixture.set_identify_automatically(false).await;
     fixture.scan(1).await;
 
     let list = list_subscription(&fixture, page_window(50)).await;
@@ -811,6 +812,7 @@ async fn a_row_off_the_page_reaches_its_row_once_the_window_holds_it() {
     let first = fixture.disc_id_candidate("First");
     let second = fixture.disc_id_candidate("Second");
     fixture.temp.write(second.join("notes.txt"), "distinct candidate");
+    fixture.set_identify_automatically(false).await;
     fixture.scan(2).await;
     let import_list = &fixture.import.services.list;
     let mut window = import_list

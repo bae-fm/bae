@@ -38,6 +38,7 @@ pub mod pane_rows;
 pub mod pick_cover_rows;
 pub mod picture_check_rows;
 pub mod preparation_rows;
+pub mod queue_rows;
 pub mod release_link_rows;
 pub mod row_fragments;
 pub mod rows;
@@ -91,6 +92,11 @@ pub use preparation_rows::{
     CheckVerdictLanded, ImportPreparationRead, PickCoverChange, PictureCheckChange,
     PictureCheckWrite, RunVerdictLanded, RunVerdictSaved,
 };
+pub(crate) use queue_rows::{admit_found_on, follow_scan_on};
+pub use queue_rows::{
+    end_file_work_unless_of_on, CancelledIdentification, FoundReleases, NextIdentification,
+    TakenIdentification,
+};
 pub use release_link_rows::StoredReleaseLink;
 pub use rows::current_state_of;
 pub use rows::stored_verdict_view;
@@ -113,7 +119,7 @@ pub use verdict_rows::{
 #[cfg(test)]
 pub(super) use run_rows::store_release_run_on;
 pub use standing_rows::{
-    change_identification_on, end_file_work_unless_of_on, move_import_on, RuntimeFactColumns,
+    change_identification_on, move_import_on, IdentificationMoves, RuntimeFactColumns,
 };
 
 use bae_catalogs::catalog::LookupCatalog;

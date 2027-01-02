@@ -56,6 +56,7 @@ async fn a_rescan_captures_dates_even_when_the_candidate_files_are_unchanged() {
                 seed: crate::ScanItemSeed::Tags(None),
                 folder_date: Some(FolderDate::Created(123)),
             })],
+            crate::FoundReleases::Leave,
         )
         .await
         .unwrap();

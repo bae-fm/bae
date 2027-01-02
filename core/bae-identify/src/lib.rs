@@ -36,7 +36,7 @@ pub use agreements::{Agreements, CandidateText};
 pub use combine::NarrowedOut;
 pub use combine::{Findings, NamedNote};
 pub use fit::{unattended_pick, Declined, FolderCheck, TracklistFit};
-pub use lookup_choices::{ChoiceChange, LookupChoiceEdit, LookupChoices, SearchWords};
+pub use lookup_choices::{LookupChoiceEdit, LookupChoices, SearchWords};
 pub use medium::MediumConflict;
 pub use not_asked::NotAskedReason;
 pub use release_group::PressingLink;

@@ -22,6 +22,7 @@ import Testing
 struct FindOnlineCommandTests {
     static let selectCall = "import.selectCandidateRelease"
     static let cancelCall = "import.cancelCandidateIdentification"
+    static let rerunCall = "import.rerunIdentifyForCandidate"
     nonisolated static let keepCall = "import.keepCandidateDraft"
     nonisolated static let linkCall = "import.linkCandidateSharedAlbum"
     static let retryCall = "import.retryCandidateSearch"

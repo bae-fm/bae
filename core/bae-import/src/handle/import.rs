@@ -4,9 +4,12 @@ use super::*;
 /// identification refuses it.
 #[derive(Clone, Copy)]
 enum ImportRequest {
-    /// This candidate itself, by a person or by its just-settled automatic run;
-    /// the claim ends whatever identification it had.
+    /// This candidate itself, by a person; the claim ends whatever
+    /// identification it had.
     Candidate,
+    /// The answer of this candidate's identification, now stored; refused while
+    /// the candidate is being identified again, which was asked since.
+    Identified,
     /// One row of a bulk import of a selection; refused while the row is being
     /// identified.
     Selection,
@@ -80,7 +83,7 @@ impl ImportServiceHandle {
         let this = self.clone();
         let candidate_key = candidate_key.clone();
         self.committed(async move {
-            let started = this.start_import_write(&candidate_key, ImportRequest::Candidate).await;
+            let started = this.start_import_write(&candidate_key, ImportRequest::Identified).await;
             if let Err(error) = &started {
                 this.refused_automatic_start(&candidate_key, error).await;
             }
@@ -91,9 +94,9 @@ impl ImportServiceHandle {
 
     /// Record why the import of `candidate_key`, which identification just
     /// settled as auto-importable, did not start, unless nothing failed for
-    /// the candidate: another import owns it, its files are already in the
-    /// library, or the library is closing. One that is a bug is reported as
-    /// one.
+    /// the candidate: another import owns it, it is being identified again, its
+    /// files are already in the library, or the library is closing. One that is
+    /// a bug is reported as one.
     pub(crate) async fn refused_automatic_start(
         &self,
         candidate_key: &crate::CandidateKey,
@@ -102,6 +105,8 @@ impl ImportServiceHandle {
         match error {
             // Another import owns the candidate and reports how it went.
             crate::ImportError::CandidateImportInProgress => {}
+            // A request made since decides what becomes of the candidate.
+            crate::ImportError::CandidateBeingIdentified => {}
             // The files are in the library: that is the Done candidate's
             // own state, not a failed import.
             crate::ImportError::FilesAlreadyImported { .. } => {}
@@ -224,7 +229,7 @@ impl ImportServiceHandle {
         // it stands.
         let refuse_identifying = match request {
             ImportRequest::Candidate => false,
-            ImportRequest::Selection => true,
+            ImportRequest::Identified | ImportRequest::Selection => true,
         };
         if self
             .asked_import_after_pick_cover(&content_hash, candidate_key, refuse_identifying)
@@ -390,6 +395,7 @@ impl ImportServiceHandle {
                     seed,
                     folder_date: None,
                 })],
+                crate::tables::FoundReleases::Leave,
             )
             .await?
             .is_none()

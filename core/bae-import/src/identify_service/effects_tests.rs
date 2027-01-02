@@ -591,7 +591,7 @@ async fn a_release_its_draft_cannot_be_read_from_is_no_match() {
     fixture.set_identify_automatically(false).await;
     fixture.scan(1).await;
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     tokio::time::timeout(HANG_GUARD, fixture.identification().drained_for_test())
         .await
         .expect("the explicit run ends");

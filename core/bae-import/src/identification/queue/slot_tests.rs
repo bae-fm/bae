@@ -47,7 +47,7 @@ async fn at_most_four_runs_go_at_once() {
     fixture.hold_request_waits();
 
     for dir in &dirs {
-        fixture.start_explicit_lookup(dir);
+        fixture.start_explicit_lookup(dir).await;
     }
     tokio::time::timeout(
         bae_util::test_channels::HANG_GUARD,

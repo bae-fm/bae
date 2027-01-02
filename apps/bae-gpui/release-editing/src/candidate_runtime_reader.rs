@@ -151,7 +151,7 @@ impl<C: Clone> CandidateRuntimeReader<C> {
                 self.command(importer.edit_release_lookup_choices(release, edit), on_error, cx)
             }
             (SearchCall::IdentifyAgain, IdentifySubject::Folder) => {
-                importer.rerun_identify_for_candidate(key)
+                self.command(importer.rerun_identify_for_candidate(key), on_error, cx)
             }
             (SearchCall::IdentifyAgain, IdentifySubject::SavedRelease(release)) => {
                 self.command(importer.auto_identify_release(release), on_error, cx)

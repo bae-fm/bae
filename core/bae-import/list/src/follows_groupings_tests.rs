@@ -84,7 +84,11 @@ async fn a_grouping_missing_one_of_its_releases_says_so_and_can_be_undone() {
     let tables = bae_import_tables::ImportTables::new(db.clone());
     let root = host_root("/music");
     tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("test"), members.clone())
+        .combine_releases(
+            bae_import_base::CandidateKey::grouping("test"),
+            members.clone(),
+            bae_import_tables::FoundReleases::Leave,
+        )
         .await
         .unwrap();
 
@@ -114,7 +118,10 @@ async fn a_grouping_missing_one_of_its_releases_says_so_and_can_be_undone() {
     );
 
     let (returned, _) = tables
-        .separate_picked_grouping(&bae_import_base::CandidateKey::grouping("test"))
+        .separate_picked_grouping(
+            &bae_import_base::CandidateKey::grouping("test"),
+            bae_import_tables::FoundReleases::Leave,
+        )
         .await
         .unwrap();
     assert_eq!(returned, vec![ScanItem::Valid(members[0].clone())]);

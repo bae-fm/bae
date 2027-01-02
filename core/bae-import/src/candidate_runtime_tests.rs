@@ -1,10 +1,9 @@
 //! What the runtime holds apart from the table: how far each key's import
-//! is, and the files each scanned key was recorded with, so a scan that
-//! drops or reshapes a key ends its work. Fixtures the runtime's other
-//! tests share.
+//! is. Fixtures the runtime's other tests share.
 
 use super::*;
-use crate::folder_scanner::{CategorizedFiles, InvalidCandidate};
+use crate::candidate_standing::IdentificationChange;
+use crate::folder_scanner::{CategorizedFiles, FolderCandidate, ReleaseFileScope};
 use crate::identification::tests::*;
 pub(crate) use crate::test_fixtures::{
     manual_only, published, run, signals_context, triangulating,
@@ -15,6 +14,7 @@ use crate::CandidateFiles;
 use crate::IdentifyRunId;
 use crate::ImportInFlight;
 use crate::ImportStep;
+use crate::ScanEvent;
 
 pub(super) fn empty_categorized() -> CategorizedFiles {
     CategorizedFiles { files: Vec::new(), parts: Vec::new() }
@@ -37,7 +37,47 @@ pub(super) fn folder_candidate(key: &crate::CandidateKey, watched: &str) -> Fold
 }
 
 pub(super) fn scanned(candidate: FolderCandidate) -> ImportEvent {
-    ImportEvent::Scan(ScanEvent::FolderCandidate { candidate, found_while_automatic: false })
+    ImportEvent::Scan(ScanEvent::FolderCandidate { candidate })
+}
+
+impl CandidateRuntime {
+    /// Put each of `candidates` on the identification queue in one write.
+    pub(super) async fn admit_for_test(
+        &self,
+        candidates: Vec<(crate::CandidateKey, CandidateFiles)>,
+        admission: crate::Admission,
+    ) -> Result<(), bae_store::DbError> {
+        let admit = |(key, files)| (key, IdentificationChange::admit_for_test(files, admission));
+        self.change_for_test(candidates.into_iter().map(admit).collect()).await
+    }
+
+    /// Take `key` off the identification queue.
+    pub(super) async fn withdraw_for_test(
+        &self,
+        key: &crate::CandidateKey,
+    ) -> Result<(), bae_store::DbError> {
+        self.change_for_test(vec![(key.clone(), IdentificationChange::Withdraw)]).await
+    }
+
+    /// The queue takes `key`, which waits, for `run`.
+    pub(super) async fn take_for_test(&self, key: &crate::CandidateKey, run: IdentifyRunId) {
+        self.tables
+            .change_candidate_identifications(vec![(
+                key.clone(),
+                IdentificationChange::Taken { run },
+            )])
+            .await
+            .unwrap();
+    }
+
+    async fn change_for_test(
+        &self,
+        changes: Vec<(crate::CandidateKey, IdentificationChange)>,
+    ) -> Result<(), bae_store::DbError> {
+        let moved = self.tables.change_candidate_identifications(changes).await?;
+        self.tell_every_change(moved.iter().map(|(key, _)| key)).await;
+        Ok(())
+    }
 }
 
 pub(super) fn progress(key: &crate::CandidateKey, percent: u8) -> ImportEvent {
@@ -88,8 +128,9 @@ pub(super) async fn scanned_key(
     crate::tables::tests::scan_key(&runtime.tables, &host_root("/watch"), key).await
 }
 
-/// Report `state` as `run` of `key` does: the run started with it stored,
-/// then its answer written — the way the identify driver reports.
+/// Report `state` as `run` of `key`, which waits, does: the queue took the
+/// key for it, and it started with the state stored, then its answer written —
+/// the way the identify driver reports.
 pub(super) async fn report(
     runtime: &CandidateRuntime,
     key: &crate::CandidateKey,
@@ -97,10 +138,8 @@ pub(super) async fn report(
     run: crate::IdentifyRunId,
     state: bae_identify::IdentifyState,
 ) {
-    assert!(runtime
-        .run_started(key, files, run, &state, &tokio_util::sync::CancellationToken::new())
-        .await
-        .unwrap());
+    runtime.take_for_test(key, run).await;
+    assert!(runtime.run_started(key, files, run, &state).await.unwrap());
     if state.is_terminal() {
         assert!(runtime.run_answered(key, run, state.picks_unattended()).await.unwrap());
     }
@@ -193,102 +232,6 @@ async fn a_claim_survives_the_scan_reporting_the_key() {
     runtime.record_event(&scanned(folder_candidate(key, "/watch/a")));
 
     assert!(runtime.snapshot(key).await.unwrap().is_some_and(|runtime| runtime.import.is_some()));
-}
-
-/// A rescan reporting the same files keeps the key's work; one reporting
-/// other files ends it. Its search ends in the scan's own write (see the
-/// standings' ending tests).
-#[tokio::test]
-async fn a_rescan_reporting_new_files_ends_the_key_s_work() {
-    let runtime = CandidateRuntime::for_test().await;
-    let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
-    runtime.record_event(&scanned(folder_candidate(key, "/watch/a")));
-    let work =
-        runtime
-            .start_work(CandidateWork::Identify, key.clone(), Default::default(), |token, _| token);
-
-    runtime.record_event(&scanned(folder_candidate(key, "/watch/a")));
-    assert!(!work.is_cancelled(), "an unchanged re-scan keeps the work");
-
-    let mut reshaped = folder_candidate(key, "/watch/a");
-    reshaped.file_edit_revision = 1;
-    runtime.record_event(&ImportEvent::Scan(ScanEvent::CandidateBindingChanged {
-        candidate: reshaped,
-    }));
-    assert!(work.is_cancelled());
-}
-
-// The scan dropping or reshaping a candidate ends the work in flight for it:
-// that work read files the candidate no longer has.
-
-/// Start extraction and an identify run on `key`, returning their tokens.
-fn start_both(
-    runtime: &CandidateRuntime,
-    key: &crate::CandidateKey,
-) -> [tokio_util::sync::CancellationToken; 2] {
-    [CandidateWork::Extraction, CandidateWork::Identify]
-        .map(|work| runtime.start_work(work, key.clone(), Default::default(), |token, _| token))
-}
-
-fn invalid(candidate: &FolderCandidate) -> ImportEvent {
-    ImportEvent::Scan(ScanEvent::InvalidCandidate(InvalidCandidate {
-        path: candidate.path.clone(),
-        name: "rel1".to_string(),
-        watched_folder_path: candidate.watched_folder_path.clone(),
-        relative_folder: crate::RelativeFolder::test("rel1"),
-        grouping: candidate.grouping.clone(),
-        files: Vec::new(),
-        tags: None,
-    }))
-}
-
-#[tokio::test]
-async fn a_candidate_leaving_or_reshaped_ends_its_work() {
-    // One runtime for every case: each case scans its candidate in again, so
-    // the work it starts is new, and the other key's work goes on throughout.
-    let runtime = CandidateRuntime::for_test().await;
-    for grouping in [None, Some(crate::CandidateKey::grouping("group-1"))] {
-        let mut candidate =
-            folder_candidate(&crate::CandidateKey::test_rooted("/watch/a/rel1"), "/watch/a");
-        candidate.grouping = grouping;
-        let key = candidate.key();
-        let mut reshaped = candidate.clone();
-        reshaped.file_edit_revision = 1;
-        let departures = [
-            ("reshaped", scanned(reshaped.clone())),
-            (
-                "reshaped while not yet actionable",
-                ImportEvent::Scan(ScanEvent::CandidateDiscovered { candidate: reshaped }),
-            ),
-            (
-                "rebound",
-                ImportEvent::Scan(ScanEvent::CandidateBindingChanged {
-                    candidate: candidate.clone(),
-                }),
-            ),
-            ("invalid", invalid(&candidate)),
-            (
-                "removed",
-                ImportEvent::Scan(ScanEvent::CandidateRemoved { candidate_key: key.clone() }),
-            ),
-        ];
-        for (name, departure) in departures {
-            runtime.record_event(&scanned(candidate.clone()));
-            let tokens = start_both(&runtime, &key);
-            let other = start_both(&runtime, &crate::CandidateKey::test_rooted("/watch/a/other"));
-
-            runtime.record_event(&departure);
-
-            assert!(
-                tokens.iter().all(|token| token.is_cancelled()),
-                "{key} {name}: its work goes on"
-            );
-            assert!(
-                other.iter().all(|token| !token.is_cancelled()),
-                "{key} {name}: another key's work ended"
-            );
-        }
-    }
 }
 
 /// A candidate's standing ends with it: a folder whose answer failed to

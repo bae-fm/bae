@@ -66,15 +66,16 @@ impl ImportServiceHandle {
             return self.combine_folder(folder).await;
         }
         let key = CandidateKey::grouping(&self.services.ids.new_id().to_string());
+        let found = crate::scan_passes::found_releases(&self.services.store).await?;
         let _commit = self.services.folder_state_commit.lock("combine releases").await;
-        let regrouped = self.services.tables.combine_releases(key.clone(), members).await?;
+        let regrouped = self.services.tables.combine_releases(key.clone(), members, found).await?;
         for candidate_key in keys {
             self.identification_ended(&candidate_key).await;
             self.services
                 .event_tx
                 .send(ImportEvent::Scan(ScanEvent::CandidateRemoved { candidate_key }));
         }
-        self.announce_regrouped(&regrouped).await?;
+        self.announce_regrouped(&regrouped);
         Ok(key)
     }
 
@@ -161,27 +162,19 @@ impl ImportServiceHandle {
                 .await
             }
             Some(crate::tables::GroupingFacts::Picked { .. }) => {
+                let found = crate::scan_passes::found_releases(&self.services.store).await?;
                 let _commit =
                     self.services.folder_state_commit.lock("separate a picked release").await;
                 let (returned, regrouped) =
-                    self.services.tables.separate_picked_grouping(key).await?;
+                    self.services.tables.separate_picked_grouping(key, found).await?;
                 let keys = crate::list::release_keys_in_path_order(&returned);
                 self.identification_ended(key).await;
-                let automatic = bae_preferences::preferences(&self.services.store)
-                    .await?
-                    .identification
-                    .automatic;
                 self.services.event_tx.send(ImportEvent::Scan(ScanEvent::CandidateRemoved {
                     candidate_key: key.clone(),
                 }));
                 for item in returned {
                     let event = match item {
-                        // Each release a separation returns is found, as
-                        // combining finds the release it makes.
-                        ScanItem::Valid(candidate) => ScanEvent::FolderCandidate {
-                            candidate,
-                            found_while_automatic: automatic,
-                        },
+                        ScanItem::Valid(candidate) => ScanEvent::FolderCandidate { candidate },
                         ScanItem::Discovered(candidate) => {
                             ScanEvent::CandidateDiscovered { candidate }
                         }
@@ -189,7 +182,7 @@ impl ImportServiceHandle {
                     };
                     self.services.event_tx.send(ImportEvent::Scan(event));
                 }
-                self.announce_regrouped(&regrouped).await?;
+                self.announce_regrouped(&regrouped);
                 Ok(keys)
             }
             None => Err(ImportError::Internal {
@@ -198,31 +191,21 @@ impl ImportServiceHandle {
         }
     }
 
-    /// Announce the releases a grouping rebuilt, saying which are new while
-    /// identification runs on its own.
-    async fn announce_regrouped(
-        &self,
-        regrouped: &crate::tables::GroupingChanges,
-    ) -> Result<(), ImportError> {
+    /// Announce the releases a grouping rebuilt.
+    fn announce_regrouped(&self, regrouped: &crate::tables::GroupingChanges) {
         for candidate_key in &regrouped.removed {
             self.services.event_tx.send(ImportEvent::Scan(ScanEvent::CandidateRemoved {
                 candidate_key: candidate_key.clone(),
             }));
         }
-        let automatic =
-            bae_preferences::preferences(&self.services.store).await?.identification.automatic;
         for item in &regrouped.written {
             let event = match item.clone() {
-                ScanItem::Valid(candidate) => ScanEvent::FolderCandidate {
-                    found_while_automatic: regrouped.found.contains(&candidate.key()) && automatic,
-                    candidate,
-                },
+                ScanItem::Valid(candidate) => ScanEvent::FolderCandidate { candidate },
                 ScanItem::Invalid(candidate) => ScanEvent::InvalidCandidate(candidate),
                 ScanItem::Discovered(_) => continue,
             };
             self.services.event_tx.send(ImportEvent::Scan(event));
         }
-        Ok(())
     }
 }
 

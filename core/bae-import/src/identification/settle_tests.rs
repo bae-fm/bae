@@ -604,7 +604,7 @@ async fn explicit_lookup_settles_its_lead_before_storing_the_verdict() {
     fixture.scan(1).await;
 
     // Exactly what a person asking to identify the candidate does.
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     let row = tokio::time::timeout(HANG_GUARD, fixture.await_identified_row(&dir))
         .await
         .expect("the explicit Lookup recorder stores the verdict");
@@ -790,14 +790,25 @@ fn reading_a_pick_that_does_not_fit_the_audio_logs_no_error() {
     assert_eq!(logged, "");
 }
 
-/// A settle that panics fails its job's identification as a write that did
-/// not land does, with the panic's message, so the job ends rather than
-/// staying "being written".
+/// A settle that panics fails the identification as a write that did not land
+/// does, with the panic's message, so the candidate does not stay "being
+/// written".
 #[tokio::test(flavor = "multi_thread")]
 async fn a_settle_that_panics_fails_as_an_answer_not_written() {
     let fixture = Fixture::new("settle-panics").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    fixture.scan(1).await;
+    let (key, run) = (crate::CandidateKey::folder(&dir), fixture.import.new_identification_run());
+    fixture.import.hold_answer_for_test(&key, run, &crate::test_fixtures::manual_only()).await;
+    let files = CandidateFiles { content_hash: fixture.content_hash(&dir), file_edit_revision: 0 };
 
-    let settled = settled_or_failed(&fixture.context(), async { panic!("the settle broke") }).await;
+    let settled = settled_or_failed(
+        &fixture.context(),
+        &AnsweredRun { key: key.clone(), files, run },
+        async { panic!("the settle broke") },
+    )
+    .await;
 
     assert!(
         matches!(
@@ -807,4 +818,8 @@ async fn a_settle_that_panics_fails_as_an_answer_not_written() {
         ),
         "a panicked settle fails as an unwritten answer"
     );
+    assert!(matches!(
+        fixture.identification_status(&key).await,
+        Some(crate::IdentificationStatus::FinalizationFailed { failure }) if failure.retryable()
+    ));
 }

@@ -222,7 +222,7 @@ async fn an_open_candidate_runs_first_and_its_lookups_go_ahead() {
     // Asked for in order: the cap's worth run, and the last two wait, the
     // second behind the first.
     for key in &keys {
-        fixture.identification().rerun_identify(key.clone());
+        fixture.identification().rerun_identify(key.clone()).await.unwrap();
     }
     fixture.provider.wait_for_request("query=barcode", MAX_IN_FLIGHT).await;
     let (first_waiting, opened) = (&keys[MAX_IN_FLIGHT], &keys[MAX_IN_FLIGHT + 1]);
@@ -412,7 +412,8 @@ async fn a_decision_announced_before_a_request_leaves_the_requested_run_going() 
         }
     });
     let (commands, mut asked) = tokio::sync::mpsc::unbounded_channel();
-    commands.send(Command::Request { candidate_key: key.clone() }).unwrap();
+    fixture.import.ask_identification(&key).await.unwrap();
+    commands.send(Command::Asked).unwrap();
     let (drained, answered) = tokio::sync::oneshot::channel();
     commands.send(Command::AwaitDrained { drain: Drain::Every, drained }).unwrap();
 
@@ -637,6 +638,7 @@ async fn an_admitted_candidate_opens_on_find_online() {
     let dir = fixture.disc_id_candidate("Candidate");
     fixture.provider.route("/discid/", 200, "{}");
     fixture.provider.hold("/discid/");
+    fixture.set_identify_automatically(false).await;
     fixture.scan(1).await;
     assert_eq!(
         fixture.pane(&dir).await.expect("scanned").opens_on(),
@@ -644,7 +646,7 @@ async fn an_admitted_candidate_opens_on_find_online() {
         "a scanned candidate nobody has touched opens on its draft"
     );
 
-    let sweep = fixture.drain_automatic_task();
+    fixture.start_explicit_lookup(&dir).await;
     fixture.provider.wait_for_request("/discid/", 1).await;
 
     assert_eq!(
@@ -655,10 +657,6 @@ async fn an_admitted_candidate_opens_on_find_online() {
 
     fixture.identification().shut_down();
     fixture.provider.release();
-    tokio::time::timeout(HANG_GUARD, sweep)
-        .await
-        .expect("the sweep ends once identification shuts down")
-        .expect("the sweep does not panic");
 }
 
 /// With every slot's run going but one, a run that answers and is reading its
@@ -683,7 +681,7 @@ async fn a_settle_reading_its_pick_holds_no_slot() {
 
     // The pick's write waits here, which keeps the run reading its pick.
     let held = fixture.import.folder_state_commit().lock("hold for a test").await;
-    fixture.start_explicit_lookup(&settling);
+    fixture.start_explicit_lookup(&settling).await;
     fixture
         .await_identification_status(
             &settling_key,
@@ -691,7 +689,7 @@ async fn a_settle_reading_its_pick_holds_no_slot() {
         )
         .await;
     for dir in &running {
-        fixture.start_explicit_lookup(dir);
+        fixture.start_explicit_lookup(dir).await;
     }
 
     // The settle is still out while every slot's lookup is.
@@ -749,7 +747,7 @@ async fn a_batch_identify_shows_a_row_waiting_for_a_slot_queued_then_running() {
     }
 
     for key in &keys {
-        fixture.identification().rerun_identify(key.clone());
+        fixture.identification().rerun_identify(key.clone()).await.unwrap();
     }
     fixture.provider.wait_for_request("query=barcode", MAX_IN_FLIGHT).await;
 

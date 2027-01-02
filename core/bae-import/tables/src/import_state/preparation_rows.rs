@@ -113,6 +113,8 @@ pub enum RunVerdictSaved {
 pub struct RunVerdictLanded {
     /// What it did to the run's identification of the candidate.
     pub ended: bae_import_base::candidate_standing::IdentificationMove,
+    /// The candidates with the same files that it answered too.
+    pub copies: Vec<bae_import_base::CandidateKey>,
     /// The cover its pick is still to get.
     pub cover: Option<crate::PickCoverFetch>,
 }
@@ -301,8 +303,7 @@ fn answers_on(
     prep: &CandidatePreparation,
 ) -> Result<bool, DbError> {
     Ok(load_candidate_entry_on(sql, key)?.is_some_and(|entry| {
-        entry.actionable()
-            && entry.standing().answerable()
+        entry.identifiable()
             && entry.candidate.file_edit_revision == prep.file_edits.revision
             && entry.candidate.files.content_hash() == prep.content_hash
     }))
@@ -662,6 +663,7 @@ impl ImportTables {
                             &candidate_key,
                             &bae_import_base::candidate_standing::IdentificationChange::AnswerEnded { run },
                         )?;
+                        let (ended, copies) = (ended.own, ended.copies);
                         // The pick of a run that the candidate has moved off,
                         // by a new identification or a cancel, gets its cover
                         // and imports nothing.
@@ -686,7 +688,7 @@ impl ImportTables {
                                 &candidate_key,
                             )?;
                         }
-                        Ok(RunVerdictSaved::Landed(RunVerdictLanded { ended, cover }))
+                        Ok(RunVerdictSaved::Landed(RunVerdictLanded { ended, copies, cover }))
                     }
                     CandidateSaved::Superseded => Ok(RunVerdictSaved::Superseded),
                     // A run's verdict brings a catalog's cover or keeps the

@@ -658,13 +658,6 @@ impl ImportTables {
             .await
     }
 
-    /// Stop the fetch of the cover of the content `content_hash`'s pick from
-    /// starting an import, as a person's cancel of an identification does.
-    pub async fn hold_pick_cover_import(&self, content_hash: &str) -> Result<(), DbError> {
-        let content_hash = content_hash.to_string();
-        self.store.write(move |sql| hold_pick_cover_import(&sql, &content_hash)).await
-    }
-
     /// End the fetch `fetch_id` of the cover of the content `content_hash`
     /// with `fetched`, in one write: the picture goes into the draft, unless
     /// the draft has the picture of an entry before it, and a failure into the

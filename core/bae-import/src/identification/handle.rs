@@ -53,16 +53,51 @@ impl IdentificationHandle {
     }
 
     /// Identify this candidate now with a fresh run, whatever is stored or
-    /// running. The queue marks it waiting as it takes the request: the queue
-    /// is the one writer of that mark.
-    pub fn rerun_identify(&self, candidate_key: crate::CandidateKey) {
+    /// running: it is on the queue, as a person's request, once this returns.
+    /// Fails when the request could not be written, as for a candidate an
+    /// import has claimed or this device imported, or when the queue has
+    /// stopped. A candidate that is set aside stores no answer, so it is not
+    /// queued.
+    ///
+    /// Dropping the caller does not undo the request.
+    pub async fn rerun_identify(
+        &self,
+        candidate_key: crate::CandidateKey,
+    ) -> Result<(), crate::ImportError> {
         if self.token.is_cancelled() {
-            return;
+            return Err(crate::ImportError::Stopped);
         }
-        let sent = self.commands.send(Command::Request { candidate_key: candidate_key.clone() });
-        if sent.is_err() {
-            warn!("identification: the queue has stopped; {candidate_key} was not identified");
+        let (import, commands) = (self.import.clone(), self.commands.clone());
+        self.import
+            .committed(async move {
+                if import.ask_identification(&candidate_key).await?.is_empty() {
+                    warn!(
+                        "identification: cannot identify {candidate_key}: no answer can be stored \
+                         for it"
+                    );
+                    return Ok(());
+                }
+                commands.send(Command::Asked).map_err(|_| crate::ImportError::Stopped)
+            })
+            .await
+    }
+
+    /// Identify again, as a person's request, each candidate whose run has not
+    /// answered: what its run asks has changed since it started. A stopped
+    /// queue has no run.
+    pub(crate) async fn rerun_every_run(&self) -> Result<(), crate::ImportError> {
+        if self.token.is_cancelled() {
+            return Ok(());
         }
+        let (import, commands) = (self.import.clone(), self.commands.clone());
+        self.import
+            .committed(async move {
+                if !import.ask_running_identifications_again().await?.is_empty() {
+                    commands.send(Command::Asked).map_err(|_| crate::ImportError::Stopped)?;
+                }
+                Ok(())
+            })
+            .await
     }
 
     /// Start again the checks against pictures that are running, so that they
@@ -107,7 +142,7 @@ impl IdentificationHandle {
         candidate_key: crate::CandidateKey,
     ) -> Result<(), crate::ImportError> {
         if self.import.automatic_run_owed(&candidate_key).await? {
-            self.rerun_identify(candidate_key);
+            self.rerun_identify(candidate_key).await?;
         }
         Ok(())
     }
@@ -148,19 +183,28 @@ impl IdentificationHandle {
     /// Make one change to what a candidate's identification asks about, and
     /// run it again when what it looks up has changed: a run takes its choices
     /// at its start, so a person changing one is asking for a run that reads
-    /// it. Any run already going for this candidate is superseded. Striking
-    /// a catalog number out is such a change: a struck number is searched by
-    /// nobody.
+    /// it. One write stores the change and the request, which replaces a run
+    /// already going for this candidate. Striking a catalog number out is such
+    /// a change: a struck number is searched by nobody.
+    ///
+    /// Dropping the caller undoes neither.
     async fn edit_candidate_lookup_choices(
         &self,
         candidate_key: crate::CandidateKey,
         edit: bae_identify::LookupChoiceEdit,
     ) -> Result<(), crate::ImportError> {
-        let change = self.import.edit_candidate_lookup_choices(&candidate_key, edit).await?;
-        if change == bae_identify::ChoiceChange::Lookups {
-            self.rerun_identify(candidate_key);
+        if self.token.is_cancelled() {
+            return Err(crate::ImportError::Stopped);
         }
-        Ok(())
+        let (import, commands) = (self.import.clone(), self.commands.clone());
+        self.import
+            .committed(async move {
+                if import.edit_candidate_lookup_choices(&candidate_key, edit).await?.is_empty() {
+                    return Ok(());
+                }
+                commands.send(Command::Asked).map_err(|_| crate::ImportError::Stopped)
+            })
+            .await
     }
 
     /// Where one pane says which candidate it shows, for as long as the pane
@@ -169,49 +213,43 @@ impl IdentificationHandle {
         ShownCandidate { commands: self.commands.clone(), shown: None }
     }
 
-    /// Take these candidates' jobs off the queue, whatever they are doing, and
-    /// store nothing. Returns once they are gone; fails when the queue has
-    /// stopped, or with the first ending of a candidate's standing that could
-    /// not be written.
+    /// Cancel the identification of these candidates, whatever each is doing,
+    /// and of each other candidate with the same files, and store nothing.
+    /// Returns once their runs have stopped; fails when the cancel could not be
+    /// written or the queue has stopped.
+    ///
+    /// Dropping the caller does not undo the cancel.
     pub async fn cancel(
         &self,
         candidate_keys: Vec<crate::CandidateKey>,
     ) -> Result<(), crate::ImportError> {
-        let (done, cancelled) = tokio::sync::oneshot::channel();
-        self.send_cancel(Command::Cancel { candidate_keys, done })?;
-        Self::await_cancel(cancelled).await
+        let (import, commands) = (self.import.clone(), self.commands.clone());
+        self.import
+            .committed(async move {
+                let cancelled = import.cancel_identifications(candidate_keys.clone()).await?;
+                tell_cancelled(&commands, candidate_keys, cancelled).await
+            })
+            .await
     }
 
-    /// [`Self::cancel`] every job on the queue.
+    /// [`Self::cancel`] for each candidate being identified.
     pub async fn cancel_all(&self) -> Result<(), crate::ImportError> {
-        let (done, cancelled) = tokio::sync::oneshot::channel();
-        self.send_cancel(Command::CancelAll { done })?;
-        Self::await_cancel(cancelled).await
+        let (import, commands) = (self.import.clone(), self.commands.clone());
+        self.import
+            .committed(async move {
+                let cancelled = import.cancel_every_identification().await?;
+                tell_cancelled(&commands, Vec::new(), cancelled).await
+            })
+            .await
     }
 
-    fn send_cancel(&self, command: Command) -> Result<(), crate::ImportError> {
-        self.commands.send(command).map_err(|error| crate::ImportError::Internal {
-            detail: format!("the identification queue has stopped: {error}"),
-        })
-    }
-
-    async fn await_cancel(
-        cancelled: tokio::sync::oneshot::Receiver<Result<(), crate::ImportError>>,
-    ) -> Result<(), crate::ImportError> {
-        cancelled.await.map_err(|error| crate::ImportError::Internal {
-            detail: format!("the identification queue stopped before the cancel ended: {error}"),
-        })?
-    }
-
-    /// Wait until every release found so far has been admitted and every
-    /// automatic job has ended.
+    /// Wait until every identification that no person asked for has ended.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn automatic_drained_for_test(&self) {
         self.drained(super::Drain::Automatic).await;
     }
 
-    /// Wait until every release found so far has been admitted and every job,
-    /// automatic or asked for, has ended.
+    /// Wait until every identification has ended.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn drained_for_test(&self) {
         self.drained(super::Drain::Every).await;
@@ -247,9 +285,23 @@ impl IdentificationHandle {
     }
 }
 
+/// Tell the queue's loop what a cancel that `asked` named ended, and wait until
+/// its runs have stopped.
+async fn tell_cancelled(
+    commands: &mpsc::UnboundedSender<Command>,
+    asked: Vec<crate::CandidateKey>,
+    cancelled: Vec<crate::tables::CancelledIdentification>,
+) -> Result<(), crate::ImportError> {
+    let (done, stopped) = tokio::sync::oneshot::channel();
+    commands
+        .send(Command::Cancelled { asked, cancelled, done })
+        .map_err(|_| crate::ImportError::Stopped)?;
+    stopped.await.map_err(|_| crate::ImportError::Stopped)
+}
+
 /// The candidate one pane shows. While a pane shows a candidate, the queue
-/// starts that candidate's job ahead of every other waiting job, and its runs'
-/// calls are admitted ahead of every other call, those already waiting
+/// starts that candidate ahead of every other that waits, and its runs' calls
+/// are admitted ahead of every other call, those already waiting
 /// included. Dropping it says the pane shows nothing.
 pub struct ShownCandidate {
     commands: mpsc::UnboundedSender<Command>,

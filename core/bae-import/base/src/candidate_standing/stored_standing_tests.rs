@@ -16,7 +16,16 @@ fn at(stage: IdentificationStage) -> Option<StoredIdentification> {
 }
 
 fn queued() -> Option<StoredIdentification> {
-    at(IdentificationStage::Queued { admission: Admission::Automatic })
+    waiting(1, None)
+}
+
+/// Waiting at `place`, or taken by `run`.
+fn waiting(place: i64, run: Option<IdentifyRunId>) -> Option<StoredIdentification> {
+    at(IdentificationStage::Queued {
+        admission: Admission::Automatic,
+        place: QueuePlace::of_number(place),
+        run,
+    })
 }
 
 fn failed() -> Option<StoredIdentification> {
@@ -28,37 +37,86 @@ fn failed() -> Option<StoredIdentification> {
 /// An admission waits for a run whatever stood before it.
 #[test]
 fn an_admission_waits_over_whatever_stood() {
-    let admit = IdentificationChange::Admit { files: files(1), admission: Admission::Requested };
-    for stored in [None, queued(), at(IdentificationStage::Finalizing { run: run(1) }), failed()] {
+    let place = QueuePlace::of_number(7);
+    let admit =
+        IdentificationChange::Admit { files: files(1), admission: Admission::Requested, place };
+    for stored in [
+        None,
+        queued(),
+        waiting(1, Some(run(1))),
+        at(IdentificationStage::Finalizing { run: run(1) }),
+        failed(),
+    ] {
         assert_eq!(
             admit.applied(stored.as_ref()),
             Some(StoredIdentification {
                 files: files(1),
-                stage: IdentificationStage::Queued { admission: Admission::Requested },
+                stage: IdentificationStage::Queued {
+                    admission: Admission::Requested,
+                    place,
+                    run: None,
+                },
             })
         );
     }
 }
 
-/// A run starts only from the wait for the files it reads: a run that lost
-/// that wait reports into nothing.
+/// The queue takes a candidate that waits, and keeps its place and its run
+/// until the run starts. A candidate that has a run is taken by no other.
 #[test]
-fn a_run_starts_only_from_the_wait_for_its_files() {
-    let started = IdentificationChange::RunStarted { files: files(0), run: run(2) };
+fn a_run_takes_only_a_candidate_that_waits() {
+    let taken = IdentificationChange::Taken { run: run(2) };
+    assert_eq!(taken.applied(waiting(3, None).as_ref()), waiting(3, Some(run(2))));
+    for stored in
+        [None, failed(), waiting(3, Some(run(1))), at(IdentificationStage::Running { run: run(1) })]
+    {
+        assert_eq!(taken.applied(stored.as_ref()), stored);
+    }
+    let moved = IdentificationChange::Move { place: QueuePlace::of_number(-1) };
+    assert_eq!(moved.applied(queued().as_ref()), waiting(-1, None));
+    for stored in [None, failed(), at(IdentificationStage::Running { run: run(1) })] {
+        assert_eq!(moved.applied(stored.as_ref()), stored);
+    }
+}
+
+/// A run starts only where it was taken from the queue: a run whose candidate
+/// waits again reports into nothing.
+#[test]
+fn a_run_starts_only_where_it_was_taken() {
+    let started = IdentificationChange::RunStarted { run: run(2) };
     assert_eq!(
-        started.applied(queued().as_ref()),
+        started.applied(waiting(1, Some(run(2))).as_ref()),
         at(IdentificationStage::Running { run: run(2) })
     );
     for stored in [
         None,
         failed(),
+        queued(),
+        waiting(1, Some(run(3))),
         at(IdentificationStage::Running { run: run(3) }),
-        Some(StoredIdentification {
-            files: files(1),
-            stage: IdentificationStage::Queued { admission: Admission::Automatic },
-        }),
     ] {
         assert_eq!(started.applied(stored.as_ref()), stored);
+    }
+}
+
+/// A run that could not start fails its own candidate, a run's failure fails a
+/// candidate that waited for it, and a check's failure never replaces a later
+/// identification.
+#[test]
+fn a_failed_start_and_a_failed_check_leave_a_later_identification() {
+    let failure = SaveFailure::NotWritten { error: "the disk is full".to_string() };
+    let start = IdentificationChange::StartFailed { run: run(1), failure: failure.clone() };
+    assert_eq!(start.applied(waiting(1, Some(run(1))).as_ref()), failed());
+    for stored in [None, queued(), waiting(1, Some(run(2)))] {
+        assert_eq!(start.applied(stored.as_ref()), stored);
+    }
+    let wait = IdentificationChange::WaitFailed { failure: failure.clone() };
+    assert_eq!(wait.applied(queued().as_ref()), failed());
+    assert_eq!(wait.applied(None), None);
+    let check = IdentificationChange::CheckFailed { files: files(0), failure };
+    assert_eq!(check.applied(None), failed());
+    for stored in [queued(), at(IdentificationStage::Running { run: run(1) })] {
+        assert_eq!(check.applied(stored.as_ref()), stored);
     }
 }
 
@@ -82,6 +140,8 @@ fn a_run_s_changes_move_that_run_alone() {
 
     let ended = IdentificationChange::RunEnded { run: run(1) };
     assert_eq!(ended.applied(running.as_ref()), None);
+    assert_eq!(ended.applied(waiting(1, Some(run(1))).as_ref()), None);
+    assert_eq!(ended.applied(queued().as_ref()), queued());
     assert_eq!(ended.applied(other.as_ref()), other);
     assert_eq!(
         ended.applied(at(IdentificationStage::Finalizing { run: run(1) }).as_ref()),
@@ -141,19 +201,18 @@ fn an_import_is_asked_only_of_an_answer_reading_its_pick() {
     assert!(ended.ended_with_import_asked());
 }
 
-/// A cancel ends a run or an answer, and leaves a wait or a failure.
+/// A cancel ends a wait, a run or an answer, and leaves a failure.
 #[test]
-fn a_cancel_ends_a_run_or_an_answer_and_nothing_else() {
+fn a_cancel_ends_whatever_is_in_flight() {
     let cancelled = IdentificationChange::Cancelled;
     for stored in [
+        queued(),
         at(IdentificationStage::Running { run: run(1) }),
         at(IdentificationStage::Finalizing { run: run(1) }),
     ] {
         assert_eq!(cancelled.applied(stored.as_ref()), None);
     }
-    for stored in [queued(), failed()] {
-        assert_eq!(cancelled.applied(stored.as_ref()), stored);
-    }
+    assert_eq!(cancelled.applied(failed().as_ref()), failed());
     assert_eq!(IdentificationChange::Withdraw.applied(queued().as_ref()), None);
     assert_eq!(IdentificationChange::Withdraw.applied(failed().as_ref()), failed());
 }

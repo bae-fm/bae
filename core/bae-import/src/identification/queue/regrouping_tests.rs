@@ -89,7 +89,7 @@ async fn answered(fixture: &Fixture, hash: &str) -> bool {
 
 /// Ask to identify `key`, returning once the queue has taken the request.
 async fn identify(fixture: &Fixture, key: &crate::CandidateKey) {
-    fixture.identification().rerun_identify(key.clone());
+    fixture.identification().rerun_identify(key.clone()).await.unwrap();
     tokio::time::timeout(HANG_GUARD, fixture.identification().commands_taken_for_test())
         .await
         .expect("the queue takes the request");
@@ -221,6 +221,7 @@ async fn a_decision_ends_the_identification(way: Way, decision: Decision, held: 
         .expect("the decision does not panic")
         .expect("bae makes the decision while it identifies");
     if let Held::Lookup = held {
+        fixture.identification().commands_taken_for_test().await;
         assert!(!fixture.import.is_identifying(&target), "the ended run stops");
     }
     fixture.provider.release();
@@ -400,10 +401,10 @@ enum Answer {
 }
 
 /// Another listed folder has the same files as the release being identified,
-/// so one job holds both. Combining the release the run is of, and also
+/// so one run answers both. Combining the release the run is of, and also
 /// separating it again, leaves the other copy and the returned release
 /// identified.
-async fn releases_that_share_an_ended_runs_job_are_identified(
+async fn releases_that_share_an_ended_runs_files_are_identified(
     way: Way,
     answer: Answer,
     separate_again: bool,
@@ -482,11 +483,11 @@ async fn releases_that_share_an_ended_runs_job_are_identified(
     }
 }
 
-macro_rules! releases_that_share_an_ended_runs_job_are_identified {
+macro_rules! releases_that_share_an_ended_runs_files_are_identified {
     ($($test:ident: $way:ident, $answer:ident, $separate_again:literal;)*) => {$(
         #[tokio::test(flavor = "multi_thread")]
         async fn $test() {
-            releases_that_share_an_ended_runs_job_are_identified(
+            releases_that_share_an_ended_runs_files_are_identified(
                 Way::$way,
                 Answer::$answer,
                 $separate_again,
@@ -496,7 +497,7 @@ macro_rules! releases_that_share_an_ended_runs_job_are_identified {
     )*};
 }
 
-releases_that_share_an_ended_runs_job_are_identified! {
+releases_that_share_an_ended_runs_files_are_identified! {
     a_copy_is_identified_after_its_double_is_combined_picked: Picked, AtItsWrite, false;
     a_copy_is_identified_after_its_double_is_combined_and_separated_picked:
         Picked, AtItsWrite, true;
@@ -703,8 +704,8 @@ async fn an_import_of_a_combination_taking_from_a_folder_refuses_reading_it_as_o
 }
 
 /// A combine made after the run's answer is stored, and before the queue takes
-/// the settle's result, ends no run: the job keeps its settle, and the other
-/// members are not identified again over the stored answer.
+/// the settle's result, ends no run: the queue keeps the settle, and the other
+/// releases with the same files are not identified again over the stored answer.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_combine_after_the_answer_is_stored_leaves_the_settle() {
     let (fixture, dirs) = two_releases(Way::Picked).await;
@@ -712,26 +713,32 @@ async fn a_combine_after_the_answer_is_stored_leaves_the_settle() {
     fixture.scan(3).await;
     let keys = keys_of(&dirs);
     let context = fixture.context();
-    let mut members = Vec::new();
-    for key in [keys[0].clone(), crate::CandidateKey::folder(&copy)] {
-        let candidate = fixture.import.answerable_candidate(&key).await.unwrap();
-        members.push(candidate.expect("the release can be answered"));
-    }
-    let representative = members[0].clone();
-    let mut queue = Queue::default();
-    queue.place(&context, members, Admission::Requested).await;
+    let copy = crate::CandidateKey::folder(&copy);
+    fixture.import.ask_identification(&copy).await.unwrap();
+    let candidate = fixture.import.answerable_candidate(&keys[0]).await.unwrap();
+    let candidate = candidate.expect("the release can be answered");
 
     let (run, state) = (fixture.import.new_identification_run(), found_nothing());
     fixture.import.hold_answer_for_test(&keys[0], run, &state).await;
     let abandon = CancellationToken::new();
-    queue.jobs[0].state =
-        JobState::Settling { representative: keys[0].clone(), run, abandon: abandon.clone() };
-    let settled = settle_answer(&context, &representative, run, concluded(state), &abandon).await;
+    let mut queue = Queue {
+        runs: vec![Run {
+            candidate: candidate.clone(),
+            files: CandidateFiles::of(&candidate),
+            admission: Admission::Requested,
+            run,
+            work: context.catalogs.new_work(),
+            state: RunState::Settling { abandon: abandon.clone() },
+        }],
+        ..Queue::default()
+    };
+    let settled = settle_answer(&context, &candidate, run, concluded(state), &abandon).await;
     assert!(matches!(settled, Settled::Stored { .. }), "{settled:?}");
     fixture.import.combine_candidates(keys.to_vec()).await.unwrap();
 
-    queue.give_up_settle(&context, &keys[0]).await;
+    follow_rows(&context, &mut queue).await;
 
     assert!(!abandon.is_cancelled(), "the settle goes on");
-    assert!(matches!(queue.jobs[0].state, JobState::Settling { .. }));
+    assert!(matches!(queue.runs[0].state, RunState::Settling { .. }));
+    assert_eq!(fixture.identification_status(&copy).await, None, "the answer covers the copy");
 }

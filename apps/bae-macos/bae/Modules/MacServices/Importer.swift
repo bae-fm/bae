@@ -129,7 +129,7 @@ public final class Importer: Sendable, Observable {
             @escaping @Sendable (Data, BridgeLookupChoiceEdit) async throws ->
             BridgePaneOutcome = { _, _ in .done },
         rerunIdentifyForCandidate:
-            @escaping @Sendable (Data) -> Void = { _ in },
+            @escaping @Sendable (Data) async throws -> Void = { _ in },
         cancelAllIdentification:
             @escaping @Sendable () async throws -> Void = {},
         cancelCandidateIdentification:
@@ -434,13 +434,14 @@ extension Importer {
 
     /// Identify a folder candidate again, over what the candidate says its
     /// lookup asks about and the sources the library asks now. Whatever is
-    /// running for it is superseded, and any stored answer is replaced.
+    /// running for it is superseded, and any stored answer is replaced. It is
+    /// on the identification queue once this returns.
     ///
     /// Re-asking the providers that failed is this same command: every lookup
     /// goes out again, and core's response cache answers the ones that had
     /// already succeeded.
-    public func rerunIdentifyForCandidate(_ candidateKey: Data) {
-        operations.rerunIdentifyForCandidate(candidateKey)
+    public func rerunIdentifyForCandidate(_ candidateKey: Data) async throws {
+        try await operations.rerunIdentifyForCandidate(candidateKey)
     }
 
     /// Take every candidate off the identification queue.

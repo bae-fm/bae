@@ -1,170 +1,76 @@
-//! The queue, and the one loop that owns it. Surfaces read what the queue
-//! publishes into the candidate runtime.
+//! The loop that runs the identification queue. The queue itself is the rows
+//! of `import_candidate_standing` that say `queued`: whoever asks for an
+//! identification, and whatever ends one, writes the candidate's row in the
+//! write that does so, and the loop takes the next row. In memory the loop keeps
+//! what the rows do not say: the tasks of the runs it has going, which candidate
+//! each open pane shows, and the checks. Surfaces read the rows.
 
 use super::*;
+use crate::tables::NextIdentification;
 use bae_catalogs::providers::Awaiting;
 use futures_util::StreamExt as _;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 use tokio::task::JoinSet;
 
 mod checks;
 mod finish;
 mod reactions;
-mod requests;
 
 use bae_util::task_failure::TaskFailed;
 use finish::finish;
 use reactions::handle_events;
-use requests::request;
 
-/// One candidate on the queue, and which admission put it there.
-struct QueuedCandidate {
+/// A run that the loop started for the candidate it took off the queue.
+struct Run {
     candidate: FolderCandidate,
+    files: CandidateFiles,
+    /// What a test waits for the runs of.
+    #[cfg(any(test, feature = "test-utils"))]
     admission: Admission,
-}
-
-/// Every entry that shares one identity. One member runs, and its stored
-/// answer covers them all.
-struct Job {
-    identity: CandidateFiles,
-    /// What the catalogs know the calls of every run of this job by, so a
-    /// person opening one of its members moves them all ahead.
+    run: IdentifyRunId,
+    /// What the catalogs know its calls by, so a person opening the candidate,
+    /// or one that waits for its answer, moves them ahead.
     work: CallWork,
-    /// At least one: a job is removed with its last member.
-    members: Vec<QueuedCandidate>,
-    state: JobState,
+    state: RunState,
 }
 
-/// Where a job stands. `representative` is the member whose run answers for
-/// the job.
-enum JobState {
-    Waiting,
-    Running {
-        representative: crate::CandidateKey,
-        run: IdentifyRunId,
-    },
+enum RunState {
+    /// It asks the catalogs, holding one of the queue's slots.
+    Going,
+    /// It answered, and its answer is settled. It holds no slot: reading the
+    /// release the answer picks runs beside the queue rather than ahead of the
+    /// next run.
     Settling {
-        representative: crate::CandidateKey,
-        run: IdentifyRunId,
         /// Tells the settle to give its answer up before it writes.
         abandon: CancellationToken,
     },
 }
 
-impl Job {
-    /// A job is a request when any of its members is.
-    fn admission(&self) -> Admission {
-        if self.members.iter().any(|member| member.admission == Admission::Requested) {
-            Admission::Requested
-        } else {
-            Admission::Automatic
-        }
-    }
-
-    /// The class its runs' calls ask for: by its admission, or awaited
-    /// while a person has one of its members open.
-    fn class(&self) -> CallClass {
-        let priority = match self.admission() {
-            Admission::Requested => CallPriority::Requested,
-            Admission::Automatic => CallPriority::Background,
-        };
-        CallClass::of_work(priority, self.work)
-    }
-
-    fn holds(&self, key: &crate::CandidateKey) -> bool {
-        self.members.iter().any(|member| member.candidate.key() == *key)
-    }
-
-    fn keys(&self) -> Vec<crate::CandidateKey> {
-        self.members.iter().map(|member| member.candidate.key()).collect()
-    }
-
-    /// Whether a run of this job holds one of the queue's slots. A settling
-    /// job holds none: its run has answered, and reading the release the
-    /// answer picks runs beside the queue rather than ahead of the next run.
-    fn holds_a_slot(&self) -> bool {
-        match self.state {
-            JobState::Running { .. } => true,
-            JobState::Waiting | JobState::Settling { .. } => false,
-        }
-    }
-
-    /// The member whose run is answering this job, while one is running.
-    fn running_representative(&self) -> Option<crate::CandidateKey> {
-        match &self.state {
-            JobState::Running { representative, .. } => Some(representative.clone()),
-            JobState::Waiting | JobState::Settling { .. } => None,
-        }
-    }
-
-    /// Every member with the files it is identified as.
-    fn marks(&self) -> Vec<(crate::CandidateKey, CandidateFiles)> {
-        self.members
-            .iter()
-            .map(|member| (member.candidate.key(), CandidateFiles::of(&member.candidate)))
-            .collect()
-    }
-
-    /// Mark every member as waiting again; a run's first report took its
-    /// representative's mark off.
-    async fn mark_waiting(&self, context: &Context) {
-        record(
-            context,
-            "Mark a job's candidates waiting",
-            None,
-            context.import.admit_identification(self.marks(), self.admission()).await,
-        );
-    }
-
-    /// Keep waiting the members whose marks still wait. A decision that the
-    /// queue has not heard of yet may have ended one, which stays ended.
-    async fn keep_waiting(&self, context: &Context) {
-        record(
-            context,
-            "Keep a job's candidates waiting",
-            None,
-            context.import.requeue_identification(self.keys(), self.admission()).await,
-        );
-    }
-}
-
-/// How the queue holds one key.
-struct Held {
-    admission: Admission,
-    identity: CandidateFiles,
-    /// Whether a run of this key's own is answering or being written.
-    running: bool,
-}
-
-/// Every identification that is waiting, running, or being written.
+/// What the loop keeps in memory.
 #[derive(Default)]
 pub(super) struct Queue {
-    /// The jobs in the order they run: requests first, each in the order it
-    /// was admitted. A job a person has open runs ahead of them all.
-    jobs: VecDeque<Job>,
+    /// In the order they started.
+    runs: Vec<Run>,
     /// The candidate each open pane shows, once per pane showing it.
     shown: Vec<crate::CandidateKey>,
+    /// The files the shown candidates were being identified as when the loop
+    /// last read the rows: a shown candidate may wait for the run of another
+    /// with the same files.
+    shown_files: Vec<CandidateFiles>,
+    /// The work whose calls the catalogs admit as awaited.
+    awaited: BTreeSet<CallWork>,
+    /// Whether the loop is to look for a row to take once it has a free slot:
+    /// from a change that may have left one waiting until it finds none.
+    look_for_waiting: bool,
+    /// Whether the store failed the last take, so the loop takes again after
+    /// [`TAKE_AGAIN_AFTER`] if nothing wakes it sooner.
+    take_failed: bool,
     /// The checks of stored answers against their folders' pictures, which
     /// take no slot.
     checks: checks::Checks,
 }
 
 impl Queue {
-    /// Whether a person has one of `job`'s members open.
-    fn is_awaited(&self, job: &Job) -> bool {
-        job.members.iter().any(|member| self.shown.contains(&member.candidate.key()))
-    }
-
-    /// The work of every job and every check a person has open.
-    fn awaited_work(&self) -> BTreeSet<CallWork> {
-        self.jobs
-            .iter()
-            .filter(|job| self.is_awaited(job))
-            .map(|job| job.work)
-            .chain(self.checks.awaited_work(&self.shown))
-            .collect()
-    }
-
     /// A pane that showed `was` shows `now`.
     fn show(&mut self, was: Option<crate::CandidateKey>, now: Option<crate::CandidateKey>) {
         if let Some(was) = was {
@@ -175,369 +81,164 @@ impl Queue {
         self.shown.extend(now);
     }
 
-    fn index_of_key(&self, key: &crate::CandidateKey) -> Option<usize> {
-        self.jobs.iter().position(|job| job.holds(key))
-    }
-
-    fn index_of_identity(&self, identity: &CandidateFiles) -> Option<usize> {
-        self.jobs.iter().position(|job| &job.identity == identity)
-    }
-
-    /// How the queue holds `key`, if it does.
-    fn held(&self, key: &crate::CandidateKey) -> Option<Held> {
-        let job = &self.jobs[self.index_of_key(key)?];
-        let member = job
-            .members
-            .iter()
-            .find(|member| member.candidate.key() == *key)
-            .expect("the located job holds the key");
-        let running = match &job.state {
-            JobState::Waiting => false,
-            JobState::Running { representative, .. }
-            | JobState::Settling { representative, .. } => representative == key,
+    /// Tell the catalogs the work of every run and every check a person has
+    /// open, where it changed.
+    fn await_shown_work(&mut self, context: &Context) {
+        let shown = |run: &&Run| {
+            self.shown.contains(&run.candidate.key()) || self.shown_files.contains(&run.files)
         };
-        Some(Held { admission: member.admission, identity: job.identity.clone(), running })
+        let awaited = self
+            .runs
+            .iter()
+            .filter(shown)
+            .map(|run| run.work)
+            .chain(self.checks.awaited_work(&self.shown))
+            .collect();
+        if awaited != self.awaited {
+            context.catalogs.await_work(Awaiting::Identification, &awaited);
+            self.awaited = awaited;
+        }
     }
 
-    /// Whether no job `drain` names is left.
+    fn index_of(&self, run: IdentifyRunId) -> Option<usize> {
+        self.runs.iter().position(|held| held.run == run)
+    }
+
+    /// Whether `run` is going: it has not answered, and the loop has not
+    /// dropped it.
+    fn is_going(&self, run: IdentifyRunId) -> bool {
+        self.runs.iter().any(|held| held.run == run && matches!(held.state, RunState::Going))
+    }
+
+    fn has_a_free_slot(&self) -> bool {
+        self.runs.iter().filter(|run| matches!(run.state, RunState::Going)).count() < MAX_IN_FLIGHT
+    }
+
+    /// Whether no run and no waiting row that `drain` names is left.
     #[cfg(any(test, feature = "test-utils"))]
-    fn is_drained(&self, drain: super::Drain) -> bool {
-        match drain {
-            super::Drain::Automatic => {
-                !self.jobs.iter().any(|job| job.admission() == Admission::Automatic)
-            }
-            super::Drain::Every => self.jobs.is_empty(),
-        }
-    }
-
-    /// How many jobs hold a slot: the ones whose runs are going.
-    fn held_slots(&self) -> usize {
-        self.jobs.iter().filter(|job| job.holds_a_slot()).count()
-    }
-
-    /// Put every candidate on the queue under `admission` and mark them all in
-    /// one change: the one way onto the queue.
-    ///
-    /// An automatic job goes to the back and a request goes ahead of every
-    /// waiting automatic job. A candidate already held as this identity is
-    /// left alone by an automatic admission and restarted by a request; one
-    /// held as another identity is taken out first.
-    pub(super) async fn place(
-        &mut self,
-        context: &Context,
-        candidates: Vec<FolderCandidate>,
-        admission: Admission,
-    ) {
-        let mut marked = Vec::new();
-        for candidate in candidates {
-            let key = candidate.key();
-            let identity = CandidateFiles::of(&candidate);
-            if let Some(index) = self.index_of_key(&key) {
-                if admission == Admission::Automatic && self.jobs[index].identity == identity {
-                    continue;
-                }
-                self.take_out(context, &key).await;
-            }
-            checks::replace(context, self, &key, &identity).await;
-            let mark = (key, identity.clone());
-            let entry = QueuedCandidate { candidate, admission };
-            match (self.index_of_identity(&identity), admission) {
-                (Some(index), Admission::Automatic) => self.jobs[index].members.push(entry),
-                (Some(index), Admission::Requested) => {
-                    let job = &mut self.jobs[index];
-                    // The person's candidate is the one whose files the run reads.
-                    job.members.insert(0, entry);
-                    let running = job.running_representative();
-                    job.state = JobState::Waiting;
-                    if let Some(representative) = running {
-                        cancel(context, &representative).await;
-                    }
-                    let job = self.jobs.remove(index).expect("the located job still exists");
-                    job.mark_waiting(context).await;
-                    let position = self.request_position();
-                    self.jobs.insert(position, job);
-                }
-                (None, _) => {
-                    let job = Job {
-                        identity,
-                        work: context.catalogs.new_work(),
-                        members: vec![entry],
-                        state: JobState::Waiting,
-                    };
-                    match admission {
-                        Admission::Automatic => self.jobs.push_back(job),
-                        Admission::Requested => {
-                            let position = self.request_position();
-                            self.jobs.insert(position, job);
-                        }
-                    }
-                }
-            }
-            marked.push(mark);
-        }
-        record(
-            context,
-            "Mark the admitted candidates waiting",
-            None,
-            context.import.admit_identification(marked, admission).await,
-        );
-    }
-
-    /// Remove `key` from whatever job holds it, ending the run it was
-    /// answering for, and leave its mark to the caller.
-    async fn take_out(&mut self, context: &Context, key: &crate::CandidateKey) {
-        let Some(index) = self.index_of_key(key) else {
-            return;
+    async fn is_drained(&self, context: &Context, drain: super::Drain) -> bool {
+        let named = |admission: Admission| match drain {
+            super::Drain::Automatic => admission == Admission::Automatic,
+            super::Drain::Every => true,
         };
-        // A settling job keeps its answer: the write ends itself either way.
-        let lost_its_run = matches!(
-            &self.jobs[index].state,
-            JobState::Running { representative, .. } if representative == key
-        );
-        if lost_its_run {
-            cancel(context, key).await;
-        }
-        self.leave_job(context, index, key, lost_its_run).await;
-    }
-
-    /// The release at `key` left the scan while the answer of its run is
-    /// settled. Where a decision refused that answer, as a combine or a
-    /// separation does, the queue gives the settle up, so the rest of its job
-    /// does not wait for an answer the write refuses, and a release that comes
-    /// back does not join a job that is over. A release gone for another
-    /// reason keeps its settle, and so does one whose answer the write stored
-    /// before the decision, which then refused nothing.
-    async fn give_up_settle(&mut self, context: &Context, key: &crate::CandidateKey) {
-        let settling = self.jobs.iter().enumerate().find_map(|(index, job)| match &job.state {
-            JobState::Settling { representative, run, abandon } if representative == key => {
-                Some((index, *run, abandon.clone()))
-            }
-            _ => None,
-        });
-        let Some((index, run, abandon)) = settling else {
-            return;
-        };
-        match context.import.identification_answer_refused(run).await {
-            Ok(true) => {}
-            Ok(false) => return,
-            Err(error) => {
-                record(
-                    context,
-                    "Read whether an identification run's answer is refused",
-                    Some(key),
-                    Err(error),
-                );
-                return;
-            }
-        }
-        abandon.cancel();
-        self.leave_job(context, index, key, true).await;
-    }
-
-    /// Remove `key` from the job at `index`, if it is a member. `run_over`
-    /// says that the job's run was `key`'s and will not answer for it, so the
-    /// rest wait for a run of their own.
-    async fn leave_job(
-        &mut self,
-        context: &Context,
-        index: usize,
-        key: &crate::CandidateKey,
-        run_over: bool,
-    ) {
-        let job = &mut self.jobs[index];
-        job.members.retain(|member| member.candidate.key() != *key);
-        if run_over {
-            job.state = JobState::Waiting;
-        }
-        if job.members.is_empty() {
-            self.jobs.remove(index);
-        } else if run_over {
-            // The rest have waited for this answer, so they go to the head.
-            let job = self.jobs.remove(index).expect("the located job still exists");
-            job.keep_waiting(context).await;
-            self.jobs.push_front(job);
-        }
-    }
-
-    /// A person asked to import the files at `keys` once their pick's cover
-    /// arrives, which ended each one's identification in its own write: their
-    /// job leaves the queue whole, so that none of them is admitted again.
-    async fn drop_asked(&mut self, context: &Context, keys: &[crate::CandidateKey]) {
-        while let Some(index) = keys.iter().find_map(|key| self.index_of_key(key)) {
-            let job = self.jobs.remove(index).expect("the located job exists");
-            if let Some(representative) = job.running_representative() {
-                cancel(context, &representative).await;
-            }
-        }
-        for key in keys {
-            checks::follow_check(context, self, key).await;
-        }
-    }
-
-    /// Take `key` off the queue and off its waiting mark.
-    async fn withdraw(&mut self, context: &Context, key: &crate::CandidateKey) {
-        self.take_out(context, key).await;
-        withdraw(context, key).await;
-    }
-
-    /// A person cancelled `key`'s identification: its whole job leaves the
-    /// queue, its run ends and an answer being written is given up, and
-    /// nothing else happens. A run the queue did not start, such as a library
-    /// release's re-identify sheet, is ended too.
-    ///
-    /// Every ending is tried; the first that could not be written is the
-    /// cancel's failure, for the person who asked.
-    async fn cancel(
-        &mut self,
-        context: &Context,
-        key: &crate::CandidateKey,
-    ) -> Result<(), crate::ImportError> {
-        let Some(index) = self.index_of_key(key) else {
-            // A check is no identification, so a cancel leaves it going. Its
-            // extraction runs under the key, which ending an identification
-            // would stop.
-            if self.checks.is_running(key) {
-                return Ok(());
-            }
-            return context.import.cancel_identification(key).await;
-        };
-        let job = self.jobs.remove(index).expect("the located job still exists");
-        self.end_cancelled(context, job).await
-    }
-
-    async fn end_cancelled(
-        &mut self,
-        context: &Context,
-        job: Job,
-    ) -> Result<(), crate::ImportError> {
-        let mut ended = Ok(());
-        match &job.state {
-            JobState::Waiting => {}
-            JobState::Running { representative, .. } => {
-                first_failure(
-                    &mut ended,
-                    context.import.cancel_identification(representative).await,
-                );
-            }
-            // The write of an answer may have begun, which then stores its
-            // pick and no Import asked of it, the standing having ended.
-            JobState::Settling { abandon, representative, .. } => {
-                abandon.cancel();
-                first_failure(
-                    &mut ended,
-                    context.import.cancel_identification(representative).await,
-                );
-            }
-        }
-        for key in job.keys() {
-            first_failure(&mut ended, context.import.withdraw_identification(&key).await);
-        }
-        // A pick that the cancelled run or an earlier one stored imports
-        // nothing by the fetch of its cover.
-        first_failure(
-            &mut ended,
-            context
-                .tables
-                .hold_pick_cover_import(&job.identity.content_hash)
-                .await
-                .map_err(Into::into),
-        );
-        // A cancel ends the run, and the check an earlier answer is owed goes
-        // on.
-        for key in job.keys() {
-            checks::join(context, self, &key).await;
-        }
-        info!("identification: cancelled {} candidate(s) of one job", job.members.len());
-        ended
-    }
-
-    /// Take every entry with this identity off the queue because a read its
-    /// run starts from failed, and record the failure as each one's
-    /// identification, so its pane shows it and Retry identifies it again.
-    async fn fail_start(
-        &mut self,
-        context: &Context,
-        identity: &CandidateFiles,
-        doing: &str,
-        error: &crate::ImportError,
-    ) {
-        let Some(index) = self.index_of_identity(identity) else {
-            return;
-        };
-        let job = self.jobs.remove(index).expect("the located job still exists");
-        for (key, files) in job.marks() {
-            record(
-                context,
-                "Record that an identification run could not start",
-                Some(&key),
-                context
-                    .import
-                    .fail_identification_start(
-                        &key,
-                        &files,
-                        crate::SaveFailure::NotWritten {
-                            error: format!("could not {doing}: {error}"),
-                        },
-                    )
-                    .await,
-            );
-        }
-        for key in job.keys() {
-            checks::join(context, self, &key).await;
-        }
-    }
-
-    /// The waiting job a person has open, else the one nearest the front,
-    /// while a slot is free.
-    fn next_waiting(&self) -> Option<usize> {
-        if self.held_slots() >= MAX_IN_FLIGHT {
-            return None;
-        }
-        let waiting = |job: &Job| matches!(job.state, JobState::Waiting);
-        self.jobs
-            .iter()
-            .position(|job| waiting(job) && self.is_awaited(job))
-            .or_else(|| self.jobs.iter().position(waiting))
+        let waiting = context.tables.queue_for_test().await.expect("a test reads the queue");
+        !self.runs.iter().any(|run| named(run.admission))
+            && !waiting.into_iter().any(|(_, admission)| named(admission))
     }
 
     /// Stop every run the queue has going, at shutdown.
-    async fn cancel_every_run(&self, context: &Context) {
-        for job in &self.jobs {
-            if let JobState::Running { representative, .. } = &job.state {
-                cancel(context, representative).await;
+    async fn stop_every_run(&self, context: &Context) {
+        for run in &self.runs {
+            if matches!(run.state, RunState::Going) {
+                context.import.stop_identification(&run.candidate.key());
             }
         }
         checks::stop_all(context, self).await;
     }
+}
 
-    /// The running job whose representative is `key` on `run`; a superseded
-    /// run matches none.
-    fn running_job(&self, key: &crate::CandidateKey, run: IdentifyRunId) -> Option<usize> {
-        self.jobs.iter().position(|job| {
-            matches!(
-                &job.state,
-                JobState::Running { representative, run: running, .. }
-                    if representative == key && *running == run
-            )
-        })
+/// Bring what the loop keeps in memory in line with the rows, after something
+/// other than the loop may have changed them. A run that its candidate's row
+/// names no more stops. An answer being settled whose candidate is identified
+/// again settles to its end, as its write may have begun; where a decision
+/// refused the answer it is given up, and otherwise it settles to its end.
+async fn follow_rows(context: &Context, queue: &mut Queue) {
+    queue.look_for_waiting = true;
+    let keys = queue.runs.iter().map(|run| run.candidate.key());
+    let keys = keys.chain(queue.shown.iter().cloned()).collect();
+    let in_flight = match context.tables.identifications_in_flight(keys).await {
+        Ok(in_flight) => in_flight,
+        Err(error) => {
+            record(context, "Read what the queue's runs stand at", None, Err(error.into()));
+            return;
+        }
+    };
+    queue.shown_files = queue
+        .shown
+        .iter()
+        .filter_map(|key| in_flight.get(key))
+        .map(|identification| identification.files.clone())
+        .collect();
+    let mut ended = Vec::new();
+    for run in std::mem::take(&mut queue.runs) {
+        let key = run.candidate.key();
+        let now = in_flight.get(&key);
+        let over = now.and_then(|now| now.stage.run()) != Some(run.run)
+            && match &run.state {
+                RunState::Going => {
+                    context.import.stop_identification(&key);
+                    true
+                }
+                RunState::Settling { .. } if now.is_some() => true,
+                RunState::Settling { abandon } => {
+                    let refused = is_refused(context, &key, run.run).await;
+                    if refused {
+                        abandon.cancel();
+                    }
+                    refused
+                }
+            };
+        if over {
+            ended.push(run.files);
+        } else {
+            queue.runs.push(run);
+        }
     }
+    checks::drop_replaced(context, queue).await;
+    for files in ended {
+        checks::join_files(context, queue, &files.content_hash).await;
+    }
+}
 
-    /// The settling job an answer belongs to, if the queue still has one.
-    fn settling_job(
-        &self,
-        identity: &CandidateFiles,
-        key: &crate::CandidateKey,
-        run: IdentifyRunId,
-    ) -> Option<usize> {
-        self.jobs.iter().position(|job| {
-            &job.identity == identity
-                && matches!(
-                    &job.state,
-                    JobState::Settling { representative, run: settling, .. }
-                        if representative == key && *settling == run
-                )
-        })
+/// Whether the answer of `run` is refused. One that cannot be read counts as
+/// not refused: its write checks.
+async fn is_refused(context: &Context, key: &crate::CandidateKey, run: IdentifyRunId) -> bool {
+    match context.import.identification_answer_refused(run).await {
+        Ok(refused) => refused,
+        Err(error) => {
+            record(
+                context,
+                "Read whether an identification run's answer is refused",
+                Some(key),
+                Err(error),
+            );
+            false
+        }
     }
+}
+
+/// A person cancelled the identification of each of `asked`, whose write ended
+/// `cancelled`: their runs stop, and an answer being settled is given up. A run
+/// the loop did not start, such as a library release's re-identify sheet, stops
+/// too. The check an earlier answer is owed goes on.
+async fn end_cancelled(
+    context: &Context,
+    queue: &mut Queue,
+    asked: &[crate::CandidateKey],
+    cancelled: &[crate::tables::CancelledIdentification],
+) {
+    queue.look_for_waiting = true;
+    for run in cancelled.iter().filter_map(|cancelled| cancelled.run) {
+        let Some(index) = queue.index_of(run) else {
+            continue;
+        };
+        let run = queue.runs.remove(index);
+        match run.state {
+            RunState::Going => context.import.stop_identification(&run.candidate.key()),
+            RunState::Settling { abandon } => abandon.cancel(),
+        }
+    }
+    for key in asked {
+        // A check runs under the candidate's key and is no identification.
+        let held = queue.runs.iter().any(|run| run.candidate.key() == *key);
+        if !held && !queue.checks.is_running(key) {
+            context.import.stop_identification(key);
+        }
+    }
+    for cancelled in cancelled {
+        checks::join(context, queue, &cancelled.key).await;
+    }
+    info!("identification: cancelled {} candidate(s)", cancelled.len());
 }
 
 /// What became of a standing write the queue made. The queue runs on its
@@ -562,35 +263,7 @@ pub(super) fn record(
     }
 }
 
-/// Keep the first failure of several writes tried in turn.
-fn first_failure(kept: &mut Result<(), crate::ImportError>, next: Result<(), crate::ImportError>) {
-    if kept.is_ok() {
-        *kept = next;
-    }
-}
-
-/// End `key`'s identification: its run stops, and its standing says so.
-async fn cancel(context: &Context, key: &crate::CandidateKey) {
-    record(
-        context,
-        "End a candidate's identification",
-        Some(key),
-        context.import.cancel_identification(key).await,
-    );
-}
-
-/// Take `key` off its waiting mark.
-pub(super) async fn withdraw(context: &Context, key: &crate::CandidateKey) {
-    record(
-        context,
-        "Take a candidate off the identification queue",
-        Some(key),
-        context.import.withdraw_identification(key).await,
-    );
-}
-
-/// Run the queue until the token is cancelled. A setting changing puts nothing
-/// on the queue and takes nothing off it, so the preferences are only read.
+/// Run the queue until the token is cancelled.
 pub(super) async fn run(
     context: &Context,
     token: &CancellationToken,
@@ -598,11 +271,10 @@ pub(super) async fn run(
     commands: &mut mpsc::UnboundedReceiver<Command>,
     retried_covers: &mut mpsc::UnboundedReceiver<crate::pick_cover_fetches::RunningPickCover>,
 ) {
-    let mut queue = Queue::default();
-    // The work whose calls the catalogs admit as awaited. Nothing is awaited
-    // as the queue starts, whatever a queue before it left awaited.
-    let mut awaited = BTreeSet::new();
-    context.catalogs.await_work(Awaiting::Identification, &awaited);
+    let mut queue = Queue { look_for_waiting: true, ..Queue::default() };
+    // Nothing is awaited as the queue starts, whatever a queue before it left
+    // awaited.
+    context.catalogs.await_work(Awaiting::Identification, &queue.awaited);
     #[cfg(any(test, feature = "test-utils"))]
     let mut waiting_for_drain: Vec<(super::Drain, tokio::sync::oneshot::Sender<()>)> = Vec::new();
     #[cfg(any(test, feature = "test-utils"))]
@@ -626,11 +298,7 @@ pub(super) async fn run(
     checks::join_owed(context, &mut queue).await;
 
     loop {
-        let now_awaited = queue.awaited_work();
-        if now_awaited != awaited {
-            context.catalogs.await_work(Awaiting::Identification, &now_awaited);
-            awaited = now_awaited;
-        }
+        queue.await_shown_work(context);
         fill_slots(context, &mut queue).await;
         checks::fill(context, &mut queue).await;
         #[cfg(any(test, feature = "test-utils"))]
@@ -642,17 +310,15 @@ pub(super) async fn run(
                 )]
                 let _ = taken.send(());
             }
-            let checks_idle = queue.checks.is_idle(context.import.picture_reader_awaited());
-            let (done, waiting) =
-                std::mem::take(&mut waiting_for_drain).into_iter().partition(|(drain, _)| {
-                    queue.is_drained(*drain)
-                        && checks_idle
-                        && settling.is_empty()
-                        && checking.is_empty()
-                        && fetching.is_empty()
-                });
-            waiting_for_drain = waiting;
-            for (_, drained) in done {
+            let idle = queue.checks.is_idle(context.import.picture_reader_awaited())
+                && settling.is_empty()
+                && checking.is_empty()
+                && fetching.is_empty();
+            for (drain, drained) in std::mem::take(&mut waiting_for_drain) {
+                if !idle || !queue.is_drained(context, drain).await {
+                    waiting_for_drain.push((drain, drained));
+                    continue;
+                }
                 #[expect(
                     clippy::let_underscore_must_use,
                     reason = "a test that stopped waiting needs no answer"
@@ -665,7 +331,7 @@ pub(super) async fn run(
             biased;
             _ = token.cancelled() => {
                 info!("identification: the queue is shutting down");
-                queue.cancel_every_run(context).await;
+                queue.stop_every_run(context).await;
                 while let Some(result) = settling.join_next().await {
                     if let Err(error) = result {
                         context.diagnostics.bug(TaskFailed::of_join(SETTLE_ANSWER, error));
@@ -690,8 +356,7 @@ pub(super) async fn run(
             }
             Some(command) = commands.recv() => {
                 // Every event sent before the command is on the bus by now, and
-                // is heard first: a decision announced before a request must
-                // not take off the queue the job the request puts on it.
+                // is heard first, so the command finds what they did done.
                 let events = pending(bus).collect();
                 handle_events(
                     context,
@@ -703,27 +368,15 @@ pub(super) async fn run(
                 )
                 .await;
                 match command {
-                    Command::Request { candidate_key } => {
-                        request(context, &mut queue, candidate_key).await;
+                    Command::Asked => follow_rows(context, &mut queue).await,
+                    Command::Shown { was, now } => {
+                        queue.show(was, now);
+                        follow_rows(context, &mut queue).await;
                     }
-                    Command::Shown { was, now } => queue.show(was, now),
                     Command::RestartChecks => checks::restart(context, &mut queue).await,
-                    Command::Cancel { candidate_keys, done } => {
-                        let mut cancelled = Ok(());
-                        for key in &candidate_keys {
-                            first_failure(&mut cancelled, queue.cancel(context, key).await);
-                        }
-                        if done.send(cancelled).is_err() {
-                            debug!("identification: the cancel's caller left before it ended");
-                        }
-                    }
-                    Command::CancelAll { done } => {
-                        let keys: Vec<crate::CandidateKey> = queue.jobs.iter().flat_map(Job::keys).collect();
-                        let mut cancelled = Ok(());
-                        for key in &keys {
-                            first_failure(&mut cancelled, queue.cancel(context, key).await);
-                        }
-                        if done.send(cancelled).is_err() {
+                    Command::Cancelled { asked, cancelled, done } => {
+                        end_cancelled(context, &mut queue, &asked, &cancelled).await;
+                        if done.send(()).is_err() {
                             debug!("identification: the cancel's caller left before it ended");
                         }
                     }
@@ -734,7 +387,7 @@ pub(super) async fn run(
                     #[cfg(any(test, feature = "test-utils"))]
                     Command::AwaitCommandsTaken { taken } => {
                         // Answered after the next fill, once the command's
-                        // jobs have the slots they can have.
+                        // candidates have the slots they can have.
                         commands_taken.push(taken);
                     }
                 }
@@ -784,6 +437,8 @@ pub(super) async fn run(
                 )
                 .await;
             }
+            // The store failed the last take: the loop fills the queue again.
+            () = tokio::time::sleep(TAKE_AGAIN_AFTER), if queue.take_failed => {}
         }
     }
 }
@@ -812,79 +467,135 @@ fn pending(bus: &mut crate::ImportEvents) -> impl Iterator<Item = ImportEvent> +
     std::iter::from_fn(|| bus.try_recv().ok())
 }
 
+/// How long the loop waits before it takes again after the store failed a take:
+/// nothing tells it that the store works again, such as once a full disk has
+/// room.
+const TAKE_AGAIN_AFTER: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Taking the next candidate off the queue, as a failure of it is named.
+const TAKE_NEXT: &str = "Take the next candidate to identify";
+
 /// Start what the queue has room for.
 async fn fill_slots(context: &Context, queue: &mut Queue) {
-    while let Some(index) = queue.next_waiting() {
-        let job = &queue.jobs[index];
-        let identity = job.identity.clone();
-        let candidate = job.members[0].candidate.clone();
-        let class = job.class();
-        let key = candidate.key();
-        let queued = queue.jobs.len();
-        let start = match candidate_run_start(context, &candidate).await {
-            Ok(start) => start,
-            Err(error) => {
-                queue
-                    .fail_start(context, &identity, &format!("read what {key} runs from"), &error)
-                    .await;
-                continue;
-            }
-        };
-        let CandidateRunStart { choices, title_search } = start;
-        info!("identification: identifying {key} as {class:?} ({} job(s) on the queue)", queued);
+    while queue.look_for_waiting && queue.has_a_free_slot() {
         let run = context.import.new_identification_run();
-        match context
-            .import
-            .start_identification(
-                run,
-                key.clone(),
-                ExtractionSource::Candidate { candidate: candidate.clone() },
-                class,
-                choices,
-                title_search,
-            )
-            .await
-        {
-            Ok(true) => {}
-            // No source to ask: no run will report, so the job cannot hold a
-            // slot. Core refuses to switch every source off, so this is a
-            // library that no longer holds the rule: the failure is recorded.
-            Ok(false) => {
-                let error = crate::ImportError::Internal {
-                    detail: "no catalog is switched on to ask".to_string(),
-                };
-                queue
-                    .fail_start(
-                        context,
-                        &identity,
-                        &format!("find a source to ask about {key}"),
-                        &error,
-                    )
-                    .await;
-                continue;
+        let next = context.import.take_next_identification(run, queue.shown.clone()).await;
+        let failed_before = std::mem::replace(&mut queue.take_failed, next.is_err());
+        match next {
+            Ok(Some(NextIdentification::Taken(taken))) => start(context, queue, run, taken).await,
+            Ok(Some(NextIdentification::Damaged { key, error })) => {
+                record(context, TAKE_NEXT, Some(&key), Err(error.into()));
             }
+            Ok(None) => queue.look_for_waiting = false,
+            // The rows still wait, for the loop's next take. A failure after
+            // another is the same one still, which is reported already.
             Err(error) => {
-                queue
-                    .fail_start(
-                        context,
-                        &identity,
-                        &format!("read the sources to ask about {key}"),
-                        &error,
-                    )
-                    .await;
-                continue;
+                if !failed_before {
+                    record(context, TAKE_NEXT, None, Err(error));
+                }
+                return;
             }
         }
-        let index = queue
-            .index_of_identity(&identity)
-            .expect("the job that just started is the one that was selected");
-        queue.jobs[index].state = JobState::Running { representative: key, run };
     }
+}
+
+/// Start `run` of the candidate the queue took for it. Where it cannot start,
+/// the failure is recorded as the identification of the candidate and of each
+/// copy, so its pane shows it and Retry identifies it again.
+async fn start(
+    context: &Context,
+    queue: &mut Queue,
+    run: IdentifyRunId,
+    taken: crate::tables::TakenIdentification,
+) {
+    let crate::tables::TakenIdentification { candidate, files, admission } = taken;
+    let key = candidate.key();
+    // A request made since the loop last read the rows put the candidate on the
+    // queue over the run it had: that run stops here, and its settle goes on.
+    if let Some(index) = queue.runs.iter().position(|run| run.candidate.key() == key) {
+        if matches!(queue.runs.remove(index).state, RunState::Going) {
+            context.import.stop_identification(&key);
+        }
+    }
+    checks::drop_replaced(context, queue).await;
+    let work = context.catalogs.new_work();
+    let priority = match admission {
+        Admission::Requested => CallPriority::Requested,
+        Admission::Automatic => CallPriority::Background,
+    };
+    let class = CallClass::of_work(priority, work);
+    info!("identification: identifying {key} as {class:?}");
+    let content_hash = files.content_hash.clone();
+    queue.runs.push(Run {
+        candidate: candidate.clone(),
+        files,
+        #[cfg(any(test, feature = "test-utils"))]
+        admission,
+        run,
+        work,
+        state: RunState::Going,
+    });
+    queue.await_shown_work(context);
+    let Err(error) = start_run(context, candidate, run, class).await else {
+        return;
+    };
+    queue.runs.pop();
+    record(
+        context,
+        "Record that an identification run could not start",
+        Some(&key),
+        context
+            .import
+            .fail_identification_start(&key, run, crate::SaveFailure::NotWritten { error })
+            .await,
+    );
+    checks::join_files(context, queue, &content_hash).await;
+}
+
+/// Start the driver of `run`, or say why it could not start.
+async fn start_run(
+    context: &Context,
+    candidate: FolderCandidate,
+    run: IdentifyRunId,
+    class: CallClass,
+) -> Result<(), String> {
+    let key = candidate.key();
+    let CandidateRunStart { choices, title_search } = candidate_run_start(context, &candidate)
+        .await
+        .map_err(|error| format!("could not read what {key} runs from: {error}"))?;
+    let started = context
+        .import
+        .start_identification(
+            run,
+            key.clone(),
+            ExtractionSource::Candidate { candidate },
+            class,
+            choices,
+            title_search,
+        )
+        .await
+        .map_err(|error| format!("could not read the sources to ask about {key}: {error}"))?;
+    // bae refuses to switch every source off, so this is a library that no
+    // longer keeps the rule.
+    if !started {
+        let error =
+            crate::ImportError::Internal { detail: "no catalog is switched on to ask".to_string() };
+        return Err(format!("could not find a source to ask about {key}: {error}"));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 #[path = "queue_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "admission_tests.rs"]
+mod admission_tests;
+
+#[cfg(test)]
+#[path = "queue/requests_tests.rs"]
+mod requests_tests;
 
 #[cfg(test)]
 #[path = "queue/answer_tests.rs"]

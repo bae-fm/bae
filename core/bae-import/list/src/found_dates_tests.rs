@@ -87,6 +87,7 @@ async fn joined_folders_sort_by_the_earliest_found_of_them() {
         .combine_releases(
             bae_import_base::CandidateKey::grouping("joined"),
             vec![older.clone(), newest.clone()],
+            bae_import_tables::FoundReleases::Leave,
         )
         .await
         .unwrap();

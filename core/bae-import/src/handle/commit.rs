@@ -30,7 +30,7 @@ impl ImportServiceHandle {
             .tables
             .load_candidate_entry(key)
             .await?
-            .filter(|entry| entry.actionable() && entry.standing().answerable())
+            .filter(crate::tables::CandidateEntry::identifiable)
             .map(|entry| entry.candidate))
     }
 

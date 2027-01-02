@@ -681,42 +681,20 @@ pub(super) fn medium_conflict_of(
     }))
 }
 
-impl ImportTables {
-    /// Which of `files` a verdict is stored for, as their file decisions
-    /// stand at the revision named, read as one statement.
-    pub async fn answered_files(
-        &self,
-        files: &[bae_import_base::CandidateFiles],
-    ) -> Result<std::collections::HashSet<bae_import_base::CandidateFiles>, DbError> {
-        let asked = files
-            .iter()
-            .map(|files| {
-                Ok(serde_json::json!({
-                    "content_hash": files.content_hash,
-                    "edit_revision": to_i64(files.file_edit_revision, "a file edit revision")?,
-                }))
-            })
-            .collect::<Result<Vec<_>, DbError>>()?;
-        let request = AnsweredOfParams {
-            files: serde_json::to_string(&asked)
-                .map_err(|error| DbError::encode("the files to look for verdicts of", error))?,
-        };
-        self.store
-            .read_rows(request)
-            .await?
-            .into_iter()
-            .map(|row| {
-                Ok(bae_import_base::CandidateFiles {
-                    file_edit_revision: to_u64(
-                        row.answered.answered_revision,
-                        "import_candidate_state.edit_revision",
-                    )?,
-                    content_hash: row.answered.answered_hash,
-                })
-            })
-            .collect()
-    }
+/// Whether a verdict is stored for `files`, as their file decisions stand at
+/// the revision named, inside the caller's write.
+pub(super) fn answered_on(
+    sql: &WriteContext<'_>,
+    files: &bae_import_base::CandidateFiles,
+) -> Result<bool, DbError> {
+    let answered = AnsweredParams {
+        content_hash: files.content_hash.clone(),
+        file_edit_revision: to_i64(files.file_edit_revision, "a file edit revision")?,
+    };
+    Ok(bae_store::statement_row(sql, &answered)?.answered.answered)
+}
 
+impl ImportTables {
     /// Whether showing identification's results for the candidate at `key`
     /// owes a run: none while a verdict is stored for its files as they
     /// stand, read with the candidate's entry as one statement. Refused for a
@@ -733,31 +711,30 @@ impl ImportTables {
         if let Some(release_id) = entry.imported {
             return Err(bae_import_base::ImportError::FilesAlreadyImported { release_id });
         }
-        Ok(answered.flatten().is_none())
+        Ok(!answered.is_some_and(|files| files.answered))
     }
 }
 
-// The files among `files` that a verdict is stored for: the candidate state
+// Whether a verdict is stored for `files`, one candidate's: the candidate state
 // holds them at the file decision revision named, with a verdict.
 coven::fragment!(
-    AnsweredFiles with files(content_hash TEXT, edit_revision INTEGER) {},
+    AnsweredFiles with files(content_hash TEXT, edit_revision INTEGER) { answered: bool },
     r#"
-    SELECT state.content_hash AS answered_hash, state.edit_revision AS answered_revision
-    FROM files
-    JOIN import_candidate_state AS state ON state.content_hash = files.content_hash
-        AND state.edit_revision = files.edit_revision
-    JOIN import_candidate_verdict AS verdict ON verdict.content_hash = state.content_hash
+    SELECT EXISTS (
+        SELECT 1 FROM files
+        JOIN import_candidate_state AS state ON state.content_hash = files.content_hash
+            AND state.edit_revision = files.edit_revision
+        JOIN import_candidate_verdict AS verdict ON verdict.content_hash = state.content_hash
+    ) AS answered
 "#
 );
 
 coven::read!(
-    AnsweredOf(files: String),
+    Answered(content_hash: String, file_edit_revision: i64),
     r#"
     SELECT answered.*
     FROM @crate::import_state::verdict_rows::AnsweredFiles(files: (
-        SELECT asked.value ->> 'content_hash' AS content_hash,
-               asked.value ->> 'edit_revision' AS edit_revision
-        FROM json_each(:files) AS asked)) AS answered
+        SELECT :content_hash AS content_hash, :file_edit_revision AS edit_revision)) AS answered
 "#
 );
 
@@ -768,7 +745,7 @@ coven::read!(
     r#"
     SELECT entry.*, answered.*
     FROM @crate::release_groupings::fragments::EnteredCandidate(key: :key) AS entry
-    LEFT JOIN @crate::import_state::verdict_rows::AnsweredFiles(files: (
+    JOIN @crate::import_state::verdict_rows::AnsweredFiles(files: (
         SELECT scanned.content_hash AS content_hash,
                scanned.file_edit_revision AS edit_revision
         FROM @crate::folder_scans::row_fragments::ScanContent AS scanned WHERE scanned.candidate_key = :key))

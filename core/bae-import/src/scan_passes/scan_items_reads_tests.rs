@@ -41,8 +41,9 @@ async fn reads_to_store(
 }
 
 /// Each kind of read a batch needs — the file decisions, what the store holds
-/// of the items' files, and the recheck of the decisions' revisions — is made
-/// once for the batch, not once for each item.
+/// of the items' files, whether identification runs on its own, and the recheck
+/// of the decisions' revisions — is made once for the batch, not once for each
+/// item.
 #[tokio::test]
 async fn a_batch_of_scan_items_reads_the_store_as_often_as_one_item() {
     let test = setup_import_service().await;
@@ -61,7 +62,11 @@ async fn a_batch_of_scan_items_reads_the_store_as_often_as_one_item() {
     let eight = reads_to_store(&test, &root, items).await.unwrap();
 
     assert_eq!(eight, one, "a batch of eight reads the store as often as one item");
-    assert_eq!(eight, 3, "the decisions, what the files seed, and the revisions' recheck");
+    assert_eq!(
+        eight, 4,
+        "the decisions, what the files seed, whether found releases are identified, and the \
+         revisions' recheck"
+    );
 }
 
 /// Reads each track's tags from the file, and answers as if every track

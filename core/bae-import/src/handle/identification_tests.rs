@@ -226,6 +226,8 @@ async fn combining_ends_its_folders_identification_in_its_write() {
     let second_root = TestFolder::new();
     let (_, first, _) = picked_candidate(&tables, &first_root, "Volume B").await;
     let (_, second, _) = picked_candidate(&tables, &second_root, "Volume A").await;
+    // The combined release itself is not identified.
+    parts.edit_preferences(|prefs| prefs.identification.automatic = false).await;
     let handle = parts.start().await.unwrap();
     // A folder waiting for or running a run is refused a combination; one
     // whose answer is being written is combined, and the answer ends.
@@ -275,7 +277,7 @@ async fn a_cancel_whose_end_cannot_be_written_fails_and_ends_nothing() {
     )
     .await;
 
-    let error = handle.cancel_identification(&key).await.unwrap_err();
+    let error = handle.cancel_identifications(vec![key.clone()]).await.unwrap_err();
 
     assert!(error.to_string().contains("the disk is full"), "{error}");
     assert_eq!(

@@ -529,7 +529,12 @@ pub(crate) async fn scan_dated_folders(
             })
             .collect();
         tables
-            .save_folder_scan_items(std::path::Path::new(&root), generation, items)
+            .save_folder_scan_items(
+                std::path::Path::new(&root),
+                generation,
+                items,
+                bae_import_tables::FoundReleases::Leave,
+            )
             .await
             .unwrap()
             .expect("the open scan takes the entries");

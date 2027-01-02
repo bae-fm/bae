@@ -209,7 +209,7 @@ impl Library {
                 })
                 .collect();
             tables
-                .save_folder_scan_items(&root, generation, kept)
+                .save_folder_scan_items(&root, generation, kept, crate::FoundReleases::Leave)
                 .await
                 .unwrap()
                 .expect("the new pass is the watched folder's scan");
@@ -272,7 +272,7 @@ impl Library {
             members.iter().map(|member| self.candidate(member)).collect();
         let key = bae_import_base::CandidateKey::grouping(id);
         Write::step(async move {
-            tables.combine_releases(key, members).await.unwrap();
+            tables.combine_releases(key, members, crate::FoundReleases::Leave).await.unwrap();
         })
     }
 
@@ -281,7 +281,7 @@ impl Library {
         let tables = self.tables();
         let key = bae_import_base::CandidateKey::grouping(id);
         Write::step(async move {
-            tables.separate_picked_grouping(&key).await.unwrap();
+            tables.separate_picked_grouping(&key, crate::FoundReleases::Leave).await.unwrap();
         })
     }
 
@@ -329,7 +329,7 @@ async fn save_entries(
 ) {
     let entries = items.into_iter().map(crate::folder_scans::FolderEntryToWrite::Release).collect();
     tables
-        .save_folder_scan_items(root, generation, entries)
+        .save_folder_scan_items(root, generation, entries, crate::FoundReleases::Leave)
         .await
         .unwrap()
         .expect("the open scan takes the entries");

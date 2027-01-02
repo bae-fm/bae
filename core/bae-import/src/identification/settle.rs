@@ -49,9 +49,9 @@ pub(super) enum NoWrite {
 }
 
 impl Settled {
-    /// The failure that the identification of the answer's job stands on,
-    /// where the answer did not land.
-    pub(super) fn save_failure(&self) -> Option<crate::SaveFailure> {
+    /// The failure that the identification stands on, where the answer did not
+    /// land.
+    fn save_failure(&self) -> Option<crate::SaveFailure> {
         match self {
             Self::WriteFailed { error }
             | Self::NoWrite(NoWrite::Missing { error } | NoWrite::Unwritable { error }) => {
@@ -90,11 +90,11 @@ pub(super) enum CheckSettled {
     Failed(crate::SaveFailure),
 }
 
-/// The run whose answer is settled, and the job that it answers.
+/// The run whose answer is settled: the candidate it ran for and the files it
+/// answers.
 pub(super) struct AnsweredRun {
-    /// The identity of the job.
-    pub(super) identity: CandidateFiles,
-    pub(super) representative_key: crate::CandidateKey,
+    pub(super) key: crate::CandidateKey,
+    pub(super) files: CandidateFiles,
     pub(super) run: IdentifyRunId,
 }
 
@@ -118,16 +118,41 @@ pub(super) const SETTLE_ANSWER: &str = "settle an identification answer";
 /// One settle of a check's answer, as its failure names it.
 pub(super) const SETTLE_CHECK: &str = "settle a check against a folder's pictures";
 
-/// What `settle` says became of a run's answer. A settle that panics is
-/// reported, and fails the job's identification as a write that did not land
-/// does.
+/// What `settle` says became of the answer of `answered`. A settle that panics
+/// is reported, and fails the identification as a write that did not land does.
 pub(super) async fn settled_or_failed(
     context: &Context,
+    answered: &AnsweredRun,
     settle: impl std::future::Future<Output = Settled>,
 ) -> Settled {
-    bae_util::task_failure::caught(SETTLE_ANSWER, settle).await.unwrap_or_else(|failed| {
-        Settled::WriteFailed { error: context.diagnostics.panicked(failed).to_string() }
-    })
+    match bae_util::task_failure::caught(SETTLE_ANSWER, settle).await {
+        Ok(settled) => settled,
+        Err(failed) => {
+            let error = context.diagnostics.panicked(failed).to_string();
+            answer_failed(context, answered, Settled::WriteFailed { error }).await
+        }
+    }
+}
+
+/// Record that the answer of `answered` did not land, as `settled` says, for
+/// its candidate and the copies that waited for it. [`Settled::RunEnded`] when
+/// the write of the failure finds the answer refused.
+async fn answer_failed(context: &Context, answered: &AnsweredRun, settled: Settled) -> Settled {
+    let AnsweredRun { key, files, run } = answered;
+    let failure = settled.save_failure().expect("the answer did not land");
+    match context.import.fail_identification(key, *run, files, failure).await {
+        Ok(true) => settled,
+        Ok(false) => run_ended(key, settled),
+        Err(error) => {
+            super::queue::record(
+                context,
+                "Record that a candidate's answer could not be written",
+                Some(key),
+                Err(error),
+            );
+            settled
+        }
+    }
 }
 
 /// Settle one run's terminal answer and say what became of it, ending the
@@ -139,45 +164,29 @@ pub(super) async fn settle_answer(
     answer: RunAnswer,
     token: &CancellationToken,
 ) -> Settled {
-    let representative_key = candidate.key();
+    let key = candidate.key();
     let settled = settle_verdict(context, candidate, run, answer, token).await;
     match &settled {
         // A stored answer was not refused: its write checks.
         Settled::Stored { .. } | Settled::RunEnded => settled,
         // A write that ran ended its own pending save.
         Settled::Refused | Settled::WriteFailed { .. } => {
-            unless_run_ended(context, &representative_key, run, settled).await
+            unless_run_ended(context, &key, run, settled).await
         }
         Settled::NoWrite(NoWrite::Abandoned) => {
             super::queue::record(
                 context,
                 "End the identification of an answer that was given up",
-                Some(&representative_key),
-                context.import.end_identification_answer(&representative_key, run).await,
+                Some(&key),
+                context.import.end_identification_answer(&key, run).await,
             );
-            unless_run_ended(context, &representative_key, run, settled).await
+            unless_run_ended(context, &key, run, settled).await
         }
         Settled::NoWrite(
             NoWrite::Missing { .. } | NoWrite::Unwritable { .. } | NoWrite::Inapplicable { .. },
         ) => {
             let files = CandidateFiles::of(candidate);
-            let failure = settled.save_failure().expect("no row was made of the answer");
-            // The write of the failure is what finds the run ended.
-            let written =
-                context.import.fail_identification(&representative_key, run, &files, failure).await;
-            match written {
-                Ok(true) => settled,
-                Ok(false) => run_ended(&representative_key, settled),
-                Err(error) => {
-                    super::queue::record(
-                        context,
-                        "Record that a representative candidate's answer could not be written",
-                        Some(&representative_key),
-                        Err(error),
-                    );
-                    settled
-                }
-            }
+            answer_failed(context, &AnsweredRun { key, files, run }, settled).await
         }
     }
 }
@@ -186,7 +195,7 @@ pub(super) async fn settle_answer(
 /// decision of the person's ended the run, so whatever stopped the settle is
 /// no failure and logs no error. What it was is logged all the same, an error
 /// of the store's or of bae's own as a warning.
-pub(super) fn run_ended(key: &crate::CandidateKey, settled: Settled) -> Settled {
+fn run_ended(key: &crate::CandidateKey, settled: Settled) -> Settled {
     match settled {
         Settled::WriteFailed { error } | Settled::NoWrite(NoWrite::Unwritable { error }) => {
             warn!("identification: {key}'s run ended; its answer could not be written: {error}")
@@ -416,7 +425,7 @@ async fn lead_metadata(
             Err(crate::ImportError::of_reading_refusal(&context.records, release, refusal).await)
         }
     };
-    let base = super::admission::base_draft(
+    let base = super::run_start::base_draft(
         context,
         &candidate.files.content_hash(),
         current.metadata.draft,

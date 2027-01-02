@@ -30,10 +30,10 @@ use crate::{
     test_strings::english,
 };
 use bae_gpui_bae_kit::{
-    BridgeCandidateStage, BridgeCatalog, BridgeCatalogApplyStep, BridgeCatalogFailure,
-    BridgeCoverFailure, BridgeError, BridgeErrorCategory, BridgeIdentifyState, BridgeLookupFailure,
-    BridgeMetadataPresentation, BridgeNeedsYouReason, BridgePaneCommand, BridgePaneFailure,
-    BridgeSideHeading,
+    BridgeCandidateCards, BridgeCandidateStage, BridgeCatalog, BridgeCatalogApplyStep,
+    BridgeCatalogFailure, BridgeCoverFailure, BridgeError, BridgeErrorCategory, BridgeFailureLines,
+    BridgeIdentifyState, BridgeLookupFailure, BridgeMetadataPresentation, BridgeNeedsYouReason,
+    BridgePaneCommand, BridgePaneFailure, BridgeSideHeading,
 };
 use bae_gpui_components::ProgressStep;
 use bae_gpui_work_budgets::{cancelled_answer, pressing_answer, read_failure};
@@ -524,5 +524,36 @@ async fn a_failed_cancel_is_told_and_keeps_the_pane(_cx: &mut TestAppContext) {
 
     assert_eq!(*stage.errors.borrow(), [format!("{error}")]);
     assert_eq!(stage.presentation(), BridgeMetadataPresentation::FindOnline);
+    stage.finish();
+}
+
+/// Retry of an identification that failed asks core, and says why where core could not queue it.
+#[gpui::test]
+async fn a_failed_retry_of_the_identification_is_told(_cx: &mut TestAppContext) {
+    let failure = BridgeCatalogFailure {
+        source: BridgeCatalog::MusicBrainz,
+        failure: BridgeLookupFailure::Timeout,
+    };
+    let state = BridgeIdentifyState::Failed {
+        run: None,
+        failure_lines: Some(BridgeFailureLines {
+            all: vec![failure],
+            pick_failures: None,
+            missing_searches: Vec::new(),
+        }),
+        narrowed_out_count: 0,
+        offers_shared_album: false,
+    };
+    let mut stage = BrowserStage::open(state, BridgeCandidateCards { groups: Vec::new() }).await;
+    let error = diagnostic(BridgeErrorCategory::Database, "The queue could not be written");
+    stage.importer.failures.lock().unwrap().push_back(error.clone());
+
+    stage.press_and_answer_call(
+        "Press Retry",
+        "find-online-retry-failures",
+        "rerun_identify_for_candidate",
+    );
+
+    assert_eq!(*stage.errors.borrow(), [format!("{error}")]);
     stage.finish();
 }

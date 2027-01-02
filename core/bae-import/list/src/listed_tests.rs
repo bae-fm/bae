@@ -339,10 +339,10 @@ async fn running_work_decides_over_the_tables() {
             + lib.importing_with(
                 "Importing",
                 "queued",
-                Some(IdentificationChange::Admit {
-                    files: lib.files("Importing"),
-                    admission: bae_import_base::Admission::Requested,
-                }),
+                Some(IdentificationChange::admit_for_test(
+                    lib.files("Importing"),
+                    bae_import_base::Admission::Requested,
+                )),
             )
             + lib.identifying("Reading", "reading_pick")
             + lib.not_written("Not Written", "disk full"),

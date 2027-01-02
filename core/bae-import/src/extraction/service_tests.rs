@@ -709,11 +709,10 @@ async fn an_aborted_extraction_fails_every_signal_in_one_snapshot() {
     assert_no_more_snapshots(&mut rx, "the aborted extraction's one snapshot");
 }
 
-/// A `CandidateRemoved` sent mid-OCR cancels the run by the time the send
-/// returns: it never settles, and it reads none of the images that were not
-/// already being read when it was cancelled.
+/// An extraction cancelled mid-OCR never settles, and reads none of the images
+/// that were not already being read when it was cancelled.
 #[tokio::test]
-async fn candidate_removed_event_cancels_in_flight_extraction() {
+async fn a_cancelled_extraction_stops_reading_and_never_settles() {
     let tmp = TestFolder::new();
     let images: Vec<String> = (1..=IMAGES_IN_FLIGHT + 2).map(|n| format!("p{n}.jpg")).collect();
     let image_names: Vec<&str> = images.iter().map(String::as_str).collect();
@@ -727,26 +726,18 @@ async fn candidate_removed_event_cancels_in_flight_extraction() {
             })
             .gated(held),
     );
-    let (handle, tx, mut rx, _lib_tmp) = make_service().await;
+    let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer.clone());
     let mut watch = start(&handle, folder).await;
 
     ocr_entered(entries).await;
-    let cancelled = handle
-        .cancelled_for_test(&crate::CandidateKey::test("cand-1"))
-        .expect("the extraction is in flight");
-    tx.send(ImportEvent::Scan(ScanEvent::CandidateRemoved {
-        candidate_key: crate::CandidateKey::test("cand-1"),
-    }));
-    tokio::time::timeout(Duration::ZERO, cancelled)
-        .await
-        .expect("the removal cancels the extraction");
+    handle.cancel(&crate::CandidateKey::test("cand-1"));
     gate.open();
     run_ended(&mut watch).await;
 
     assert!(
         !delivered_signals(&mut rx).iter().any(settled),
-        "extraction for a removed candidate must not settle"
+        "a cancelled extraction must not settle"
     );
     assert!(
         analyzer.calls() <= IMAGES_IN_FLIGHT,

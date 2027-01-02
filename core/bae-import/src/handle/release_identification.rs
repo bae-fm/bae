@@ -54,7 +54,9 @@ impl ImportServiceHandle {
     ) -> Result<(), crate::ImportError> {
         let candidate_key = crate::CandidateKey::reidentify(release_id);
         self.release_lookup_choices().remove(&candidate_key);
-        self.cancel_identification(&candidate_key).await
+        self.stop_identification(&candidate_key);
+        self.cancel_identifications(vec![candidate_key]).await?;
+        Ok(())
     }
 
     fn release_lookup_choices(

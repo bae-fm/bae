@@ -48,7 +48,7 @@ async fn a_queued_key_reads_as_queued_until_its_run_reports() {
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
 
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     assert_eq!(in_flight(&runtime, key).await, Some(IdentificationInFlight::Queued));
 
     report(&runtime, key, &files, run(1), triangulating()).await;
@@ -76,10 +76,10 @@ async fn a_request_over_an_answer_being_written_waits_for_the_next_run() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(1), manual_only()).await;
 
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
     assert_eq!(in_flight(&runtime, key).await, Some(IdentificationInFlight::Queued));
 
     runtime.end_identification_answer(key, run(1)).await.unwrap();
@@ -105,7 +105,7 @@ async fn a_re_identify_run_is_held_by_the_runtime_alone() {
     );
     assert_eq!(runtime.standing_facts(key).await.unwrap(), Default::default());
 
-    runtime.cancel_identification(key).await.unwrap();
+    runtime.cancel_identifications(vec![key.clone()]).await.unwrap();
     assert_eq!(in_flight(&runtime, key).await, None);
 }
 
@@ -190,20 +190,12 @@ async fn a_key_s_runtime_query_shows_queued_then_running_from_the_table() {
     let mut query = runtime.tables.subscribe_candidate_runtime_snapshot(key);
     assert_eq!(next_runtime(&mut query).await, None);
 
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
     let queued = runtime_until(&mut query, Option::is_some).await.unwrap();
     assert_eq!(queued.identification, Some(IdentificationRuntime::Queued(Admission::Requested)));
 
-    assert!(runtime
-        .run_started(
-            key,
-            &files,
-            run(1),
-            &triangulating(),
-            &tokio_util::sync::CancellationToken::new()
-        )
-        .await
-        .unwrap());
+    runtime.take_for_test(key, run(1)).await;
+    assert!(runtime.run_started(key, &files, run(1), &triangulating()).await.unwrap());
     let running = runtime_until(&mut query, |value| {
         matches!(
             value.as_ref().and_then(|runtime| runtime.identification.as_ref()),
@@ -243,10 +235,10 @@ async fn the_import_counts_query_delivers_each_write_that_moves_them() {
     };
     assert_eq!(next_counts().await, (0, 0, 0));
 
-    runtime.admit(marks, Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(marks, Admission::Automatic).await.unwrap();
     assert_eq!(next_counts().await, (0, 2, 0));
 
-    runtime.withdraw(first).await.unwrap();
+    runtime.withdraw_for_test(first).await.unwrap();
     assert_eq!(next_counts().await, (1, 2, 0));
 
     claim(&runtime, &crate::CandidateKey::test_rooted("/watch/a/rel3")).await;
@@ -380,19 +372,11 @@ async fn the_shown_identify_state_is_the_run_s_while_one_runs_else_the_verdict_s
         verdict.view
     );
 
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
     view_until(&mut query, |view| view.identify_state == ShownIdentifyState::Queued).await;
 
-    assert!(runtime
-        .run_started(
-            key,
-            &files,
-            run(1),
-            &triangulating(),
-            &tokio_util::sync::CancellationToken::new()
-        )
-        .await
-        .unwrap());
+    runtime.take_for_test(key, run(1)).await;
+    assert!(runtime.run_started(key, &files, run(1), &triangulating()).await.unwrap());
     view_until(&mut query, |view| {
         matches!(&view.identify_state, ShownIdentifyState::State(state)
             if matches!(state.view, bae_identify::IdentifyStateView::Triangulating { .. }))

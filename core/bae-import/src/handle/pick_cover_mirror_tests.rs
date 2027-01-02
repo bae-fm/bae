@@ -114,7 +114,7 @@ async fn a_fetch_resumed_on_opening_goes_on_to_the_next_cover() {
     let (fixture, dir) = mirrored_matchable(&mirror, 404).await;
     fixture.provider.route(GROUP_FRONT, 200, cover_png());
     fixture.provider.hold(OWN_FRONT);
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.provider.wait_for_request(OWN_FRONT, 1).await;
     close_library(&fixture).await;
     fixture.provider.release();

@@ -1,40 +1,45 @@
 //! One queue for identifying release candidates, whoever asked for it.
 //!
+//! The queue is the rows of `import_candidate_standing` that say `queued`, and
+//! is kept nowhere else. The write that asks for an identification, and the
+//! write of whatever ends or replaces the wait, is a write of the candidate's
+//! row, so what was written last is what happens.
+//!
 //! A candidate is admitted one of two ways:
 //!
-//! - **Automatic**, its calls at [`CallPriority::Background`]: a release a
-//!   scan announces as found for the first time while identification runs on
-//!   its own (`found_while_automatic` on [`ScanEvent::FolderCandidate`]).
-//!   Nothing else admits a candidate on its own.
+//! - **Automatic**, its calls at [`CallPriority::Background`]: a scan or a
+//!   combine that finds a release for the first time while identification runs
+//!   on its own admits it in the write that stores it. Nothing else admits a
+//!   candidate on its own.
 //! - **Requested**, its calls at [`CallPriority::Requested`] and ahead of
-//!   automatic jobs: a person asked for it.
+//!   automatic admissions: a person asked for it
+//!   ([`IdentificationHandle::rerun_identify`]).
 //!
-//! A job a person has open in a pane ([`ShownCandidate`]) is started ahead of
-//! every other waiting job, and its runs' calls, those already waiting
+//! A candidate a person has open in a pane ([`ShownCandidate`]) is started
+//! ahead of every other that waits, and its runs' calls, those already waiting
 //! included, are admitted at [`CallPriority::Awaited`] until the pane shows
 //! another candidate.
 //!
 //! A run answers a folder before its pictures are read, so that a match shows
 //! without waiting for them, and the stored answer is owed a check against
-//! them. The checks are a queue of their own beside the jobs: they take none of
+//! them. The checks are a queue of their own beside the runs: they take none of
 //! the slots, nothing shows them, and their lookups are admitted after every
 //! other, at [`CallPriority::Deferred`], but for the folder a person has open.
 //! The check of a folder a person has open starts at once, and every other one
 //! once the check before it has handed its pictures to the reader. Automatic
 //! import waits for the check of its own folder.
 //!
-//! A job leaves the queue when its answer is stored or fails, when its
+//! An identification ends when its answer is stored or fails, when its
 //! candidate can no longer be answered, when a person's decision about the
-//! candidate ends its run, or when a person cancels it; nothing about a cancel
-//! is kept.
+//! candidate ends it, or when a person cancels it; nothing about a cancel is
+//! kept. One run answers each candidate with the same files.
 //!
-//! One loop runs the queue for the library's lifetime: it fills the slots,
-//! follows the import bus's events in the order they were sent, found
-//! releases among them, and hands each answer to a settle task, which reads
-//! the matched pressing and writes the verdict. A settle holds no slot: the
-//! next waiting job starts as soon as a run answers. The queue is the only
-//! writer of
-//! verdicts. A result writes the draft only when it found one release, and a
+//! One loop runs the queue for the library's lifetime: it takes the next row
+//! for each free slot, follows the import bus's events in the order they were
+//! sent, stops each run that its candidate's row names no more, and hands each
+//! answer to a settle task, which reads the matched pressing and writes the
+//! verdict. A settle holds no slot: the next candidate starts as soon as a run
+//! answers. The queue is the only writer of verdicts. A result writes the draft only when it found one release, and a
 //! run that stores an auto-importable verdict, however it was admitted, ends
 //! the identification with that write.
 //!
@@ -61,14 +66,13 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use tracing::{debug, info, warn};
 
-mod admission;
 mod handle;
 mod queue;
+mod run_start;
 mod settle;
 
-use admission::*;
 pub use handle::{IdentificationHandle, ShownCandidate};
-use queue::Queue;
+use run_start::{candidate_run_start, CandidateRunStart};
 use settle::*;
 
 /// How many runs go at once: a cap on local work such as OCR, since the
@@ -93,22 +97,21 @@ struct Context {
 
 /// What the handle asks the queue's loop for.
 enum Command {
-    /// A person asked for this candidate to be identified now.
-    Request { candidate_key: crate::CandidateKey },
+    /// A person's request put candidates on the queue.
+    Asked,
     /// A pane that showed `was` shows `now`.
     Shown { was: Option<crate::CandidateKey>, now: Option<crate::CandidateKey> },
     /// Start again, as checks, the checks against pictures that are running.
     RestartChecks,
-    /// A person cancelled these candidates' identification. `done` hears
-    /// once the jobs are gone, or the first ending that could not be written.
-    Cancel {
-        candidate_keys: Vec<crate::CandidateKey>,
-        done: tokio::sync::oneshot::Sender<Result<(), crate::ImportError>>,
+    /// A person cancelled the identification of `asked`, or of every candidate
+    /// with none named, whose write ended `cancelled`. `done` hears once their
+    /// runs have stopped.
+    Cancelled {
+        asked: Vec<crate::CandidateKey>,
+        cancelled: Vec<crate::tables::CancelledIdentification>,
+        done: tokio::sync::oneshot::Sender<()>,
     },
-    /// A person cancelled every identification the queue holds.
-    CancelAll { done: tokio::sync::oneshot::Sender<Result<(), crate::ImportError>> },
-    /// Say when every release found so far has been admitted and every job
-    /// `drain` names has ended.
+    /// Say when every identification `drain` names has ended.
     #[cfg(any(test, feature = "test-utils"))]
     AwaitDrained { drain: Drain, drained: tokio::sync::oneshot::Sender<()> },
     /// Say when every command sent before this one has been handled and the
@@ -117,7 +120,7 @@ enum Command {
     AwaitCommandsTaken { taken: tokio::sync::oneshot::Sender<()> },
 }
 
-/// Which jobs a test waits to see end.
+/// Which identifications a test waits to see end.
 #[cfg(any(test, feature = "test-utils"))]
 #[derive(Clone, Copy)]
 enum Drain {

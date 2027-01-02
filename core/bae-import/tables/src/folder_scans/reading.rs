@@ -51,6 +51,8 @@ pub struct FolderReadingCommit {
     pub scanned_decisions: Vec<(FolderReleaseDecisionKey, FolderReading)>,
     /// Every entry the folder yields, in the order the walk yielded them.
     pub items: Vec<FolderEntryToWrite>,
+    /// What becomes of the releases it finds.
+    pub found: FoundReleases,
 }
 
 /// Why a folder was read again, which says what was read.
@@ -124,6 +126,7 @@ impl ImportTables {
             because,
             scanned_decisions,
             items,
+            found,
         } = commit;
         let below = !folder.as_os_str().is_empty()
             && folder.components().all(|part| matches!(part, Component::Normal(_)));
@@ -296,6 +299,8 @@ impl ImportTables {
                         )?;
                     }
                 }
+                let found_keys = super::found_keys(&writes);
+                crate::import_state::admit_found_on(sql, found, found_keys.iter())?;
                 Ok(FolderReadingWrite { writes, pruned, regrouped })
             })
             .await

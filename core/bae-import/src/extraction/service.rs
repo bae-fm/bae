@@ -262,15 +262,6 @@ impl ExtractionService {
     pub fn cancel(&self, key: &crate::CandidateKey) {
         self.inner.candidates.cancel_work(CandidateWork::Extraction, key);
     }
-
-    /// What ends once `key`'s extraction in flight is cancelled.
-    #[cfg(test)]
-    pub(crate) fn cancelled_for_test(
-        &self,
-        key: &crate::CandidateKey,
-    ) -> Option<impl std::future::Future<Output = ()> + Send + 'static> {
-        self.inner.candidates.work_cancelled_for_test(CandidateWork::Extraction, key)
-    }
 }
 
 /// Drive extraction for one candidate from its source. One that panics is

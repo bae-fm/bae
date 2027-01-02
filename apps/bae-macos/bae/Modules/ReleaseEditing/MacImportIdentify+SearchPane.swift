@@ -195,19 +195,19 @@ extension MacImportIdentify {
     /// ones, or a library release's for its session.
     @MainActor
     private static func rerunIdentification(_ target: PaneTarget) {
-        let services = target.services
-        switch target.source {
-        case .releaseReIdentify(let releaseId):
-            let importStore = services.importStore
-            UnansweredCommand.task(counting: services.importer.unanswered) {
-                do {
+        let (services, key) = (target.services, target.key)
+        let (importStore, source) = (services.importStore, target.source)
+        UnansweredCommand.task(counting: services.importer.unanswered) {
+            do {
+                switch source {
+                case .releaseReIdentify(let releaseId):
                     try await services.importer.autoIdentifyRelease(releaseId)
+                case .folder:
+                    try await services.importer.rerunIdentifyForCandidate(key)
                 }
-                catch is CancellationError {}
-                catch { importStore.reportFailure(error) }
             }
-        case .folder:
-            services.importer.rerunIdentifyForCandidate(target.key)
+            catch is CancellationError {}
+            catch { importStore.reportFailure(error) }
         }
     }
 

@@ -21,8 +21,8 @@ pub use snapshots::{
 };
 pub use stored_standing::{Admission, CandidateFiles, SaveFailure};
 pub use stored_standing::{
-    IdentificationChange, IdentificationMove, IdentificationStage, StoredIdentification,
-    StoredImport, StoredRuntime, StoredStanding,
+    IdentificationChange, IdentificationMove, IdentificationStage, QueuePlace,
+    StoredIdentification, StoredImport, StoredRuntime, StoredStanding,
 };
 
 /// One identify run of one candidate. A candidate is identified once at a

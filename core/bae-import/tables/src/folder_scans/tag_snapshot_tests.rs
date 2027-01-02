@@ -241,7 +241,15 @@ async fn a_rescan_that_finds_other_audio_drops_the_reading_it_carried() {
             seed: crate::folder_scans::ScanItemSeed::Tags(None),
             folder_date: None,
         });
-    tables.save_folder_scan_items(&root, generation, vec![without_a_reading]).await.unwrap();
+    tables
+        .save_folder_scan_items(
+            &root,
+            generation,
+            vec![without_a_reading],
+            crate::FoundReleases::Leave,
+        )
+        .await
+        .unwrap();
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
 
     assert_eq!(stored_reading_rows(&db, &root, &key).await, (0, 0));

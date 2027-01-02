@@ -44,13 +44,15 @@ impl Library {
         stage: &str,
     ) -> Write {
         use bae_import_base::candidate_standing::IdentificationChange;
-        let files = self.files(display_path);
-        let mut changes = vec![IdentificationChange::Admit {
-            files: files.clone(),
-            admission: bae_import_base::Admission::Automatic,
-        }];
+        let mut changes = vec![IdentificationChange::admit_for_test(
+            self.files(display_path),
+            bae_import_base::Admission::Automatic,
+        )];
         if stage != "queued" {
-            changes.push(IdentificationChange::RunStarted { files, run });
+            changes.extend([
+                IdentificationChange::Taken { run },
+                IdentificationChange::RunStarted { run },
+            ]);
         }
         match stage {
             "queued" | "running" => {}
@@ -74,11 +76,12 @@ impl Library {
         self.identification(
             display_path,
             vec![
-                IdentificationChange::Admit {
-                    files: files.clone(),
-                    admission: bae_import_base::Admission::Automatic,
-                },
-                IdentificationChange::RunStarted { files: files.clone(), run },
+                IdentificationChange::admit_for_test(
+                    files.clone(),
+                    bae_import_base::Admission::Automatic,
+                ),
+                IdentificationChange::Taken { run },
+                IdentificationChange::RunStarted { run },
                 IdentificationChange::AnswerFailed {
                     files,
                     run,

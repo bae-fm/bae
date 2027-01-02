@@ -13,6 +13,7 @@
 //! `release_groupings.sql`.
 
 use super::folder_scans::{self, EntrySource, RowSources};
+use super::import_state::FoundReleases;
 use super::*;
 use bae_import_base::folder_scanner::{
     AudioDamage, CandidateFile, FolderCandidate, FolderReleaseDecision, FolderReleaseDecisionKey,
@@ -113,15 +114,12 @@ coven::write!(
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GroupingChanges {
     pub written: Vec<ScanItem>,
-    /// The keys of `written` that are new releases: only a combine makes one.
-    pub found: Vec<CandidateKey>,
     pub removed: Vec<CandidateKey>,
 }
 
 impl GroupingChanges {
     fn extend(&mut self, other: GroupingChanges) {
         self.written.extend(other.written);
-        self.found.extend(other.found);
         self.removed.extend(other.removed);
     }
 }
@@ -805,11 +803,14 @@ impl ImportTables {
     /// they leave the queue in the same write. An error, writing nothing,
     /// when the folders cannot be read as one release, the files of the
     /// folder they all sit in cannot be read, a member changed or is already
-    /// grouped or imported, or the combined release already exists.
+    /// grouped or imported, or the combined release already exists. The
+    /// combined release is found, and goes on the identification queue as
+    /// `found` says.
     pub async fn combine_releases(
         &self,
         key: CandidateKey,
         members: Vec<FolderCandidate>,
+        found: FoundReleases,
     ) -> Result<GroupingChanges, bae_import_base::ImportError> {
         if members.len() < 2 {
             return Err(CombineRefusal::TooFewFolders.into());
@@ -871,14 +872,7 @@ impl ImportTables {
                     )?;
                     super::import_state::delete_pick_cover_of_candidate(sql, &member.key())?;
                 }
-                let mut changes = rebuild_grouping(sql, &key)?;
-                if changes
-                    .written
-                    .iter()
-                    .any(|item| matches!(item, ScanItem::Valid(release) if release.key() == key))
-                {
-                    changes.found.push(key.clone());
-                }
+                let changes = rebuild_grouping(sql, &key)?;
                 if changes.written.is_empty() {
                     // Nothing of it is kept: the whole write rolls back.
                     return Err(match load_block_on(sql, &key)? {
@@ -886,6 +880,7 @@ impl ImportTables {
                         None => CombineRefusal::BuiltNothing(key.clone()).into(),
                     });
                 }
+                super::import_state::admit_found_on(sql, found, [&key])?;
                 Ok(changes)
             })
             .await
@@ -893,10 +888,13 @@ impl ImportTables {
 
     /// Undo the grouping with no anchor at `key`, removing its release. Returns
     /// the releases it took in, as stored, and what rebuilding the groupings
-    /// blocked in its folder changed.
+    /// blocked in its folder changed. Each release it returns is found, as
+    /// combining finds the release it makes, and goes on the identification
+    /// queue as `found` says.
     pub async fn separate_picked_grouping(
         &self,
         key: &CandidateKey,
+        found: FoundReleases,
     ) -> Result<(Vec<ScanItem>, GroupingChanges), bae_import_base::ImportError> {
         let key = key.clone();
         self.store
@@ -940,6 +938,8 @@ impl ImportTables {
                     Some(folder) => rebuild_blocked_in(sql, &key, &folder)?,
                     None => GroupingChanges::default(),
                 };
+                let found_keys: Vec<CandidateKey> = returned.iter().map(ScanItem::key).collect();
+                super::import_state::admit_found_on(sql, found, found_keys.iter())?;
                 Ok((returned, regrouped))
             })
             .await

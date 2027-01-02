@@ -9,11 +9,15 @@
 //! no longer finds, an entry rewritten, a folder's reading replacing its
 //! releases, a sidecar taking a folder's files, a file decision, a grouping
 //! or a watched folder removed — ends the identification and the typed
-//! search of each candidate it changes, by key, inside itself
-//! ([`end_file_work_unless_of_on`]), so no read sees a candidate with an
+//! search of each candidate it changes, by key, inside itself, and keeps one
+//! that waits on the queue for its new files where it can still be identified
+//! ([`super::queue_rows::follow_scan_on`]), so no read sees a candidate with an
 //! identification or a search of files it does not have, and a candidate
 //! removed and found again starts with neither. Its import outlives it: only
 //! that import's own ending ends a claim.
+//!
+//! The rows that wait are the identification queue, whose order, requests and
+//! runs taken are in [`super::queue_rows`].
 //!
 //! The identification batch is held beside it (`import_identification_batch`)
 //! and moved by each change to an identification in that change's own write;
@@ -23,8 +27,8 @@
 
 use super::*;
 use bae_import_base::candidate_standing::{
-    IdentificationChange, IdentificationMove, IdentificationStage, StoredIdentification,
-    StoredImport, StoredStanding,
+    IdentificationChange, IdentificationMove, IdentificationStage, QueuePlace,
+    StoredIdentification, StoredImport, StoredStanding,
 };
 use bae_import_base::triage::TriageRuntimeFacts;
 use bae_import_base::Admission;
@@ -42,6 +46,7 @@ pub struct StandingColumns {
     content_hash: Option<String>,
     file_edit_revision: Option<i64>,
     admission: Option<String>,
+    queue_place: Option<i64>,
     identify_run: Option<i64>,
     import_asked: Option<bool>,
     save_failure_error: Option<String>,
@@ -58,6 +63,7 @@ impl StandingColumns {
             content_hash: standing.standing_content_hash,
             file_edit_revision: standing.standing_file_edit_revision,
             admission: standing.admission,
+            queue_place: standing.queue_place,
             identify_run: standing.identify_run,
             import_asked: standing.import_asked,
             save_failure_error: standing.save_failure_error,
@@ -84,14 +90,16 @@ impl StandingColumns {
                     || self.save_failure_error.clone().ok_or_else(|| broken("names no failure"));
                 let stage = match stage {
                     "queued" => IdentificationStage::Queued {
-                        admission: match self.admission.as_deref() {
-                            Some("automatic") => Admission::Automatic,
-                            Some("requested") => Admission::Requested,
-                            Some(other) => {
-                                return Err(broken(&format!("names an unknown admission {other}")))
-                            }
-                            None => return Err(broken("names no admission")),
-                        },
+                        admission: admission_of(
+                            self.admission
+                                .as_deref()
+                                .ok_or_else(|| broken("names no admission"))?,
+                        )?,
+                        place: QueuePlace::of_number(
+                            self.queue_place
+                                .ok_or_else(|| broken("names no place in the queue"))?,
+                        ),
+                        run: self.identify_run.map(|run| IdentifyRunId::of_number(run as u64)),
                     },
                     "running" => IdentificationStage::Running { run: run()? },
                     "finalizing" => IdentificationStage::Finalizing { run: run()? },
@@ -134,6 +142,15 @@ impl StandingColumns {
             }
         };
         Ok(StoredStanding { identification, import })
+    }
+}
+
+/// The admission the `admission` column holds.
+pub(super) fn admission_of(column: &str) -> Result<Admission, DbError> {
+    match column {
+        "automatic" => Ok(Admission::Automatic),
+        "requested" => Ok(Admission::Requested),
+        other => Err(DbError::unreadable("import_candidate_standing.admission", other)),
     }
 }
 
@@ -258,24 +275,6 @@ coven::read!(
 "#
 );
 
-/// End, inside the caller's write, `candidate_key`'s identification and its
-/// typed search unless they are of `held` — the files the write leaves the
-/// scan holding the candidate with, `None` for a write that leaves the scan
-/// without it.
-pub fn end_file_work_unless_of_on(
-    sql: &WriteContext<'_>,
-    candidate_key: &CandidateKey,
-    held: Option<&CandidateFiles>,
-) -> Result<(), DbError> {
-    super::search_rows::end_search_unless_of_on(sql, candidate_key, held)?;
-    change_identification_on(
-        sql,
-        candidate_key,
-        &IdentificationChange::ScanHolds { files: held.cloned() },
-    )?;
-    Ok(())
-}
-
 coven::write!(
     JoinIdentificationBatch(candidate_key: &'p bae_import_base::CandidateKey),
     r#"
@@ -358,6 +357,7 @@ coven::write!(
         content_hash: Option<&'p str>,
         file_edit_revision: Option<i64>,
         admission: Option<&'static str>,
+        queue_place: Option<i64>,
         identify_run: Option<i64>,
         import_asked: Option<bool>,
         save_failure_error: Option<&'p str>,
@@ -367,13 +367,14 @@ coven::write!(
     r#"
     INSERT INTO import_candidate_standing
         (candidate_key, identification, content_hash, file_edit_revision, admission,
-        identify_run, import_asked, save_failure_error, import_step, import_id)
+        queue_place, identify_run, import_asked, save_failure_error, import_step, import_id)
     VALUES (:candidate_key, :identification, :content_hash, :file_edit_revision, :admission,
-        :identify_run, :import_asked, :save_failure_error, :import_step, :import_id)
+        :queue_place, :identify_run, :import_asked, :save_failure_error, :import_step, :import_id)
     ON CONFLICT (candidate_key) DO UPDATE SET
         identification = excluded.identification, content_hash = excluded.content_hash,
         file_edit_revision = excluded.file_edit_revision, admission = excluded.admission,
-        identify_run = excluded.identify_run, import_asked = excluded.import_asked,
+        queue_place = excluded.queue_place, identify_run = excluded.identify_run,
+        import_asked = excluded.import_asked,
         save_failure_error = excluded.save_failure_error, import_step = excluded.import_step,
         import_id = excluded.import_id
 "#
@@ -401,6 +402,7 @@ fn write_on(
     let mut content_hash = None;
     let mut file_edit_revision = None;
     let mut admission = None;
+    let mut queue_place = None;
     let mut identify_run = None;
     let mut import_asked = None;
     let mut save_failure_error = None;
@@ -411,7 +413,8 @@ fn write_on(
         identify_run =
             stored.stage.run().map(|run| to_i64(run.number(), "a standing's run")).transpose()?;
         identification = Some(match &stored.stage {
-            IdentificationStage::Queued { admission: queued } => {
+            IdentificationStage::Queued { admission: queued, place, run: _ } => {
+                queue_place = Some(place.number());
                 admission = Some(match queued {
                     Admission::Automatic => "automatic",
                     Admission::Requested => "requested",
@@ -443,6 +446,7 @@ fn write_on(
         content_hash,
         file_edit_revision,
         admission,
+        queue_place,
         identify_run,
         import_asked,
         save_failure_error,
@@ -466,7 +470,11 @@ pub fn plant_facts_on(
     let identification = facts.identification.as_ref().map(|status| StoredIdentification {
         files: CandidateFiles { content_hash: "planted".to_string(), file_edit_revision: 0 },
         stage: match status {
-            S::Queued => IdentificationStage::Queued { admission: Admission::Requested },
+            S::Queued => IdentificationStage::Queued {
+                admission: Admission::Requested,
+                place: QueuePlace::of_number(1),
+                run: None,
+            },
             S::Running => IdentificationStage::Running { run },
             S::Finalizing => IdentificationStage::Finalizing { run },
             S::ReadingPick { import_asked } => {
@@ -481,9 +489,29 @@ pub fn plant_facts_on(
     write_on(sql, candidate_key, &StoredStanding { identification, import })
 }
 
+/// What one change did: to its candidate's identification, and to those of
+/// the candidates that waited for the answer of the run it ended.
+#[derive(Debug, Clone, PartialEq)]
+pub struct IdentificationMoves {
+    pub own: IdentificationMove,
+    pub copies: Vec<CandidateKey>,
+}
+
 /// Apply `change` to `candidate_key`'s identification as stored, inside the
-/// caller's write.
+/// caller's write, with what it does to the candidates that waited for the
+/// answer of the run it ended.
 pub fn change_identification_on(
+    sql: &WriteContext<'_>,
+    candidate_key: &CandidateKey,
+    change: &IdentificationChange,
+) -> Result<IdentificationMoves, DbError> {
+    let own = change_own_identification_on(sql, candidate_key, change)?;
+    let copies = super::queue_rows::follow_run_s_end_on(sql, candidate_key, change, &own)?;
+    Ok(IdentificationMoves { own, copies })
+}
+
+/// [`change_identification_on`] for the candidate alone.
+pub(super) fn change_own_identification_on(
     sql: &WriteContext<'_>,
     candidate_key: &CandidateKey,
     change: &IdentificationChange,
@@ -641,7 +669,7 @@ impl ImportTables {
     pub async fn change_candidate_identifications(
         &self,
         changes: Vec<(CandidateKey, IdentificationChange)>,
-    ) -> Result<Vec<(CandidateKey, IdentificationMove)>, DbError> {
+    ) -> Result<Vec<(CandidateKey, IdentificationMoves)>, DbError> {
         self.store
             .call(move |sql| {
                 changes
@@ -655,53 +683,26 @@ impl ImportTables {
             .await
     }
 
-    /// Record that the answer of `run` did not land for `key`, with
-    /// `failure`. A candidate waiting for a later run keeps its wait. Returns
-    /// `false`, having changed nothing, when the run's answer is refused.
+    /// Record that the answer of `run` did not land for `key` and for the
+    /// candidates that waited for it, with `failure`. A candidate put on the
+    /// queue again since keeps its wait. Returns the keys it may have moved, or
+    /// `None`, having changed nothing, when the run's answer is refused.
     pub async fn record_answer_failure(
         &self,
         run: IdentifyRunId,
         key: CandidateKey,
         files: CandidateFiles,
         failure: SaveFailure,
-    ) -> Result<bool, DbError> {
+    ) -> Result<Option<Vec<CandidateKey>>, DbError> {
         self.store
             .call(move |sql| {
                 if super::run_rows::run_refused_on(sql, run)? {
-                    return Ok(false);
+                    return Ok(None);
                 }
                 let failed = IdentificationChange::AnswerFailed { files, run, failure };
-                change_identification_on(sql, &key, &failed)?;
-                Ok(true)
-            })
-            .await
-    }
-
-    /// [`Self::record_answer_failure`] for the `members` of the job that
-    /// `run` answers, in one write. A member's wait is the job's own, which
-    /// ends here. A member that a decision left no identification has none to
-    /// fail.
-    pub async fn record_job_failure(
-        &self,
-        run: IdentifyRunId,
-        members: Vec<(CandidateKey, CandidateFiles)>,
-        failure: SaveFailure,
-    ) -> Result<bool, DbError> {
-        self.store
-            .call(move |sql| {
-                if super::run_rows::run_refused_on(sql, run)? {
-                    return Ok(false);
-                }
-                for (key, files) in members {
-                    if load_standing_on(sql, &key)?.identification.is_none() {
-                        continue;
-                    }
-                    change_identification_on(sql, &key, &IdentificationChange::Withdraw)?;
-                    let failure = failure.clone();
-                    let failed = IdentificationChange::AnswerFailed { files, run, failure };
-                    change_identification_on(sql, &key, &failed)?;
-                }
-                Ok(true)
+                let mut moved = change_identification_on(sql, &key, &failed)?.copies;
+                moved.push(key);
+                Ok(Some(moved))
             })
             .await
     }
@@ -725,7 +726,8 @@ impl ImportTables {
                 }
                 let identification = identification
                     .map(|change| change_identification_on(sql, &candidate_key, &change))
-                    .transpose()?;
+                    .transpose()?
+                    .map(|moves| moves.own);
                 Ok(ImportClaim::Claimed { identification })
             })
             .await
@@ -838,6 +840,28 @@ impl ImportTables {
     ) {
         Self::fail_standing_writes_for_test(directory, column, value, "OLD", ["DELETE", "UPDATE"])
             .await;
+    }
+
+    /// Undo [`Self::fail_standing_writes_storing_for_test`] of the same
+    /// `column` and `value`, as a disk that has room again.
+    pub async fn allow_standing_writes_storing_for_test(
+        directory: &std::path::Path,
+        column: StandingColumn,
+        value: &str,
+    ) {
+        let column = column.name();
+        let repair = ["INSERT", "UPDATE"].map(|statement| {
+            format!("DROP TRIGGER fail_standing_{statement}_NEW_{column}_{value};")
+        });
+        let (directory, repair) = (directory.to_path_buf(), repair.concat());
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "import_candidate_standing",
+                &repair,
+            )
+        })
+        .await;
     }
 
     pub async fn fail_standing_writes_for_test(

@@ -154,8 +154,8 @@ impl IdentifyServiceInner {
 
 impl IdentifyService {
     /// Its runs are tasks of `tasks`. `candidates` is the runtime `event_tx`
-    /// records into, which ends a
-    /// removed or rebound candidate's run in the send that says so.
+    /// records into. A run of a candidate that is removed, or read with other
+    /// files, goes on until the identification queue hears of it and stops it.
     pub fn new(
         tables: crate::tables::ImportTables,
         catalogs: crate::CatalogSessions,
@@ -320,9 +320,8 @@ impl IdentifyService {
         self.inner.candidates.is_working(CandidateWork::Identify, key)
     }
 
-    /// Every key with a run in flight right now. What a change to the inputs
-    /// every run reads — the library's provider list — has to act on: those
-    /// runs answer the list as it was, and nothing else does.
+    /// Every key with a run in flight right now, for a test.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn running_keys(&self) -> Vec<crate::CandidateKey> {
         self.inner.candidates.working_keys(CandidateWork::Identify)
     }
@@ -508,10 +507,9 @@ enum RunStanding {
     NotStarted,
     /// The table holds this run.
     Held,
-    /// The table holds another identification of the candidate, or none — the
-    /// run was cancelled before it started, the candidate was admitted again,
-    /// or a decision ended its wait — so what the run reports is no
-    /// standing's.
+    /// The table holds another identification of the candidate, or none — it
+    /// was cancelled, asked for again or ended by a decision before the run
+    /// started — so what the run reports is no standing's.
     Unheld,
 }
 
@@ -670,7 +668,7 @@ impl Driver {
                 }
             }
             (RunStanding::NotStarted, _) => {
-                match candidates.run_started(key, files, run, state, &self.token).await {
+                match candidates.run_started(key, files, run, state).await {
                     Ok(true) => {
                         *standing = RunStanding::Held;
                         if state.is_terminal() {
@@ -679,8 +677,7 @@ impl Driver {
                     }
                     Ok(false) => {
                         debug!(
-                        "identify: {key} is not waiting for run {run:?}, or the run is cancelled; \
-                         it holds no standing"
+                        "identify: {key} is not waiting for run {run:?}, which holds no standing"
                     );
                         *standing = RunStanding::Unheld;
                     }

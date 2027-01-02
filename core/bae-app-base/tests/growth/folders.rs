@@ -81,6 +81,9 @@ pub(crate) async fn folders(store: &Store, holds: Holds) -> Folders {
     boxed(&library).await;
     sheeted(&library, SHEETED, holds.tracks).await;
     lookups::owe_check(&library, &library.candidate(&other_folder(CHECK_OWED))).await;
+    for artist in 0..artists {
+        library.write(library.identifying(&other_folder(artist * 10 + QUEUED), "queued")).await;
+    }
     let (content_hash, LookedUp { search, picture }) = named(&library, holds.tracks).await;
     let apply = lookups::start_apply(&library).await;
     Folders { library, content_hash, search, picture, apply }
@@ -205,8 +208,10 @@ pub(crate) fn other_folder(number: usize) -> String {
 }
 
 /// Which of the first artist's folders bae answered before reading its
-/// pictures.
+/// pictures. It waits to be identified again.
 pub(crate) const CHECK_OWED: usize = 0;
+/// Which of an artist's ten folders waits to be identified.
+pub(crate) const QUEUED: usize = CHECK_OWED;
 /// Which of an artist's ten folders is combined with the next one.
 pub(crate) const COMBINED: usize = 1;
 /// Which of them is being identified.

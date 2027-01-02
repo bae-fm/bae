@@ -932,10 +932,10 @@ non_owner_types = [
     # What a play-on command carries to start remote playback.
     "bae_playback::service::renderer::RemoteConnect",
     "bae_playback::service::renderer::AirPlayConnect",
-    # What the identification queue holds for a job, and what the folder watcher
+    # What the identification queue holds for a run, and what the folder watcher
     # holds for a root: data under the lock of the owner that holds it.
-    "bae_import::identification::queue::Job",
-    "bae_import::identification::queue::JobState",
+    "bae_import::identification::queue::Run",
+    "bae_import::identification::queue::RunState",
     "bae_import::identification::queue::checks::Checks",
     "bae_import::identification::queue::checks::Check",
     "bae_import::identification::queue::checks::CheckState",

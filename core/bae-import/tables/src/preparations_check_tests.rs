@@ -447,10 +447,10 @@ async fn admit(tables: &crate::ImportTables, hash: &str) {
         content_hash: hash.to_string(),
         file_edit_revision: 0,
     };
-    let admit = bae_import_base::candidate_standing::IdentificationChange::Admit {
+    let admit = bae_import_base::candidate_standing::IdentificationChange::admit_for_test(
         files,
-        admission: bae_import_base::candidate_standing::Admission::Requested,
-    };
+        bae_import_base::candidate_standing::Admission::Requested,
+    );
     tables.change_candidate_identifications(vec![(pane_candidate_key(), admit)]).await.unwrap();
 }
 
@@ -660,11 +660,11 @@ async fn an_answer_that_leaves_the_pick_keeps_the_fetch_of_its_cover() {
     }
 }
 
-/// The queue keeps the rest of a job waiting once its run ends without
-/// answering them. A candidate whose identification an Import ended stays
-/// ended, and the Import stays asked.
+/// A run that ends without answering its copies moves them in the queue. A
+/// candidate whose identification an Import ended stays ended, and the Import
+/// stays asked.
 #[tokio::test]
-async fn keeping_a_job_waiting_leaves_a_candidate_that_an_import_ended() {
+async fn moving_a_copy_in_the_queue_leaves_one_that_an_import_ended() {
     let (db, _tmp, hash) = owing_a_check(Some(offered_at("https://img/own"))).await;
     let tables = crate::ImportTables::new(db.clone());
     admit(&tables, &hash).await;
@@ -672,10 +672,10 @@ async fn keeping_a_job_waiting_leaves_a_candidate_that_an_import_ended() {
         tables.ask_import_after_pick_cover(&hash, &pane_candidate_key(), false).await.unwrap();
     assert_eq!(asked, Some(vec![pane_candidate_key()]));
 
-    let requeue = bae_import_base::candidate_standing::IdentificationChange::Requeue {
-        admission: bae_import_base::candidate_standing::Admission::Requested,
+    let moved = bae_import_base::candidate_standing::IdentificationChange::Move {
+        place: bae_import_base::candidate_standing::QueuePlace::of_number(-1),
     };
-    tables.change_candidate_identifications(vec![(pane_candidate_key(), requeue)]).await.unwrap();
+    tables.change_candidate_identifications(vec![(pane_candidate_key(), moved)]).await.unwrap();
 
     let standing = tables.load_candidate_standing(&pane_candidate_key()).await.unwrap();
     assert_eq!(standing.identification, None);

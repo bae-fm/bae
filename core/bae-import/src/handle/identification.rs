@@ -137,41 +137,56 @@ impl ImportServiceHandle {
         Ok(preferences.identification.import_when_identified)
     }
 
-    /// Stop identifying this candidate: the run and the extraction feeding it.
+    /// Cancel the identification of each of `keys`, whatever it is doing, and
+    /// of each copy with it, and what a library release's re-identify session
+    /// published, in one write. What runs for them still runs: the caller
+    /// stops it.
     ///
-    /// A decision about a candidate ends its identification inside the
-    /// decision's own write and then calls [`Self::identification_ended`];
-    /// this is the cancel a person asks for, or the queue makes, with no
-    /// other write to end it in. A candidate with nothing running is
-    /// unchanged by this.
-    ///
-    /// The one cancellation that is not a command is a reshaped or vanished
-    /// candidate: it has no single decision point, so both halves cancel it
-    /// off their own listeners on the scan's events.
-    ///
-    /// A cancel that cannot write where the candidate stands fails, and the
-    /// candidate still reads as identifying: whoever asked for it is told.
-    pub(crate) async fn cancel_identification(
+    /// A cancel that cannot write where the candidates stand fails, and they
+    /// still read as identifying: whoever asked for it is told.
+    pub(crate) async fn cancel_identifications(
         &self,
-        candidate_key: &crate::CandidateKey,
-    ) -> Result<(), crate::ImportError> {
+        keys: Vec<crate::CandidateKey>,
+    ) -> Result<Vec<crate::tables::CancelledIdentification>, crate::ImportError> {
+        Ok(self.runtime.cancel_identifications(keys).await?)
+    }
+
+    /// [`Self::cancel_identifications`] for each candidate being identified.
+    pub(crate) async fn cancel_every_identification(
+        &self,
+    ) -> Result<Vec<crate::tables::CancelledIdentification>, crate::ImportError> {
+        Ok(self.runtime.cancel_every_identification().await?)
+    }
+
+    /// Stop the run that identifies `candidate_key` and the extraction feeding
+    /// it, once its standing says that it is over.
+    pub(crate) fn stop_identification(&self, candidate_key: &crate::CandidateKey) {
         self.identify.cancel(candidate_key);
         self.extraction.cancel(candidate_key);
-        // Nothing is going to write what the cancelled run reached, including
-        // when it had already answered: a run left holding an answer nobody
-        // disposes of reads as a commit still pending, for good. It is also the
-        // only ending a library release re-identified in its own sheet gets —
-        // its run stores no verdict, so no write would end it.
-        Ok(self.runtime.cancel_identification(candidate_key).await?)
     }
 
     /// A decision about this candidate ended its identification, and what
     /// its run published, inside the decision's own write: the run and the
-    /// extraction feeding it stop.
+    /// extraction feeding it stop. Where the candidate has been asked to be
+    /// identified again since that write, its run is the later request's or is
+    /// ended by it, and goes on here.
     pub(crate) async fn identification_ended(&self, candidate_key: &crate::CandidateKey) {
-        self.identify.cancel(candidate_key);
-        self.identify.cancel_check(candidate_key);
-        self.extraction.cancel(candidate_key);
+        // Read first, so that a run that starts after the standing is read is
+        // not among them.
+        let work = self.runtime.work_in_flight(candidate_key);
+        match self.runtime.is_being_identified(candidate_key).await {
+            Ok(false) => self.runtime.end_work(candidate_key, work),
+            Ok(true) => {
+                debug!("identification: {candidate_key} is identified again since it was decided")
+            }
+            Err(error) => {
+                self.services.diagnostics.report_failure(
+                    "Read whether a decided candidate is being identified again",
+                    &error,
+                );
+                self.runtime.end_work(candidate_key, work);
+            }
+        }
         #[cfg(any(test, feature = "test-utils"))]
         self.runtime.tell_every_change(std::iter::once(candidate_key)).await;
     }
@@ -195,13 +210,6 @@ impl ImportServiceHandle {
         self.identify.is_running(key)
     }
 
-    /// Every key with a run in flight right now. What a change to the inputs
-    /// every run reads — the library's provider list — has to act on: those
-    /// runs answer the list as it was, and nothing else does.
-    pub fn identifying_keys(&self) -> Vec<crate::CandidateKey> {
-        self.identify.running_keys()
-    }
-
     /// Register the platform's artwork analyzer, which extraction reads
     /// barcodes and text off a candidate's images with. Each app that imports
     /// calls this once at boot.
@@ -209,35 +217,47 @@ impl ImportServiceHandle {
         self.extraction.register_analyzer(analyzer);
     }
 
-    /// These candidates are waiting on `admission` for runs that have not
-    /// started yet.
-    pub(crate) async fn admit_identification(
-        &self,
-        candidates: Vec<(crate::CandidateKey, crate::CandidateFiles)>,
-        admission: crate::Admission,
-    ) -> Result<(), crate::ImportError> {
-        Ok(self.runtime.admit(candidates, admission).await?)
-    }
-
-    /// Those of these candidates that still wait go on waiting, on
-    /// `admission`.
-    pub(crate) async fn requeue_identification(
-        &self,
-        keys: Vec<crate::CandidateKey>,
-        admission: crate::Admission,
-    ) -> Result<(), crate::ImportError> {
-        Ok(self.runtime.requeue(keys, admission).await?)
-    }
-
-    /// This key is not waiting any more.
-    pub(crate) async fn withdraw_identification(
+    /// Put the release at `candidate_key` on the identification queue as a
+    /// person's request. Returns the keys it queued: none for a release that
+    /// is set aside.
+    pub(crate) async fn ask_identification(
         &self,
         candidate_key: &crate::CandidateKey,
-    ) -> Result<(), crate::ImportError> {
-        Ok(self.runtime.withdraw(candidate_key).await?)
+    ) -> Result<Vec<crate::CandidateKey>, crate::ImportError> {
+        self.runtime.ask_identification(candidate_key).await
     }
 
-    /// A terminal result `run` reached for `files` could not be committed.
+    /// Put each candidate whose run has not answered on the identification
+    /// queue again, as a person's request. Returns the keys it queued.
+    pub(crate) async fn ask_running_identifications_again(
+        &self,
+    ) -> Result<Vec<crate::CandidateKey>, crate::ImportError> {
+        Ok(self.runtime.ask_running_identifications_again().await?)
+    }
+
+    /// Take the next candidate off the identification queue for `run`: the one
+    /// of `shown`, which the person has open, else the first.
+    pub(crate) async fn take_next_identification(
+        &self,
+        run: crate::IdentifyRunId,
+        shown: Vec<crate::CandidateKey>,
+    ) -> Result<Option<crate::tables::NextIdentification>, crate::ImportError> {
+        Ok(self.runtime.take_next_identification(run, shown).await?)
+    }
+
+    /// `run` ended for `candidate_key` with no answer: the copies that waited
+    /// for it go to the front of the queue.
+    pub(crate) async fn end_identification_run(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        run: crate::IdentifyRunId,
+    ) -> Result<(), crate::ImportError> {
+        Ok(self.runtime.run_ended(candidate_key, run).await?)
+    }
+
+    /// A terminal result `run` reached for `files` could not be committed, for
+    /// `candidate_key` and the copies that waited for it; `false`, recording
+    /// nothing, when the run's answer is refused.
     pub(crate) async fn fail_identification(
         &self,
         candidate_key: &crate::CandidateKey,
@@ -248,27 +268,15 @@ impl ImportServiceHandle {
         Ok(self.runtime.fail_identification(candidate_key, run, files, failure).await?)
     }
 
-    /// [`Self::fail_identification`] for the `members` of the job that
-    /// `representative`'s run answers.
-    pub(crate) async fn fail_identification_job(
-        &self,
-        run: crate::IdentifyRunId,
-        representative: &crate::CandidateKey,
-        members: Vec<(crate::CandidateKey, crate::CandidateFiles)>,
-        failure: crate::SaveFailure,
-    ) -> Result<bool, crate::ImportError> {
-        Ok(self.runtime.fail_identification_job(run, representative, members, failure).await?)
-    }
-
-    /// No run of `files` could start for `candidate_key`: the standing says
-    /// why, and the pane's Retry identifies it again.
+    /// `run`, which the queue took `candidate_key` for, could not start: the
+    /// standing says why, and the pane's Retry identifies it again.
     pub(crate) async fn fail_identification_start(
         &self,
         candidate_key: &crate::CandidateKey,
-        files: &crate::CandidateFiles,
+        run: crate::IdentifyRunId,
         failure: crate::SaveFailure,
     ) -> Result<(), crate::ImportError> {
-        Ok(self.runtime.fail_identification_start(candidate_key, files, failure).await?)
+        Ok(self.runtime.fail_identification_start(candidate_key, run, failure).await?)
     }
 
     /// bae failed a check of the stored answer of `files` at `candidate_key`;

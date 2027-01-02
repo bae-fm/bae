@@ -29,6 +29,7 @@ async fn reading_a_folder_again_prunes_only_its_own_sidecars() {
             because: crate::FolderReadAgain::Changed { directories: Some(Vec::new()) },
             scanned_decisions: Vec::new(),
             items: Vec::new(),
+            found: crate::FoundReleases::Leave,
         })
         .await
         .unwrap();

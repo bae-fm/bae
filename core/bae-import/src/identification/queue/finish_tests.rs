@@ -55,7 +55,7 @@ impl Fixture {
             async move { commit.lock("look between the ask and the write").await }
         });
         self.commit_waiters_reach(2).await;
-        self.start_explicit_lookup(&dir);
+        self.start_explicit_lookup(&dir).await;
         self.commit_waiters_reach(3).await;
         drop(held);
 
@@ -214,7 +214,7 @@ async fn a_run_a_person_asked_for_imports_its_candidate_with_identifying_automat
     fixture.scan(1).await;
     let mut events = fixture.import.every_event();
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
 
     let (imports, failure) = await_import_ending(&mut events, &key).await;
     assert_eq!(imports.len(), 1, "one import of the candidate: {imports:?}");
@@ -232,7 +232,7 @@ async fn a_run_a_person_asked_for_with_the_setting_off_imports_nothing() {
     fixture.scan(1).await;
     let mut events = fixture.import.every_event();
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     tokio::time::timeout(HANG_GUARD, fixture.identification().drained_for_test())
         .await
         .expect("the person's run ends");
@@ -435,7 +435,7 @@ async fn a_row_whose_pick_is_being_read_is_identified() {
 
     // The pick's write waits here, which keeps the run reading its pick.
     let held = fixture.import.folder_state_commit().lock("hold for a test").await;
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     let reading = tokio::time::timeout(HANG_GUARD, async {
         loop {
             let snapshot = next_page(&fixture, &list).await;
@@ -528,7 +528,7 @@ async fn an_import_asked_behind_the_write_of_its_pick_waits_for_the_cover() {
     let commit = fixture.import.folder_state_commit();
 
     let held = commit.lock("hold for a test").await;
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.commit_waiters_reach(1).await;
     let asking = bae_util::test_spawn::task({
         let (import, key) = (fixture.import.clone(), key.clone());
@@ -563,7 +563,7 @@ async fn a_run_replaced_while_its_pick_is_stored_keeps_its_cover_to_fetch() {
     let commit = fixture.import.folder_state_commit();
 
     let held = commit.lock("hold for a test").await;
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.commit_waiters_reach(1).await;
     // Between the two runs' writes, to read what the first one left.
     let between = bae_util::test_spawn::task({
@@ -571,7 +571,7 @@ async fn a_run_replaced_while_its_pick_is_stored_keeps_its_cover_to_fetch() {
         async move { commit.lock("look between the two writes").await }
     });
     fixture.commit_waiters_reach(2).await;
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.commit_waiters_reach(3).await;
     drop(held);
     let between = between.await.expect("the lock is taken");
@@ -609,7 +609,7 @@ async fn a_run_whose_start_was_not_written_fails_its_release_s_wait() {
     )
     .await;
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     tokio::time::timeout(HANG_GUARD, fixture.identification().commands_taken_for_test())
         .await
         .expect("the queue takes the request");

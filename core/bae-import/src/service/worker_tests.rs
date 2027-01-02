@@ -1,6 +1,7 @@
 //! The worker opening a library: no standing a crashed process left
 //! survives it.
 
+use crate::candidate_standing::IdentificationChange;
 use crate::identification::tests::*;
 use crate::IdentifyRunId;
 
@@ -13,23 +14,16 @@ async fn standings_a_crash_left(fixture: &Fixture) {
     let running = crate::CandidateKey::folder(&dir);
     let files =
         crate::CandidateFiles { content_hash: fixture.content_hash(&dir), file_edit_revision: 0 };
+    let run = IdentifyRunId::for_test(1);
     // What a run and an import left as the process that held them died.
     tables
         .change_candidate_identifications(vec![
             (
                 running.clone(),
-                crate::candidate_standing::IdentificationChange::Admit {
-                    files: files.clone(),
-                    admission: crate::Admission::Requested,
-                },
+                IdentificationChange::admit_for_test(files, crate::Admission::Requested),
             ),
-            (
-                running,
-                crate::candidate_standing::IdentificationChange::RunStarted {
-                    files,
-                    run: IdentifyRunId::for_test(1),
-                },
-            ),
+            (running.clone(), IdentificationChange::Taken { run }),
+            (running, IdentificationChange::RunStarted { run }),
         ])
         .await
         .unwrap();

@@ -42,6 +42,7 @@ mod test_support;
 pub mod units;
 pub mod write;
 
+use super::import_state::FoundReleases;
 use super::release_groupings::{store_folder_reading, validate_decision_key_ownership};
 use super::*;
 use bae_diagnostics::{category_column, UiError};
@@ -288,12 +289,14 @@ impl ImportTables {
     /// deleting the entries it supersedes: a crash loses all of them or none.
     /// Each write sees the ones before it. `None`, with nothing written, when
     /// `generation` is no longer the root's; refused, with nothing written,
-    /// when an entry an item was seeded as unchanged has changed.
+    /// when an entry an item was seeded as unchanged has changed. The releases
+    /// it finds go on the identification queue as `found` says.
     pub async fn save_folder_scan_items(
         &self,
         watched_folder_path: &Path,
         generation: u64,
         items: Vec<FolderEntryToWrite>,
+        found: FoundReleases,
     ) -> Result<
         Option<Vec<(bae_import_base::folder_scanner::FolderEntry, ScanItemWrite)>>,
         ScanWriteError,
@@ -319,6 +322,7 @@ impl ImportTables {
                     )?;
                     writes.push((to_write.into_entry(), write));
                 }
+                crate::import_state::admit_found_on(sql, found, found_keys(&writes).iter())?;
                 Ok(Some(writes))
             })
             .await
@@ -370,7 +374,12 @@ impl ImportTables {
         entry: FolderEntryToWrite,
     ) -> Result<Option<ScanItemWrite>, DbError> {
         let writes = self
-            .save_folder_scan_items(watched_folder_path, generation, vec![entry])
+            .save_folder_scan_items(
+                watched_folder_path,
+                generation,
+                vec![entry],
+                FoundReleases::Leave,
+            )
             .await
             .map_err(|error| match error {
                 bae_store::WriteError::Database(error) => error,
@@ -617,6 +626,20 @@ pub enum ScanItemSeed {
     Untagged,
 }
 
+/// The keys of the releases that `writes` found.
+fn found_keys(
+    writes: &[(bae_import_base::folder_scanner::FolderEntry, ScanItemWrite)],
+) -> Vec<CandidateKey> {
+    writes
+        .iter()
+        .filter(|(_, write)| write.found())
+        .filter_map(|(entry, _)| match entry {
+            bae_import_base::folder_scanner::FolderEntry::Release(item) => Some(item.key()),
+            bae_import_base::folder_scanner::FolderEntry::Sidecar(_) => None,
+        })
+        .collect()
+}
+
 /// How a scan's write ended when it did not store.
 pub(crate) type ScanWriteError = bae_store::WriteError<ScanEntryMoved>;
 
@@ -839,13 +862,15 @@ pub(super) fn write_entry(
     write::insert_item(sql, watched_folder_path, generation, item, file_metadata.as_ref(), source)?;
     // The candidate read with other files, or found invalid, is not what its
     // identification was of.
-    let held = match item {
+    match item {
         ScanItem::Valid(candidate) | ScanItem::Discovered(candidate) => {
-            Some(bae_import_base::CandidateFiles::of(candidate))
+            let held = bae_import_base::CandidateFiles::of(candidate);
+            super::import_state::follow_scan_on(sql, &entry_key, &held)?;
         }
-        ScanItem::Invalid(_) => None,
-    };
-    super::import_state::end_file_work_unless_of_on(sql, &entry_key, held.as_ref())?;
+        ScanItem::Invalid(_) => {
+            super::import_state::end_file_work_unless_of_on(sql, &entry_key, None)?
+        }
+    }
     if let Some(snapshot) = carried {
         tag_snapshot::replace_candidate_file_tag_snapshot(
             sql,

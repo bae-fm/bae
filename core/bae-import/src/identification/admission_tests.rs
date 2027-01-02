@@ -266,7 +266,7 @@ async fn a_file_tags_draft_is_still_run() {
             // identification; asking again runs it over the reset draft.
             fixture.drain_automatic().await;
             assert!(fixture.identified_for(&dir).await.is_none());
-            fixture.start_explicit_lookup(&dir);
+            fixture.start_explicit_lookup(&dir).await;
             fixture.await_identified_row(&dir).await;
         } else {
             fixture.drain_automatic().await;
@@ -377,10 +377,9 @@ async fn a_rescan_does_not_count_back_a_candidate_an_import_owns() {
             other.map(|snapshot| snapshot.map(|_| "a candidate"))
         ),
     };
-    fixture.import.emit_event_for_test(ImportEvent::Scan(ScanEvent::FolderCandidate {
-        candidate: claimed,
-        found_while_automatic: false,
-    }));
+    fixture
+        .import
+        .emit_event_for_test(ImportEvent::Scan(ScanEvent::FolderCandidate { candidate: claimed }));
     fixture.provider.release();
     tokio::time::timeout(HANG_GUARD, pass).await.expect("pass finishes after the re-scan").unwrap();
 
@@ -390,37 +389,6 @@ async fn a_rescan_does_not_count_back_a_candidate_an_import_owns() {
         "the re-scan does not put the importing candidate back in the batch: {progress:?}"
     );
     assert_eq!(progress.last(), Some(&(0, 0)), "{progress:?}");
-}
-
-/// A found release whose stored answer cannot be looked up is recorded as a
-/// failed identification, not left unidentified without a word.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_found_release_whose_stored_answer_cannot_be_read_fails_its_identification() {
-    let fixture = Fixture::new("found-answer-unreadable").await;
-    fixture.set_identify_automatically(false).await;
-    let dir = fixture.disc_id_candidate("Album");
-    let key = crate::CandidateKey::folder(&dir);
-    fixture.scan(1).await;
-    let candidate = fixture
-        .context
-        .import
-        .answerable_candidate(&key)
-        .await
-        .unwrap()
-        .expect("the scan holds it");
-
-    fail_unchecked(
-        &fixture.context,
-        &candidate,
-        &crate::ImportError::Internal { detail: "the disk is unreadable".to_string() },
-    )
-    .await;
-
-    assert!(matches!(
-        fixture.identification_status(&key).await,
-        Some(crate::IdentificationStatus::FinalizationFailed { failure })
-            if failure.retryable() && failure.error().contains("the disk is unreadable")
-    ));
 }
 
 /// A run that cannot read what it starts from leaves the queue with the
@@ -436,7 +404,7 @@ async fn a_run_that_cannot_read_its_start_fails_the_identification() {
     crate::tables::import_state::tests::disown_the_draft(&fixture.db, &fixture.content_hash(&dir))
         .await;
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
 
     fixture
         .await_facts(|facts| {
@@ -449,6 +417,70 @@ async fn a_run_that_cannot_read_its_start_fails_the_identification() {
             })
         })
         .await;
+}
+
+/// A waiting candidate whose stored rows are damaged fails its identification,
+/// is reported as a bug, and keeps no other candidate waiting.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_damaged_candidate_does_not_stop_the_queue() {
+    let fixture = Fixture::new("damaged-candidate-waits").await;
+    fixture.set_identify_automatically(false).await;
+    let damaged = fixture.pictured_candidate("Damaged");
+    let good = fixture.disc_id_candidate("Good");
+    fixture.route_disc_id_match(&good, "mb-good", "rg-good", 2);
+    fixture.scan(2).await;
+    fixture.identification().commands_taken_for_test().await;
+    let key = crate::CandidateKey::folder(&damaged);
+    // The queue's loop hears of no request until the next one.
+    fixture.import.ask_identification(&key).await.unwrap();
+    crate::tables::ImportTables::damage_scan_candidate_for_test(fixture.temp.path(), "Damaged")
+        .await;
+
+    fixture.start_explicit_lookup(&good).await;
+
+    tokio::time::timeout(HANG_GUARD, fixture.identification().drained_for_test())
+        .await
+        .expect("the queue drains");
+    fixture.await_identified_row(&good).await;
+    let status = fixture.identification_status(&key).await;
+    assert!(
+        matches!(status, Some(crate::IdentificationStatus::FinalizationFailed { .. })),
+        "{status:?}"
+    );
+    let bugs = fixture.bugs.reports();
+    assert_eq!(bugs.len(), 1, "{bugs:?}");
+}
+
+/// A take that the store fails leaves the candidate waiting and is reported
+/// once, and the queue takes the candidate once the store works again, though
+/// nothing else happens.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_take_the_store_fails_is_tried_again() {
+    use crate::tables::{import_state::StandingColumn::Identification, ImportTables};
+    let fixture = Fixture::new("take-not-written").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.route_disc_id_match(&dir, "mb-1", "rg-1", 2);
+    fixture.scan(1).await;
+    fixture.identification().commands_taken_for_test().await;
+    fixture.import.ask_identification(&key).await.unwrap();
+    let library = fixture.temp.path();
+    ImportTables::fail_standing_writes_storing_for_test(library, Identification, "queued").await;
+
+    // Opening the pane wakes the queue's loop.
+    let mut pane = fixture.identification().shown_candidate();
+    pane.show(Some(key.clone()));
+    fixture.identification().commands_taken_for_test().await;
+
+    let status = fixture.identification_status(&key).await;
+    assert_eq!(status, Some(crate::IdentificationStatus::Queued));
+    ImportTables::allow_standing_writes_storing_for_test(library, Identification, "queued").await;
+    tokio::time::timeout(HANG_GUARD, fixture.await_identified_row(&dir))
+        .await
+        .expect("the queue takes the candidate again");
+    let bugs = fixture.bugs.reports();
+    assert_eq!(bugs.len(), 1, "{bugs:?}");
 }
 
 /// A read of the candidate that fails is an error for the queue to report,
@@ -487,7 +519,7 @@ async fn a_candidate_with_no_catalog_to_ask_fails_its_identification() {
     let key = crate::CandidateKey::folder(&dir);
     fixture.scan(1).await;
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
 
     fixture
         .await_facts(|facts| {

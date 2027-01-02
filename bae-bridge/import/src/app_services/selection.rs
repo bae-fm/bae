@@ -140,8 +140,7 @@ impl ImportServices {
             // candidate afresh, and the response cache answers what had
             // succeeded.
             CandidateAction::Identify | CandidateAction::RetryIdentification => {
-                self.library.identification().rerun_identify(key.clone());
-                Ok(())
+                self.library.identification().rerun_identify(key.clone()).await
             }
             CandidateAction::CancelImport => self.library.import().cancel_import(key).await,
             CandidateAction::ResetToFileMetadata => {

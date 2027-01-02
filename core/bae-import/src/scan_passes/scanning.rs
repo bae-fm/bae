@@ -492,8 +492,7 @@ async fn walk_and_reconcile(
     let Some(crate::tables::FinishedScan { pruned, regrouped }) = finished else {
         return Ok(());
     };
-    let automatic = identifies_automatically(services).await?;
-    announce_regrouped(&regrouped, automatic, services).await?;
+    announce_regrouped(&regrouped, services);
     info!(
         "folder scan of {} wrote {} entries; displaced {:?}; pruned {:?}",
         root.display(),

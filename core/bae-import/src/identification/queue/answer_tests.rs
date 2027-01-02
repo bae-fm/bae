@@ -33,7 +33,7 @@ async fn drain(fixture: &Fixture) {
 
 /// Identify `dir` as a person does, and wait for the queue to be done.
 async fn identify(fixture: &Fixture, dir: &Path) {
-    fixture.start_explicit_lookup(dir);
+    fixture.start_explicit_lookup(dir).await;
     drain(fixture).await;
 }
 
@@ -92,14 +92,11 @@ async fn held_answer(fixture: &Fixture, dir: &Path) -> (FolderCandidate, Identif
     let key = crate::CandidateKey::folder(dir);
     let candidate = fixture.import.answerable_candidate(&key).await.unwrap().expect("answerable");
     let start = candidate_run_start(&fixture.context(), &candidate).await.unwrap();
-    let files = CandidateFiles::of(&candidate);
-    fixture
-        .import
-        .admit_identification(vec![(key.clone(), files)], Admission::Requested)
-        .await
-        .unwrap();
     let mut events = fixture.import.every_event();
     let run = fixture.import.new_identification_run();
+    fixture.import.ask_identification(&key).await.unwrap();
+    let taken = fixture.import.take_next_identification(run, vec![key.clone()]).await.unwrap();
+    assert_eq!(taken.expect("the candidate waits").taken().candidate.key(), key);
     let source = ExtractionSource::Candidate { candidate: candidate.clone() };
     let started = fixture
         .import
@@ -291,7 +288,7 @@ async fn a_pick_for_a_copy_stands(picked: PickedCopy, at: PickedWhile) {
     // The second request cancels the first folder's run, so each of the two
     // runs has asked by the time the person picks.
     for (asked, (dir, key)) in [&other, &run_of].into_iter().zip(&keys).enumerate() {
-        fixture.start_explicit_lookup(dir);
+        fixture.start_explicit_lookup(dir).await;
         fixture.await_identification_status(key, crate::IdentificationStatus::Running).await;
         fixture.provider.wait_for_request("/discid/", asked + 1).await;
     }
@@ -355,8 +352,8 @@ a_pick_for_a_copy_stands! {
     a_pick_for_a_copy_of_the_run_s_folder_stands_during_its_write: Other, Writing;
 }
 
-/// A queue whose one job is settling the answer of `run`, held before its
-/// settle, with the token that gives that settle up.
+/// A queue whose one run is `run`, its answer held before its settle, with the
+/// token that gives that settle up.
 fn settling(
     context: &Context,
     candidate: &FolderCandidate,
@@ -364,18 +361,13 @@ fn settling(
 ) -> (Queue, CancellationToken) {
     let abandon = CancellationToken::new();
     let mut queue = Queue::default();
-    queue.jobs.push_back(Job {
-        identity: CandidateFiles::of(candidate),
+    queue.runs.push(Run {
+        candidate: candidate.clone(),
+        files: CandidateFiles::of(candidate),
+        admission: Admission::Requested,
+        run,
         work: context.catalogs.new_work(),
-        members: vec![QueuedCandidate {
-            candidate: candidate.clone(),
-            admission: Admission::Requested,
-        }],
-        state: JobState::Settling {
-            representative: candidate.key(),
-            run,
-            abandon: abandon.clone(),
-        },
+        state: RunState::Settling { abandon: abandon.clone() },
     });
     (queue, abandon)
 }
@@ -392,7 +384,9 @@ async fn a_cancel_before_the_write_stores_nothing_and_fails_nothing() {
     let before = fixture.stored_for(&dir).await;
     let (mut queue, abandon) = settling(&context, &candidate, run);
 
-    queue.cancel(&context, &candidate.key()).await.unwrap();
+    let asked = vec![candidate.key()];
+    let cancelled = fixture.import.cancel_identifications(asked.clone()).await.unwrap();
+    end_cancelled(&context, &mut queue, &asked, &cancelled).await;
     let settled = settle_answer(&context, &candidate, run, answer, &abandon).await;
 
     assert!(matches!(settled, Settled::NoWrite(NoWrite::Abandoned)), "{settled:?}");
@@ -411,7 +405,9 @@ async fn identifying_again_before_the_write_stores_the_match_and_its_cover_to_fe
     let (candidate, run, answer) = held_answer(&fixture, &dir).await;
     let (mut queue, abandon) = settling(&context, &candidate, run);
 
-    queue.place(&context, vec![candidate.clone()], Admission::Requested).await;
+    fixture.import.ask_identification(&candidate.key()).await.unwrap();
+    follow_rows(&context, &mut queue).await;
+    assert!(queue.runs.is_empty(), "the later run decides the candidate's identification");
     let settled = settle_answer(&context, &candidate, run, answer, &abandon).await;
 
     assert!(matches!(settled, Settled::Stored { cover: Some(_), .. }), "{settled:?}");

@@ -3,7 +3,8 @@
 use crate::import_state::tests::*;
 use crate::tests::*;
 use bae_import_base::candidate_standing::{
-    IdentificationChange, IdentificationStage, StoredIdentification, StoredImport, StoredStanding,
+    IdentificationChange, IdentificationStage, QueuePlace, StoredIdentification, StoredImport,
+    StoredStanding,
 };
 use bae_import_base::folder_scanner::CandidateFileEdits;
 use bae_import_base::watched_path::host_root;
@@ -52,13 +53,18 @@ async fn change(
 async fn every_standing_reads_back_as_written() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = crate::ImportTables::new(db.clone());
-    let admit = |key: &str| IdentificationChange::Admit {
-        files: files_of(&bae_import_base::CandidateKey::test_rooted(key)),
-        admission: Admission::Requested,
+    let admit = |key: &str| {
+        IdentificationChange::admit_for_test(
+            files_of(&bae_import_base::CandidateKey::test_rooted(key)),
+            Admission::Requested,
+        )
     };
-    let start = |key: &str| IdentificationChange::RunStarted {
-        files: files_of(&bae_import_base::CandidateKey::test_rooted(key)),
-        run: run(1),
+    let taken = || IdentificationChange::Taken { run: run(1) };
+    let start = || IdentificationChange::RunStarted { run: run(1) };
+    let waiting = |run| IdentificationStage::Queued {
+        admission: Admission::Requested,
+        place: QueuePlace::of_number(1),
+        run,
     };
     let answer = |reads_pick| IdentificationChange::RunAnswered { run: run(1), reads_pick };
     let fail = |key: &str, failure| IdentificationChange::AnswerFailed {
@@ -69,26 +75,24 @@ async fn every_standing_reads_back_as_written() {
     let not_written = SaveFailure::NotWritten { error: "the disk is full".to_string() };
     let inapplicable = SaveFailure::Inapplicable { error: "a track has no title".to_string() };
     let cases = [
-        (
-            "/music/Queued",
-            vec![admit("/music/Queued")],
-            IdentificationStage::Queued { admission: Admission::Requested },
-        ),
+        ("/music/Queued", vec![admit("/music/Queued")], waiting(None)),
+        ("/music/Taken", vec![admit("/music/Taken"), taken()], waiting(Some(run(1)))),
         (
             "/music/Running",
-            vec![admit("/music/Running"), start("/music/Running")],
+            vec![admit("/music/Running"), taken(), start()],
             IdentificationStage::Running { run: run(1) },
         ),
         (
             "/music/Finalizing",
-            vec![admit("/music/Finalizing"), start("/music/Finalizing"), answer(false)],
+            vec![admit("/music/Finalizing"), taken(), start(), answer(false)],
             IdentificationStage::Finalizing { run: run(1) },
         ),
         (
             "/music/Asked",
             vec![
                 admit("/music/Asked"),
-                start("/music/Asked"),
+                taken(),
+                start(),
                 answer(true),
                 IdentificationChange::ImportAsked,
             ],
@@ -149,7 +153,7 @@ async fn nothing_running_removes_the_row() {
     change(
         &db,
         key,
-        vec![IdentificationChange::Admit { files: files_of(key), admission: Admission::Automatic }],
+        vec![IdentificationChange::admit_for_test(files_of(key), Admission::Automatic)],
     )
     .await;
     tables.claim_candidate_import(key, "import-1", None).await.unwrap();
@@ -174,8 +178,9 @@ async fn a_claim_while_another_stands_is_refused_whole() {
         &db,
         key,
         vec![
-            IdentificationChange::Admit { files: files_of(key), admission: Admission::Requested },
-            IdentificationChange::RunStarted { files: files_of(key), run: run(1) },
+            IdentificationChange::admit_for_test(files_of(key), Admission::Requested),
+            IdentificationChange::Taken { run: run(1) },
+            IdentificationChange::RunStarted { run: run(1) },
         ],
     )
     .await;
@@ -203,10 +208,7 @@ async fn clearing_removes_every_standing() {
         change(
             &db,
             key,
-            vec![IdentificationChange::Admit {
-                files: files_of(key),
-                admission: Admission::Automatic,
-            }],
+            vec![IdentificationChange::admit_for_test(files_of(key), Admission::Automatic)],
         )
         .await;
     }
@@ -269,14 +271,11 @@ async fn the_batch_row_matches_a_full_count_after_every_write() {
     for key in [one, two, three] {
         scanned(&db, key).await;
     }
-    let admit = |key: &CandidateKey| IdentificationChange::Admit {
-        files: files_of(key),
-        admission: Admission::Automatic,
+    let admit = |key: &CandidateKey| {
+        IdentificationChange::admit_for_test(files_of(key), Admission::Automatic)
     };
-    let start = |key: &CandidateKey, number| IdentificationChange::RunStarted {
-        files: files_of(key),
-        run: run(number),
-    };
+    let take = |number| IdentificationChange::Taken { run: run(number) };
+    let start = |number| IdentificationChange::RunStarted { run: run(number) };
     let not_written = || SaveFailure::NotWritten { error: "the disk is full".to_string() };
     assert_batch(&db, (0, 0), "nothing admitted").await;
 
@@ -292,9 +291,11 @@ async fn the_batch_row_matches_a_full_count_after_every_write() {
 
     let steps: Vec<(&CandidateKey, IdentificationChange, (u32, u32), &str)> = vec![
         (one, admit(one), (0, 3), "an admission over one queued"),
-        (one, start(one, 1), (0, 3), "a run starting"),
+        (one, take(1), (0, 3), "the queue taking it"),
+        (one, start(1), (0, 3), "a run starting"),
         (one, admit(one), (0, 3), "an admission over one running"),
-        (one, start(one, 2), (0, 3), "the second run starting"),
+        (one, take(2), (0, 3), "the queue taking it"),
+        (one, start(2), (0, 3), "the second run starting"),
         (
             one,
             IdentificationChange::RunAnswered { run: run(2), reads_pick: true },
@@ -305,14 +306,16 @@ async fn the_batch_row_matches_a_full_count_after_every_write() {
         (one, IdentificationChange::AnswerEnded { run: run(2) }, (1, 3), "the answer's end"),
         (two, IdentificationChange::Withdraw, (2, 3), "a withdrawal"),
         (two, admit(two), (1, 3), "an ended one admitted again"),
+        (two, take(7), (1, 3), "the queue taking it"),
         (
             two,
-            IdentificationChange::StartFailed { files: files_of(two), failure: not_written() },
+            IdentificationChange::StartFailed { run: run(7), failure: not_written() },
             (2, 3),
             "a start that failed",
         ),
         (two, admit(two), (1, 3), "a failed one admitted again"),
-        (two, start(two, 3), (1, 3), "its run starting"),
+        (two, take(3), (1, 3), "the queue taking it"),
+        (two, start(3), (1, 3), "its run starting"),
         (
             two,
             IdentificationChange::AnswerFailed {
@@ -334,7 +337,8 @@ async fn the_batch_row_matches_a_full_count_after_every_write() {
             "a failure over a failure",
         ),
         (one, IdentificationChange::Withdraw, (2, 3), "a withdrawal of nothing queued"),
-        (three, start(three, 4), (2, 3), "the last one's run starting"),
+        (three, take(4), (2, 3), "the queue taking it"),
+        (three, start(4), (2, 3), "the last one's run starting"),
         (three, IdentificationChange::RunEnded { run: run(5) }, (2, 3), "another run's end"),
         (
             three,
@@ -344,7 +348,8 @@ async fn the_batch_row_matches_a_full_count_after_every_write() {
         ),
         (three, IdentificationChange::Cancelled, (0, 0), "the batch's last ending"),
         (one, admit(one), (0, 1), "an admission after the batch ended"),
-        (one, start(one, 6), (0, 1), "its run starting"),
+        (one, take(6), (0, 1), "the queue taking it"),
+        (one, start(6), (0, 1), "its run starting"),
         (one, IdentificationChange::RunEnded { run: run(6) }, (0, 0), "its run's end"),
         (two, admit(two), (0, 1), "an admission"),
         (
@@ -425,10 +430,7 @@ async fn the_imports_in_flight_are_the_rows_an_import_holds() {
         change(
             &db,
             key,
-            vec![IdentificationChange::Admit {
-                files: files_of(key),
-                admission: Admission::Automatic,
-            }],
+            vec![IdentificationChange::admit_for_test(files_of(key), Admission::Automatic)],
         )
         .await;
     }
@@ -487,10 +489,7 @@ async fn admitted(
     tables
         .change_candidate_identifications(vec![(
             key.clone(),
-            bae_import_base::candidate_standing::IdentificationChange::Admit {
-                files,
-                admission: bae_import_base::Admission::Automatic,
-            },
+            IdentificationChange::admit_for_test(files, bae_import_base::Admission::Automatic),
         )])
         .await
         .unwrap();
@@ -539,11 +538,20 @@ async fn a_pass_that_no_longer_finds_a_candidate_ends_its_identification() {
 }
 
 #[tokio::test]
-async fn an_entry_rewritten_with_other_files_ends_its_identification() {
+async fn an_entry_rewritten_with_other_files_ends_its_run() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = crate::ImportTables::new(db.clone());
     let (key, _) = admitted_pane_candidate(&db).await;
     let root = host_root("/music");
+    let run = bae_import_base::IdentifyRunId::for_test(1);
+    tables.take_next_identification(run, Vec::new()).await.unwrap().expect("the candidate waits");
+    tables
+        .change_candidate_identifications(vec![(
+            key.clone(),
+            IdentificationChange::RunStarted { run },
+        )])
+        .await
+        .unwrap();
 
     // The same files again keep it.
     let generation =
@@ -699,7 +707,7 @@ async fn separating_a_picked_grouping_ends_its_release_s_identification() {
     }
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
     let key = bae_import_base::CandidateKey::grouping("picked");
-    tables.combine_releases(key.clone(), members).await.unwrap();
+    tables.combine_releases(key.clone(), members, crate::FoundReleases::Leave).await.unwrap();
     let release = tables
         .load_release_candidate(&key)
         .await
@@ -711,7 +719,7 @@ async fn separating_a_picked_grouping_ends_its_release_s_identification() {
     tables
         .change_candidate_identifications(vec![(
             key.clone(),
-            bae_import_base::candidate_standing::IdentificationChange::StartFailed {
+            bae_import_base::candidate_standing::IdentificationChange::CheckFailed {
                 files: bae_import_base::CandidateFiles::of(&release),
                 failure: bae_import_base::SaveFailure::NotWritten { error: "no run".to_string() },
             },
@@ -720,7 +728,7 @@ async fn separating_a_picked_grouping_ends_its_release_s_identification() {
         .unwrap();
     assert!(tables.load_candidate_standing(&key).await.unwrap().identification.is_some());
 
-    tables.separate_picked_grouping(&key).await.unwrap();
+    tables.separate_picked_grouping(&key, crate::FoundReleases::Leave).await.unwrap();
 
     assert_identification_ended(&db, &key).await;
 }

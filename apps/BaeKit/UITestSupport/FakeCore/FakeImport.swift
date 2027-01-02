@@ -90,6 +90,10 @@
             /// does.
             public let cancelIdentificationFailure = Recorded<BridgeError?>(nil)
 
+            /// How core refuses to identify a folder again, when the test says
+            /// it does.
+            public let rerunIdentifyFailure = Recorded<BridgeError?>(nil)
+
             private let applyStepReads = CallLog<FakeCatalogApplyStepRead>()
             private let countReads = CallLog<FakeImportCounts>()
             private let counts = Recorded(
@@ -786,6 +790,19 @@
                     "import.retryCandidateSearch",
                     candidateKey.base64EncodedString()
                 ) {}
+            }
+
+            public override func rerunIdentifyForCandidate(candidateKey: Data)
+                async throws
+            {
+                try await line.cancellableWrite(
+                    "import.rerunIdentifyForCandidate",
+                    candidateKey.base64EncodedString()
+                ) {
+                    if let failure = rerunIdentifyFailure.value {
+                        throw failure
+                    }
+                }
             }
 
             public override func cancelCandidateIdentification(

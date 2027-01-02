@@ -46,11 +46,8 @@ private final class MetadataSourceRecorder {
                 }
                 return 1
             },
-            // Core's re-run is fire-and-forget from any isolation; every
-            // press in these tests comes from the main actor, where this
-            // recorder lives.
             rerunIdentifyForCandidate: { [self] key in
-                MainActor.assumeIsolated { identifiedKeys.append(key) }
+                await MainActor.run { identifiedKeys.append(key) }
             },
             identifyAutomatically: { [self] key in
                 await MainActor.run { automaticKeys.append(key) }

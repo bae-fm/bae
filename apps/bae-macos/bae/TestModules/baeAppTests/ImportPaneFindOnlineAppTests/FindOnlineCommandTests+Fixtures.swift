@@ -71,6 +71,39 @@ extension FindOnlineCommandTests {
         }
     }
 
+    /// Every catalog that the folder's identification asked failed.
+    static func showFailedIdentification(in run: HarnessWindow) async throws {
+        try await run.settled("Find online to open") {
+            run.calls("import.subscribeCandidateRuntime").count == 1
+        }
+        let failure = BridgeCatalogFailure(
+            source: .musicBrainz,
+            failure: .timeout
+        )
+        run.app.handle.fakeImport.candidateSearch.owe(
+            runtime: BridgeCandidateRuntimeSnapshot(
+                identifyState: .state(
+                    state: .failed(
+                        run: nil,
+                        failureLines: BridgeFailureLines(
+                            all: [failure],
+                            pickFailures: nil,
+                            missingSearches: []
+                        ),
+                        narrowedOutCount: 0,
+                        offersSharedAlbum: false
+                    )
+                ),
+                hasGroups: false,
+                musicbrainzBusy: false
+            ),
+            of: ImportPaneFixture.key
+        )
+        try await run.settled("the failed identification to offer Retry") {
+            try run.element(named: "Retry", as: .button) != nil
+        }
+    }
+
     /// Identification finds two pressings of one album for the folder.
     static func showMatches(
         in run: HarnessWindow,

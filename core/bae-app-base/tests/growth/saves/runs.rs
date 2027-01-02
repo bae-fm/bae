@@ -46,7 +46,8 @@ async fn ran(library: &import::Library, artist: usize) {
     let run = IdentifyRunId::of_number(1_000_000 + artist as u64);
     library.write(library.scan(folder) + library.identifying(folder, "queued")).await;
     let (key, files) = (library.key(folder), library.files(folder));
-    tables.start_candidate_run(&key, &files, run, &triangulating(), || false).await.unwrap();
+    tables.take_next_identification(run, vec![key.clone()]).await.unwrap().expect("it waits");
+    tables.start_candidate_run(&key, &files, run, &triangulating()).await.unwrap();
     assert!(tables.publish_candidate_run(&key, run, &triangulating(), None).await.unwrap());
     let release = CandidateKey::reidentify("release");
     let runs = [1, 2, 3].map(|next| IdentifyRunId::of_number(run.number() + next));
@@ -58,8 +59,7 @@ async fn ran(library: &import::Library, artist: usize) {
         tables.set_candidate_run_musicbrainz_wait(&release, runs[0], waiting).await.unwrap();
     }
     tables.publish_release_run(&release, runs[0], &IdentifyState::Idle, None).await.unwrap();
-    tables.cancel_candidate_identification(&key).await.unwrap();
-    tables.cancel_candidate_identification(&release).await.unwrap();
+    tables.cancel_identifications(vec![key, release]).await.unwrap();
     // The next open of the library removes this one.
     let other = CandidateKey::reidentify("other release");
     tables.publish_release_run(&other, runs[1], &triangulating(), None).await.unwrap();
@@ -112,7 +112,8 @@ async fn answered(library: &import::Library, folder: &str) {
     library.write(library.identifying(folder, "queued")).await;
     let (key, files) = (candidate.key(), library.files(folder));
     let tables = library.tables();
-    tables.start_candidate_run(&key, &files, run, &triangulating(), || false).await.unwrap();
+    tables.take_next_identification(run, vec![key.clone()]).await.unwrap().expect("it waits");
+    tables.start_candidate_run(&key, &files, run, &triangulating()).await.unwrap();
     let row = NewImportCandidateVerdict {
         content_hash: candidate.files.content_hash(),
         file_edit_revision: 0,
@@ -164,7 +165,8 @@ async fn decided_while_identified(library: &import::Library, artist: usize) {
     let (key, files) = (library.key(folder), library.files(folder));
     let run = IdentifyRunId::of_number(3_000_000 + artist as u64);
     let tables = library.tables();
-    tables.start_candidate_run(&key, &files, run, &triangulating(), || false).await.unwrap();
+    tables.take_next_identification(run, vec![key.clone()]).await.unwrap().expect("it waits");
+    tables.start_candidate_run(&key, &files, run, &triangulating()).await.unwrap();
     import::read_embedded_cover(&library.db, &library.candidate(folder), 1).await;
 }
 

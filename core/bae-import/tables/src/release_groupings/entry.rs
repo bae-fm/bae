@@ -147,6 +147,12 @@ impl CandidateEntry {
         self.listed() && self.block.is_none()
     }
 
+    /// Whether the release may be identified: it may be worked on, and
+    /// identification may still answer for it.
+    pub fn identifiable(&self) -> bool {
+        self.actionable() && self.standing().answerable()
+    }
+
     /// The entry when its release may be worked on, `None` when it may not,
     /// or why a grouping's release cannot be.
     pub fn workable(self) -> Result<Option<Self>, GroupingBlock> {

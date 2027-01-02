@@ -290,10 +290,10 @@ async fn what_is_running_decides_a_found_releases_state() {
             lib.import_moved("Album", "reading_files")
                 + lib.identification(
                     "Album",
-                    vec![IdentificationChange::Admit {
-                        files: lib.files("Album"),
-                        admission: bae_import_base::Admission::Requested,
-                    }]
+                    vec![IdentificationChange::admit_for_test(
+                        lib.files("Album"),
+                        bae_import_base::Admission::Requested,
+                    )]
                 )
         )
         .await,
@@ -304,7 +304,8 @@ async fn what_is_running_decides_a_found_releases_state() {
         lib.moved(lib.identification(
             "Album",
             vec![
-                IdentificationChange::RunStarted { files: lib.files("Album"), run },
+                IdentificationChange::Taken { run },
+                IdentificationChange::RunStarted { run },
                 IdentificationChange::RunAnswered { run, reads_pick: true },
             ]
         ))

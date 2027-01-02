@@ -970,7 +970,7 @@ async fn changed_files_retire_the_result_and_wait_for_a_person() {
         fixture.provider.requests()
     );
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.await_identified_row(&dir).await;
 }
 

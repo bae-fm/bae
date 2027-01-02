@@ -48,6 +48,7 @@ pub(crate) async fn commit_reading_under(
         .commit_folder_reading(crate::FolderReadingCommit {
             watched_folder_path: root.to_path_buf(),
             folder: folder.into(),
+            found: crate::FoundReleases::Leave,
             stamp,
             because: crate::FolderReadAgain::Decided(
                 bae_import_base::folder_scanner::FolderReleaseDecisionKey {
@@ -511,11 +512,13 @@ async fn a_grouping_is_found_when_combined_only() {
         write(&db, &inner, generation, &ScanItem::Valid(member.clone())).await;
     }
     tables.finish_folder_scan(&inner, generation, None).await.unwrap();
-    let combined = tables
-        .combine_releases(bae_import_base::CandidateKey::grouping("picked"), members)
-        .await
-        .unwrap();
-    assert_eq!(combined.found, vec![bae_import_base::CandidateKey::grouping("picked")]);
+    let picked = bae_import_base::CandidateKey::grouping("picked");
+    tables.combine_releases(picked.clone(), members, crate::FoundReleases::Identify).await.unwrap();
+    assert_eq!(
+        tables.queue_for_test().await.unwrap(),
+        [(picked, bae_import_base::Admission::Automatic)],
+        "the combined release is found"
+    );
 
     tables
         .remove_watched_import_folders(vec![inner.clone()], Some(music.clone()))
@@ -526,16 +529,35 @@ async fn a_grouping_is_found_when_combined_only() {
         tables.begin_folder_scan(&music, bae_import_base::VolumeKind::Local).await.unwrap();
     let mut rebuilt = Vec::new();
     for name in ["inner/Volume A", "inner/Volume B"] {
-        let stored =
-            write(&db, &music, generation, &ScanItem::Valid(candidate(&music, name))).await;
-        assert!(!stored.found(), "{name} was found under the inner folder");
-        rebuilt.extend(stored.regrouped().cloned());
+        let item = crate::ScanItemToWrite {
+            item: ScanItem::Valid(candidate(&music, name)),
+            seed: crate::ScanItemSeed::Untagged,
+            folder_date: None,
+        };
+        let written = tables
+            .save_folder_scan_items(
+                &music,
+                generation,
+                vec![crate::FolderEntryToWrite::Release(item)],
+                crate::FoundReleases::Identify,
+            )
+            .await
+            .unwrap()
+            .expect("the open scan stores the release");
+        for (_, stored) in written {
+            assert!(!stored.found(), "{name} was found under the inner folder");
+            rebuilt.extend(stored.regrouped().cloned());
+        }
     }
     assert!(
         rebuilt.iter().any(|changes| !changes.written.is_empty()),
         "the grouping is built again under the parent"
     );
-    assert!(rebuilt.iter().all(|changes| changes.found.is_empty()));
+    assert_eq!(
+        tables.queue_for_test().await.unwrap(),
+        [],
+        "a grouping built again is not found again"
+    );
 }
 
 /// A tentative candidate at `name` below `root`.

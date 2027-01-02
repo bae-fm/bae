@@ -7,6 +7,7 @@ coven::fragment!(
         standing_content_hash: Option<String>,
         standing_file_edit_revision: Option<i64>,
         admission: Option<String>,
+        queue_place: Option<i64>,
         identify_run: Option<i64>,
         import_asked: Option<bool>,
         save_failure_error: Option<String>,
@@ -17,7 +18,7 @@ coven::fragment!(
     SELECT standing.candidate_key AS standing_key, standing.identification,
         standing.content_hash AS standing_content_hash,
         standing.file_edit_revision AS standing_file_edit_revision, standing.admission,
-        standing.identify_run, standing.import_asked, standing.save_failure_error,
+        standing.queue_place, standing.identify_run, standing.import_asked, standing.save_failure_error,
         standing.import_step, standing.import_id
     FROM keys
     CROSS JOIN import_candidate_standing AS standing ON standing.candidate_key = keys.candidate_key

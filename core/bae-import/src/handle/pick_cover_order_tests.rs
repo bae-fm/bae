@@ -217,7 +217,7 @@ async fn a_reopened_library_runs_the_replaced_fetch_too() {
     let (dir, _key) = matchable(&fixture, 200, cover_png()).await;
     fixture.provider.route(NEWER, 500, b"server error".to_vec());
     fixture.provider.hold_each(&[COVER, NEWER]);
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.provider.wait_for_request(COVER, 1).await;
     let covers = vec![newer(), offered(&fixture, &dir).await.remove(0)];
     let answer = check_answer(&fixture, &dir, None, covers).await;
@@ -370,15 +370,12 @@ async fn identification_over(fixture: &Fixture, key: &crate::CandidateKey) {
 /// Ask `dir`'s later run to leave the disc ID out, so that it searches by the
 /// draft's title.
 async fn search_by_title(fixture: &Fixture, dir: &Path) {
-    fixture
-        .identification()
-        .pane_edit_lookup_choices(
-            crate::CandidateKey::folder(dir),
-            LookupChoiceEdit::SetDiscIdExcluded { excluded: true },
-        )
-        .await
-        .unwrap();
+    let key = crate::CandidateKey::folder(dir);
+    fixture.identification().pane_edit_lookup_choices(key, NO_DISC_ID).await.unwrap();
 }
+
+/// The choice that leaves the disc ID out of a run's lookups.
+const NO_DISC_ID: LookupChoiceEdit = LookupChoiceEdit::SetDiscIdExcluded { excluded: true };
 
 /// [`matchable`] of a folder with no picture, whose first answer of each run
 /// is final.
@@ -406,7 +403,7 @@ async fn a_later_run_during_the_download(run: LaterRun, first_import: FirstImpor
         _ => &[COVER],
     };
     fixture.provider.hold_each(held);
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.provider.wait_for_request(COVER, 1).await;
     let first = pick_cover(&fixture, &dir).await.expect("a cover to fetch");
     let mut events = fixture.import.every_event();
@@ -419,7 +416,7 @@ async fn a_later_run_during_the_download(run: LaterRun, first_import: FirstImpor
 
     match run {
         LaterRun::PicksTheSame => {
-            fixture.start_explicit_lookup(&dir);
+            fixture.start_explicit_lookup(&dir).await;
             fixture
                 .await_state(&dir, |row| {
                     row.pick_cover.as_ref().is_some_and(|pick| pick.fetch_id != first.fetch_id)
@@ -516,7 +513,7 @@ async fn a_library_closed_during_a_later_run_imports_nothing_when_opened() {
     let (dir, key) = unpictured_matchable(&fixture).await;
     fixture.set_import_when_identified(true).await;
     fixture.provider.hold_each(&[COVER, "/release?"]);
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.provider.wait_for_request(COVER, 1).await;
     search_by_title(&fixture, &dir).await;
     fixture.provider.wait_for_request("/release?", 1).await;
@@ -551,7 +548,7 @@ async fn a_check_after_a_cancelled_later_run_imports_the_first_pick() {
     let (dir, key) = matchable(&fixture, 200, cover_png()).await;
     fixture.set_import_when_identified(true).await;
     fixture.provider.hold_each(&[COVER, "/release?"]);
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.provider.wait_for_request(COVER, 1).await;
     let first = pick_cover(&fixture, &dir).await.expect("a cover to fetch");
     search_by_title(&fixture, &dir).await;
@@ -578,7 +575,7 @@ async fn an_import_asked_during_a_later_run_ends_it_and_waits_for_the_cover() {
     let fixture = Fixture::importing("order-asked-during-later-run").await;
     let (dir, key) = unpictured_matchable(&fixture).await;
     fixture.provider.hold_each(&[COVER, "/release?"]);
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.provider.wait_for_request(COVER, 1).await;
     search_by_title(&fixture, &dir).await;
     fixture.provider.wait_for_request("/release?", 1).await;
@@ -645,11 +642,11 @@ async fn an_import_asked_of_one_copy_ends_every_copy_s_identification() {
     fixture.scan(2).await;
     let (key, other) = (crate::CandidateKey::folder(&dir), crate::CandidateKey::folder(&copy));
     fixture.provider.hold_each(&[COVER, "/release?"]);
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.provider.wait_for_request(COVER, 1).await;
     search_by_title(&fixture, &dir).await;
     fixture.provider.wait_for_request("/release?", 1).await;
-    fixture.start_explicit_lookup(&copy);
+    fixture.start_explicit_lookup(&copy).await;
     fixture
         .await_facts(|facts| {
             [&key, &other]
@@ -689,7 +686,7 @@ async fn a_check_during_a_later_run_of_another_copy_keeps_the_import_held() {
     fixture.provider.route(COVER, 200, cover_png());
     fixture.scan(2).await;
     fixture.provider.hold_each(&[COVER, "/release?"]);
-    fixture.start_explicit_lookup(&dirs[0]);
+    fixture.start_explicit_lookup(&dirs[0]).await;
     fixture.provider.wait_for_request(COVER, 1).await;
     let first = pick_cover(&fixture, &dirs[0]).await.expect("a cover to fetch");
     search_by_title(&fixture, &dirs[1]).await;
@@ -700,4 +697,62 @@ async fn a_check_during_a_later_run_of_another_copy_keeps_the_import_held() {
 
     let pick = pick_cover(&fixture, &dirs[0]).await.expect("still to fetch");
     assert!(!pick.automatic_import);
+}
+
+/// How many times the catalog was asked by a title, which only a run that
+/// [`search_by_title`] asked for does.
+fn title_searches(fixture: &Fixture) -> usize {
+    fixture.provider.requests().iter().filter(|request| request.contains("/release?")).count()
+}
+
+/// The person asks to identify `dir` again while the cover of its first pick
+/// downloads, and asks to import it before the queue has taken that request.
+/// The Import is what happens: the folder is imported once its cover is here,
+/// and no copy of its files is identified again.
+async fn an_import_asked_before_the_queue_takes_the_request(fixture: &Fixture, dir: &Path) {
+    let key = crate::CandidateKey::folder(dir);
+    fixture.provider.hold(COVER);
+    fixture.start_explicit_lookup(dir).await;
+    fixture.provider.wait_for_request(COVER, 1).await;
+    identification_over(fixture, &key).await;
+    let mut events = fixture.import.every_event();
+
+    // The request is stored, and nothing tells the queue's loop of it before
+    // the Import.
+    tokio::time::timeout(HANG_GUARD, fixture.identification().commands_taken_for_test())
+        .await
+        .expect("the queue has nothing left to do");
+    let queued = fixture.import.edit_candidate_lookup_choices(&key, NO_DISC_ID).await.unwrap();
+    assert!(!queued.is_empty(), "the change asks for a run");
+    assert_eq!(fixture.import.start_import(&key).await.unwrap(), crate::ImportStart::WhenPickReady);
+    tokio::time::timeout(HANG_GUARD, fixture.identification().commands_taken_for_test())
+        .await
+        .expect("the queue goes on");
+    fixture.provider.release();
+
+    assert!(matches!(
+        imported_cover(fixture, &mut events, &key).await,
+        Some(bae_records::CoverSource::Original)
+    ));
+    drained(fixture).await;
+    assert_eq!(title_searches(fixture), 0, "no copy is identified again");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_asked_right_after_identify_imports_the_folder() {
+    let fixture = Fixture::importing("order-asked-before-taken").await;
+    let (dir, _key) = unpictured_matchable(&fixture).await;
+    an_import_asked_before_the_queue_takes_the_request(&fixture, &dir).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_asked_right_after_identify_imports_one_of_two_copies() {
+    let fixture = Fixture::importing("order-asked-before-taken-copies").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    fixture.disc_id_candidate("Copy");
+    fixture.route_disc_id_match(&dir, "mb-cover", "rg-cover", 2);
+    fixture.provider.route(COVER, 200, cover_png());
+    fixture.scan(2).await;
+    an_import_asked_before_the_queue_takes_the_request(&fixture, &dir).await;
 }

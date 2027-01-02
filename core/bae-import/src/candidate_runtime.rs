@@ -4,11 +4,12 @@
 //! having its answer written or failed to write it, its import queued,
 //! running or writing — is held in one place, the standings table (see
 //! [`StoredStanding`](crate::candidate_standing::StoredStanding)). Every change to it is a write its owner awaits, made
-//! here or inside the owner's own write: the queue admits and withdraws, the
-//! identify driver records its run starting, answering and ending, the
-//! verdict write ends the answer, the import worker moves its import, and a
-//! claim refuses while another import stands. A write that fails fails the
-//! operation that asked for it.
+//! here or inside the owner's own write: a request, a scan or a decision puts
+//! the candidate on the identification queue or takes it off, the queue's loop
+//! takes it for a run, the identify driver records its run starting, answering
+//! and ending, the verdict write ends the answer, the import worker moves its
+//! import, and a claim refuses while another import stands. A write that fails
+//! fails the operation that asked for it.
 //!
 //! What each run last published is stored beside the standings
 //! (`import_identify_run`, see [`StoredRuntime`](crate::candidate_standing::StoredRuntime)): a folder candidate's run
@@ -32,15 +33,13 @@
 //! follows one key's as a live query of those tables.
 
 use super::candidate_key::CandidateKey;
-use super::folder_scanner::{FolderCandidate, ReleaseFileScope};
 use super::types::ImportProgress;
 #[cfg(any(test, feature = "test-utils"))]
 use crate::candidate_standing::CandidateRuntimeSnapshot;
 #[cfg(test)]
 use crate::candidate_standing::StoredStanding;
-use crate::{ImportEvent, ScanEvent};
+use crate::ImportEvent;
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tokio::sync::watch;
 use tracing::debug;
@@ -123,27 +122,6 @@ pub enum CandidateRuntimeChange {
     },
 }
 
-/// The files a candidate's runtime was recorded against; a scan reporting
-/// the key with other files ends its work.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct CandidateShape {
-    content_hash: String,
-    file_edit_revision: u64,
-    scope: ReleaseFileScope,
-    file_root: PathBuf,
-}
-
-impl CandidateShape {
-    fn of(candidate: &FolderCandidate) -> Self {
-        Self {
-            content_hash: candidate.files.content_hash(),
-            file_edit_revision: candidate.file_edit_revision,
-            scope: candidate.scope,
-            file_root: candidate.file_root.clone(),
-        }
-    }
-}
-
 /// How far through its step the import that last reported for a key is. The
 /// import id tells it from an import that already ended.
 #[derive(Clone, PartialEq)]
@@ -155,9 +133,6 @@ struct ImportReport {
 
 #[derive(Default)]
 struct Inner {
-    /// The files last reported for each scanned key, so a reshape can be told
-    /// from a repeat.
-    shapes: HashMap<CandidateKey, CandidateShape>,
     /// How far through its step each key's import is, as it last reported.
     imports: HashMap<CandidateKey, ImportReport>,
 }
@@ -276,43 +251,6 @@ impl CandidateRuntime {
         CandidateRuntimeChanges(changes)
     }
 
-    /// The scan dropped or reshaped the key: its work in flight ends. Its
-    /// search went in the scan's own write, and what its runs published, the
-    /// signals they read among it, goes as each run ends; an import outlives
-    /// it, and only that import's ending clears it.
-    fn end_candidate(&self, key: &CandidateKey) {
-        self.end_work(key);
-    }
-
-    /// A scan reported `candidate`. A first report or a repeat of the recorded
-    /// shape changes nothing; a different shape ends the key.
-    fn observe_shape(&self, candidate: &FolderCandidate) {
-        let key = candidate.key();
-        let shape = CandidateShape::of(candidate);
-        let reshaped = {
-            let mut inner = self.held();
-            let previous = inner.shapes.insert(key.clone(), shape.clone());
-            previous.is_some_and(|previous| previous != shape)
-        };
-        if reshaped {
-            self.end_candidate(&key);
-        }
-    }
-
-    /// `candidate` is read with other files whatever its recorded shape says,
-    /// so the key ends.
-    fn reshape(&self, candidate: &FolderCandidate) {
-        let key = candidate.key();
-        self.held().shapes.insert(key.clone(), CandidateShape::of(candidate));
-        self.end_candidate(&key);
-    }
-
-    /// The scan no longer lists the key, so it ends.
-    fn forget(&self, key: &CandidateKey) {
-        self.held().shapes.remove(key);
-        self.end_candidate(key);
-    }
-
     /// Hold how far through its step `progress`'s import is, for the import
     /// percents' stream. An import's first report, of its preparation, opens
     /// its entry; a later report moves only its own import's entry, and an
@@ -360,43 +298,11 @@ impl CandidateRuntime {
         });
     }
 
-    /// Hold what `event` says that is not stored: how far an import has got,
-    /// which files a candidate has. Every standing an event announces is
-    /// written before it is sent.
+    /// Hold how far the import has got that `event` reports on, if it reports
+    /// on one. Every standing an event announces is written before it is sent.
     pub(super) fn record_event(&self, event: &ImportEvent) {
-        match event {
-            ImportEvent::ImportProgress { candidate_key, progress } => {
-                self.record_import_progress(candidate_key, progress)
-            }
-            // The driver records its own run's state, beside the standing it
-            // writes, before it sends it.
-            ImportEvent::IdentifyStateChanged { .. } => {}
-            ImportEvent::Scan(
-                ScanEvent::FolderCandidate { candidate, .. }
-                | ScanEvent::CandidateDiscovered { candidate, .. },
-            ) => self.observe_shape(candidate),
-            // A rebound sheet is a different disc.
-            ImportEvent::Scan(ScanEvent::CandidateBindingChanged { candidate }) => {
-                self.reshape(candidate)
-            }
-            ImportEvent::Scan(ScanEvent::InvalidCandidate(candidate)) => {
-                self.forget(&candidate.key())
-            }
-            ImportEvent::Scan(ScanEvent::CandidateRemoved { candidate_key }) => {
-                self.forget(candidate_key)
-            }
-            // The driver stores the signals its run reads with the state it
-            // reaches from them.
-            ImportEvent::SignalsUpdated { .. } => {}
-            // The write the ask was made in changed the standing.
-            ImportEvent::ImportAwaitsPickCover { .. } => {}
-            // These change rows, not runtime.
-            ImportEvent::Scan(
-                ScanEvent::WatchedFoldersChanged { .. }
-                | ScanEvent::CandidateSkipChanged { .. }
-                | ScanEvent::CandidateMetadataChanged { .. }
-                | ScanEvent::Finished,
-            ) => {}
+        if let ImportEvent::ImportProgress { candidate_key, progress } = event {
+            self.record_import_progress(candidate_key, progress);
         }
     }
 }

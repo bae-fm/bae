@@ -57,10 +57,6 @@ pub enum ScanEvent {
     },
     FolderCandidate {
         candidate: FolderCandidate,
-        /// The write this announces listed the release for the first time —
-        /// new to the library, or listed anew by a person's decision about
-        /// how its folder reads — while identification runs on its own.
-        found_while_automatic: bool,
     },
     CandidateDiscovered {
         candidate: FolderCandidate,

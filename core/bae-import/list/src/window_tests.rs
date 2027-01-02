@@ -149,7 +149,10 @@ async fn a_header_offers_no_combine_while_a_combination_taking_from_it_imports()
     let grouping = bae_import_base::CandidateKey::grouping("box and elsewhere");
     let members = vec![lib.candidate("Box/Disc 1"), lib.candidate("Elsewhere")];
     let tables = lib.tables();
-    tables.combine_releases(grouping.clone(), members).await.unwrap();
+    tables
+        .combine_releases(grouping.clone(), members, bae_import_tables::FoundReleases::Leave)
+        .await
+        .unwrap();
     assert_eq!(offers().await, [("Box".to_string(), true)]);
     tables.claim_candidate_import(&grouping, "import", None).await.unwrap();
     assert_eq!(offers().await, [("Box".to_string(), false)]);

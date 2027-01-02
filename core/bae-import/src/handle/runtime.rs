@@ -40,15 +40,10 @@ impl ImportServiceHandle {
         let candidate =
             self.get_release_candidate(key).await.unwrap().expect("the candidate is stored");
         let files = crate::CandidateFiles::of(&candidate);
-        self.runtime
-            .admit(vec![(key.clone(), files.clone())], crate::Admission::Requested)
-            .await
-            .unwrap();
-        assert!(self
-            .runtime
-            .run_started(key, &files, run, answer, &tokio_util::sync::CancellationToken::new())
-            .await
-            .unwrap());
+        self.runtime.ask_identification(key).await.unwrap();
+        let taken = self.runtime.take_next_identification(run, vec![key.clone()]).await.unwrap();
+        assert_eq!(taken.expect("the candidate waits").taken().candidate.key(), *key);
+        assert!(self.runtime.run_started(key, &files, run, answer).await.unwrap());
         assert!(self.runtime.run_answered(key, run, answer.picks_unattended()).await.unwrap());
     }
 

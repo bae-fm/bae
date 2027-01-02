@@ -51,9 +51,7 @@ pub async fn ask_as_now_picked(
     // as they now are, not only the candidate whose pane is open, because a
     // background run waiting on a server nobody picked is as wrong as the open
     // one.
-    for key in import.identifying_keys() {
-        identification.rerun_identify(key);
-    }
+    identification.rerun_every_run().await?;
     // A check against pictures in flight is no run a person asked for: it
     // starts again as a check.
     identification.restart_checks();

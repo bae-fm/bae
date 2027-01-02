@@ -4,12 +4,23 @@
 -- happen next read it in the write they guard.
 --
 -- Its identification is of the files it names (`content_hash`,
--- `file_edit_revision`, as `scan_candidate` holds them), and ends in the write
--- that leaves the scan holding no candidate with those files, or in the write
--- of a decision about the candidate: queued by an admission, running as
+-- `file_edit_revision`, as `scan_candidate` holds them): queued, running as
 -- `identify_run`, having that run's answer written (the release it picked
 -- unattended read first, and whether an Import was asked of that answer), or
--- the answer's write failed. Its import is the one `import_id`
+-- the answer's write failed. It ends in the write of a decision about the
+-- candidate, and in the write that leaves the scan holding no candidate with
+-- those files, except that a queued candidate read with other files, which can
+-- still be identified, is queued for those in that write.
+--
+-- The queued rows are the identification queue: whoever asks for an
+-- identification writes one, and whatever ends the wait removes it. Each is
+-- queued at `queue_place`, and the next to run is the one the person has open,
+-- else the first by: a place below zero, which is the front of the queue; what a
+-- person requested; the lower place. `identify_run` is the run taken from the
+-- row, which has published nothing yet, and NULL while the row waits for one. The
+-- other rows with a run's files wait for its answer.
+--
+-- Its import is the one `import_id`
 -- names, at the step `import_step` names: queued for the worker, validating
 -- its source files, reading files, measuring loudness, or finalizing (writing its release),
 -- each step written by the worker before it starts it; a second import is
@@ -24,6 +35,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_standing (
     content_hash       TEXT,
     file_edit_revision INTEGER CHECK (file_edit_revision >= 0),
     admission          TEXT CHECK (admission IN ('automatic', 'requested')),
+    queue_place        INTEGER CHECK (queue_place <> 0),
     identify_run       INTEGER CHECK (identify_run >= 0),
     import_asked       INTEGER CHECK (import_asked IN (0, 1)),
     save_failure_error TEXT,
@@ -35,8 +47,10 @@ CREATE TABLE IF NOT EXISTS import_candidate_standing (
     CHECK ((identification IS NOT NULL) = (content_hash IS NOT NULL)),
     CHECK ((identification IS NOT NULL) = (file_edit_revision IS NOT NULL)),
     CHECK ((identification IS 'queued') = (admission IS NOT NULL)),
-    CHECK ((identification IN ('running', 'finalizing', 'reading_pick') IS 1)
-        = (identify_run IS NOT NULL)),
+    CHECK ((identification IS 'queued') = (queue_place IS NOT NULL)),
+    CHECK (identification IS 'queued'
+        OR (identification IN ('running', 'finalizing', 'reading_pick') IS 1)
+            = (identify_run IS NOT NULL)),
     CHECK ((identification IS 'reading_pick') = (import_asked IS NOT NULL)),
     CHECK ((identification IN ('not_written', 'inapplicable') IS 1)
         = (save_failure_error IS NOT NULL)),
@@ -50,6 +64,15 @@ CREATE INDEX IF NOT EXISTS idx_import_candidate_standing_importing
 -- The rows an import holds, which the count of imports in flight reads.
 CREATE INDEX IF NOT EXISTS idx_import_candidate_standing_import
     ON import_candidate_standing (import_step) WHERE import_step IS NOT NULL;
+
+-- The candidates that wait for a run, in the order the queue takes them.
+CREATE INDEX IF NOT EXISTS idx_import_candidate_standing_waiting
+    ON import_candidate_standing (queue_place > 0, admission DESC, queue_place)
+    WHERE identification = 'queued' AND identify_run IS NULL;
+
+-- The places of the queue, whose first and last a new place is beside.
+CREATE INDEX IF NOT EXISTS idx_import_candidate_standing_place
+    ON import_candidate_standing (queue_place) WHERE queue_place IS NOT NULL;
 
 -- The identification of the files a verdict is of, which the verdict's cards
 -- read.

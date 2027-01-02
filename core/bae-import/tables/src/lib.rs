@@ -45,6 +45,10 @@ pub use import_state::{
     NewImportCandidateVerdict, VerdictPick,
 };
 pub use import_state::{
+    CancelledIdentification, FoundReleases, IdentificationMoves, NextIdentification,
+    TakenIdentification,
+};
+pub use import_state::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
     CheckVerdictLanded, ImportCommitGuard, ImportExpectation, ImportPreparationRead, ImportRows,
     NewAlbum, PickCoverChange, PictureCheckChange, PictureCheckWrite, PreparedImportFile,

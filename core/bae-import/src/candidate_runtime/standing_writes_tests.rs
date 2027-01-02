@@ -20,7 +20,7 @@ async fn a_finished_import_keeps_a_key_whose_answer_is_still_being_written() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(1), manual_only()).await;
     claim(&runtime, key).await;
 
@@ -76,7 +76,7 @@ async fn an_admission_is_one_write_and_each_key_leaves_on_its_own() {
         (second.clone(), scanned_key(&runtime, second).await),
     ];
 
-    runtime.admit(marks, Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(marks, Admission::Automatic).await.unwrap();
 
     let queued = runtime.snapshots().await.unwrap();
     assert_eq!(queued.len(), 2);
@@ -87,9 +87,9 @@ async fn an_admission_is_one_write_and_each_key_leaves_on_its_own() {
         );
     }
 
-    runtime.withdraw(first).await.unwrap();
+    runtime.withdraw_for_test(first).await.unwrap();
     assert!(runtime.snapshot(first).await.unwrap().is_none());
-    runtime.withdraw(second).await.unwrap();
+    runtime.withdraw_for_test(second).await.unwrap();
     assert!(runtime.snapshots().await.unwrap().is_empty());
 }
 
@@ -100,7 +100,7 @@ async fn a_terminal_state_moves_the_run_to_being_written() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
 
     report(&runtime, key, &files, run(1), triangulating()).await;
     assert!(matches!(
@@ -135,20 +135,11 @@ async fn a_run_s_end_ends_only_that_run() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(2), triangulating()).await;
 
     assert!(
-        !runtime
-            .run_started(
-                key,
-                &files,
-                run(1),
-                &triangulating(),
-                &tokio_util::sync::CancellationToken::new()
-            )
-            .await
-            .unwrap(),
+        !runtime.run_started(key, &files, run(1), &triangulating()).await.unwrap(),
         "a run that lost its wait holds no standing"
     );
     runtime.run_ended(key, run(1)).await.unwrap();
@@ -169,7 +160,7 @@ async fn a_write_ends_the_answer_it_ran_for_and_no_other() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(1), manual_only()).await;
 
     runtime.end_identification_answer(key, run(2)).await.unwrap();
@@ -195,7 +186,7 @@ async fn a_failed_write_stands_until_the_next_run_starts() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(1), manual_only()).await;
 
     runtime
@@ -213,7 +204,7 @@ async fn a_failed_write_stands_until_the_next_run_starts() {
         Some(IdentificationRuntime::SaveFailed(not_written("database write failed")))
     );
 
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
     report(&runtime, key, &files, run(2), triangulating()).await;
     assert_eq!(identification(&runtime, key).await, Some(crate::IdentificationStatus::Running));
 }
@@ -225,7 +216,7 @@ async fn a_finished_answer_keeps_a_key_whose_import_is_running() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(1), manual_only()).await;
     claim(&runtime, key).await;
 
@@ -243,10 +234,10 @@ async fn a_cancel_ends_the_run_and_what_it_published() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(1), manual_only()).await;
 
-    runtime.cancel_identification(key).await.unwrap();
+    runtime.cancel_identifications(vec![key.clone()]).await.unwrap();
     assert!(runtime.snapshot(key).await.unwrap().is_none());
 }
 
@@ -424,7 +415,7 @@ async fn a_claim_that_ends_identification_ends_it_in_its_own_write() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
     report(&runtime, key, &files, run(1), triangulating()).await;
 
     runtime.claim_for_import(key, "imp-1", true).await.unwrap();
@@ -457,7 +448,7 @@ async fn a_lookup_started_by_hand_opens_a_batch() {
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
 
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
     assert_eq!(counts(&runtime, &mut last).await, vec![(0, 1)]);
 
     report(&runtime, key, &files, run(1), triangulating()).await;
@@ -495,7 +486,7 @@ async fn the_sweeps_queue_is_counted_and_drains_to_nothing() {
     let second_files = scanned_key(&runtime, second).await;
 
     runtime
-        .admit(
+        .admit_for_test(
             vec![(first.clone(), first_files.clone()), (second.clone(), second_files.clone())],
             Admission::Automatic,
         )
@@ -525,17 +516,17 @@ async fn a_key_dropped_from_the_queue_before_it_ran_is_over() {
         (second.clone(), scanned_key(&runtime, second).await),
     ];
 
-    runtime.admit(marks, Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(marks, Admission::Automatic).await.unwrap();
     assert_eq!(counts(&runtime, &mut last).await, vec![(0, 2)]);
 
-    runtime.withdraw(second).await.unwrap();
+    runtime.withdraw_for_test(second).await.unwrap();
     assert_eq!(
         counts(&runtime, &mut last).await,
         vec![(1, 2)],
         "the dropped key is counted as ended, not taken out of the total"
     );
 
-    runtime.withdraw(first).await.unwrap();
+    runtime.withdraw_for_test(first).await.unwrap();
     assert_eq!(counts(&runtime, &mut last).await, vec![(0, 0)]);
 }
 
@@ -548,7 +539,7 @@ async fn a_failed_write_ends_the_identification() {
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
 
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
     report(&runtime, key, &files, run(1), manual_only()).await;
     assert_eq!(counts(&runtime, &mut last).await, vec![(0, 1)]);
 
@@ -572,7 +563,7 @@ async fn a_cancelled_run_s_end_ends_its_identification() {
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
 
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
     report(&runtime, key, &files, run(1), triangulating()).await;
     assert_eq!(counts(&runtime, &mut last).await, vec![(0, 1)]);
 
@@ -592,19 +583,19 @@ async fn a_batch_after_a_drain_starts_from_zero() {
     let second_files = scanned_key(&runtime, second).await;
 
     runtime
-        .admit(
+        .admit_for_test(
             vec![(first.clone(), first_files.clone()), (second.clone(), second_files)],
             Admission::Automatic,
         )
         .await
         .unwrap();
     assert_eq!(counts(&runtime, &mut last).await, vec![(0, 2)]);
-    runtime.withdraw(first).await.unwrap();
+    runtime.withdraw_for_test(first).await.unwrap();
     assert_eq!(counts(&runtime, &mut last).await, vec![(1, 2)]);
-    runtime.withdraw(second).await.unwrap();
+    runtime.withdraw_for_test(second).await.unwrap();
     assert_eq!(counts(&runtime, &mut last).await, vec![(0, 0)]);
 
-    runtime.admit(vec![(first.clone(), first_files)], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(first.clone(), first_files)], Admission::Requested).await.unwrap();
     assert_eq!(counts(&runtime, &mut last).await, vec![(0, 1)]);
 }
 
@@ -646,20 +637,12 @@ async fn a_start_that_cannot_be_written_fails_and_leaves_the_table_as_it_was() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
+    runtime.take_for_test(key, run(1)).await;
     let before = runtime.stored_standing_for_test(key).await;
     fail_writes_of(&runtime, "running").await;
 
-    let error = runtime
-        .run_started(
-            key,
-            &files,
-            run(1),
-            &triangulating(),
-            &tokio_util::sync::CancellationToken::new(),
-        )
-        .await
-        .unwrap_err();
+    let error = runtime.run_started(key, &files, run(1), &triangulating()).await.unwrap_err();
     assert!(error.to_string().contains("the disk is full"), "{error}");
 
     assert_eq!(runtime.stored_standing_for_test(key).await, before);
@@ -683,7 +666,7 @@ async fn an_admission_that_cannot_be_written_marks_nothing() {
     ];
     fail_writes_of(&runtime, "queued").await;
 
-    let error = runtime.admit(marks, Admission::Automatic).await.unwrap_err();
+    let error = runtime.admit_for_test(marks, Admission::Automatic).await.unwrap_err();
     assert!(error.to_string().contains("the disk is full"), "{error}");
 
     assert!(runtime.snapshots().await.unwrap().is_empty());
@@ -721,7 +704,7 @@ async fn an_answer_that_picks_reads_as_its_pick_being_read_and_carries_an_import
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(1), found_over(vec![0])).await;
     assert_eq!(
         identification(&runtime, key).await,
@@ -776,14 +759,20 @@ async fn the_row_holding_the_pick_being_read_reads_as_chosen() {
     let runtime = CandidateRuntime::for_test().await;
     let picking = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, picking).await;
-    runtime.admit(vec![(picking.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime
+        .admit_for_test(vec![(picking.clone(), files.clone())], Admission::Automatic)
+        .await
+        .unwrap();
     report(&runtime, picking, &files, run(1), found_over(vec![0])).await;
     let being_read = bae_identify::release_group::RowChoice { chosen: true, pick_being_read: true };
     assert_eq!(row_choices(&runtime, picking).await, [("mb-0".to_string(), being_read)]);
 
     let open = &crate::CandidateKey::test_rooted("/watch/a/rel2");
     let files = scanned_key(&runtime, open).await;
-    runtime.admit(vec![(open.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime
+        .admit_for_test(vec![(open.clone(), files.clone())], Admission::Automatic)
+        .await
+        .unwrap();
     report(&runtime, open, &files, run(2), found_over(vec![0, 1])).await;
     let unchosen = bae_identify::release_group::RowChoice::default();
     assert_eq!(
@@ -799,7 +788,7 @@ async fn an_answer_that_picks_nothing_reads_as_finalizing_and_takes_no_ask() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(1), found_over(vec![0, 1])).await;
     assert_eq!(
         identification(&runtime, key).await,
@@ -819,7 +808,7 @@ async fn an_import_ask_goes_with_the_answer_it_was_asked_of() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    runtime.admit(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
+    runtime.admit_for_test(vec![(key.clone(), files.clone())], Admission::Automatic).await.unwrap();
     report(&runtime, key, &files, run(2), found_over(vec![0])).await;
     assert!(runtime.ask_import_once_stored(key).await.unwrap());
 

@@ -111,34 +111,29 @@ async fn a_release_removes_only_the_current_generation() {
     assert!(!runtime.is_working(WORK, &crate::CandidateKey::test("cand")));
 }
 
+/// Ending the work a key had when it was read ends each kind of it, and not
+/// what started for the key since, nor another key's.
 #[tokio::test]
-async fn a_removal_or_rebind_ends_every_kind_of_work_for_its_key_alone() {
+async fn ending_work_ends_what_was_read_and_nothing_later() {
     let runtime = CandidateRuntime::for_test().await;
-    let extraction = runtime.start_work(
-        CandidateWork::Extraction,
-        crate::CandidateKey::test("gone"),
-        Default::default(),
-        |token, _| token,
-    );
-    let identify = runtime.start_work(
-        CandidateWork::Identify,
-        crate::CandidateKey::test("gone"),
-        Default::default(),
-        |token, _| token,
-    );
-    let other = runtime.start_work(
-        CandidateWork::Identify,
-        crate::CandidateKey::test("kept"),
-        Default::default(),
-        |token, _| token,
-    );
+    let key = crate::CandidateKey::test("decided");
+    let start = |work, key: &crate::CandidateKey| {
+        runtime.start_work(work, key.clone(), Default::default(), |token, _| token)
+    };
+    let extraction = start(CandidateWork::Extraction, &key);
+    let identify = start(CandidateWork::Identify, &key);
+    let other = start(CandidateWork::Identify, &crate::CandidateKey::test("kept"));
+    let read = runtime.work_in_flight(&key);
+    let later = start(CandidateWork::Identify, &key);
+    assert!(identify.is_cancelled(), "a later start ends the one before it");
 
-    runtime.record_event(&crate::ImportEvent::Scan(crate::ScanEvent::CandidateRemoved {
-        candidate_key: crate::CandidateKey::test("gone"),
-    }));
+    runtime.end_work(&key, read);
 
-    assert!(extraction.is_cancelled() && identify.is_cancelled());
-    assert!(!other.is_cancelled());
+    assert!(extraction.is_cancelled());
+    assert!(!later.is_cancelled() && !other.is_cancelled());
+    let read = runtime.work_in_flight(&key);
+    runtime.end_work(&key, read);
+    assert!(later.is_cancelled());
     assert_eq!(
         runtime.working_keys(CandidateWork::Identify),
         vec![crate::CandidateKey::test("kept")]

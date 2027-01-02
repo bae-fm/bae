@@ -1,10 +1,10 @@
-//! What one settled answer does to the job it answered, and the import it
-//! starts.
+//! What one settled answer leaves the queue to do, and the import it starts.
 
 use super::*;
 
-/// What one settled answer does to the job it answered. The cover its stored
-/// pick is still to get is fetched in `fetching`, whatever became of the job:
+/// What one settled answer leaves the queue to do. Its settle wrote where its
+/// candidate and the copies that waited for it stand. The cover its stored
+/// pick is still to get is fetched in `fetching`, whatever became of the run:
 /// the import that waits for it is decided when the fetch ends.
 pub(super) async fn finish(
     context: &Context,
@@ -14,105 +14,50 @@ pub(super) async fn finish(
     answered: AnsweredRun,
     mut settled: Settled,
 ) {
+    let AnsweredRun { key, files, run } = answered;
     let cover = match &mut settled {
         Settled::Stored { cover, .. } => cover.take(),
         _ => None,
     };
-    let Some(index) =
-        queue.settling_job(&answered.identity, &answered.representative_key, answered.run)
-    else {
-        debug!(
-            "identification: {} settled for a job the queue has moved off",
-            answered.representative_key
-        );
+    let Some(index) = queue.index_of(run) else {
+        debug!("identification: {key} settled for a run the queue has dropped");
         // The person cancelled after the write of this run's pick had begun,
         // asked to identify it again, or asked to import it. A stored match
-        // still gets its cover, and the write that moved the job off says in
-        // the cover's row what may import it.
+        // still gets its cover, and the write that ended the run says in the
+        // cover's row what may import it.
         if let Some(cover) = cover {
             fetch_cover(context, fetch_token, fetching, cover);
         }
         if matches!(settled, Settled::Stored { import_asked: true, .. }) {
-            info!(
-                "identification: the queue moved off {}'s run; the Import asked of it is dropped",
-                answered.representative_key
-            );
+            info!("identification: {key} is past its run; the Import asked of it is dropped");
         }
-        // An answer the write stored is checked whoever cancelled its job.
+        // An answer the write stored is checked whoever cancelled its run.
         if matches!(settled, Settled::Stored { check_owed: true, .. }) {
-            checks::join(context, queue, &answered.representative_key).await;
+            checks::join(context, queue, &key).await;
         }
         return;
     };
-    // A decision ended the run's release's identification, as a combine, a pick
-    // or a person's Import does: the release leaves the job, if the queue has
-    // not heard of the decision and let it go yet, and the rest wait for a run
-    // of their own.
-    if matches!(settled, Settled::RunEnded) {
-        queue.leave_job(context, index, &answered.representative_key, true).await;
-        return;
-    }
-    // An answer that did not land fails the identification of the whole job,
-    // in one write, before the job is let go: where that write finds the run
-    // ended, the rest of the job still waits.
-    if let Some(failure) = settled.save_failure() {
-        let representative = &answered.representative_key;
-        let members = queue.jobs[index].marks();
-        let written = context
-            .import
-            .fail_identification_job(answered.run, representative, members, failure)
-            .await;
-        match written {
-            Ok(true) => {}
-            Ok(false) => {
-                run_ended(representative, settled);
-                queue.leave_job(context, index, representative, true).await;
-                return;
-            }
-            Err(error) => super::record(
-                context,
-                "Record that a job's answer could not be written",
-                Some(representative),
-                Err(error),
-            ),
-        }
-    }
-    let job = queue.jobs.remove(index).expect("the located job exists");
-    let marks = job.marks();
-    for (key, _) in &marks {
-        super::withdraw(context, key).await;
-    }
+    queue.runs.remove(index);
+    queue.look_for_waiting = true;
     match settled {
         Settled::Stored { picked_unattended, import_asked, cover: _, check_owed } => {
-            info!("identification: stored the verdict for {}", answered.representative_key);
+            info!("identification: stored the verdict for {key}");
             // A stored row with no pick imports nothing, whoever asked.
             if cover.is_some() {
-                info!(
-                    "identification: fetching the cover of {}'s pick",
-                    answered.representative_key
-                );
+                info!("identification: fetching the cover of {key}'s pick");
             } else if picked_unattended && !check_owed {
-                context
-                    .import
-                    .import_when_identified(&answered.representative_key, import_asked, true)
-                    .await;
+                context.import.import_when_identified(&key, import_asked, true).await;
             } else if import_asked {
-                info!(
-                    "identification: {} stored no pick; the Import asked of it is dropped",
-                    answered.representative_key
-                );
+                info!("identification: {key} stored no pick; the Import asked of it is dropped");
             }
         }
-        Settled::RunEnded => unreachable!("an ended run's release left its job above"),
         // Nothing was stored, and nothing runs again on its own.
         Settled::Refused | Settled::NoWrite(NoWrite::Abandoned) => {
-            info!(
-                "identification: {} stored no answer; its job is over",
-                answered.representative_key
-            );
+            info!("identification: {key} stored no answer; its identification is over");
         }
-        // Recorded above.
-        Settled::WriteFailed { .. }
+        // The settle recorded or logged what happened.
+        Settled::RunEnded
+        | Settled::WriteFailed { .. }
         | Settled::NoWrite(
             NoWrite::Missing { .. } | NoWrite::Unwritable { .. } | NoWrite::Inapplicable { .. },
         ) => {}
@@ -122,9 +67,7 @@ pub(super) async fn finish(
     }
     // The check of a stored answer joins its queue, and so does the one an
     // earlier answer is still owed where this run stored none.
-    for (key, _) in &marks {
-        checks::join(context, queue, key).await;
-    }
+    checks::join_files(context, queue, &files.content_hash).await;
 }
 
 #[cfg(test)]

@@ -138,7 +138,7 @@ async fn a_release_picked_by_hand_comes_back_after_a_wrong_match() {
     let hand_picked = stored_draft(&fixture, &dir).await.0;
     let hand_linked = fixture.stored_for(&dir).await.unwrap().release_link;
 
-    fixture.identification().rerun_identify(key);
+    fixture.identification().rerun_identify(key).await.unwrap();
     fixture
         .await_state(&dir, |row| row.metadata_author == crate::MetadataAuthor::Identification)
         .await;

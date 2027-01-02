@@ -111,7 +111,7 @@ async fn skipping_a_candidate_ends_its_run_and_unskipping_queues_nothing() {
     );
     assert!(fixture.identified_for(&dir).await.is_none());
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.await_identified_row(&dir).await;
 }
 
@@ -188,7 +188,7 @@ async fn clearing_a_candidates_metadata_takes_it_off_the_queue() {
     );
     assert!(fixture.identified_for(&dir).await.is_none());
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.await_identified_row(&dir).await;
 }
 
@@ -284,12 +284,10 @@ async fn changing_the_choices_supersedes_the_run_and_frees_its_slot() {
     fixture.provider.wait_for_request("/discid/", 1).await;
     let sweeps_run = await_run_state(&mut restart, &key, |_, _| true).await;
 
-    // What a person changing a choice does: the change is made to the stored
-    // choices, and the run that reads them is started.
     fixture
-        .import
-        .edit_candidate_lookup_choices(
-            &key,
+        .identification()
+        .pane_edit_lookup_choices(
+            key.clone(),
             bae_identify::LookupChoiceEdit::SetBarcodeExcluded {
                 code: "0123456789012".to_string(),
                 excluded: true,
@@ -297,7 +295,6 @@ async fn changing_the_choices_supersedes_the_run_and_frees_its_slot() {
         )
         .await
         .unwrap();
-    fixture.identification().rerun_identify(key.clone());
     await_run_state(&mut restart, &key, |run, _| run != sweeps_run).await;
     fixture.provider.release();
 
@@ -310,7 +307,7 @@ async fn changing_the_choices_supersedes_the_run_and_frees_its_slot() {
     fixture.await_identified_row(&dir).await;
     tokio::time::timeout(HANG_GUARD, fixture.identification().drained_for_test())
         .await
-        .expect("the queue lets go of the answered job");
+        .expect("the queue lets go of the answered run");
     let runs: Vec<(IdentifyRunId, IdentifyState)> = drain_events(&mut events)
         .into_iter()
         .filter_map(|event| match event {
@@ -427,116 +424,4 @@ async fn a_candidate_removed_mid_flight_does_not_wedge_the_queue() {
     );
     // The queue still answers a later drain.
     fixture.drain_automatic().await;
-}
-
-/// A found release reaches the queue in the order its events were sent: a
-/// removal of its key announced before it does not take it off the queue.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_release_found_after_its_key_was_removed_is_queued() {
-    let fixture = Fixture::new("found-after-removal").await;
-    let dir = fixture.disc_id_candidate("Album");
-    let key = crate::CandidateKey::folder(&dir);
-    fixture.provider.route("/discid/", 200, "{}");
-    fixture.set_identify_automatically(false).await;
-    fixture.scan(1).await;
-    fixture.set_identify_automatically(true).await;
-    let candidate = fixture
-        .import
-        .answerable_candidate(&key)
-        .await
-        .unwrap()
-        .expect("the scanned candidate is answerable");
-
-    fixture
-        .import
-        .emit_event_for_test(ImportEvent::Scan(ScanEvent::CandidateRemoved { candidate_key: key }));
-    fixture.import.emit_event_for_test(ImportEvent::Scan(ScanEvent::FolderCandidate {
-        candidate,
-        found_while_automatic: true,
-    }));
-    fixture.drain_automatic().await;
-
-    assert!(
-        fixture.identified_for(&dir).await.is_some(),
-        "the release found after the removal is identified: {:?}",
-        fixture.provider.requests()
-    );
-}
-
-/// A removal announced after a release was found takes it off the queue,
-/// however many events the queue reads at once.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_found_release_whose_key_is_then_removed_is_not_identified() {
-    let fixture = Fixture::new("removed-after-found").await;
-    let dir = fixture.disc_id_candidate("Album");
-    let key = crate::CandidateKey::folder(&dir);
-    fixture.provider.route("/discid/", 200, "{}");
-    fixture.provider.hold("/discid/");
-    fixture.set_identify_automatically(false).await;
-    fixture.scan(1).await;
-    let candidate = fixture
-        .import
-        .answerable_candidate(&key)
-        .await
-        .unwrap()
-        .expect("the scanned candidate is answerable");
-
-    fixture.import.emit_event_for_test(ImportEvent::Scan(ScanEvent::FolderCandidate {
-        candidate,
-        found_while_automatic: true,
-    }));
-    fixture
-        .import
-        .emit_event_for_test(ImportEvent::Scan(ScanEvent::CandidateRemoved { candidate_key: key }));
-    fixture.drain_automatic().await;
-    fixture.provider.release();
-
-    assert!(fixture.identified_for(&dir).await.is_none());
-}
-
-/// An import takes its candidate off the queue in its first report; no later
-/// report withdraws it again.
-#[test]
-fn only_an_imports_preparing_report_takes_its_candidate() {
-    use crate::{ImportPhase, PrepareStep};
-    let import_id = || "import-1".to_string();
-    let reports = [
-        (
-            ImportProgress::Preparing {
-                import_id: import_id(),
-                step: PrepareStep::ValidatingSourceFiles,
-            },
-            true,
-        ),
-        (
-            ImportProgress::Progress {
-                id: "release-1".to_string(),
-                percent: Some(40),
-                phase: ImportPhase::ReadingFiles,
-                import_id: import_id(),
-            },
-            false,
-        ),
-        (
-            ImportProgress::Complete {
-                id: "release-1".to_string(),
-                import_id: import_id(),
-                album_id: "album-1".to_string(),
-            },
-            false,
-        ),
-        (
-            ImportProgress::RemoteUploadQueued {
-                id: "release-1".to_string(),
-                import_id: import_id(),
-                album_id: "album-1".to_string(),
-            },
-            false,
-        ),
-        (ImportProgress::Failed { error: "boom".to_string(), import_id: import_id() }, false),
-        (ImportProgress::Cancelled { import_id: import_id() }, false),
-    ];
-    for (progress, takes) in reports {
-        assert_eq!(import_takes_candidate(&progress), takes, "{progress:?}");
-    }
 }

@@ -6,7 +6,7 @@ use super::*;
 use crate::handle::tests::*;
 use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_catalogs::test_releases::seed_mb_release_with_catalog;
-use bae_identify::{ChoiceChange, LookupChoiceEdit, LookupChoices};
+use bae_identify::{LookupChoiceEdit, LookupChoices};
 
 fn barcode(code: &str) -> LookupChoiceEdit {
     LookupChoiceEdit::SetBarcodeExcluded { code: code.to_string(), excluded: true }
@@ -16,18 +16,19 @@ fn discounted(number: &str, discounted: bool) -> LookupChoiceEdit {
     LookupChoiceEdit::SetCatalogDiscounted { number: number.to_string(), discounted }
 }
 
-/// Make each of `edits` to the candidate's choices, in order, and say what
-/// each changed.
+/// Make each of `edits` to the candidate's choices, in order, and say whether
+/// each put the candidate on the identification queue.
 async fn edit(
     handle: &ImportServiceHandle,
     key: &crate::CandidateKey,
     edits: impl IntoIterator<Item = LookupChoiceEdit>,
-) -> Vec<ChoiceChange> {
-    let mut changes = Vec::new();
+) -> Vec<bool> {
+    let mut asked = Vec::new();
     for edit in edits {
-        changes.push(handle.edit_candidate_lookup_choices(key, edit).await.unwrap());
+        let queued = handle.edit_candidate_lookup_choices(key, edit).await.unwrap();
+        asked.push(queued == vec![key.clone()]);
     }
-    changes
+    asked
 }
 
 /// What the person chose the candidate's lookups use, as the tables store it.
@@ -127,11 +128,11 @@ async fn only_a_change_to_what_a_run_looks_up_asks_for_another_run() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     assert_eq!(
         edit(&handle, &key, [barcode("0123456789012"), catalog("WPCR-80001")]).await,
-        vec![ChoiceChange::Lookups, ChoiceChange::Lookups]
+        vec![true, true]
     );
     assert_eq!(
         edit(&handle, &key, [discounted("LBL-9", true), discounted("LBL-9", false)]).await,
-        vec![ChoiceChange::Lookups, ChoiceChange::Lookups]
+        vec![true, true]
     );
     assert_eq!(
         edit(
@@ -140,7 +141,7 @@ async fn only_a_change_to_what_a_run_looks_up_asks_for_another_run() {
             [LookupChoiceEdit::SearchBy { album: "  ".to_string(), artist: String::new() }]
         )
         .await,
-        vec![ChoiceChange::Ranking],
+        vec![false],
         "blank words search by the draft's title, as nothing typed did"
     );
     shut_down(handle).await;
@@ -166,18 +167,12 @@ async fn striking_a_chosen_number_out_and_back_asks_for_a_run_each_way() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     edit(&handle, &key, [catalog("NJ-8255")]).await;
     let chosen = lookup_choices(&handle, &key).await;
-    assert_eq!(
-        edit(&handle, &key, [discounted("NJ-8255", true)]).await,
-        vec![ChoiceChange::Lookups]
-    );
+    assert_eq!(edit(&handle, &key, [discounted("NJ-8255", true)]).await, vec![true]);
     assert_eq!(
         lookup_choices(&handle, &key).await,
         LookupChoices { discounted_catalogs: vec!["NJ-8255".to_string()], ..chosen.clone() }
     );
-    assert_eq!(
-        edit(&handle, &key, [discounted("NJ-8255", false)]).await,
-        vec![ChoiceChange::Lookups]
-    );
+    assert_eq!(edit(&handle, &key, [discounted("NJ-8255", false)]).await, vec![true]);
     let stored = lookup_choices(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(stored, chosen);

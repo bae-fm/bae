@@ -91,6 +91,7 @@ async fn persist_scan_items(
             .flat_map(|to_write| track_versions(&to_write.item))
             .collect();
         let stored_items = prepared.len();
+        let found = found_releases(&services.store).await?;
         let commit = services.folder_state_commit.lock("store scan items").await;
         // A file decision stored while the tags were being read describes
         // other files than the ones read: read them again, as decided now.
@@ -103,7 +104,7 @@ async fn persist_scan_items(
         let items = prepared.into_iter().map(|(to_write, _)| to_write).collect();
         // An entry that changed since it was read as unchanged was not
         // seeded: seed it as it now stands.
-        let writes = match tables.save_folder_scan_items(root, generation, items).await {
+        let writes = match tables.save_folder_scan_items(root, generation, items, found).await {
             Ok(Some(writes)) => writes,
             Ok(None) => return Ok(None),
             Err(bae_store::WriteError::Refused(crate::folder_scan_status::ScanEntryMoved(key))) => {
@@ -227,14 +228,13 @@ pub(super) async fn walked_with_stored_file_edits(
 /// the release it is. A folder's sidecar files are no row of the list; what
 /// their write displaced and rebuilt is announced on its own. An unchanged
 /// row is announced to nobody.
-pub(super) async fn announce_scan_write(
+pub(super) fn announce_scan_write(
     entry: FolderEntry,
     write: &crate::tables::ScanItemWrite,
-    automatic: bool,
     services: &crate::ImportServices,
-) -> Result<(), crate::ImportError> {
+) {
     if !write.changed() {
-        return Ok(());
+        return;
     }
     let event_tx = &services.event_tx;
     for candidate_key in write.superseded_keys() {
@@ -243,65 +243,48 @@ pub(super) async fn announce_scan_write(
         }));
     }
     if let FolderEntry::Release(item) = entry {
-        announce_item(item, write.found(), automatic, services).await?;
+        announce_item(item, services);
     }
     if let Some(regrouped) = write.regrouped() {
-        announce_regrouped(regrouped, automatic, services).await?;
+        announce_regrouped(regrouped, services);
     }
-    Ok(())
 }
 
 /// Tell the runtime and the list about the releases groupings rebuilt.
-pub(super) async fn announce_regrouped(
+pub(super) fn announce_regrouped(
     regrouped: &crate::tables::GroupingChanges,
-    automatic: bool,
     services: &crate::ImportServices,
-) -> Result<(), crate::ImportError> {
+) {
     for candidate_key in &regrouped.removed {
         services.event_tx.send(crate::ImportEvent::Scan(ScanEvent::CandidateRemoved {
             candidate_key: candidate_key.clone(),
         }));
     }
     for item in &regrouped.written {
-        let found = regrouped.found.contains(&item.key());
-        announce_item(item.clone(), found, automatic, services).await?;
+        announce_item(item.clone(), services);
     }
-    Ok(())
 }
 
-/// Announce one stored entry as what it now is, and whether its write
-/// `found` the release while identification runs on its own (`automatic`).
-async fn announce_item(
-    item: ScanItem,
-    found: bool,
-    automatic: bool,
-    services: &crate::ImportServices,
-) -> Result<(), crate::ImportError> {
-    let event_tx = &services.event_tx;
+/// Announce one stored entry as what it now is.
+fn announce_item(item: ScanItem, services: &crate::ImportServices) {
     // The write stores the item as it stands and never changes its
     // variant, so the variant still says which announcement it earns.
-    let actionable = matches!(item, ScanItem::Valid(_));
-    let automatic = found && actionable && automatic;
-    match item {
-        ScanItem::Discovered(candidate) | ScanItem::Valid(candidate) => {
-            event_tx.send(crate::ImportEvent::Scan(if actionable {
-                ScanEvent::FolderCandidate { candidate, found_while_automatic: automatic }
-            } else {
-                ScanEvent::CandidateDiscovered { candidate }
-            }));
-        }
-        ScanItem::Invalid(candidate) => {
-            event_tx.send(crate::ImportEvent::Scan(ScanEvent::InvalidCandidate(candidate)));
-        }
-    }
-    Ok(())
+    services.event_tx.send(crate::ImportEvent::Scan(match item {
+        ScanItem::Valid(candidate) => ScanEvent::FolderCandidate { candidate },
+        ScanItem::Discovered(candidate) => ScanEvent::CandidateDiscovered { candidate },
+        ScanItem::Invalid(candidate) => ScanEvent::InvalidCandidate(candidate),
+    }));
 }
 
-/// Whether a release found now is identified on its own.
-pub(super) async fn identifies_automatically(
-    services: &crate::ImportServices,
-) -> Result<bool, crate::ImportError> {
-    Ok(bae_preferences::preferences(&services.store).await?.identification.automatic)
+/// What a write that finds releases now does with them: whether identification
+/// runs on its own.
+pub(crate) async fn found_releases(
+    store: &bae_store::Store,
+) -> Result<crate::tables::FoundReleases, crate::ImportError> {
+    Ok(match bae_preferences::preferences(store).await?.identification.automatic {
+        true => crate::tables::FoundReleases::Identify,
+        false => crate::tables::FoundReleases::Leave,
+    })
 }
 
 /// Store `items` and announce what each write changed, adding what it
@@ -324,11 +307,6 @@ pub(super) async fn store_scan_items(
     else {
         return Ok(false);
     };
-    // Read once for the batch, and only when a write has something to announce.
-    let automatic = match writes.iter().any(|(_, write)| write.changed()) {
-        true => identifies_automatically(services).await?,
-        false => false,
-    };
     for (entry, write) in writes {
         if !write.changed() {
             continue;
@@ -337,7 +315,7 @@ pub(super) async fn store_scan_items(
         if let FolderEntry::Release(item) = &entry {
             written_keys.push(item.relative_folder().clone());
         }
-        announce_scan_write(entry, &write, automatic, services).await?;
+        announce_scan_write(entry, &write, services);
     }
     Ok(true)
 }
@@ -452,6 +430,7 @@ pub async fn store_scan_item(
                 seed,
                 folder_date: None,
             })],
+            crate::tables::FoundReleases::Leave,
         )
         .await?;
     Ok(writes.map(|mut writes| writes.pop().expect("one item stores one write").1))

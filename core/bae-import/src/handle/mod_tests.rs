@@ -134,15 +134,7 @@ pub(crate) async fn await_import_outcome(
 /// Put `key` on the identification queue as the queue admits it, with the
 /// files the scan holds it with.
 pub(super) async fn admit(handle: &ImportServiceHandle, key: &crate::CandidateKey) {
-    let candidate =
-        handle.get_release_candidate(key).await.unwrap().expect("the candidate is stored");
-    handle
-        .admit_identification(
-            vec![(key.clone(), crate::CandidateFiles::of(&candidate))],
-            crate::Admission::Requested,
-        )
-        .await
-        .unwrap();
+    assert_eq!(handle.ask_identification(key).await.unwrap(), vec![key.clone()]);
 }
 
 /// Start `run` of the queued `key`, as the identify driver records its first
@@ -152,17 +144,12 @@ pub(super) async fn start_run(
     key: &crate::CandidateKey,
     run: crate::IdentifyRunId,
 ) {
-    let candidate =
-        handle.get_release_candidate(key).await.unwrap().expect("the candidate is stored");
+    let taken = handle.take_next_identification(run, vec![key.clone()]).await.unwrap();
+    let taken = taken.expect("the candidate waits").taken();
+    assert_eq!(taken.candidate.key(), *key);
     assert!(handle
         .runtime
-        .run_started(
-            key,
-            &crate::CandidateFiles::of(&candidate),
-            run,
-            &crate::candidate_runtime::tests::triangulating(),
-            &tokio_util::sync::CancellationToken::new(),
-        )
+        .run_started(key, &taken.files, run, &crate::candidate_runtime::tests::triangulating())
         .await
         .unwrap());
 }
@@ -418,7 +405,15 @@ pub(super) async fn rescan_unread_into(
         seed: crate::tables::ScanItemSeed::Tags(None),
         folder_date: None,
     });
-    tables.save_folder_scan_items(&root, generation, vec![unread]).await.unwrap();
+    tables
+        .save_folder_scan_items(
+            &root,
+            generation,
+            vec![unread],
+            crate::tables::FoundReleases::Leave,
+        )
+        .await
+        .unwrap();
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
 }
 

@@ -317,6 +317,7 @@ async fn a_settled_pick_that_asks_nothing_opens_the_pane_on_the_draft() {
     let fixture = Fixture::new("settled-draft").await;
     let dir = fixture.disc_id_candidate("Album");
     let probed = fixture.probed_total_ms(&dir);
+    fixture.set_identify_automatically(false).await;
     fixture.scan(1).await;
     fixture.archive("mb-settled-1", "rg-settled-1", &[probed, 0]).await;
 
@@ -415,7 +416,7 @@ async fn an_edit_during_a_run_leaves_its_answer_to_land() {
     fixture.provider.hold("/discid/");
     let mut events = fixture.import.every_event();
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     fixture.provider.wait_for_request("/discid/", 1).await;
     fixture
         .import
@@ -477,7 +478,7 @@ async fn a_run_reads_as_identifying_until_its_verdict_is_stored() {
     assert_eq!(at_rest.identification, None);
     assert_eq!(at_rest.row.standing, Some(crate::PendingStanding::NotLookedUp));
 
-    fixture.identification().rerun_identify(key.clone());
+    fixture.identification().rerun_identify(key.clone()).await.unwrap();
     let mut identifying = 0;
     let answered = loop {
         let snapshot = next_page(&fixture, &list).await;

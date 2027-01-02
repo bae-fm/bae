@@ -102,7 +102,7 @@ async fn first_answer(fixture: &Fixture, dir: &Path) {
     fixture.await_identified_row(dir).await;
 }
 
-/// Wait until the queue has no job and no check left.
+/// Wait until the queue is empty and no run or check is left.
 async fn finish(fixture: &Fixture) {
     tokio::time::timeout(HANG_GUARD, fixture.identification().drained_for_test())
         .await
@@ -257,7 +257,7 @@ async fn several_matches_give_back(typed: Option<&str>) {
     }
     let before = stored_draft(&fixture, &dir).await.0;
     let author = fixture.stored_for(&dir).await.unwrap().metadata_author;
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
     first_answer(&fixture, &dir).await;
     assert_eq!(picked(&fixture, &dir).await.as_deref(), Some("mb-title"));
 
@@ -371,7 +371,7 @@ async fn a_retry_after_an_edit_checks_the_pictures() {
 
     edit_title(&fixture, &dir, "Edited Title").await;
     assert!(!owed(&fixture, &hash).await);
-    fixture.identification().rerun_identify(crate::CandidateKey::folder(&dir));
+    fixture.identification().rerun_identify(crate::CandidateKey::folder(&dir)).await.unwrap();
     fixture
         .await_state(&dir, |row| row.metadata_author == crate::MetadataAuthor::Identification)
         .await;
@@ -438,7 +438,7 @@ async fn a_picked_catalog_number_outlives_the_session() {
     let (gate, held) = hold_pictures(&reopened, &[], &[]);
     gate.open();
     let identification = reopened.start_identification_queue();
-    identification.rerun_identify(key);
+    identification.rerun_identify(key).await.unwrap();
     tokio::time::timeout(HANG_GUARD, identification.drained_for_test())
         .await
         .expect("the queue drains");

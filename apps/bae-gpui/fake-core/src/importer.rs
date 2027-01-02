@@ -131,12 +131,6 @@ impl Importer for FakeImporter {
         CatalogApply { apply: None, steps: PulledValues::map(source, std::convert::identity) }
     }
 
-    fn rerun_identify_for_candidate(&self, candidate_key: Vec<u8>) {
-        self.settings
-            .line
-            .record_infallible(&format!("rerun_identify_for_candidate({candidate_key:?})"));
-    }
-
     fn cancel_all_imports(&self) {
         self.settings.line.record_infallible("cancel_all_imports");
     }
@@ -244,6 +238,7 @@ impl Importer for FakeImporter {
         identify_automatically(candidate_key: Vec<u8>);
         cancel_candidate_identification(candidate_key: Vec<u8>);
         cancel_all_identification();
+        rerun_identify_for_candidate(candidate_key: Vec<u8>);
         auto_identify_release(release_id: String);
         edit_release_lookup_choices(release_id: String, edit: BridgeLookupChoiceEdit);
         end_release_identification(release_id: String);

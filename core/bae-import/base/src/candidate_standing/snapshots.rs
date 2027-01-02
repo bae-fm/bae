@@ -42,7 +42,7 @@ fn stored_identification(
         state
     };
     match stage {
-        IdentificationStage::Queued { admission } => {
+        IdentificationStage::Queued { admission, .. } => {
             Some(IdentificationRuntime::Queued(*admission))
         }
         IdentificationStage::Running { run } => published(*run).map(IdentificationRuntime::Running),

@@ -33,7 +33,7 @@ pub async fn admit(
     files: &CandidateFiles,
     admission: Admission,
 ) {
-    change(tables, key, IdentificationChange::Admit { files: files.clone(), admission }).await;
+    change(tables, key, IdentificationChange::admit_for_test(files.clone(), admission)).await;
 }
 
 /// Start `run` of `key` with `state`, and where `state` is its answer, move
@@ -45,7 +45,8 @@ pub async fn report(
     run: IdentifyRunId,
     state: IdentifyState,
 ) {
-    tables.start_candidate_run(key, files, run, &state, || false).await.unwrap();
+    change(tables, key, IdentificationChange::Taken { run }).await;
+    tables.start_candidate_run(key, files, run, &state).await.unwrap();
     if state.is_terminal() {
         let reads_pick = state.picks_unattended();
         change(tables, key, IdentificationChange::RunAnswered { run, reads_pick }).await;

@@ -126,9 +126,12 @@ impl GrownLibrary {
             ) => text(LACKED_ALBUM),
             ("LackedWorkWritersOf" | "LackedWorkPartsOf", "work") => text(LACKED_WORK),
             ("CandidateStanding", "candidate_key") => Value::Blob(key(IDENTIFYING)),
-            ("StandingKeysOfFiles", "content_hash") => {
+            ("StandingKeysOfFiles" | "CopiesInFlight", "content_hash") => {
                 text(self.folders.library.files(&other_folder(IDENTIFYING)).content_hash)
             }
+            ("CopiesInFlight" | "Answered", "file_edit_revision") => Value::Integer(0),
+            // The next of every folder that waits.
+            ("NextWaiting", "keys") => Value::Null,
             ("StoredFailure", "content_hash") => {
                 text(self.folders.library.files(&other_folder(FAILED_IMPORT)).content_hash)
             }

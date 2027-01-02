@@ -104,6 +104,26 @@ impl ImportTables {
         .await;
     }
 
+    /// Plant damage for a test: the audio of the scanned release in the folder
+    /// `name`, in the library under `directory`, is stored as text, so every
+    /// read of that release fails.
+    pub async fn damage_scan_candidate_for_test(directory: &Path, name: &str) {
+        let directory = directory.to_path_buf();
+        let damage = format!(
+            "PRAGMA ignore_check_constraints = ON; \
+             UPDATE scan_candidate_file SET audio_content_type = 'text/plain' \
+             WHERE role = 'audio' AND CAST(candidate_path AS TEXT) LIKE '%{name}';"
+        );
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "scan_candidate_file",
+                &damage,
+            )
+        })
+        .await;
+    }
+
     /// Plant damage for a test: each file named `name` a sidecar in the
     /// library under `directory` holds is stored as the file named `as_name`
     /// beside it. A sidecar and a scanned release holding one file replace

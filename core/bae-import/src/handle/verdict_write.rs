@@ -144,7 +144,9 @@ impl ImportServiceHandle {
             // published, inside it.
             Some(landed) => {
                 #[cfg(any(test, feature = "test-utils"))]
-                self.runtime.tell_every_change(std::iter::once(candidate_key)).await;
+                self.runtime
+                    .tell_every_change(std::iter::once(candidate_key).chain(&landed.copies))
+                    .await;
                 Ok(Some(landed))
             }
             None => Ok(None),

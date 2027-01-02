@@ -61,7 +61,8 @@ async fn combined(library: &import::Library, sheeted: &FolderCandidate) {
     library.write(library.identifying("Disc", "queued")).await;
     let run = IdentifyRunId::of_number(2_000_000);
     let files = library.files("Disc");
-    tables.start_candidate_run(&disc.key(), &files, run, &triangulating(), || false).await.unwrap();
+    tables.take_next_identification(run, vec![disc.key()]).await.unwrap().expect("it waits");
+    tables.start_candidate_run(&disc.key(), &files, run, &triangulating()).await.unwrap();
     let mut members = Vec::new();
     for key in [sheeted.key(), disc.key()] {
         let Some(ScanItem::Valid(member)) = tables.load_folder_scan_item(&key).await.unwrap()
@@ -70,9 +71,19 @@ async fn combined(library: &import::Library, sheeted: &FolderCandidate) {
         };
         members.push(member);
     }
-    tables.combine_releases(grouping.clone(), members.clone()).await.unwrap();
+    tables
+        .combine_releases(
+            grouping.clone(),
+            members.clone(),
+            bae_import_tables::FoundReleases::Leave,
+        )
+        .await
+        .unwrap();
     library.write(library.separate("sheeted and disc")).await;
-    tables.combine_releases(grouping, members).await.unwrap();
+    tables
+        .combine_releases(grouping, members, bae_import_tables::FoundReleases::Leave)
+        .await
+        .unwrap();
     disc.files.files.push(file(&disc, "notes.txt".into(), FileRole::Other));
     library.write(library.store(ScanItem::Valid(disc), None) + library.finish_pass()).await;
     library.write(library.unscan("Disc")).await;
@@ -167,6 +178,7 @@ async fn reread(library: &import::Library) {
             because: FolderReadAgain::Changed { directories: Some(vec![(directory.clone(), 2)]) },
             scanned_decisions: Vec::new(),
             items: found.iter().map(release).collect(),
+            found: bae_import_tables::FoundReleases::Leave,
         };
         tables.commit_folder_reading(commit).await.unwrap();
     }

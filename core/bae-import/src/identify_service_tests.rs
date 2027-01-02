@@ -65,29 +65,6 @@ pub(super) async fn setup_inner_over(
     (handle.inner, temp_dir)
 }
 
-/// A removal sent while a run is in flight ends it by the time the send
-/// returns.
-#[tokio::test]
-async fn a_removed_candidates_run_ends_in_the_send_that_removes_it() {
-    let (inner, _tmp) = setup_inner().await;
-    let token = inner.candidates.start_work(
-        CandidateWork::Identify,
-        crate::CandidateKey::test("k"),
-        Default::default(),
-        |token, _| token,
-    );
-
-    inner.event_tx.send(ImportEvent::Scan(crate::ScanEvent::CandidateRemoved {
-        candidate_key: crate::CandidateKey::test("k"),
-    }));
-
-    assert!(token.is_cancelled(), "the removed candidate's run is cancelled");
-    assert!(
-        !inner.candidates.is_working(CandidateWork::Identify, &crate::CandidateKey::test("k")),
-        "and no longer registered"
-    );
-}
-
 /// Neither a disc-ID artifact nor a barcode source, so the reducer settles on
 /// `ManualOnly` with no network effect — the driver loop runs end to end
 /// without touching MB or Discogs.
@@ -338,10 +315,12 @@ async fn a_cancel_mid_run_reports_idle_and_deregisters() {
     assert!(handle.running_keys().is_empty());
 }
 
-/// A run cancelled before it reports its start takes no wait: what waits at
-/// its key then was asked for after it.
+/// A run whose candidate was asked for again before the run reported its start
+/// starts nothing: the candidate waits for a run of the later request.
 #[tokio::test]
-async fn a_run_cancelled_before_it_starts_leaves_the_key_waiting() {
+async fn a_run_whose_candidate_is_asked_for_again_before_it_starts_leaves_it_waiting() {
+    use bae_import_base::candidate_standing::{IdentificationChange, IdentificationStage};
+
     let (inner, _tmp) = setup_inner().await;
     let handle = IdentifyService { inner: inner.clone() };
     let key = crate::CandidateKey::test("k");
@@ -349,15 +328,23 @@ async fn a_run_cancelled_before_it_starts_leaves_the_key_waiting() {
         content_hash: "content".to_string(),
         file_edit_revision: 0,
     };
-    let admission = bae_import_base::Admission::Automatic;
-    inner.candidates.admit(vec![(key.clone(), files.clone())], admission).await.unwrap();
+    let asked = || {
+        IdentificationChange::admit_for_test(files.clone(), bae_import_base::Admission::Requested)
+    };
+    let run = handle.new_run();
+    let changes = [asked(), IdentificationChange::Taken { run }, asked()];
+    inner
+        .tables
+        .change_candidate_identifications(changes.map(|change| (key.clone(), change)).to_vec())
+        .await
+        .unwrap();
 
     let (_snapshots, watch) = tokio::sync::watch::channel(None);
     assert!(handle
         .start(
-            handle.new_run(),
+            run,
             key.clone(),
-            RunSubject::Candidate(files),
+            RunSubject::Candidate(files.clone()),
             CallClass::REQUESTED,
             LookupChoices::default(),
             None,
@@ -365,16 +352,13 @@ async fn a_run_cancelled_before_it_starts_leaves_the_key_waiting() {
         )
         .await
         .unwrap());
-    // This test's runtime runs one task at a time, so the driver has not run
-    // yet: the cancel comes ahead of its start.
-    handle.cancel(&key);
     drivers_ended(&inner).await;
 
     let standing = inner.tables.load_candidate_standing(&key).await.unwrap();
-    assert_eq!(
+    assert!(matches!(
         standing.identification.map(|identification| identification.stage),
-        Some(bae_import_base::candidate_standing::IdentificationStage::Queued { admission })
-    );
+        Some(IdentificationStage::Queued { run: None, .. })
+    ));
 }
 
 /// The state of a run whose last step settles it and asks to keep that
@@ -569,7 +553,7 @@ async fn a_run_restarted_over_a_shorter_provider_list_asks_only_what_is_left() {
             prefs.discogs = None;
         })
         .await;
-    fixture.identification().rerun_identify(key.clone());
+    fixture.identification().rerun_identify(key.clone()).await.unwrap();
     await_run_state(&mut events, &key, |run, _| run != asked_both).await;
     fixture.provider.release();
 

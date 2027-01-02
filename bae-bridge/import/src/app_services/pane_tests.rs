@@ -244,7 +244,7 @@ async fn the_candidate_the_pane_shows_runs_ahead_of_waiting_requests() {
     // Asked for in order: the cap's worth run, and the last two wait, the
     // second behind the first.
     for key in &keys {
-        library.services.library.identification().rerun_identify(key.clone());
+        library.services.library.identification().rerun_identify(key.clone()).await.unwrap();
     }
     library.provider.wait_for_request("query=release", MAX_IN_FLIGHT).await;
     let (first_waiting, shown) = (&keys[MAX_IN_FLIGHT], &keys[MAX_IN_FLIGHT + 1]);

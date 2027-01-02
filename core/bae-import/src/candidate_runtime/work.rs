@@ -1,5 +1,5 @@
 //! The work in flight for each candidate: its extraction, its identify run,
-//! and the run that checks its stored answer against its pictures. The scan dropping or reshaping the candidate ends it.
+//! and the run that checks its stored answer against its pictures.
 //!
 //! Each start for a key and kind gets a fresh generation and cancels the one
 //! before it; a finishing task releases its own entry only while its
@@ -41,6 +41,9 @@ pub(super) struct WorkInFlight {
     running: HashMap<(CandidateWork, CandidateKey), (u64, CancellationToken)>,
     next_generation: u64,
 }
+
+/// One key's work in flight when it was read, each with its generation.
+pub(crate) struct KeyWork(Vec<(CandidateWork, u64)>);
 
 impl CandidateRuntime {
     /// Start `work` for `key` with a fresh generation, cancelling any before
@@ -140,6 +143,7 @@ impl CandidateRuntime {
     }
 
     /// Every key with `work` in flight.
+    #[cfg(any(test, feature = "test-utils"))]
     pub(crate) fn working_keys(&self, work: CandidateWork) -> Vec<CandidateKey> {
         self.work
             .lock()
@@ -151,34 +155,39 @@ impl CandidateRuntime {
             .collect()
     }
 
-    /// End every kind of work in flight for `key`.
-    pub(super) fn end_work(&self, key: &CandidateKey) {
-        let ended: Vec<CancellationToken> = {
-            let mut state = self.work.lock().expect("candidate work lock poisoned");
+    /// The work in flight for `key`, for [`Self::end_work`].
+    pub(crate) fn work_in_flight(&self, key: &CandidateKey) -> KeyWork {
+        let state = self.work.lock().expect("candidate work lock poisoned");
+        KeyWork(
             [CandidateWork::Extraction, CandidateWork::Identify, CandidateWork::PictureCheck]
                 .into_iter()
-                .filter_map(|work| state.running.remove(&(work, key.clone())))
-                .map(|(_, token)| token)
+                .filter_map(|work| {
+                    let (generation, _) = state.running.get(&(work, key.clone()))?;
+                    Some((work, *generation))
+                })
+                .collect(),
+        )
+    }
+
+    /// End what `work` names of `key`'s work, and nothing that started since.
+    pub(crate) fn end_work(&self, key: &CandidateKey, work: KeyWork) {
+        let ended: Vec<CancellationToken> = {
+            let mut state = self.work.lock().expect("candidate work lock poisoned");
+            work.0
+                .into_iter()
+                .filter_map(|(work, generation)| {
+                    let entry = (work, key.clone());
+                    let (current, _) = state.running.get(&entry)?;
+                    if *current != generation {
+                        return None;
+                    }
+                    state.running.remove(&entry).map(|(_, token)| token)
+                })
                 .collect()
         };
         for token in ended {
             token.cancel();
         }
-    }
-
-    /// What ends once `key`'s `work` in flight is cancelled.
-    #[cfg(test)]
-    pub(crate) fn work_cancelled_for_test(
-        &self,
-        work: CandidateWork,
-        key: &CandidateKey,
-    ) -> Option<impl std::future::Future<Output = ()> + Send + 'static> {
-        self.work
-            .lock()
-            .expect("candidate work lock poisoned")
-            .running
-            .get(&(work, key.clone()))
-            .map(|(_, token)| token.clone().cancelled_owned())
     }
 }
 

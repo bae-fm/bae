@@ -31,8 +31,8 @@ CREATE TABLE IF NOT EXISTS import_identify_run_musicbrainz_wait (
 -- Each run of a folder candidate's identification that started, the files it
 -- reads, and whether its answer is refused: a person's decision or an import's
 -- claim ended the candidate's identification, a person's decision about what
--- the files are ended it for each candidate that has them, or the run started
--- when it was cancelled or its candidate no longer waited for it. The row
+-- the files are ended it for each candidate that has them, or the run was
+-- to start once its candidate's standing named it no more. The row
 -- outlives the run's standing and its published rows, so the write
 -- of an answer and of a failure read it however late they come. The write that
 -- stores the run's answer deletes it, and the table is emptied as the library

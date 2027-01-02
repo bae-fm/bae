@@ -28,7 +28,7 @@ use bae_catalogs::source_release::SourceRelease;
 use bae_identify::signals::Signals;
 use bae_identify::{IdentifyState, PublishedRun, RunOutcome, VerdictCards};
 use bae_import_base::candidate_standing::{
-    IdentificationChange, IdentificationMove, IdentificationStage, StoredRuntime,
+    IdentificationChange, IdentificationStage, StoredRuntime,
 };
 use bae_import_base::CandidateFiles;
 use bae_import_base::IdentifyRunId;
@@ -426,6 +426,16 @@ coven::write!(
 "#
 );
 
+/// Delete what each run of `key` published, but for one that checks a stored
+/// answer, inside the write of a cancel.
+pub(super) fn delete_runs_of_key_on(
+    sql: &WriteContext<'_>,
+    key: &CandidateKey,
+) -> Result<(), DbError> {
+    sql.run(&DeleteRunsOfKeyParams { key })?;
+    Ok(())
+}
+
 impl ImportTables {
     /// Where `key` stands and what each of its runs in flight last published.
     #[cfg(any(test, feature = "test-utils"))]
@@ -466,36 +476,32 @@ impl ImportTables {
         })
     }
 
-    /// Start `run` from `key`'s wait for `files`, with `state` as the first
-    /// thing it published and the releases it read, in one write: what it
-    /// published is stored only if the standing moves to it, and a run the
-    /// standing does not move to has its answer refused. A run that
-    /// `cancelled` says is cancelled moves nothing: what waits at `key` was
-    /// asked for after the cancel. The write asks, so no wait is admitted
-    /// between the question and the move. Returns whether the standing moved
-    /// to the run.
+    /// Start `run` of `files`, which the queue took `key` for, with `state` as
+    /// the first thing it published and the releases it read, in one write:
+    /// what it published is stored only if the standing moves to it, and a run
+    /// the standing does not move to has its answer refused. It moves only
+    /// while the candidate's place in the queue names the run: one that was
+    /// cancelled, decided about or asked for again since does not. Returns
+    /// whether the standing moved to the run.
     pub async fn start_candidate_run(
         &self,
         key: &CandidateKey,
         files: &CandidateFiles,
         run: IdentifyRunId,
         state: &IdentifyState,
-        cancelled: impl FnOnce() -> bool + Send + 'static,
     ) -> Result<bool, DbError> {
         let outcome = RunOutcome::of(state);
         let releases = state.read_releases();
         let key = key.clone();
         let content_hash = files.content_hash.clone();
-        let change = IdentificationChange::RunStarted { files: files.clone(), run };
         self.store
             .call(move |sql| {
                 let outcome = published_outcome(&key, run, outcome);
-                let held = match cancelled() {
-                    true => false,
-                    false => change_identification_on(sql, &key, &change)?
-                        .after
-                        .is_some_and(|after| after.stage == IdentificationStage::Running { run }),
-                };
+                let started = IdentificationChange::RunStarted { run };
+                let held = change_identification_on(sql, &key, &started)?
+                    .own
+                    .after
+                    .is_some_and(|after| after.stage == IdentificationStage::Running { run });
                 sql.run(&InsertCandidateRunParams {
                     run: to_i64(run.number(), "an identify run")?,
                     key: &key,
@@ -620,22 +626,6 @@ impl ImportTables {
                     sql.run(&EndRunWaitParams { run })?;
                 }
                 Ok(())
-            })
-            .await
-    }
-
-    /// End `key`'s identification, whatever its standing holds, and every run
-    /// of it, a library release's included, in one write.
-    pub async fn cancel_candidate_identification(
-        &self,
-        key: &CandidateKey,
-    ) -> Result<IdentificationMove, DbError> {
-        let key = key.clone();
-        self.store
-            .call(move |sql| {
-                let moved = change_identification_on(sql, &key, &IdentificationChange::Cancelled)?;
-                sql.run(&DeleteRunsOfKeyParams { key: &key })?;
-                Ok(moved)
             })
             .await
     }

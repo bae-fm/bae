@@ -1,9 +1,9 @@
 //! The checks that stored answers are owed against their folders' pictures: a
-//! queue of their own beside the jobs. A check takes none of the queue's
+//! queue of their own beside the runs. A check takes none of the queue's
 //! slots, and nothing shows it as identifying.
 //!
 //! A check joins when a first answer is stored, as the library opens, and when
-//! a run of its files ends having stored none. A run admitted for its files
+//! a run of its files ends having stored none. An identification of its files
 //! replaces it, and a person's decision about them ends it: the decision's own
 //! write deletes the mark that the check's write needs.
 //!
@@ -138,32 +138,27 @@ async fn owed_check(
 }
 
 /// Put the check that the stored answer of the candidate at `key` is owed on
-/// the queue, or bring the one on it up to date with what is stored. A run of
-/// the same files on the queue decides the answer, so no check of them is on it
-/// beside the run. Where the files of the key's check have left the key, their
-/// check goes on at another key that holds them.
+/// the queue, or bring the one on it up to date with what is stored. An
+/// identification of the same files decides the answer, so no check of them is
+/// on the queue beside it. Where the files of the key's check have left the
+/// key, their check goes on at another key that holds them.
 pub(super) async fn join(context: &Context, queue: &mut Queue, key: &crate::CandidateKey) {
     if let Some(left) = join_at(context, queue, key).await {
-        join_copies(context, queue, &left, key).await;
+        join_files(context, queue, &left).await;
     }
 }
 
-/// Join the check owed to the files `content_hash` at each key but `gone`
-/// that a scan holds them at, as after their folder was renamed.
-async fn join_copies(
-    context: &Context,
-    queue: &mut Queue,
-    content_hash: &str,
-    gone: &crate::CandidateKey,
-) {
+/// Join the check owed to the files `content_hash` where a scan holds them, as
+/// after their folder was renamed, or after a run of them ended.
+pub(super) async fn join_files(context: &Context, queue: &mut Queue, content_hash: &str) {
     match context.tables.owed_picture_checks(Some(content_hash)).await {
         Ok(keys) => {
-            for key in keys.iter().filter(|key| *key != gone) {
+            for key in &keys {
                 join_at(context, queue, key).await;
             }
         }
         Err(error) => {
-            record(context, "Read the copies of a checked folder", Some(gone), Err(error.into()));
+            record(context, "Read the folders that hold checked files", None, Err(error.into()));
         }
     }
 }
@@ -195,8 +190,18 @@ async fn join_at(
     let (Some((candidate, owed)), Some(identity)) = (owed, identity) else {
         return left;
     };
-    if queue.index_of_identity(&identity).is_some() {
-        return left;
+    match context.tables.files_being_identified(&identity).await {
+        Ok(false) => {}
+        Ok(true) => return left,
+        Err(error) => {
+            record(
+                context,
+                "Read whether checked files are being identified",
+                Some(key),
+                Err(error.into()),
+            );
+            return left;
+        }
     }
     let Some(index) = queue.checks.index_of_identity(&identity) else {
         queue.checks.checks.push(Check {
@@ -246,16 +251,21 @@ pub(super) async fn join_owed(context: &Context, queue: &mut Queue) {
     }
 }
 
-/// A run of the files `identity` at `key` is admitted, which replaces their
-/// check.
-pub(super) async fn replace(
-    context: &Context,
-    queue: &mut Queue,
-    key: &crate::CandidateKey,
-    identity: &CandidateFiles,
-) {
+/// Take off the queue each check whose files are being identified: the
+/// identification decides their answer.
+pub(super) async fn drop_replaced(context: &Context, queue: &mut Queue) {
+    if queue.checks.checks.is_empty() {
+        return;
+    }
+    let replaced = match context.tables.picture_checks_replaced().await {
+        Ok(replaced) => replaced,
+        Err(error) => {
+            record(context, "Read which checks are replaced by a run", None, Err(error.into()));
+            return;
+        }
+    };
     while let Some(index) =
-        queue.checks.index_of_key(key).or_else(|| queue.checks.index_of_identity(identity))
+        queue.checks.checks.iter().position(|check| replaced.contains(&check.identity.content_hash))
     {
         drop_check(context, queue, index).await;
     }
@@ -360,7 +370,7 @@ async fn start(context: &Context, queue: &mut Queue, index: usize) {
         // A decision ended the check, or the files are others at this key.
         Ok(_) => {
             let gone = queue.checks.checks.remove(index);
-            join_copies(context, queue, &gone.identity.content_hash, &key).await;
+            join_files(context, queue, &gone.identity.content_hash).await;
             return;
         }
         Err(error) => {

@@ -156,19 +156,6 @@ impl LookupChoices {
     }
 }
 
-/// What writing a candidate's choices changed — which is what says whether
-/// the answers in hand still answer the question the person is asking.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ChoiceChange {
-    /// The lookups are different now, so what a run in hand found answers a
-    /// question nobody is asking any more: the caller starts a run that reads
-    /// the new value.
-    Lookups,
-    /// Nothing the run asks changed — words that come to the draft's own
-    /// title again. Nothing is asked again.
-    Ranking,
-}
-
 #[cfg(test)]
 #[path = "lookup_choices_tests.rs"]
 mod tests;

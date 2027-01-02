@@ -54,8 +54,9 @@ pub struct StoredIdentification {
 /// How far one identification has got.
 #[derive(Debug, Clone, PartialEq)]
 pub enum IdentificationStage {
-    /// On the identification queue, its run not started.
-    Queued { admission: Admission },
+    /// On the identification queue, at `place`: waiting, or with `run` taken
+    /// from it, which has published nothing yet.
+    Queued { admission: Admission, place: QueuePlace, run: Option<IdentifyRunId> },
     /// `run` is in flight.
     Running { run: IdentifyRunId },
     /// `run` answered, and its answer is being written.
@@ -69,13 +70,14 @@ pub enum IdentificationStage {
 }
 
 impl IdentificationStage {
-    /// The run this stage is of; none while queued or after a failed write.
+    /// The run this stage is of; none while waiting or after a failed write.
     pub fn run(&self) -> Option<IdentifyRunId> {
         match self {
+            Self::Queued { run, .. } => *run,
             Self::Running { run } | Self::Finalizing { run } | Self::ReadingPick { run, .. } => {
                 Some(*run)
             }
-            Self::Queued { .. } | Self::Failed { .. } => None,
+            Self::Failed { .. } => None,
         }
     }
 
@@ -117,17 +119,17 @@ pub struct StoredImport {
 /// it reads.
 #[derive(Debug, Clone, PartialEq)]
 pub enum IdentificationChange {
-    /// The queue admitted the candidate's `files`: it waits for a run, over
-    /// whatever its identification was.
-    Admit { files: CandidateFiles, admission: Admission },
-    /// The run of the candidate's job ended without answering it: a candidate
-    /// that still waits goes on waiting, under `admission`, and one whose
-    /// identification a decision ended meanwhile stays ended.
-    Requeue { admission: Admission },
-    /// The queue let the candidate go before its run started.
+    /// The candidate's `files` were put on the queue at `place`: they wait
+    /// for a run, over whatever its identification was.
+    Admit { files: CandidateFiles, admission: Admission, place: QueuePlace },
+    /// A candidate that waits goes on waiting at `place`.
+    Move { place: QueuePlace },
+    /// A candidate that waits waits no more.
     Withdraw,
-    /// `run`'s first report: it started from the wait for `files`.
-    RunStarted { files: CandidateFiles, run: IdentifyRunId },
+    /// `run` is to identify the candidate, which waited.
+    Taken { run: IdentifyRunId },
+    /// `run`'s first report: it started, having been taken from the queue.
+    RunStarted { run: IdentifyRunId },
     /// `run` reached its answer; `reads_pick` when the answer picks a release
     /// unattended, which is read before it is written.
     RunAnswered { run: IdentifyRunId, reads_pick: bool },
@@ -137,13 +139,20 @@ pub enum IdentificationChange {
     AnswerEnded { run: IdentifyRunId },
     /// `run`'s answer for `files` could not be written.
     AnswerFailed { files: CandidateFiles, run: IdentifyRunId, failure: SaveFailure },
-    /// No run of `files` could start: what it starts from could not be read.
-    StartFailed { files: CandidateFiles, failure: SaveFailure },
+    /// `run`, taken from the queue, could not start: what it starts from could
+    /// not be read.
+    StartFailed { run: IdentifyRunId, failure: SaveFailure },
+    /// The run of another candidate with these files failed, and this one
+    /// waited for its answer.
+    WaitFailed { failure: SaveFailure },
+    /// The check of the answer stored for `files` against their pictures
+    /// failed.
+    CheckFailed { files: CandidateFiles, failure: SaveFailure },
     /// A person asked for the candidate to be imported once the answer being
     /// written stores the release it picks unattended.
     ImportAsked,
-    /// The candidate's identification was cancelled: whatever run or answer
-    /// it held is over, and nothing will write what it found.
+    /// The candidate's identification was cancelled: its wait, run or answer
+    /// is over, and nothing will write what it found.
     Cancelled,
     /// The candidate's identification ends whatever it was: a person decided
     /// what the candidate is (a pick, its files' tags, a cleared draft, a
@@ -157,36 +166,72 @@ pub enum IdentificationChange {
 }
 
 impl IdentificationChange {
+    /// [`Self::Admit`] at a place that says nothing of the queue's order, for a
+    /// test of what else an admission does.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn admit_for_test(files: CandidateFiles, admission: Admission) -> Self {
+        Self::Admit { files, admission, place: QueuePlace::of_number(1) }
+    }
+
     /// The identification this change leaves, from the one stored.
     pub fn applied(&self, stored: Option<&StoredIdentification>) -> Option<StoredIdentification> {
         let stage = stored.map(|stored| &stored.stage);
         let unchanged = || stored.cloned();
-        match self {
-            Self::Admit { files, admission } => Some(StoredIdentification {
+        let failed = |files: &CandidateFiles, failure: &SaveFailure| {
+            Some(StoredIdentification {
                 files: files.clone(),
-                stage: IdentificationStage::Queued { admission: *admission },
+                stage: IdentificationStage::Failed { failure: failure.clone() },
+            })
+        };
+        match self {
+            Self::Admit { files, admission, place } => Some(StoredIdentification {
+                files: files.clone(),
+                stage: IdentificationStage::Queued {
+                    admission: *admission,
+                    place: *place,
+                    run: None,
+                },
             }),
-            Self::Requeue { admission } => match stored {
-                Some(StoredIdentification { files, stage: IdentificationStage::Queued { .. } }) => {
-                    Some(StoredIdentification {
-                        files: files.clone(),
-                        stage: IdentificationStage::Queued { admission: *admission },
-                    })
-                }
+            Self::Move { place } => match stored {
+                Some(StoredIdentification {
+                    files,
+                    stage: IdentificationStage::Queued { admission, run, .. },
+                }) => Some(StoredIdentification {
+                    files: files.clone(),
+                    stage: IdentificationStage::Queued {
+                        admission: *admission,
+                        place: *place,
+                        run: *run,
+                    },
+                }),
                 _ => unchanged(),
             },
             Self::Withdraw => match stage {
                 Some(IdentificationStage::Queued { .. }) => None,
                 _ => unchanged(),
             },
-            // A run starts only from the wait its job was admitted to; a run
-            // that lost that wait (cancelled, or its candidate admitted again
-            // as other files) reports into nothing.
-            Self::RunStarted { files, run } => match stored {
+            Self::Taken { run } => match stored {
                 Some(StoredIdentification {
-                    files: queued,
-                    stage: IdentificationStage::Queued { .. },
-                }) if queued == files => Some(StoredIdentification {
+                    files,
+                    stage: IdentificationStage::Queued { admission, place, run: None },
+                }) => Some(StoredIdentification {
+                    files: files.clone(),
+                    stage: IdentificationStage::Queued {
+                        admission: *admission,
+                        place: *place,
+                        run: Some(*run),
+                    },
+                }),
+                _ => unchanged(),
+            },
+            // A run starts only where it was taken from the queue: one whose
+            // candidate was cancelled, decided about or put on the queue again
+            // since reports into nothing.
+            Self::RunStarted { run } => match stored {
+                Some(StoredIdentification {
+                    files,
+                    stage: IdentificationStage::Queued { run: Some(taken), .. },
+                }) if taken == run => Some(StoredIdentification {
                     files: files.clone(),
                     stage: IdentificationStage::Running { run: *run },
                 }),
@@ -207,7 +252,10 @@ impl IdentificationChange {
                 _ => unchanged(),
             },
             Self::RunEnded { run } => match stage {
-                Some(IdentificationStage::Running { run: running }) if running == run => None,
+                Some(
+                    IdentificationStage::Running { run: of }
+                    | IdentificationStage::Queued { run: Some(of), .. },
+                ) if of == run => None,
                 _ => unchanged(),
             },
             // The answer ends whether or not its stage was recorded: a run
@@ -219,44 +267,35 @@ impl IdentificationChange {
             // A failure replaces this run's answer, an earlier failure, or
             // nothing; a candidate waiting for or running a later
             // identification keeps it.
-            Self::AnswerFailed { files, run, failure } => {
-                let failed = |files: &CandidateFiles| {
-                    Some(StoredIdentification {
-                        files: files.clone(),
-                        stage: IdentificationStage::Failed { failure: failure.clone() },
-                    })
-                };
-                match stored {
-                    None
-                    | Some(StoredIdentification {
-                        stage: IdentificationStage::Failed { .. },
-                        ..
-                    }) => failed(files),
-                    Some(answered) if answered.stage.run() == Some(*run) => failed(&answered.files),
-                    Some(_) => unchanged(),
+            Self::AnswerFailed { files, run, failure } => match stored {
+                None
+                | Some(StoredIdentification {
+                    stage: IdentificationStage::Failed { .. }, ..
+                }) => failed(files, failure),
+                Some(answered) if answered.stage.run() == Some(*run) => {
+                    failed(&answered.files, failure)
                 }
-            }
-            // The candidate has no run to fail: it stands for `files`
-            // waiting, or not at all, or on an earlier failure. One running
-            // or being written keeps its own stage.
-            Self::StartFailed { files, failure } => {
-                let failed = Some(StoredIdentification {
-                    files: files.clone(),
-                    stage: IdentificationStage::Failed { failure: failure.clone() },
-                });
-                match stored {
-                    None
-                    | Some(StoredIdentification {
-                        stage: IdentificationStage::Failed { .. },
-                        ..
-                    }) => failed,
-                    Some(StoredIdentification {
-                        files: queued,
-                        stage: IdentificationStage::Queued { .. },
-                    }) if queued == files => failed,
-                    Some(_) => unchanged(),
+                Some(_) => unchanged(),
+            },
+            Self::StartFailed { run, failure } => match stored {
+                Some(StoredIdentification {
+                    files,
+                    stage: IdentificationStage::Queued { run: Some(taken), .. },
+                }) if taken == run => failed(files, failure),
+                _ => unchanged(),
+            },
+            Self::WaitFailed { failure } => match stored {
+                Some(StoredIdentification { files, stage: IdentificationStage::Queued { .. } }) => {
+                    failed(files, failure)
                 }
-            }
+                _ => unchanged(),
+            },
+            // A check is of the answer stored: a candidate identified again
+            // keeps its own stage.
+            Self::CheckFailed { files, failure } => match stage {
+                None | Some(IdentificationStage::Failed { .. }) => failed(files, failure),
+                Some(_) => unchanged(),
+            },
             Self::ImportAsked => match stored {
                 Some(StoredIdentification {
                     files,
@@ -268,7 +307,7 @@ impl IdentificationChange {
                 _ => unchanged(),
             },
             Self::Cancelled => match stage {
-                Some(stage) if stage.run().is_some() => None,
+                Some(stage) if stage.in_flight() => None,
                 _ => unchanged(),
             },
             Self::Ended => None,
@@ -336,8 +375,8 @@ impl SaveFailure {
 }
 
 /// The files an identification is of: a candidate's content hash and its
-/// file-decision revision. Candidates sharing them are one identification
-/// job, since the answer is stored under them, and a standing recorded for
+/// file-decision revision. Candidates sharing them are one
+/// identification, since the answer is stored under them, and a standing recorded for
 /// other files than a candidate has now is not that candidate's.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CandidateFiles {
@@ -351,6 +390,24 @@ impl CandidateFiles {
             content_hash: candidate.files.content_hash(),
             file_edit_revision: candidate.file_edit_revision,
         }
+    }
+}
+
+/// Where a waiting candidate stands on the identification queue. Places at the
+/// front come before the others, whatever their admission; among the others a
+/// person's requests come before automatic admissions; and then the lower place
+/// comes first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct QueuePlace(i64);
+
+impl QueuePlace {
+    /// The place the number stored for it names: below zero at the front.
+    pub fn of_number(number: i64) -> Self {
+        Self(number)
+    }
+
+    pub fn number(self) -> i64 {
+        self.0
     }
 }
 

@@ -516,7 +516,7 @@ async fn a_bulk_import_skips_a_row_being_identified_and_says_so() {
         "and its run is not cancelled"
     );
 
-    handle.withdraw_identification(&key).await.unwrap();
+    handle.cancel_identifications(vec![key.clone()]).await.unwrap();
     handle.claim_candidate_for_import(&key, "import-1").await;
     assert!(matches!(
         handle.import_selected(&key).await,

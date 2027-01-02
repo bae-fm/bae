@@ -43,14 +43,14 @@ async fn matchable(
 /// match's cover is held.
 async fn identify_with_cover_held(fixture: &Fixture, dir: &Path) {
     fixture.provider.hold(COVER);
-    fixture.start_explicit_lookup(dir);
+    fixture.start_explicit_lookup(dir).await;
     fixture.provider.wait_for_request(COVER, 1).await;
 }
 
 /// Identify `dir` and return once the run and the fetch of its pick's cover
 /// are over.
 async fn identify(fixture: &Fixture, dir: &Path) {
-    fixture.start_explicit_lookup(dir);
+    fixture.start_explicit_lookup(dir).await;
     drained(fixture).await;
 }
 
@@ -309,7 +309,7 @@ async fn an_automatic_import_goes_ahead_after_a_failed_download() {
     let (dir, key) = matchable(&fixture, 500, b"server error".to_vec()).await;
     let mut events = fixture.import.every_event();
 
-    fixture.start_explicit_lookup(&dir);
+    fixture.start_explicit_lookup(&dir).await;
 
     assert!(
         matches!(

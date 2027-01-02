@@ -641,6 +641,8 @@ async fn a_combined_folder_beside_a_download_takes_no_files_of_the_folder_above(
 /// CUE sheet the person left out: the steps of each one's reads and writes.
 async fn combining_work(around: Vec<String>) -> [usize; 4] {
     let (parts, db, _library) = setup_test_import().await;
+    // No identification of the albums runs beside the combine, adding its work.
+    parts.edit_preferences(|prefs| prefs.identification.automatic = false).await;
     let tables = crate::tables::ImportTables::new(db.clone());
     let tmp = TestFolder::new();
     let root = tmp.path().join("music");

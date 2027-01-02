@@ -63,7 +63,7 @@ struct ImportOperations: Sendable {
     let editCandidateLookupChoices:
         @Sendable (Data, BridgeLookupChoiceEdit) async throws ->
             BridgePaneOutcome
-    let rerunIdentifyForCandidate: @Sendable (Data) -> Void
+    let rerunIdentifyForCandidate: @Sendable (Data) async throws -> Void
     let cancelAllIdentification: @Sendable () async throws -> Void
     let cancelCandidateIdentification: @Sendable (Data) async throws -> Void
     let cancelAllImports: @Sendable () -> Void
@@ -252,7 +252,8 @@ extension ImportOperations {
                     )
             },
             rerunIdentifyForCandidate: {
-                handle.import().rerunIdentifyForCandidate(candidateKey: $0)
+                try await handle.import()
+                    .rerunIdentifyForCandidate(candidateKey: $0)
             },
             cancelAllIdentification: {
                 try await handle.import().cancelAllIdentification()

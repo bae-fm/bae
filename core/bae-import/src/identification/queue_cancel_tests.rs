@@ -39,11 +39,10 @@ async fn a_cancelled_waiting_candidate_is_never_looked_up() {
     }
 }
 
-/// A job whose files changed while it waited, a playlist beside its songs
-/// included, ends without an answer when its run starts, and leaves the
-/// queue.
+/// A folder whose files change while it waits is identified from its new
+/// files, with the admission it had.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_job_whose_files_changed_while_it_waited_leaves_the_queue() {
+async fn a_folder_whose_files_change_while_it_waits_is_identified_from_its_new_files() {
     let fixture = Fixture::new("changed-while-waiting").await;
     let dirs = flooded_queue(&fixture).await;
     let sweep = fixture.drain_automatic_task();
@@ -52,8 +51,8 @@ async fn a_job_whose_files_changed_while_it_waited_leaves_the_queue() {
         fixture.first_queued(&dirs).await.expect("one candidate is over the cap and waiting");
     let key = crate::CandidateKey::folder(&waiting);
 
-    // Store other files for the waiting folder and announce nothing, so the
-    // queue keeps the job it has.
+    // The scan reads other files for the waiting folder.
+    let before = fixture.content_hash(&waiting);
     let mut candidate =
         fixture.import.answerable_candidate(&key).await.unwrap().expect("the candidate is stored");
     for entry in &mut candidate.files.files {
@@ -83,12 +82,22 @@ async fn a_job_whose_files_changed_while_it_waited_leaves_the_queue() {
     .unwrap()
     .expect("the scan generation is current");
 
+    assert_eq!(
+        fixture.tables().queue_for_test().await.unwrap(),
+        vec![(key.clone(), Admission::Automatic)],
+        "the folder still waits"
+    );
+    let changed = fixture.import.answerable_candidate(&key).await.unwrap().expect("it is stored");
+    let changed = CandidateFiles::of(&changed);
+    assert_ne!(changed.content_hash, before);
+
     fixture.provider.release();
     tokio::time::timeout(HANG_GUARD, sweep).await.expect("the pass ends").unwrap();
 
     assert_not_identifying(&fixture, &key).await;
-    assert!(fixture.identified_for(&waiting).await.is_none());
-    assert_eq!(fixture.provider.count_containing("query=barcode"), MAX_IN_FLIGHT);
+    let stored = fixture.stored().await;
+    assert!(stored[&changed.content_hash].identify.is_some(), "the new files are identified");
+    assert!(stored.get(&before).is_none_or(|row| row.identify.is_none()));
 }
 
 /// A running identification that is cancelled writes nothing — no verdict, no
@@ -109,7 +118,7 @@ async fn a_cancelled_run_leaves_the_candidate_as_it_was_until_asked_again() {
     fixture.identification().cancel(vec![key.clone()]).await.unwrap();
     tokio::time::timeout(HANG_GUARD, sweep)
         .await
-        .expect("cancelling the only job drains the pass")
+        .expect("cancelling the only candidate drains the pass")
         .unwrap();
     assert_not_identifying(&fixture, &key).await;
     fixture.provider.release();
@@ -130,7 +139,7 @@ async fn a_cancelled_run_leaves_the_candidate_as_it_was_until_asked_again() {
         "nothing queues it again on its own"
     );
 
-    fixture.identification().rerun_identify(key.clone());
+    fixture.identification().rerun_identify(key.clone()).await.unwrap();
     tokio::time::timeout(HANG_GUARD, fixture.await_identified_row(&dir))
         .await
         .expect("a person asking identifies it again");
@@ -192,7 +201,7 @@ async fn a_cancelled_answer_is_not_written() {
     fixture.provider.release();
     tokio::time::timeout(HANG_GUARD, sweep)
         .await
-        .expect("cancelling the only job drains the pass")
+        .expect("cancelling the only candidate drains the pass")
         .unwrap();
     assert_not_identifying(&fixture, &key).await;
 
@@ -209,7 +218,7 @@ async fn a_run_the_queue_did_not_start_ends_through_the_same_cancel() {
     let key = crate::CandidateKey::folder(&dir);
     fixture.provider.route("/discid/", 200, "{}");
     fixture.provider.hold("/discid/");
-    // Nothing found is queued, so the queue holds nothing for the key.
+    // Nothing found is queued.
     fixture.set_identify_automatically(false).await;
     fixture.scan(1).await;
     let candidate = fixture
@@ -218,14 +227,12 @@ async fn a_run_the_queue_did_not_start_ends_through_the_same_cancel() {
         .await
         .unwrap()
         .expect("the scanned candidate is answerable");
-    // The run starts from a wait that the queue does not know of.
-    let files = crate::CandidateFiles::of(&candidate);
-    fixture
-        .import
-        .admit_identification(vec![(key.clone(), files)], crate::Admission::Requested)
-        .await
-        .unwrap();
+    // The test takes the candidate itself, so the queue's loop does not know
+    // of the run.
     let run = fixture.import.new_identification_run();
+    fixture.import.ask_identification(&key).await.unwrap();
+    let taken = fixture.import.take_next_identification(run, Vec::new()).await.unwrap();
+    assert_eq!(taken.expect("the candidate waits").taken().candidate.key(), key);
     assert!(fixture
         .import
         .start_identification(
