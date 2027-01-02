@@ -371,3 +371,35 @@ async fn a_started_check_of_a_damaged_release_is_displaced() {
     let now = library.tables().started_picture_checks(vec![damaged, good]).await.unwrap();
     assert_eq!(now, [StartedCheckNow::Displaced, StartedCheckNow::Owed]);
 }
+
+/// A key that two watched folders store a release under is damaged for its own
+/// check alone: a run of it stops, the next look tells it as damaged, and the
+/// other checks go on.
+#[tokio::test]
+async fn a_key_stored_twice_damages_its_own_check_alone() {
+    let library = library().await;
+    let twice = owe(&library, "Twice", true).await;
+    let good = owe(&library, "Good", true).await;
+    let folder = library._tmp.as_ref().expect("the library's own folder").path();
+    ImportTables::store_scan_candidate_twice_for_test(folder, "Twice").await;
+
+    let started = vec![twice.clone(), good];
+    let now = library.tables().started_picture_checks(started).await.unwrap();
+    assert_eq!(now, [StartedCheckNow::Displaced, StartedCheckNow::Owed]);
+
+    assert_eq!(next_damaged(&library).await, (twice.key.clone(), None));
+    let after = next(&library, &[], &[&twice], Some(true)).await;
+    assert_eq!(after.as_deref(), Some("Good"));
+}
+
+/// Without the generation counter's row no check can start, and the look for
+/// one fails instead of finding that none waits.
+#[tokio::test]
+async fn the_look_for_a_check_fails_in_a_library_without_the_generation_counter_row() {
+    let library = library().await;
+    owe(&library, "Album", true).await;
+    library.tables().delete_generation_counter_for_test().await.unwrap();
+
+    let next = library.tables().next_picture_check(Vec::new(), Vec::new(), Some(true)).await;
+    assert!(matches!(next, Err(DbError::Unreadable { .. })), "{next:?}");
+}

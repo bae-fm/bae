@@ -79,6 +79,7 @@ pub struct DamagedCheck {
 coven::read!(
     NextWaitingCheck(started: String, keys: Option<String>, picked_first: bool) {
         content_hash: String,
+        entries: i64,
     },
     r#"
     WITH waiting AS MATERIALIZED (
@@ -104,21 +105,23 @@ coven::read!(
         ORDER BY (owed.covers IS NOT NULL) <> :picked_first, owed.rowid, scan.candidate_key
         LIMIT 1
     )
-    SELECT waiting.content_hash, entry.*, owed.*, scans.*
+    SELECT waiting.content_hash, COUNT(*) AS entries, entry.*, owed.*, scans.*
     FROM waiting
     CROSS JOIN @crate::release_groupings::fragments::EnteredCandidate(
         keys: (SELECT waiting.candidate_key FROM waiting)) AS entry
     CROSS JOIN @crate::import_state::picture_check_rows::StoredPictureCheck(
         files: (SELECT waiting.content_hash FROM waiting)) AS owed
-    CROSS JOIN @crate::folder_scans::row_fragments::WholeScans AS scans
+    LEFT JOIN @crate::folder_scans::row_fragments::WholeScans AS scans ON 1
+    GROUP BY waiting.candidate_key
 "#
 );
 
 // What the rows say of each check in `started`, a JSON array of `StartedCheckKey`,
 // in its order: whether the check is still owed, whether anything identifies its
-// files, and the entry that the scan holds at its key.
+// files, and the entry that the scan holds at its key, with how many it holds
+// there.
 coven::read!(
-    StartedChecksOwed(started: String) { owed: bool, identifying: bool },
+    StartedChecksOwed(started: String) { owed: bool, identifying: bool, entries: i64 },
     r#"
     SELECT owed.check_id IS NOT NULL AS owed,
         EXISTS (
@@ -126,6 +129,7 @@ coven::read!(
             WHERE standing.content_hash = owed.content_hash
                 AND standing.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
         ) AS identifying,
+        COUNT(*) AS entries,
         entry.*
     FROM json_each(:started) AS started
     LEFT JOIN import_candidate_picture_check AS owed
@@ -135,6 +139,7 @@ coven::read!(
         keys: (SELECT DISTINCT unhex(named.value ->> 'key') AS candidate_key
                FROM json_each(:started) AS named)) AS entry
         ON entry.path = unhex(started.value ->> 'key')
+    GROUP BY started.key
     ORDER BY started.key
 "#
 );
@@ -160,7 +165,9 @@ impl StartedChecksOwedRow {
         if !self.owed {
             return Ok(StartedCheckNow::Gone);
         }
-        let entry = self.entry.map(|EnteredCandidate { scan, grouping, standing, imported }| {
+        // A key with more than one entry is damaged.
+        let entry = self.entry.filter(|_| self.entries == 1);
+        let entry = entry.map(|EnteredCandidate { scan, grouping, standing, imported }| {
             crate::CandidateEntry::of(scan, grouping, standing, imported)
         });
         let entry = match entry.transpose() {
@@ -222,7 +229,10 @@ pub(super) fn retry_failed_check_on(
 impl NextWaitingCheckRow {
     /// The check that the row is of, or what of it can't be read.
     fn next_check(self) -> Result<NextCheck, DbError> {
-        let Self { content_hash, entry, owed, scans } = self;
+        let Self { content_hash, entries, entry, owed, scans } = self;
+        let Some(scans) = scans else {
+            return Err(DbError::unreadable("folder_scan_generation_sequence", "no row"));
+        };
         let (check_id, key) = (owed.check_id.clone(), entry.scan.path.clone());
         let damaged = |files, error: DbError| match error.database_failure() {
             DatabaseFailure::Damaged => {
@@ -231,6 +241,10 @@ impl NextWaitingCheckRow {
             }
             _ => Err(error),
         };
+        if entries != 1 {
+            let what = format!("the releases stored at {}", entry.scan.path);
+            return damaged(None, DbError::unreadable(what, entries));
+        }
         let candidate = match crate::release_groupings::release_entry_of(entry) {
             Ok(entry) => entry.candidate,
             Err(error) => return damaged(None, error),

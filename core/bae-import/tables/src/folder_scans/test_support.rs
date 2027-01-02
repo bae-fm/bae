@@ -124,6 +124,28 @@ impl ImportTables {
         .await;
     }
 
+    /// Plant damage for a test: a second watched folder, in the library under
+    /// `directory`, stores the scanned release in the folder `name` under its
+    /// key, which no scan does: watched folders never overlap.
+    pub async fn store_scan_candidate_twice_for_test(directory: &Path, name: &str) {
+        let directory = directory.to_path_buf();
+        let damage = format!(
+            "PRAGMA foreign_keys = OFF; \
+             CREATE TEMP TABLE copied AS SELECT * FROM scan_candidate \
+             WHERE CAST(path AS TEXT) LIKE '%{name}'; \
+             UPDATE copied SET watched_folder_path = CAST('/elsewhere' AS BLOB); \
+             INSERT INTO scan_candidate SELECT * FROM copied;"
+        );
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "scan_candidate",
+                &damage,
+            )
+        })
+        .await;
+    }
+
     /// Plant damage for a test: each file named `name` a sidecar in the
     /// library under `directory` holds is stored as the file named `as_name`
     /// beside it. A sidecar and a scanned release holding one file replace
