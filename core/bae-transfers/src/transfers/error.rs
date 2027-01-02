@@ -81,7 +81,7 @@ pub enum TransferError {
     TrackMapping(String),
     #[error("Storage error: {0}")]
     Storage(String),
-    /// Reading, pinning, or unpinning a file's bytes through coven failed.
+    /// Reading a picture's bytes through coven failed.
     #[error("{operation}: {error}")]
     FileRead {
         operation: String,
@@ -93,10 +93,14 @@ pub enum TransferError {
     /// refused to move one of its files, or the store failed.
     #[error(transparent)]
     StorageMove(crate::StorageMoveError),
-    /// Downloading a release's files to this device failed, or the write
-    /// that switches them did.
-    #[error("make release local: {0}")]
-    MoveToThisDevice(#[source] Box<coven::DeviceOnlyError>),
+    /// A release that the person asked to pin or to move to this device has
+    /// nothing to download, or no name for its folder. Nothing changed for it.
+    #[error("release {release_id} can't be downloaded: {refusal}")]
+    DownloadRefused {
+        release_id: String,
+        #[source]
+        refusal: crate::DownloadRefusal,
+    },
     /// The save settings a save records as last used could not be written.
     #[error(transparent)]
     Preferences(#[from] bae_preferences::PreferencesError),
@@ -127,10 +131,6 @@ impl TransferError {
         Self::ReleaseMissing { release_id: release_id.to_string(), work }
     }
 
-    pub(crate) fn file_read(operation: impl Into<String>, error: coven::FileReadError) -> Self {
-        Self::FileRead { operation: operation.into(), error: Box::new(error) }
-    }
-
     /// The class the person is shown.
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
         use bae_diagnostics::UiErrorCategory as C;
@@ -152,11 +152,12 @@ impl TransferError {
             Self::Export(_) => C::Export,
             Self::Save(_) | Self::SaveIo(_) => C::Save,
             Self::FileRead { error, .. } => bae_diagnostics::file_read_category(error),
-            Self::MoveToThisDevice(error) => bae_diagnostics::device_only_category(error),
             Self::StorageMove(error) => storage_move_category(error),
             Self::Io(_)
             | Self::TrackMapping(_)
             | Self::Storage(_)
+            // No screen offers the download of such a release.
+            | Self::DownloadRefused { .. }
             | Self::Closed(_)
             | Self::Internal(_)
             | Self::Panicked(_)
@@ -201,7 +202,6 @@ impl bae_util::task_failure::ReportedBug for TransferError {
             Self::Io(error) => error.reported_bug(),
             Self::Preferences(error) => error.reported_bug(),
             Self::FileRead { error, .. } => error.reported_bug(),
-            Self::MoveToThisDevice(error) => error.reported_bug(),
             Self::StorageMove(error) => error.reported_bug(),
             Self::Sync(error) => error.reported_bug(),
             Self::Panicked(bug) => Some(bug),
@@ -228,7 +228,7 @@ impl TypedError for TransferError {
                 Storage,
                 FileRead,
                 StorageMove,
-                MoveToThisDevice,
+                DownloadRefused,
                 Preferences,
                 Sync,
                 Closed,
@@ -245,7 +245,7 @@ impl TypedError for TransferError {
             Self::SaveIo(error) => error.record(fields),
             Self::FileRead { error, .. } => error.record(fields),
             Self::StorageMove(error) => error.record(fields),
-            Self::MoveToThisDevice(error) => error.record(fields),
+            Self::DownloadRefused { refusal, .. } => refusal.record(fields),
             Self::Preferences(error) => error.record(fields),
             Self::Sync(error) => error.record(fields),
             Self::Closed(error) => error.record(fields),
@@ -292,12 +292,6 @@ impl From<crate::StorageMoveError> for TransferError {
             bae_store::WriteError::Database(error) => Self::Database(error),
             error => Self::StorageMove(error),
         }
-    }
-}
-
-impl From<crate::DownloadProgressError> for TransferError {
-    fn from(error: crate::DownloadProgressError) -> Self {
-        Self::Storage(error.to_string())
     }
 }
 

@@ -50,9 +50,9 @@ pub use bug_reporter::RecordingBugReporter;
 pub use bug_reporter::{BugReporter, PanicDetails};
 pub use error_category::{
     bootstrap_category, cloud_unlock_category, creation_category, database_category,
-    deletion_category, device_only_category, file_read_category, key_category,
-    pending_reason_category, storage_category, storage_error_category, storage_setup_category,
-    store_list_category, sync_category, use_access_key_category,
+    deletion_category, download_failure, file_read_category, key_category, pending_reason_category,
+    storage_category, storage_error_category, storage_setup_category, store_list_category,
+    sync_category, use_access_key_category,
 };
 pub use full_disk::FullDiskListener;
 pub use owned_tasks::{OwnedTasks, TasksClosed, TrackedRunError};
@@ -226,6 +226,10 @@ pub struct Diagnostics {
     /// Who hears of a failure that a full disk caused, beside the log. `None`
     /// until [`Self::telling_full_disks_to`] sets one.
     full_disks: Option<Arc<dyn FullDiskListener>>,
+    /// The transport of a test that waits for an event, which hears of each
+    /// one as the worker is handed it.
+    #[cfg(any(test, feature = "test-utils"))]
+    recording: Option<Arc<RecordingTransport>>,
 }
 
 impl fmt::Debug for Diagnostics {
@@ -251,7 +255,13 @@ enum DiagnosticsInner {
 
 impl Diagnostics {
     pub fn noop() -> Self {
-        Self { inner: Arc::new(DiagnosticsInner::Noop), bugs: None, full_disks: None }
+        Self {
+            inner: Arc::new(DiagnosticsInner::Noop),
+            bugs: None,
+            full_disks: None,
+            #[cfg(any(test, feature = "test-utils"))]
+            recording: None,
+        }
     }
 
     /// The sink `config` describes, reporting bugs to `bugs` as well as the
@@ -282,7 +292,8 @@ impl Diagnostics {
         ids: IdSourceRef,
         transport: Arc<RecordingTransport>,
     ) -> Result<Self, DiagnosticsError> {
-        Self::with_transport(config, clock, ids, transport, None)
+        let diagnostics = Self::with_transport(config, clock, ids, transport.clone(), None)?;
+        Ok(Self { recording: Some(transport), ..diagnostics })
     }
 
     /// A sink shipping its events through `transport` from a worker thread of
@@ -309,7 +320,7 @@ impl Diagnostics {
             .build()
             .map_err(DiagnosticsError::BuildRuntime)?;
         let inner = DiagnosticsInner::Worker { tx, app, clock, session_id, unsent };
-        let diagnostics = Self { inner: Arc::new(inner), bugs, full_disks: None };
+        let diagnostics = Self { inner: Arc::new(inner), bugs, ..Self::noop() };
         // Never joined: the worker runs for the life of the process. After a
         // panic, events are dropped with a log line saying the worker stopped.
         diagnostics
@@ -427,8 +438,14 @@ impl Diagnostics {
         // Counted before the worker can take it, so the worker never counts
         // out an event this hasn't counted in.
         unsent.fetch_add(1, Ordering::Relaxed);
+        #[cfg(any(test, feature = "test-utils"))]
+        let handed = diagnostic.clone();
         if tx.send(WorkerMessage::Event(diagnostic)).is_err() {
             tracing::debug!("diagnostics event dropped: worker stopped");
+        }
+        #[cfg(any(test, feature = "test-utils"))]
+        if let Some(recording) = &self.recording {
+            recording.handed.send_modify(|events| events.push(handed));
         }
     }
 
@@ -788,6 +805,8 @@ pub struct RecordingTransport {
     outcomes: std::sync::Mutex<VecDeque<Result<(), DiagnosticsError>>>,
     /// How many requests it has recorded, for a test waiting on a send.
     sent: tokio::sync::watch::Sender<usize>,
+    /// Each event that the sink handed its worker, which the next flush sends.
+    handed: tokio::sync::watch::Sender<Vec<DiagnosticEvent>>,
 }
 
 #[cfg(any(test, feature = "test-utils"))]
@@ -797,7 +816,15 @@ impl RecordingTransport {
             requests: std::sync::Mutex::new(Vec::new()),
             outcomes: std::sync::Mutex::new(outcomes.into()),
             sent: tokio::sync::watch::Sender::new(0),
+            handed: tokio::sync::watch::Sender::new(Vec::new()),
         }
+    }
+
+    /// Wait until the sink has handed its worker an event that `matches`
+    /// accepts. A flush from then on sends the event.
+    pub async fn until_handed(&self, matches: impl Fn(&DiagnosticEvent) -> bool) {
+        let mut handed = self.handed.subscribe();
+        handed.wait_for(|events| events.iter().any(&matches)).await.expect("the transport is kept");
     }
 
     /// Wait until at least `count` requests have been recorded.

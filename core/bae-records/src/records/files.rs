@@ -692,45 +692,6 @@ pub fn image_file_on<Q: bae_store::ReadStatements>(
 
 // Whether this device keeps each of the release `:release`'s files whole, as
 // `coven_pins` says.
-coven::read!(
-    ReleaseFilesKeptRead(release: String) { kept: bool },
-    r#"
-    SELECT f.id, pin.file IS NOT NULL AS kept
-    FROM release_files AS f
-    LEFT JOIN coven_pins AS pin ON pin.file = f.file
-    WHERE f.release_id = :release
-"#
-);
-
-/// The rows of [`ReleaseFilesKeptRead`], by release file id.
-fn release_files_kept_of(
-    rows: Vec<ReleaseFilesKeptReadRow>,
-) -> std::collections::BTreeMap<String, bool> {
-    rows.into_iter().map(|row| (row.id, row.kept)).collect()
-}
-
-impl Records {
-    /// Whether this device keeps each of the release's files whole now, by
-    /// release file id.
-    pub async fn release_files_kept(
-        &self,
-        release_id: &str,
-    ) -> Result<std::collections::BTreeMap<String, bool>, DbError> {
-        let statement = ReleaseFilesKeptReadParams { release: release_id.to_string() };
-        Ok(release_files_kept_of(self.store.read_rows(statement).await?))
-    }
-
-    /// Whether this device keeps each of the release's files whole, live: it
-    /// reruns as a file is pinned or unpinned.
-    pub fn subscribe_release_files_kept(
-        &self,
-        release_id: &str,
-    ) -> coven::LiveQuery<std::collections::BTreeMap<String, bool>, DbError> {
-        let statement = ReleaseFilesKeptReadParams { release: release_id.to_string() };
-        self.store.subscribe(statement).process(|rows| Ok(release_files_kept_of(rows)))
-    }
-}
-
 /// The coven files of one embedded picture.
 #[derive(Debug, Clone)]
 pub struct EmbeddedPictureFileRefs {

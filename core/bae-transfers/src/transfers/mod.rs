@@ -1,15 +1,12 @@
 //! The owner of the library's transfers: moves of releases to the cloud,
-//! pins, unpins and moves to this device, the download queue that runs pins
-//! and moves to this device one release at a time, and on desktop the export
-//! and save queue and the one-track save. It runs the queues' workers and
-//! every file operation it starts until the library closes.
+//! pins, unpins and moves to this device, which coven does and bae asks for,
+//! and on desktop the export and save queue, which it runs one release at a
+//! time, and the one-track save. It runs the queue's worker and every file
+//! operation it starts until the library closes.
 
 use std::future::Future;
-#[cfg(any(test, feature = "test-utils"))]
-use std::sync::Arc;
 
 use bae_diagnostics::{Diagnostics, OwnedTasks, TelemetryEvent};
-use bae_records::DbFile;
 #[cfg(desktop)]
 use bae_records::{CoverCopy, DbRelease};
 use bae_types::release_storage::ReleaseStorageAction;
@@ -24,9 +21,9 @@ use coven::ClockRef;
 use tokio_util::sync::CancellationToken;
 
 #[cfg(desktop)]
-use crate::Outputs;
-use crate::{Downloads, RunningOp};
+use crate::output_queue::{Outputs, RunningOp};
 
+mod download_progress;
 mod downloads;
 mod error;
 /// Exporting and saving are desktop-only, with the export queue and the save
@@ -42,8 +39,6 @@ mod locality;
 mod output;
 #[cfg(desktop)]
 mod output_file;
-mod pin;
-pub(crate) mod pin_transfer;
 #[cfg(desktop)]
 mod save;
 #[cfg(desktop)]
@@ -56,8 +51,8 @@ pub use error::{SaveIoError, TransferError, TransferWork};
 pub use save::saved_credits;
 pub use uploads::{RefusedUpload, UploadReleasesOutcome};
 
-/// The library's transfers over its store. Clones share the queues and the
-/// tasks.
+/// The library's transfers over its store. Clones share the export queue and
+/// the tasks.
 #[derive(Clone)]
 pub struct Transfers {
     store: Store,
@@ -71,16 +66,14 @@ pub struct Transfers {
     #[cfg(desktop)]
     files: coven::FileBudget,
     diagnostics: Diagnostics,
+    #[cfg(desktop)]
     runtime: tokio::runtime::Handle,
-    /// The queues' workers and the file operations, which closing the
-    /// transfers ends and waits for.
+    /// The export queue's worker, the followers of coven's downloads and the
+    /// file operations, which closing the transfers ends and waits for.
     tasks: OwnedTasks,
-    /// The "Pin for offline" and move-to-this-device queue: its table, which
-    /// the Downloads pane and the detail views read, and the bytes its active
-    /// download has moved. Kept, with its pause, as the library opens (a
-    /// release that wasn't fully pinned stays as it was and its entry runs
-    /// again).
-    downloads: Downloads,
+    /// How far the release that coven downloads has come: a pin's bytes, or a
+    /// move's to this device.
+    download_transfers: crate::ReleaseTransfers<crate::DownloadTransfer>,
     /// The "Export…" and save queue: its table, which the inspector reads, and
     /// the percent its active output has reached. Emptied as the library
     /// opens. An output changes no release state: it only reads, and writes
@@ -91,10 +84,6 @@ pub struct Transfers {
     /// two saves of one track, the one that started last.
     #[cfg(desktop)]
     track_saves: RunningShares<String>,
-    /// Where a test holds each run of a pin's query of which of its
-    /// release's files are kept.
-    #[cfg(any(test, feature = "test-utils"))]
-    pin_reads_hold: Arc<pin::Hold>,
 }
 
 impl std::fmt::Debug for Transfers {
@@ -104,11 +93,11 @@ impl std::fmt::Debug for Transfers {
 }
 
 impl Transfers {
-    /// Open the transfers over the library's store and start the queues'
-    /// workers on `runtime`: coven moves files as this device's preferences
-    /// say, the download queue and its pause are kept, and the export queue
-    /// opens empty and running. `closing` ends their tasks when it is
-    /// cancelled, and [`Self::close`] waits for them.
+    /// Open the transfers over the library's store: coven moves files as this
+    /// device's preferences say, and bae follows its downloads on `runtime`.
+    /// The export queue opens empty and running, and its worker starts.
+    /// `closing` ends their tasks when it is cancelled, and [`Self::close`]
+    /// waits for them.
     pub async fn open(
         store: Store,
         #[cfg(desktop)] preferences: bae_preferences::PreferencesRow,
@@ -122,12 +111,14 @@ impl Transfers {
         // The store opens running one transfer per direction, the least any
         // preference allows, so nothing it starts before this exceeds them.
         store.set_transfer_limits(bae_preferences::preferences(&store).await?.transfer_limits());
-        // The download queue and its pause are kept: a release not fully
-        // pinned stays as it was and its entry runs again. The library opens
-        // with the export queue empty and running, before the workers start.
-        store.call(crate::tables::clear_transfers_on).await?;
+        // The library opens with the export queue empty and running, before
+        // its worker starts.
+        #[cfg(desktop)]
+        store.call(crate::output_queue::tables::clear_outputs_on).await?;
+        // Before sync starts, so bae hears each download that ends from then.
+        let download_ends = store.subscribe_download_ends()?;
         let transfers = Self {
-            downloads: Downloads::new(store.clone()),
+            download_transfers: crate::ReleaseTransfers::new(),
             #[cfg(desktop)]
             outputs: Outputs::new(store.clone()),
             #[cfg(desktop)]
@@ -141,42 +132,38 @@ impl Transfers {
             #[cfg(desktop)]
             files,
             diagnostics,
+            #[cfg(desktop)]
             runtime,
-            #[cfg(any(test, feature = "test-utils"))]
-            pin_reads_hold: Arc::default(),
         };
-        transfers.start_queue_workers().expect("transfers being opened have not closed");
+        transfers.start_tasks(download_ends).expect("transfers being opened have not closed");
         Ok(transfers)
     }
 
-    fn start_queue_workers(&self) -> Result<(), TransferError> {
-        self.spawn_queue_worker("download queue worker", |transfers| async move {
-            transfers.run_download_worker().await;
+    fn start_tasks(&self, download_ends: coven::DownloadEnds) -> Result<(), TransferError> {
+        self.spawn_task("record the ends of downloads", |transfers| {
+            transfers.record_download_ends(download_ends)
         })?;
+        self.spawn_task("follow the running download", Self::follow_running_download)?;
         #[cfg(desktop)]
-        self.spawn_queue_worker("output queue worker", |transfers| async move {
+        self.spawn_task("output queue worker", |transfers| async move {
             transfers.run_output_worker().await;
         })?;
         Ok(())
     }
 
-    fn spawn_queue_worker<F, Fut>(
-        &self,
-        task_name: &'static str,
-        worker: F,
-    ) -> Result<(), TransferError>
+    fn spawn_task<F, Fut>(&self, name: &'static str, task: F) -> Result<(), TransferError>
     where
         F: FnOnce(Self) -> Fut + Send + 'static,
         Fut: Future<Output = ()> + Send + 'static,
     {
-        // Each entry's own panic fails that entry and the worker goes on, so
-        // what reaches here is a panic in the worker's reads and writes of
-        // its table: reported, and the queue then waits until the library
-        // opens again, which empties the table.
-        Ok(self.tasks.spawn_supervised(task_name, worker(self.clone()), |_| {})?)
+        // The export worker goes on after an entry's own panic, which fails that
+        // entry, so what reaches here is a panic in a task's reads and writes of
+        // the store: reported, and the task then stops until the library opens
+        // again.
+        Ok(self.tasks.spawn_supervised(name, task(self.clone()), |_| {})?)
     }
 
-    /// End the queues' workers and every file operation, and wait for each
+    /// End the tasks and every file operation, and wait for each
     /// to be gone, with whatever it held. A file operation's own rollback
     /// runs before this returns.
     pub async fn close(&self) {
@@ -187,6 +174,7 @@ impl Transfers {
     /// panic, reported first, to `end` ([`Diagnostics::spawn_ending`]). The
     /// running operation a cancel aborts, whose outcome is what `end`
     /// returned.
+    #[cfg(desktop)]
     fn spawn_ending<T: Send + 'static, U: Send + 'static>(
         &self,
         name: &'static str,
@@ -202,30 +190,11 @@ impl Transfers {
         self.diagnostics.event(event);
     }
 
-    /// A transfer queue's own table failed to read or write in its worker,
+    /// The export queue's own table failed to read or write in its worker,
     /// which has nobody to tell: the worker waits for the next command.
-    fn report_queue_store_failure(&self, queue: &str, error: &bae_store::DbError) {
-        self.diagnostics.report_failure_as(
-            "Read or write a transfer queue's table",
-            error,
-            &format_args!("{queue}: {}", bae_util::error_text::CauseChain(error)),
-        );
-    }
-
-    /// Every entry of the download queue now, for a test that reads the
-    /// whole queue.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn download_snapshot(&self) -> Result<crate::DownloadSnapshot, TransferError> {
-        Ok(self.downloads.snapshot().await?)
-    }
-
-    /// Follow every entry of the download queue, for a test that waits on
-    /// the whole queue.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn subscribe_download_snapshot(
-        &self,
-    ) -> coven::LiveQuery<crate::DownloadSnapshot, bae_store::DbError> {
-        self.downloads.subscribe()
+    #[cfg(desktop)]
+    fn report_queue_store_failure(&self, error: &bae_store::DbError) {
+        self.diagnostics.report_failure("read or write the export queue's table", error);
     }
 
     /// Hear how far the active download has come (a pin's bytes, or a
@@ -233,7 +202,7 @@ impl Transfers {
     pub fn watch_download_transfers(
         &self,
     ) -> crate::ReleaseTransfersWatch<crate::DownloadTransfer> {
-        self.downloads.watch_transfers()
+        self.download_transfers.watch()
     }
 
     /// Read the export queue now: each entry with its release, and the active
@@ -242,12 +211,20 @@ impl Transfers {
     pub async fn output_snapshot(&self) -> Result<crate::OutputSnapshot, TransferError> {
         // The table first: every export it reads as active has its percent
         // held from before it started until after it stops.
-        let snapshot = self.outputs.entries().await?;
-        snapshot.with_progress(&self.outputs.active_progress()).ok_or_else(|| {
+        let snapshot = self.outputs.snapshot().await?;
+        snapshot.with_percents(&self.outputs.active_percents()).ok_or_else(|| {
             TransferError::Internal(
                 "an export the queue reads as active has no percent".to_string(),
             )
         })
+    }
+
+    /// Follow every download of the library, for a test that waits on them.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn subscribe_downloads(
+        &self,
+    ) -> coven::LiveQuery<Vec<crate::download_rows::ListedDownload>, bae_store::DbError> {
+        crate::download_rows::subscribe_downloads(&self.store)
     }
 
     /// Follow every entry of the export queue, for a test that waits on the
@@ -266,53 +243,10 @@ impl Transfers {
         self.outputs.watch_transfers()
     }
 
-    /// Hold each run of a pin's query of which of its release's files are
-    /// kept until the returned guard drops, for a test that needs the
-    /// query's timing.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn hold_pin_reads_for_test(&self) -> pin::Held {
-        self.pin_reads_hold.hold()
-    }
-
-    /// The download queue itself, for a test that queues or moves an entry
-    /// the way only the worker does.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn downloads_for_test(&self) -> &Downloads {
-        &self.downloads
-    }
-
     /// The export queue itself, for a test that reads its table.
     #[cfg(all(desktop, any(test, feature = "test-utils")))]
     pub fn outputs_for_test(&self) -> &Outputs {
         &self.outputs
-    }
-
-    /// Plan and run the pin of `release` as the download worker does, ending
-    /// `entry` in the write that pins the release's files, for a test that
-    /// drives a pin without the worker.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn pin_release_files_for_test(
-        &self,
-        release: &str,
-        entry: crate::ActiveEntry<crate::DownloadRequest>,
-        on_progress: impl FnMut(crate::DownloadTransferProgress) + Send,
-    ) -> Result<crate::Finished, TransferError> {
-        let files = self.find_files_to_pin(release).await.unwrap();
-        let plan = pin_transfer::ReleaseTransfer::new(self.clone(), release.to_string())
-            .start(files)
-            .unwrap();
-        self.pin_release_files_with_progress(release, &plan, entry, on_progress).await
-    }
-
-    /// Drain a pin's progress `feed` as the download worker does, for a
-    /// test that reports a pin itself.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn drive_pin_for_test(
-        &self,
-        release_id: &str,
-        feed: pin_transfer::TransferProgressFeed,
-    ) -> Result<(), TransferError> {
-        self.drive_pin(release_id, feed).await
     }
 }
 
@@ -320,8 +254,7 @@ impl Transfers {
 /// or a panic in it as something that went wrong. A file operation owns its
 /// rollback even when its caller disappears, so it runs on the task set
 /// ([`OwnedTasks::run_tracked`]), handed a token of its own that closing the
-/// transfers cancels; an operation whose rollback must run on a panic
-/// catches it before the rollback, as a pin does. bae logs a failed one.
+/// transfers cancels. bae logs a failed one.
 fn file_operation_end<T>(
     name: &'static str,
 ) -> impl FnOnce(Result<Result<T, TransferError>, Bug>) -> Result<T, TransferError> {

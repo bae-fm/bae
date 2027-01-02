@@ -562,7 +562,7 @@ extension TitleBarInteractionTests {
     private static func downloads(paused: Bool) -> BridgeDownloadQueueActivity {
         BridgeDownloadQueueActivity(
             batch: BridgeTransferBatch(done: 0, total: 2),
-            wait: paused ? .paused : nil,
+            wait: paused ? .transfer(wait: .paused) : nil,
             paused: paused
         )
     }

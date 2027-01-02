@@ -163,7 +163,7 @@ fn produced_keys() -> Vec<String> {
         keys.push(bridge_transfer_action_key(a));
     }
 
-    // bridge_queue_wait_key, bridge_upload_queue_wait_key and
+    // bridge_queue_wait_key, bridge_transfer_wait_key and
     // bridge_metadata_wait_key — every variant carries a key.
     for wait in [
         BridgeMetadataWait::Offline,
@@ -173,19 +173,18 @@ fn produced_keys() -> Vec<String> {
         keys.push(bridge_metadata_wait_key(wait));
     }
     for wait in [
-        BridgeQueueWait::Paused,
-        BridgeQueueWait::Offline,
+        BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused },
         BridgeQueueWait::Computer { computer: "Ana's Mac".to_string() },
     ] {
         keys.push(bridge_queue_wait_key(wait));
     }
     for wait in [
-        BridgeUploadQueueWait::Paused,
-        BridgeUploadQueueWait::Offline,
-        BridgeUploadQueueWait::Metered,
-        BridgeUploadQueueWait::Retrying { at_ms: 0 },
+        BridgeTransferWait::Paused,
+        BridgeTransferWait::Offline,
+        BridgeTransferWait::Metered,
+        BridgeTransferWait::Retrying { at_ms: 0 },
     ] {
-        keys.push(bridge_upload_queue_wait_key(wait));
+        keys.push(bridge_transfer_wait_key(wait));
     }
 
     // bridge_sheet_refused_codec_key — one key, no variants to walk.

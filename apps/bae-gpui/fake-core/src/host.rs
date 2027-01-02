@@ -397,7 +397,7 @@ impl FakeLibrary {
             pin_summary: Vec::new(),
             has_entries: false,
             has_failures: false,
-            paused: wait == Some(BridgeQueueWait::Paused),
+            paused: wait == Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused }),
             wait,
         });
         self.download_counts.lock().unwrap().deliver(counts);

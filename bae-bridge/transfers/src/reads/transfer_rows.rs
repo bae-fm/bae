@@ -1,60 +1,40 @@
-//! An entry of the download queue, as the Downloads list and the Storage
-//! Manager's inspector show one.
+//! A download, as the Downloads list and the Storage Manager's inspector show
+//! one.
 
-use crate::types::{BridgeDownloadState, BridgeQueuedRelease};
+use crate::types::{BridgeDownloadKind, BridgeDownloadState, BridgeQueuedRelease};
 use bae_records::records::fragments::{AlbumTitle, ReleaseAlbum};
 use bae_store::DbError;
-use bae_transfers::download_entry::StoredDownloadStep;
-use bae_transfers::queued_releases::rows;
-use bae_transfers::DownloadStep;
+use bae_transfers::download_entry::QueuedDownloadEntry;
+use bae_transfers::output_rows;
 
-// Each entry of the download queue: the release, how much of it there is, what
-// the download does, the release's album title while the library holds it, and
-// where the entry stands. `queued_place` is its place in the order queued.
+// Each download of coven's: the release, how much of it there is, what the
+// download does, the release's album title while the library holds it, and
+// where the download stands.
 coven::fragment!(
     ShownDownload {
-        queued_place: sql,
         release_id: String,
-        file_count: u64,
-        total_size: u64,
-        created_at: i64,
-        download_kind: bae_transfers::DownloadKind,
-        entry_state: String,
-        entry_category: Option<String>,
-        entry_error: Option<String>,
-        awaited_problem: Option<String>,
-        awaited_file: Option<String>,
-        storage_location: Option<coven::StorageConfig>,
+        file_count: Option<u64>,
+        total_size: Option<u64>,
     }
     record BridgeDownloadOp {
         release_id,
         kind: crate::types::BridgeDownloadKind =
-            crate::types::BridgeDownloadKind::from_core(download_kind),
-        file_count,
-        total_size,
+            crate::reads::transfer_rows::download_kind(entry)?,
+        file_count: u64 = crate::reads::transfer_rows::files_figure(release_id, file_count)?,
+        total_size: u64 = crate::reads::transfer_rows::files_figure(release_id, total_size)?,
         release: Option<crate::types::BridgeQueuedRelease> =
             crate::reads::transfer_rows::release(release_id, held, album)?,
-        created_at,
         state: crate::types::BridgeDownloadState =
-            crate::reads::transfer_rows::download_state(
-                release_id,
-                entry_state,
-                entry_category,
-                entry_error,
-                awaited_problem,
-                awaited_file,
-                storage_location,
-            )?,
+            crate::reads::transfer_rows::download_state(entry)?,
     },
     r#"
-    SELECT entry.position AS queued_place, entry.release_id, entry.file_count, entry.total_size,
-           entry.created_at, entry.kind AS download_kind,
-           entry.state AS entry_state, entry.category AS entry_category,
-           entry.error AS entry_error, entry.original_problem AS awaited_problem,
-           entry.original_file AS awaited_file, entry.storage_location, held.*, album.*
-    FROM @bae_transfers::queued_releases::rows::DownloadQueueRow AS entry
+    SELECT listed.release_id, listed.file_count, listed.total_size, entry.*, held.*,
+           album.*
+    FROM @bae_transfers::download_rows::DownloadQueueRow AS listed
+    JOIN @bae_transfers::download_entry::QueuedDownloadEntry AS entry
+      ON entry.release_id = listed.release_id
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS held
-           ON held.release_id = entry.release_id
+           ON held.release_id = listed.release_id
     LEFT JOIN @bae_records::records::fragments::AlbumTitle AS album
            ON album.album_id = held.album_id
 "#
@@ -67,26 +47,21 @@ pub(crate) fn release(
     held: Option<ReleaseAlbum>,
     album: Option<AlbumTitle>,
 ) -> Result<Option<BridgeQueuedRelease>, DbError> {
-    let release = rows::queued_release(&release_id, held, album)?;
+    let release = output_rows::queued_release(&release_id, held, album)?;
     Ok(release.map(|release| BridgeQueuedRelease { title: release.title }))
 }
 
-pub(crate) fn download_state(
-    release_id: String,
-    state: String,
-    category: Option<String>,
-    error: Option<String>,
-    original_problem: Option<String>,
-    original_file: Option<String>,
-    storage_location: Option<coven::StorageConfig>,
-) -> Result<BridgeDownloadState, DbError> {
-    let stored = StoredDownloadStep {
-        state,
-        category,
-        error,
-        original_problem,
-        original_file,
-        storage_location,
-    };
-    Ok(BridgeDownloadState::from_core(DownloadStep::stored(&release_id, stored)?))
+/// What the download does.
+pub(crate) fn download_kind(entry: QueuedDownloadEntry) -> Result<BridgeDownloadKind, DbError> {
+    Ok(BridgeDownloadKind::from_core(entry.entry()?.kind))
+}
+
+/// How many files the download has, or their total size in bytes.
+pub(crate) fn files_figure(release_id: String, figure: Option<u64>) -> Result<u64, DbError> {
+    bae_transfers::download_rows::files_figure(&release_id, figure)
+}
+
+/// Where the download stands.
+pub(crate) fn download_state(entry: QueuedDownloadEntry) -> Result<BridgeDownloadState, DbError> {
+    Ok(BridgeDownloadState::from_core(entry.entry()?.step))
 }

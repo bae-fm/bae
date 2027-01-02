@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
     strings::DesktopTimeZone, BridgeActivityBar, BridgeActivityLine, BridgeActivityRing,
     BridgeDownloadQueueActivity, BridgeError, BridgeErrorCategory, BridgeFastValue,
     BridgeFastValueChange, BridgeMetadataActivity, BridgeMetadataWait, BridgeQueueWait,
-    BridgeRingLine, BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
-    BridgeUploadQueueWait,
+    BridgeRingLine, BridgeSyncIndicator, BridgeTransferBatch, BridgeTransferWait,
+    BridgeUploadQueueActivity,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, LaunchProblems, LibrarySessionHandle, PreparedLibrary,
@@ -229,14 +229,14 @@ impl Activity {
 /// The Uploading line, paused by the person when `paused`.
 fn uploads(paused: bool) -> BridgeUploadQueueActivity {
     let batch = BridgeTransferBatch { done: 1, total: 3 };
-    let wait = paused.then_some(BridgeUploadQueueWait::Paused);
+    let wait = paused.then_some(BridgeTransferWait::Paused);
     BridgeUploadQueueActivity { batch, wait, paused }
 }
 
 /// A pin's or move's line, paused by the person when `paused`.
 fn downloads(paused: bool) -> BridgeDownloadQueueActivity {
     let batch = BridgeTransferBatch { done: 0, total: 2 };
-    let wait = paused.then_some(BridgeQueueWait::Paused);
+    let wait = paused.then_some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused });
     BridgeDownloadQueueActivity { batch, wait, paused }
 }
 

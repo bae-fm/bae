@@ -75,9 +75,9 @@ async fn cancelling_an_upload_beside_a_new_cover_preserves_completed_audio_and_i
     manager.library.transfers().set_downloads_paused(true).await.unwrap();
     manager.library.transfers().enqueue_pins(vec![release.id.clone()]).await.unwrap();
     store_test_cover(manager.library.manager(), &release.id, b"cover").await;
-    assert_eq!(download_queue_now(manager.library.manager()).await.rows.len(), 1);
+    assert_eq!(downloads_now(manager.library.manager()).await.len(), 1);
     manager.library.transfers().cancel_release_upload(&release.id).await.unwrap();
-    assert_eq!(download_queue_now(manager.library.manager()).await.rows.len(), 1);
+    assert_eq!(downloads_now(manager.library.manager()).await.len(), 1);
     assert!(release_files(manager.library.manager(), &release.id)
         .await
         .iter()

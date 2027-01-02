@@ -5,7 +5,7 @@
 //! the wrong line.
 #![deny(clippy::wildcard_enum_match_arm)]
 
-use super::UiErrorCategory as C;
+use super::{UiError, UiErrorCategory as C};
 
 /// A storage failure keeps coven's exact reason: the line says the storage is
 /// full, this device's clock is off, the provider refused the credentials.
@@ -184,10 +184,31 @@ pub fn pending_reason_category(reason: &coven::PendingReason) -> C {
         | R::Waits(_)
         | R::FileUnavailable(_)
         | R::Original { .. }
+        // The folder that the person picked can't take a copy's name, which
+        // the failure's causes say.
+        | R::Copy { .. }
         | R::Paused => C::Internal,
         // As coven names the state: by what the cleanup, which it retries,
         // waits on.
         R::Cleanup { cleanup, .. } => pending_reason_category(cleanup),
+    }
+}
+
+/// What a download that failed shows the person: the class of what coven
+/// recorded of its last try, `record`, and the error behind it, `cause`, while
+/// the process that met it runs. Once the library reopens, the record alone
+/// says why.
+pub fn download_failure(record: &coven::PendingRecord, cause: Option<&str>) -> UiError {
+    let category = if matches!(record.reason, coven::PendingReason::Refused(_)) {
+        // The bytes of one file are damaged, which a reset of this device
+        // doesn't change.
+        C::Internal
+    } else {
+        pending_reason_category(&record.reason)
+    };
+    match cause {
+        Some(cause) => UiError::diagnostic(category, cause),
+        None => UiError::diagnostic(category, record),
     }
 }
 
@@ -201,9 +222,13 @@ fn local_failure_category(failure: coven::LocalFailure) -> C {
         // it again. A bug in coven, retried under backoff, is nothing the
         // person can change but report.
         F::DiskFull => C::DiskFull,
-        F::DiskDenied | F::DiskOther | F::Crypto | F::Operation | F::Shutdown | F::Bug => {
-            C::Internal
-        }
+        F::DiskDenied
+        | F::FileTooLarge
+        | F::DiskOther
+        | F::Crypto
+        | F::Operation
+        | F::Shutdown
+        | F::Bug => C::Internal,
     }
 }
 
@@ -514,18 +539,6 @@ fn write_category(error: &coven::CovenError) -> C {
         // bae gives no file a class the device lock closes (see
         // `creation_category`), so coven or bae went wrong.
         E::DeviceLocked { .. } => C::Internal,
-    }
-}
-
-pub fn device_only_category(error: &coven::DeviceOnlyError) -> C {
-    use coven::DeviceOnlyError as E;
-    match error {
-        E::Download { error, .. } => file_read_category(error),
-        E::Database(error) => database_category(error),
-        E::Cleanup { error, .. } => device_only_category(error),
-        E::RepeatedFile { .. } | E::Path(_) | E::Disk(_) | E::Cancelled => C::Internal,
-        // A panic in coven's work is a bug the person can only report.
-        E::Bug(_) => C::Internal,
     }
 }
 

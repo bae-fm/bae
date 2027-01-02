@@ -69,8 +69,8 @@ coven::fragment!(
 // time coven gives a file's wait to end. Each file's wait is coven's, as
 // `coven_upload_phases` gives it, read once. The first that holds names the
 // wait: `paused` while the person paused uploads or sync isn't running;
-// nothing while a file is being sent; `offline` while coven says the device has
-// no usable network; `metered` while a file waits for an unmetered network;
+// nothing while a file is being sent; `offline` while coven says that the device
+// can't reach storage; `metered` while a file waits for an unmetered network;
 // `retrying` while a file waits for its retry or a provider's cooldown to end.
 // NULL when nothing holds the queue. `upload_queued` says whether the queue
 // holds a file.
@@ -86,7 +86,7 @@ coven::fragment!(
            CASE
                WHEN pause.paused OR phases.not_syncing THEN 'paused'
                WHEN phases.sending THEN NULL
-               WHEN (SELECT usable FROM coven_network) IS 0 THEN 'offline'
+               WHEN phases.offline THEN 'offline'
                WHEN phases.metered THEN 'metered'
                WHEN phases.wait_at IS NOT NULL THEN 'retrying'
            END AS upload_wait, phases.wait_at AS upload_wait_at,
@@ -94,6 +94,7 @@ coven::fragment!(
     FROM coven_upload_pause AS pause,
          (SELECT MAX(wait = 'not_syncing') AS not_syncing,
                  MAX(phase = 'uploading') AS sending,
+                 MAX(wait = 'offline') AS offline,
                  MAX(wait = 'metered') AS metered,
                  MIN(at) AS wait_at
           FROM coven_upload_phases) AS phases
@@ -177,27 +178,29 @@ pub fn subscribe_queued_file_count(
 
 impl UploadQueueHeld {
     /// What holds the upload queue back; `None` when nothing does.
-    pub fn wait(&self) -> Result<Option<UploadQueueWait>, DbError> {
+    pub fn wait(&self) -> Result<Option<TransferWait>, DbError> {
         self.upload_wait
             .as_deref()
             .map(|name| {
-                named_wait(name, self.upload_wait_at)
+                TransferWait::named(name, self.upload_wait_at)
                     .ok_or_else(|| DbError::unreadable("the upload queue's wait", name))
             })
             .transpose()
     }
 }
 
-/// The wait [`UploadQueueHeld`] names `name`, whose retry is due at `at_ms`;
-/// `None` when `name` names no wait, or a retry has no time.
-fn named_wait(name: &str, at_ms: Option<i64>) -> Option<UploadQueueWait> {
-    Some(match name {
-        "paused" => UploadQueueWait::Paused,
-        "offline" => UploadQueueWait::Offline,
-        "metered" => UploadQueueWait::Metered,
-        "retrying" => UploadQueueWait::Retrying { at_ms: at_ms? },
-        _ => return None,
-    })
+impl TransferWait {
+    /// The wait that a read of a queue names `name`, whose retry is due at
+    /// `at_ms`; `None` when `name` names no wait, or a retry has no time.
+    pub fn named(name: &str, at_ms: Option<i64>) -> Option<Self> {
+        Some(match name {
+            "paused" => Self::Paused,
+            "offline" => Self::Offline,
+            "metered" => Self::Metered,
+            "retrying" => Self::Retrying { at_ms: at_ms? },
+            _ => return None,
+        })
+    }
 }
 
 /// The upload progress of a release with queued files, `waiting` of which

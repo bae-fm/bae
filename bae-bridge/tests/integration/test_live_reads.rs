@@ -90,7 +90,7 @@ async fn until<Value, Error: std::fmt::Debug>(
 /// regression fails on it instead of hanging.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn album_detail_delivers_while_sync_shaped_load_runs() {
-    let (manager, _storage, _temp_dir) = open_library().await;
+    let (manager, _storage, temp_dir) = open_library().await;
     let album = test_album();
     manager.records().insert_album(&album).await.unwrap();
     let mut releases = Vec::new();
@@ -99,6 +99,15 @@ async fn album_detail_delivers_while_sync_shaped_load_runs() {
         insert_release(manager.records(), &release).await;
         releases.push(release.id);
     }
+
+    let (stored, _) = crate::create_local_release(
+        manager.manager(),
+        &temp_dir,
+        &temp_dir.path().join("stored"),
+        &[("a.flac", b"audio")],
+    )
+    .await;
+    let file = manager.records().get_files_for_release(&stored).await.unwrap()[0].file;
 
     let mut load = Vec::new();
     for _ in 0..8 {
@@ -118,17 +127,13 @@ async fn album_detail_delivers_while_sync_shaped_load_runs() {
     let db = manager.store().clone();
     let queued = releases[0].clone();
     let queueing = manager.transfers().clone();
-    // The worker leaves the entry to this load.
-    queueing.set_downloads_paused(true).await.unwrap();
+    // The library has no storage set up, so coven fails a pin that it reaches
+    // before the load cancels it, which writes to the same rows.
     load.push(bae_util::test_spawn::task(async move {
         loop {
             let release = queued.clone();
             db.call(move |sql| {
-                bae_transfers::tables::bulk::queue_downloads_on(
-                    sql,
-                    1,
-                    std::slice::from_ref(&release),
-                )
+                bae_transfers::queue_pins_of_file_on(sql, std::slice::from_ref(&release), file)
             })
             .await
             .unwrap();
@@ -443,7 +448,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     until("the release shows no move-to-this-device", || band.next(), release_shows(None)).await;
     until("the row rests", || storage_browse.next(), row_shows(StorageRowStatus::InStorage)).await;
 
-    // The worker leaves the entry waiting.
+    // coven leaves the download waiting.
     manager.transfers().set_downloads_paused(true).await.unwrap();
     let folder = dir.create_folder("local");
     manager

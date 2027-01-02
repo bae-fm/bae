@@ -21,7 +21,7 @@ struct MacSettingsTransfersTests {
             hasEntries: false,
             hasFailures: false,
             wait: wait,
-            paused: wait == .paused
+            paused: wait == .transfer(wait: .paused)
         )
     }
 
@@ -40,7 +40,7 @@ struct MacSettingsTransfersTests {
                     }
             )
             settings.app.handle.fakeTransfers.oweDownloadCounts(
-                Self.emptyQueue(wait: .paused)
+                Self.emptyQueue(wait: .transfer(wait: .paused))
             )
             try await settings.settled()
             try settings.expectSwitch("Pause downloads", on: true)
@@ -80,7 +80,7 @@ struct MacSettingsTransfersTests {
                 try settings.click(toggle)
                 try await settings.settled()
                 settings.app.handle.fakeTransfers.oweDownloadCounts(
-                    Self.emptyQueue(wait: .paused)
+                    Self.emptyQueue(wait: .transfer(wait: .paused))
                 )
             } check: {
                 try settings.expectSwitch("Pause downloads", on: true)
@@ -102,7 +102,7 @@ struct MacSettingsTransfersTests {
             seed: seed,
             prepare: {
                 $0.handle.fakeTransfers.oweDownloadCounts(
-                    Self.emptyQueue(wait: .paused)
+                    Self.emptyQueue(wait: .transfer(wait: .paused))
                 )
             },
             body: { settings in

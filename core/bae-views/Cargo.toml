@@ -67,8 +67,6 @@ bae-records = { workspace = true, features = ["test-utils"] }
 # The playback queue's window cost, measured beside the views', and the
 # playback tables those tests read.
 bae-playback = { workspace = true, features = ["test-utils"] }
-# The download queue at the sizes the lists' window costs are measured at.
-bae-transfers = { workspace = true, features = ["test-utils"] }
 bae-util = { workspace = true, features = ["test-utils"] }
 bae-types = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
@@ -79,7 +77,7 @@ default = []
 # The artist search over every stored artist, a work's page, and an album
 # page request with no chosen release, which tests read.
 # The library its batches' tests run on, which the apps' reads' tests share.
-test-utils = ["bae-store/test-utils", "bae-records/test-utils", "bae-util/test-utils", "bae-transfers/test-utils"]
+test-utils = ["bae-store/test-utils", "bae-records/test-utils", "bae-util/test-utils"]
 
 [lints]
 workspace = true

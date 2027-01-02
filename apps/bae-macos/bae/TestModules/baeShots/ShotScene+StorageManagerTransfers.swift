@@ -164,7 +164,6 @@ extension ShotScene {
             fileCount: 9,
             totalSize: 356_000_000,
             release: BridgeQueuedRelease(title: title),
-            createdAt: 0,
             state: state
         )
     }

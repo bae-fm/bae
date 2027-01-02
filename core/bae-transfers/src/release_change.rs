@@ -1,8 +1,9 @@
 //! The change on its way for a release: its upload, pin or move to this
 //! device.
 
-use crate::{AwaitedOriginal, DownloadEntry, DownloadKind, DownloadStep, PendingDownloadStep};
+use crate::{AwaitedOriginal, DownloadEntry, DownloadStep, PendingDownloadStep};
 use bae_records::UploadStep;
+use coven::DownloadKind;
 
 /// The one change on its way for a release.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -3,9 +3,9 @@ use std::borrow::Cow;
 use bae_bridge::BridgeActivityLine;
 use bae_bridge_shared::{
     bridge_awaited_original_line, bridge_metadata_wait_key, bridge_original_problem_key,
-    bridge_queue_wait_key, bridge_transfer_action_key, bridge_upload_queue_wait_key,
+    bridge_queue_wait_key, bridge_transfer_action_key, bridge_transfer_wait_key,
     bridge_upload_step_key, BridgeAwaitedOriginal, BridgeCountLabel, BridgeMetadataWait,
-    BridgeOriginalProblem, BridgeQueueWait, BridgeReleaseStorageAction, BridgeUploadQueueWait,
+    BridgeOriginalProblem, BridgeQueueWait, BridgeReleaseStorageAction, BridgeTransferWait,
     BridgeUploadStep,
 };
 use bae_bridge_sync::{BridgeMetadataActivity, BridgeTransferBatch};
@@ -106,28 +106,28 @@ impl BridgeText for BridgeActivityLine {
     }
 }
 
-impl BridgeText for BridgeQueueWait {
-    fn text(&self, strings: &Strings) -> String {
-        let key = bridge_queue_wait_key(self.clone());
-        match self {
-            Self::Computer { computer } => {
-                strings.core(&key, &[("computer", Argument::Text(computer))])
-            }
-            Self::Paused | Self::Offline => strings.core(&key, &[]),
-        }
-        .into_owned()
-    }
-}
-
-pub trait UploadQueueWaitText {
+/// How a screen words what holds a queue back.
+pub trait QueueWaitText {
     /// The wait in words. A retry's time is worded in `zone`, the device's, which is `None` when
     /// it could not be read.
     fn text(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String;
 }
 
-impl UploadQueueWaitText for BridgeUploadQueueWait {
+impl QueueWaitText for BridgeQueueWait {
     fn text(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String {
-        let key = bridge_upload_queue_wait_key(self.clone());
+        match self {
+            Self::Transfer { wait } => wait.text(strings, zone),
+            Self::Computer { computer } => {
+                let key = bridge_queue_wait_key(self.clone());
+                strings.core(&key, &[("computer", Argument::Text(computer))]).into_owned()
+            }
+        }
+    }
+}
+
+impl QueueWaitText for BridgeTransferWait {
+    fn text(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String {
+        let key = bridge_transfer_wait_key(self.clone());
         if let Self::Retrying { at_ms } = self {
             return retry_text(&key, *at_ms, strings, zone);
         }

@@ -1,46 +1,76 @@
-//! The download (pin) queue: what it queues and passes over, pausing,
-//! cancelling and retrying, the bytes its downloads report, and how the
-//! storage list shows a release it holds.
+//! The releases that the library downloads, which coven queues and runs: what
+//! a pin asks for and passes over, pausing, cancelling and retrying one, a
+//! connection that drops, and how the storage list shows a release that
+//! downloads.
 
 use super::*;
 use crate::manager::tests::*;
-use bae_transfers::tables::worker_moves;
-use bae_transfers::DownloadRequest;
+use crate::test_libraries::{downloads_ended, downloads_until, pin_and_wait};
+use bae_records::TransferWait;
+use bae_transfers::download_rows::ListedDownload;
+use bae_transfers::{DownloadStep, QueueWait};
 use bae_util::test_files::TestFolder;
+use coven::DownloadKind;
 
-/// Pausing before the first enqueue parks the worker, so the queue's
-/// state (enqueue, dedup, snapshot counts, cancel) is observable
-/// deterministically without the download path racing the assertions.
+/// Each release that the library downloads, in the order asked, with where it
+/// stands.
+async fn steps_now(manager: &LibraryManager) -> Vec<(String, DownloadStep)> {
+    downloads_now(manager)
+        .await
+        .into_iter()
+        .map(|download| (download.release_id, download.step))
+        .collect()
+}
+
+fn failed(download: &ListedDownload) -> bool {
+    matches!(download.step, DownloadStep::Failed { .. })
+}
+
+/// Have storage refuse this device's access to the one file of `release_id`,
+/// which fails its download: trying again can't help.
+async fn refuse_reads(test: &TestManager, release_id: &str) {
+    let file = release_files(test.library.manager(), release_id).await.remove(0);
+    let refused = stored_path(test.library.manager(), &file.id).await;
+    test.storage
+        .set_faults(coven::Faults {
+            read_failures: [(refused, coven::StorageFailure::Authentication)].into(),
+            ..coven::Faults::none()
+        })
+        .await;
+}
+
+/// A second pin of a release that waits to be pinned adds no download, a
+/// download says how many files and bytes its release has, and a cancel takes
+/// it out.
 #[tokio::test]
-async fn download_queue_enqueue_dedups_and_cancels_while_paused() {
+async fn a_release_has_one_pin_until_it_is_cancelled() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
     let release_id = insert_pinnable_release(&test).await;
-
-    // Park the worker up front so nothing drains while we inspect state.
     transfers.set_downloads_paused(true).await.unwrap();
 
-    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    let snap = download_queue_now(manager).await;
-    assert_eq!(snap.total.queued, 1);
-    assert_eq!(snap.rows.len(), 1);
-    assert_eq!(snap.rows[0].op.state, bae_transfers::DownloadPhase::Queued);
-    assert!(snap.paused);
+    for _ in 0..2 {
+        transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
+        assert_eq!(
+            downloads_now(manager).await,
+            [ListedDownload {
+                release_id: release_id.clone(),
+                file_count: 1,
+                total_size: b"track-bytes".len() as u64,
+                kind: DownloadKind::Pin,
+                step: DownloadStep::Queued,
+            }]
+        );
+    }
 
-    // Re-enqueuing the same release is a no-op: still one entry.
-    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    assert_eq!(download_queue_now(manager).await.rows.len(), 1);
-
-    // Cancel drops the entry.
     transfers.cancel_download(&release_id).await.unwrap();
-    let snap = download_queue_now(manager).await;
-    assert!(snap.rows.is_empty());
+    assert_eq!(downloads_now(manager).await, []);
 }
 
-/// An already-pinned release is skipped at enqueue rather than re-downloaded.
+/// A pin of a release that this device pins whole already asks for no download.
 #[tokio::test]
-async fn download_queue_skips_already_pinned() {
+async fn a_pin_passes_over_a_release_pinned_whole() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
@@ -57,7 +87,7 @@ async fn download_queue_skips_already_pinned() {
 
     transfers.set_downloads_paused(true).await.unwrap();
     transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    assert!(download_queue_now(manager).await.rows.is_empty());
+    assert!(downloads_now(manager).await.is_empty());
 }
 
 /// A pin request queues, in the order asked, each release it can, in one
@@ -85,24 +115,21 @@ async fn a_pin_request_queues_what_it_can_in_the_order_asked() {
     );
 
     assert_eq!(
-        download_queue_now(manager)
+        downloads_now(manager)
             .await
-            .rows
-            .iter()
-            .map(|row| row.op.release_id.clone())
+            .into_iter()
+            .map(|download| download.release_id)
             .collect::<Vec<_>>(),
         [second, first]
     );
 }
 
-/// A pin of a local release queues like any other: coven refuses to pin a
-/// file on one device only when the pin runs, and the entry fails with
-/// coven's reason.
+/// A pin of a local release fails as it runs: storage has none of its files.
 #[tokio::test]
-async fn a_pin_of_a_local_release_fails_with_covens_refusal() {
+async fn a_pin_of_a_local_release_fails() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let transfers = test.library.transfers();
+    connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
         &manager.records,
         &temp_dir,
@@ -111,438 +138,357 @@ async fn a_pin_of_a_local_release_fails_with_covens_refusal() {
         &[("a.flac", b"aaa")],
     )
     .await;
-    assert_eq!(
-        storage_state_of(manager, &release.id).await,
-        bae_records::ReleaseStorageState::OnOneDevice
-    );
 
-    transfers.enqueue_pins(vec![release.id.clone()]).await.unwrap();
-
-    let failed = download_queue_until(&manager.transfers, |queue| {
-        matches!(
-            queue.rows.first().map(|row| &row.op.state),
-            Some(bae_transfers::DownloadPhase::Failed { .. })
-        )
-    })
-    .await;
-    let bae_transfers::DownloadPhase::Failed {
-        error: bae_diagnostics::UiError::Diagnostic { detail: error, .. },
-    } = &failed.rows[0].op.state
-    else {
-        unreachable!()
-    };
-    assert!(error.contains("is only on device"), "coven's refusal names the device: {error}");
+    pin_and_wait(&manager.transfers, &release.id).await.unwrap_err();
 }
 
-/// A pin that fails because storage is offline lands `Failed`
-/// and stays in the queue; `retry_downloads` flips it back to `Queued`.
+/// A release stored in the cloud by a library that coven uploads for, whose one
+/// track takes more parts than coven reads at once, so a download that stalls
+/// partway has parts left to ask for.
+async fn stored_in_parts(test: &TestManager, originals: &TestFolder) -> String {
+    let manager = test.library.manager();
+    let release = insert_local_release_with_files(
+        &manager.records,
+        originals,
+        "parts",
+        "Album Title",
+        &[("track.flac", &track_of(8))],
+    )
+    .await;
+    test.library.transfers().upload_release(&release.id).await.unwrap();
+    wait_for_landed_upload(manager, &release.id).await;
+    release.id
+}
+
+/// Drop the connection of the download of `release_id`, which stalled partway
+/// through `stored`, and check that the download shows no error: it waits, the
+/// queue says when coven tries it again, and once storage answers it goes on by
+/// itself from the bytes it has.
+async fn goes_on_after_the_connection_drops(
+    test: &TestManager,
+    clock: &coven::FixedClock,
+    release_id: &str,
+    stored: &coven::ObjectPath,
+    resume: tokio::sync::oneshot::Sender<()>,
+) {
+    let manager = test.library.manager();
+    test.storage
+        .set_faults(coven::Faults {
+            read_failures: [(stored.clone(), coven::StorageFailure::Network)].into(),
+            ..coven::Faults::none()
+        })
+        .await;
+    resume.send(()).unwrap();
+
+    let mut wait = bae_transfers::queue_counts::subscribe_download_wait(&manager.store);
+    let held = read_until(&mut wait, |wait| wait.is_some()).await;
+    let Some(QueueWait::Transfer(TransferWait::Retrying { at_ms })) = held else {
+        panic!("the queue says when coven tries the download again: {held:?}");
+    };
+    assert_eq!(steps_now(manager).await, [(release_id.to_string(), DownloadStep::Queued)]);
+
+    test.storage.set_faults(coven::Faults::none()).await;
+    let before = test.storage.request_trace().len();
+    let at = std::time::Duration::from_millis(u64::try_from(at_ms).unwrap());
+    clock.set(std::time::UNIX_EPOCH + at);
+    downloads_ended(test.library.transfers(), &[release_id.to_string()]).await.unwrap();
+    let starts = read_starts(&test.storage, before, stored);
+    assert!(
+        starts.iter().all(|start| *start > 0),
+        "the download read from the start of the file again: {starts:?}"
+    );
+}
+
 #[tokio::test]
-async fn download_queue_failed_pin_retries() {
+async fn a_pin_whose_connection_drops_goes_on_by_itself() {
+    let (test, temp_dir, clock) = library_on_a_stopped_clock().await;
+    let release_id = stored_in_parts(&test, &temp_dir).await;
+    let (stored, resume) = pin_until_stalled(&test, &release_id).await;
+    goes_on_after_the_connection_drops(&test, &clock, &release_id, &stored, resume).await;
+    assert!(all_files_kept(test.library.manager(), &release_id).await);
+}
+
+#[tokio::test]
+async fn a_move_to_this_device_whose_connection_drops_goes_on_by_itself() {
+    let (test, temp_dir, clock) = library_on_a_stopped_clock().await;
+    let release_id = stored_in_parts(&test, &temp_dir).await;
+    let transfers = test.library.transfers();
+    let held = hold_partway(&test, &release_id, "track.flac").await;
+    let mut watch = transfers.watch_download_transfers();
+    let folder = temp_dir.create_folder("local");
+    transfers.move_releases_to_this_device(vec![release_id.clone()], &folder).await.unwrap();
+    let (stored, resume) = held.stalled().await;
+    let partway = watch.until(|moves| {
+        matches!(
+            moves.get(&release_id),
+            Some(bae_transfers::DownloadTransfer::MoveToThisDevice(moved)) if moved.bytes_done > 0
+        )
+    });
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, partway).await.unwrap().unwrap();
+
+    goes_on_after_the_connection_drops(&test, &clock, &release_id, &stored, resume).await;
+    assert_moved(test.library.manager(), &release_id, &folder, &track_of(8)).await;
+}
+
+/// The one track of `release_id` is on this device alone, in the release's
+/// folder below `folder`, with the bytes `track`.
+async fn assert_moved(
+    manager: &LibraryManager,
+    release_id: &str,
+    folder: &std::path::Path,
+    track: &[u8],
+) {
+    assert!(release_files(manager, release_id).await.iter().all(|file| !file.stored));
+    let copy = folder.join(crate::test_libraries::TEST_RELEASE_FOLDER).join("track.flac");
+    assert!(std::fs::read(copy).unwrap() == track, "the copy has the track's bytes");
+}
+
+/// Where each read of `stored` since request `before` started.
+fn read_starts(
+    storage: &coven::MemoryStorage,
+    before: usize,
+    stored: &coven::ObjectPath,
+) -> Vec<u64> {
+    let starts: Vec<u64> = storage.request_trace()[before..]
+        .iter()
+        .filter_map(|request| match request {
+            coven::MemoryRequest::Read(path, range) if path == stored => {
+                Some(range.as_ref().map_or(0, |range| range.start()))
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(!starts.is_empty(), "the download read the rest from storage");
+    starts
+}
+
+/// A release on `device` stored in the cloud, with sync stopped after its upload.
+async fn stored_before_sync_stopped(
+    device: &crate::test_libraries::TestDevice,
+    originals: &TestFolder,
+) -> String {
+    let release = insert_local_release_with_files(
+        device.records(),
+        originals,
+        "left",
+        "Album Title",
+        &[("track.flac", b"track-bytes")],
+    )
+    .await;
+    device.transfers().upload_release(&release.id).await.unwrap();
+    wait_for_landed_upload(device.manager(), &release.id).await;
+    device.stop_sync().await;
+    release.id
+}
+
+/// Check that the download of `release_id`, asked for while sync is stopped,
+/// waits for sync and doesn't fail, then quit and open the library again, and
+/// wait for the download to finish.
+async fn finishes_after_a_quit(device: &mut crate::test_libraries::TestDevice, release_id: &str) {
+    let mut wait = bae_transfers::queue_counts::subscribe_download_wait(device.store());
+    read_until(&mut wait, |wait| *wait == Some(QueueWait::Transfer(TransferWait::Paused))).await;
+    let waiting = [(release_id.to_string(), DownloadStep::Queued)];
+    assert_eq!(steps_now(device.manager()).await, waiting);
+    drop(wait);
+
+    device.reopen_with(crate::SCHEMA).await;
+
+    downloads_ended(device.transfers(), &[release_id.to_string()]).await.unwrap();
+}
+
+#[test]
+fn a_pin_left_at_quit_finishes_once_the_library_opens() {
+    crate::test_libraries::run_first_device_test(async |device| {
+        let originals = TestFolder::new();
+        let release_id = stored_before_sync_stopped(device, &originals).await;
+        device.transfers().enqueue_pins(vec![release_id.clone()]).await.unwrap();
+        finishes_after_a_quit(device, &release_id).await;
+        assert!(all_files_kept(device.manager(), &release_id).await);
+    });
+}
+
+#[test]
+fn a_move_to_this_device_left_at_quit_finishes_once_the_library_opens() {
+    crate::test_libraries::run_first_device_test(async |device| {
+        let (originals, folder) = (TestFolder::new(), TestFolder::new());
+        let release_id = stored_before_sync_stopped(device, &originals).await;
+        let moves = vec![release_id.clone()];
+        device.transfers().move_releases_to_this_device(moves, folder.path()).await.unwrap();
+        finishes_after_a_quit(device, &release_id).await;
+        assert_moved(device.manager(), &release_id, folder.path(), b"track-bytes").await;
+    });
+}
+
+/// A pin that storage refuses fails with the reason and stays. Retry tries
+/// it again, by itself or with each one that failed, and once storage takes
+/// the access it pins the release.
+#[tokio::test]
+async fn a_failed_pin_is_tried_again_when_asked() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let transfers = test.library.transfers();
+    let release_id = insert_pinnable_release(&test).await;
+    let releases = std::slice::from_ref(&release_id);
+    refuse_reads(&test, &release_id).await;
+
+    let refused = pin_and_wait(transfers, &release_id).await.unwrap_err();
+    let bae_diagnostics::UiError::Diagnostic { category, .. } = refused;
+    assert_eq!(
+        category,
+        bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::Authentication)
+    );
+    assert!(downloads_now(manager).await.iter().all(failed));
+    transfers.retry_download(&release_id).await.unwrap();
+    downloads_ended(transfers, releases).await.unwrap_err();
+
+    test.storage.set_faults(coven::Faults::none()).await;
+    transfers.retry_downloads().await.unwrap();
+    downloads_ended(transfers, releases).await.unwrap();
+    assert!(all_files_kept(manager, &release_id).await);
+}
+
+/// The library's downloads wait while the device has no usable network, and go
+/// on when the network returns.
+#[tokio::test]
+async fn a_pin_waits_while_the_network_is_down() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
     let release_id = insert_pinnable_release(&test).await;
 
-    test.storage.set_online(false);
-    // The evicted file cannot be fetched while storage is offline.
-    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-
-    // Let the worker pick it up, fail, and mark it Failed.
-    let failed = download_queue_until(&manager.transfers, |queue| {
-        matches!(
-            queue.rows.first().map(|row| &row.op.state),
-            Some(bae_transfers::DownloadPhase::Failed { .. })
-        )
-    })
-    .await;
-    assert_eq!(failed.total.failed, 1, "the pin lands Failed while storage is offline");
-
-    // Retry flips it back to Queued; while storage is offline it will fail again,
-    // but the immediate post-retry state is Queued (or already re-failed).
-    transfers.retry_downloads().await.unwrap();
-    let snap = download_queue_now(manager).await;
-    assert!(
-        snap.rows.first().is_some_and(|row| matches!(
-            row.op.state,
-            bae_transfers::DownloadPhase::Queued
-                | bae_transfers::DownloadPhase::Active { .. }
-                | bae_transfers::DownloadPhase::Failed { .. }
-        )),
-        "after retry the release is still tracked"
-    );
-
-    // Cancelling clears it regardless of the in-flight retry.
-    transfers.cancel_download(&release_id).await.unwrap();
-    assert!(download_queue_now(manager).await.rows.is_empty(), "cancel removes the entry");
-}
-
-/// Take the network away and wait until the download queue has heard it.
-async fn lose_network(test: &TestManager) {
     test.installation.lose_network();
-    let mut wait =
-        bae_transfers::queue_counts::subscribe_download_wait(&test.library.manager().store);
-    read_until(&mut wait, |wait| *wait == Some(bae_transfers::QueueWait::Offline)).await;
-}
-
-/// The download queue takes no entry while the device has no usable network,
-/// and goes on when the network returns.
-#[tokio::test]
-async fn a_pin_waits_while_the_network_is_down() {
-    let (test, temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let transfers = test.library.transfers();
-    connect_test_cloud(&test).await;
-    let release_id =
-        uploaded_release(manager, &temp_dir, "offline-pin", "Offline Pin", false).await;
-    for file in release_files(manager, &release_id).await {
-        manager.evict_file_for_test(file.file).await.unwrap();
-    }
-    manager.start().unwrap();
-
-    lose_network(&test).await;
     transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    // The worker has read the queue the enqueue woke it to, and taken nothing.
-    transfers.settle_download_worker_for_test().await;
-    let queue = download_queue_now(manager).await;
-    assert_eq!(
-        queue.rows.iter().map(|row| &row.op.state).collect::<Vec<_>>(),
-        vec![&bae_transfers::DownloadPhase::Queued],
-        "the entry waits for the network"
-    );
+    let mut wait = bae_transfers::queue_counts::subscribe_download_wait(&manager.store);
+    read_until(&mut wait, |wait| *wait == Some(QueueWait::Transfer(TransferWait::Offline))).await;
+    assert_eq!(steps_now(manager).await, [(release_id.clone(), DownloadStep::Queued)]);
 
     test.installation.join_network(false);
-    wait_for_kept_release(manager, &release_id).await;
-    download_queue_until(&manager.transfers, |queue| queue.rows.is_empty()).await;
+    downloads_ended(transfers, std::slice::from_ref(&release_id)).await.unwrap();
+    assert!(all_files_kept(manager, &release_id).await);
 }
 
-/// Each pin waiting in the queue shows how many entries are ahead of it that
-/// have not failed, and that the queue is paused; a failed entry is not
-/// ahead of anything.
-#[tokio::test]
-async fn a_queued_pin_shows_queued_and_a_failed_one_its_error() {
-    use crate::manager::listed_releases_tests::listed_releases;
-    use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep};
-    use bae_views::fragments::StoragePlace;
+/// A release of this library, stored in the cloud, on a device that moves files
+/// only over unmetered networks and is on a metered one.
+async fn stored_release_on_a_metered_network() -> (TestManager, TestFolder, String) {
     let (test, temp_dir) = setup_test_manager().await;
+    let release_id = insert_pinnable_release(&test).await;
+    test.library.manager().store.set_unmetered_only(true).await.unwrap();
+    test.installation.set_network_metered(true);
+    (test, temp_dir, release_id)
+}
+
+/// A pin waits for an unmetered network while the person moves files only on
+/// those: its release reads queued, and the queue says that it waits for Wi-Fi.
+#[tokio::test]
+async fn a_pin_waits_for_an_unmetered_network() {
+    let (test, _temp_dir, release_id) = stored_release_on_a_metered_network().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
-    connect_test_cloud(&test).await;
-    let dir = |name: &str| temp_dir.path().join(name);
-    let first = uploaded_release(manager, &temp_dir, &dir("first"), "Album Title A", false).await;
-    let second = uploaded_release(manager, &temp_dir, &dir("second"), "Album Title B", false).await;
-    let third = uploaded_release(manager, &temp_dir, &dir("third"), "Album Title C", false).await;
-    lose_network(&test).await;
-    transfers.set_downloads_paused(true).await.unwrap();
-    transfers.enqueue_pins(vec![first.clone(), second.clone(), third.clone()]).await.unwrap();
 
-    // Each release's place and the entry the download queue holds for it, in
-    // title order.
-    let statuses = || async {
-        listed_releases(manager)
-            .await
-            .into_iter()
-            .map(|release| (release.place, release.download))
-            .collect::<Vec<_>>()
-    };
-    let pin = |step| (StoragePlace::Pinning, Some(DownloadEntry { kind: DownloadKind::Pin, step }));
-    let waiting = || pin(DownloadStep::Queued);
-    assert_eq!(statuses().await, vec![waiting(), waiting(), waiting()]);
+    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
+    let mut wait = bae_transfers::queue_counts::subscribe_download_wait(&manager.store);
+    read_until(&mut wait, |wait| *wait == Some(QueueWait::Transfer(TransferWait::Metered))).await;
+    assert_eq!(steps_now(manager).await, [(release_id.clone(), DownloadStep::Queued)]);
 
-    assert!(activate_download(manager, &first).await.unwrap());
-    assert!(fail_download(manager, &first, "the network connection was lost".into())
-        .await
-        .unwrap());
-    transfers.set_downloads_paused(true).await.unwrap();
-    assert_eq!(
-        statuses().await,
-        vec![
-            (
-                StoragePlace::Failed,
-                Some(DownloadEntry {
-                    kind: DownloadKind::Pin,
-                    step: DownloadStep::Failed {
-                        error: internal_failure("the network connection was lost")
-                    }
-                })
-            ),
-            waiting(),
-            waiting(),
-        ],
-        "a failed entry shows its error, and the rest wait"
-    );
-
-    // The queue's hold is the queue's, and shows on no release; the pause
-    // reads before the network.
-    let downloads_wait = || async { listed_queues(manager).await.downloads.unwrap().wait };
-    assert_eq!(downloads_wait().await, Some(bae_transfers::QueueWait::Paused));
-    transfers.set_downloads_paused(false).await.unwrap();
-    assert_eq!(downloads_wait().await, Some(bae_transfers::QueueWait::Offline));
-    assert_eq!(statuses().await[1], waiting());
+    test.installation.set_network_metered(false);
+    downloads_ended(transfers, std::slice::from_ref(&release_id)).await.unwrap();
+    assert!(all_files_kept(manager, &release_id).await);
 }
 
-/// Pinning a release whose download failed queues that entry again, in its
-/// place ahead of one queued after it, with its error gone.
+/// A move to this device goes on over a metered network, whatever the person
+/// chose for uploads and pins.
+#[tokio::test]
+async fn a_move_to_this_device_goes_on_over_a_metered_network() {
+    let (test, temp_dir, release_id) = stored_release_on_a_metered_network().await;
+    let transfers = test.library.transfers();
+    let folder = temp_dir.create_folder("local");
+
+    transfers.move_releases_to_this_device(vec![release_id.clone()], &folder).await.unwrap();
+
+    downloads_ended(transfers, std::slice::from_ref(&release_id)).await.unwrap();
+    let files = release_files(test.library.manager(), &release_id).await;
+    assert!(files.iter().all(|file| !file.stored));
+}
+
+/// Pinning a release whose download failed has coven pin it again in its
+/// place, ahead of one asked for after it, with its error gone.
 #[tokio::test]
 async fn pinning_a_failed_download_queues_it_again_in_its_place() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
-    let failed = insert_pinnable_release(&test).await;
+    let first = insert_pinnable_release(&test).await;
     let source = TestFolder::new();
     let later = uploaded_release(manager, &source, source.path(), "Album Title", false).await;
-
-    test.storage.set_online(false);
-    transfers.enqueue_pins(vec![failed.clone()]).await.unwrap();
-    download_queue_until(&manager.transfers, |queue| {
-        matches!(
-            queue.rows.first().map(|row| &row.op.state),
-            Some(bae_transfers::DownloadPhase::Failed { .. })
-        )
-    })
-    .await;
-    // The worker leaves both entries waiting from here.
+    refuse_reads(&test, &first).await;
+    pin_and_wait(transfers, &first).await.unwrap_err();
     transfers.set_downloads_paused(true).await.unwrap();
     transfers.enqueue_pins(vec![later.clone()]).await.unwrap();
 
-    transfers.enqueue_pins(vec![failed.clone()]).await.unwrap();
+    transfers.enqueue_pins(vec![first.clone()]).await.unwrap();
 
-    let queue = download_queue_now(manager).await;
     assert_eq!(
-        queue
-            .rows
-            .iter()
-            .map(|row| (row.op.release_id.clone(), row.op.state.clone()))
-            .collect::<Vec<_>>(),
-        [
-            (failed, bae_transfers::DownloadPhase::Queued),
-            (later, bae_transfers::DownloadPhase::Queued),
-        ]
+        steps_now(manager).await,
+        [(first, DownloadStep::Queued), (later, DownloadStep::Queued)]
     );
-    assert_eq!(queue.total.failed, 0);
 }
 
-/// Queue `release_id` to pin, which the queue takes, and let the worker park.
-async fn queue_pin(manager: &LibraryManager, release_id: &str) {
-    let entry = bae_transfers::QueuedPin {
-        release_id: release_id.to_string(),
-        created_at: 0,
-        payload: bae_transfers::DownloadRequest::Pin,
-    };
-    assert!(manager.transfers.downloads_for_test().enqueue_all(vec![entry]).await.unwrap().added);
-    manager.transfers.settle_download_worker_for_test().await;
-}
-
-/// Each step of bytes a pin drives reaches the active download's progress,
-/// read apart from the queue's table.
+/// A release shows as pinning while its pin waits or runs, and as failed
+/// while it failed, each in the write that changes the pin. A cancel and the
+/// end of the pin show it where its files are, and a change of its album
+/// changes none of it.
 #[tokio::test]
-async fn download_transfers_report_each_driven_file_progress() {
-    use bae_transfers::TransferProgress;
-
+async fn a_release_is_pinning_while_its_pin_waits_or_runs() {
+    use crate::manager::listed_releases_tests::listed_releases;
+    use bae_views::fragments::StoragePlace;
     let (test, _temp_dir) = setup_test_manager().await;
-
     let manager = test.library.manager();
     let transfers = test.library.transfers();
     let release_id = insert_pinnable_release(&test).await;
-    // The manager's own worker leaves the entry to this test.
+    let place = || async { listed_releases(manager).await.remove(0).place };
+    assert_eq!(place().await, StoragePlace::InStorage);
+
     transfers.set_downloads_paused(true).await.unwrap();
-    queue_pin(manager, &release_id).await;
-    let pending = bae_util::test_spawn::task(std::future::pending::<()>());
-    assert!(manager
-        .transfers
-        .downloads_for_test()
-        .activate_for_test(
-            &release_id,
-            pending.abort_handle(),
-            bae_transfers::DownloadTransfer::Pin(
-                bae_transfers::DownloadTransferProgress::new(&release_id, 0, 7).unwrap(),
-            ),
-        )
-        .await
-        .unwrap());
-
-    let mut watch = manager.transfers.watch_download_transfers();
-    let bytes_done =
-        |transfers: &std::collections::BTreeMap<String, bae_transfers::DownloadTransfer>| {
-            let Some(bae_transfers::DownloadTransfer::Pin(progress)) = transfers.get(&release_id)
-            else {
-                panic!("the active download has a pin's progress");
-            };
-            progress.clone()
-        };
-    assert_eq!(bytes_done(&watch.until(|_| true).await.unwrap()).bytes_done, 0);
-
-    let (progress_tx, progress_rx) = tokio::sync::mpsc::unbounded_channel();
-    let driver = {
-        let transfers = manager.transfers.clone();
-        let release_id = release_id.clone();
-        bae_util::test_spawn::task(async move {
-            transfers
-                .drive_pin_for_test(
-                    &release_id,
-                    bae_transfers::TransferProgressFeed::of_test_channel(progress_rx),
-                )
-                .await
-        })
-    };
-    for done in [3, 7] {
-        progress_tx
-            .send(TransferProgress::Progress {
-                progress: bae_transfers::DownloadTransferProgress::new(&release_id, done, 7)
-                    .unwrap(),
-            })
-            .expect("the transfer driver is listening");
-        let progress = bytes_done(
-            &watch
-                .until(|transfers| bytes_done(transfers).bytes_done == done)
-                .await
-                .expect("file progress value"),
-        );
-        assert_eq!(progress.bytes_done, done);
-        assert_eq!(progress.bytes_total, 7);
-        assert_eq!(progress.fraction, done as f64 / 7.0);
-    }
-    progress_tx
-        .send(TransferProgress::Complete { release_id: release_id.clone() })
-        .expect("the transfer driver is listening");
-    driver.await.unwrap().unwrap();
-    pending.abort();
-}
-
-/// A pin the download queue couldn't finish leaves a pending record of its
-/// download. Pinning the release again lands the pin, and the record goes.
-#[tokio::test]
-async fn a_failed_pins_retry_pins_the_release_again() {
-    let (test, temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let transfers = test.library.transfers();
-    let home = connect_test_cloud(&test).await;
-    let release_id = uploaded_release(manager, &temp_dir, "retry-pin", "Retry Pin", false).await;
-    for file in release_files(manager, &release_id).await {
-        manager.evict_file_for_test(file.file).await.unwrap();
-    }
-    manager.start().unwrap();
-    home.set_faults(coven::Faults {
-        fail_next: 1_000,
-        failure: coven::StorageFailure::Network,
-        response: Some(500),
-        ..coven::Faults::none()
-    })
-    .await;
     transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    let retries = |records: &[coven::PendingRecord]| {
-        records
-            .iter()
-            .any(|record| matches!(record.subject, coven::PendingSubject::Download { .. }))
-    };
-    pending_records_until(manager, retries).await;
-
-    download_queue_until(&manager.transfers, |queue| {
-        queue.rows.iter().any(|row| {
-            row.op.release_id == release_id
-                && matches!(row.op.state, bae_transfers::DownloadPhase::Failed { .. })
-        })
-    })
-    .await;
-    home.set_faults(coven::Faults::none()).await;
-    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    wait_for_kept_release(manager, &release_id).await;
-    pending_records_until(manager, |records| !retries(records)).await;
-    assert_eq!(
-        storage_state_of(test.library.manager(), &release_id).await,
-        bae_records::ReleaseStorageState::InStorage { pinned: true }
-    );
-}
-
-/// A release is pinning (it sorts as pinning) while the download queue holds it waiting or
-/// downloading, in the write that changes the queue: a failure, a cancel, a
-/// finish each return it to its resting place, and a retry, a refreshed
-/// listing row or the library opening keep it pinning.
-#[tokio::test]
-async fn a_release_is_pinning_while_the_download_queue_holds_it() {
-    let (test, temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let transfers = test.library.transfers();
-    connect_test_cloud(&test).await;
-    let dir = |name: &str| temp_dir.path().join(name);
-    let first = uploaded_release(manager, &temp_dir, &dir("first"), "Album Title A", false).await;
-    let second = uploaded_release(manager, &temp_dir, &dir("second"), "Album Title B", false).await;
-    use crate::manager::listed_releases_tests::listed_releases;
-    use bae_views::fragments::StoragePlace;
-    // Each release's place, in title order.
-    let ascending = || async {
-        listed_releases(manager)
-            .await
-            .into_iter()
-            .map(|release| (release.id, release.place))
-            .collect::<Vec<_>>()
-    };
-    let resting =
-        vec![(first.clone(), StoragePlace::InStorage), (second.clone(), StoragePlace::InStorage)];
-    let second_pinning =
-        vec![(first.clone(), StoragePlace::InStorage), (second.clone(), StoragePlace::Pinning)];
-    // A failed download is a place of its own.
-    let second_failed =
-        vec![(first.clone(), StoragePlace::InStorage), (second.clone(), StoragePlace::Failed)];
-    assert_eq!(ascending().await, resting);
-
-    transfers.set_downloads_paused(true).await.unwrap();
-    transfers.enqueue_pins(vec![second.clone()]).await.unwrap();
-    assert_eq!(ascending().await, second_pinning, "queued");
-
-    assert!(activate_download(manager, &second).await.unwrap());
-    assert_eq!(ascending().await, second_pinning, "downloading");
-
-    assert!(fail_download(manager, &second, "the network connection was lost".into())
-        .await
-        .unwrap());
-    assert_eq!(ascending().await, second_failed, "failed");
-
-    // Starting the entry resumed the queue; paused again, the worker leaves
-    // the entry to this test.
-    transfers.set_downloads_paused(true).await.unwrap();
-    transfers.retry_downloads().await.unwrap();
-    assert_eq!(ascending().await, second_pinning, "retried");
-
-    // Rewriting the release's listing row, as renaming its album does, reads
-    // the queue again.
+    assert_eq!(place().await, StoragePlace::Pinning, "waiting");
     manager
         .records
-        .save_release_metadata_for_test(&second, |rows| {
-            rows.album.title = "Album Title B Renamed".to_string()
+        .save_release_metadata_for_test(&release_id, |rows| {
+            rows.album.title = "Album Title Renamed".to_string()
         })
         .await
         .unwrap();
-    assert_eq!(ascending().await, second_pinning, "refreshed");
+    assert_eq!(place().await, StoragePlace::Pinning, "renamed");
 
-    transfers.cancel_download(&second).await.unwrap();
-    assert_eq!(ascending().await, resting, "cancelled");
-
-    transfers.set_downloads_paused(true).await.unwrap();
-    transfers.enqueue_pins(vec![second.clone()]).await.unwrap();
-    assert!(activate_download(manager, &second).await.unwrap());
-    assert!(finish_download(manager, &second).await.unwrap());
-    assert_eq!(ascending().await, resting, "finished");
+    refuse_reads(&test, &release_id).await;
+    transfers.set_downloads_paused(false).await.unwrap();
+    downloads_until(transfers, |downloads| downloads.iter().all(failed)).await;
+    assert_eq!(place().await, StoragePlace::Failed);
 
     transfers.set_downloads_paused(true).await.unwrap();
-    transfers.enqueue_pins(vec![second.clone()]).await.unwrap();
-    clear_transfers_as_opening(manager).await.unwrap();
-    assert_eq!(ascending().await, second_pinning, "kept as the library opens");
+    transfers.retry_downloads().await.unwrap();
+    assert_eq!(place().await, StoragePlace::Pinning, "retried");
+    transfers.cancel_download(&release_id).await.unwrap();
+    assert_eq!(place().await, StoragePlace::InStorage, "cancelled");
+
+    test.storage.set_faults(coven::Faults::none()).await;
+    transfers.set_downloads_paused(false).await.unwrap();
+    pin_and_wait(transfers, &release_id).await.unwrap();
+    assert_eq!(place().await, StoragePlace::Pinned);
 }
 
-/// The list's value carries each transfer queue while it holds work waiting
-/// or under way, with whether it is paused and the release a serial queue
-/// runs; a queue holding only a failed entry holds none.
+/// The Storage Manager lists each transfer queue while it has work waiting or
+/// under way, with whether it is paused and the release it runs; downloads that
+/// failed are no work.
 #[tokio::test]
 async fn the_storage_list_carries_the_queues_holding_work() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
-    connect_test_cloud(&test).await;
-    let pinning = uploaded_release(manager, &temp_dir, "pin", "Album Title", false).await;
+    let pinning = insert_pinnable_release(&test).await;
     let idle = ListedQueues { uploads: None, downloads: None, outputs: None };
     assert_eq!(listed_queues(manager).await, idle);
 
-    manager.store.set_uploads_paused(true).await.unwrap();
     let uploading = insert_release_with_queued_uploads(
         &test.library,
         &temp_dir,
@@ -553,290 +499,279 @@ async fn the_storage_list_carries_the_queues_holding_work() {
     .await;
     transfers.set_downloads_paused(true).await.unwrap();
     transfers.enqueue_pins(vec![pinning.clone()]).await.unwrap();
-    let uploads =
-        Some(UploadQueueRun { wait: Some(bae_records::UploadQueueWait::Paused), paused: true });
-    assert_eq!(
-        listed_queues(manager).await,
-        ListedQueues {
-            uploads: uploads.clone(),
-            downloads: Some(ReleaseQueueRun {
-                wait: Some(bae_transfers::QueueWait::Paused),
-                active: None
-            }),
-            outputs: None,
-        }
-    );
-
-    assert!(activate_download(manager, &pinning).await.unwrap());
     // Paused, the export stays queued: running, the worker would take it.
     transfers.set_outputs_paused(true).await.unwrap();
     transfers.enqueue_export(&uploading.id, std::path::PathBuf::from("/exports")).await.unwrap();
-    let outputs =
-        Some(ReleaseQueueRun { wait: Some(bae_transfers::QueueWait::Paused), active: None });
+    let held = ListedQueues {
+        uploads: Some(UploadQueueRun {
+            wait: Some(bae_records::TransferWait::Paused),
+            paused: true,
+        }),
+        downloads: Some(ReleaseQueueRun {
+            wait: Some(QueueWait::Transfer(TransferWait::Paused)),
+            active: None,
+        }),
+        outputs: Some(ReleaseQueueRun {
+            wait: Some(QueueWait::Transfer(TransferWait::Paused)),
+            active: None,
+        }),
+    };
+    assert_eq!(listed_queues(manager).await, held);
+
+    let file = release_files(manager, &pinning).await.remove(0);
+    let (reached, running) = tokio::sync::oneshot::channel();
+    let (resume, resumed) = tokio::sync::oneshot::channel::<()>();
+    test.storage.hold_next_read(stored_path(manager, &file.id).await, reached, resumed).await;
+    transfers.set_downloads_paused(false).await.unwrap();
+    running.await.unwrap();
     assert_eq!(
-        listed_queues(manager).await,
-        ListedQueues {
-            uploads: uploads.clone(),
-            downloads: Some(ReleaseQueueRun { wait: None, active: Some(pinning.clone()) }),
-            outputs: outputs.clone(),
-        }
+        listed_queues(manager).await.downloads,
+        Some(ReleaseQueueRun { wait: None, active: Some(pinning.clone()) })
     );
 
-    assert!(fail_download(manager, &pinning, "the network connection was lost".into())
-        .await
-        .unwrap());
-    assert_eq!(
-        listed_queues(manager).await,
-        ListedQueues { uploads, downloads: None, outputs },
-        "a failed pin is no work"
-    );
+    transfers.set_downloads_paused(true).await.unwrap();
+    refuse_reads(&test, &pinning).await;
+    drop(resume);
+    transfers.set_downloads_paused(false).await.unwrap();
+    downloads_until(transfers, |downloads| downloads.iter().all(failed)).await;
+    assert_eq!(listed_queues(manager).await, ListedQueues { downloads: None, ..held });
 }
 
-/// Start the download queue's entry for `release_id`, as its worker does,
-/// once the worker has parked on the paused queue: a worker that read the
-/// enqueue late would take the started entry and run the pin itself.
-async fn activate_download(
+/// The bytes of a track of `mebibytes` MiB, which coven reads from storage in
+/// parts of about one each.
+fn track_of(mebibytes: u32) -> Vec<u8> {
+    (0..mebibytes * 1024 * 1024)
+        .map(|index| (index.wrapping_mul(2_654_435_761) >> 24) as u8)
+        .collect()
+}
+
+/// What coven keeps on this device, once `accept` takes it.
+async fn local_bytes_until(
     manager: &LibraryManager,
-    release_id: &str,
-) -> Result<bool, bae_store::DbError> {
-    manager.transfers.settle_download_worker_for_test().await;
-    let release_id = release_id.to_string();
-    manager
-        .store
-        .call(move |sql| worker_moves::activate_on::<DownloadRequest>(sql, &release_id))
-        .await
-}
-
-/// Finish the download queue's active entry for `release_id`.
-async fn finish_download(
-    manager: &LibraryManager,
-    release_id: &str,
-) -> Result<bool, bae_store::DbError> {
-    let release_id = release_id.to_string();
-    manager
-        .store
-        .call(move |sql| worker_moves::finish_on::<DownloadRequest>(sql, &release_id))
-        .await
-}
-
-/// A failure with `detail` as its causes.
-fn internal_failure(detail: &str) -> bae_diagnostics::UiError {
-    bae_diagnostics::UiError::diagnostic(bae_diagnostics::UiErrorCategory::Internal, detail)
-}
-
-/// Fail the download queue's entry for `release_id` with `error`.
-pub(super) async fn fail_download(
-    manager: &LibraryManager,
-    release_id: &str,
-    error: String,
-) -> Result<bool, bae_store::DbError> {
-    let release_id = release_id.to_string();
-    let failure = internal_failure(&error);
-    manager
-        .store
-        .call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &release_id, &failure))
-        .await
-}
-
-/// Empty the transfer queues as opening the library does.
-async fn clear_transfers_as_opening(manager: &LibraryManager) -> Result<(), bae_store::DbError> {
-    manager.store.call(bae_transfers::tables::clear_transfers_on).await
-}
-
-/// A cancel that takes a pin's entry out of the queue while the pin's files
-/// download fails the pin's one write, which pins nothing: the release is
-/// never pinned without its entry having ended with the pin.
-#[tokio::test]
-async fn a_pin_and_its_entry_end_in_one_write() {
-    let (test, temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let transfers = test.library.transfers();
-    let home = connect_test_cloud(&test).await;
-    let release_id = uploaded_release(manager, &temp_dir, "one-write", "One Write", false).await;
-    let file = release_files(manager, &release_id).await.remove(0);
-    manager.evict_file_for_test(file.file).await.unwrap();
-
-    // The memory provider holds the read of the stored file, so the cancel
-    // lands after the pin started and before its files are whole.
-    let files_prefix = coven::ObjectPrefix::files(manager.store.store_id_for_test());
-    let stored = home
-        .request_trace()
-        .into_iter()
-        .rev()
-        .find_map(|request| match request {
-            coven::MemoryRequest::Create(path) if files_prefix.contains(&path) => Some(path),
-            _ => None,
-        })
-        .expect("the upload created the stored file");
-    let (observed, reading) = tokio::sync::oneshot::channel();
-    let (resume, resumed) = tokio::sync::oneshot::channel();
-    home.hold_next_read(stored, observed, resumed).await;
-    let pin = bae_util::test_spawn::task({
-        let manager = manager.clone();
-        let release_id = release_id.clone();
-        async move { try_pin_directly(&manager, &release_id).await }
-    });
-    reading.await.unwrap();
-    transfers.cancel_download(&release_id).await.unwrap();
-    resume.send(()).unwrap();
-
-    let error = pin.await.unwrap().expect_err("the pin's write finds its entry gone");
-    assert!(
-        matches!(
-            error,
-            bae_transfers::TransferError::Database(bae_store::DbError::EntryCancelled { .. })
-        ),
-        "{error:?}"
-    );
-    assert_eq!(manager.store.files_pinned(&[file.file]).await.unwrap(), vec![Some(false)]);
-    assert!(download_queue_now(manager).await.rows.is_empty());
-
-    // Uncancelled, the same pin pins the release and ends its entry.
-    pin_directly(manager, &release_id).await;
-    assert_eq!(manager.store.files_pinned(&[file.file]).await.unwrap(), vec![Some(true)]);
-    assert!(download_queue_now(manager).await.rows.is_empty());
-}
-
-/// A file big enough for a pin to download in several requests.
-fn large_track() -> Vec<u8> {
-    (0..3 * 1024 * 1024u32).map(|index| (index.wrapping_mul(2_654_435_761) >> 24) as u8).collect()
-}
-
-/// The path the last upload created for a stored file.
-fn last_stored_path(home: &coven::MemoryStorage, manager: &LibraryManager) -> coven::ObjectPath {
-    let files_prefix = coven::ObjectPrefix::files(manager.store.store_id_for_test());
-    home.request_trace()
-        .into_iter()
-        .rev()
-        .find_map(|request| match request {
-            coven::MemoryRequest::Create(path) if files_prefix.contains(&path) => Some(path),
-            _ => None,
-        })
-        .expect("the upload created the stored file")
-}
-
-/// Wait until a pin has left a partial download on this device.
-async fn wait_for_partial_download(manager: &LibraryManager) {
+    accept: impl Fn(&coven::LocalBytes) -> bool,
+) -> coven::LocalBytes {
     let mut local = manager.store.subscribe_local_bytes();
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-        while local.next_inline().await.expect("the query stays open").unwrap().pinning == 0 {}
+        loop {
+            let bytes = local.next_inline().await.expect("the query stays open").unwrap();
+            if accept(&bytes) {
+                break bytes;
+            }
+        }
     })
     .await
-    .expect("the pin left a partial download");
+    .expect("this device comes to keep the expected bytes")
+}
+
+/// A release stored in the cloud whose pin has stopped at two thirds of its one
+/// large file, which storage sends no more of, and where storage has the file.
+async fn partly_pinned(
+    test: &TestManager,
+    temp_dir: &TestFolder,
+) -> (String, coven::ObjectPath, tokio::sync::oneshot::Sender<()>) {
+    let manager = test.library.manager();
+    connect_test_cloud(test).await;
+    let track = track_of(3);
+    let files: [(&str, &[u8]); 1] = [("track.flac", &track)];
+    let release_id =
+        uploaded_release_with_files(manager, temp_dir, "partly", "Partly Pinned", &files, false)
+            .await;
+    let (stored, resume) = pin_until_stalled(test, &release_id).await;
+    (release_id, stored, resume)
+}
+
+/// A file whose next download storage stops sending after its first 2 MiB.
+struct HeldFile {
+    stored: coven::ObjectPath,
+    stalled: tokio::sync::oneshot::Receiver<()>,
+    resume: tokio::sync::oneshot::Sender<()>,
+}
+
+impl HeldFile {
+    /// Wait until the download stalls: where storage has the file, and what
+    /// lets storage send the rest.
+    async fn stalled(self) -> (coven::ObjectPath, tokio::sync::oneshot::Sender<()>) {
+        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, self.stalled)
+            .await
+            .expect("the download reached its held body")
+            .unwrap();
+        (self.stored, self.resume)
+    }
+}
+
+/// Have storage stop sending the file `name` of `release_id` partway, with none
+/// of the file kept here.
+async fn hold_partway(test: &TestManager, release_id: &str, name: &str) -> HeldFile {
+    let manager = test.library.manager();
+    let files = release_files(manager, release_id).await;
+    let file = files.iter().find(|file| file.original_filename == name).expect("the file");
+    manager.evict_file_for_test(file.file).await.unwrap();
+    let stored = stored_path(manager, &file.id).await;
+    let (reached, stalled) = tokio::sync::oneshot::channel();
+    let (resume, resumed) = tokio::sync::oneshot::channel();
+    test.storage.hold_body_at(stored.clone(), 2 * 1024 * 1024, reached, resumed).await;
+    HeldFile { stored, stalled, resume }
+}
+
+/// Pin a release stored in the cloud until coven has the first 2 MiB of its
+/// file `track.flac` and storage sends no more of it: where storage has the
+/// file, and what lets storage send the rest.
+async fn pin_until_stalled(
+    test: &TestManager,
+    release_id: &str,
+) -> (coven::ObjectPath, tokio::sync::oneshot::Sender<()>) {
+    let manager = test.library.manager();
+    let held = hold_partway(test, release_id, "track.flac").await;
+    manager.transfers.enqueue_pins(vec![release_id.to_string()]).await.unwrap();
+    let stalled = held.stalled().await;
+    local_bytes_until(manager, |local| local.pinning > 0).await;
+    stalled
 }
 
 /// Cancelling a pin partway removes what it downloaded: no partial download
-/// stays on this device, and none of the release's files has a cache entry.
+/// stays on this device, and none of the release's files is pinned.
 #[tokio::test]
 async fn cancelling_a_pin_removes_what_it_downloaded() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let transfers = test.library.transfers();
-    let home = connect_test_cloud(&test).await;
-    let track = large_track();
-    let release_id = uploaded_release_with_files(
-        manager,
-        &temp_dir,
-        "cancelled-pin",
-        "Cancelled Pin",
-        &[("track.flac", &track)],
-        false,
-    )
-    .await;
-    let file = release_files(manager, &release_id).await.remove(0);
-    manager.evict_file_for_test(file.file).await.unwrap();
+    let (release_id, _stored, _resume) = partly_pinned(&test, &temp_dir).await;
 
-    let (observed, stalled) = tokio::sync::oneshot::channel();
-    let (resume, resumed) = tokio::sync::oneshot::channel::<()>();
-    home.hold_body_at(last_stored_path(&home, manager), 2 * 1024 * 1024, observed, resumed).await;
-    let pin = bae_util::test_spawn::task({
-        let manager = manager.clone();
-        let release_id = release_id.clone();
-        async move { try_pin_directly(&manager, &release_id).await }
-    });
-    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, stalled)
-        .await
-        .expect("the pin reached its held body")
-        .unwrap();
-    wait_for_partial_download(manager).await;
+    manager.transfers.cancel_download(&release_id).await.unwrap();
 
-    transfers.cancel_download(&release_id).await.unwrap();
-    let after_cancel = manager.store.local_bytes().await.unwrap();
-    assert_eq!(after_cancel.pinning, 0, "the cancel removed the partial download");
-
-    // The cancel reaches the pin when its held body read next yields, so the
-    // body is let go; a body held for good leaves the pin waiting on it. The
-    // body may be gone already, when the cancel reached it first.
-    if resume.send(()).is_err() {
-        // The cancel reached the body first and dropped it.
-    }
-    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, pin)
-        .await
-        .expect("the cancel ended the pin")
-        .unwrap()
-        .expect_err("the cancel ended the download the pin waited on");
-    let local = manager.store.local_bytes().await.unwrap();
+    let local = local_bytes_until(manager, |local| local.pinning == 0).await;
     let audio = local
         .namespaces
         .iter()
         .find(|bytes| bytes.namespace == bae_records::synced::RELEASE_FILES_NAMESPACE)
         .expect("the audio namespace is declared");
-    assert_eq!((audio.pinned, audio.cached), (0, 0), "the release's files have no cache entry");
-    assert_eq!(local.pinning, 0);
-    assert_eq!(manager.store.files_pinned(&[file.file]).await.unwrap(), vec![Some(false)]);
+    assert_eq!(audio.pinned, 0);
+    assert_eq!(downloads_now(manager).await, []);
+    assert!(!all_files_kept(manager, &release_id).await);
 }
 
-/// Pausing keeps what a pin downloaded, and resuming fetches only the rest.
+/// Pausing keeps what a pin downloaded, and resuming fetches the rest alone.
 #[tokio::test]
 async fn resuming_a_paused_pin_fetches_only_the_rest() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
-    let home = connect_test_cloud(&test).await;
-    let track = large_track();
-    let release_id = uploaded_release_with_files(
-        manager,
-        &temp_dir,
-        "paused-pin",
-        "Paused Pin",
-        &[("track.flac", &track)],
-        false,
-    )
-    .await;
-    let file = release_files(manager, &release_id).await.remove(0);
-    manager.evict_file_for_test(file.file).await.unwrap();
-    let stored = last_stored_path(&home, manager);
-
-    let (observed, stalled) = tokio::sync::oneshot::channel();
-    let (_resume, resumed) = tokio::sync::oneshot::channel();
-    home.hold_body_at(stored.clone(), 2 * 1024 * 1024, observed, resumed).await;
-    manager.start().unwrap();
-    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, stalled)
-        .await
-        .expect("the pin reached its held body")
-        .unwrap();
-    wait_for_partial_download(manager).await;
+    let (release_id, stored, _resume) = partly_pinned(&test, &temp_dir).await;
 
     transfers.set_downloads_paused(true).await.unwrap();
+    downloads_until(transfers, |downloads| downloads[0].step == DownloadStep::Queued).await;
     let kept = manager.store.local_bytes().await.unwrap().pinning;
     assert!(kept > 0, "pausing keeps the partial download");
 
-    let before = home.request_trace().len();
+    let before = test.storage.request_trace().len();
     transfers.set_downloads_paused(false).await.unwrap();
-    wait_for_kept_release(manager, &release_id).await;
-    download_queue_until(&manager.transfers, |queue| queue.rows.is_empty()).await;
-    let fetched_from: Vec<u64> = home.request_trace()[before..]
-        .iter()
-        .filter_map(|request| match request {
-            coven::MemoryRequest::Read(path, Some(range)) if *path == stored => Some(range.start()),
-            _ => None,
-        })
-        .collect();
-    assert!(!fetched_from.is_empty(), "the resumed pin read the rest from storage");
+    downloads_ended(transfers, std::slice::from_ref(&release_id)).await.unwrap();
+    assert!(all_files_kept(manager, &release_id).await);
+    let starts = read_starts(&test.storage, before, &stored);
     assert!(
-        fetched_from.iter().all(|start| *start > 0),
-        "the resumed pin read from the start of the file again: {fetched_from:?}"
+        starts.iter().all(|start| *start > 0),
+        "the resumed pin read from the start of the file again: {starts:?}"
     );
     assert_eq!(manager.store.local_bytes().await.unwrap().pinning, 0);
+}
+
+/// A pin that runs of a release of two files: coven has the first whole, and
+/// storage sends no more of the second.
+struct PinWithOneFileWhole {
+    release_id: String,
+    /// The id of each of the release's files.
+    first: String,
+    second: String,
+    /// The size of the first file, which is larger than what coven has of the
+    /// second.
+    whole: u64,
+    _resume: tokio::sync::oneshot::Sender<()>,
+}
+
+async fn pin_with_one_file_whole(test: &TestManager, temp_dir: &TestFolder) -> PinWithOneFileWhole {
+    let manager = test.library.manager();
+    connect_test_cloud(test).await;
+    let (whole, partway) = (track_of(3), track_of(4));
+    let release_id = uploaded_release_with_files(
+        manager,
+        temp_dir,
+        "two-files",
+        "Album Title",
+        &[("first.flac", &whole), ("track.flac", &partway)],
+        false,
+    )
+    .await;
+    let files = release_files(manager, &release_id).await;
+    let named = |name| files.iter().find(|file| file.original_filename == name).unwrap().clone();
+    let (first, second) = (named("first.flac"), named("track.flac"));
+    manager.evict_file_for_test(first.file).await.unwrap();
+    let mut moving = manager.store.subscribe_download_file_transfers();
+    let (_stored, resume) = pin_until_stalled(test, &release_id).await;
+    let landed = async {
+        loop {
+            let changes = moving.next().await.expect("the store is open");
+            if changes.iter().any(|change| {
+                matches!(
+                    change,
+                    coven::TransferChange::Removed { file, end: coven::TransferEnd::Finished }
+                        if *file == first.file
+                )
+            }) {
+                break;
+            }
+        }
+    };
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, landed).await.unwrap();
+    PinWithOneFileWhole {
+        release_id,
+        first: first.id,
+        second: second.id,
+        whole: whole.len() as u64,
+        _resume: resume,
+    }
+}
+
+/// A file of a pin that coven has whole is done while the rest of the release
+/// downloads, before the write that pins them together.
+#[tokio::test]
+async fn a_pins_whole_file_is_done_while_the_rest_downloads() {
+    use bae_transfers::file_downloads::FileDownloadStage::{Done, Downloading};
+    let (test, temp_dir) = setup_test_manager().await;
+    let pin = pin_with_one_file_whole(&test, &temp_dir).await;
+
+    let store = &test.library.manager().store;
+    let mut files = bae_transfers::file_downloads::subscribe_file_downloads(store, &pin.release_id);
+    let shown = read_until(&mut files, |_| true).await;
+
+    assert_eq!(
+        [&pin.first, &pin.second].map(|file| shown[file]),
+        [(DownloadKind::Pin, Done), (DownloadKind::Pin, Downloading)]
+    );
+}
+
+/// A file that coven has downloaded whole counts in the release's progress from
+/// the first the app hears after a pause, before coven reaches the file again.
+#[tokio::test]
+async fn a_resumed_pin_counts_the_files_it_has_whole() {
+    let (test, temp_dir) = setup_test_manager().await;
+    let transfers = test.library.transfers();
+    let PinWithOneFileWhole { release_id, whole, .. } =
+        &pin_with_one_file_whole(&test, &temp_dir).await;
+    transfers.set_downloads_paused(true).await.unwrap();
+    downloads_until(transfers, |downloads| downloads[0].step == DownloadStep::Queued).await;
+    let held = hold_partway(&test, release_id, "track.flac").await;
+    let mut watch = transfers.watch_download_transfers();
+    watch.until(|pins| pins.is_empty()).await.unwrap();
+
+    transfers.set_downloads_paused(false).await.unwrap();
+    let resumed = tokio::time::timeout(
+        bae_util::test_channels::HANG_GUARD,
+        watch.until(|pins| !pins.is_empty()),
+    );
+    let Some(bae_transfers::DownloadTransfer::Pin(pin)) =
+        resumed.await.unwrap().unwrap().remove(release_id)
+    else {
+        panic!("the pin goes on");
+    };
+    assert!(pin.bytes_done >= *whole, "{pin:?}");
+    drop(held);
 }

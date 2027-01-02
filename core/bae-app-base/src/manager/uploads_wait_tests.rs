@@ -4,7 +4,7 @@
 use super::*;
 use crate::manager::listed_releases_tests::listed_release;
 use crate::manager::tests::*;
-use bae_records::UploadQueueWait;
+use bae_records::TransferWait;
 
 /// The name of the file whose missing original the move of `release_id`
 /// waits for, as the release's listing says.
@@ -32,13 +32,13 @@ async fn the_upload_queue_says_it_is_paused() {
         let uploads = listed_queues(manager).await.uploads.expect("a file is queued");
         (uploads.wait, uploads.paused)
     };
-    assert_eq!(upload_wait().await, (Some(UploadQueueWait::Paused), true));
+    assert_eq!(upload_wait().await, (Some(TransferWait::Paused), true));
     assert_eq!(row_missing(manager, &release.id).await, None);
 
     test.installation.lose_network();
     assert_eq!(
         upload_wait().await,
-        (Some(UploadQueueWait::Paused), true),
+        (Some(TransferWait::Paused), true),
         "the pause outranks the network"
     );
 }
@@ -60,7 +60,7 @@ async fn upload_queue_until(
 async fn earliest_retry_ms(manager: &LibraryManager) -> i64 {
     let queue = manager.store.uploads().await.unwrap();
     let retries = queue.files.iter().filter_map(|file| match file.phase {
-        coven::UploadPhase::Waiting(coven::UploadWait::Retrying { at }) => Some(at),
+        coven::UploadPhase::Waiting(coven::TransferWait::Retrying { at }) => Some(at),
         _ => None,
     });
     let at = retries.min().expect("a file waits for its retry");
@@ -73,7 +73,7 @@ async fn earliest_retry_ms(manager: &LibraryManager) -> i64 {
 /// person did not make, so the queue's control still offers Pause.
 #[tokio::test]
 async fn the_upload_queue_names_the_first_wait_that_holds() {
-    use UploadQueueWait::*;
+    use TransferWait::*;
     let held = |wait| UploadQueueRun { wait: Some(wait), paused: false };
     let paused = UploadQueueRun { wait: Some(Paused), paused: true };
     let (test, temp_dir, _clock) = library_on_a_stopped_clock().await;

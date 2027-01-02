@@ -33,10 +33,13 @@ fn the_upload_total_is_held_only_while_files_are_sent() {
 )]
 fn a_download_stream_holds_only_its_own_kind_of_download() {
     use bae_transfers::{DownloadTransfer, MoveToThisDeviceTransferProgress};
-    let pin = DownloadTransfer::Pin(
-        bae_transfers::DownloadTransferProgress::new("pinning", 10, 40).unwrap(),
-    );
-    let local = DownloadTransfer::MoveToThisDevice(MoveToThisDeviceTransferProgress::begin(40));
+    let pin = DownloadTransfer::Pin(bae_transfers::DownloadTransferProgress::new(10, 40));
+    let local = DownloadTransfer::MoveToThisDevice(MoveToThisDeviceTransferProgress {
+        file: None,
+        bytes_done: 0,
+        bytes_total: 40,
+        fraction: 0.0,
+    });
     let downloads = |transfers: &[(&str, &DownloadTransfer)]| {
         transfers
             .iter()
@@ -88,11 +91,16 @@ fn a_move_feed_holds_only_its_current_file_share() {
     let first = coven::FileId("00000000-0000-4000-8000-000000000001".parse().unwrap());
     let second = coven::FileId("00000000-0000-4000-8000-000000000002".parse().unwrap());
     let write = |file, before, done| {
-        let progress = bae_transfers::MoveToThisDeviceTransferProgress::of(coven::Progress {
-            step: coven::DeviceOnlyStep::Downloading { file, before, all: 80 },
-            done,
-            total: 40,
-        });
+        let progress = bae_transfers::MoveToThisDeviceTransferProgress {
+            file: Some(bae_transfers::MoveToThisDeviceFileProgress {
+                file,
+                bytes_done: done,
+                bytes_total: 40,
+            }),
+            bytes_done: before + done,
+            bytes_total: 80,
+            fraction: bae_types::progress::share_done(before + done, 80),
+        };
         write_move_to_this_device_transfers(
             &releases,
             &files,

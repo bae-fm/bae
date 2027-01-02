@@ -167,7 +167,7 @@ macro_rules! a_move_to_this_device_entry {
     ($($name:ident: $step:expr => $error:expr;)*) => {$(
         #[test]
         fn $name() {
-            let moving = entry(DownloadKind::MoveToThisDevice, $step);
+            let moving = entry(DownloadKind::Move, $step);
             assert_eq!(
                 release_download_status(NOT_PINNED, &[Pin, MoveToThisDevice], Some(&moving)),
                 None

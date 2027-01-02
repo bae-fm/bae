@@ -23,7 +23,6 @@ extension ShotScene {
                     fileCount: 9,
                     totalSize: 356_000_000,
                     release: BridgeQueuedRelease(title: "Glass Harbor"),
-                    createdAt: 0,
                     state: .failed(
                         error: .Diagnostic(
                             category: .network,

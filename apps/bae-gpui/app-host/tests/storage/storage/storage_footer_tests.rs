@@ -2,8 +2,9 @@ use std::{any::type_name, cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeDownloadTransferProgress, BridgeError, BridgeQueueWait,
-    BridgeReleaseQueueRun, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadTransfer, RecordingBugReporter,
+    BridgeReleaseQueueRun, BridgeTransferWait, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadQueueRun, BridgeUploadTransfer,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary, StorageQueues};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -127,12 +128,12 @@ fn moving() -> StorageQueues {
 const SUMMARY: &str = "12 releases · Total: 4.8 GB";
 
 fn run(wait: Option<BridgeQueueWait>) -> Option<BridgeReleaseQueueRun> {
-    let paused = wait == Some(BridgeQueueWait::Paused);
+    let paused = wait == Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused });
     Some(BridgeReleaseQueueRun { wait, paused, active: Some("rel-1".into()) })
 }
 
 /// Uploads that `wait` holds and the person did not pause.
-fn uploads(wait: Option<BridgeUploadQueueWait>) -> Option<BridgeUploadQueueRun> {
+fn uploads(wait: Option<BridgeTransferWait>) -> Option<BridgeUploadQueueRun> {
     Some(BridgeUploadQueueRun { wait, paused: false })
 }
 
@@ -150,7 +151,7 @@ async fn a_pause_sends_one_call_and_shows_paused_in_place_of_the_rate(_cx: &mut 
     footer.test.input("Pause uploads", |input| input.click("pause-uploads"));
     assert_eq!(footer.calls("set_sync_paused"), ["true"]);
     footer.answer("Hand on the paused uploads", |queues| {
-        let wait = Some(BridgeUploadQueueWait::Paused);
+        let wait = Some(BridgeTransferWait::Paused);
         queues.uploads = Some(BridgeUploadQueueRun { wait, paused: true })
     });
     assert!(footer.words().contains(&"Paused".to_owned()), "{:?}", footer.words());
@@ -174,7 +175,7 @@ async fn a_pause_sends_one_call_and_shows_paused_in_place_of_the_rate(_cx: &mut 
 #[gpui::test]
 async fn uploads_held_by_a_stopped_sync_read_paused_and_offer_pause(_cx: &mut TestAppContext) {
     let mut footer = Footer::open(StorageQueues {
-        uploads: uploads(Some(BridgeUploadQueueWait::Paused)),
+        uploads: uploads(Some(BridgeTransferWait::Paused)),
         downloads: None,
         outputs: None,
     })
@@ -274,7 +275,7 @@ async fn a_new_rate_renders_one_leaf_and_a_changed_queue_one_row(_cx: &mut TestA
         app.cx.update(|cx| {
             let queues = window.read(cx).unwrap().queues.clone();
             queues.update(cx, |queues, cx| {
-                queues.uploads = uploads(Some(BridgeUploadQueueWait::Offline));
+                queues.uploads = uploads(Some(BridgeTransferWait::Offline));
                 cx.notify();
             })
         })

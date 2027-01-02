@@ -150,7 +150,7 @@ pub struct BridgeQueuedRelease {
     pub title: String,
 }
 
-/// What a queued download does. Mirrors `DownloadKind`.
+/// What a queued download does, as coven's `DownloadKind` names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeDownloadKind {
     /// Keeps the release's files on this device.
@@ -160,10 +160,13 @@ pub enum BridgeDownloadKind {
     MoveToThisDevice,
 }
 
-mirror_enum! {
-    BridgeDownloadKind = bae_transfers::DownloadKind,
-    from_core: pub(crate) fn,
-    variants: { Pin, MoveToThisDevice },
+impl BridgeDownloadKind {
+    pub(crate) fn from_core(kind: coven::DownloadKind) -> Self {
+        match kind {
+            coven::DownloadKind::Pin => Self::Pin,
+            coven::DownloadKind::Move => Self::MoveToThisDevice,
+        }
+    }
 }
 
 /// A queued export's phase. Mirrors `OutputPhase`; how far an active one

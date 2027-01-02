@@ -3,7 +3,7 @@
 
 use crate::types::{BridgeOutputKind, BridgeOutputState};
 use bae_store::DbError;
-use bae_transfers::queued_releases::rows;
+use bae_transfers::output_rows;
 
 // Each entry of the export and save queue: the release, where it writes and
 // what, the release's album title while the library holds it, and where the
@@ -44,7 +44,7 @@ coven::fragment!(
            entry.target_dir AS output_folder, entry.preset,
            entry.state AS entry_state, entry.category AS entry_category,
            entry.error AS entry_error, held.*, album.*
-    FROM @bae_transfers::queued_releases::rows::OutputQueueRow AS entry
+    FROM @bae_transfers::output_rows::OutputQueueRow AS entry
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS held
            ON held.release_id = entry.release_id
     LEFT JOIN @bae_records::records::fragments::AlbumTitle AS album
@@ -58,7 +58,12 @@ pub(crate) fn output_state(
     category: Option<String>,
     error: Option<String>,
 ) -> Result<BridgeOutputState, DbError> {
-    Ok(BridgeOutputState::from_core(rows::entry_phase(&release_id, &state, category, error)?))
+    Ok(BridgeOutputState::from_core(output_rows::entry_phase(
+        &release_id,
+        &state,
+        category,
+        error,
+    )?))
 }
 
 /// The chosen folder as text.

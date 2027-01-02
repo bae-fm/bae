@@ -11,7 +11,7 @@ extension ShotScene {
     /// `pinning` being pinned, with no export.
     static func boardStorageQueues(
         pinning: String,
-        uploadsWait: BridgeUploadQueueWait? = nil
+        uploadsWait: BridgeTransferWait? = nil
     ) -> PreviewData.PreviewStorageQueues {
         PreviewData.PreviewStorageQueues(
             uploads: BridgeUploadQueueRun(wait: uploadsWait, paused: false),

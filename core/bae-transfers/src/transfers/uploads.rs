@@ -171,6 +171,11 @@ impl Transfers {
             coven::DrainOutcome::Metered => Err(TransferError::Storage(
                 "cloud uploads wait for an unmetered network".to_string(),
             )),
+            // The device has no network, so coven tries nothing until it has
+            // one, and then goes on by itself.
+            coven::DrainOutcome::Offline => {
+                Err(TransferError::Storage("cloud uploads wait for a network".to_string()))
+            }
             // Sync is not running, so the retry did not finish: because no
             // storage is set up, or, with storage set up, because a start of
             // sync failed.
@@ -225,6 +230,9 @@ impl Transfers {
             }
             coven::DrainOutcome::Metered => {
                 return Err("uploads held for a metered network during the fixture drain".into())
+            }
+            coven::DrainOutcome::Offline => {
+                return Err("uploads held for a network during the fixture drain".into())
             }
             coven::DrainOutcome::Drained { .. } | coven::DrainOutcome::QueueEmpty => {}
         }

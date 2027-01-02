@@ -341,10 +341,6 @@ mod pin_transfer_tests;
 #[path = "pin_tests.rs"]
 mod pin_tests;
 
-#[cfg(test)]
-#[path = "pin_progress_tests.rs"]
-mod pin_progress_tests;
-
 #[cfg(all(desktop, test))]
 #[path = "save_tests.rs"]
 mod save_tests;

@@ -15,7 +15,7 @@ final class PinningTests: HostedTestCase {
         try await screen.checkWork(.pausePinQueue) {
             try await screen.activate(pause)
             try await screen.untilSettled()
-            library.handle.fakeTransfers.oweDownloadCounts(counts(wait: .paused))
+            library.handle.fakeTransfers.oweDownloadCounts(counts(wait: .transfer(wait: .paused)))
         }
 
         XCTAssertNotNil(screen.find(.button("Resume")))
@@ -24,7 +24,7 @@ final class PinningTests: HostedTestCase {
     }
 
     func testResumeStartsTheQueue() async throws {
-        let (library, screen) = try await openPinning(wait: .paused)
+        let (library, screen) = try await openPinning(wait: .transfer(wait: .paused))
         let resume = try await screen.element(.button("Resume"))
         try await screen.checkWork(.resumePinQueue) {
             try await screen.activate(resume)
@@ -233,7 +233,6 @@ final class PinningTests: HostedTestCase {
             fileCount: 4,
             totalSize: 120_000_000,
             release: BridgeQueuedRelease(title: "The Window Above the Workshop"),
-            createdAt: 1,
             state: state
         )
     }
@@ -246,7 +245,7 @@ final class PinningTests: HostedTestCase {
             hasEntries: pin != nil,
             hasFailures: pin == .failed,
             wait: wait,
-            paused: wait == .paused
+            paused: wait == .transfer(wait: .paused)
         )
     }
 }

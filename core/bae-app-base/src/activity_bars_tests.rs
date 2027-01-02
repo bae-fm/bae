@@ -28,13 +28,15 @@ fn download_bar_of(
     download_bar(rows, &kind_fractions(kind, downloading))
 }
 
+/// A move to this device that has downloaded none of its 40 bytes.
+const MOVING: MoveToThisDeviceTransferProgress =
+    MoveToThisDeviceTransferProgress { file: None, bytes_done: 0, bytes_total: 40, fraction: 0.0 };
+
 /// `release`'s pin has downloaded `bytes_done` of its `bytes_total`.
 fn pinning(release: &str, bytes_done: u64, bytes_total: u64) -> (String, DownloadTransfer) {
     (
         release.to_string(),
-        DownloadTransfer::Pin(
-            DownloadTransferProgress::new(release, bytes_done, bytes_total).unwrap(),
-        ),
+        DownloadTransfer::Pin(DownloadTransferProgress::new(bytes_done, bytes_total)),
     )
 }
 
@@ -57,10 +59,8 @@ fn a_release_with_no_transfer_of_its_kind_adds_nothing() {
     let rows = download_rows(0.25, &[("second", 0.5)]);
     assert_eq!(download_bar_of(DownloadKind::Pin, &rows, &BTreeMap::new()), 0.25);
 
-    let moving = BTreeMap::from([(
-        "second".to_string(),
-        DownloadTransfer::MoveToThisDevice(MoveToThisDeviceTransferProgress::begin(40)),
-    )]);
+    let moving =
+        BTreeMap::from([("second".to_string(), DownloadTransfer::MoveToThisDevice(MOVING))]);
     assert_eq!(download_bar_of(DownloadKind::Pin, &rows, &moving), 0.25);
 }
 
@@ -95,15 +95,12 @@ fn an_upload_bar_adds_each_file_being_sent() {
 fn the_fractions_of_one_kind_leave_out_the_other_kind() {
     let downloading = BTreeMap::from([
         pinning("first", 20, 40),
-        (
-            "second".to_string(),
-            DownloadTransfer::MoveToThisDevice(MoveToThisDeviceTransferProgress::begin(40)),
-        ),
+        ("second".to_string(), DownloadTransfer::MoveToThisDevice(MOVING)),
     ]);
 
     let pins = kind_fractions(DownloadKind::Pin, &downloading);
     assert_eq!(pins.keys().collect::<Vec<_>>(), ["first"]);
-    let moves = kind_fractions(DownloadKind::MoveToThisDevice, &downloading);
+    let moves = kind_fractions(DownloadKind::Move, &downloading);
     assert_eq!(moves.keys().collect::<Vec<_>>(), ["second"]);
 }
 
@@ -190,7 +187,7 @@ async fn a_line_that_ended_leaves_the_other_lines_running() {
         ActivityBarsWatch::of(
             UploadBarWatch::of(store.results(uploads), store.subscribe_upload_transfers()),
             download(DownloadKind::Pin, &pins),
-            download(DownloadKind::MoveToThisDevice, &moves),
+            download(DownloadKind::Move, &moves),
             // A bug ends the syncing line's query on its first run too.
             SyncingBarWatch::of(
                 store.results(bae_views::subscribe_picture_bar(store).process(|_| {

@@ -4,8 +4,8 @@ use bae_gpui_bae_kit::{
     bridge_media_terms, strings::DesktopTimeZone, BridgeError, BridgeErrorCategory,
     BridgeMediaCount, BridgeMedium, BridgeReleaseQueueRun, BridgeReleaseUploadTransfer,
     BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSortField,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar,
-    BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadStep, LibraryHome,
+    BridgeTransferWait, BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar,
+    BridgeUploadQueueRun, BridgeUploadStep, LibraryHome,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::{storage_manager_arrow, WorkBudget};
@@ -406,7 +406,7 @@ async fn a_new_time_zone_redraws_the_dates_and_the_retry_time(_cx: &mut TestAppC
         .allow_draws(2, "The footer shows the upload queue");
     stage.window.counted(budget, |input| {
         // August 30, 2026 at 11:40 in UTC.
-        let wait = Some(BridgeUploadQueueWait::Retrying { at_ms: 1_788_090_000_000 });
+        let wait = Some(BridgeTransferWait::Retrying { at_ms: 1_788_090_000_000 });
         uploads.owe(Ok(Some(BridgeUploadQueueRun { wait, paused: false })));
         input.visual.run_until_parked();
     });

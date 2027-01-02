@@ -176,6 +176,7 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         | E::MoveFinished { .. }
         | E::MoveBound { .. }
         | E::NotInCloud { .. }
+        | E::RepeatedFile { .. }
         | E::StoredHere { .. }
         | E::StorageFolder(_)
         | E::Disk(_)

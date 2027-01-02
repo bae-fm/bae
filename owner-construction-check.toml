@@ -1620,9 +1620,8 @@ task_types = [
     # One background task or thread a caller started, reporting its failure.
     "bae_diagnostics::background::ReportedTask",
     "bae_diagnostics::background::ReportedThread",
-    # One running pin of a release, and the progress it reports.
-    "bae_transfers::queued_releases::RunningOp",
-    "bae_transfers::transfers::pin_transfer::TransferProgressFeed",
+    # One running export or save of a release.
+    "bae_transfers::output_queue::RunningOp",
     # One scan pass's file reads with what its wait for room needs, and what one
     # finished removal leaves to announce.
     "bae_import_base::folder_scanner::file_reads::FileReads",
@@ -1761,14 +1760,13 @@ task_types = [
     "bae_bridge_shared::catalog_apply::BridgeCatalogApply",
     "bae_bridge_shared::operation_runtime::AbortOnDrop",
     # A guard that stops one save or one setup call's work when its call is
-    # dropped, and one pin's transfer.
+    # dropped.
     "bae_transfers::transfers::save_encoder::CancelSaveOnDrop",
     "bae_sync_status::sync_status::setup_calls::CancelSetupOnDrop",
     # One standing call on an open library, which holds the library's session
     # open while the call runs, its close waiting for it.
     "bae_bridge::host::library_sessions::RunningCall",
-    "bae_transfers::transfers::pin_transfer::ReleaseTransfer",
-    "bae_transfers::queued_releases::Running",
+    "bae_transfers::output_queue::Running",
     # One look for the computer that keeps a library: what coven reads its
     # addresses from, the stage it is in and its running search.
     "bae_own_computer::finder::Looking",
@@ -2422,9 +2420,6 @@ task_types = [
     "LibraryManager::store_fixture_verdict",
 ]
 "core/bae-app-base/src/manager/fixture/playing.rs" = ["LibraryManager::write_resume_point"]
-# The move-to-this-device's task: its running op holds the abort a cancel or a pause
-# uses.
-"core/bae-transfers/src/transfers/locality.rs" = ["Transfers::start_move_to_this_device"]
 # An export's task: its running op holds the abort a cancel uses.
 "core/bae-transfers/src/transfers/output.rs" = ["Transfers::run_output_worker"]
 # The writer thread of an output stream: the stream's handle stops it and
@@ -2772,11 +2767,6 @@ task_types = [
     "resume_join",
 ]
 "core/bae-app-base/src/manager/service.rs" = ["LibraryManager::new"]
-"core/bae-transfers/src/transfers/pin_transfer.rs" = [
-    "ReleaseTransfer::new",
-    # A pin's task: its running op holds the abort a cancel uses.
-    "spawn_transfer",
-]
 "core/bae-mcp/src/lib.rs" = [
     # The server's count of the tool calls under way, which its stop ends.
     "listen",
@@ -2848,10 +2838,7 @@ task_types = [
 "core/bae-track-audio/src/data_source/local.rs" = ["LocalReader::new"]
 "core/bae-track-audio/src/storage_fetch.rs" = ["StorageFetches::new"]
 "core/bae-track-audio/src/track_sources.rs" = ["SourceStream::start"]
-"core/bae-transfers/src/queued_releases.rs" = [
-    "QueuedReleases::clone",
-    "QueuedReleases::new",
-]
+"core/bae-transfers/src/output_queue.rs" = ["Outputs::new"]
 "core/bae-transfers/src/release_transfers.rs" = [
     "ReleaseTransfers::clone",
     "ReleaseTransfers::new",
@@ -2897,7 +2884,7 @@ homes = [
     "core/bae-import/list/src/",
     "core/bae-transfers/src/download_entry.rs",
     "core/bae-transfers/src/queue_counts.rs",
-    "core/bae-transfers/src/queued_releases/",
+    "core/bae-transfers/src/output_queue/",
     "core/bae-views/src/",
 ]
 
@@ -3625,20 +3612,14 @@ tables = [
 
 [[database.domains]]
 name = "transfers"
-owner = "bae_transfers::queued_releases::QueuedReleases"
+owner = "bae_transfers::output_queue::Outputs"
 homes = [
-    "core/bae-transfers/src/download_batch.rs",
-    "core/bae-transfers/src/download_entry.rs",
     "core/bae-transfers/src/queue_counts.rs",
-    "core/bae-transfers/src/queued_releases.rs",
-    "core/bae-transfers/src/queued_releases/",
+    "core/bae-transfers/src/output_queue.rs",
+    "core/bae-transfers/src/output_queue/",
+    "core/bae-transfers/src/output_rows.rs",
 ]
-tables = [
-    "release_queues",
-    "download_queue",
-    "download_batch",
-    "output_queue",
-]
+tables = ["output_queue_pause", "output_queue"]
 
 [[database.domains]]
 name = "store test tables"
@@ -3664,8 +3645,6 @@ tables = [
     # Tables of the views' test part, which only its tests run on.
     "watched_insert",
     "release_listing_refresh_counted",
-    "upload_batch",
-    "picture_batch",
     "composer_work",
     "composer_release",
     "composer_unlinked_credit",

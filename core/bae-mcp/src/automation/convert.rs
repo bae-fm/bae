@@ -109,7 +109,7 @@ pub(super) fn automation_output_snapshot(
                     error: bae_diagnostics::UiError::Diagnostic { detail, .. },
                 } => AutomationOutputState::Failed { error: detail },
             };
-            let kind = match op.payload.kind {
+            let kind = match op.request.kind {
                 OutputKind::Export => AutomationOutputKind::Export,
                 OutputKind::Save { preset, .. } => {
                     AutomationOutputKind::Save { preset_name: preset.name }
@@ -117,7 +117,7 @@ pub(super) fn automation_output_snapshot(
             };
             AutomationOutputOp {
                 release_id: op.release_id,
-                target_dir: op.payload.target_dir.to_string_lossy().to_string(),
+                target_dir: op.request.target_dir.to_string_lossy().to_string(),
                 file_count: op.file_count,
                 total_size: op.total_size,
                 release: row

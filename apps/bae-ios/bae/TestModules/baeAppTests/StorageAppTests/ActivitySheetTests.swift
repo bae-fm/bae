@@ -94,7 +94,6 @@ final class ActivitySheetTests: HostedTestCase {
             fileCount: 3,
             totalSize: 52_000_000,
             release: BridgeQueuedRelease(title: "Lines Across the Kiln"),
-            createdAt: 1,
             state: .active
         )
         let queued = BridgeDownloadOp(
@@ -103,7 +102,6 @@ final class ActivitySheetTests: HostedTestCase {
             fileCount: 2,
             totalSize: 28_000_000,
             release: nil,
-            createdAt: 2,
             state: .queued
         )
         let library = FakeLibrary(

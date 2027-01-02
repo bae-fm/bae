@@ -69,8 +69,6 @@ async fn check_release_detachment(devices: &crate::test_libraries::TwoDevices, u
                 expected
             );
         }
-        devices.pause().await;
-        manager.store.unlock_store_key().await.unwrap();
         move_to_this_device_and_wait(
             &manager.transfers,
             std::slice::from_ref(&release.id),
@@ -78,6 +76,7 @@ async fn check_release_detachment(devices: &crate::test_libraries::TwoDevices, u
         )
         .await
         .unwrap();
+        devices.pause().await;
     } else {
         transfers.cancel_release_transition(&release.id).await.unwrap();
         // Retrying the command cannot undo the local state.
@@ -436,69 +435,27 @@ async fn unpinning_a_local_release_leaves_its_files_here() {
     );
 }
 
-/// Making a release local switches its files in the write that ends its
-/// queue entry: a write that can't end it switches nothing, so the release
-/// is never local with its entry still queued.
+/// Moving a release to this device switches every file of it here, puts each in
+/// the release's folder, and ends its download.
 #[tokio::test]
-async fn the_write_that_switches_a_releases_files_ends_its_entry() {
+async fn a_release_moved_to_this_device_has_every_file_here() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let transfers = test.library.transfers();
-    connect_test_cloud(&test).await;
-    let release = insert_local_release_with_files(
-        &manager.records,
-        &temp_dir,
-        "uploaded",
-        "Uploaded",
-        &[("track.flac", b"track-bytes")],
-    )
-    .await;
-    transfers.upload_release(&release.id).await.unwrap();
-    transfers.drain_uploads_expecting_work().await.unwrap();
-    let files = release_files(manager, &release.id).await;
-    assert!(files.iter().all(|file| file.stored));
-
-    // The copies are ready, but the release has no entry in the queue to end:
-    // the write is refused and switches no file.
-    let refused_folder = temp_dir.create_folder("refused");
-    let paths = files
-        .iter()
-        .map(|file| {
-            let path = bae_records::stored_name::copy_path(FOLDER, &file.original_filename);
-            (file.file, path)
-        })
-        .collect();
-    let (_stop, stopped) = tokio::sync::watch::channel(false);
-    let prepared =
-        manager.store.prepare_device_only(&refused_folder, paths, &stopped, |_| {}).await.unwrap();
-    let entry = bae_transfers::tables::worker_moves::active_entry::<bae_transfers::DownloadRequest>(
-        &release.id,
-    );
-    let refused = manager
-        .store
-        .call(move |sql| {
-            sql.make_device_only(prepared)?;
-            entry.finish_on(sql)
-        })
-        .await;
-    assert!(
-        matches!(refused, Err(bae_store::DbError::EntryCancelled { .. })),
-        "no entry was queued for the write to end: {refused:?}"
-    );
-    assert!(
-        release_files(manager, &release.id).await.iter().all(|file| file.stored),
-        "a write that can't end the entry switches no file"
-    );
+    let release_id = insert_pinnable_release(&test).await;
+    assert!(release_files(manager, &release_id).await.iter().all(|file| file.stored));
 
     let folder = temp_dir.create_folder("local");
-    move_to_this_device_and_wait(&manager.transfers, std::slice::from_ref(&release.id), &folder)
+    move_to_this_device_and_wait(&manager.transfers, std::slice::from_ref(&release_id), &folder)
         .await
         .unwrap();
-    assert!(
-        release_files(manager, &release.id).await.iter().all(|file| !file.stored),
-        "moving it to this device switched every file here"
+
+    assert!(release_files(manager, &release_id).await.iter().all(|file| !file.stored));
+    assert_eq!(
+        std::fs::read(folder.join(FOLDER).join("track.flac")).unwrap(),
+        b"track-bytes",
+        "the copy is in the release's folder"
     );
-    assert!(download_queue_now(manager).await.rows.is_empty(), "and took it out of the queue");
+    assert_eq!(downloads_now(manager).await, []);
 }
 
 /// A move to the cloud queues its files in one write; a release with no
@@ -540,7 +497,7 @@ async fn insert_release_without_files(manager: &TestManager) -> String {
 #[tokio::test]
 async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_download() {
     use bae_transfers::file_downloads::FileDownloadStage::{Done, Downloading, Waiting};
-    use bae_transfers::DownloadKind::MoveToThisDevice;
+    use coven::DownloadKind::Move;
 
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
@@ -592,11 +549,7 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
     let shown = downloads.next_inline().await.unwrap().unwrap();
     assert_eq!(
         files.iter().map(|file| shown.get(&file.id).copied()).collect::<Vec<_>>(),
-        [
-            Some((MoveToThisDevice, Done)),
-            Some((MoveToThisDevice, Downloading)),
-            Some((MoveToThisDevice, Waiting)),
-        ]
+        [Some((Move, Done)), Some((Move, Downloading)), Some((Move, Waiting)),]
     );
 
     let listed = tokio::time::timeout(
@@ -629,7 +582,7 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
     .await
     .expect("a release whose files switched is listed no more")
     .unwrap();
-    assert!(download_queue_now(manager).await.rows.is_empty());
+    assert!(downloads_now(manager).await.is_empty());
     assert!(downloads.next_inline().await.unwrap().unwrap().is_empty());
 }
 
@@ -656,7 +609,7 @@ async fn cancelling_a_move_to_this_device_leaves_the_release_in_the_cloud() {
         panic!("the uploaded file is stored");
     };
     let (reached, observed) = tokio::sync::oneshot::channel();
-    let (resume, resumed) = tokio::sync::oneshot::channel();
+    let (_resume, resumed) = tokio::sync::oneshot::channel();
     home.hold_body_at(
         coven::ObjectPath::file(
             manager.store.store_id_for_test(),
@@ -673,41 +626,37 @@ async fn cancelling_a_move_to_this_device_leaves_the_release_in_the_cloud() {
     transfers.move_releases_to_this_device(vec![release_id.clone()], &dest).await.unwrap();
     observed.await.unwrap();
     transfers.cancel_release_transition(&release_id).await.unwrap();
-    // The aborted download dropped the held read with it.
-    drop(resume);
-
-    assert!(download_queue_now(manager).await.rows.is_empty(), "the cancel took the entry out");
-    // Coven removes what a dropped call made in the next write.
-    transfers.set_downloads_paused(true).await.unwrap();
-    transfers.set_downloads_paused(false).await.unwrap();
+    assert!(downloads_now(manager).await.is_empty(), "the cancel took the entry out");
     assert!(
         release_files(manager, &release_id).await.iter().all(|file| file.stored),
         "cancellation leaves every file in the cloud"
     );
+    // coven removes the copies as the move it stopped ends, before it runs the
+    // next download.
+    crate::test_libraries::pin_and_wait(transfers, &release_id).await.unwrap();
     assert_eq!(temp_dir.entries(&dest).len(), 0, "no copy is left");
 }
 
 const REL_NONE: &str = "cdb5eed8-db50-45f6-814a-dc623215ae04"; // was "rel-none"
 
-/// A release whose pin failed has a failed entry in the download queue;
-/// moving it to this device queues the move-to-this-device in the entry's place, and the
-/// write that switches its files takes it out.
+/// Moving a release whose pin failed to this device has coven move it in the
+/// pin's place, and the download ends once its files are here.
 #[tokio::test]
 async fn making_a_release_local_replaces_its_failed_pin() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
     let release_id = insert_pinnable_release(&test).await;
-    test.storage.set_online(false);
-    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    download_queue_until(&manager.transfers, |queue| {
-        matches!(
-            queue.rows.first().map(|row| &row.op.state),
-            Some(bae_transfers::DownloadPhase::Failed { .. })
-        )
-    })
-    .await;
-    test.storage.set_online(true);
+    let file = release_files(manager, &release_id).await.remove(0);
+    let refused = stored_path(manager, &file.id).await;
+    test.storage
+        .set_faults(coven::Faults {
+            read_failures: [(refused, coven::StorageFailure::Authentication)].into(),
+            ..coven::Faults::none()
+        })
+        .await;
+    crate::test_libraries::pin_and_wait(transfers, &release_id).await.unwrap_err();
+    test.storage.set_faults(coven::Faults::none()).await;
 
     let folder = temp_dir.create_folder("local");
     move_to_this_device_and_wait(&manager.transfers, std::slice::from_ref(&release_id), &folder)
@@ -715,14 +664,13 @@ async fn making_a_release_local_replaces_its_failed_pin() {
         .unwrap();
 
     assert!(
-        download_queue_now(manager).await.rows.is_empty(),
+        downloads_now(manager).await.is_empty(),
         "a release moved to this device has no download entry"
     );
     assert!(release_files(manager, &release_id).await.iter().all(|file| !file.stored));
 }
 
-/// A move-to-this-device of a release whose pin waits takes the pin's place
-/// in the queue.
+/// A move to this device of a release whose pin waits takes the pin's place.
 #[tokio::test]
 async fn a_move_to_this_device_takes_a_waiting_pins_place() {
     let (test, temp_dir) = setup_test_manager().await;
@@ -738,13 +686,10 @@ async fn a_move_to_this_device_takes_a_waiting_pins_place() {
         .unwrap();
 
     assert_eq!(queued, vec![release_id.clone()]);
-    let rows = download_queue_now(manager).await.rows;
-    assert_eq!(rows.len(), 1);
+    let downloads = downloads_now(manager).await;
     assert_eq!(
-        rows[0].op.payload,
-        bae_transfers::DownloadRequest::MoveToThisDevice {
-            target_dir: temp_dir.path().to_path_buf()
-        },
+        downloads.iter().map(|download| download.kind).collect::<Vec<_>>(),
+        [coven::DownloadKind::Move],
         "the move took the pin's place"
     );
 }
@@ -772,7 +717,7 @@ async fn a_move_to_this_device_of_a_local_release_is_passed_over() {
         .unwrap();
 
     assert!(queued.is_empty());
-    assert!(download_queue_now(manager).await.rows.is_empty());
+    assert!(downloads_now(manager).await.is_empty());
     let file = release_files(manager, &release.id).await.remove(0);
     assert_eq!(
         manager.records.read_release_file(file.file, &bae_util::test_files::lease()).await.unwrap(),

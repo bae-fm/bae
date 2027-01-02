@@ -1,13 +1,11 @@
 //! What holds a transfer queue back, as the Storage Manager and the Activity
 //! panel show it.
 
-/// What holds a queue back. Mirrors `QueueWait`.
+/// What holds a queue of releases back. Mirrors `QueueWait`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeQueueWait {
-    /// The person paused the queue.
-    Paused,
-    /// The device has no usable network.
-    Offline,
+    /// What holds uploads back too, in the same words.
+    Transfer { wait: BridgeTransferWait },
     /// The computer that keeps the library does not answer.
     Computer {
         /// The computer's name.
@@ -19,31 +17,28 @@ mirror_enum! {
     BridgeQueueWait = bae_transfers::QueueWait,
     from_core: pub fn,
     variants: {
-        Paused,
-        Offline,
+        Transfer(wait: (BridgeTransferWait)),
         Computer(computer),
     },
 }
 
-/// Localization key for what holds a queue back ("Paused", "Waiting for
-/// network"). The UI resolves it against the `Core` table; `Computer` takes
-/// the computer's name as its `computer` argument.
+/// Localization key for what holds a queue of releases back ("Paused",
+/// "Waiting for Ana's Mac"). The UI resolves it against the `Core` table;
+/// `Transfer` takes the arguments of its wait's own key, and `Computer` the
+/// computer's name as its `computer` argument.
 #[uniffi::export]
 pub fn bridge_queue_wait_key(wait: BridgeQueueWait) -> String {
     match wait {
-        BridgeQueueWait::Paused => "core.queue.wait.paused",
-        BridgeQueueWait::Offline => "core.queue.wait.offline",
-        BridgeQueueWait::Computer { .. } => "core.queue.wait.computer",
+        BridgeQueueWait::Transfer { wait } => bridge_transfer_wait_key(wait),
+        BridgeQueueWait::Computer { .. } => "core.queue.wait.computer".to_string(),
     }
-    .to_string()
 }
 
-/// What keeps the upload queue from sending its waiting files. Mirrors
-/// `UploadQueueWait`.
+/// What holds transfers back. Mirrors `TransferWait`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeUploadQueueWait {
-    /// Nothing sends the queue's files: the person paused uploads, or sync
-    /// isn't running.
+pub enum BridgeTransferWait {
+    /// The person paused the queue, or sync isn't running for a queue that
+    /// needs it.
     Paused,
     /// The device has no usable network.
     Offline,
@@ -54,22 +49,22 @@ pub enum BridgeUploadQueueWait {
     Retrying { at_ms: i64 },
 }
 
-/// Localization key for what holds the upload queue back ("Paused", "Retrying
-/// at {time}"). The UI resolves it against the `Core` table; `Retrying`
-/// takes the clock time as its `time` argument.
+/// Localization key for what holds transfers back ("Paused", "Retrying at
+/// {time}"). The UI resolves it against the `Core` table; `Retrying` takes
+/// the clock time as its `time` argument.
 #[uniffi::export]
-pub fn bridge_upload_queue_wait_key(wait: BridgeUploadQueueWait) -> String {
+pub fn bridge_transfer_wait_key(wait: BridgeTransferWait) -> String {
     match wait {
-        BridgeUploadQueueWait::Paused => "core.queue.wait.paused",
-        BridgeUploadQueueWait::Offline => "core.queue.wait.offline",
-        BridgeUploadQueueWait::Metered => "core.queue.wait.metered",
-        BridgeUploadQueueWait::Retrying { .. } => "core.queue.wait.retrying",
+        BridgeTransferWait::Paused => "core.queue.wait.paused",
+        BridgeTransferWait::Offline => "core.queue.wait.offline",
+        BridgeTransferWait::Metered => "core.queue.wait.metered",
+        BridgeTransferWait::Retrying { .. } => "core.queue.wait.retrying",
     }
     .to_string()
 }
 
 mirror_enum! {
-    crate::BridgeUploadQueueWait = bae_records::UploadQueueWait,
+    crate::BridgeTransferWait = bae_records::TransferWait,
     from_core: pub fn,
     variants: {
         Paused,

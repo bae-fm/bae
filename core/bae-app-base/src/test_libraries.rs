@@ -38,11 +38,10 @@ pub use replacements::{
     stop_once_recorded, stop_reset, stopped_reset, stopped_restore, KeysReplacedElsewhere,
     RegisteringSeen,
 };
-#[cfg(test)]
-pub(crate) use storage::download_queue_until;
 pub use storage::{
-    connect_storage, move_to_this_device_and_wait, remove_uploaded_file, storage_library,
-    storage_library_with_installation, storage_library_within, StorageLibraryCopy,
+    connect_storage, downloads_ended, downloads_until, move_to_this_device_and_wait, pin_and_wait,
+    remove_uploaded_file, storage_library, storage_library_with_installation,
+    storage_library_within, StorageLibraryCopy,
 };
 
 use crate::{CancellationToken, LibraryManager};

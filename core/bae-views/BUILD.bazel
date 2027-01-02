@@ -880,7 +880,6 @@ rust_test(
         "//core/bae-records:bae-records",
         "//core/bae-store:bae-store",
         "//core/bae-sync-status:bae-sync-status",
-        "//core/bae-transfers:bae-transfers",
         "//core/bae-types:bae-types",
         "//core/bae-util:bae-util",
         "@crates//:coven-0.1.0",

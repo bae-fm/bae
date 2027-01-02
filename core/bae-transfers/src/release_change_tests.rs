@@ -15,11 +15,11 @@ fn a_release_with_files_to_upload_is_uploading() {
 
 #[test]
 fn a_waiting_or_running_download_is_on_its_way() {
-    let entry = DownloadEntry { kind: DownloadKind::MoveToThisDevice, step: DownloadStep::Queued };
+    let entry = DownloadEntry { kind: DownloadKind::Move, step: DownloadStep::Queued };
     assert_eq!(
         ReleaseChange::of_release(None, Some(&entry)),
         Some(ReleaseChange::Downloading {
-            kind: DownloadKind::MoveToThisDevice,
+            kind: DownloadKind::Move,
             step: PendingDownloadStep::Queued
         })
     );

@@ -1,6 +1,5 @@
 //! Pinning a release: what a pin keeps, how its failures read, and the
-//! pinned count each release's storage row keeps. What a pin's progress counts is in
-//! `pin_progress_tests.rs`.
+//! pinned count each release's storage row keeps.
 
 use super::*;
 use crate::manager::tests::*;
@@ -199,14 +198,7 @@ fn a_release_s_storage_counts_its_pins_and_queued_files_on_each_device() {
 
         let manager = devices.a().manager();
         let transfers = devices.a().transfers();
-        transfers
-            .pin_release_files_for_test(
-                &theirs.id,
-                transfers.started_pin_entry_for_test(&theirs.id).await,
-                |_| {},
-            )
-            .await
-            .unwrap();
+        pin_directly(manager, &theirs.id).await;
         assert_eq!(
             storage_row(&manager.store, &theirs.id).await,
             vec!["1 files, 11 bytes, stored 1, 1 pinned, 0 queued, first place as queued"]
@@ -252,24 +244,11 @@ async fn a_file_a_pin_downloads_reads_as_downloading() {
 
     // The memory provider holds the read of the stored file until the test
     // has seen it downloading.
-    let files_prefix = coven::ObjectPrefix::files(manager.store.store_id_for_test());
-    let stored = home
-        .request_trace()
-        .into_iter()
-        .rev()
-        .find_map(|request| match request {
-            coven::MemoryRequest::Create(path) if files_prefix.contains(&path) => Some(path),
-            _ => None,
-        })
-        .expect("the upload created the stored file");
     let (observed, reading) = tokio::sync::oneshot::channel();
     let (resume, resumed) = tokio::sync::oneshot::channel();
-    home.hold_next_read(stored, observed, resumed).await;
-    let pin = bae_util::test_spawn::task({
-        let manager = test.library.manager().clone();
-        let release_id = release_id.clone();
-        async move { try_pin_directly(&manager, &release_id).await }
-    });
+    home.hold_next_read(stored_path(manager, &file.id).await, observed, resumed).await;
+    let transfers = test.library.transfers();
+    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
     let fetched = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             for change in files.next().await.unwrap() {
@@ -288,7 +267,7 @@ async fn a_file_a_pin_downloads_reads_as_downloading() {
         (shown.get(&file.id), fetched),
         (
             Some(&(
-                bae_transfers::DownloadKind::Pin,
+                coven::DownloadKind::Pin,
                 bae_transfers::file_downloads::FileDownloadStage::Downloading
             )),
             file.file
@@ -298,7 +277,9 @@ async fn a_file_a_pin_downloads_reads_as_downloading() {
     reading.await.unwrap();
     resume.send(()).unwrap();
 
-    pin.await.unwrap().unwrap();
+    crate::test_libraries::downloads_ended(transfers, std::slice::from_ref(&release_id))
+        .await
+        .unwrap();
     assert!(all_files_kept(manager, &release_id).await, "a kept file downloads no more");
 }
 
@@ -351,100 +332,66 @@ async fn album_detail_releases_carry_their_own_pin_state() {
     }
 }
 
-/// A pin the provider refuses — bad credentials, a missing bucket — is about
-/// the cloud setup the person fixes, not an internal fault.
-#[tokio::test]
-async fn a_pin_the_provider_refuses_is_a_storage_setup_failure() {
-    let (test, temp_dir) = setup_test_manager().await;
+/// A pin that the provider refuses with `failure` fails with what the person
+/// fixes in the cloud's setup.
+async fn a_refused_pin_is_a_storage_setup_failure(failure: coven::StorageFailure) {
+    let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let transfers = test.library.transfers();
-    let home = connect_test_cloud(&test).await;
-    let release = insert_local_release_with_files(
-        &manager.records,
-        &temp_dir,
-        "pin-refused",
-        "Pin Refused",
-        &[("track.flac", b"track-bytes")],
-    )
-    .await;
-    transfers.upload_release(&release.id).await.unwrap();
-    transfers.drain_uploads_expecting_work().await.unwrap();
-    let file = release_files(manager, &release.id).await[0].file;
-    manager.evict_file_for_test(file).await.unwrap();
+    let release_id = insert_pinnable_release(&test).await;
     // The pin's read of the stored file is refused, not whatever request
     // comes next: sync runs, and its passes make requests of their own.
-    let files = coven::ObjectPrefix::files(manager.store.store_id_for_test());
-    let stored = home
-        .request_trace()
-        .into_iter()
-        .rev()
-        .find_map(|request| match request {
-            coven::MemoryRequest::Create(path) if files.contains(&path) => Some(path),
-            _ => None,
-        })
-        .expect("the upload created the stored file");
-
-    for failure in [coven::StorageFailure::Authentication, coven::StorageFailure::ContainerNotFound]
-    {
-        home.set_faults(coven::Faults {
-            read_failures: [(stored.clone(), failure)].into(),
+    let file = release_files(manager, &release_id).await.remove(0);
+    let stored = stored_path(manager, &file.id).await;
+    test.storage
+        .set_faults(coven::Faults {
+            read_failures: [(stored, failure)].into(),
             ..coven::Faults::none()
         })
         .await;
-        let error = transfers
-            .pin_release_files_for_test(
-                &release.id,
-                transfers.started_pin_entry_for_test(&release.id).await,
-                |_| {},
-            )
-            .await
-            .expect_err("the provider refuses the read");
 
-        assert_eq!(
-            error.category(),
-            bae_diagnostics::UiErrorCategory::Storage(failure),
-            "{failure:?}: {error}"
-        );
-    }
+    let error = crate::test_libraries::pin_and_wait(test.library.transfers(), &release_id)
+        .await
+        .expect_err("the provider refuses the read");
+
+    let bae_diagnostics::UiError::Diagnostic { category, detail, .. } = error;
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::Storage(failure), "{detail}");
 }
 
-/// A pin that cannot reach the cloud is a network failure the person retries
-/// once they are back online, not an internal fault: coven's typed reason
-/// reaches the category the UI renders.
 #[tokio::test]
-async fn a_pin_the_cloud_cannot_serve_is_a_network_failure() {
+async fn a_pin_with_bad_credentials_is_a_storage_setup_failure() {
+    a_refused_pin_is_a_storage_setup_failure(coven::StorageFailure::Authentication).await;
+}
+
+#[tokio::test]
+async fn a_pin_from_a_missing_bucket_is_a_storage_setup_failure() {
+    a_refused_pin_is_a_storage_setup_failure(coven::StorageFailure::ContainerNotFound).await;
+}
+
+/// A pin keeps the release's files and leaves its cover evictable: the cover is
+/// bae's own picture, and counts in no pin.
+#[tokio::test]
+async fn a_pin_keeps_the_audio_and_leaves_the_cover_evictable() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
-    let home = connect_test_cloud(&test).await;
+    connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
         &manager.records,
         &temp_dir,
-        "pin-offline",
-        "Pin Offline",
+        "unpinned-with-cover",
+        "Unpinned With Cover",
         &[("track.flac", b"track-bytes")],
     )
     .await;
+    store_test_cover(manager, &release.id, b"cover-bytes-are-longer").await;
     transfers.upload_release(&release.id).await.unwrap();
     transfers.drain_uploads_expecting_work().await.unwrap();
-    let file = release_files(manager, &release.id).await[0].file;
-    manager.evict_file_for_test(file).await.unwrap();
-    home.set_online(false);
 
-    let error = transfers
-        .pin_release_files_for_test(
-            &release.id,
-            transfers.started_pin_entry_for_test(&release.id).await,
-            |_| {},
-        )
-        .await
-        .expect_err("the pin cannot fetch the file");
+    pin_directly(manager, &release.id).await;
 
-    assert_eq!(
-        error.category(),
-        bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::Network),
-        "{error}"
-    );
+    let file_id = release_files(manager, &release.id).await[0].id.clone();
+    assert!(file_pinned(manager, bae_records::synced::RELEASE_FILES_NAMESPACE, &file_id).await);
+    assert!(!file_pinned(manager, bae_records::synced::COVER_BROWSE_NAMESPACE, &release.id).await);
 }
 
 /// The coven file each of a release's files carries.

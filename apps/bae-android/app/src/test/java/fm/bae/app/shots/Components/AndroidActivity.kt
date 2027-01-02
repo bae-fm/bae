@@ -16,6 +16,7 @@ import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge_shared.BridgeMetadataWait
 import uniffi.bae_bridge_shared.BridgeQueueWait
+import uniffi.bae_bridge_shared.BridgeTransferWait
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
 import uniffi.bae_bridge_sync.BridgeTransferBatch
 
@@ -41,7 +42,7 @@ class AndroidActivityShots : BaeBoardShot() {
                                 pins =
                                     BridgeDownloadQueueActivity(
                                         BridgeTransferBatch(done = 1u, total = 3u),
-                                        wait = BridgeQueueWait.Paused,
+                                        wait = BridgeQueueWait.Transfer(BridgeTransferWait.Paused),
                                         paused = true,
                                     ),
                             ),

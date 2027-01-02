@@ -264,12 +264,13 @@ pub struct DbReleaseUpload {
     pub missing: Option<String>,
 }
 
-/// What keeps the upload queue from sending its waiting files, as coven says
-/// it of each file's upload and of the network.
+/// What holds transfers of the library's files back, as coven says it of each
+/// upload and download and of the network. Uploads and the queues of releases
+/// show it in the same words.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum UploadQueueWait {
-    /// Nothing sends the queue's files: the person paused uploads, or sync
-    /// isn't running.
+pub enum TransferWait {
+    /// The person paused the queue, or sync isn't running for a queue that
+    /// needs it.
     Paused,
     /// The device has no usable network.
     Offline,

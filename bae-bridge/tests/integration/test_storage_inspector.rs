@@ -3,7 +3,8 @@
 
 use crate::test_live_reads::{inspecting, inspector_until as shown_until};
 use bae_app_base::test_libraries::{
-    all_files_kept, connect_storage, insert_local_release_with_files, storage_library, TestLibrary,
+    all_files_kept, connect_storage, downloads_ended, insert_local_release_with_files,
+    storage_library, TestLibrary,
 };
 use bae_bridge_shared::live_reads::{DetailSnapshot, LiveDetail};
 use bae_bridge_transfers::{
@@ -11,8 +12,6 @@ use bae_bridge_transfers::{
     BridgeStorageInspectorTransfer,
 };
 use bae_store::live_query::LiveQueryError;
-use bae_transfers::tables::worker_moves;
-use bae_transfers::DownloadRequest;
 use bae_util::test_files::TestFolder;
 
 /// A library with one release, its one file uploaded and not pinned.
@@ -91,9 +90,10 @@ async fn the_inspector_never_reads_a_pin_out_of_the_queue_before_its_files_are_k
     shown_until(&inspector, |value| value.files.iter().all(|file| file.download.is_none())).await;
     for round in 0..=20 {
         transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-        let ended = transfers.settle_download_worker_for_test();
+        let pinned = [release_id.clone()];
+        let ended = downloads_ended(transfers, &pinned);
         if round == 0 {
-            ended.await;
+            ended.await.unwrap();
         } else {
             // Not `save_while_pulling`, which drops the pull under way when
             // its wait ends: a check runs here to its end, the check of the
@@ -101,7 +101,7 @@ async fn the_inspector_never_reads_a_pin_out_of_the_queue_before_its_files_are_k
             let mut ended = std::pin::pin!(ended);
             loop {
                 tokio::select! {
-                    () = &mut ended => break,
+                    ended = &mut ended => break ended.unwrap(),
                     snapshot = inspector.next() => {
                         let snapshot = snapshot.expect("the inspector reads");
                         check_pinning_value(&library, &release_id, round, snapshot).await;
@@ -109,14 +109,6 @@ async fn the_inspector_never_reads_a_pin_out_of_the_queue_before_its_files_are_k
                 }
             }
         }
-        // The worker found nothing more to start, which is also so after a
-        // failed pin and while it holds an entry back.
-        let queue = transfers.download_snapshot().await.unwrap();
-        assert!(
-            queue.rows.is_empty(),
-            "round {round}: the pin left its release in the download queue: {:?}",
-            queue.rows
-        );
         assert!(
             all_files_kept(library.manager(), &release_id).await,
             "round {round}: the pin ended with a file not kept"
@@ -195,6 +187,8 @@ async fn the_inspector_counts_the_files_a_move_to_this_device_waits_on() {
     else {
         panic!("the moving release's download counts its files: {:?}", moving.transfers);
     };
+    let waiting = BridgeFileDownload::Waiting { kind: BridgeDownloadKind::MoveToThisDevice };
+    assert!(moving.files.iter().all(|file| file.download.as_ref() == Some(&waiting)));
     assert_eq!(
         summary
             .iter()
@@ -209,24 +203,24 @@ async fn the_inspector_counts_the_files_a_move_to_this_device_waits_on() {
 /// retry it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_failed_pin_shows_no_file_pins() {
-    let (library, release_id, _folder) = library_with_uploaded_release().await;
+    let (library, _pinned, folder) = library_with_uploaded_release().await;
     let transfers = library.transfers();
+    let release = insert_local_release_with_files(
+        library.records(),
+        &folder,
+        "here",
+        "Album Title A",
+        &[("track.flac", b"track-bytes")],
+    )
+    .await;
 
     transfers.set_downloads_paused(true).await.unwrap();
-    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    let inspector = inspector_of(&library, &release_id);
+    transfers.enqueue_pins(vec![release.id.clone()]).await.unwrap();
+    let inspector = inspector_of(&library, &release.id);
     shown_until(&inspector, |value| value.files.iter().all(|file| file.download.is_some())).await;
 
-    let failing = release_id.clone();
-    let failure = bae_diagnostics::UiError::diagnostic(
-        bae_diagnostics::UiErrorCategory::Internal,
-        "the network connection was lost",
-    );
-    assert!(library
-        .store()
-        .call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &failing, &failure))
-        .await
-        .unwrap());
+    // No file of it is in the cloud, so its pin fails.
+    transfers.set_downloads_paused(false).await.unwrap();
     let failed =
         shown_until(&inspector, |value| value.files.iter().all(|file| file.download.is_none()))
             .await;

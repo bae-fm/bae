@@ -259,7 +259,6 @@ pub(super) fn pin(state: BridgeDownloadState) -> BridgeStorageInspectorTransfer 
         file_count: 1,
         total_size: 2,
         release: Some(BridgeQueuedRelease { title: "Album".into() }),
-        created_at: 0,
         state,
     };
     BridgeStorageInspectorTransfer::Download { operation, summary }

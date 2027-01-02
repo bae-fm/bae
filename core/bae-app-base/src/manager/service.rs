@@ -262,8 +262,8 @@ impl LibraryManager {
     pub fn watch_activity_bars(&self) -> crate::ActivityBarsWatch {
         crate::ActivityBarsWatch::of(
             self.watch_upload_bar(),
-            self.watch_download_bar(bae_transfers::DownloadKind::Pin),
-            self.watch_download_bar(bae_transfers::DownloadKind::MoveToThisDevice),
+            self.watch_download_bar(coven::DownloadKind::Pin),
+            self.watch_download_bar(coven::DownloadKind::Move),
             self.watch_syncing_bar(),
         )
     }
@@ -299,7 +299,7 @@ impl LibraryManager {
     /// A watch that computes the bar of the download line of `kind` again
     /// whenever its rows' live query reruns or the progress of a release
     /// downloading as `kind` moves.
-    pub fn watch_download_bar(&self, kind: bae_transfers::DownloadKind) -> crate::DownloadBarWatch {
+    pub fn watch_download_bar(&self, kind: coven::DownloadKind) -> crate::DownloadBarWatch {
         crate::DownloadBarWatch::of(
             kind,
             bae_store::live_results::LiveResults::new(

@@ -79,13 +79,15 @@ impl BridgePendingReason {
                 | coven::OriginalProblem::Unreadable => K::FileUnavailable,
                 coven::OriginalProblem::Changed => K::FileChanged,
             },
-            R::FileUnavailable(coven::FileMissingReason::Lost) => K::FileLost,
+            R::FileUnavailable(
+                coven::FileMissingReason::Lost | coven::FileMissingReason::NotStored,
+            ) => K::FileLost,
             R::Original { failure, .. } => match bae_sync_status::FileProblem::of_failure(*failure)
             {
                 bae_sync_status::FileProblem::OriginalMissing => K::FileUnavailable,
                 bae_sync_status::FileProblem::OriginalChanged => K::FileChanged,
             },
-            R::Failed(_) | R::RebuildFailed => K::Failed,
+            R::Failed(_) | R::RebuildFailed | R::Copy { .. } => K::Failed,
             R::Rejected(_) => K::Rejected,
             R::Cleanup { .. } => K::Cleanup,
             R::Paused => K::Paused,

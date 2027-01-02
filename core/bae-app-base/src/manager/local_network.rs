@@ -8,24 +8,18 @@ use super::*;
 impl LibraryManager {
     /// Follow `network` until the library closes: each time the app comes to
     /// the front coven tries the computer that keeps the library again at
-    /// once, the download queue tries the pins that wait for an original on
-    /// that computer, and the sync status says whether the system refuses bae
-    /// the local network. Call once after construction, with a tokio runtime available.
+    /// once, and the pins that wait for an original on that computer, and the
+    /// sync status says whether the system refuses bae the local network. Call
+    /// once after construction, with a tokio runtime available.
     pub(crate) fn follow_local_network(&self, network: &LocalNetwork) -> Result<(), LibraryError> {
         let mut front = network.front();
         let store = self.store.clone();
-        let transfers = self.transfers.clone();
-        let diagnostics = self.diagnostics.clone();
         self.spawn_supervised_task(
             "follow the app coming to the front",
             async move {
                 loop {
                     front.next().await;
                     store.computer_needed();
-                    if let Err(error) = transfers.try_waiting_pins().await {
-                        diagnostics
-                            .report_failure("try the pins that wait for an original", &error);
-                    }
                 }
             },
             |_| {},

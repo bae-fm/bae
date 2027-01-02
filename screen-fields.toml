@@ -26,7 +26,6 @@ unread = [
     "BridgeComposerDetailItem::Work.part",
     "BridgeComposerDetailRow.heading",
     "BridgeCoverItemLabel::Remote.source_name",
-    "BridgeDownloadOp.created_at",
     "BridgeFile.is_image",
     "BridgeFolderCandidate.skipped",
     "BridgeIdentifyRun.providers",

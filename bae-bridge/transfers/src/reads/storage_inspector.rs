@@ -96,7 +96,7 @@ coven::fragment!(
 // does, and where the file stands in it.
 coven::fragment!(
     InspectedDownload {
-        kind: bae_transfers::DownloadKind,
+        kind: coven::DownloadKind,
         stage: bae_transfers::file_downloads::FileDownloadStage,
         download_file_id: sql,
         download_release_id: sql,

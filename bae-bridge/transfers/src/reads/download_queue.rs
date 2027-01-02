@@ -1,7 +1,7 @@
-//! The Downloads list's reads: its window, with how many entries come before
-//! it, how many entries it has, the key of the entry at a position, and how
-//! many entries are in each phase. The list's order is the order queued, and
-//! an entry's key is its place in it.
+//! The Downloads list's reads: its window, with how many downloads come before
+//! it, how many it has, the key of the one at a position, and how many are in
+//! each phase. The list's order is the order asked, and a download's key is its
+//! place in it.
 
 use crate::types::{BridgeDownloadOp, BridgeQueueWait};
 use bae_bridge_shared::BridgeCountLabel;
@@ -13,27 +13,39 @@ use bae_store::{statement_optional, DbError, ReadContext, Store};
 use bae_transfers::queue_counts::DownloadQueueHold;
 use bae_transfers::ReleaseQueueProgress;
 
-// The entries at or after the place `from`, at most `limit` of them. A window
-// read returns its order's column ahead of any `*`, which coven needs to
-// narrow a full window to the writes at or before its last row.
+// The entries at or after the place `from`, at most `limit` of them: picked
+// first by their places, so a download queued after a full window doesn't rerun
+// it, and then shown. A window read returns its order's column ahead of any
+// `*`, which coven needs to narrow a full window to the writes at or before its
+// last row.
 coven::read!(
     DownloadWindow(from: i64, limit: i64) { position: i64 },
     r#"
-    SELECT shown.queued_place AS position, shown.*
-    FROM @crate::reads::transfer_rows::ShownDownload AS shown
-    WHERE shown.queued_place >= :from
-    ORDER BY shown.queued_place
+    SELECT picked.position, shown.*
+    FROM (SELECT entry.position, entry.release_id
+          FROM @bae_transfers::download_rows::DownloadQueuePlace AS entry
+          WHERE entry.position >= :from
+          ORDER BY entry.position
+          LIMIT :limit) AS picked
+    CROSS JOIN @crate::reads::transfer_rows::ShownDownload AS shown
+            ON shown.release_id = picked.release_id
+    ORDER BY picked.position
     LIMIT :limit
 "#
 );
 
-// [`DownloadWindow`] from the list's top.
+// [`DownloadWindow`], from the list's top.
 coven::read!(
     DownloadTop(limit: i64) { position: i64 },
     r#"
-    SELECT shown.queued_place AS position, shown.*
-    FROM @crate::reads::transfer_rows::ShownDownload AS shown
-    ORDER BY shown.queued_place
+    SELECT picked.position, shown.*
+    FROM (SELECT entry.position, entry.release_id
+          FROM @bae_transfers::download_rows::DownloadQueuePlace AS entry
+          ORDER BY entry.position
+          LIMIT :limit) AS picked
+    CROSS JOIN @crate::reads::transfer_rows::ShownDownload AS shown
+            ON shown.release_id = picked.release_id
+    ORDER BY picked.position
     LIMIT :limit
 "#
 );
@@ -43,7 +55,7 @@ coven::read!(
     DownloadListLength { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM @bae_transfers::queued_releases::rows::DownloadQueuePlace AS entry
+    FROM @bae_transfers::download_rows::DownloadQueuePlace AS entry
 "#
 );
 
@@ -52,7 +64,7 @@ coven::read!(
     DownloadsBefore(position: i64) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM @bae_transfers::queued_releases::rows::DownloadQueuePlace AS entry
+    FROM @bae_transfers::download_rows::DownloadQueuePlace AS entry
     WHERE entry.position < :position
 "#
 );
@@ -64,12 +76,12 @@ coven::read!(
     DownloadPlaceAt(index: i64) { position: i64 },
     r#"
     SELECT entry.position
-    FROM @bae_transfers::queued_releases::rows::DownloadQueuePlace AS entry
+    FROM @bae_transfers::download_rows::DownloadQueuePlace AS entry
     ORDER BY entry.position
     LIMIT 1 OFFSET min(
         :index,
         (SELECT COUNT(*)
-         FROM @bae_transfers::queued_releases::rows::DownloadQueuePlace AS counted) - 1)
+         FROM @bae_transfers::download_rows::DownloadQueuePlace AS counted) - 1)
 "#
 );
 
@@ -221,3 +233,7 @@ pub(crate) mod cost;
 #[cfg(test)]
 #[path = "download_queue_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "download_queue_originals_tests.rs"]
+mod originals_tests;

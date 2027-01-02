@@ -51,7 +51,6 @@ extension PreviewData {
                 title:
                     "Album Title with an Intentionally Long Descriptive Subtitle"
             ),
-            createdAt: queuedAt(minutesAgo: 1),
             state: .active
         ),
         BridgeDownloadOp(
@@ -60,7 +59,6 @@ extension PreviewData {
             fileCount: 9,
             totalSize: 210_000_000,
             release: BridgeQueuedRelease(title: "B"),
-            createdAt: queuedAt(minutesAgo: 3),
             state: .queued
         ),
         BridgeDownloadOp(
@@ -69,7 +67,6 @@ extension PreviewData {
             fileCount: 15,
             totalSize: 512_000_000,
             release: BridgeQueuedRelease(title: "Album Title C"),
-            createdAt: queuedAt(minutesAgo: 8),
             state: .failed(
                 error: .Diagnostic(
                     category: .network,

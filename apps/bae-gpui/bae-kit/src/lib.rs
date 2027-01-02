@@ -163,7 +163,7 @@ pub use bae_bridge_shared::{
 };
 pub use bae_bridge_shared::{
     BridgeCountLabel, BridgeMetadataWait, BridgeQueueWait, BridgeReleaseStorageAction,
-    BridgeUploadQueueWait,
+    BridgeTransferWait,
 };
 pub use bae_bridge_shared::{BridgeCountdown, BridgeFolderLabel, BridgeSideHeading};
 pub use bae_bridge_shared::{

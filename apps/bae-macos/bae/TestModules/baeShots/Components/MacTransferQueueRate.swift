@@ -25,17 +25,17 @@ extension ShotScene {
         transferQueueRate(
             "mac.component.transfer-queue-rate.waiting",
             .uploads,
-            hold: BridgeUploadQueueWait.offline.text
+            hold: BridgeTransferWait.offline.text
         ),
         transferQueueRate(
             "mac.component.transfer-queue-rate.retrying",
             .uploads,
-            hold: BridgeUploadQueueWait.retrying(atMs: retryTimeMs).text
+            hold: BridgeTransferWait.retrying(atMs: retryTimeMs).text
         ),
         transferQueueRate(
             "mac.component.transfer-queue-rate.paused",
             .downloads,
-            hold: BridgeQueueWait.paused.text,
+            hold: BridgeQueueWait.transfer(wait: .paused).text,
             paused: true
         ),
     ]

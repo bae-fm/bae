@@ -18,10 +18,7 @@ fn subjects_name_what_they_are_before_a_library_opens() {
     );
     for file in [
         S::Upload { device: coven::DeviceId(2), object: coven::ObjectId(uuid::Uuid::from_u128(9)) },
-        S::Download {
-            device: coven::DeviceId(2),
-            object: coven::ObjectId(uuid::Uuid::from_u128(9)),
-        },
+        S::Download { id: coven::DownloadId(5) },
         S::Keep { file: coven::FileId(uuid::Uuid::from_u128(9)) },
         S::Move { id: coven::MoveId(3) },
     ] {

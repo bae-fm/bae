@@ -6,7 +6,7 @@ use super::LibraryManager;
 /// What holds the upload queue back, while the queue holds a file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct UploadQueueRun {
-    pub(super) wait: Option<bae_records::UploadQueueWait>,
+    pub(super) wait: Option<bae_records::TransferWait>,
     pub(super) paused: bool,
 }
 

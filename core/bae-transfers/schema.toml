@@ -1,2 +1,2 @@
 [[part]]
-sql = ["src/queued_releases/tables.sql"]
+sql = ["src/output_queue/tables.sql"]

@@ -6,8 +6,8 @@ use std::{
 use bae_gpui_bae_kit::{
     diagnostics::BugReports, strings::DesktopTimeZone, theme::GpuiWindowTheme,
     BridgeDownloadTransferProgress, BridgeError, BridgeQueueWait, BridgeReleaseQueueRun,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadQueueRun,
-    BridgeUploadQueueWait, BridgeUploadTransfer, RecordingBugReporter,
+    BridgeTransferWait, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadQueueRun, BridgeUploadTransfer, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{DeviceTimeZone, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::{DownloadStore, FastStream, LatestFeed, OutboxStore, UnansweredCount};
@@ -35,25 +35,31 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
         draw(TransferQueue::Outputs(release_run(None)), window, cx)
     }),
     component("gpui.component.transfer-queue-rate.waiting", |window, cx| {
-        draw(uploads(Some(BridgeUploadQueueWait::Offline)), window, cx)
+        draw(uploads(Some(BridgeTransferWait::Offline)), window, cx)
     }),
     component("gpui.component.transfer-queue-rate.retrying", |window, cx| {
         // 6:40 PM, at UTC.
-        let wait = BridgeUploadQueueWait::Retrying { at_ms: 67_200_000 };
+        let wait = BridgeTransferWait::Retrying { at_ms: 67_200_000 };
         draw(uploads(Some(wait)), window, cx)
     }),
     component("gpui.component.transfer-queue-rate.paused", |window, cx| {
-        draw(TransferQueue::Downloads(release_run(Some(BridgeQueueWait::Paused))), window, cx)
+        draw(
+            TransferQueue::Downloads(release_run(Some(BridgeQueueWait::Transfer {
+                wait: BridgeTransferWait::Paused,
+            }))),
+            window,
+            cx,
+        )
     }),
 ];
 
-fn uploads(wait: Option<BridgeUploadQueueWait>) -> TransferQueue {
+fn uploads(wait: Option<BridgeTransferWait>) -> TransferQueue {
     TransferQueue::Uploads(BridgeUploadQueueRun { wait, paused: false })
 }
 
 /// A download or export queue running the release the streams have values for.
 pub(super) fn release_run(wait: Option<BridgeQueueWait>) -> BridgeReleaseQueueRun {
-    let paused = wait == Some(BridgeQueueWait::Paused);
+    let paused = wait == Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused });
     BridgeReleaseQueueRun { wait, paused, active: Some(RELEASE.into()) }
 }
 

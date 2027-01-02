@@ -201,28 +201,60 @@ pub async fn remove_uploaded_file(
     manager.evict_file_for_test(reference.id()).await.unwrap();
 }
 
-/// Wait until the download queue's live read holds what `done` looks for,
-/// and return that queue.
-pub(crate) async fn download_queue_until(
+/// Wait until the library's downloads are what `done` looks for, and return
+/// them.
+pub async fn downloads_until(
     transfers: &bae_transfers::Transfers,
-    done: impl Fn(&bae_transfers::DownloadSnapshot) -> bool,
-) -> bae_transfers::DownloadSnapshot {
-    let mut values = transfers.subscribe_download_snapshot();
+    done: impl Fn(&[bae_transfers::download_rows::ListedDownload]) -> bool,
+) -> Vec<bae_transfers::download_rows::ListedDownload> {
+    let mut values = transfers.subscribe_downloads();
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let queue = values.next_inline().await.expect("the query stays open").unwrap();
-            if done(&queue) {
-                return queue;
+            let downloads = values.next_inline().await.expect("the query stays open").unwrap();
+            if done(&downloads) {
+                return downloads;
             }
         }
     })
     .await
-    .expect("the download queue reaches the state waited for")
+    .expect("the downloads reach the state waited for")
 }
 
-/// Queue `release_ids` to be moved to this device into `folder` and wait
-/// until the download queue has run them: `Ok` when it holds none waiting or
-/// running and none failed, else the first failure's error.
+/// Wait until each download of `release_ids` ended: `Ok` when each finished,
+/// else the error that the first one that failed shows.
+pub async fn downloads_ended(
+    transfers: &bae_transfers::Transfers,
+    release_ids: &[String],
+) -> Result<(), bae_diagnostics::UiError> {
+    let failed = |step: &bae_transfers::DownloadStep| {
+        matches!(step, bae_transfers::DownloadStep::Failed { .. })
+    };
+    let left = downloads_until(transfers, |downloads| {
+        downloads.iter().all(|row| !release_ids.contains(&row.release_id) || failed(&row.step))
+    })
+    .await;
+    let error = left.into_iter().find_map(|row| match row.step {
+        bae_transfers::DownloadStep::Failed { error } if release_ids.contains(&row.release_id) => {
+            Some(error)
+        }
+        _ => None,
+    });
+    error.map_or(Ok(()), Err)
+}
+
+/// Pin `release_id` and wait until coven has every file of it whole on this
+/// device, or the pin failed.
+pub async fn pin_and_wait(
+    transfers: &bae_transfers::Transfers,
+    release_id: &str,
+) -> Result<(), bae_diagnostics::UiError> {
+    let release_ids = [release_id.to_string()];
+    transfers.enqueue_pins(release_ids.to_vec()).await.unwrap();
+    downloads_ended(transfers, &release_ids).await
+}
+
+/// Move `release_ids` to this device, into `folder`, and wait until coven ran
+/// the moves: `Ok` when each finished, else the first failure's text.
 pub async fn move_to_this_device_and_wait(
     transfers: &bae_transfers::Transfers,
     release_ids: &[String],
@@ -232,20 +264,7 @@ pub async fn move_to_this_device_and_wait(
         .move_releases_to_this_device(release_ids.to_vec(), folder)
         .await
         .map_err(|e| e.to_string())?;
-    let queue = download_queue_until(transfers, |queue| {
-        queue
-            .rows
-            .iter()
-            .all(|row| matches!(row.op.state, bae_transfers::DownloadPhase::Failed { .. }))
-    })
-    .await;
-    match queue.rows.into_iter().find_map(|row| match row.op.state {
-        bae_transfers::DownloadPhase::Failed {
-            error: bae_diagnostics::UiError::Diagnostic { detail, .. },
-        } => Some(detail),
-        _ => None,
-    }) {
-        Some(error) => Err(error),
-        None => Ok(()),
-    }
+    downloads_ended(transfers, release_ids)
+        .await
+        .map_err(|bae_diagnostics::UiError::Diagnostic { detail, .. }| detail)
 }

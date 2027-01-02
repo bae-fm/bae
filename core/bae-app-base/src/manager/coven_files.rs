@@ -56,23 +56,6 @@ impl LibraryManager {
         Ok(())
     }
 
-    /// Wait for every file of a release being pinned to be kept whole on
-    /// this device.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn wait_for_kept_release_for_test(&self, release_id: &str) {
-        let mut kept = self.records.subscribe_release_files_kept(release_id);
-        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            loop {
-                let kept = kept.next_inline().await.expect("the query stays open").unwrap();
-                if kept.values().all(|kept| *kept) {
-                    break;
-                }
-            }
-        })
-        .await
-        .expect("every kept file is whole here");
-    }
-
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn evict_file_for_test(&self, file: coven::FileId) -> Result<(), LibraryError> {
         Ok(self.store.evict_file(file).await?)

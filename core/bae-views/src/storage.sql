@@ -11,13 +11,12 @@
 -- row; `media_empty` and `media_key` as `release_media_sort` works them out
 -- from its `release_media`; `created_at`, when the release was added; its
 -- files' count and total size, `stored`, `pinned_count` and
--- `queued_count`, copied from its `release_storage` row; `download_queued`, 1 while this
--- device's download queue holds it queued, downloading or waiting for an
--- original on the computer that keeps the library; `download_failed`,
--- 1 while that queue holds it failed; `move_failed`, 1 while its
+-- `queued_count`, copied from its `release_storage` row; `download_queued`, 1 while
+-- coven has a download of it that is queued, runs or waits; `download_failed`,
+-- 1 while coven has one of it that failed; `move_failed`, 1 while its
 -- `release_storage` row names a file whose move failed because its original changed; and `storage_order`, where it sorts by
 -- storage, worked out from those in the same write: a failed download or move
--- first (0), uploading (1), pinning (2) while the download queue brings its files
+-- first (0), uploading (1), pinning (2) while a download brings its files
 -- to this device, local (3), pinned (4), in the cloud only (5). A release with
 -- an original that the computer keeping the library can't read sorts with the
 -- first ones, which the list's reads work out, since no table holds it.
@@ -188,11 +187,10 @@ BEGIN
            storage.stored,
            storage.pinned_count,
            storage.queued_count,
-           EXISTS (SELECT 1 FROM download_queue download
-                   WHERE download.release_id = r.id
-                     AND download.state IN ('queued', 'active', 'waiting')),
-           EXISTS (SELECT 1 FROM download_queue download
-                   WHERE download.release_id = r.id AND download.state = 'failed'),
+           EXISTS (SELECT 1 FROM coven_downloads download
+                   WHERE download.name = r.id AND download.state != 'failed'),
+           EXISTS (SELECT 1 FROM coven_downloads download
+                   WHERE download.name = r.id AND download.state = 'failed'),
            storage.failed_move_file IS NOT NULL
     FROM releases r
     JOIN release_storage storage ON storage.release_id = r.id
@@ -323,29 +321,29 @@ BEGIN
     WHERE release_id = NEW.release_id;
 END;
 
--- A release joining, moving through or leaving this device's download queue
--- moves its listing's `download_queued` and `download_failed` flags, in the
--- transaction that changes the queue: queued, downloading or waiting for an
--- original sets the first,
--- a failed download the second, and leaving the queue clears both. An entry names its release by id alone, so one whose
--- release is gone, or not listed yet, moves nothing: the listing's refresh
--- reads the queue as it writes the release's row.
-CREATE TRIGGER IF NOT EXISTS release_listing_pin_queued AFTER INSERT ON download_queue
+-- A download that coven adds, changes or ends moves its release's
+-- `download_queued` and `download_failed` flags, in the transaction that changes
+-- the download: one that is queued, runs or waits sets the first, a failed one
+-- the second, and its end clears both. A download names its release by id
+-- alone, so one whose release is gone, or not listed yet, moves nothing: the
+-- listing's refresh reads the downloads as it writes the release's row.
+CREATE TRIGGER IF NOT EXISTS release_listing_download_added AFTER INSERT ON coven_downloads
 BEGIN
-    UPDATE release_listing SET download_queued = NEW.state IN ('queued', 'active', 'waiting'),
+    UPDATE release_listing SET download_queued = NEW.state != 'failed',
         download_failed = NEW.state = 'failed'
-    WHERE release_id = NEW.release_id;
+    WHERE release_id = NEW.name;
 END;
 
-CREATE TRIGGER IF NOT EXISTS release_listing_pin_changed AFTER UPDATE OF state ON download_queue
+CREATE TRIGGER IF NOT EXISTS release_listing_download_changed
+AFTER UPDATE OF state ON coven_downloads
 BEGIN
-    UPDATE release_listing SET download_queued = NEW.state IN ('queued', 'active', 'waiting'),
+    UPDATE release_listing SET download_queued = NEW.state != 'failed',
         download_failed = NEW.state = 'failed'
-    WHERE release_id = NEW.release_id;
+    WHERE release_id = NEW.name;
 END;
 
-CREATE TRIGGER IF NOT EXISTS release_listing_pin_dequeued AFTER DELETE ON download_queue
+CREATE TRIGGER IF NOT EXISTS release_listing_download_ended AFTER DELETE ON coven_downloads
 BEGIN
     UPDATE release_listing SET download_queued = 0, download_failed = 0
-    WHERE release_id = OLD.release_id;
+    WHERE release_id = OLD.name;
 END;

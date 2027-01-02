@@ -5043,7 +5043,7 @@ nb = "{computer} kan ikke åpne {file}."
 fi = "{computer} ei voi avata tiedostoa {file}."
 
 [messages."core.queue.wait.metered"]
-comment = "What holds the upload queue back: files move only on unmetered networks and this one is metered."
+comment = "What holds a transfer queue back: files move only on unmetered networks and this one is metered."
 value = "Waiting for Wi-Fi"
 
 [messages."core.queue.wait.metered".translations]
@@ -5076,7 +5076,7 @@ nb = "Venter på Wi-Fi"
 fi = "Odottaa Wi-Fi-yhteyttä"
 
 [messages."core.queue.wait.retrying"]
-comment = "What holds the upload queue back: a failed attempt is held until a later time; {time} is that clock time."
+comment = "What holds a transfer queue back: a failed attempt is held until a later time; {time} is that clock time."
 args = { time = "Str" }
 value = "Retrying at {time}"
 

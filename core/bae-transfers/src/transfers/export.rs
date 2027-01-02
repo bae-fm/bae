@@ -4,6 +4,7 @@
 
 use super::output::output_percent;
 use super::*;
+use bae_records::DbFile;
 use tracing::info;
 
 impl Transfers {

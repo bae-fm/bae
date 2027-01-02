@@ -8,13 +8,13 @@ use bae_app_base::test_libraries::{
     storage_library, TestLibrary,
 };
 use bae_records::test_fixtures::aggregate_ordering::{
-    insert_files_out_of_natural_order, release_detail_db, FILES_IN_NATURAL_ORDER,
+    insert_files_out_of_natural_order, release_detail_db,
 };
 use bae_records::test_fixtures::storage_listing::{write_library, RELEASE_EARLY, RELEASE_LATE};
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::query_plan::query_plan;
-use bae_transfers::ReleaseQueueEntry;
-use bae_transfers::{DownloadRequest, Downloads, OutputKind, OutputRequest, Outputs};
+use bae_transfers::output_queue::Outputs;
+use bae_transfers::{OutputEntry, OutputKind, OutputRequest};
 use bae_util::test_files::TestFolder;
 use std::sync::Arc;
 
@@ -31,19 +31,11 @@ async fn cloud_library() -> (TestLibrary, Arc<coven::MemoryStorage>, TestFolder)
     (library, storage, folder)
 }
 
-fn download(release_id: &str) -> ReleaseQueueEntry<DownloadRequest> {
-    ReleaseQueueEntry {
-        release_id: release_id.to_string(),
-        created_at: 7,
-        payload: DownloadRequest::Pin,
-    }
-}
-
-fn export(release_id: &str) -> ReleaseQueueEntry<OutputRequest> {
-    ReleaseQueueEntry {
+fn export(release_id: &str) -> OutputEntry {
+    OutputEntry {
         release_id: release_id.to_string(),
         created_at: 3,
-        payload: OutputRequest { target_dir: "/exports".into(), kind: OutputKind::Export },
+        request: OutputRequest { target_dir: "/exports".into(), kind: OutputKind::Export },
     }
 }
 
@@ -117,12 +109,11 @@ async fn each_queue_shows_the_releases_entry_and_the_upload_names_it() {
     )
     .await;
     let store = library.store();
-    let downloads = Downloads::new(store.clone());
-    downloads.set_paused(true).await.unwrap();
-    downloads.enqueue_all(vec![download(&release.id)]).await.unwrap();
+    library.transfers().set_downloads_paused(true).await.unwrap();
+    library.transfers().enqueue_pins(vec![release.id.clone()]).await.unwrap();
     let outputs = Outputs::new(store.clone());
     outputs.set_paused(true).await.unwrap();
-    outputs.enqueue_all(vec![export(&release.id)]).await.unwrap();
+    outputs.enqueue(export(&release.id)).await.unwrap();
 
     let inspector = shown(store, &release.id).await;
 
@@ -165,11 +156,11 @@ async fn a_queued_save_names_its_preset() {
         },
     };
     Outputs::new(db.clone())
-        .enqueue_all(vec![ReleaseQueueEntry {
+        .enqueue(OutputEntry {
             release_id: RELEASE_A.to_string(),
             created_at: 3,
-            payload: OutputRequest { target_dir: "/exports".into(), kind: save },
-        }])
+            request: OutputRequest { target_dir: "/exports".into(), kind: save },
+        })
         .await
         .unwrap();
 
@@ -293,11 +284,19 @@ fn a_file_shows_what_is_wrong_with_its_original() {
 async fn the_inspectors_read_holds_the_releases_own_entries() {
     let (db, _tmp) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
     seed_person_album_release(&db).await;
-    Downloads::new(db.clone())
-        .enqueue_all(vec![download(RELEASE_A), download(RELEASE_B)])
-        .await
-        .unwrap();
-    Outputs::new(db.clone()).enqueue_all(vec![export(RELEASE_B)]).await.unwrap();
+    let folder = TestFolder::new();
+    let files: [(&str, &[u8]); 1] = [("a.flac", b"a")];
+    let records = test_records(&db);
+    let stored =
+        insert_local_release_with_files(&records, &folder, "stored", "Album Title", &files).await;
+    let file = records.get_files_for_release(&stored.id).await.unwrap()[0].file;
+    db.call(move |sql| {
+        let releases = [RELEASE_A.to_string(), RELEASE_B.to_string()];
+        bae_transfers::queue_pins_of_file_on(sql, &releases, file)
+    })
+    .await
+    .unwrap();
+    Outputs::new(db.clone()).enqueue(export(RELEASE_B)).await.unwrap();
 
     let mut live = subscribe_storage_inspector(&db, None);
     let unheld = answer_for(&mut live, selecting(&[RELEASE_B])).await;
@@ -400,31 +399,6 @@ async fn the_file_details_read_the_file_by_its_id() {
         }
     };
     assert!(read.is_none(), "the library holds no such file");
-}
-
-/// A queued move to this device marks each file of the selected release.
-#[tokio::test]
-async fn a_queued_move_to_this_device_marks_each_file() {
-    let (db, tmp) = release_detail_db(bae_app_base::SCHEMA).await;
-    insert_files_out_of_natural_order(&db, &tmp).await;
-    Downloads::new(db.clone())
-        .enqueue_all(vec![ReleaseQueueEntry {
-            payload: DownloadRequest::MoveToThisDevice { target_dir: tmp.path().to_owned() },
-            ..download(RELEASE_A)
-        }])
-        .await
-        .unwrap();
-
-    let inspector = shown(&db, RELEASE_A).await;
-
-    assert!(inspector.has_files);
-    assert_eq!(
-        inspector.files.iter().map(|file| file.download.clone()).collect::<Vec<_>>(),
-        vec![
-            Some(BridgeFileDownload::Waiting { kind: BridgeDownloadKind::MoveToThisDevice });
-            FILES_IN_NATURAL_ORDER.len()
-        ]
-    );
 }
 
 /// The read of the inspector's files walks the index of the release's files in

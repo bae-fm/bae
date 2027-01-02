@@ -1,6 +1,7 @@
 //! The library's views in its store: the listing and search tables, and what
 //! the detail views and the Storage Manager read, with the shapes a screen
-//! shows them in, and the batches of the transfer queues that the releases' progress is counted over.
+//! shows them in, and the releases and pictures of coven's transfers that the Activity
+//! panel counts.
 //! Their SQL is functions over coven's read context; [`LibraryViews`] runs
 //! them through the store and resolves what they read into what a screen
 //! shows.
@@ -73,8 +74,7 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 
 /// The schema this crate's tests open their stores on: records' and release
 /// storage's parts, people's and membership's, the sync status's part,
-/// playback's (the tables its tests read), the transfers' (the queues the
-/// release listing's pin triggers fire on) and the views'.
+/// playback's (the tables its tests read), the transfers' and the views'.
 #[cfg(test)]
 static TEST_SCHEMA: &bae_store::Schema = {
     static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[

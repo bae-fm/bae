@@ -169,7 +169,6 @@ object PreviewData {
             fileCount = fileCount,
             totalSize = totalSize,
             release = title?.let { BridgeQueuedRelease(title = it) },
-            createdAt = 0,
             state = state,
         )
 

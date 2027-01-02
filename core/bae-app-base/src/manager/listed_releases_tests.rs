@@ -1,7 +1,6 @@
 //! What the domains say of each release the Storage Manager lists, as the
 //! manager's tests read it through the domains' fragments: where its files
-//! are, the storage actions it offers, what waits in the upload queue, and
-//! its entry in the download queue.
+//! are, the storage actions it offers, and what waits in the upload queue.
 
 use super::LibraryManager;
 use bae_transfers::DbStorageActions;
@@ -21,8 +20,6 @@ pub(super) struct ListedRelease {
     pub(super) actions: DbStorageActions,
     /// What of it waits in this device's upload queue.
     pub(super) upload: Option<bae_records::DbReleaseUpload>,
-    /// Its entry in the download queue.
-    pub(super) download: Option<bae_transfers::DownloadEntry>,
     /// The file whose changed original failed its move.
     pub(super) failed_move_file: Option<String>,
 }
@@ -39,7 +36,6 @@ pub(super) async fn listed_releases(manager: &LibraryManager) -> Vec<ListedRelea
             pinned: row.storage.pinned(),
             actions: row.actions.actions(),
             upload: row.storage.upload().unwrap(),
-            download: row.download.as_ref().map(|queued| queued.entry().unwrap()),
             failed_move_file: row.storage.failed_move().map(|(file, _cause)| file.to_string()),
         })
         .collect()

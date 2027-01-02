@@ -106,15 +106,8 @@ fn move_release_on(sql: &WriteContext<'_>, release_id: &str) -> Result<u32, Stor
     Ok(count)
 }
 
-/// Unpin every file of `release_id`, as [`unpin_releases`] does for a
-/// release. coven has nothing to remove for a file on one device only.
-pub(crate) fn unpin_files_on(sql: &WriteContext<'_>, release_id: &str) -> Result<(), DbError> {
-    sql.unpin(&release_files_on(sql, release_id)?)?;
-    Ok(())
-}
-
 /// The coven files of `release_id`'s files, in their ids' order.
-fn release_files_on(
+pub(crate) fn release_files_on(
     sql: &WriteContext<'_>,
     release_id: &str,
 ) -> Result<Vec<coven::FileId>, DbError> {

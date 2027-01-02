@@ -8,7 +8,7 @@ use bae_store::{DbError, Store};
 coven::read!(
     StorageUploadQueue { paused: bool }
     record Option<BridgeUploadQueueRun> {
-        wait: Option<crate::types::BridgeUploadQueueWait> =
+        wait: Option<crate::types::BridgeTransferWait> =
             crate::reads::storage_queues::upload_wait(held)?,
         paused,
     },
@@ -58,8 +58,8 @@ coven::read!(
 /// What holds the upload queue back, as the app words it.
 pub(crate) fn upload_wait(
     held: bae_records::records::queued_uploads::UploadQueueHeld,
-) -> Result<Option<crate::types::BridgeUploadQueueWait>, DbError> {
-    Ok(held.wait()?.map(crate::types::BridgeUploadQueueWait::from_core))
+) -> Result<Option<crate::types::BridgeTransferWait>, DbError> {
+    Ok(held.wait()?.map(crate::types::BridgeTransferWait::from_core))
 }
 
 /// What holds the download queue back.

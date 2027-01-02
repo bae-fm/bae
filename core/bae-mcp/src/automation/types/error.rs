@@ -91,9 +91,7 @@ impl From<bae_transfers::TransferError> for AutomationError {
             E::SaveIo(e) => Self::Unavailable(e.to_string()),
             E::TrackMapping(e) => Self::Import(e),
             E::Storage(e) => Self::Unavailable(e),
-            error @ (E::Closed(_) | E::FileRead { .. } | E::MoveToThisDevice(_)) => {
-                Self::Unavailable(error.to_string())
-            }
+            error @ (E::Closed(_) | E::FileRead { .. }) => Self::Unavailable(error.to_string()),
             error @ (E::StorageMove(_) | E::KeptByAComputer { .. }) => {
                 UiError::diagnostic(error.category(), error).into()
             }
@@ -102,7 +100,7 @@ impl From<bae_transfers::TransferError> for AutomationError {
             E::Preferences(e) => Self::Internal(e.to_string()),
             E::Sync(e) => Self::Unavailable(e.to_string()),
             E::Validation(e) => Self::Validation(e),
-            error @ (E::FilenamePattern(_) | E::FolderPattern(_)) => {
+            error @ (E::FilenamePattern(_) | E::FolderPattern(_) | E::DownloadRefused { .. }) => {
                 Self::Validation(error.to_string())
             }
         }

@@ -51,12 +51,12 @@ extension ShotScene {
                 ),
                 pins: BridgeDownloadQueueActivity(
                     batch: BridgeTransferBatch(done: 1, total: 3),
-                    wait: .paused,
+                    wait: .transfer(wait: .paused),
                     paused: true
                 ),
                 movingToThisDevice: BridgeDownloadQueueActivity(
                     batch: BridgeTransferBatch(done: 0, total: 1),
-                    wait: .paused,
+                    wait: .transfer(wait: .paused),
                     paused: true
                 )
             ),

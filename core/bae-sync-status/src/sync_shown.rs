@@ -597,7 +597,9 @@ impl SyncStatusSnapshot {
             },
             PendingReason::Failed(LocalFailure::DiskFull) => SyncCauseLine::DeviceDiskFull,
             PendingReason::Failed(LocalFailure::DiskDenied) => SyncCauseLine::DeviceDiskDenied,
-            PendingReason::Failed(LocalFailure::DiskOther) => SyncCauseLine::BaeProblemOnDevice,
+            PendingReason::Failed(LocalFailure::DiskOther | LocalFailure::FileTooLarge) => {
+                SyncCauseLine::BaeProblemOnDevice
+            }
             PendingReason::Failed(LocalFailure::KeyCustody) => SyncCauseLine::DeviceKeysUnreadable,
             PendingReason::Failed(LocalFailure::Database) => SyncCauseLine::BaeProblemOnDevice,
             PendingReason::Failed(

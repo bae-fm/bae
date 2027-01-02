@@ -9,14 +9,10 @@ fn bug() -> coven::task::Bug {
 /// can act on.
 #[test]
 fn a_bug_in_a_file_read_shows_as_internal() {
-    let error = TransferError::file_read("read a cover", coven::FileReadError::Bug(bug()));
-    assert_eq!(error.category(), C::Internal, "{error}");
-}
-
-/// A panic in coven's move of a release to this device is a bug too.
-#[test]
-fn a_bug_in_a_move_to_this_device_shows_as_internal() {
-    let error = TransferError::MoveToThisDevice(Box::new(coven::DeviceOnlyError::Bug(bug())));
+    let error = TransferError::from(bae_records::ImageReadError::FileRead {
+        operation: "read a cover".to_string(),
+        error: Box::new(coven::FileReadError::Bug(bug())),
+    });
     assert_eq!(error.category(), C::Internal, "{error}");
 }
 

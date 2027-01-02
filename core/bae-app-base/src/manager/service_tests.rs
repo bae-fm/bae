@@ -1,60 +1,12 @@
 //! The manager's service: work run apart from its caller that panics,
-//! closing, emptying the transfer queues as the library opens, the
-//! upload transfer watches, and the import list a surface opens over the
+//! closing, the upload transfer watches, and the import list a surface opens over the
 //! library.
 
 use super::*;
 use crate::manager::tests::*;
-use crate::test_libraries::TestLibrary;
 use bae_import::triage::{TriageRowStatus, TriageStateLine};
 use bae_store::live_query::LiveQueryError;
 use bae_util::test_files::TestFolder;
-use coven::MemoryStorage;
-
-/// A library opened over a store whose download queue holds an entry opens
-/// with that entry and the pause the person left it with.
-#[tokio::test]
-async fn opening_a_library_keeps_its_download_queue() {
-    let app_dir = bae_app_dir::AppDir::temporary().unwrap();
-    let clock: coven::ClockRef = Arc::new(coven::SystemClock);
-    let sources = bae_store::TestSources::on(&clock);
-    let storage = Arc::new(MemoryStorage::builder().clock(clock.clone()).build().unwrap());
-    let (_installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
-        crate::SCHEMA,
-        &app_dir.coven_app_dir(),
-        &sources,
-        |builder| builder.storage_connector(storage),
-    )
-    .await;
-    let left = sources.store(handle.clone());
-    // The queue takes only a release the library holds.
-    bae_records::test_fixtures::person_album_release()
-        .release(bae_records::test_fixtures::ALBUM_A, REL_1)
-        .write(&bae_records::test_fixtures::test_records(&left))
-        .await;
-    let left = bae_transfers::Downloads::new(left);
-    left.enqueue_all(vec![bae_transfers::QueuedPin {
-        release_id: REL_1.to_string(),
-        created_at: 0,
-        payload: bae_transfers::DownloadRequest::Pin,
-    }])
-    .await
-    .unwrap();
-    left.set_paused(true).await.unwrap();
-
-    let manager = TestLibrary::open(
-        sources.store(handle),
-        app_dir,
-        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
-        bae_util::http::Http::for_test(),
-    )
-    .await;
-
-    let queue = manager.transfers().download_snapshot().await.unwrap();
-    let kept: Vec<_> = queue.rows.iter().map(|row| row.op.release_id.as_str()).collect();
-    assert_eq!(kept, vec![REL_1], "{queue:?}");
-    assert!(queue.paused);
-}
 
 // The import list a surface opens through the manager: its Done tab read
 // beside coven's upload queue, and the list's own life.

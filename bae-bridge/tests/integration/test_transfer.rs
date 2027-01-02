@@ -1,10 +1,10 @@
 //! File attachment, uploads, pins, and local copies through the library manager.
-//! Coven uses MemoryStorage for cloud reads and writes; bae owns the release
-//! transitions, their progress, and their subscribed storage values.
+//! Coven uses MemoryStorage for cloud reads and writes and runs the transfers;
+//! bae asks for them and shows the storage values of its releases.
 
+use bae_app_base::test_libraries::pin_and_wait;
 use bae_bridge_transfers::BridgeStorageFilter as StorageFilter;
 use bae_records::GallerySource;
-use bae_transfers::TransferProgress;
 use bae_types::picture_slot::{PictureFit, PictureSlot};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
@@ -51,43 +51,6 @@ async fn create_remote_release(
         "Remote (cloud-only) after the drain"
     );
     release_id
-}
-
-/// Drain a transfer receiver to its terminal event.
-async fn collect_progress(mut rx: bae_transfers::TransferProgressFeed) -> Vec<TransferProgress> {
-    let mut events = Vec::new();
-    while let Some(event) = rx.recv().await {
-        let terminal =
-            matches!(event, TransferProgress::Complete { .. } | TransferProgress::Failed { .. });
-        events.push(event);
-        if terminal {
-            break;
-        }
-    }
-    events
-}
-
-/// Pin `release_id` as the download worker does: its queue entry started, the
-/// pin ending it in its write. Returns the events the pin reported and how it
-/// ended.
-async fn pin_with_events(
-    library: &bae_app_base::test_libraries::TestLibrary,
-    release_id: &str,
-) -> (Vec<TransferProgress>, Result<bae_transfers::Finished, bae_transfers::TransferError>) {
-    let transfers = library.transfers();
-    let entry = transfers.started_pin_entry_for_test(release_id).await;
-    let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-    let sink = events.clone();
-    let (_, running) = transfers
-        .start_pin_transfer(release_id.to_string(), entry, |progress| async move {
-            *sink.lock().unwrap() = collect_progress(progress).await;
-            Ok(())
-        })
-        .await
-        .unwrap();
-    let outcome = running.finish().await;
-    let events = std::mem::take(&mut *events.lock().unwrap());
-    (events, outcome)
 }
 
 /// Wait until the list shows the release as `expected` says where its files
@@ -226,11 +189,7 @@ async fn a_release_detail_says_where_its_download_stands() {
 }
 
 /// Pin a Remote cloud-only release: coven fetches its files from the cloud into
-/// the pinned cache, so it reads as (Remote, pinned). Its progress counts
-/// against the release's whole size, never goes back, and reaches that size
-/// before the pin completes. Which steps it reports before that depends on
-/// how coven's download watch races the query of kept files, so none is
-/// asserted.
+/// the pinned cache, so it reads as (Remote, pinned).
 #[tokio::test]
 async fn test_pin_remote_fetches_into_pinned_cache() {
     bae_util::test_logs::install();
@@ -246,31 +205,7 @@ async fn test_pin_remote_fetches_into_pinned_cache() {
     )
     .await;
 
-    let (events, outcome) = pin_with_events(&mgr, &release_id).await;
-    outcome.expect("pin task completes");
-    let Some((TransferProgress::Complete { .. }, before)) = events.split_last() else {
-        panic!("a pin completes: {events:?}");
-    };
-    let progress: Vec<_> = before
-        .iter()
-        .map(|event| match event {
-            TransferProgress::Progress { progress } => progress,
-            other => panic!("only progress before completion: {other:?}"),
-        })
-        .collect();
-    assert!(
-        progress.iter().all(|progress| progress.bytes_total == 22),
-        "progress counts against the release's size: {progress:?}"
-    );
-    assert!(
-        progress.windows(2).all(|pair| pair[0].bytes_done <= pair[1].bytes_done),
-        "progress never goes back: {progress:?}"
-    );
-    assert_eq!(
-        progress.last().map(|progress| progress.bytes_done),
-        Some(22),
-        "the pin reports every byte before it completes"
-    );
+    pin_and_wait(mgr.transfers(), &release_id).await.expect("the pin finishes");
     assert_eq!(
         crate::release_storage(&db, &release_id).await,
         ReleaseStorageState::InStorage { pinned: true }
@@ -315,7 +250,7 @@ async fn the_storage_band_follows_a_releases_pin() {
     };
     shown(false).await;
 
-    pin_with_events(&mgr, &release_id).await.1.expect("pin task completes");
+    pin_and_wait(mgr.transfers(), &release_id).await.expect("the pin finishes");
     shown(true).await;
 
     mgr.transfers().unpin_releases(std::slice::from_ref(&release_id)).await.unwrap();
@@ -339,7 +274,7 @@ async fn test_unpin_remote_drops_from_pinned_cache() {
     )
     .await;
 
-    pin_with_events(&mgr, &release_id).await.1.expect("pin task completes");
+    pin_and_wait(mgr.transfers(), &release_id).await.expect("the pin finishes");
     assert_eq!(
         crate::release_storage(&db, &release_id).await,
         ReleaseStorageState::InStorage { pinned: true }
@@ -546,7 +481,7 @@ async fn a_selection_is_offered_the_actions_all_its_releases_allow() {
         &[("b.flac", b"unpinned")],
     )
     .await;
-    pin_with_events(&mgr, &pinned).await.1.expect("pin task completes");
+    pin_and_wait(mgr.transfers(), &pinned).await.expect("the pin finishes");
 
     let services = bae_bridge::test_services::start_transfers_services(&mgr).await.unwrap();
     let selection = crate::storage_list::storage_selection(&services, StorageFilter::All);

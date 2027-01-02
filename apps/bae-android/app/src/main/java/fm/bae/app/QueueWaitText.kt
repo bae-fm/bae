@@ -3,31 +3,26 @@ package fm.bae.app
 import android.content.Context
 import uniffi.bae_bridge_shared.BridgeMetadataWait
 import uniffi.bae_bridge_shared.BridgeQueueWait
-import uniffi.bae_bridge_shared.BridgeUploadQueueWait
+import uniffi.bae_bridge_shared.BridgeTransferWait
 import uniffi.bae_bridge_shared.bridgeMetadataWaitKey
 import uniffi.bae_bridge_shared.bridgeQueueWaitKey
-import uniffi.bae_bridge_shared.bridgeUploadQueueWaitKey
+import uniffi.bae_bridge_shared.bridgeTransferWaitKey
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-/**
- * The words for what holds a transfer queue back ("Paused", "Waiting for network", "Waiting for Ana's Mac"), from
- * core's catalog.
- */
-fun Context.queueWaitText(wait: BridgeQueueWait): String {
-    val key = bridgeQueueWaitKey(wait)
-    return when (wait) {
-        is BridgeQueueWait.Computer -> {
-            coreString(key, mapOf("computer" to wait.computer))
+/** The words for what holds a queue of releases back ("Paused", "Waiting for Ana's Mac"), from core's catalog. */
+fun Context.queueWaitText(wait: BridgeQueueWait): String =
+    when (wait) {
+        is BridgeQueueWait.Transfer -> {
+            transferWaitText(wait.wait)
         }
 
-        BridgeQueueWait.Paused, BridgeQueueWait.Offline -> {
-            coreString(key)
+        is BridgeQueueWait.Computer -> {
+            coreString(bridgeQueueWaitKey(wait), mapOf("computer" to wait.computer))
         }
     }
-}
 
 /** A retry's clock time ("6:40 PM", "18:40") in [locale]'s short time format, in [zone]. */
 fun retryTimeText(
@@ -41,17 +36,16 @@ fun retryTimeText(
         .format(Date(atMs))
 
 /**
- * The words for what holds the upload queue back ("Paused", "Waiting for Wi-Fi", "Retrying at 6:40 PM"), from
- * core's catalog; a retry's clock time is in the person's locale.
+ * The words for what holds transfers back ("Paused", "Waiting for network", "Retrying at 6:40 PM"), from core's catalog; a retry's clock time is in the person's locale.
  */
-fun Context.uploadQueueWaitText(wait: BridgeUploadQueueWait): String {
-    val key = bridgeUploadQueueWaitKey(wait)
+fun Context.transferWaitText(wait: BridgeTransferWait): String {
+    val key = bridgeTransferWaitKey(wait)
     return when (wait) {
-        is BridgeUploadQueueWait.Retrying -> {
+        is BridgeTransferWait.Retrying -> {
             coreString(key, mapOf("time" to retryTimeText(wait.atMs, currentLocale())))
         }
 
-        BridgeUploadQueueWait.Paused, BridgeUploadQueueWait.Offline, BridgeUploadQueueWait.Metered -> {
+        BridgeTransferWait.Paused, BridgeTransferWait.Offline, BridgeTransferWait.Metered -> {
             coreString(key)
         }
     }

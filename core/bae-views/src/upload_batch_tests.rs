@@ -1,4 +1,4 @@
-//! The upload batch's triggers and counts.
+//! The upload batch's counts.
 
 use crate::test_storage::{
     queue_upload, run_on_library_with_storage, write_releases_with_files, FILE_LATE,
@@ -10,13 +10,12 @@ async fn batch_now(store: &bae_store::Store) -> (u32, u32) {
     store.read(|sql| super::upload_batch_on(&sql)).await.unwrap()
 }
 
-/// The upload batch takes in each release as its first file is queued and
-/// keeps every one until none has a file queued: a release whose upload was
-/// cancelled, or that left the library, stays in the count while another
-/// still has files queued, never counting done, and the batch empties once
-/// the last release with files queued has none, cancelled or removed.
+/// The upload batch counts each release that bae queued files of until none has
+/// a file queued: a release whose upload was cancelled stays in the count,
+/// not done, while another still has files queued, and one that left the
+/// library leaves it.
 #[test]
-fn the_upload_batch_holds_every_release_queued_until_none_is() {
+fn the_upload_batch_counts_each_release_queued_until_none_is() {
     use bae_records::test_fixtures::storage_listing::{RELEASE_EARLY, RELEASE_LATE};
     run_on_library_with_storage(crate::TEST_SCHEMA, async |store, _storage, originals| {
         let records = bae_records::test_fixtures::test_records(store);
@@ -40,11 +39,7 @@ fn the_upload_batch_holds_every_release_queued_until_none_is() {
         assert_eq!(batch_now(store).await, (0, 1), "a new batch starts from zero");
         queue_upload(store, RELEASE_LATE).await;
         bae_records::test_fixtures::delete_release(&records, RELEASE_EARLY).await;
-        assert_eq!(
-            batch_now(store).await,
-            (0, 2),
-            "the removed release stays in the count while another has files queued"
-        );
+        assert_eq!(batch_now(store).await, (0, 1), "the removed release counts no more");
         bae_records::test_fixtures::delete_release(&records, RELEASE_LATE).await;
         assert_eq!(
             batch_now(store).await,

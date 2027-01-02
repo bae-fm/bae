@@ -203,19 +203,23 @@ struct CommonSubscriptionsTests {
                 hasEntries: true,
                 hasFailures: false,
                 wait: wait,
-                paused: wait == .paused
+                paused: wait == .transfer(wait: .paused)
             )
         }
 
         handle.deliverUploadsPaused(true)
-        handle.fakeTransfers.deliverDownloadCounts(counts(.paused))
+        handle.fakeTransfers.deliverDownloadCounts(
+            counts(.transfer(wait: .paused))
+        )
         try await Wait.until {
             appService.uploadsPausedForTesting
                 && appService.downloadsPausedForTesting == true
         }
 
         handle.deliverUploadsPaused(false)
-        handle.fakeTransfers.deliverDownloadCounts(counts(.offline))
+        handle.fakeTransfers.deliverDownloadCounts(
+            counts(.transfer(wait: .offline))
+        )
         try await Wait.until {
             !appService.uploadsPausedForTesting
                 && appService.downloadsPausedForTesting == false

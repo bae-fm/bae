@@ -16,8 +16,9 @@
 
 use bae_store::live_results::{Counted, LatestRows, LiveResults};
 use bae_store::DbError;
-use bae_transfers::{DownloadKind, DownloadTransfer, ReleaseTransfersWatch};
+use bae_transfers::{DownloadTransfer, ReleaseTransfersWatch};
 use bae_views::BatchBar;
+use coven::DownloadKind;
 use std::collections::BTreeMap;
 
 /// The Uploading line's bar: `rows`' share done plus, for each file bae is
@@ -37,11 +38,11 @@ pub(crate) fn upload_bar(
 fn download_fraction(kind: DownloadKind, transfer: &DownloadTransfer) -> Option<f64> {
     match (kind, transfer) {
         (DownloadKind::Pin, DownloadTransfer::Pin(progress)) => Some(progress.fraction),
-        (DownloadKind::MoveToThisDevice, DownloadTransfer::MoveToThisDevice(progress)) => {
+        (DownloadKind::Move, DownloadTransfer::MoveToThisDevice(progress)) => {
             Some(progress.fraction)
         }
         (DownloadKind::Pin, DownloadTransfer::MoveToThisDevice(_))
-        | (DownloadKind::MoveToThisDevice, DownloadTransfer::Pin(_)) => None,
+        | (DownloadKind::Move, DownloadTransfer::Pin(_)) => None,
     }
 }
 

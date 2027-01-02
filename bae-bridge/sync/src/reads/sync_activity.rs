@@ -6,14 +6,14 @@
 use crate::types::{BridgeActivityRing, BridgeDownloadQueueActivity, BridgeRingLine};
 use bae_bridge_shared::BridgeError;
 use bae_bridge_shared::BridgeMetadataWait;
-use bae_bridge_shared::{BridgeQueueWait, BridgeUploadQueueWait};
+use bae_bridge_shared::{BridgeQueueWait, BridgeTransferWait};
 use bae_records::records::person_download_activity::PersonDownloadState;
 use bae_records::records::queued_uploads::UploadQueueHeld;
 use bae_store::{at_most_one, DbError, Store};
 use bae_sync_status::full_disk::FullDiskCauses;
 use bae_sync_status::sync_status::fragments::CurrentSyncStatus;
-use bae_transfers::DownloadKind;
 use bae_views::picture_batch::PictureSending;
+use coven::DownloadKind;
 
 // Whether anything moves, the first line that does, whether a queue is
 // held with its line showing, and whether metadata only waits: one row.
@@ -43,7 +43,7 @@ coven::fragment!(
                    THEN 'uploading'
                WHEN downloads.download_active_kind = 'pin' AND downloads.download_wait IS NULL
                    THEN 'pinning'
-               WHEN downloads.download_active_kind = 'move_to_this_device'
+               WHEN downloads.download_active_kind = 'move'
                     AND downloads.download_wait IS NULL
                    THEN 'moving_to_this_device'
                WHEN people.metadata_queued AND people.metadata_wait IS NULL
@@ -134,9 +134,9 @@ coven::fragment!(
 "#
 );
 
-// The Uploading line, while its batch holds a release: the releases with
-// files queued to upload since none had any, a release done once every file
-// is stored and none is queued, with what holds the upload queue back and
+// The Uploading line, while its batch has a release: the releases whose files
+// coven was asked to upload since it last had nothing to upload, pictures
+// included, a release done once coven has stored each of those files, with what holds the upload queue back and
 // whether the person paused it. A cover, artist picture or avatar belongs to
 // no release: it adds nothing to this line, and shows under Syncing changes,
 // whose bar counts it.
@@ -144,7 +144,7 @@ coven::read!(
     UploadingLineShown { paused: bool }
     record Option<BridgeUploadQueueActivity> {
         batch,
-        wait: Option<bae_bridge_shared::BridgeUploadQueueWait> =
+        wait: Option<bae_bridge_shared::BridgeTransferWait> =
             crate::reads::sync_activity::upload_wait(held)?,
         paused,
     },
@@ -247,8 +247,8 @@ pub(crate) fn syncing(
     Ok(current.into_snapshot()?.syncing() || pictures.sending())
 }
 
-pub(crate) fn upload_wait(held: UploadQueueHeld) -> Result<Option<BridgeUploadQueueWait>, DbError> {
-    Ok(held.wait()?.map(BridgeUploadQueueWait::from_core))
+pub(crate) fn upload_wait(held: UploadQueueHeld) -> Result<Option<BridgeTransferWait>, DbError> {
+    Ok(held.wait()?.map(BridgeTransferWait::from_core))
 }
 
 pub(crate) fn metadata_wait(
@@ -301,7 +301,7 @@ pub(crate) fn subscribe_download_line(
     store: &Store,
     kind: DownloadKind,
 ) -> coven::LiveQuery<Option<BridgeDownloadQueueActivity>, DbError> {
-    store.subscribe(DownloadLineShownParams { kind: kind.key().to_string() }).process(|rows| {
+    store.subscribe(DownloadLineShownParams { kind: kind.name().to_string() }).process(|rows| {
         at_most_one::<DownloadLineShownParams, _>(rows)?
             .map(|row| {
                 Ok(BridgeDownloadQueueActivity {

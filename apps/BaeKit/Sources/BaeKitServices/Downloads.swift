@@ -8,8 +8,8 @@ import Foundation
 /// Manager's inspector reads a release's entry in it, and `DownloadStore`
 /// holds the bytes each download has moved.
 public final class Downloads: Sendable, Observable {
-    /// Enqueue releases to pin locally. They join the serial download
-    /// queue; the worker drains them one at a time. The queue arrives through
+    /// Queue releases to pin on this device. Core downloads them one at a
+    /// time, in the order queued. The queue arrives through
     /// its live read, and the bytes each download moves through its transfers.
     public let queuePins:
         @Sendable (_ releaseIds: [String]) async throws -> Void
@@ -18,8 +18,7 @@ public final class Downloads: Sendable, Observable {
     public let unpinReleases:
         @Sendable (_ releaseIds: [String]) async throws -> Void
     /// Pause or resume the download queue. Pausing stops the running download
-    /// at once and leaves it queued; resuming continues a pin from the bytes
-    /// it kept, and starts a move to this device again from its start.
+    /// at once and leaves it queued; resuming continues from the bytes it kept.
     public let setDownloadsPaused:
         @Sendable (_ paused: Bool) async throws -> Void
     /// Cancel a release's download — drops a queued/failed entry or aborts the

@@ -6337,11 +6337,11 @@ Other devices go on showing the release without playing it.
   artist image or avatar is part of sending a write, and goes on uploading,
   up to the same number at a time, counted apart from the release files.
 - **Moving files only on unmetered networks.** While the person has it on,
-  coven holds uploads and downloads of release files on a metered network
+  coven holds uploads and pins of release files on a metered network
   ([coven §17.9](https://github.com/bae-fm/coven/blob/main/spec/coven.md#179-uploads)),
-  and they go on at the next unmetered one. It is off by default, lasts across
-  restarts, and doesn't hold playing a track that isn't pinned, which still
-  streams.
+  and they go on at the next unmetered one. A move to this device goes on, on
+  any network. The setting is off by default, lasts across restarts, and doesn't
+  hold playing a track that isn't pinned, which still streams.
 - **Transfers on the desktop apps.** Settings on the Mac, Windows and Linux
   lists Transfers after Playback in its sidebar, and its pane holds Pause
   uploads and Pause downloads, then Uploads at once and Downloads at once,
@@ -6480,10 +6480,10 @@ longer allows the action, and for a move to storage one whose earlier move
 failed, and each release once no storage is connected. When the write runs on
 no release,
 the app says "Nothing changed. This action no longer applies to what you
-chose." A release in a download is the download queue's
-entry for it (§4.3, §4.4), a pin or a move-to-this-device, ended in the write
-that changes its files, so the entry and coven's change commit together and the
-release never shows a download its files have finished.
+chose." A release's pin or move to this device is a download that coven keeps
+and runs under the release's id (§4.3, §4.4). coven ends the download in the
+write that changes the files, so a release never shows a download that its files
+have finished.
 
 Each row's storage state is the place it sorts by. The Storage column
 names the state: *Error*, first, for a failed pin or move to the cloud or
@@ -6518,14 +6518,16 @@ failed download, and its Cancel ends the move.
 The Storage Manager shows each transfer queue while it holds files waiting
 or on the move: uploads, pins
 (§4.3), and exports and saves (§4.6), each with how fast it goes, or in its
-place what holds the whole queue back (Paused, Waiting for network, Waiting for
-Wi-Fi, Retrying at the earliest retry's time, the first that holds), an export
+place what holds the whole queue back (Paused, Waiting for network, for pins
+Waiting for Ana's Mac (§4.3), Waiting for Wi-Fi, Retrying at the earliest retry's
+time, the first that holds), an export
 with how far its release has been written, and a control that pauses or
 resumes the whole queue. A queue with no rate to show, such as pins while the
 queue runs a move to this device, shows none. The upload queue shows Paused while the person paused
 it and also while sync isn't running, and its control offers Resume only while
-the person paused it. The upload queue shows Retrying at the earliest time
-coven gives a file's retry or a provider's cooldown to end. A queue whose
+the person paused it, and so do the pins. The upload queue shows Retrying at the
+earliest time coven gives a file's retry or a provider's cooldown to end, and the
+pins show it while no download can run before that time. A queue whose
 entries have each failed, or wait for an original on the computer that keeps the
 library (§4.3), shows nothing: each release shows its own state in its row and its
 Storage sheet.
@@ -6684,50 +6686,70 @@ the pictures opened longest ago, and their folders, until the rest fit; the
 picture opened last stays, even when its tiles alone are over 512 MiB. The
 tiles never sync.
 
-The download queue holds pins and moves-to-this-device (§4.4) and downloads one release
-at a time. Pins download from a queue that can be paused,
-cancelled and retried. Pausing stops the download that is running at once
-rather than after its file, and its release stays queued in its place; resuming
-continues from the bytes the stopped download kept, which coven holds apart
-from the cache, and nothing of it was pinned until every file is whole.
+coven keeps the library's downloads, which are pins and moves to this device
+(§4.4), and does their work ([coven §17.8](https://github.com/bae-fm/coven/blob/main/spec/coven.md#178-cache-and-pinning)).
+bae asks coven for each in the write of the person's action, shows what coven says
+of it and keeps no record of it. coven starts the downloads once sync has started
+and storage is connected, so a download left when bae quit goes on when bae opens
+again, and one asked for before sync has started waits. coven downloads one
+release at a time, in the order asked. The person can pause, cancel and retry
+pins. Pausing stops the download that is running at once rather than after its
+file, and its release stays queued in its place. Resuming continues from the
+bytes the stopped download kept, which coven holds apart from the cache, and
+nothing of it was pinned until every file is whole.
+
 On the Mac, a storage action the person chooses runs to its end when the album
 page closes and when they choose another action. A pin, a move or an unpin that
 bae can't queue or carry out shows why in an alert, after the page has closed
 too; a pin or a move that fails once queued stays in its queue with its error.
-Cancelling a pin removes what it downloaded, in the write that takes its entry
-out of the queue: the release's files leave this device, partial downloads
-included. The queue takes no entry while the device has no
-usable network, and goes on when it returns; a
-platform that cannot tell holds nothing back. Nor does it take one while the
-computer that keeps the library does not answer (§6.5). What holds the queue
-back, Paused, Waiting for network or *Waiting for Ana's Mac*, shows once where
-the queue shows: in place of its rate in Storage Manager, on the Activity panel's Pinning
-and Moving to This Mac lines and on the phones' Pinning screen, never on a release. A pin that fails stays in the queue with its category
-and causes (§9.6), nothing of it pinned, and its row sorts first, reading Error, with Could not pin in the inspector; one that breaks on a bug fails the
-same way, reported as one, and the queue goes on to the next. The queue's
-Retry queues every failed pin again, each in its place; a release's own Retry
-queues only that release's failed pin. A pin that fails because the computer
-that keeps the library stopped answering goes back to its place and waits with
-the rest. When sync still reaches the computer, and while sync is stopped, bae
-tries the pin again, waiting longer after each try, up to 30 seconds. An entry
-that the queue takes before the device has connected to the library's storage
-stays active, and downloads once the device connects.
+Cancelling a pin removes what it downloaded, in the write that ends the download:
+the release's files leave this device, partial downloads included.
+
+A download that loses its connection waits and shows no error. While the device
+has no usable network, coven tries nothing, and goes on from the bytes it has when
+the network returns. In a library that a computer keeps, coven goes on
+trying on a network with no internet, where that computer can still answer. A
+platform that can't tell whether there is a network holds nothing back. While there is a network, coven tries again by itself, waiting
+longer after each try, up to 30 seconds after one that got no answer, and the
+releases behind a download that got no answer wait with it. It waits the same way
+while storage is busy, and while the computer that keeps the library does not
+answer (§6.5). On a metered network pins wait for an unmetered one while the
+person moves files only on those (§4.2), and a move to this device goes on.
+
+What holds the queue back shows once where the queue shows: in place of its rate
+in Storage Manager, on the Activity panel's Pinning and Moving to This Mac lines
+and on the phones' Pinning screen, never on a release. The words are the upload
+queue's (§4.2), with one that only downloads have, and the first that holds
+shows: Paused, also while sync isn't running; Waiting for network; *Waiting for
+Ana's Mac* while the computer that keeps the library does not answer; Waiting for
+Wi-Fi; or Retrying at the time of the next try. Such a release reads *Queued*, as
+one that waits its turn does.
+
+A download fails when trying again can't help: the disk is full, the storage
+refuses this device, the bytes don't check, a file isn't in the cloud, or the
+library has no storage set up. A pin that fails stays in the queue with its
+category and causes (§9.6), nothing of it pinned, and its row sorts first, reading
+Error, with Could not pin in the inspector. The queue goes on to the next. The
+queue's Retry tries every failed pin again, each in its place; a release's own
+Retry tries only that release's failed pin.
 
 A pin also waits when the computer that keeps the library cannot read an
 original of the release, because the file is missing there, changed since its
-import or does not open (§6.5). Such a pin does not fail. Its entry keeps its
+import or does not open (§6.5). Such a pin does not fail. It keeps its
 place and states the file and what is wrong with it, as in "01 Harbor Lights.flac
 is missing on Ana's Mac.", and the queue goes on to the releases behind it. The
-entry and its reason stay across restarts. bae tries the pin again when the
+pin and its reason stay across restarts. coven tries the pin again when the
 library opens, when the app comes to the front, when the way to the computer
 changes, as when the connection comes back, when the person presses *Retry* or
 pins the release again, and by itself after waits that grow from about one minute to
-at most one hour. When the computer answers as before, the entry goes on waiting.
-It also goes on waiting, with its reason, when a try finds that the device has no
-connection to the computer, and bae tries it again as it does a pin that lost the
-computer. bae never pins part of the release. The Storage Manager and the phones' Pinning
-screen show the entry as *Waiting to pin*, with its reason, *Retry* and *Cancel
-pinning*, and so do the release's Storage sheet and its page on the phones.
+at most one hour. When the computer answers as before, the pin goes on waiting.
+When a try gets no answer, the pin also goes on waiting for the original, with
+its reason, and coven tries it again as it does a download that got no answer.
+bae never pins part of the release. The Storage Manager and the phones' Pinning
+screen show the release as *Waiting to pin*, with its reason, *Retry* and *Cancel
+pinning*, and so do the release's Storage sheet and its page on the phones. A pin
+that waits for an original of a release that the library no longer has shows as
+*Queued*, and counts as queued, since bae has no name for the file.
 
 The phones' Pinning screen offers Pause
 while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, each count from 1 up to the
@@ -6736,11 +6758,11 @@ up the queue and what holds it back ("1 pinning · 2 queued to pin · Paused"), 
 the pins that wait for an original counted apart ("1 waiting to pin"),
 then each entry in the order queued. On iOS, Cancel on a row cancels its pin.
 A failed row offers Details, which opens an alert, and Retry, which queues
-that release again. An empty queue says "Nothing to pin". Each entry keeps
-its release's file count and total size from the write that queued it. If
+that release again. An empty queue says "Nothing to pin". A row's file count and
+total size are those of the files that coven was asked for. If
 the library removes the release, its row on the Mac's transfer queues and
 the phones' Pinning screen still says *Release no longer in library* and
-"4 files · 120 MB". While a release's pin waits, its storage band offers Cancel pinning in Pin's place, which takes the entry out of
+"4 files · 120 MB". While a release's pin waits, its storage band offers Cancel pinning in Pin's place, which takes the release out of
 the queue and removes what it downloaded. A failed download shows on its
 release in Storage Manager, whose *Retry* queues the release's pin again; nothing retries a failed pin on its own. A read that fails, as a
 track plays, leaves no record: its failure goes to whatever read it. A release
@@ -6751,12 +6773,13 @@ continues from the bytes it kept. coven downloads each file whole first and pins
 nothing until then; one write pins every file of the release once the last is whole and takes it out of the queue
 ([coven §17.8](https://github.com/bae-fm/coven/blob/main/spec/coven.md#178-cache-and-pinning)),
 so a failed or cancelled pin leaves no file of it pinned. The release
-downloading shows as its bytes the sizes of its files kept whole, of its files
-whose download for this pin finished, and, of each file in flight, the share
-of the file's size its encrypted object has moved, so the bytes move as a file
-arrives and never go back as a file lands; a download that failed, was held or
-was dropped counts none of its file. Its rate is what it has moved since it
-began over the time since. Unpinning removes the release's files from this device in the same write, with room in the cache or not: the pinned whole copy, any cached chunks and the partial download a pin left go once the write has committed, nothing else is evicted, and playing the release again reads from storage. It also ends any request coven still holds to
+downloading shows as its bytes the sizes of its files that coven has downloaded
+whole, pinned or not yet, and, of each file in flight, the share of the file's
+size that its encrypted object has moved, so the bytes move as a file arrives. A
+pin that goes on after a wait, a pause or a restart counts the whole files at
+once, and each other file as coven goes on with it. The rate is the bytes moved
+since coven started the download, over the time since, and leaves out the bytes that
+an earlier try brought. Unpinning removes the release's files from this device in the same write, with room in the cache or not: the pinned whole copy, any cached chunks and the partial download a pin left go once the write has committed, nothing else is evicted, and playing the release again reads from storage. It also ends any request coven still holds to
 keep them here ([coven §17.8](https://github.com/bae-fm/coven/blob/main/spec/coven.md#178-cache-and-pinning)); unpinning a selection is one write for
 the releases that still offer Unpin (§4.2).
 
@@ -6777,9 +6800,10 @@ Asking to pin several releases queues, in the order asked and in one write,
 each that can be: one already queued or downloading, or pinned, needs
 nothing, and the write queues again, in its place, one whose pin failed or
 waits for an original, as retrying queues it. bae refuses a release that
-someone deleted meanwhile and queues the rest, and the person sees the refusal.
-A release whose files are not in the cloud queues too: coven refuses its pin
-when the pin runs, and the entry fails with coven's reason. If the write
+someone deleted meanwhile, and one that has no files, and queues the rest, and the
+person sees the refusal.
+A release whose files are not in the cloud queues too, and its pin fails with
+coven's reason when it runs. If the write
 fails, it queues nothing; the person sees the error and bae reports the failure
 as a bug.
 
@@ -6802,23 +6826,21 @@ Carol wants her box set out of storage. She picks one folder on her drive for
 the selection. Cancel closes the folder picker and leaves the queue as it was.
 Each release she selects goes in a folder of its own below it, named for the
 release's source folder, so two releases that both hold `01.flac` do not
-collide; a release with no source folder name fails its entry. One request
-queues in the download queue (§4.3), in one write, the releases of the
-selection that still offer the move (§4.2). A release whose pin or move is
+collide; bae refuses a release with no source folder name or no files and moves
+the rest, and the person sees the refusal. One request
+asks coven, in one write, for a download (§4.3) of each release of the
+selection that still offers the move (§4.2). A release whose pin or move is
 downloading, or that already waits to move, offers none. A release whose pin
-waits or failed keeps its place in the queue: its entry becomes this
-move-to-this-device, and the pin ends as *Cancel pinning* ends it. When coven
-refuses a release's move as it runs, the entry fails with coven's reason. The
-queue makes them local one release at a time, in the order asked, and its
-pause, cancel, retry and restarts are the pins': pausing stops the download
-that is running at once and its entry stays queued; resuming starts it again
-from its start; the queue is kept across restarts, its entries and pause, and
-the entry that was running starts again. On macOS the inspector says
+waits or failed keeps its place in the queue: the pin becomes this move, and ends
+as *Cancel pinning* ends it. coven makes the releases local one at a time, in the
+order asked, and a move's pause, cancel, retry, waits and restarts are the pins'
+(§4.3): a move that the person paused, that lost its connection or that was
+running when bae quit goes on from the bytes it has. On macOS the inspector says
 *Queued to move to This Mac* or *Could not move to This Mac*. On Windows and
 Linux the inspector says *Queued to move to This computer* or *Could not move
 to This computer*. The Storage column says *Queued* or *Error*. The queue keeps
-a failed move until the person retries or cancels it. A cancel takes the entry out
-and stops the download. coven downloads every file to its path below the
+a failed move until the person retries or cancels it. A cancel stops the download
+and takes the release out of the queue. coven downloads every file to its path below the
 folder
 ([coven §17.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#173-staging-a-file)),
 checking its content hash as every download does,
@@ -6831,12 +6853,12 @@ download progress. The inspector uses
 to move. The inspector shows progress for the release and the file
 downloading and updates a few times a second as bytes arrive. Then one
 write switches every file to Carol's device only, coven recording each copy as
-the file's original there, and takes the release out of the download queue
+the file's original there, and takes the release out of the queue
 (§4.3); no synced row of the release changes. Other devices see the files on Carol's device,
 drop their pins and cached bytes of them, and can't play the release. The
 stored bytes go once nothing names them. A cancel or failure before that write
-removes every copy and every folder the call made, a cancel's at the next
-write, and leaves the release uploaded. The cover keeps its coven file: it is bae's own, and every device
+removes every copy and every folder the move made, and leaves the release
+uploaded. The cover keeps its coven file: it is bae's own, and every device
 shows it. If two devices make one release local at once, the later write wins
 on both; coven deletes the losing device's copies it left as it wrote them,
 with the folders it made for them once empty, and a copy the person changed
@@ -7053,8 +7075,8 @@ from the folder pattern.
 bae queues the selected releases one after another and stops at the first
 release it can't queue.
 
-Both run from a queue that can be paused and cancelled, kept and emptied as
-the pin queue is (§4.3), but running again after a restart; pausing stops the
+Both run from a queue that can be paused and cancelled, and that is empty and
+running each time the library opens; pausing stops the
 running export or save at once, leaving no output at the final path, and
 resuming runs it again from the beginning; a failed one
 stays in it, with its error, until it is cancelled. On macOS, Windows and
@@ -8886,7 +8908,7 @@ title of the problem. The panel also lists a failure to read the sync state and
 any sync failure. A sync failure offers *Open sync settings*, which closes the
 panel and opens the Sync page, on iOS through Settings and its Library page.
 The panel lists *bae could not save a change* when a full disk stopped a write
-that nobody waited for, such as a scan's or the download queue's. bae lists the
+that nobody waited for, such as a scan's or the export queue's. bae lists the
 first such write and adds no entry for later ones, and the entry stays until
 the person dismisses it or the library closes. While sync's own failure is a
 full disk, sync's entry stands for both. A failure to read the sync state stays
@@ -8920,9 +8942,7 @@ Its bar shows the first of these that holds:
 - While a picture is being sent, the share of the picture batch's bytes: the
   bytes of its stored pictures, plus each picture being sent times how much of
   its object coven has sent, over the batch's bytes. The batch is the pictures
-  queued since none was left to store (`picture_batch`). It empties once
-  storage has the bytes of each, also while a picture's upload still waits for
-  the release files that coven uploads with it, and a picture that leaves the
+  queued since no upload of any file was left. A picture that leaves the
   queue without being stored, as when its cover is replaced, leaves the batch.
 - While the pass sends changes, the share of the slot it claimed that it has
   sent.
@@ -8949,25 +8969,27 @@ done once it records the file or release as stored. Android shows a counted
 transfer bar in Activity, in Pinning or on the album page while it has a byte
 measurement. A release removed from the library contributes no bytes. Each file
 line's bar comes from its own live query and its own progress source (Uploading
-from the upload queue's byte progress, and pins and moves to this device from
-the download queue's progress for each kind), so a change to one line's batch
+from the byte progress of coven's uploads, and pins and moves to this device from
+that of its downloads for each kind), so a change to one line's batch
 or progress recomputes only that line's bar. Progress updates while files
-transfer, before the count changes. A batch is everything the queue has held
-since it was last empty, so a count only grows, and it starts over once the
-queue empties. Pinning and Moving to This Mac share the download queue but each
-counts its own batch: the releases queued to pin, or to make local, since none
+transfer, before the count changes. coven keeps a row for each transfer asked
+for since none of its kind was left (`coven_transfers`,
+[coven §4](https://github.com/bae-fm/coven/blob/main/spec/coven.md)), and a line's
+batch is those rows, joined to bae's releases, so a count starts over when a
+transfer begins after the last one ended. Pinning and Moving to This Mac each
+count their own kind: the releases queued to pin, or to make local, since none
 of that kind waited or downloaded. Uploading counts the releases with files
-queued to upload; a cover or picture on its way adds nothing to that count, and
-shows under Syncing changes. A release
-that leaves its batch without finishing, cancelled, failed, removed from the
-library or waiting for an original on the computer that keeps it (§4.3), stays in
-the count and does not count as done. A pin queue left with failed pins and pins
+queued to upload since no upload of any file was left; a cover or picture on its
+way adds nothing to that count, and shows under Syncing changes. A download
+that leaves its batch without finishing, cancelled, failed or waiting for an
+original on the computer that keeps the library (§4.3), stays in
+the count and does not count as done. A release removed from the library leaves
+the count of Uploading. A pin queue left with failed pins and pins
 that wait for an original shows no line, and each release shows its own state
-(§4.3). A queue's hold (Paused,
-Waiting for network, for downloads Waiting for Ana's Mac, and for uploads
-Waiting for Wi-Fi or Retrying at its time)
-stands in place of its count, as on the Storage manager's list (§4.2): the
-upload line shows Paused while sync isn't running too. On the desktop each
+(§4.3). A queue's hold (Paused, Waiting for network, for downloads Waiting for
+Ana's Mac, Waiting for Wi-Fi, or Retrying at its time, the first that holds)
+stands in place of its count, as on the Storage manager's list (§4.2): each
+line shows Paused while sync isn't running too. On the desktop each
 queue's line ends in Pause, or Resume while the person paused that queue;
 pinning and moving to This Mac are one queue, as in Transfers settings, so
 their lines pause and resume together. While a queue's line shows, *Open
@@ -9232,7 +9254,7 @@ with it. The release's row
 offers to restore the file: put it back where it was imported from, and coven
 retries the upload. A file that changed instead stops its release's move to
 storage, and its row offers *Cancel upload*, which ends the move and
-leaves every file of the release on this device only (§4.2). A pin the download queue couldn't
+leaves every file of the release on this device only (§4.2). A pin that coven couldn't
 finish offers *Retry*, which queues the release's pin again, the failed entry
 in its place or the release anew if it left the queue (§4.3). bae never asks for a storage
 administrator's credentials: the person makes and deletes S3 access keys in the
@@ -12616,7 +12638,7 @@ composition root work.
 | bae-track-audio | shared | reading a track's stored audio for a decode, for playback, a save or export, import's loudness pass and a transcode: the readers that fill a sparse buffer from a release file, which they open through a `ReleaseFileSource` their caller passes in, or from a local file its caller opened, with no dependency on bae-records and no store or owner held, what of the buffers a decode reads, where a decode of a track's stream starts in each of its segments, the streams a client outside playback reads a track through (a release file's bytes, or the track decoded from its first sample), the stretch of a file a preview plays, and why a read failed |
 | bae-audio-http | shared | a track's audio and a library image served over HTTP: a stored file's bytes with byte ranges, a track's stream converted to MP3, Opus or WAV on the way, and an image in its format, each from values its caller passes in (bae-types' resolved track audio and library image) and with no dependency on bae-records, which Subsonic's `stream` and `getCoverArt` and the cast session's server each call under their own URLs and credentials |
 | bae-preferences | domain | this device's preferences for a library: the `preferences` row and its save presets, the values they hold, the fragments other crates read the row and the presets through, which catalogs a lookup asks, the setters that write each preference, with the transfer concurrency they accept, and the MCP and Subsonic servers' secrets in this device's keychain |
-| bae-transfers | domain | the library's transfers: `Transfers`, which moves a selection's releases to the cloud, pins and unpins them, moves them to this device, exports and saves them, and runs the transfer queues: the download queue that keeps releases on this device or makes them local and the export and save queue, each worked through one release at a time, paused, cancelled and retried, their entries as this device's tables hold them, each ended in the write that does its work; the save encoder that writes each track in a preset's format with its tags; and the rule that says which storage actions a release offers, and the fast values of the transfers' progress: how far each file being sent or downloaded has got, and how far and how fast each release being sent goes |
+| bae-transfers | domain | the library's transfers: `Transfers`, which moves a selection's releases to the cloud, pins and unpins them and moves them to this device, each a call to coven, which does the transfers and keeps their queues; what the library's reads show of coven's downloads; exports and saves releases, through the export and save queue, worked through one release at a time, paused and cancelled, its entries as this device's table holds them; the save encoder that writes each track in a preset's format with its tags; and the rule that says which storage actions a release offers, and the fast values of the transfers' progress: how far each file being sent or downloaded has got, and how far and how fast each release being sent goes |
 | bae-store | shared | the library's store over coven, with no table: the `Store` every read, write and live query runs through, the coven calls bae makes on a library (storage setup, sync, keys, files, pins, uploads, invites, restore codes), the contexts every read, write, bulk write and schema hook runs in, which run only the statements bae's build generated (`read!`, `write!`, `fragment!`) and coven's write steps by name and take no SQL text, so that no other crate runs SQL text on the library (owner-construction-check.toml's SQL text capability refuses a SQL text call, a coven SQL context or a hand-written statement type in every crate but bae-store, tests included; the playback queue benchmark runs SQL text on its own SQLite file, which is no library), the schema's shape (each crate's parts, run in crate order as one migration, each part with the fingerprint bae's build made of it, which coven checks at open; bae-store's own part is the view of its fragment, and it creates no table) and the SQL functions and collation the parts declare, the generated `read!` statements it runs by their type in a one-shot read, a write or a live query, each with the footprint bae's build compiled for it so that no read builds one as it runs, checking that a read returns the number of rows its caller expects, live queries of two such statements, which a request becomes and which read one snapshot, the generated `write!` statements it runs by their type in a write, a bulk write or a before-commit function coven runs at the end of a write, each returning how many rows it changed, or the rows its RETURNING gives, checking that there is exactly one, or at most one, where its caller expects that, the types of list windows (each the rows from one key of a list's order on, at most a limit of them, which each list reads with a generated statement that starts at that key, in its sort's index where the list keeps an index for the sort, or, for a window from the list's top, which has no key, with a generated statement of its own that reads from the order's first row, each with the position of its first row, which a second generated statement counts on the same snapshot as the rows, beside generated statements that read the key at a position) and of list pages (each at most a limit of rows from a position in the order on), what a reader of a release file asks of the library that owns it, the file's stream and the other device that alone holds one that this device can't read (`ReleaseFileSource`, which bae-records implements), the cancellable live queries a surface pulls values from and the live reads over them, whose request the caller changes on the same query, each request saying whether a read that finished after it was replaced still answers the request now set (a read of another window or of another id does not), what each live read has yet to deliver to a screen, which a save waits for (below), what a failed database call met (busy, damaged or refused), and the names a person enters |
 | bae-records | domain | the library's records and where each release's files are: artists, albums, releases, tracks, works and labels with their files, an artist's kept pictures resized to the stored picture, the queue of the people whose data is to download and the worker that downloads it, the requested deletion of an album or release, the rules that resolve credits and labels and merge identities, the row writers an import and an edit call inside their own writes, the album a change of a release's records files it under, release storage, the reads of a library image's bytes, and the language this device orders names in, with the `Records` owner over them |
 | bae-members | domain | the library's members and each person's own data: who is in the library and on which devices, pairing a new device with its restore code, removing a device and confirming it cut off, cancelling an invite and where an open invite stands, the admin changes this device asked for, profiles with their avatars resized to the stored picture, plays, ratings and playlists with the position ids of their entries, with the `Membership` and `Profiles` owners |
@@ -14582,10 +14604,8 @@ What the library lists, bae-views' part, kept by its triggers:
 | `album_listing` | album the grid shows (§2.1), keyed by the album: its title's sort key, year and date added, and its credits' sort names' sort key and ids in credit order. Each way of each of the grid's sorts is a column that sorts ascending and is never NULL, stored or generated from those, a descending text one in the `descending` collation, with an index that leads with it. A window of the grid is a statement for the sort the grid sorts by first, which reads from a row's key in that sort's index, and a window from the grid's top is another, which reads from that index's first row; the sorts after the first are the statement's parameters, which sort only the rows tying on the first; library search (§2.3) reads the albums it finds in title order from the title index and stops at its limit. A window from a row's key also counts the rows before the key, in a second statement of the same live query. So a write to the table a window sorts, `album_listing` or, grouped by artist, `album_person_link`, reruns a full window only when the written row's value in the column the window sorts by first, before the write or after it, sorts at or before the last row's (coven's spec). Grouped by artist, a window asked about the open album's card also reads that album's `album_person_link` rows in every artist's group, to find which of them is the card, so a write to one of those rows reruns the window wherever the row sorts. The count of the rows before a key and the read of the key at a position take no range from any window |
 | `album_person_link` | album the grid shows and artist its credits show: the artist's sort key from its `artist_listing` row, and the album's title key, year and date added from its `album_listing` row, with generated columns for each way of each sort as `album_listing` has them, one of them the artist's sort key and id as one text, so the grid grouped by artist orders by this table's columns alone. An index leads with each way of the artists, and one holds an artist's page's order: year, an unknown year after every year, then title, then id |
 | `artist_listing` | artist the artist list shows (§2.1): its name, the sort keys of its name and of its sort name (else name) and how many shown albums credit it, with an index for the sections of the grid grouped by artist. Each way of each of the artist list's sorts is a column that sorts ascending and is never NULL, stored or generated from those, the descending name in the `descending` collation. An index leads with the name each way, and one with the count each way and then the name each way. A window of the list is a statement for its order, which reads from a row's key in that order's index, and a window from the list's top is another, which reads from that index's first row. So a window reads its own rows however many artists have one count. When the list sorts by name first, the count is the statement's parameter, which sorts only the artists of one name |
-| `release_listing` | release, keyed by the release: what the Storage manager (§4.2) sorts and filters it by — its album's title key and credit key, its media, when it was added, the year it shows (its own, else its album's), and from its `release_storage` row its files' count and size, whether they are uploaded and how many are pinned and queued — whether the download queue holds it waiting or downloading, and whether it holds it failed; whether a move of it failed; and where it sorts by storage, worked out from those: a failed download or move, uploading, pinning (a download in the queue), local, pinned, in storage only. Each way of each of the list's sorts is a column that sorts ascending and is never NULL, stored or generated from those, a descending text one in the `descending` collation, with an index that leads with it, alone and under the uploaded filter. A window of the list is a statement for its sort and filter, which reads from a row's key in that sort's index, and a window from the list's top is another, which reads from that index's first row; a searched list's window is a statement for its sort that sorts the releases the search finds and reads from a row's key, or from the first of them for a window from the top. A window from a row's key also counts the rows before the key, in a second statement of the same live query, so a write to `release_listing` reruns a full window, searched or not, only when the written row's value in the column the window sorts by first, before the write or after it, sorts at or before the last row's (coven's spec). The phones' Releases page (§4.2) reads these rows sorted by the album title's key, then when the release was added, then id: its windows from the title index, and those filtered by whether the row's files are all pinned here from an index that leads with that. The Subsonic server (§8.1) lists releases by title from the title index, and has an index for the latest added first and one for each way of the year, each going on with when the release was added and its id |
+| `release_listing` | release, keyed by the release: what the Storage manager (§4.2) sorts and filters it by — its album's title key and credit key, its media, when it was added, the year it shows (its own, else its album's), and from its `release_storage` row its files' count and size, whether they are uploaded and how many are pinned and queued — whether coven has a download of it waiting or running, and whether it has a failed one; whether a move of it failed; and where it sorts by storage, worked out from those: a failed download or move, uploading, pinning (a download in the queue), local, pinned, in storage only. Each way of each of the list's sorts is a column that sorts ascending and is never NULL, stored or generated from those, a descending text one in the `descending` collation, with an index that leads with it, alone and under the uploaded filter. A window of the list is a statement for its sort and filter, which reads from a row's key in that sort's index, and a window from the list's top is another, which reads from that index's first row; a searched list's window is a statement for its sort that sorts the releases the search finds and reads from a row's key, or from the first of them for a window from the top. A window from a row's key also counts the rows before the key, in a second statement of the same live query, so a write to `release_listing` reruns a full window, searched or not, only when the written row's value in the column the window sorts by first, before the write or after it, sorts at or before the last row's (coven's spec). The phones' Releases page (§4.2) reads these rows sorted by the album title's key, then when the release was added, then id: its windows from the title index, and those filtered by whether the row's files are all pinned here from an index that leads with that. The Subsonic server (§8.1) lists releases by title from the title index, and has an index for the latest added first and one for each way of the year, each going on with when the release was added and its id |
 | `storage_totals` | value of a release's `release_storage` uploaded flag (local, uploaded), keyed by it: how many releases hold it and their files' total size, which the Storage manager (§4.2) reads as its count and total size under the Local and Uploaded filters, and adds up under All, when no search narrows the list |
-| `upload_batch` | release with files queued to upload since none had any, which the Activity panel's Uploading line counts (§6.4) |
-| `picture_batch` | picture queued to upload since none was left to store, with its size and whether storage has its bytes, which the Activity panel's Syncing changes bar counts (§6.4). Triggers on coven's upload queue keep it, and a function that runs before a write or another device's changes commit empties it once no picture is left to store |
 | `album_search`, `track_search`, `work_search`, `artist_search`, `artist_other_name_search` | album title, track title, work title, artist name and sort name, or other name, lowercased, in an FTS5 trigram index library search (§2.3) matches against, beside the searched row's key |
 | `album_search_entry`, `track_search_entry`, `work_search_entry`, `artist_search_entry`, `artist_other_name_search_entry` | searched row, keyed by its own key: the integer its search row is found by; a track's and a work's entry also holds its title's sort key, which bae writes with the title and again when the device's language changes, and an index in title order that library search reads its first tracks and works from, stopping at its limit |
 
@@ -14768,14 +14788,12 @@ order.
 
 | Table | Holds |
 |---|---|
-| `release_queues` | whether the pin queue and the export and save queue are paused |
-| `download_queue` | release queued to pin or to move to this device, in the order queued: pin or move to this device, with a move-to-this-device's folder, a BLOB of coven's bytes for its path, and the release's file count and total size when it was queued; and queued, downloading, waiting (a pin alone, with the name of the original it waits for, what is wrong with that file on the computer that keeps the library, and whether the queue may try it again now), or failed with its category and causes, with an index by kind of the entries that are queued or download, an index of the entries that the queue may take, in the order that it takes them, and an index of the pins that wait for an original (§4.3, §4.4) |
-| `download_batch` | release and kind the download queue has held since that kind last had none queued or downloading, keyed by the kind and the release, which the Activity panel's Pinning and Moving to This Mac lines count (§6.4) |
+| `output_queue_pause` | whether the export and save queue is paused |
 | `output_queue` | release queued to export or save, in the order queued: its folder, a BLOB of coven's bytes for its path, export or save with its format and save settings captured whole, the release's file count and total size when it was queued, and queued, writing, or failed with its category and causes (§4.6) |
 
-The download queue keeps its entries, with what a waiting one waits for, and its
-pause across restarts; the export
-queue opens empty and running.
+The export queue opens empty and running. coven keeps the queue of uploads and
+that of pins and moves to this device in tables of its own, which bae reads
+(§4.3, §6.4).
 
 ### A.10 Settings
 

@@ -3,7 +3,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     BridgeCloudHome, BridgeDownloadCounts, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
     BridgeFolderLabel, BridgeMessage, BridgeQueueWait, BridgeStorageLocation, BridgeSyncShown,
-    BridgeSyncStatusSnapshot, BridgeSyncTone,
+    BridgeSyncStatusSnapshot, BridgeSyncTone, BridgeTransferWait,
 };
 use bae_gpui_bae_kit_services::{
     CommonSources, LibrarySessionHandle, PreparedLibrary, SyncStatusStore,
@@ -210,11 +210,12 @@ fn the_upload_pause_and_download_pause_reach_their_stores(cx: &mut TestAppContex
         pin_summary: Vec::new(),
         has_entries: true,
         has_failures: false,
-        paused: wait == Some(BridgeQueueWait::Paused),
+        paused: wait == Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused }),
         wait,
     };
     uploads_paused.owe(Ok(true));
-    download_counts.owe(Ok(counts(Some(BridgeQueueWait::Paused))));
+    download_counts
+        .owe(Ok(counts(Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused }))));
     let count = UnansweredCount::default();
     let (followed, settling) = cx.update(|cx| {
         let settling = Settling::install(cx, line.clone());
@@ -244,7 +245,8 @@ fn the_upload_pause_and_download_pause_reach_their_stores(cx: &mut TestAppContex
     assert_eq!(paused(cx), (true, Some(true)));
 
     uploads_paused.owe(Ok(false));
-    download_counts.owe(Ok(counts(Some(BridgeQueueWait::Offline))));
+    download_counts
+        .owe(Ok(counts(Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Offline }))));
     settling.wait(cx, |_| count.value()).unwrap();
     assert_eq!(paused(cx), (false, Some(false)));
 

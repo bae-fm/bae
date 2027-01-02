@@ -56,12 +56,6 @@ impl ReportedBug for coven::FileReadError {
     }
 }
 
-impl ReportedBug for coven::DeviceOnlyError {
-    fn reported_bug(&self) -> Option<&Bug> {
-        self.bug().or_else(|| repeated_device_only_bug(self))
-    }
-}
-
 impl ReportedBug for coven::StoreCreationError {
     fn reported_bug(&self) -> Option<&Bug> {
         self.bug().or_else(|| repeated_creation_bug(self))
@@ -127,16 +121,6 @@ fn repeated_file_read_bug(error: &coven::FileReadError) -> Option<&Bug> {
     match error {
         coven::FileReadError::Database(error) => repeated_database_bug(error),
         coven::FileReadError::Sync(error) => repeated_sync_bug(error),
-        _ => None,
-    }
-}
-
-fn repeated_device_only_bug(error: &coven::DeviceOnlyError) -> Option<&Bug> {
-    use coven::DeviceOnlyError as E;
-    match error {
-        E::Database(error) => repeated_database_bug(error),
-        E::Download { error, .. } => repeated_file_read_bug(error),
-        E::Cleanup { error, .. } => repeated_device_only_bug(error),
         _ => None,
     }
 }

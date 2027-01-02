@@ -1,11 +1,13 @@
-//! The Activity panel's Pinning and Moving to This Mac lines as the download
-//! queue's pins and moves-to-this-device run: each line counts the releases of its own
-//! batch, done of all it has held since its kind last had none waiting.
+//! The Activity panel's Pinning and Moving to This Mac lines as coven
+//! downloads releases: each line counts the releases of its own batch, done of
+//! all that the library asked for since its kind last had none to download.
 
 use super::*;
 use crate::manager::tests::*;
-use bae_transfers::{DownloadKind, DownloadTransfer, DownloadTransferProgress};
+use crate::test_libraries::{downloads_ended, downloads_until};
+use bae_transfers::{DownloadStep, DownloadTransfer, DownloadTransferProgress};
 use bae_util::test_files::TestFolder;
+use coven::DownloadKind;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -63,47 +65,51 @@ async fn pinnable_releases(test: &TestManager, count: usize) -> Vec<String> {
     releases
 }
 
-/// Queue `releases` to pin with the queue paused, so the worker leaves them
-/// to the test.
+/// Ask for `releases` to be pinned while the library's downloads are paused.
 async fn queue_pins(manager: &LibraryManager, releases: &[String]) {
     manager.transfers.set_downloads_paused(true).await.unwrap();
     manager.transfers.enqueue_pins(releases.to_vec()).await.unwrap();
 }
 
-/// Pin `release` as the download worker does: its entry started, and ended
-/// in the write that pins every file. The queue is paused again after, as
-/// the test found it.
-async fn pin(manager: &LibraryManager, release: &str) {
-    let entry = manager.transfers.started_pin_entry_for_test(release).await;
-    manager.transfers.pin_release_files_for_test(release, entry, |_| {}).await.unwrap();
-    manager.transfers.set_downloads_paused(true).await.unwrap();
+/// Let the library's downloads run until coven reads the one file of `release`
+/// from storage, which holds the read back until the returned sender sends.
+async fn run_until_reading(test: &TestManager, release: &str) -> tokio::sync::oneshot::Sender<()> {
+    let manager = test.library.manager();
+    let file = release_files(manager, release).await.remove(0);
+    let (reached, reading) = tokio::sync::oneshot::channel();
+    let (resume, resumed) = tokio::sync::oneshot::channel();
+    test.storage.hold_next_read(stored_path(manager, &file.id).await, reached, resumed).await;
+    manager.transfers.set_downloads_paused(false).await.unwrap();
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, reading)
+        .await
+        .expect("coven reads the release's file")
+        .unwrap();
+    resume
 }
 
 /// The Pinning line counts the releases its batch has held, a release done
-/// once it is pinned whole and out of the queue: one of three pinned, one
-/// more queued, the batch's last release pinned ending the line, and the
-/// next pin starting a new batch from zero.
+/// once it is pinned whole: one of three pinned, one more asked for, the
+/// batch's last release pinned ending the line, and the next pin starting a new
+/// batch from zero.
 #[tokio::test]
 async fn a_line_counts_the_releases_done_since_its_queue_was_last_empty() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let releases = pinnable_releases(&test, 5).await;
+    let transfers = test.library.transfers();
+    let releases = pinnable_releases(&test, 4).await;
 
-    queue_pins(manager, &releases[0..3]).await;
-    assert_eq!(pins_now(manager).await, Some(batch(0, 3)));
-    pin(manager, &releases[0]).await;
-    assert_eq!(pins_now(manager).await, Some(batch(1, 3)));
-    queue_pins(manager, &releases[3..4]).await;
-    assert_eq!(pins_now(manager).await, Some(batch(1, 4)), "the batch only grows");
+    queue_pins(manager, &releases[0..2]).await;
+    assert_eq!(pins_now(manager).await, Some(batch(0, 2)));
+    let resume = run_until_reading(&test, &releases[1]).await;
+    assert_eq!(pins_now(manager).await, Some(batch(1, 2)));
+    transfers.enqueue_pins(vec![releases[2].clone()]).await.unwrap();
+    assert_eq!(pins_now(manager).await, Some(batch(1, 3)), "the batch only grows");
 
-    for release in &releases[1..3] {
-        pin(manager, release).await;
-    }
-    assert_eq!(pins_now(manager).await, Some(batch(3, 4)));
-    pin(manager, &releases[3]).await;
+    resume.send(()).unwrap();
+    downloads_ended(transfers, &releases).await.unwrap();
     assert_eq!(pins_now(manager).await, None, "every release of the batch is done");
 
-    queue_pins(manager, &releases[4..5]).await;
+    queue_pins(manager, &releases[3..4]).await;
     assert_eq!(pins_now(manager).await, Some(batch(0, 1)), "a new batch starts from zero");
 }
 
@@ -114,21 +120,18 @@ async fn a_cancelled_pin_stays_in_the_count_and_never_counts_done() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let transfers = test.library.transfers();
-    let releases = pinnable_releases(&test, 3).await;
+    let releases = pinnable_releases(&test, 2).await;
 
     queue_pins(manager, &releases).await;
     transfers.cancel_download(&releases[0]).await.unwrap();
-    assert_eq!(pins_now(manager).await, Some(batch(0, 3)));
-    pin(manager, &releases[1]).await;
-    assert_eq!(pins_now(manager).await, Some(batch(1, 3)));
-    transfers.cancel_download(&releases[2]).await.unwrap();
+    assert_eq!(pins_now(manager).await, Some(batch(0, 2)));
+    transfers.cancel_download(&releases[1]).await.unwrap();
     assert_eq!(pins_now(manager).await, None, "no pin waits: the batch is over");
 }
 
-/// Pins and moves-to-this-device share the download queue but each line counts its
-/// own batch: a move-to-this-device done counts only on its own line, and a failed pin
-/// queued again as a move-to-this-device joins the move-to-this-device batch and stays in the
-/// pin batch it left.
+/// Pins and moves to this device wait in one queue, but each line counts its own
+/// batch: a move done counts on the moves' line alone, and a pin asked for again
+/// as a move joins the moves' batch and stays in the pins' batch that it left.
 #[cfg(desktop)]
 #[tokio::test]
 async fn pins_and_moves_to_this_device_are_counted_apart() {
@@ -136,89 +139,40 @@ async fn pins_and_moves_to_this_device_are_counted_apart() {
     let manager = test.library.manager();
     let transfers = test.library.transfers();
     let releases = pinnable_releases(&test, 4).await;
-    let folder = temp_dir.create_folder("local");
 
-    queue_pins(manager, &[releases[0].clone(), releases[1].clone()]).await;
-    transfers
-        .move_releases_to_this_device(vec![releases[2].clone(), releases[3].clone()], &folder)
-        .await
-        .unwrap();
-    let both = async || {
-        (pins_now(manager).await, batch_now(manager, DownloadKind::MoveToThisDevice).await)
+    transfers.set_downloads_paused(true).await.unwrap();
+    // The test's releases have one folder name, so each goes into a folder of
+    // its own.
+    let move_to = async |release: &String, folder: &str| {
+        let folder = temp_dir.create_folder(folder);
+        transfers.move_releases_to_this_device(vec![release.clone()], &folder).await.unwrap();
     };
+    move_to(&releases[0], "first").await;
+    move_to(&releases[1], "second").await;
+    queue_pins(manager, &releases[2..4]).await;
+    let both = async || (pins_now(manager).await, batch_now(manager, DownloadKind::Move).await);
     assert_eq!(both().await, (Some(batch(0, 2)), Some(batch(0, 2))));
 
-    // The move-to-this-device of the third release, as the worker runs it: its files
-    // switched to this device in the write that ends its entry. Starting it
-    // resumes the queue, so the worker must have read the paused one first.
-    transfers.settle_download_worker_for_test().await;
-    let moved_to_this_device = releases[2].clone();
-    let activated = manager
-        .store
-        .call(move |sql| {
-            bae_transfers::tables::worker_moves::activate_on::<bae_transfers::DownloadRequest>(
-                sql,
-                &moved_to_this_device,
-            )
-        })
-        .await
-        .unwrap();
-    assert!(activated);
-    let files = release_files(manager, &releases[2]).await;
-    let paths = files
-        .iter()
-        .map(|file| {
-            let path = bae_records::stored_name::copy_path(
-                crate::test_libraries::TEST_RELEASE_FOLDER,
-                &file.original_filename,
-            );
-            (file.file, path)
-        })
-        .collect();
-    let (_stop, stopped) = tokio::sync::watch::channel(false);
-    let prepared =
-        manager.store.prepare_device_only(&folder, paths, &stopped, |_| {}).await.unwrap();
-    let entry = bae_transfers::tables::worker_moves::active_entry::<bae_transfers::DownloadRequest>(
-        &releases[2],
-    );
-    manager
-        .store
-        .call(move |sql| {
-            sql.make_device_only(prepared)?;
-            entry.finish_on(sql)
-        })
-        .await
-        .unwrap();
-    transfers.set_downloads_paused(true).await.unwrap();
+    let _resume = run_until_reading(&test, &releases[1]).await;
     assert_eq!(
         both().await,
         (Some(batch(0, 2)), Some(batch(1, 2))),
-        "the move-to-this-device done counts on its own line"
+        "the move done counts on its own line"
     );
 
-    let failed = releases[0].clone();
-    manager
-        .store
-        .call(move |sql| {
-            bae_transfers::tables::worker_moves::fail_on::<bae_transfers::DownloadRequest>(
-                sql,
-                &failed,
-                &bae_diagnostics::UiError::diagnostic(
-                    bae_diagnostics::UiErrorCategory::Internal,
-                    "the network connection was lost",
-                ),
-            )
-        })
-        .await
-        .unwrap();
-    transfers.move_releases_to_this_device(vec![releases[0].clone()], &folder).await.unwrap();
+    transfers.set_downloads_paused(true).await.unwrap();
+    downloads_until(transfers, |downloads| {
+        downloads.iter().all(|download| download.step == DownloadStep::Queued)
+    })
+    .await;
+    move_to(&releases[2], "third").await;
     assert_eq!(
         both().await,
         (Some(batch(0, 2)), Some(batch(1, 3))),
-        "the failed pin, queued again to move to this device, is in both batches"
+        "the pin asked for again as a move is in both batches"
     );
 
-    transfers.cancel_download(&releases[1]).await.unwrap();
+    transfers.cancel_download(&releases[3]).await.unwrap();
     assert_eq!(pins_now(manager).await, None, "no pin waits");
 }
 
@@ -245,9 +199,10 @@ async fn the_pin_bar_fills_with_each_release_pinned() {
     let mut bars = manager.watch_download_bar(DownloadKind::Pin);
 
     queue_pins(manager, &releases).await;
-    pin_bar_until(&mut bars, 0.0).await;
-    pin(manager, &releases[0]).await;
-    pin_bar_until(&mut bars, first / total).await;
+    pin_bar_until(&mut bars, |bar| bar == 0.0).await;
+    let _resume = run_until_reading(&test, &releases[1]).await;
+    // The second release's own bytes count too, once coven has some of them.
+    pin_bar_until(&mut bars, |bar| (first / total..1.0).contains(&bar)).await;
 }
 
 /// While a pin downloads, the Pinning line's bar rows list its release with
@@ -256,13 +211,12 @@ async fn the_pin_bar_fills_with_each_release_pinned() {
 async fn the_pin_bar_rows_list_the_release_downloading() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let transfers = test.library.transfers();
     let releases = pinnable_releases(&test, 2).await;
     let first = release_size(manager, &releases[0]).await as f64;
     let total = first + release_size(manager, &releases[1]).await as f64;
 
     queue_pins(manager, &releases).await;
-    let _entry = transfers.started_pin_entry_for_test(&releases[0]).await;
+    let _resume = run_until_reading(&test, &releases[0]).await;
     let pins = manager
         .store
         .read(|sql| bae_views::download_bar_on(&sql, DownloadKind::Pin))
@@ -274,7 +228,7 @@ async fn the_pin_bar_rows_list_the_release_downloading() {
     );
     let moves = manager
         .store
-        .read(|sql| bae_views::download_bar_on(&sql, DownloadKind::MoveToThisDevice))
+        .read(|sql| bae_views::download_bar_on(&sql, DownloadKind::Move))
         .await
         .unwrap();
     assert_eq!(moves.moving, []);
@@ -284,17 +238,9 @@ async fn the_pin_bar_rows_list_the_release_downloading() {
 /// and answers a bar from the new rows once it is read again.
 #[tokio::test]
 async fn a_bar_whose_read_failed_waits_for_the_line_to_be_read_again() {
-    let (test, temp_dir) = setup_test_manager().await;
+    let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let release = insert_local_release_with_files(
-        &manager.records,
-        &temp_dir,
-        "pin-source",
-        "Album Title",
-        &[("track.flac", b"release-bytes")],
-    )
-    .await
-    .id;
+    let release = insert_pinnable_release(&test).await;
     let releases = std::slice::from_ref(&release);
     let fails = Arc::new(AtomicBool::new(false));
     let failing = Arc::clone(&fails);
@@ -311,7 +257,7 @@ async fn a_bar_whose_read_failed_waits_for_the_line_to_be_read_again() {
         manager.store.results(rows),
         transfers.watch(),
     );
-    pin_bar_until(&mut bars, 0.0).await;
+    pin_bar_until(&mut bars, |bar| bar == 0.0).await;
 
     fails.store(true, Ordering::SeqCst);
     queue_pins(manager, releases).await;
@@ -321,7 +267,7 @@ async fn a_bar_whose_read_failed_waits_for_the_line_to_be_read_again() {
         .expect("the watch stays open");
     assert!(failed.value.is_err());
 
-    let half = DownloadTransferProgress::new(&release, 1, 2).unwrap();
+    let half = DownloadTransferProgress::new(1, 2);
     transfers.set(&release, DownloadTransfer::Pin(half));
     tokio::select! {
         biased;
@@ -332,16 +278,16 @@ async fn a_bar_whose_read_failed_waits_for_the_line_to_be_read_again() {
     }
 
     fails.store(false, Ordering::SeqCst);
-    let _entry = test.library.transfers().started_pin_entry_for_test(&release).await;
-    pin_bar_until(&mut bars, 0.5).await;
+    let _resume = run_until_reading(&test, &release).await;
+    pin_bar_until(&mut bars, |bar| bar == 0.5).await;
 }
 
-/// Watch the Pinning line's bar until it is `want`.
-async fn pin_bar_until(bars: &mut crate::DownloadBarWatch, want: f64) {
+/// Watch the Pinning line's bar until it is a share that `accept` takes.
+async fn pin_bar_until(bars: &mut crate::DownloadBarWatch, accept: impl Fn(f64) -> bool) {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             let told = bars.next_counted().await.expect("the watch stays open").value.unwrap();
-            if told == want {
+            if accept(told) {
                 return;
             }
         }

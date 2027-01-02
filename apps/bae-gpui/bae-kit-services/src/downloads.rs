@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{BridgeError, BridgeSettings};
 /// Controls for the download (pin) queue: enqueue releases to pin, unpin them, pause or resume
 /// the queue, retry failed downloads, and cancel downloads.
 pub trait Downloads: Send + Sync + 'static {
-    /// Enqueue releases to pin locally. They join the serial download queue; the worker drains
-    /// them one at a time.
+    /// Queue releases to pin on this device. Core downloads them one at a time, in the order
+    /// queued.
     fn queue_pins(
         self: Arc<Self>,
         release_ids: Vec<String>,
@@ -19,8 +19,7 @@ pub trait Downloads: Send + Sync + 'static {
         release_ids: Vec<String>,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + Send + 'static;
     /// Pause or resume the download queue. Pausing stops the running download at once and leaves
-    /// it queued; resuming continues a pin from the bytes it kept, and starts a move to this
-    /// device again from its start.
+    /// it queued; resuming continues from the bytes it kept.
     fn set_downloads_paused(
         self: Arc<Self>,
         paused: bool,

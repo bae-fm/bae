@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::{BridgeError, BridgeQueueWait};
+use bae_gpui_bae_kit::{BridgeError, BridgeQueueWait, BridgeTransferWait};
 use bae_gpui_fake_core::{FakeLibrary, RecordedCall};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -39,7 +39,9 @@ async fn download_pause_shows_only_once_read(_cx: &mut TestAppContext) {
         .collect::<Vec<_>>();
     assert_eq!(switches, ["Pause uploads"]);
 
-    settings.app.host.libraries[0].answer_download_counts(Ok(Some(BridgeQueueWait::Paused)));
+    settings.app.host.libraries[0].answer_download_counts(Ok(Some(BridgeQueueWait::Transfer {
+        wait: BridgeTransferWait::Paused,
+    })));
     settings.app.settle().expect("core says the downloads are paused");
     assert!(settings.switched_on("Pause downloads"));
     settings.node("Tab", "Transfers, Downloads paused");
@@ -109,7 +111,9 @@ async fn what_is_paused_names_its_arrow(_cx: &mut TestAppContext) {
     let mut settings = uploads_paused(FakeLibrary::new("library-1")).await;
     assert_eq!(badge(&mut settings).as_deref(), Some("\u{2191} Paused"));
 
-    settings.app.host.libraries[0].answer_download_counts(Ok(Some(BridgeQueueWait::Paused)));
+    settings.app.host.libraries[0].answer_download_counts(Ok(Some(BridgeQueueWait::Transfer {
+        wait: BridgeTransferWait::Paused,
+    })));
     settings.app.settle().expect("core says the downloads are paused");
     assert_eq!(badge(&mut settings).as_deref(), Some("\u{21C5} Paused"));
     settings.finish();
@@ -118,7 +122,9 @@ async fn what_is_paused_names_its_arrow(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn resuming_uploads_leaves_the_downloads_badge(_cx: &mut TestAppContext) {
     let library = FakeLibrary::new("library-1");
-    library.answer_download_counts(Ok(Some(BridgeQueueWait::Paused)));
+    library.answer_download_counts(Ok(Some(BridgeQueueWait::Transfer {
+        wait: BridgeTransferWait::Paused,
+    })));
     let mut settings = uploads_paused(library).await;
 
     let budget = WorkBudget::discrete("resuming_uploads_leaves_the_downloads_badge")

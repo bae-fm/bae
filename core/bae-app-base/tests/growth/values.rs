@@ -185,8 +185,6 @@ impl GrownLibrary {
             }
             ("PlaceAdminChanges", "place") => text("library"),
             ("DownloadLineShown", "kind") => text("pin"),
-            ("QueuePaused", "queue") => text("download"),
-            ("QueuedDownloadKind", "release") => text(bulk_library::release_id(0)),
             // The rows that one read alone names.
             ("InviteOfId", "invite") => text(self.shares.as_ref()?.invite.clone()),
             ("SetupOutcome", "operation") => Value::Integer(self.shares.as_ref()?.setup),
@@ -319,9 +317,7 @@ impl GrownLibrary {
                 list(&json!([{ "position": 0, "person_id": person(), "name": "Person Name" }]))
             }
             ("LibraryStatusOfJson", "checks") => list(&json!([["none", "musicbrainz", null]])),
-            ("MissingTracks", "tracks")
-            | ("MissingReleases", "releases")
-            | ("UnshownAlbums", "requested") => list(&json!(["none"])),
+            ("MissingTracks", "tracks") | ("UnshownAlbums", "requested") => list(&json!(["none"])),
             _ => return None,
         })
     }

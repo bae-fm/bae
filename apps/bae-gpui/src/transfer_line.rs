@@ -2,7 +2,7 @@
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, MetadataActivityText, UploadQueueWaitText},
+    bridge_words::{BridgeText, MetadataActivityText, QueueWaitText},
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
@@ -256,11 +256,11 @@ impl GpuiTransferLine {
     /// What the line waits on, or else how many of its releases or people are done.
     fn count(&self, cx: &App) -> Option<SharedString> {
         let strings = self.look.strings.read(cx);
+        let zone = self.time_zone.read(cx).snapshot();
         let queue = match self.parts {
             LineParts::Syncing { .. } => return None,
             LineParts::Metadata => {
                 let metadata = self.activity.metadata().read(cx).as_ref()?;
-                let zone = self.time_zone.read(cx).snapshot();
                 return Some(metadata.count_text(strings, zone.as_ref()).into());
             }
             LineParts::Queue { queue, .. } => queue,
@@ -269,25 +269,23 @@ impl GpuiTransferLine {
             TransferQueueLine::Uploads => {
                 let uploads = self.activity.uploads().read(cx).as_ref()?;
                 match &uploads.wait {
-                    Some(wait) => {
-                        let zone = self.time_zone.read(cx).snapshot();
-                        wait.text(strings, zone.as_ref())
-                    }
+                    Some(wait) => wait.text(strings, zone.as_ref()),
                     None => uploads.batch.text(strings),
                 }
             }
             TransferQueueLine::Pins => {
                 let pins = self.activity.pins().read(cx).as_ref()?;
-                pins.wait
-                    .as_ref()
-                    .map_or_else(|| pins.batch.text(strings), |wait| wait.text(strings))
+                match &pins.wait {
+                    Some(wait) => wait.text(strings, zone.as_ref()),
+                    None => pins.batch.text(strings),
+                }
             }
             TransferQueueLine::MovingToThisDevice => {
                 let moving = self.activity.moving_to_this_device().read(cx).as_ref()?;
-                moving
-                    .wait
-                    .as_ref()
-                    .map_or_else(|| moving.batch.text(strings), |wait| wait.text(strings))
+                match &moving.wait {
+                    Some(wait) => wait.text(strings, zone.as_ref()),
+                    None => moving.batch.text(strings),
+                }
             }
         };
         Some(count.into())

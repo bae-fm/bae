@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::{BridgeQueueWait, BridgeUploadQueueRun, BridgeUploadQueueWait};
+use bae_gpui_bae_kit::{BridgeQueueWait, BridgeTransferWait, BridgeUploadQueueRun};
 use bae_gpui_bae_kit_services::StorageQueues;
 use bae_gpui_shots_harness::Scene;
 use bae_gpui_storage_manager::{GpuiStorageFooter, StorageSummary};
@@ -28,10 +28,12 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
         draw(
             || StorageQueues {
                 uploads: Some(BridgeUploadQueueRun {
-                    wait: Some(BridgeUploadQueueWait::Offline),
+                    wait: Some(BridgeTransferWait::Offline),
                     paused: false,
                 }),
-                downloads: Some(release_run(Some(BridgeQueueWait::Paused))),
+                downloads: Some(release_run(Some(BridgeQueueWait::Transfer {
+                    wait: BridgeTransferWait::Paused,
+                }))),
                 outputs: None,
             },
             window,

@@ -1,53 +1,8 @@
-//! What the transfer queues hold and show. Downloading for offline and
-//! exporting or saving each work through one release at a time from a queue
-//! that can be paused, cancelled and retried. Each queue is a table of this
-//! device's ([`bae_store`]): its entries in the order queued, each one's
-//! phase, and whether the queue is paused. How far the active entry has got
-//! moves too often to be written, and travels apart from the table, keyed by
-//! release (the library's release transfers watch).
-//!
-//! `Extra` is what an entry carries beyond its release: nothing for a
-//! download, the target folder and what to write there for an output.
-//!
-//! An entry names its release by id only. What the pane shows of the release —
-//! its title, file count, and size — is read with the queue, so an edit to the
-//! release shows on its row while it waits.
+//! What the screens show of the transfer queues: the releases that download
+//! and those that are exported or saved.
 
-use bae_diagnostics::UiError;
+use bae_records::TransferWait;
 use bae_types::count_label::CountLabel;
-use std::collections::BTreeMap;
-
-/// Where an entry stands. `Progress` is how far an active one has got:
-/// `()` where a reader takes progress apart from the queue.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ReleaseQueueState<Progress> {
-    Queued,
-    Active { progress: Progress },
-    Failed { error: UiError },
-}
-
-/// A release to queue, with what its queue carries for it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseQueueEntry<Extra> {
-    pub release_id: String,
-    /// When it was queued, in milliseconds since the epoch.
-    pub created_at: i64,
-    pub payload: Extra,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseQueueOp<Extra, Progress> {
-    pub release_id: String,
-    pub created_at: i64,
-    /// How many files the release had when the person queued it.
-    pub file_count: u64,
-    /// The files' total size in bytes when the person queued the release. The
-    /// queue keeps both, so a row still shows the file count and size after
-    /// the library removes the release.
-    pub total_size: u64,
-    pub payload: Extra,
-    pub state: ReleaseQueueState<Progress>,
-}
 
 /// What the library holds for a queued release, as the pane shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,46 +18,15 @@ pub struct ReleaseQueueProgress {
     pub failed: u32,
 }
 
-/// What keeps a queue from taking its next entry. A pause comes before the
-/// network: a paused queue reads Paused whatever the network does.
+/// What keeps a queue of releases from taking its next one, in words a person
+/// reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum QueueWait {
-    /// The person paused the queue.
-    Paused,
-    /// The device has no usable network, as coven says.
-    Offline,
+    /// What holds uploads back too, in the same words.
+    Transfer(TransferWait),
     /// The computer that keeps the library, with this name, gave coven's last
     /// pass no answer.
     Computer(String),
-}
-
-impl QueueWait {
-    /// What holds a queue that is `paused` (or not) when coven says the
-    /// network is `network_usable` (`None` when it cannot tell, which holds
-    /// nothing back).
-    pub fn of(paused: bool, network_usable: Option<bool>) -> Option<Self> {
-        if paused {
-            Some(Self::Paused)
-        } else if network_usable == Some(false) {
-            Some(Self::Offline)
-        } else {
-            None
-        }
-    }
-}
-
-/// How many entries a queue holds in each phase, and what holds it back.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ReleaseQueueCounts {
-    pub total: ReleaseQueueProgress,
-    pub wait: Option<QueueWait>,
-}
-
-impl ReleaseQueueCounts {
-    /// Whether the person paused the queue.
-    pub fn paused(&self) -> bool {
-        self.wait == Some(QueueWait::Paused)
-    }
 }
 
 /// One count of a release transfer's summary line, and where the files it
@@ -150,60 +74,6 @@ impl ReleaseQueueProgress {
         .into_iter()
         .filter_map(|(key, count)| CountLabel::nonzero(key, count.into()))
         .collect()
-    }
-}
-
-/// One queue entry as the pane shows it: the entry, and its release as the
-/// library holds it now — `None` once the library no longer has it, since the
-/// entry is still in the queue to cancel.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseQueueRow<Extra, Progress> {
-    pub op: ReleaseQueueOp<Extra, Progress>,
-    pub release: Option<QueuedRelease>,
-}
-
-/// The queue as the pane shows it: every entry with its release, the
-/// per-state counts, and whether the queue is paused.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseQueueSnapshot<Extra, Progress> {
-    pub rows: Vec<ReleaseQueueRow<Extra, Progress>>,
-    pub total: ReleaseQueueProgress,
-    pub paused: bool,
-}
-
-impl<Extra> ReleaseQueueSnapshot<Extra, ()> {
-    /// The same rows with the active one's progress from `progress`, which
-    /// holds an entry for every release the queue read as active. `None` when
-    /// it lacks one.
-    pub fn with_progress<Progress: Clone>(
-        self,
-        progress: &BTreeMap<String, Progress>,
-    ) -> Option<ReleaseQueueSnapshot<Extra, Progress>> {
-        let rows = self
-            .rows
-            .into_iter()
-            .map(|ReleaseQueueRow { op, release }| {
-                let state = match op.state {
-                    ReleaseQueueState::Queued => ReleaseQueueState::Queued,
-                    ReleaseQueueState::Active { progress: () } => ReleaseQueueState::Active {
-                        progress: progress.get(&op.release_id)?.clone(),
-                    },
-                    ReleaseQueueState::Failed { error } => ReleaseQueueState::Failed { error },
-                };
-                Some(ReleaseQueueRow {
-                    op: ReleaseQueueOp {
-                        release_id: op.release_id,
-                        created_at: op.created_at,
-                        file_count: op.file_count,
-                        total_size: op.total_size,
-                        payload: op.payload,
-                        state,
-                    },
-                    release,
-                })
-            })
-            .collect::<Option<Vec<_>>>()?;
-        Some(ReleaseQueueSnapshot { rows, total: self.total, paused: self.paused })
     }
 }
 

@@ -66,17 +66,42 @@ impl<'w> WriteContext<'w> {
         self.sql.set_cache_budget(namespace, max_bytes)
     }
 
-    /// Keep the files of the prepared pin `prepared` whole on this device.
-    pub fn pin(&self, prepared: coven::PreparedPin) -> Result<(), coven::DbError> {
-        self.sql.pin(prepared)
+    /// Ask for `files` to be kept whole on this device, as the download
+    /// `download`.
+    pub fn pin(&self, download: &str, files: &[coven::FileId]) -> Result<(), coven::DbError> {
+        self.sql.pin(download, files)
     }
 
-    /// Switch the files of `prepared` to the copies made on this device.
+    /// Ask for `files` to come back to this device only, each to its path
+    /// below `folder`, as the download `download`.
     pub fn make_device_only(
         &self,
-        prepared: coven::PreparedDeviceOnly,
+        download: &str,
+        folder: &std::path::Path,
+        files: Vec<(coven::FileId, coven::RelativePath)>,
     ) -> Result<(), coven::DbError> {
-        self.sql.make_device_only(prepared)
+        self.sql.make_device_only(download, folder, files)
+    }
+
+    /// Cancel the download `download`, and say whether there was one.
+    pub fn cancel_download(&self, download: &str) -> Result<bool, coven::DbError> {
+        self.sql.cancel_download(download)
+    }
+
+    /// Try the download `download` again, when it failed or waits, and say
+    /// whether it did either.
+    pub fn retry_download(&self, download: &str) -> Result<bool, coven::DbError> {
+        self.sql.retry_download(download)
+    }
+
+    /// Try each download that failed again.
+    pub fn retry_failed_downloads(&self) -> Result<(), coven::DbError> {
+        self.sql.retry_failed_downloads()
+    }
+
+    /// Pause the library's downloads, or resume them.
+    pub fn set_downloads_paused(&self, paused: bool) -> Result<(), coven::DbError> {
+        self.sql.set_downloads_paused(paused)
     }
 
     /// Rename the library, as an admin.

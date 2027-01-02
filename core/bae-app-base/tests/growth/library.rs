@@ -23,7 +23,7 @@ use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::write_person_image;
 use bae_records::test_fixtures::{bulk_library, labels, long_release, test_records, write_cover};
 use bae_store::Store;
-use bae_transfers::{OutputKind, OutputRequest, ReleaseQueueEntry};
+use bae_transfers::DownloadStep;
 use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
 use bae_util::test_files::TestFolder;
 use bae_util::test_ids::test_uuid;
@@ -158,6 +158,7 @@ impl GrownLibrary {
         let (store, files) = bae_store::test_fixtures::temp_db_unsynced(bae_app_base::SCHEMA).await;
         let directory = files.path().to_path_buf();
         let library = Self::filled(store, files, holds).await;
+        downloads_failed(&library.store).await;
         bae_import_tables::ImportTables::leave_credits_due_for_test(&directory).await;
         library
     }
@@ -523,21 +524,42 @@ fn catalogued_work(number: usize, held: usize) -> ListedItem {
     })
 }
 
-/// A cover and the named person's picture, and each tenth of the library's
-/// releases waiting to download and to be exported.
+/// A cover and the named person's picture, each tenth of the library's releases
+/// waiting to be exported, and every other one asked to download: that many
+/// fill a window of the Storage Manager's list, which begins with them, in the
+/// smaller of the libraries that grow too.
 async fn pictures_and_queues(store: &Store, records: &bae_records::Records, holds: Holds) {
     write_cover(records, long_release::MANY_CREDITS_RELEASE, "a cover").await;
     write_person_image(records, &person(), "a picture").await;
-    let releases: Vec<String> =
-        (0..holds.albums as u64).step_by(10).map(bulk_library::release_id).collect();
-    bae_transfers::Downloads::new(store.clone()).enqueue_pins(releases.clone(), 0).await.unwrap();
-    let exported = |release_id| ReleaseQueueEntry {
-        release_id,
-        created_at: 0,
-        payload: OutputRequest { target_dir: "/exports".into(), kind: OutputKind::Export },
+    let each = |step: usize| -> Vec<String> {
+        (0..holds.albums as u64).step_by(step).map(bulk_library::release_id).collect()
     };
-    bae_transfers::Outputs::new(store.clone())
-        .enqueue_all(releases.into_iter().map(exported).collect())
+    let (pinned, file) = (each(2), audio_file(store).await);
+    store.call(move |sql| bae_transfers::queue_pins_of_file_on(sql, &pinned, file)).await.unwrap();
+    let outputs = bae_transfers::output_queue::Outputs::new(store.clone());
+    for release in each(10) {
+        outputs.enqueue(crate::saves::transfers::exported(release)).await.unwrap();
+    }
+}
+
+/// Wait until each download of the library on one device has failed: that
+/// library has no storage to download from.
+async fn downloads_failed(store: &Store) {
+    let mut downloads = bae_transfers::download_rows::subscribe_downloads(store);
+    let failed = async {
+        loop {
+            let shown = downloads.next_inline().await.expect("the store is open").unwrap();
+            if shown.iter().all(|one| matches!(one.step, DownloadStep::Failed { .. })) {
+                return;
+            }
+        }
+    };
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, failed)
         .await
-        .unwrap();
+        .expect("each download fails");
+}
+
+/// The audio file of the first of the named person's albums.
+pub(crate) async fn audio_file(store: &Store) -> coven::FileId {
+    test_records(store).get_files_for_release(&credited_release(0)).await.unwrap()[0].file
 }

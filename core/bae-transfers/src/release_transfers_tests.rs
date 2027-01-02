@@ -2,7 +2,7 @@ use super::*;
 use crate::DownloadTransferProgress;
 
 fn progress(bytes_done: u64) -> DownloadTransferProgress {
-    DownloadTransferProgress::new("release", bytes_done, 100).unwrap()
+    DownloadTransferProgress::new(bytes_done, 100)
 }
 
 /// Each read is every downloading release's progress: at once, then after a
@@ -53,19 +53,6 @@ async fn a_reader_hears_nothing_until_a_percent_moves() {
     assert!(polled.is_pending(), "an unmoved percent says nothing");
     transfers.advance("release-1", 62);
     assert_eq!(next.await, Some(BTreeMap::from([("release-1".to_string(), 62)])));
-}
-
-/// A report lists its release while it lives and removes it once it drops.
-#[tokio::test]
-async fn a_report_lists_its_release_until_it_drops() {
-    let transfers = ReleaseTransfers::new();
-    let mut watch = transfers.watch();
-    assert_eq!(watch.next().await, Some(BTreeMap::new()));
-    let report = transfers.report("release-1");
-    report.progress(7u8);
-    assert_eq!(watch.next().await, Some(BTreeMap::from([("release-1".to_string(), 7)])));
-    drop(report);
-    assert_eq!(watch.next().await, Some(BTreeMap::new()));
 }
 
 /// The first read comes at once even after the transfers are gone; the next

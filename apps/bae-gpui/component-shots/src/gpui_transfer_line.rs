@@ -1,7 +1,7 @@
 use bae_gpui::{GpuiTransferLine, TransferLineKind, TransferQueueLine};
 use bae_gpui_bae_kit::{
-    BridgeActivityLine, BridgeDownloadQueueActivity, BridgeQueueWait, BridgeUploadQueueActivity,
-    BridgeUploadQueueWait,
+    BridgeActivityLine, BridgeDownloadQueueActivity, BridgeQueueWait, BridgeTransferWait,
+    BridgeUploadQueueActivity,
 };
 use bae_gpui_bae_kit_services::SyncActivityStore;
 use bae_gpui_shots_harness::Scene;
@@ -31,7 +31,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
     }),
     component("gpui.component.transfer-line.waiting", |window, cx| {
         let show: Show = |activity, cx| {
-            let wait = Some(BridgeUploadQueueWait::Metered);
+            let wait = Some(BridgeTransferWait::Metered);
             let uploads = BridgeUploadQueueActivity { batch: batch(1, 3), wait, paused: false };
             activity.apply_uploads(Some(uploads), cx)
         };
@@ -41,7 +41,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
         let show: Show = |activity, cx| {
             let pins = BridgeDownloadQueueActivity {
                 batch: batch(1, 3),
-                wait: Some(BridgeQueueWait::Paused),
+                wait: Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused }),
                 paused: true,
             };
             activity.apply_pins(Some(pins), cx)

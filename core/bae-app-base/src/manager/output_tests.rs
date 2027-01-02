@@ -112,7 +112,7 @@ async fn output_queue_enqueue_dedups_and_cancels_while_paused() {
     let snap = output_queue_now(manager).await;
     assert_eq!(snap.total.queued, 1);
     assert_eq!(snap.rows.len(), 1);
-    assert_eq!(snap.rows[0].op.payload.target_dir, target);
+    assert_eq!(snap.rows[0].op.request.target_dir, target);
     assert_eq!(snap.rows[0].op.state, bae_transfers::OutputPhase::Queued);
     assert!(snap.paused);
 
@@ -353,7 +353,7 @@ async fn enqueue_release_save_captures_the_preset() {
     preferences.rename_save_preset("flac".into(), "FLAC EDITED".into()).await.unwrap();
 
     let snap = output_queue_now(manager).await;
-    let bae_transfers::OutputKind::Save { preset, .. } = &snap.rows[0].op.payload.kind else {
+    let bae_transfers::OutputKind::Save { preset, .. } = &snap.rows[0].op.request.kind else {
         panic!("expected a queued save op");
     };
     assert_eq!(

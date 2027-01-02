@@ -55,39 +55,20 @@ impl<Progress: Clone + PartialEq> ReleaseTransfers<Progress> {
         });
     }
 
+    /// The transfer under way is now `transfer`'s release, which has reached its
+    /// progress, and no other; `None` when none is.
+    pub fn replace(&self, transfer: Option<(String, Progress)>) {
+        self.transfers.send_if_modified(|transfers| {
+            let now = BTreeMap::from_iter(transfer);
+            let changed = *transfers != now;
+            *transfers = now;
+            changed
+        });
+    }
+
     /// `release_id`'s transfer is no longer under way, however it ended.
     pub fn remove(&self, release_id: &str) {
         self.transfers.send_if_modified(|transfers| transfers.remove(release_id).is_some());
-    }
-
-    /// List `release_id`'s progress through the returned report until it
-    /// drops, however the transfer ends.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn report(&self, release_id: &str) -> ReleaseTransferReport<Progress> {
-        ReleaseTransferReport { transfers: self.clone(), release_id: release_id.to_string() }
-    }
-}
-
-/// One release's progress while its transfer runs. Dropping it removes the
-/// release.
-#[cfg(any(test, feature = "test-utils"))]
-pub struct ReleaseTransferReport<Progress: Clone + PartialEq> {
-    transfers: ReleaseTransfers<Progress>,
-    release_id: String,
-}
-
-#[cfg(any(test, feature = "test-utils"))]
-impl<Progress: Clone + PartialEq> ReleaseTransferReport<Progress> {
-    /// The release's transfer has reached `progress`.
-    pub fn progress(&self, progress: Progress) {
-        self.transfers.set(&self.release_id, progress);
-    }
-}
-
-#[cfg(any(test, feature = "test-utils"))]
-impl<Progress: Clone + PartialEq> Drop for ReleaseTransferReport<Progress> {
-    fn drop(&mut self) {
-        self.transfers.remove(&self.release_id);
     }
 }
 

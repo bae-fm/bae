@@ -55,6 +55,8 @@ coven::fragment!(
 // A failure of this device's own that coven's state leaves unsaid while the
 // computer that keeps the library does not answer, since coven ranks that
 // state higher: the first pending record that names one, such as a full disk.
+// A failed download is on its release, where the person retries it, and is no
+// failure of sync.
 coven::fragment!(
     OwnFailure {
         record: coven::PendingRecord,
@@ -64,9 +66,10 @@ coven::fragment!(
     SELECT pending.record, pending.cause
     FROM coven_sync_state AS unanswered
     JOIN coven_pending AS pending ON unanswered.state = 'computer_not_reached'
-    WHERE json_type(CAST(pending.record AS TEXT), '$.reason.Refused') IS NOT NULL
-       OR json_extract(CAST(pending.record AS TEXT), '$.reason') = 'RebuildFailed'
-       OR json_extract(CAST(pending.record AS TEXT), '$.reason.Failed') <> 'Shutdown'
+    WHERE pending.subject_kind <> 'download'
+      AND (json_type(CAST(pending.record AS TEXT), '$.reason.Refused') IS NOT NULL
+           OR json_extract(CAST(pending.record AS TEXT), '$.reason') = 'RebuildFailed'
+           OR json_extract(CAST(pending.record AS TEXT), '$.reason.Failed') <> 'Shutdown')
     ORDER BY pending.position
     LIMIT 1
 "#

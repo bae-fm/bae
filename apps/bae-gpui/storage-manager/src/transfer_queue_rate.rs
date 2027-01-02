@@ -2,7 +2,7 @@ use std::{any::Any, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::{percent_points, transfer_throughput, BridgeText, UploadQueueWaitText},
+    bridge_words::{percent_points, transfer_throughput, QueueWaitText},
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -70,13 +70,12 @@ impl TransferQueue {
         cx: &App,
     ) -> Option<SharedString> {
         let strings = look.strings.read(cx);
+        let zone = time_zone.read(cx).snapshot();
+        let zone = zone.as_ref();
         match self {
-            Self::Uploads(run) => {
-                let zone = time_zone.read(cx).snapshot();
-                run.wait.as_ref().map(|wait| wait.text(strings, zone.as_ref()).into())
-            }
+            Self::Uploads(run) => run.wait.as_ref().map(|wait| wait.text(strings, zone).into()),
             Self::Downloads(run) | Self::Outputs(run) => {
-                run.wait.as_ref().map(|wait| wait.text(strings).into())
+                run.wait.as_ref().map(|wait| wait.text(strings, zone).into())
             }
         }
     }

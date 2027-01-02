@@ -32,7 +32,6 @@ impl ErrorFields {
                 coven::StorageError,
                 coven::StoreCreationError,
                 coven::StoreLockError,
-                coven::DeviceOnlyError,
                 bae_store::DbError
             );
             next = error.source();
@@ -321,6 +320,7 @@ impl TypedError for coven::DbError {
                 MoveFinished,
                 MoveBound,
                 NotInCloud,
+                RepeatedFile,
                 StoredHere,
                 StagedBeforeSetup,
                 StorageFolder,
@@ -629,33 +629,6 @@ impl TypedError for coven::StoreLockError {
             | Self::ReplacementUnfinished { .. }
             | Self::DeletionUnfinished(_)
             | Self::WrongDirectory(_) => {}
-        }
-    }
-}
-
-impl TypedError for coven::DeviceOnlyError {
-    fn record(&self, fields: &mut ErrorFields) {
-        fields.kind(error_kind!(
-            self,
-            coven::DeviceOnlyError {
-                RepeatedFile,
-                Path,
-                Database,
-                Download,
-                Disk,
-                Cancelled,
-                Cleanup,
-                Bug,
-            }
-        ));
-        match self {
-            Self::Path(error) => fields.cause(error),
-            Self::Database(error) => error.record(fields),
-            Self::Download { error, .. } => error.record(fields),
-            Self::Disk(error) => fields.cause(error),
-            Self::Cleanup { error, .. } => error.record(fields),
-            Self::Bug(bug) => bug.record(fields),
-            Self::RepeatedFile { .. } | Self::Cancelled => {}
         }
     }
 }

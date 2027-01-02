@@ -1,32 +1,31 @@
-//! The releases of the download queue's batches, one batch for each kind of
-//! entry, and how many of each batch's releases are done.
+//! The batches of the Pinning and Moving to this device lines: the releases
+//! that coven was asked to download as each kind since it last had none of the
+//! kind to download, and how many of them are done.
 
 // Each release of a download batch, by the batch's kind: its size's bytes,
-// whether the library still holds it, and whether the kind's work on it is
-// done. It is done once no entry of the kind for it is in the queue and its
-// storage row says so: a pin once every file is pinned, a move to this device
-// once the release is no longer stored in the cloud. A release the library no
-// longer holds has no storage row, so it counts no bytes and is never done.
+// whether the library still has it, and whether coven finished its download. A
+// kind's batch is over while coven has no download of the kind queued, running
+// or waiting for its next try, which two lookups say, so that a batch of failed
+// downloads isn't read once for each of them. A release the library no longer has
+// counts no bytes.
 coven::fragment!(
     DownloadBatchRelease complete { release_id: sql, kind: sql, bytes: sql, held: sql, done: sql },
     r#"
-    SELECT member.release_id, member.kind,
-           COALESCE(storage.total_size, 0) AS bytes,
-           storage.release_id IS NOT NULL AS held,
-           COALESCE(CASE member.kind WHEN 'pin' THEN storage.pinned
-                                     ELSE storage.stored = 0 END, 0)
-               AND NOT EXISTS (
-                   SELECT 1
-                   FROM @bae_transfers::download_entry::QueuedDownloadEntry AS queued
-                   WHERE queued.release_id = member.release_id
-                       AND queued.kind = member.kind) AS done
-    FROM @bae_transfers::download_batch::DownloadBatchMember AS member
+    SELECT asked.name AS release_id, asked.kind, COALESCE(storage.total_size, 0) AS bytes,
+           storage.release_id IS NOT NULL AS held, asked.finished AS done
+    FROM coven_transfers AS asked
     LEFT JOIN @bae_records::release_storage::ReleaseStorage AS storage
-        ON storage.release_id = member.release_id
+        ON storage.release_id = asked.name
+    WHERE asked.kind IN ('pin', 'move')
+      AND (EXISTS (SELECT 1 FROM coven_downloads AS going
+                   WHERE going.kind = asked.kind AND going.state IN ('queued', 'retrying'))
+           OR EXISTS (SELECT 1 FROM coven_running_download AS active
+                      JOIN coven_downloads AS running ON running.name = active.name
+                      WHERE running.kind = asked.kind))
 "#
 );
 
-// How many releases the batch of `:kind` holds, and how many of them are done.
+// How many releases the batch of `:kind` has, and how many of them are done.
 coven::fragment!(
     DownloadBatchCounts complete (kind: String) { batch_total: u32, batch_done: u32 },
     r#"
@@ -46,14 +45,14 @@ coven::read!(
 "#
 );
 
-/// How many releases the batch of `kind` holds, and how many of them are done,
+/// How many releases the batch of `kind` has, and how many of them are done,
 /// as `(done, total)`.
 #[cfg(any(test, feature = "test-utils"))]
 pub fn download_batch_on(
     sql: &bae_store::ReadContext<'_>,
-    kind: bae_transfers::DownloadKind,
+    kind: coven::DownloadKind,
 ) -> Result<(u32, u32), bae_store::DbError> {
-    let params = DownloadBatchReadParams { kind: kind.key().to_string() };
+    let params = DownloadBatchReadParams { kind: kind.name().to_string() };
     let DownloadBatchReadRow { batch } = bae_store::statement_row(sql, &params)?;
     Ok((batch.batch_done, batch.batch_total))
 }

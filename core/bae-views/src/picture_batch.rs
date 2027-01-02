@@ -1,36 +1,38 @@
-//! The picture batch: the pictures queued to upload since none was left to
-//! store, which `picture_batch.sql`'s triggers keep, and whether bae is
-//! sending one.
+//! The pictures that coven was asked to upload since it last had nothing to
+//! upload, and whether bae is sending one. The Syncing changes line counts its
+//! bar over their bytes.
 
-use bae_store::WriteStatements;
-
-// Empties the batch once storage has the bytes of each of its pictures.
-coven::write!(
-    EmptyStoredPictureBatch(),
+// Each picture of the batch: its size, and whether storage has its bytes. A
+// picture here is a file to upload that no release file names: a cover's files,
+// a file preview, an embedded picture, a person's image, an avatar or a catalog
+// cover. Storage can have a picture's bytes while it stays queued, as when its
+// move waits for its other files. A picture that left the queue with its upload
+// not finished, as when its cover was replaced, is in no batch.
+coven::fragment!(
+    BatchedPicture { file: sql, size: sql, stored: sql },
     r#"
-    DELETE FROM picture_batch
-    WHERE NOT EXISTS (SELECT 1 FROM picture_batch WHERE stored = 0)
+    SELECT asked.name AS file, record.size,
+           asked.finished OR COALESCE(queued.stored, 0) AS stored
+    FROM coven_transfers AS asked
+    JOIN coven_files AS record ON record.id = asked.name
+    LEFT JOIN coven_upload_queue AS queued ON queued.file = asked.name
+    WHERE asked.kind = 'upload' AND (asked.finished OR queued.file IS NOT NULL)
+      AND NOT EXISTS (
+          SELECT 1 FROM @bae_records::records::spread_fragments::ReleaseFileRow AS named
+          WHERE named.stored_file = asked.name)
 "#
 );
 
-/// Empty the batch once none of its pictures is left to store, after the other
-/// changes of a write or of another device's changes: one that removes a
-/// picture's file may queue its replacement, which belongs to the same batch.
-pub(crate) fn empty_stored_picture_batch(
-    commit: &bae_store::CommitContext<'_>,
-) -> Result<(), coven::DbError> {
-    commit.run(&EmptyStoredPictureBatchParams {})?;
-    Ok(())
-}
-
-// Whether this process is sending a picture of the batch that storage doesn't
-// have yet. One row always.
+// Whether this process is sending a picture. One row always.
 coven::fragment!(
     PictureSending complete { picture_sending: bool },
     r#"
-    SELECT EXISTS (SELECT 1 FROM coven_sending AS sending
-                   JOIN picture_batch AS batch ON batch.file = sending.file
-                   WHERE batch.stored = 0) AS picture_sending
+    SELECT EXISTS (
+               SELECT 1 FROM coven_sending AS sending
+               WHERE NOT EXISTS (
+                   SELECT 1
+                   FROM @bae_records::records::spread_fragments::ReleaseFileRow AS named
+                   WHERE named.stored_file = sending.file)) AS picture_sending
 "#
 );
 
@@ -39,9 +41,9 @@ coven::fragment!(
 coven::read!(
     PictureBatchRead() { stored_bytes: i64, total_bytes: i64 },
     r#"
-    SELECT COALESCE(SUM(size) FILTER (WHERE stored), 0) AS stored_bytes,
-           COALESCE(SUM(size), 0) AS total_bytes
-    FROM picture_batch
+    SELECT COALESCE(SUM(batched.size) FILTER (WHERE batched.stored), 0) AS stored_bytes,
+           COALESCE(SUM(batched.size), 0) AS total_bytes
+    FROM @crate::picture_batch::BatchedPicture AS batched
 "#
 );
 

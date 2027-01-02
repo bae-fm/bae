@@ -68,6 +68,7 @@ import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
 import uniffi.bae_bridge_shared.BridgeTrackRow
+import uniffi.bae_bridge_shared.BridgeTransferWait
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 import uniffi.bae_bridge_sync.BridgeCloudHome
 import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
@@ -394,7 +395,7 @@ object BridgeFixtures {
             hasEntries = queued + active + waiting + failed > 0u,
             hasFailures = failed > 0u,
             wait = wait,
-            paused = wait == BridgeQueueWait.Paused,
+            paused = wait == BridgeQueueWait.Transfer(BridgeTransferWait.Paused),
         )
 
     fun castReceiver(

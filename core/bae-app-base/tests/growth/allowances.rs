@@ -37,11 +37,18 @@ pub(crate) fn allowances() -> Vec<Allowance> {
     grow.chain(more).chain(empty).chain(OF_WRITES.iter().copied()).collect()
 }
 
-/// Reads that find no row in a library whose data is right.
-const NO_ROWS: &[(&str, &str)] = &[(
-    "bae_import_tables::import_state::preparation_rows::DraftTrackWithoutUnit",
-    "looks for a draft track that plays no file of its folder, which no write stores",
-)];
+/// Reads that find no row in the test's libraries.
+const NO_ROWS: &[(&str, &str)] = &[
+    (
+        "bae_import_tables::import_state::preparation_rows::DraftTrackWithoutUnit",
+        "looks for a draft track that plays no file of its folder, which no write stores",
+    ),
+    (
+        "bae_transfers::transfers::download_progress::RunningDownloadFiles",
+        "reads the files of the release that coven downloads, and no library of the test has \
+         storage to download from",
+    ),
+];
 
 const NEW_SORT_KEYS: &str =
     "When the device's language changes, each name of the library gets a new sort key.";
@@ -164,7 +171,8 @@ const UPLOADS: &str =
     "The line says how far the uploads are or what holds them back, and the read passes each \
      file that waits to be sent.";
 const DOWNLOADS: &str =
-    "The line says how far the downloads are, and the read counts their releases.";
+    "The line says how far the downloads are or what holds them back, and the read passes each \
+     of them.";
 const METADATA: &str =
     "The line says how many of its batch's people are done, and the read counts them.";
 const IDENTIFYING: &str =
@@ -191,7 +199,6 @@ const GROW: &[Grows] = &[
             "bae_bridge_playlists::reads::playlists::PlaylistAddTargets",
             "bae_bridge_playlists::reads::playlists::PlaylistPageHead",
             "bae_bridge_playlists::reads::playlists::SidebarPlaylists",
-            "bae_bridge_transfers::reads::storage_list::arrow_keys_by_storage::StorageBesideByStorage",
             "bae_import_list::summary::SearchCount",
             "bae_views::history::HistoryTotals",
             "bae_views::history::MemberPlaysBefore",
@@ -634,7 +641,11 @@ const GROW: &[Grows] = &[
     Grows {
         with: &[ALBUMS],
         why: DOWNLOADS,
-        reads: &["bae_bridge_sync::reads::sync_activity::DownloadLineShown"],
+        reads: &[
+            "bae_bridge_sync::reads::sync_activity::DownloadLineShown",
+            "bae_bridge_transfers::reads::download_queue::DownloadCountsShown",
+            "bae_bridge_transfers::reads::storage_queues::StorageDownloadQueue",
+        ],
     },
     Grows {
         with: &[ALBUMS],

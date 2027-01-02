@@ -406,7 +406,7 @@ extension ShotScene {
         inspectors: [String: BridgeStorageInspector] = [:],
         inspectorFailure: BridgeError? = nil,
         fileFailure: BridgeError? = nil,
-        uploadsWait: BridgeUploadQueueWait? = nil,
+        uploadsWait: BridgeTransferWait? = nil,
         streams replaced: BoardTransferStreams? = nil,
         pinning: String = "rel-row-6",
         contextMenu: StorageContextMenu? = nil,

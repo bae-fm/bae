@@ -14,7 +14,7 @@ enum TransferTestLibrary {
     static func pinningLine(paused: Bool = false) -> BridgeDownloadQueueActivity {
         BridgeDownloadQueueActivity(
             batch: BridgeTransferBatch(done: 1, total: 3),
-            wait: paused ? .paused : nil,
+            wait: paused ? .transfer(wait: .paused) : nil,
             paused: paused
         )
     }

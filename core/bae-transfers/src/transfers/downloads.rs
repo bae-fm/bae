@@ -1,184 +1,152 @@
-//! The download queue, of pins and moves-to-this-device.
-//!
-//! Pinning and making a release local route through a serial queue rather
-//! than an ephemeral per-release task: one release downloads at a time, the
-//! rest wait, and the user can pause/cancel/retry. The queue is the `download_queue` table, which
-//! the library keeps as it opens, with its pause: a release that wasn't fully
-//! pinned stays as it was, since a pin flips a release to pinned only once
-//! every file lands, and its entry runs again.
+//! The releases that this device downloads: pins, and moves back to this
+//! device. Each is a download of coven's, named by the release's id: coven
+//! keeps the queue and its pause, downloads one release at a time while sync
+//! runs, and waits, tries again and ends each. bae asks, and hears each end.
 
 use super::*;
-use crate::{DownloadRequest, DownloadTransfer};
-use bae_util::timestamp::StoredTimestamp as _;
+use crate::download_asks::{DownloadRefusal, DownloadsAsked};
+use bae_diagnostics::LocalId;
 
 impl Transfers {
-    /// Enqueue releases to pin for offline, in one write. The write skips a
-    /// release already queued, downloading or pinned, and queues one whose
-    /// download failed or waits for an original again in its place. The write passes over a release
-    /// the library no longer holds (deleted meanwhile) and queues the rest,
-    /// and `enqueue_pins` returns an error for the first such release. coven
-    /// says whether it pins a release's files when the pin runs: a release
-    /// whose files are not in the cloud fails its entry with coven's
-    /// reason. The computer that keeps the library has every release whole,
-    /// so there the call fails and queues nothing. When the write fails, it queues nothing,
-    /// and `enqueue_pins` reports the failure to diagnostics as a bug: the
-    /// library's own rows failed to read. The entry names the release by id
-    /// only; the Downloads pane reads its title, file count, and size from
-    /// the library as it shows the row. Wakes the parked worker, and has coven
-    /// try the computer that keeps the library at once where it doesn't
-    /// answer, since the person wants what it has.
+    /// Ask coven to pin releases for offline, in one write. The write skips a
+    /// release that coven is pinning or that this device pins whole, and asks
+    /// again for one whose download failed or waits, in its place. It passes
+    /// over a release that the library no longer has and one with no files, and
+    /// asks for the rest; `enqueue_pins` then returns an error for the first such
+    /// release. A release whose files are not in the cloud is asked for too, and
+    /// its pin fails as it runs.
+    /// The computer that keeps the library has every release whole, so there
+    /// the call fails and asks for nothing. Has coven try the computer that
+    /// keeps the library at once where it doesn't answer, since the person
+    /// wants what it has.
     pub async fn enqueue_pins(&self, release_ids: Vec<String>) -> Result<(), TransferError> {
         self.refuse_where_a_computer_keeps(ReleaseStorageAction::Pin).await?;
-        let enqueued_at = bae_store::utc_now(self.clock.as_ref()).unix_timestamp_millis();
-        let queued = match self.downloads.enqueue_pins(release_ids, enqueued_at).await {
-            Ok(queued) => queued,
-            Err(error) => {
-                self.diagnostics.report_failure("queue releases to pin", &error);
-                return Err(error.into());
-            }
-        };
-        if queued.added {
-            self.store.computer_needed();
-            self.downloads.queued();
-        }
-        missing_releases_error("pin", queued.missing).map_or(Ok(()), Err)
-    }
-
-    /// Wait until the download worker has read the queue as the last wake left
-    /// it, so it takes nothing a test starts by hand next.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn settle_download_worker_for_test(&self) {
-        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, self.downloads.settled())
-            .await
-            .expect("the download worker finds nothing to start and parks");
-    }
-
-    /// The queue entry a test's direct pin of `release_id` ends in its write:
-    /// the release queued and started as the download worker starts it, with
-    /// the queue paused so the worker leaves the entry to the test.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn started_pin_entry_for_test(
-        &self,
-        release_id: &str,
-    ) -> crate::ActiveEntry<DownloadRequest> {
-        self.set_downloads_paused(true).await.unwrap();
-        self.enqueue_pins(vec![release_id.to_string()]).await.unwrap();
-        self.settle_download_worker_for_test().await;
-        let started = release_id.to_string();
-        let activated = self
+        let done = self
             .store
-            .call(move |sql| {
-                crate::tables::worker_moves::activate_on::<DownloadRequest>(sql, &started)
-            })
+            .call(move |sql| crate::download_asks::ask_pins_on(sql, &release_ids))
             .await
-            .unwrap();
-        assert!(activated, "the pin's release is in the download queue");
-        crate::tables::worker_moves::active_entry::<DownloadRequest>(release_id)
+            .map_err(|error| {
+                self.diagnostics.report_failure("queue releases to pin", &error);
+                TransferError::from(error)
+            })?;
+        if !done.asked.is_empty() {
+            self.store.computer_needed();
+        }
+        first_refusal("pin", done).map_or(Ok(()), Err)
     }
 
-    /// Pause or resume the download queue. Pausing stops the running download at
-    /// once and leaves its entry queued; while paused the worker parks instead of
-    /// starting the next release. Resuming wakes the worker, which continues a
-    /// stopped pin from the bytes it kept and starts a stopped move to this
-    /// device again from its start.
+    /// Ask coven to move the releases of a selection that still offer Move to
+    /// This Device into `folder`, a folder the person picked, each in a folder
+    /// of its own below it named for the release, in one write, and return the
+    /// releases it asked for. coven downloads each release's files there and
+    /// then switches them to this device only in one write, each copy becoming
+    /// the original it records. A failure or a cancel before that write removes
+    /// every copy and folder coven made, and the release stays in the cloud. A
+    /// release with no folder name of its own, or with no files, is passed over,
+    /// and the call returns an error for the first such release once the rest are
+    /// asked for. A move that the person may not make fails as it runs. In a
+    /// library that a
+    /// computer keeps the call fails and asks for nothing: the move would take
+    /// the release from every other device, and this one can't tell the
+    /// person's own files on that computer from ones that a computer sent
+    /// there.
+    #[cfg(desktop)]
+    pub async fn move_releases_to_this_device(
+        &self,
+        release_ids: Vec<String>,
+        folder: &std::path::Path,
+    ) -> Result<Vec<String>, TransferError> {
+        self.refuse_where_a_computer_keeps(ReleaseStorageAction::MoveToThisDevice).await?;
+        let (selection, folder) = (release_ids.clone(), folder.to_path_buf());
+        let done = self
+            .store
+            .call(move |sql| crate::download_asks::ask_moves_on(sql, &selection, &folder))
+            .await
+            .map_err(|error| {
+                self.diagnostics.report_failure("queue releases to move to this device", &error);
+                TransferError::from(error)
+            })?;
+        let decided = |id: &String| {
+            done.asked.contains(id) || done.refused.iter().any(|(refused, _)| refused == id)
+        };
+        for release_id in release_ids.iter().filter(|id| !decided(id)) {
+            tracing::info!(%release_id, "release no longer offers a move to this device");
+        }
+        let asked = done.asked.clone();
+        first_refusal("move to this device", done).map_or(Ok(asked), Err)
+    }
+
+    /// Pause the library's downloads, or resume them. Pausing stops the
+    /// running download at once, and resuming goes on from the bytes it has.
+    /// coven keeps the setting.
     pub async fn set_downloads_paused(&self, paused: bool) -> Result<(), TransferError> {
-        Ok(self.downloads.set_paused(paused).await?)
+        Ok(self.store.call(move |sql| Ok(sql.set_downloads_paused(paused)?)).await?)
     }
 
-    /// Cancel a release's download. Drops a queued or failed entry; cancelling
-    /// an active one aborts its work, which pins nothing and makes nothing
-    /// local.
+    /// Cancel a release's download, in any state: coven removes the bytes it
+    /// downloaded, pins nothing and makes nothing local. A release with no
+    /// download stays as it is.
     pub async fn cancel_download(&self, release_id: &str) -> Result<(), TransferError> {
-        // An active entry needs no follow-up here: the aborted pin task closes its
-        // progress channel, and the worker's drain clears the streamed transfer
-        // action, finds the entry gone, leaves the queue alone, and re-parks.
-        Ok(self.downloads.cancel(release_id).await?)
+        let cancelled = release_id.to_string();
+        self.store.call(move |sql| Ok(sql.cancel_download(&cancelled)?)).await?;
+        Ok(())
     }
 
-    /// Flip every download that failed or waits for an original back to queued
-    /// and wake the worker to retry them.
+    /// Try each download that failed again.
     pub async fn retry_downloads(&self) -> Result<(), TransferError> {
-        Ok(self.downloads.retry_failed().await?)
+        Ok(self.store.call(|sql| Ok(sql.retry_failed_downloads()?)).await?)
     }
 
-    /// Flip one release's download, which failed or waits for an original, back
-    /// to queued and wake the worker; the other downloads stay as they are.
+    /// Try one release's download again now, when it failed or waits; the other
+    /// downloads stay as they are.
     pub async fn retry_download(&self, release_id: &str) -> Result<(), TransferError> {
-        Ok(self.downloads.retry_failed_release(release_id).await?)
+        let retried = release_id.to_string();
+        self.store.call(move |sql| Ok(sql.retry_download(&retried)?)).await?;
+        Ok(())
     }
 
-    /// Have the worker try each pin that waits for an original again, in its
-    /// place: the app came to the front, and the person may have put the file
-    /// back on the computer that keeps the library, which nothing tells bae.
-    /// A pin whose original is as it was goes on waiting.
-    pub async fn try_waiting_pins(&self) -> Result<(), TransferError> {
-        Ok(self.downloads.try_waiting().await?)
-    }
-
-    /// The serial download worker: drains the download queue one release at a
-    /// time through [`QueuedReleases::run_serial`], which owns the queue protocol
-    /// (the activate/cancel race, cancel-is-not-a-failure, remove vs
-    /// mark-failed).
-    ///
-    /// [`QueuedReleases::run_serial`]: crate::QueuedReleases::run_serial
-    ///
-    /// All this supplies is how an entry runs by its kind. A pin: ask
-    /// [`Transfers::start_pin_transfer`] to compose the pin task with
-    /// this worker's progress drain, and yield the progress it starts from
-    /// with the resulting operation. The outcome comes from draining the transfer's
-    /// progress channel and then joining the pin task, so a panicked pin
-    /// reports the panic rather than "the channel closed". A move-to-this-device: list
-    /// the copies and run the download and its write on a task of its own
-    /// ([`Transfers::start_move_to_this_device`]).
-    ///
-    /// Success needs no follow-up here: each work ends its queue entry in the
-    /// write that changes the release's files (`pin_release_files_with_progress`
-    /// pins them, a move-to-this-device switches them to this device only), so the
-    /// release subscription updates as the entry leaves. Completion and
-    /// failure reach diagnostics from inside the work
-    /// (`StorageTransferCompleted` / `StorageTransferFailed`), so there is
-    /// nothing to report on the way out.
-    pub(super) async fn run_download_worker(&self) {
-        self.downloads
-            .run_serial(
-                "Download",
-                |op, entry| async move {
-                    let release_id = op.release_id;
-                    match op.payload {
-                        DownloadRequest::Pin => {
-                            let drive_release_id = release_id.clone();
-                            let owner = self.clone();
-                            let (initial_progress, running) = self
-                                .start_pin_transfer(release_id, entry, move |progress| async move {
-                                    owner.drive_pin(&drive_release_id, progress).await
-                                })
-                                .await?;
-                            Ok((DownloadTransfer::Pin(initial_progress), running.boxed()))
-                        }
-                        #[cfg(desktop)]
-                        DownloadRequest::MoveToThisDevice { target_dir } => {
-                            self.start_move_to_this_device(release_id, target_dir, entry).await
-                        }
+    /// Record each download that finishes or fails, as coven tells it, until
+    /// the store closes.
+    pub(super) async fn record_download_ends(self, mut ends: coven::DownloadEnds) {
+        while let Some(ended) = ends.next().await {
+            let coven::DownloadEnd { name: release_id, kind, files, end } = ended;
+            let action = match kind {
+                coven::DownloadKind::Pin => ReleaseStorageAction::Pin,
+                coven::DownloadKind::Move => ReleaseStorageAction::MoveToThisDevice,
+            };
+            self.record_telemetry(match end {
+                coven::DownloadEnded::Finished => {
+                    tracing::info!(%release_id, ?action, "release downloaded");
+                    TelemetryEvent::StorageTransferCompleted {
+                        action,
+                        release_id: LocalId(release_id),
+                        file_count: u32::try_from(files.len()).expect("a release's files fit a u32"),
                     }
-                },
-                |_release_id, _result| {},
-                |label, error| self.report_queue_store_failure(label, error),
-                |panic| self.diagnostics.panicked(panic),
-            )
-            .await
+                }
+                coven::DownloadEnded::Failed(record) => {
+                    tracing::error!(%release_id, ?action, failure = %record, "release download failed");
+                    TelemetryEvent::StorageTransferFailed {
+                        action,
+                        release_id: LocalId(release_id),
+                    }
+                }
+            });
+        }
     }
 }
 
-/// The error for the releases of a download's selection the library no
-/// longer holds. The function logs each and returns the first, or `None`
-/// when the library holds every release.
-pub(super) fn missing_releases_error(
-    download: &str,
-    missing: Vec<String>,
-) -> Option<TransferError> {
+/// The error for the releases that bae asked no download of. Logs each and
+/// returns the first, a missing release before a refused one; `None` when coven
+/// has each download that the person asked for.
+fn first_refusal(download: &str, done: DownloadsAsked) -> Option<TransferError> {
+    let missing = done.missing.into_iter().map(|release_id| {
+        (release_id.clone(), TransferError::release_missing(&release_id, TransferWork::Transfer))
+    });
+    let refused = done.refused.into_iter().map(|(release_id, refusal): (_, DownloadRefusal)| {
+        (release_id.clone(), TransferError::DownloadRefused { release_id, refusal })
+    });
     let mut first = None;
-    for release_id in missing {
-        let error = TransferError::release_missing(&release_id, TransferWork::Transfer);
+    for (release_id, error) in missing.chain(refused) {
         tracing::error!(%release_id, download, failure = %error, "release download refused");
         first.get_or_insert(error);
     }

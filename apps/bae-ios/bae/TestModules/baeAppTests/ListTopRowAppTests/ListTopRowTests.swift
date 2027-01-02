@@ -796,7 +796,6 @@ extension ListTopRowTests {
             fileCount: 4,
             totalSize: 120_000_000,
             release: BridgeQueuedRelease(title: name),
-            createdAt: 1,
             state: .queued
         )
     }

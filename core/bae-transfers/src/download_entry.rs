@@ -1,56 +1,22 @@
-//! A release's entry in this device's download queue, as every reader of it
-//! shows it: what it does and where it stands.
+//! A release's download, as every reader of it shows it: what it does and
+//! where it stands. Each download is coven's, named by the release's id
+//! (`coven_downloads`), and nothing of it is in a table of bae's.
 
-use crate::queued_releases::rows::entry_phase;
-use crate::release_queue::ReleaseQueueState;
 use bae_diagnostics::UiError;
 use bae_store::DbError;
-use bae_types::release_storage::ReleaseStorageAction;
-use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
+use coven::DownloadKind;
 
-/// What a release's entry in the download queue does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DownloadKind {
-    /// Keeps the release's files whole on this device.
-    Pin,
-    /// Downloads the release's files into the person's folder and makes the
-    /// release local.
-    MoveToThisDevice,
-}
-
-impl DownloadKind {
-    /// The kind's name in the download queue's and its batch's `kind` columns:
-    /// its release storage action's.
-    pub fn key(self) -> &'static str {
-        match self {
-            Self::Pin => ReleaseStorageAction::Pin,
-            Self::MoveToThisDevice => ReleaseStorageAction::MoveToThisDevice,
-        }
-        .key()
-    }
-}
-
-impl FromSql for DownloadKind {
-    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
-        let name = value.as_str()?;
-        [Self::Pin, Self::MoveToThisDevice].into_iter().find(|kind| kind.key() == name).ok_or_else(
-            || FromSqlError::Other(format!("download kind {name} names no kind").into()),
-        )
-    }
-}
-
-/// A release's entry in the download queue: what it does, and where it
-/// stands.
+/// A release's download: what it does, and where it stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DownloadEntry {
     pub kind: DownloadKind,
     pub step: DownloadStep,
 }
 
-/// Where a release's entry in the download queue stands.
+/// Where a release's download stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DownloadStep {
-    /// Waiting its turn.
+    /// Waiting its turn, or for what holds the queue.
     Queued,
     /// Downloading.
     Running,
@@ -81,82 +47,89 @@ pub enum PendingDownloadStep {
     Running,
 }
 
-/// Where an entry of the download queue stands, as its row stores it, and where
-/// the library is.
-#[derive(Debug)]
-pub struct StoredDownloadStep {
-    pub state: String,
-    pub category: Option<String>,
-    pub error: Option<String>,
-    pub original_problem: Option<String>,
-    pub original_file: Option<String>,
-    pub storage_location: Option<coven::StorageConfig>,
-}
-
-impl DownloadStep {
-    /// Where the entry of `release_id` stands; an error for columns that no
-    /// writer stores together.
-    pub fn stored(release_id: &str, stored: StoredDownloadStep) -> Result<Self, DbError> {
-        let StoredDownloadStep {
-            state,
-            category,
-            error,
-            original_problem,
-            original_file,
-            storage_location,
-        } = stored;
-        if state != "waiting" {
-            return Ok(match entry_phase(release_id, &state, category, error)? {
-                ReleaseQueueState::Queued => Self::Queued,
-                ReleaseQueueState::Active { progress: () } => Self::Running,
-                ReleaseQueueState::Failed { error } => Self::Failed { error },
-            });
-        }
-        let column = format!("the original that the pin of release {release_id} waits for");
-        let (Some(problem), Some(file_name), Some(location)) =
-            (original_problem, original_file, storage_location)
-        else {
-            return Err(DbError::unreadable(column, None::<String>));
-        };
-        Ok(Self::Waiting(AwaitedOriginal {
-            file_name,
-            problem: bae_store::original_problem::named(&column, &problem)?,
-            computer: bae_store::network::keeping_computer_name(&location)?.to_owned(),
-        }))
-    }
-}
-
-// Each release's entry in the download queue, by the release.
+// Each release's download, by the release. `running` says whether coven runs it
+// now, and `state` what its last try left, as `coven_downloads` names it. A
+// download that failed or waits for an original has coven's record of why, and
+// one that waits for an original the name of the file and where the library is.
+// `cause` is the error behind the record of a failed one, while the process
+// that met it runs. Each column past the third is a lookup of one download by
+// its name, so a read of one release's reads no other download.
 coven::fragment!(
-    QueuedDownloadEntry complete { storage_location: Option<coven::StorageConfig> },
+    QueuedDownloadEntry complete {
+        kind: DownloadKind,
+        running: bool,
+        record: Option<coven::PendingRecord>,
+        cause: Option<String>,
+        original_file: Option<String>,
+        storage_location: Option<coven::StorageConfig>,
+    },
     r#"
-    SELECT queued.release_id, queued.kind, queued.state, queued.category, queued.error,
-           queued.original_problem, queued.original_file,
-           CASE WHEN queued.state = 'waiting'
+    SELECT asked.name AS release_id, asked.kind, asked.state,
+           EXISTS (SELECT 1 FROM coven_running_download AS active
+                   WHERE active.name = asked.name) AS running,
+           CASE WHEN asked.state IN ('failed', 'original_unavailable')
+                THEN (SELECT met.record FROM coven_pending AS met
+                      WHERE met.position = (SELECT phases.pending
+                                            FROM coven_download_phases AS phases
+                                            WHERE phases.name = asked.name)
+                      LIMIT 1)
+           END AS record,
+           CASE WHEN asked.state = 'failed'
+                THEN (SELECT met.cause FROM coven_pending AS met
+                      WHERE met.position = (SELECT phases.pending
+                                            FROM coven_download_phases AS phases
+                                            WHERE phases.name = asked.name)
+                      LIMIT 1)
+           END AS cause,
+           CASE WHEN asked.state = 'original_unavailable'
+                THEN (SELECT stored.original_filename
+                      FROM @bae_records::records::spread_fragments::ReleaseFileRow AS stored
+                      WHERE stored.stored_file = asked.file LIMIT 1)
+           END AS original_file,
+           CASE WHEN asked.state = 'original_unavailable'
                 THEN (SELECT status.location FROM coven_sync_status AS status)
            END AS storage_location
-    FROM download_queue AS queued
+    FROM coven_downloads AS asked
 "#
 );
 
 impl QueuedDownloadEntry {
-    /// The entry; an error for a state no entry has.
+    /// The download; an error for columns that coven stores together nowhere.
+    /// One that waits for an original of a release that the library no longer
+    /// has shows as queued: no file of it has a name to show.
     pub fn entry(&self) -> Result<DownloadEntry, DbError> {
-        let kind = [DownloadKind::Pin, DownloadKind::MoveToThisDevice]
-            .into_iter()
-            .find(|kind| kind.key() == self.kind)
-            .ok_or_else(|| DbError::unreadable("a download's kind", &self.kind))?;
-        let step = DownloadStep::stored(
-            &self.release_id,
-            StoredDownloadStep {
-                state: self.state.clone(),
-                category: self.category.clone(),
-                error: self.error.clone(),
-                original_problem: self.original_problem.clone(),
-                original_file: self.original_file.clone(),
-                storage_location: self.storage_location.clone(),
+        let unreadable = |problem: String| {
+            DbError::unreadable(format!("the download of release {}", self.release_id), problem)
+        };
+        let step = match (self.state.as_str(), &self.record) {
+            _ if self.running => DownloadStep::Running,
+            ("queued" | "retrying", _) => DownloadStep::Queued,
+            ("failed", Some(record)) => DownloadStep::Failed {
+                error: bae_diagnostics::download_failure(record, self.cause.as_deref()),
             },
-        )?;
-        Ok(DownloadEntry { kind, step })
+            ("original_unavailable", Some(record)) => {
+                let coven::PendingReason::FileUnavailable(coven::FileMissingReason::Original(
+                    problem,
+                )) = &record.reason
+                else {
+                    return Err(unreadable(format!("waits for an original with {record}")));
+                };
+                match (&self.original_file, &self.storage_location) {
+                    (Some(file_name), Some(location)) => DownloadStep::Waiting(AwaitedOriginal {
+                        file_name: file_name.clone(),
+                        problem: *problem,
+                        computer: bae_store::network::keeping_computer_name(location)?.to_owned(),
+                    }),
+                    (None, _) => DownloadStep::Queued,
+                    (Some(_), None) => {
+                        return Err(unreadable("no storage to name the computer of".into()));
+                    }
+                }
+            }
+            (state, record) => {
+                return Err(unreadable(format!("state {state} with the record {record:?}")));
+            }
+        };
+        Ok(DownloadEntry { kind: self.kind, step })
     }
 }

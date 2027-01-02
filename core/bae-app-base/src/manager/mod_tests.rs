@@ -5,7 +5,7 @@
 use super::*;
 use crate::test_libraries::TestLibrary;
 pub(super) use crate::test_libraries::{
-    download_queue_until, insert_local_release_in_album, insert_local_release_with_files,
+    insert_local_release_in_album, insert_local_release_with_files,
     insert_release_with_queued_uploads, move_to_this_device_and_wait,
 };
 use crate::LibraryError;
@@ -135,15 +135,28 @@ pub(super) async fn has_pending_uploads(manager: &LibraryManager, release_id: &s
     manager.records.has_pending_uploads_for_release(release_id).await.unwrap()
 }
 
-/// Insert `release` with its first medium, one CD side, which
-/// [`DbTrack::new_test`] tracks sit on.
-/// The download queue as its table holds it now.
-pub(super) async fn download_queue_now(
+/// Each release that the library downloads, in the order asked.
+pub(super) async fn downloads_now(
     manager: &LibraryManager,
-) -> bae_transfers::DownloadSnapshot {
-    manager.transfers.download_snapshot().await.unwrap()
+) -> Vec<bae_transfers::download_rows::ListedDownload> {
+    crate::test_libraries::downloads_until(&manager.transfers, |_| true).await
 }
 
+/// Where storage has the release file `file_id`.
+pub(super) async fn stored_path(manager: &LibraryManager, file_id: &str) -> coven::ObjectPath {
+    let file = manager.release_file_ref(file_id).await.unwrap();
+    let coven::FilePlace::Cloud { location, .. } = file.place() else {
+        panic!("the file is stored: {file:?}");
+    };
+    coven::ObjectPath::file(
+        manager.store.store_id_for_test(),
+        location.uploader(),
+        location.object(),
+    )
+}
+
+/// Insert `release` with its first medium, one CD side, which
+/// [`DbTrack::new_test`] tracks sit on.
 pub(super) async fn insert_release(manager: &LibraryManager, release: &DbRelease) {
     crate::test_libraries::insert_release(&manager.records, release).await;
 }
@@ -293,26 +306,9 @@ pub(super) async fn uploaded_release_with_files(
     release.id
 }
 
-/// Pin a release stored in the cloud as the download worker does: its entry
-/// started, and ended in the write that pins every file. The queue is left
-/// paused.
+/// Pin a release stored in the cloud, and wait until coven has it whole here.
 pub(super) async fn pin_directly(manager: &LibraryManager, release_id: &str) {
-    try_pin_directly(manager, release_id).await.unwrap();
-}
-
-/// [`pin_directly`], for a test whose pin may fail or be cancelled.
-pub(super) async fn try_pin_directly(
-    manager: &LibraryManager,
-    release_id: &str,
-) -> Result<bae_transfers::Finished, bae_transfers::TransferError> {
-    let entry = manager.transfers.started_pin_entry_for_test(release_id).await;
-    manager.transfers.pin_release_files_for_test(release_id, entry, |_| {}).await
-}
-
-/// Wait for every file of a release being pinned to be kept whole on this
-/// device.
-pub(super) async fn wait_for_kept_release(manager: &LibraryManager, release_id: &str) {
-    manager.wait_for_kept_release_for_test(release_id).await;
+    crate::test_libraries::pin_and_wait(&manager.transfers, release_id).await.unwrap();
 }
 
 /// [`uploaded_release`] for a test connected with

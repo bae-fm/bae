@@ -12,8 +12,9 @@ use bae_records::{ReleaseStorageState, UploadStep};
 use bae_store::DbError;
 use bae_transfers::download_entry::QueuedDownloadEntry;
 use bae_transfers::storage_actions::ReleaseStorageActions;
-use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep, ReleaseChange};
+use bae_transfers::{DownloadEntry, DownloadStep, ReleaseChange};
 use bae_views::fragments::StoragePlace;
+use coven::DownloadKind;
 
 // Each release of the Storage Manager's list as its row shows it: where it
 // sorts by storage and when it was added, from its listing row; its storage
@@ -159,7 +160,7 @@ fn status_of(
             DownloadKind::Pin => {
                 BridgeStorageRowStatus::DownloadFailed { error: BridgeError::from_core(error) }
             }
-            DownloadKind::MoveToThisDevice => BridgeStorageRowStatus::MoveToThisDeviceFailed {
+            DownloadKind::Move => BridgeStorageRowStatus::MoveToThisDeviceFailed {
                 error: BridgeError::from_core(error),
             },
         },

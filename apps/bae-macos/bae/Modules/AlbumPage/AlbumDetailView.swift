@@ -507,10 +507,10 @@ extension AlbumDetailView {
     }
 
     private func pinRelease(releaseId: String) {
-        // Pinning enqueues on the download queue rather than awaiting
+        // Pinning joins the download queue rather than awaiting
         // a per-release transition. The sheet's download status tracks the
-        // entry from subscribed release values; the storage state flips when
-        // the live album detail delivers the worker's database commit.
+        // download from subscribed release values; the storage state flips when
+        // the live album detail delivers the write that pins the files.
         // Queueing itself can fail, and shows why where the other transitions do.
         let downloads = downloads
         runStorageTransition {

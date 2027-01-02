@@ -10,6 +10,7 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseStorageAction
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
+import uniffi.bae_bridge_shared.BridgeTransferWait
 import uniffi.bae_bridge_sync.BridgeActivityRing
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
 import uniffi.bae_bridge_sync.BridgeRingLine
@@ -253,7 +254,7 @@ internal class FakePinning(
                 active = queue.count { it.state == BridgeDownloadState.Active }.toUInt(),
                 waiting = queue.count { it.state is BridgeDownloadState.Waiting }.toUInt(),
                 failed = queue.count { it.state is BridgeDownloadState.Failed }.toUInt(),
-                wait = if (paused) BridgeQueueWait.Paused else null,
+                wait = if (paused) BridgeQueueWait.Transfer(BridgeTransferWait.Paused) else null,
             )
         }
 
@@ -278,7 +279,7 @@ internal class FakePinning(
             } else {
                 BridgeDownloadQueueActivity(
                     batch = BridgeTransferBatch(done = 0u, total = queue.size.toUInt()),
-                    wait = if (paused) BridgeQueueWait.Paused else null,
+                    wait = if (paused) BridgeQueueWait.Transfer(BridgeTransferWait.Paused) else null,
                     paused = paused,
                 )
             }

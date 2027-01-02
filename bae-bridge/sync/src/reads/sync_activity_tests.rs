@@ -12,7 +12,7 @@ use bae_app_base::test_libraries::{
     connect_storage, insert_local_release_with_files, storage_library_with_installation,
 };
 use bae_diagnostics::{Diagnostics, FullDiskListener, UiError, UiErrorCategory};
-use bae_records::test_fixtures::storage_listing::{write_library, RELEASE_EARLY, RELEASE_LATE};
+use bae_records::test_fixtures::storage_listing::{RELEASE_EARLY, RELEASE_LATE};
 use bae_store::live_results::LiveResults;
 use bae_views::test_storage::{
     queue_upload, run_on_library_with_storage, run_on_library_with_storage_on,
@@ -73,7 +73,7 @@ fn a_settled_library_is_quiet() {
         );
         assert_eq!(uploads_now(store).await, None);
         assert_eq!(line_now(store, DownloadKind::Pin).await, None);
-        assert_eq!(line_now(store, DownloadKind::MoveToThisDevice).await, None);
+        assert_eq!(line_now(store, DownloadKind::Move).await, None);
     });
 }
 
@@ -91,7 +91,7 @@ fn the_indicator_and_the_uploading_line_follow_a_held_queue_and_its_send() {
             uploads_now(store).await,
             Some(BridgeUploadQueueActivity {
                 batch: batch(0, 1),
-                wait: Some(BridgeUploadQueueWait::Paused),
+                wait: Some(BridgeTransferWait::Paused),
                 paused: true,
             })
         );
@@ -213,24 +213,6 @@ async fn the_indicator_names_a_full_disk_once() {
     assert_eq!(both.full_disk, None);
 }
 
-/// An open library over a test database holding the two releases of
-/// `storage_listing`, with its download queue paused, so the worker leaves
-/// each entry to the test.
-async fn library_with_paused_downloads(
-) -> (bae_app_base::test_libraries::TestLibrary, bae_util::test_files::TestFolder) {
-    let (store, dir) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
-    write_library(&bae_records::test_fixtures::test_records(&store)).await;
-    let library = bae_app_base::test_libraries::TestLibrary::open(
-        store,
-        bae_app_dir::AppDir::under_home(dir.path()).unwrap(),
-        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
-        bae_util::http::Http::for_test(),
-    )
-    .await;
-    library.transfers().set_downloads_paused(true).await.unwrap();
-    (library, dir)
-}
-
 /// A library over storage with one release to move to this device and, behind
 /// it, one to pin, both queued on the paused download queue.
 #[cfg(desktop)]
@@ -281,7 +263,6 @@ async fn pin_and_move_queued() -> PinAndMoveQueued {
         .unwrap();
     assert_eq!(queued, vec![stored.id.clone()]);
     transfers.enqueue_pins(vec![local.id]).await.unwrap();
-    transfers.settle_download_worker_for_test().await;
     PinAndMoveQueued { library, storage, installation, moved: stored.id, dir }
 }
 
@@ -295,11 +276,11 @@ async fn both_download_lines_carry_the_queues_hold() {
 
     let held = Some(BridgeDownloadQueueActivity {
         batch: batch(0, 1),
-        wait: Some(BridgeQueueWait::Paused),
+        wait: Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused }),
         paused: true,
     });
     assert_eq!(line_now(library.store(), DownloadKind::Pin).await, held);
-    assert_eq!(line_now(library.store(), DownloadKind::MoveToThisDevice).await, held);
+    assert_eq!(line_now(library.store(), DownloadKind::Move).await, held);
     let indicator = indicator_now(library.store()).await;
     assert!(indicator.held && indicator.ring.is_none(), "{indicator:?}");
 }
@@ -328,9 +309,9 @@ async fn the_ring_fills_by_the_first_line_that_moves() {
     })
     .await;
 
-    // The worker runs the move, whose download storage holds until the test
-    // ends, so the move stays active through each change below. The hold is one
-    // byte into the file's encrypted chunk, past its 11-byte header.
+    // coven runs the move, whose download storage holds, so the move stays
+    // active until the network goes. The hold is one byte into the file's
+    // encrypted chunk, past its 11-byte header.
     let file = records.get_files_for_release(&moved).await.unwrap().remove(0);
     let manager = library.manager();
     let reference = manager.release_file_ref_for_test(&file.id).await.unwrap();
@@ -338,20 +319,15 @@ async fn the_ring_fills_by_the_first_line_that_moves() {
     let coven::FilePlace::Cloud { location, .. } = reference.place() else {
         panic!("the uploaded file is stored");
     };
-    let (reached, downloading) = tokio::sync::oneshot::channel();
-    let (_held, released) = tokio::sync::oneshot::channel();
-    storage
-        .hold_body_at(
-            coven::ObjectPath::file(
-                store.store_id_for_test(),
-                location.uploader(),
-                location.object(),
-            ),
-            12,
-            reached,
-            released,
-        )
-        .await;
+    let stored =
+        coven::ObjectPath::file(store.store_id_for_test(), location.uploader(), location.object());
+    let hold_download = async || {
+        let (reached, downloading) = tokio::sync::oneshot::channel();
+        let (held, released) = tokio::sync::oneshot::channel();
+        storage.hold_body_at(stored.clone(), 12, reached, released).await;
+        (downloading, held)
+    };
+    let (downloading, _held) = hold_download().await;
     transfers.set_downloads_paused(false).await.unwrap();
     downloading.await.unwrap();
     bae_app_base::followed::value_matching(&mut indicator, |next| {
@@ -363,14 +339,14 @@ async fn the_ring_fills_by_the_first_line_that_moves() {
         Some(BridgeDownloadQueueActivity { batch: batch(0, 1), wait: None, paused: false })
     );
 
-    // The move still downloads while the network is gone, which holds both
-    // queues: it moves, in no line.
+    // coven stops the move while the network is gone, which holds both queues,
+    // and goes on with it once the network is back.
     installation.lose_network();
-    bae_app_base::followed::value_matching(&mut indicator, |next| {
-        next.ring == Some(BridgeActivityRing::Turns)
-    })
-    .await;
+    bae_app_base::followed::value_matching(&mut indicator, |next| next.held && next.ring.is_none())
+        .await;
+    let (downloading, _held_again) = hold_download().await;
     installation.join_network(false);
+    downloading.await.unwrap();
     bae_app_base::followed::value_matching(&mut indicator, |next| {
         next.ring == fills(BridgeRingLine::MovingToThisDevice)
     })
@@ -426,7 +402,7 @@ fn a_cover_being_uploaded_while_a_releases_files_wait_fills_by_syncing_changes()
             let mut line = store.results(subscribe_uploading_line(store));
             bae_app_base::followed::value_matching(&mut line, |next| {
                 next.as_ref().is_some_and(|line| {
-                    matches!(line.wait, Some(BridgeUploadQueueWait::Retrying { .. }))
+                    matches!(line.wait, Some(BridgeTransferWait::Retrying { .. }))
                 })
             })
             .await;
@@ -453,69 +429,4 @@ fn a_cover_being_uploaded_while_a_releases_files_wait_fills_by_syncing_changes()
             resume.send(()).unwrap();
         },
     );
-}
-
-/// Bytes arriving for a download leave the indicator and its line as they
-/// were, so neither read sends a new value; the download's start and its end
-/// each do.
-#[tokio::test]
-async fn download_bytes_send_no_new_sync_activity() {
-    let (library, _dir) = library_with_paused_downloads().await;
-    let store = library.store();
-    let transfers = library.transfers();
-    let progress = |bytes_done| {
-        bae_transfers::DownloadTransfer::Pin(
-            bae_transfers::DownloadTransferProgress::new(RELEASE_EARLY, bytes_done, 7).unwrap(),
-        )
-    };
-    let mut indicator = store.results(subscribe_sync_indicator(store));
-    let mut pins = store.results(subscribe_download_line(store, DownloadKind::Pin));
-    assert_eq!(bae_app_base::followed::value_matching(&mut pins, |_| true).await, None);
-
-    transfers.enqueue_pins(vec![RELEASE_EARLY.into()]).await.unwrap();
-    transfers.settle_download_worker_for_test().await;
-    let pending = bae_util::test_spawn::task(std::future::pending::<()>());
-    assert!(transfers
-        .downloads_for_test()
-        .activate_for_test(RELEASE_EARLY, pending.abort_handle(), progress(0))
-        .await
-        .unwrap());
-    bae_app_base::followed::value_matching(&mut indicator, |next| {
-        next.ring == fills(BridgeRingLine::Pinning)
-    })
-    .await;
-    assert_eq!(
-        bae_app_base::followed::value_matching(&mut pins, |next| {
-            next.as_ref().is_some_and(|line| !line.paused)
-        })
-        .await,
-        Some(BridgeDownloadQueueActivity { batch: batch(0, 1), wait: None, paused: false })
-    );
-
-    // Neither read sends a value for the bytes.
-    let next_indicator = indicator.next();
-    let next_pins = pins.next();
-    tokio::pin!(next_indicator, next_pins);
-    for bytes_done in [3, 7] {
-        assert!(transfers
-            .downloads_for_test()
-            .set_active_progress(RELEASE_EARLY, progress(bytes_done)));
-        let polled = tokio::task::unconstrained(std::future::poll_fn(|cx| {
-            std::task::Poll::Ready((
-                std::future::Future::poll(next_indicator.as_mut(), cx).is_pending(),
-                std::future::Future::poll(next_pins.as_mut(), cx).is_pending(),
-            ))
-        }))
-        .await;
-        assert_eq!(polled, (true, true), "{bytes_done} bytes sent an activity");
-    }
-    // The cancel ends the movement and the line through the entry's removal
-    // and the worker's drain, each a write of its own, and a query can rerun
-    // between them: the test waits for the value that ends each.
-    transfers.cancel_download(RELEASE_EARLY).await.unwrap();
-    let mut fresh = store.results(subscribe_sync_indicator(store));
-    bae_app_base::followed::value_matching(&mut fresh, |next| next.ring.is_none()).await;
-    let mut fresh = store.results(subscribe_download_line(store, DownloadKind::Pin));
-    bae_app_base::followed::value_matching(&mut fresh, |next| next.is_none()).await;
-    pending.abort();
 }

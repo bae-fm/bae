@@ -80,7 +80,7 @@ extension ShotScene {
             } transfers: {
                 transfer(
                     "core.activity.pinning",
-                    count: BridgeQueueWait.paused.text,
+                    count: BridgeQueueWait.transfer(wait: .paused).text,
                     share: 0.3,
                     pause: IosTransferPause(paused: true) {},
                     onOpen: {}

@@ -5,7 +5,6 @@ use crate::test_libraries::{
 };
 use crate::{before_removal, remove_unopenable_library, UnfinishedRemoval};
 use bae_app_dir::AppDir;
-use coven::Storage as _;
 
 #[path = "bootstrap_tests/codes.rs"]
 mod codes;

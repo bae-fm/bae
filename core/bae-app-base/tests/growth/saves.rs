@@ -10,7 +10,7 @@ mod playback;
 mod releases;
 mod runs;
 mod settings;
-mod transfers;
+pub(crate) mod transfers;
 
 use crate::library::GrownLibrary;
 pub(crate) use files::cover;

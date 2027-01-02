@@ -21,8 +21,8 @@ bae-desktop-cfg = { workspace = true }
 bae-schema-manifest = { workspace = true }
 
 [dependencies]
-# The store the queues' tables and the transitions live in, and the list
-# windows a queue's pane reads.
+# The store that has the output queue's table, and the list windows that a
+# queue's pane reads.
 bae-store = { workspace = true }
 # The release files a transfer, an export or a save reads, and their bytes.
 bae-records = { workspace = true }
@@ -39,12 +39,12 @@ bae-playback = { workspace = true }
 bae-preferences = { workspace = true }
 # The storage transition a release's reads show.
 bae-types = { workspace = true }
-# The panic-catching a queue's worker runs each entry under.
+# The panic-catching that the output queue's worker runs each entry under.
 bae-util = { workspace = true }
 coven = { workspace = true }
 rusqlite = { workspace = true }
-# A queued save's preset, stored whole as JSON, and the releases a pin
-# queues, bound as a JSON list.
+# A queued save's preset, stored whole as JSON, and the releases that a pin asks
+# coven for, bound as a JSON list.
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["sync", "rt", "macros", "time", "fs"] }
@@ -77,9 +77,8 @@ image = { workspace = true, features = ["jpeg", "png"] }
 
 [features]
 default = []
-# The entry a test starts without a worker, the reads a test waits on the
-# whole queue or a release's transition with, and the queue at the sizes the
-# lists' window costs are measured at.
+# The output queue's worker as a test drives it and waits on it, and the live
+# queries of the downloads and of what holds them, which a test waits on.
 test-utils = ["bae-store/test-utils", "bae-records/test-utils", "bae-util/test-utils"]
 
 [lints]

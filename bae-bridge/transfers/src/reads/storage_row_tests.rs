@@ -8,8 +8,9 @@ use bae_bridge_shared::{
 };
 use bae_diagnostics::{UiError, UiErrorCategory};
 use bae_records::UploadStep;
-use bae_transfers::{AwaitedOriginal, DownloadEntry, DownloadKind, DownloadStep};
+use bae_transfers::{AwaitedOriginal, DownloadEntry, DownloadStep};
 use bae_views::fragments::StoragePlace;
+use coven::DownloadKind;
 
 fn entry(kind: DownloadKind, step: DownloadStep) -> Option<DownloadEntry> {
     Some(DownloadEntry { kind, step })
@@ -46,7 +47,7 @@ fn a_running_entry_shows_by_what_it_does() {
         status_of(
             StoragePlace::Pinning,
             None,
-            entry(DownloadKind::MoveToThisDevice, DownloadStep::Running),
+            entry(DownloadKind::Move, DownloadStep::Running),
             None,
             None
         ),
@@ -95,7 +96,7 @@ fn a_waiting_download_shows_by_what_it_does_and_a_failed_one_its_error() {
         Ok(BridgeStorageRowStatus::Pinning { step: waiting.clone() })
     );
     assert_eq!(
-        status_of(StoragePlace::Pinning, None, queued(DownloadKind::MoveToThisDevice), None, None),
+        status_of(StoragePlace::Pinning, None, queued(DownloadKind::Move), None, None),
         Ok(BridgeStorageRowStatus::MovingToThisDevice { step: waiting })
     );
     assert_eq!(
@@ -105,13 +106,7 @@ fn a_waiting_download_shows_by_what_it_does_and_a_failed_one_its_error() {
         })
     );
     assert_eq!(
-        status_of(
-            StoragePlace::Failed,
-            None,
-            failed(DownloadKind::MoveToThisDevice, "disk full"),
-            None,
-            None
-        ),
+        status_of(StoragePlace::Failed, None, failed(DownloadKind::Move, "disk full"), None, None),
         Ok(BridgeStorageRowStatus::MoveToThisDeviceFailed {
             error: BridgeError::from_core(failure("disk full"))
         })

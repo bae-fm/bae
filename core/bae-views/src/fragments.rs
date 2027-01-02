@@ -50,8 +50,8 @@ coven::fragment!(
 // Each release the Storage Manager lists (`release_listing`): its album's title
 // key and credit key, its media, when it was added, the year it shows, its files' count and size,
 // whether they are stored, how many are pinned, whether each is, and how many wait in this
-// device's upload queue, whether this device's download queue holds it or it
-// failed, whether its move failed, and where it sorts by storage. Each `sort_`
+// device's upload queue, whether coven has a download of it on this device waiting
+// or running, or one that failed, whether its move failed, and where it sorts by storage. Each `sort_`
 // column is one way of one of the list's sorts, which an index leads with:
 // `_back` runs its field descending.
 coven::fragment!(
@@ -75,11 +75,11 @@ coven::fragment!(
 /// storage, in that order: what the listing's `storage_order` numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum StoragePlace {
-    /// Its download queue entry failed, or its move to the cloud did.
+    /// Its download to this device failed, or its move to the cloud did.
     Failed,
     /// Files of it wait in this device's upload queue.
     Uploading,
-    /// This device's download queue holds it, waiting or downloading.
+    /// coven has a download of it on this device, waiting or running.
     Pinning,
     OnOneDevice,
     /// Uploaded, every file pinned on this device.

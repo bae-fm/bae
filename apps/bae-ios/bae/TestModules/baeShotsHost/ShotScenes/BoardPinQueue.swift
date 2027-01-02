@@ -83,7 +83,6 @@ enum BoardPinQueue {
             fileCount: files,
             totalSize: megabytes * 1_000_000,
             release: title.map { BridgeQueuedRelease(title: $0) },
-            createdAt: 0,
             state: state
         )
     }

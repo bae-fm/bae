@@ -1,4 +1,4 @@
-//! The picture batch's triggers, over the pictures of covers.
+//! The picture batch, over the pictures of covers.
 
 use super::*;
 use crate::test_storage::{run_on_library_with_storage, write_releases_with_files};
@@ -54,8 +54,8 @@ fn a_cover_replaced_while_it_waits_leaves_its_replacement_alone() {
 }
 
 /// Storage has a cover's two copies while its original waits for the pause:
-/// they count stored. Removing the release takes the original out unstored,
-/// which ends the batch, so the next cover's batch starts with nothing stored.
+/// they count stored. Removing the release takes each of them out, and no upload is
+/// left, so the next cover's batch starts with nothing stored.
 #[test]
 fn a_picture_removed_while_it_waits_ends_the_batch_with_the_stored_ones() {
     run_on_library_with_storage(crate::TEST_SCHEMA, async |store, storage, originals| {
@@ -82,10 +82,10 @@ fn a_picture_removed_while_it_waits_ends_the_batch_with_the_stored_ones() {
 
 /// A cover's original and a file of its release upload as one coven move, as
 /// an import into the cloud queues them. The original finishes while the file
-/// still uploads: the batch ends then, though the original stays queued with
-/// the file, and the next cover's batch starts with nothing stored.
+/// still uploads, and counts stored, though it stays queued with the file. A
+/// cover written then joins the batch, since coven still uploads.
 #[test]
-fn an_original_stored_while_its_releases_file_uploads_ends_the_batch() {
+fn a_cover_written_while_a_file_uploads_joins_the_batch() {
     run_on_library_with_storage(crate::TEST_SCHEMA, async |store, storage, originals| {
         let records = test_records(store);
         write_releases_with_files(store, originals).await;
@@ -118,7 +118,7 @@ fn an_original_stored_while_its_releases_file_uploads_ends_the_batch() {
         batch_becomes(store, 8, 12).await;
 
         store.set_uploads_paused(false).await.unwrap();
-        batch_becomes(store, 0, 0).await;
+        batch_becomes(store, 12, 12).await;
         assert_eq!(
             store.queued_upload_count_for_test().await.unwrap(),
             2,
@@ -129,7 +129,7 @@ fn an_original_stored_while_its_releases_file_uploads_ends_the_batch() {
         let creations = Arc::new(Semaphore::new(0));
         storage.gate_creations(creations.clone()).await;
         write_cover(&records, RELEASE_LATE, "abcdef").await;
-        assert_eq!(batch_now(store).await, (0, 18));
+        assert_eq!(batch_now(store).await, (12, 30));
         creations.add_permits(Semaphore::MAX_PERMITS);
         parts.add_permits(Semaphore::MAX_PERMITS);
     });
@@ -162,6 +162,6 @@ fn an_original_sent_alone_counts_as_a_picture_being_sent() {
         assert!(store.read_row(PictureSendingReadParams {}).await.unwrap().sending);
 
         resume.send(()).unwrap();
-        batch_becomes(store, 0, 0).await;
+        batch_becomes(store, 12, 12).await;
     });
 }

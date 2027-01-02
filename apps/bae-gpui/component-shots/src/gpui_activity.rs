@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     diagnostics::BugReports, BridgeActivityBar, BridgeActivityLine, BridgeCloudProvider,
     BridgeDownloadQueueActivity, BridgeError, BridgeErrorCategory, BridgeFastValue,
     BridgeFastValueChange, BridgeMetadataActivity, BridgeMetadataWait, BridgeQueueWait,
-    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
+    BridgeSyncIndicator, BridgeTransferBatch, BridgeTransferWait, BridgeUploadQueueActivity,
     RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LaunchProblems, SyncActivityRead, SyncActivityStore};
@@ -123,12 +123,12 @@ fn transfers(activity: &SyncActivityStore, cx: &mut App) {
 }
 
 fn queues_held(activity: &SyncActivityStore, cx: &mut App) {
-    let wait = Some(BridgeUploadQueueWait::Metered);
+    let wait = Some(BridgeTransferWait::Metered);
     let uploads = BridgeUploadQueueActivity { batch: batch(1, 2), wait, paused: false };
     activity.apply_uploads(Some(uploads), cx);
     let held = |batch| BridgeDownloadQueueActivity {
         batch,
-        wait: Some(BridgeQueueWait::Paused),
+        wait: Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused }),
         paused: true,
     };
     activity.apply_pins(Some(held(batch(1, 3))), cx);

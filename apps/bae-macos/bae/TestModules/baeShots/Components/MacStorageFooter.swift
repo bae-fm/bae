@@ -40,7 +40,7 @@ extension ShotScene {
             queues: PreviewData.PreviewStorageQueues(
                 uploads: BridgeUploadQueueRun(wait: .offline, paused: false),
                 downloads: BridgeReleaseQueueRun(
-                    wait: .paused,
+                    wait: .transfer(wait: .paused),
                     paused: true,
                     active: nil
                 ),

@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, UploadQueueWaitText},
-    strings::DesktopTimeZone,
-    BridgeCountLabel, BridgeQueueWait, BridgeUploadQueueWait,
+    bridge_words::QueueWaitText, strings::DesktopTimeZone, BridgeCountLabel, BridgeQueueWait,
+    BridgeTransferWait,
 };
 
 use crate::test_strings::{english, strings_in};
@@ -24,17 +23,19 @@ mod queue_messages_resolve_from_bae_kit_catalog {
     fn resolve_in(language: &str) {
         let strings = strings_in(language);
         let waits = [
-            BridgeUploadQueueWait::Paused,
-            BridgeUploadQueueWait::Offline,
-            BridgeUploadQueueWait::Metered,
-            BridgeUploadQueueWait::Retrying { at_ms: 0 },
+            BridgeTransferWait::Paused,
+            BridgeTransferWait::Offline,
+            BridgeTransferWait::Metered,
+            BridgeTransferWait::Retrying { at_ms: 0 },
         ];
         let words = waits
             .iter()
             .map(|wait| wait.text(&strings, Some(&DesktopTimeZone::UTC)))
             .chain([
-                BridgeQueueWait::Paused.text(&strings),
-                BridgeQueueWait::Offline.text(&strings),
+                BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused }
+                    .text(&strings, Some(&DesktopTimeZone::UTC)),
+                BridgeQueueWait::Transfer { wait: BridgeTransferWait::Retrying { at_ms: 0 } }
+                    .text(&strings, Some(&DesktopTimeZone::UTC)),
             ])
             .chain([strings.count_label(&uploading()).into_owned()]);
         for word in words {

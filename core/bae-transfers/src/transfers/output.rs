@@ -1,6 +1,7 @@
 //! Export domain operations for [`Transfers`].
 
 use super::*;
+use crate::output_queue::tables::EntryQueued;
 use bae_util::timestamp::StoredTimestamp as _;
 use tracing::{info, warn};
 
@@ -13,8 +14,7 @@ impl Transfers {
     // ── Export queue ─────────────────────────────────────────────────
     //
     // Exporting a release copies its whole file set out verbatim to a
-    // user-chosen directory, routed through a serial queue (mirroring the
-    // download/pin queue): one release copies out at a time, the rest wait,
+    // user-chosen directory, routed through a serial queue : one release copies out at a time, the rest wait,
     // and the user can pause or cancel. The queue is the `output_queue`
     // table, which the library empties as it opens: on restart it's empty. Export changes no release state: it only reads (through coven's
     // file reader) and writes to a user directory. Its attachments and local
@@ -31,7 +31,7 @@ impl Transfers {
     }
 
     /// Enqueue a release-level save to `target_dir` under the preset named by
-    /// `preset_id`. The preset is resolved (must exist) and captured whole into the queue payload, so a later config edit
+    /// `preset_id`. The preset is resolved (must exist) and captured whole into the queue entry, so a later config edit
     /// or delete can't change or break this queued save.
     pub async fn enqueue_release_save(
         &self,
@@ -60,9 +60,9 @@ impl Transfers {
 
     /// Shared enqueue body for both release-level outputs. Skips ids already in
     /// the queue (any state) and fails for a release the library does not
-    /// hold. The entry names the release by id only; a reader of the queue
-    /// reads its title, file count, and size from the library as it shows the
-    /// row. Wakes the parked worker.
+    /// hold. The entry keeps the release's file count and size from now; a reader
+    /// of the queue reads its title from the library as it shows the row. Wakes
+    /// the parked worker.
     async fn enqueue_output(
         &self,
         release_id: &str,
@@ -73,13 +73,12 @@ impl Transfers {
         let entry = crate::OutputEntry {
             release_id: release_id.to_string(),
             created_at: bae_store::utc_now(self.clock.as_ref()).unix_timestamp_millis(),
-            payload: crate::OutputRequest { target_dir, kind },
+            request: crate::OutputRequest { target_dir, kind },
         };
-        let queued = self.outputs.enqueue_all(vec![entry]).await?;
-        if !queued.missing.is_empty() {
-            return Err(TransferError::release_missing(release_id, work));
+        match self.outputs.enqueue(entry).await? {
+            EntryQueued::Added | EntryQueued::AlreadyQueued => Ok(()),
+            EntryQueued::NoRelease => Err(TransferError::release_missing(release_id, work)),
         }
-        Ok(())
     }
 
     /// Pause or resume the export queue. Pausing stops the running export at once
@@ -100,11 +99,11 @@ impl Transfers {
     }
 
     /// The serial export worker: drains the export queue one release at a time
-    /// through [`QueuedReleases::run_serial`], which owns the queue protocol
+    /// through [`Outputs::run_serial`], which owns the queue protocol
     /// (the activate/cancel race, cancel-is-not-a-failure, remove vs
     /// mark-failed).
     ///
-    /// [`QueuedReleases::run_serial`]: crate::QueuedReleases::run_serial
+    /// [`Outputs::run_serial`]: crate::output_queue::Outputs::run_serial
     ///
     /// All this supplies is how an export runs — spawn the copy task and yield its
     /// outcome, a panicked task failing it and reported as a bug — and the
@@ -124,10 +123,9 @@ impl Transfers {
 
         self.outputs
             .run_serial(
-                "Export",
                 |op, entry| {
                     running_is_save.store(
-                        matches!(op.payload.kind, OutputKind::Save { .. }),
+                        matches!(op.request.kind, OutputKind::Save { .. }),
                         Ordering::Relaxed,
                     );
                     let release_id = op.release_id.clone();
@@ -137,7 +135,7 @@ impl Transfers {
                     let running = self.spawn_ending(
                         "export a release",
                         async move {
-                            worker.export_release_to_dir(&op.release_id, op.payload).await?;
+                            worker.export_release_to_dir(&op.release_id, op.request).await?;
                             // The files are in place: the export ends its entry.
                             Ok::<_, TransferError>(
                                 worker.store.call(move |sql| entry.finish_on(sql)).await?,
@@ -145,24 +143,22 @@ impl Transfers {
                         },
                         |exported| exported.unwrap_or_else(|bug| Err(bug.into())),
                     );
-                    async move {
-                        let running = running.then(|ended| async move {
-                            match ended.await {
-                                Ok(result) => result,
-                                // Aborted by a cancel, which also removed the entry — the
-                                // driver's `contains` check is what reads that as a cancel.
-                                Err(bae_diagnostics::Unfinished::Stopped) => {
-                                    Err(TransferError::Export(format!(
-                                        "export of {release_id} was cancelled"
-                                    )))
-                                }
-                                // `end` only hands the result on; a panic in it
-                                // was reported as it happened.
-                                Err(bae_diagnostics::Unfinished::Panicked(bug)) => Err(bug.into()),
+                    running.then(|ended| async move {
+                        match ended.await {
+                            Ok(result) => result,
+                            // Stopped by a cancel, which took the entry out, or a
+                            // pause, which queued it again: the queue finds no running
+                            // entry to mark failed.
+                            Err(bae_diagnostics::Unfinished::Stopped) => {
+                                Err(TransferError::Export(format!(
+                                    "export of {release_id} was cancelled"
+                                )))
                             }
-                        });
-                        Ok((0, running))
-                    }
+                            // `end` only hands the result on; a panic in it
+                            // was reported as it happened.
+                            Err(bae_diagnostics::Unfinished::Panicked(bug)) => Err(bug.into()),
+                        }
+                    })
                 },
                 |release_id, result| {
                     let release_id = bae_diagnostics::LocalId(release_id.to_string());
@@ -174,7 +170,7 @@ impl Transfers {
                         (true, Err(_)) => TelemetryEvent::SaveFailed { release_id },
                     });
                 },
-                |label, error| self.report_queue_store_failure(label, error),
+                |error| self.report_queue_store_failure(error),
                 |panic| self.diagnostics.panicked(panic),
             )
             .await

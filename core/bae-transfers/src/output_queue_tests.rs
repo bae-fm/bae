@@ -1,0 +1,459 @@
+use super::*;
+use crate::output_snapshot::OutputStep;
+use crate::{OutputKind, OutputPhase, OutputRequest};
+use bae_diagnostics::{UiError, UiErrorCategory};
+use std::collections::BTreeMap;
+
+const RELEASE_A: &str = "0252dedb-ee39-4547-8803-438dbeb57a64";
+const RELEASE_B: &str = "64e79a1f-404a-4c34-809a-a3cb44bf1942";
+
+/// A queue over a library that holds both releases.
+async fn queue() -> (Outputs, bae_util::test_files::TestFolder) {
+    let tmp = bae_util::test_files::TestFolder::new();
+    let db = Store::new_test(crate::TEST_SCHEMA, tmp.path(), Arc::new(coven::SystemClock)).await;
+    // The queue takes only releases the library holds.
+    bae_records::test_fixtures::person_album_release()
+        .release(bae_records::test_fixtures::ALBUM_A, RELEASE_B)
+        .write(&bae_records::test_fixtures::test_records(&db))
+        .await;
+    (Outputs::new(db), tmp)
+}
+
+fn entry(release_id: &str) -> OutputEntry {
+    OutputEntry {
+        release_id: release_id.to_string(),
+        created_at: 0,
+        request: OutputRequest { kind: OutputKind::Export, target_dir: "/exports".into() },
+    }
+}
+
+/// Each entry's phase in the table, in order.
+async fn phases(queue: &Outputs) -> Vec<(String, OutputPhase)> {
+    queue
+        .snapshot()
+        .await
+        .unwrap()
+        .rows
+        .into_iter()
+        .map(|row| (row.op.release_id, row.op.state))
+        .collect()
+}
+
+/// Wait until the table holds what `done` looks for.
+async fn until(
+    queue: &Outputs,
+    done: impl Fn(&[(String, OutputPhase)]) -> bool,
+) -> Vec<(String, OutputPhase)> {
+    let mut values = queue.subscribe();
+    loop {
+        let rows: Vec<_> = values
+            .next_inline()
+            .await
+            .expect("the query stays open")
+            .unwrap()
+            .rows
+            .into_iter()
+            .map(|row| (row.op.release_id, row.op.state))
+            .collect();
+        if done(&rows) {
+            return rows;
+        }
+    }
+}
+
+/// Each outcome the worker reported: the release, and its failure.
+#[derive(Default)]
+struct OutcomeLog {
+    outcomes: Mutex<Vec<(String, Result<(), String>)>>,
+    recorded: tokio::sync::Notify,
+}
+
+impl OutcomeLog {
+    fn push(&self, release_id: &str, result: Result<(), String>) {
+        self.outcomes.lock().unwrap().push((release_id.to_string(), result));
+        self.recorded.notify_waiters();
+    }
+
+    fn is_empty(&self) -> bool {
+        self.outcomes.lock().unwrap().is_empty()
+    }
+}
+
+type Outcomes = Arc<OutcomeLog>;
+
+/// Run the worker over `queue` with `start`, recording each outcome it
+/// reports.
+fn worker<Start, Fut>(queue: &Outputs, mut start: Start) -> (tokio::task::JoinHandle<()>, Outcomes)
+where
+    Start: FnMut(OutputEntry, Ending) -> RunningOp<Fut> + Send + 'static,
+    Fut: Future<Output = Result<Finished, TransferError>> + Send,
+{
+    let done: Outcomes = Arc::default();
+    let worker_queue = queue.clone();
+    let recorded = done.clone();
+    let task = bae_util::test_spawn::task(async move {
+        let ending = worker_queue.clone();
+        worker_queue
+            .run_serial(
+                move |entry, active| start(entry, Ending { queue: ending.clone(), active }),
+                move |release_id, result| {
+                    recorded
+                        .push(release_id, result.map_err(|error: &TransferError| error.to_string()))
+                },
+                |error| panic!("the queue's table failed: {error}"),
+                |failed| panic!("an entry's work panicked: {failed}"),
+            )
+            .await
+    });
+    (task, done)
+}
+
+/// Wait until the worker has reported `count` outcomes. It reports an
+/// entry's outcome after the entry has left the table, so the table emptying
+/// does not yet say the outcome is in.
+async fn reported(done: &Outcomes, count: usize) -> Vec<(String, Result<(), String>)> {
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+        loop {
+            // Register for the next outcome before reading, so one that lands
+            // between the read and the wait is not missed.
+            let recorded = done.recorded.notified();
+            tokio::pin!(recorded);
+            recorded.as_mut().enable();
+            {
+                let outcomes = done.outcomes.lock().unwrap();
+                if outcomes.len() >= count {
+                    return outcomes.clone();
+                }
+            }
+            recorded.await;
+        }
+    })
+    .await
+    .expect("the worker reports the outcomes")
+}
+
+/// What a test's operation ends its entry with.
+struct Ending {
+    queue: Outputs,
+    active: ActiveEntry,
+}
+
+impl Ending {
+    /// A spawned task's abort handle and the outcome it yields, mapping a
+    /// panic to a failure that names it; once the task is done, the entry
+    /// ends in a write of its own.
+    fn spawned(
+        self,
+        task: tokio::task::JoinHandle<()>,
+    ) -> RunningOp<impl Future<Output = Result<Finished, TransferError>>> {
+        let abort = task.abort_handle();
+        RunningOp::new(abort, async move {
+            match task.await {
+                Ok(()) => {}
+                Err(join_error) if join_error.is_cancelled() => {
+                    return Err(TransferError::Storage("cancelled".to_string()))
+                }
+                Err(join_error) => {
+                    return Err(TransferError::Storage(format!("task panicked: {join_error}")))
+                }
+            }
+            self.finish().await
+        })
+    }
+
+    /// End the entry in a write of its own.
+    async fn finish(self) -> Result<Finished, TransferError> {
+        let Ending { queue, active } = self;
+        queue
+            .store
+            .call(move |sql| active.finish_on(sql))
+            .await
+            .map_err(|error| TransferError::Storage(error.to_string()))
+    }
+}
+
+/// A finished entry leaves the queue and the next one starts; its outcome is
+/// reported once.
+#[tokio::test]
+async fn a_finished_entry_leaves_and_the_next_starts() {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue(entry(RELEASE_A)).await.unwrap();
+    queue.enqueue(entry(RELEASE_B)).await.unwrap();
+    let (task, done) =
+        worker(&queue, |_entry, ending| ending.spawned(bae_util::test_spawn::task(async {})));
+
+    let outcomes = reported(&done, 2).await;
+    task.abort();
+    assert_eq!(outcomes, vec![(RELEASE_A.to_string(), Ok(())), (RELEASE_B.to_string(), Ok(()))]);
+    assert!(phases(&queue).await.is_empty());
+}
+
+/// A queued operation whose task panics leaves the release failed with the
+/// panic in its message — a panicked task says so, rather than surfacing as
+/// whatever its progress channel looked like on the way down.
+#[tokio::test]
+async fn a_panicking_operation_marks_the_release_failed_with_the_panic() {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue(entry(RELEASE_A)).await.unwrap();
+    let (task, _done) = worker(&queue, |_entry, ending| {
+        ending.spawned(bae_util::test_spawn::task(async { panic!("boom") }))
+    });
+
+    let rows =
+        until(&queue, |rows| matches!(rows.first(), Some((_, OutputStep::Failed { .. })))).await;
+    task.abort();
+    let OutputStep::Failed { error: UiError::Diagnostic { detail, .. } } = &rows[0].1 else {
+        unreachable!()
+    };
+    assert!(detail.contains("panicked"), "the failure names the panic, got: {detail}");
+}
+
+/// An entry whose work panics in the worker itself fails, the panic is
+/// reported once, and the worker goes on to the next entry.
+#[tokio::test]
+async fn an_entry_that_panics_fails_and_the_next_one_runs() {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue(entry(RELEASE_A)).await.unwrap();
+    queue.enqueue(entry(RELEASE_B)).await.unwrap();
+    let bugs: Arc<Mutex<Vec<bae_util::task_failure::Bug>>> = Arc::default();
+    let done: Outcomes = Arc::default();
+    let worker_queue = queue.clone();
+    let ending_queue = queue.clone();
+    let (recorded, reports) = (done.clone(), bugs.clone());
+    let task = bae_util::test_spawn::task(async move {
+        worker_queue
+            .run_serial(
+                move |entry: OutputEntry, active| {
+                    let ending = Ending { queue: ending_queue.clone(), active };
+                    let abort = bae_util::test_spawn::task(async {}).abort_handle();
+                    let panics = entry.release_id == RELEASE_A;
+                    RunningOp::new(abort, async move {
+                        if panics {
+                            panic!("the entry's work broke");
+                        }
+                        ending.finish().await
+                    })
+                },
+                move |release_id, result| {
+                    recorded
+                        .push(release_id, result.map_err(|error: &TransferError| error.to_string()))
+                },
+                |error| panic!("the queue's table failed: {error}"),
+                move |failed| {
+                    reports.lock().unwrap().push(failed.clone());
+                    failed
+                },
+            )
+            .await
+    });
+
+    let outcomes = reported(&done, 2).await;
+    task.abort();
+    assert!(
+        matches!(&outcomes[0], (release, Err(error)) if release == RELEASE_A && error.contains("panicked")),
+        "{outcomes:?}"
+    );
+    assert_eq!(outcomes[1], (RELEASE_B.to_string(), Ok(())));
+    assert!(matches!(
+        phases(&queue).await.as_slice(),
+        [(release, OutputStep::Failed { .. })] if release == RELEASE_A
+    ));
+    assert_eq!(bugs.lock().unwrap().len(), 1, "{:?}", bugs.lock().unwrap());
+}
+
+/// A cancel landing between the worker picking a release and starting it
+/// stops the work just spawned, and the entry is neither failed nor
+/// re-added.
+#[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+async fn a_cancel_before_the_start_aborts_the_work() {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue(entry(RELEASE_A)).await.unwrap();
+    let (work_tx, work_rx) = tokio::sync::oneshot::channel();
+    let work = Arc::new(Mutex::new(Some(work_tx)));
+    let canceller = queue.clone();
+    let spawned_work = work.clone();
+    let (task, done) = worker(&queue, move |entry, _ending| {
+        // The cancel lands before the worker marks the entry active.
+        tokio::task::block_in_place(|| {
+            tokio::runtime::Handle::current().block_on(canceller.cancel(&entry.release_id))
+        })
+        .unwrap();
+        let pending = bae_util::test_spawn::task(std::future::pending::<()>());
+        let abort = pending.abort_handle();
+        if let Some(work) = spawned_work.lock().unwrap().take() {
+            work.send(pending).expect("the test waits for the work");
+        }
+        RunningOp::new(abort, async {
+            Err(TransferError::Storage("aborted before it ran".to_string()))
+        })
+    });
+
+    let pending = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, work_rx)
+        .await
+        .expect("the worker starts the work")
+        .expect("the start hands over the work");
+    let ended = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, pending)
+        .await
+        .expect("the cancelled start aborts the work just spawned");
+    assert!(ended.unwrap_err().is_cancelled());
+    task.abort();
+    assert!(phases(&queue).await.is_empty());
+    assert!(done.is_empty(), "a cancel is not an outcome");
+}
+
+/// A cancel while the work runs aborts it; the entry is gone, its progress
+/// with it, and the cancel is no failure.
+#[tokio::test]
+async fn a_cancel_while_running_aborts_the_work_and_is_no_failure() {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue(entry(RELEASE_A)).await.unwrap();
+    let (task, done) = worker(&queue, |_entry, ending| {
+        ending.spawned(bae_util::test_spawn::task(std::future::pending::<()>()))
+    });
+    let mut transfers = queue.watch_transfers();
+    transfers.until(|transfers| transfers.contains_key(RELEASE_A)).await.unwrap();
+    assert_eq!(
+        phases(&queue).await,
+        vec![(RELEASE_A.to_string(), OutputStep::Active { progress: () })]
+    );
+
+    queue.cancel(RELEASE_A).await.unwrap();
+    transfers.until(|transfers| transfers.is_empty()).await.unwrap();
+    assert!(phases(&queue).await.is_empty());
+    // The worker has seen the abort once it starts the next entry.
+    queue.enqueue(entry(RELEASE_B)).await.unwrap();
+    transfers.until(|transfers| transfers.contains_key(RELEASE_B)).await.unwrap();
+    task.abort();
+    assert!(done.is_empty(), "a cancel is not an outcome");
+}
+
+/// Progress for the running entry is published once it has started; for
+/// any other release it changes nothing.
+#[tokio::test]
+async fn progress_is_the_running_entrys_alone() {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue(entry(RELEASE_A)).await.unwrap();
+    let (task, _done) = worker(&queue, |_entry, ending| {
+        ending.spawned(bae_util::test_spawn::task(std::future::pending::<()>()))
+    });
+    let mut transfers = queue.watch_transfers();
+    transfers.until(|transfers| transfers.contains_key(RELEASE_A)).await.unwrap();
+
+    queue.set_active_percent(RELEASE_A, 50);
+    queue.set_active_percent(RELEASE_B, 10);
+    assert_eq!(
+        transfers.until(|transfers| transfers.get(RELEASE_A) == Some(&50)).await.unwrap(),
+        BTreeMap::from([(RELEASE_A.to_string(), 50)])
+    );
+    assert_eq!(queue.active_percents(), BTreeMap::from([(RELEASE_A.to_string(), 50)]));
+    task.abort();
+}
+
+/// A paused queue starts nothing until it resumes.
+#[tokio::test]
+async fn a_paused_queue_starts_nothing_until_it_resumes() {
+    let (queue, _tmp) = queue().await;
+    queue.set_paused(true).await.unwrap();
+    queue.enqueue(entry(RELEASE_A)).await.unwrap();
+    let (task, done) =
+        worker(&queue, |_entry, ending| ending.spawned(bae_util::test_spawn::task(async {})));
+    // The worker read the paused queue as holding nothing to start and parked.
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, queue.parked(1))
+        .await
+        .expect("the worker parks on the paused queue");
+    assert_eq!(phases(&queue).await, vec![(RELEASE_A.to_string(), OutputStep::Queued)]);
+
+    queue.set_paused(false).await.unwrap();
+    assert_eq!(reported(&done, 1).await.len(), 1);
+    task.abort();
+    assert!(phases(&queue).await.is_empty());
+}
+
+/// Pausing while a task runs stops it at once, without waiting for it to
+/// finish; its entry stays queued and is no failure, and resuming runs it
+/// again.
+#[tokio::test]
+async fn a_pause_while_running_stops_the_work_and_a_resume_runs_it_again() {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue(entry(RELEASE_A)).await.unwrap();
+    let starts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = starts.clone();
+    let (task, done) = worker(&queue, move |_entry, ending| {
+        // The first run never finishes by itself; the second does.
+        let first = counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0;
+        ending.spawned(if first {
+            bae_util::test_spawn::task(std::future::pending::<()>())
+        } else {
+            bae_util::test_spawn::task(async {})
+        })
+    });
+    let mut transfers = queue.watch_transfers();
+    transfers.until(|transfers| transfers.contains_key(RELEASE_A)).await.unwrap();
+
+    queue.set_paused(true).await.unwrap();
+    transfers.until(|transfers| transfers.is_empty()).await.unwrap();
+    // The worker saw the stopped task end and parked on the paused queue.
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, queue.parked(1))
+        .await
+        .expect("the worker parks once the work is stopped");
+    assert_eq!(phases(&queue).await, vec![(RELEASE_A.to_string(), OutputStep::Queued)]);
+    assert!(done.is_empty(), "a pause is not an outcome");
+
+    queue.set_paused(false).await.unwrap();
+    assert_eq!(reported(&done, 1).await, vec![(RELEASE_A.to_string(), Ok(()))]);
+    task.abort();
+    assert_eq!(starts.load(std::sync::atomic::Ordering::SeqCst), 2);
+    assert!(phases(&queue).await.is_empty());
+}
+
+/// The failure the queue's reads give of an export once its work failed with
+/// `error`.
+async fn kept_failure(error: TransferError) -> (UiErrorCategory, String) {
+    let (queue, _tmp) = queue().await;
+    queue.enqueue(entry(RELEASE_A)).await.unwrap();
+    let mut error = Some(error);
+    let (task, _done) = worker(&queue, move |_entry, _ending| {
+        let error = error.take().expect("the queue's one entry starts once");
+        let abort = bae_util::test_spawn::task(async {}).abort_handle();
+        RunningOp::new(abort, std::future::ready(Err(error)))
+    });
+    let mut values = queue.subscribe();
+    let failure = loop {
+        let snapshot = values.next_inline().await.expect("the query stays open").unwrap();
+        if let OutputStep::Failed { error } = &snapshot.rows[0].op.state {
+            break error.clone();
+        }
+    };
+    task.abort();
+    let UiError::Diagnostic { category, detail, .. } = failure;
+    (category, detail)
+}
+
+fn full_disk() -> TransferError {
+    TransferError::Io(std::io::Error::from_raw_os_error(bae_diagnostics::FULL_DISK_SYSTEM_ERROR))
+}
+
+fn offline() -> TransferError {
+    TransferError::FileRead {
+        operation: "export release".to_string(),
+        error: Box::new(coven::FileReadError::Storage(coven::StorageError::from(
+            coven::StorageFailure::Network,
+        ))),
+    }
+}
+
+#[tokio::test]
+async fn a_full_disk_export_reads_back_with_its_category() {
+    assert_eq!(
+        kept_failure(full_disk()).await,
+        (UiErrorCategory::DiskFull, full_disk().to_string())
+    );
+}
+
+#[tokio::test]
+async fn an_offline_export_reads_back_with_its_category() {
+    assert_eq!(
+        kept_failure(offline()).await,
+        (UiErrorCategory::Storage(coven::StorageFailure::Network), offline().to_string())
+    );
+}

@@ -375,38 +375,27 @@ impl Store {
         Ok(crate::FileStream::new(stream, stored, self.inner.bugs.clone()))
     }
 
-    /// Download these cloud files to their paths under `folder`, for a write
-    /// to switch them all to this device only with coven's
-    /// `make_device_only`, telling `on_progress` how far each file
-    /// and the whole call have come. A failure or a cancel removes every copy
-    /// and folder the call made.
-    pub async fn prepare_device_only(
-        &self,
-        folder: &std::path::Path,
-        files: Vec<(coven::FileId, coven::RelativePath)>,
-        cancel: &tokio::sync::watch::Receiver<bool>,
-        on_progress: impl Fn(coven::Progress<coven::DeviceOnlyStep>),
-    ) -> Result<coven::PreparedDeviceOnly, coven::DeviceOnlyError> {
-        self.reported(
-            self.inner.handle.prepare_device_only(folder, files, cancel, on_progress).await,
-        )
-    }
-
-    /// Download what each of `files` lacks into a whole copy, pinning nothing:
-    /// a write commits the result with `WriteContext::pin`, beside whatever
-    /// else it must commit with the pin.
-    pub async fn prepare_pin(
-        &self,
-        files: &[coven::FileRef],
-    ) -> Result<coven::PreparedPin, coven::FileReadError> {
-        self.reported(self.inner.handle.prepare_pin(files).await)
-    }
-
-    /// Pin `files` in a write of their own, for a test that has no queue
-    /// entry to end with them.
+    /// Pin `files` as a download of their own and wait until each is whole on
+    /// this device, for a test that pins files and no release.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn pin(&self, files: &[coven::FileRef]) -> Result<(), coven::FileReadError> {
-        self.reported(self.inner.handle.pin(files).await)
+    pub async fn pin(&self, files: &[coven::FileRef]) -> Result<(), DbError> {
+        const DOWNLOAD: &str = "a test's pin";
+        let files: Vec<_> = files.iter().map(coven::FileRef::id).collect();
+        let mut ends = self.subscribe_download_ends()?;
+        self.call(move |sql| Ok(sql.pin(DOWNLOAD, &files)?)).await?;
+        loop {
+            let ended = ends.next().await.expect("the store is open");
+            if ended.name == DOWNLOAD {
+                assert_eq!(ended.end, coven::DownloadEnded::Finished, "the files are pinned");
+                return Ok(());
+            }
+        }
+    }
+
+    /// Hear each pin and each move to this device that finishes or fails from
+    /// now on, once.
+    pub fn subscribe_download_ends(&self) -> Result<coven::DownloadEnds, DbError> {
+        Ok(self.reported(self.inner.handle.subscribe_download_ends())?)
     }
 
     /// How far each file this process is downloading to keep whole has got,

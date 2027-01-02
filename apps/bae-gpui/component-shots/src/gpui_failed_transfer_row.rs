@@ -62,7 +62,6 @@ pub(super) fn download(kind: BridgeDownloadKind) -> FailedTransfer {
         file_count: FILES,
         total_size: SIZE,
         release: Some(BridgeQueuedRelease { title: TITLE.into() }),
-        created_at: 0,
         state: BridgeDownloadState::Failed { error: error.clone() },
     };
     FailedTransfer::Download { operation, error, retry: Rc::new(|_, _| ()) }

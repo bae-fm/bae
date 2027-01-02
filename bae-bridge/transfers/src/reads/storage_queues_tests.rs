@@ -2,7 +2,7 @@
 //! it holds work, with what holds it back and the release a serial queue runs.
 
 use super::{subscribe_download_queue, subscribe_output_queue, subscribe_upload_queue};
-use crate::types::{BridgeQueueWait, BridgeUploadQueueWait};
+use crate::types::{BridgeQueueWait, BridgeTransferWait};
 use bae_app_base::test_libraries::{
     connect_storage, insert_local_release_with_files, insert_release_with_queued_uploads,
     storage_library,
@@ -54,14 +54,17 @@ async fn each_queue_gives_a_value_only_while_it_holds_work() {
     transfers.enqueue_export(&uploading.id, std::path::PathBuf::from("/exports")).await.unwrap();
 
     let uploads = subscribe_upload_queue(store).next_inline().await.unwrap().unwrap().unwrap();
-    assert_eq!(uploads.wait, Some(BridgeUploadQueueWait::Paused));
+    assert_eq!(uploads.wait, Some(BridgeTransferWait::Paused));
     assert!(uploads.paused, "the person paused the upload queue");
     let downloads = subscribe_download_queue(store).next_inline().await.unwrap().unwrap().unwrap();
-    assert_eq!(downloads.wait, Some(BridgeQueueWait::Paused));
+    assert_eq!(
+        downloads.wait,
+        Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused })
+    );
     assert!(downloads.paused);
     assert_eq!(downloads.active, None, "a paused queue runs no release");
     let outputs = subscribe_output_queue(store).next_inline().await.unwrap().unwrap().unwrap();
-    assert_eq!(outputs.wait, Some(BridgeQueueWait::Paused));
+    assert_eq!(outputs.wait, Some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused }));
     assert!(outputs.paused);
     assert_eq!(outputs.active, None);
 }
@@ -91,6 +94,6 @@ async fn a_stopped_sync_holds_the_upload_queue_the_person_did_not_pause() {
 
     let uploads =
         subscribe_upload_queue(library.store()).next_inline().await.unwrap().unwrap().unwrap();
-    assert_eq!(uploads.wait, Some(BridgeUploadQueueWait::Paused));
+    assert_eq!(uploads.wait, Some(BridgeTransferWait::Paused));
     assert!(!uploads.paused, "the person did not pause the upload queue");
 }

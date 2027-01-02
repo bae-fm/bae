@@ -14,8 +14,9 @@ use bae_records::UploadStep;
 use bae_store::{DbError, Store};
 use bae_transfers::download_entry::QueuedDownloadEntry;
 use bae_transfers::storage_actions::ReleaseStorageActions;
-use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep, ReleaseChange};
+use bae_transfers::{DownloadEntry, DownloadStep, ReleaseChange};
 use bae_types::release_storage::ReleaseStorageAction;
+use coven::DownloadKind;
 
 // The storage band of the release `release`: its storage, its entry in the
 // download queue and the storage actions it offers; no row for a release the
@@ -141,10 +142,9 @@ fn transfer_lines_show(uploading: bool, download: Option<&BridgeReleaseDownloadS
 /// failed, or there is none. A waiting or running move is the band's `change`.
 fn failed_move_error(download: Option<&DownloadEntry>) -> Option<BridgeError> {
     match download {
-        Some(DownloadEntry {
-            kind: DownloadKind::MoveToThisDevice,
-            step: DownloadStep::Failed { error },
-        }) => Some(BridgeError::from_core(error.clone())),
+        Some(DownloadEntry { kind: DownloadKind::Move, step: DownloadStep::Failed { error } }) => {
+            Some(BridgeError::from_core(error.clone()))
+        }
         _ => None,
     }
 }
@@ -175,7 +175,7 @@ fn release_download_status(
             }
         }),
         // Making the release local is not this control's to show.
-        Some(DownloadEntry { kind: DownloadKind::MoveToThisDevice, .. }) => None,
+        Some(DownloadEntry { kind: DownloadKind::Move, .. }) => None,
         None if state == (bae_records::ReleaseStorageState::InStorage { pinned: true }) => {
             Some(BridgeReleaseDownloadStatus::Downloaded)
         }

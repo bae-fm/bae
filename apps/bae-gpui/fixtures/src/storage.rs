@@ -477,7 +477,6 @@ fn download(
         file_count: inspected.file_count,
         total_size: inspected.total_size,
         release: Some(BridgeQueuedRelease { title: inspected.title }),
-        created_at: 0,
         state,
     };
     BridgeStorageInspectorTransfer::Download { operation, summary }

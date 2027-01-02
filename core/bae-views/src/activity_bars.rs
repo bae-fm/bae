@@ -6,7 +6,7 @@
 //! rows and sends the line's bar.
 
 use bae_store::DbError;
-use bae_transfers::DownloadKind;
+use coven::DownloadKind;
 
 /// A transfer line's bar as the tables give it: the share of its batch's
 /// bytes done, and each file or release that bae is transferring now with its
@@ -31,9 +31,8 @@ pub struct MovingShare<Key> {
 
 // The Uploading line's bar: the share of its releases' bytes that bae has
 // stored, and each release file this process is sending now with its size's
-// share of the batch, in file order. A release the library no longer holds
-// counts none of its bytes, and a cover's or a picture's file belongs to no
-// release of the batch.
+// share of the batch, in file order. A release the library no longer has is in
+// no batch, and a cover's or a picture's file belongs to no release.
 coven::fragment!(
     UploadBar {
         upload_done: f64,
@@ -48,11 +47,10 @@ coven::fragment!(
             FROM coven_sending AS sending
             JOIN @bae_records::records::spread_fragments::ReleaseFileRow AS file
                 ON file.stored_file = sending.file
-            JOIN upload_batch AS batch ON batch.release_id = file.release_id
             JOIN coven_files AS coven ON coven.id = sending.file
             WHERE bytes.total > 0) AS upload_moving
     FROM (SELECT SUM(storage.total_size) AS total, SUM(storage.bytes_stored) AS done
-          FROM upload_batch AS batch
+          FROM @crate::upload_batch::UploadBatchRelease AS batch
           CROSS JOIN @bae_records::release_storage::ReleaseStorage AS storage
               ON storage.release_id = batch.release_id) AS bytes
 "#
@@ -70,13 +68,13 @@ coven::fragment!(
     SELECT COALESCE(CAST(bytes.done AS REAL) / NULLIF(bytes.total, 0), 0.0) AS picture_done,
            (SELECT json_group_array(json_object(
                        'key', sending.file,
-                       'share', CAST(batch.size AS REAL) / bytes.total)
+                       'share', CAST(batched.size AS REAL) / bytes.total)
                        ORDER BY sending.file)
             FROM coven_sending AS sending
-            JOIN picture_batch AS batch ON batch.file = sending.file
-            WHERE batch.stored = 0 AND bytes.total > 0) AS picture_moving
-    FROM (SELECT SUM(size) AS total, SUM(size) FILTER (WHERE stored) AS done
-          FROM picture_batch) AS bytes
+            JOIN @crate::picture_batch::BatchedPicture AS batched ON batched.file = sending.file
+            WHERE NOT batched.stored AND bytes.total > 0) AS picture_moving
+    FROM (SELECT SUM(sized.size) AS total, SUM(sized.size) FILTER (WHERE sized.stored) AS done
+          FROM @crate::picture_batch::BatchedPicture AS sized) AS bytes
 "#
 );
 
@@ -97,7 +95,7 @@ coven::fragment!(
             FROM @crate::download_batches::DownloadBatchRelease AS batched
             JOIN @bae_transfers::download_entry::QueuedDownloadEntry AS queued
                 ON queued.release_id = batched.release_id
-                    AND queued.kind = batched.kind AND queued.state = 'active'
+                    AND queued.kind = batched.kind AND queued.running
             WHERE batched.kind = :kind AND batched.held AND bytes.total > 0) AS moving
     FROM (SELECT SUM(sized.bytes) AS total,
                  COALESCE(SUM(sized.bytes) FILTER (WHERE sized.done), 0) AS done
@@ -146,7 +144,7 @@ fn download_bar_of(DownloadBarReadRow { bar }: DownloadBarReadRow) -> BatchBar<S
 }
 
 fn download_bar_read(kind: DownloadKind) -> DownloadBarReadParams {
-    DownloadBarReadParams { kind: kind.key().to_string() }
+    DownloadBarReadParams { kind: kind.name().to_string() }
 }
 
 /// The Uploading line's bar as the tables give it.

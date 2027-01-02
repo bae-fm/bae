@@ -129,7 +129,8 @@ mirror_enum! {
 impl crate::BridgeStorageRowStatus {
     /// The status that states the change on its way.
     pub fn from_change(change: bae_transfers::ReleaseChange) -> Self {
-        use bae_transfers::{DownloadKind, ReleaseChange};
+        use bae_transfers::ReleaseChange;
+        use coven::DownloadKind;
         match change {
             ReleaseChange::Uploading { step } => {
                 Self::Uploading { step: crate::BridgeUploadStep::from_core(step) }
@@ -138,7 +139,7 @@ impl crate::BridgeStorageRowStatus {
                 let step = crate::BridgeDownloadEntryStep::from_core(step);
                 match kind {
                     DownloadKind::Pin => Self::Pinning { step },
-                    DownloadKind::MoveToThisDevice => Self::MovingToThisDevice { step },
+                    DownloadKind::Move => Self::MovingToThisDevice { step },
                 }
             }
             ReleaseChange::WaitingToPin { original } => {

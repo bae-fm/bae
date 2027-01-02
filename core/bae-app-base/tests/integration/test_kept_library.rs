@@ -9,7 +9,7 @@ use bae_diagnostics::Diagnostics;
 use bae_own_computer::test_fixtures::{served_at, Finds};
 use bae_own_computer::LocalNetwork;
 use bae_store::test_devices::SYNC_OFTEN;
-use bae_transfers::QueueWait;
+use bae_transfers::{DownloadStep, QueueWait};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 use bae_util::test_ports::ReservedPort;
@@ -17,6 +17,7 @@ use coven::Clock;
 use std::sync::Arc;
 
 mod album_files;
+mod awaited_originals;
 
 const TRACKS: [&str; 2] = ["01 Test Track 1.flac", "02 Test Track 2.flac"];
 /// The title that each file's own tags give it, in the order of [`TRACKS`].
@@ -85,8 +86,8 @@ async fn download_wait(device: &KeptDevice, wanted: Option<&QueueWait>) {
 /// Wait until `device`'s download queue holds no entry, and check that the
 /// release is pinned.
 async fn pinned(device: &KeptDevice, release: &str) {
-    let mut queue = device.library.transfers().subscribe_download_snapshot();
-    query_matching(&mut queue, |queue| queue.rows.is_empty()).await;
+    let mut queue = device.library.transfers().subscribe_downloads();
+    query_matching(&mut queue, |downloads| downloads.is_empty()).await;
     assert!(bae_app_base::test_libraries::all_files_kept(device.library.manager(), release).await);
 }
 
@@ -185,12 +186,9 @@ fn a_pin_waits_while_the_computer_is_away_and_goes_on_when_it_is_back() {
         let pins = laptop.library.transfers();
         pins.enqueue_pins(vec![household.release.clone()]).await.unwrap();
         download_wait(&laptop, Some(&QueueWait::Computer(name))).await;
-        let mut queue = pins.subscribe_download_snapshot();
-        query_matching(&mut queue, |queue| {
-            matches!(
-                queue.rows.as_slice(),
-                [row] if matches!(row.op.state, bae_transfers::DownloadPhase::Queued)
-            )
+        let mut queue = pins.subscribe_downloads();
+        query_matching(&mut queue, |downloads| {
+            matches!(downloads.as_slice(), [download] if download.step == DownloadStep::Queued)
         })
         .await;
 
@@ -221,12 +219,9 @@ fn a_pin_that_loses_the_computer_while_it_downloads_goes_on_when_it_is_back() {
 
         let pins = laptop.library.transfers();
         pins.enqueue_pins(vec![household.release.clone()]).await.unwrap();
-        let mut queue = pins.subscribe_download_snapshot();
-        query_matching(&mut queue, |queue| {
-            matches!(
-                queue.rows.as_slice(),
-                [row] if matches!(row.op.state, bae_transfers::DownloadPhase::Active { .. })
-            )
+        let mut queue = pins.subscribe_downloads();
+        query_matching(&mut queue, |downloads| {
+            matches!(downloads.as_slice(), [download] if download.step == DownloadStep::Running)
         })
         .await;
         asked.await;
@@ -235,11 +230,8 @@ fn a_pin_that_loses_the_computer_while_it_downloads_goes_on_when_it_is_back() {
         let closed = household.computer.closed().await;
 
         download_wait(&laptop, Some(&QueueWait::Computer(name))).await;
-        query_matching(&mut queue, |queue| {
-            matches!(
-                queue.rows.as_slice(),
-                [row] if matches!(row.op.state, bae_transfers::DownloadPhase::Queued)
-            )
+        query_matching(&mut queue, |downloads| {
+            matches!(downloads.as_slice(), [download] if download.step == DownloadStep::Queued)
         })
         .await;
 

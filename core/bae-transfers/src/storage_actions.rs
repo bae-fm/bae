@@ -44,8 +44,8 @@ pub struct DbStorageActions {
 
 // The storage actions each release offers and whether it is mid-transition,
 // by `actions_release_id`: a release mid-transition (files waiting in the
-// upload queue, or its download entry running or a move to this device
-// waiting) offers none. A release not in storage offers Upload while storage
+// upload queue, or its download running or a move to this device waiting)
+// offers none. A release not in storage offers Upload while storage
 // is connected, unless its move to storage failed: coven refuses another move
 // until the person cancels that one. A release in storage offers Pin or Unpin
 // by whether this device keeps every file, and Move to This Device. The
@@ -71,9 +71,9 @@ coven::fragment!(
                keeper.kept_here, keeper.kept_by_a_computer,
                storage.pinned, storage.failed_move_file IS NOT NULL AS move_failed,
                storage.queued_count > 0
-                   OR COALESCE(queued.state = 'active'
-                               OR (queued.kind = 'move_to_this_device'
-                                   AND queued.state = 'queued'), 0) AS moving
+                   OR COALESCE((queued.kind = 'move' AND queued.state IN ('queued', 'retrying'))
+                               OR queued.running, 0)
+                   AS moving
         FROM @bae_records::release_storage::ReleaseStorage AS storage
         CROSS JOIN @bae_store::network::LibraryKeeper AS keeper
         LEFT JOIN @crate::download_entry::QueuedDownloadEntry AS queued

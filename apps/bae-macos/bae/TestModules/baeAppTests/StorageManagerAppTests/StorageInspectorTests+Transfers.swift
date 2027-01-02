@@ -124,7 +124,6 @@ extension StorageInspectorTests {
                 fileCount: UInt64(release.release.fileCount),
                 totalSize: release.release.totalSize,
                 release: BridgeQueuedRelease(title: release.album.title),
-                createdAt: 0,
                 state: state
             ),
             summary: counted ? [] : nil

@@ -25,35 +25,33 @@ forward! { BridgeTransfers: save this => {
             .map_err(BridgeError::from)
     }
 
-    /// Enqueue releases to pin for offline. They join the serial download
-    /// queue; the worker drains them one at a time. Fails, queueing none of
-    /// them, when a release's storage can't be read; the deep cloud download
-    /// runs on the queue worker.
+    /// Ask coven to pin releases for offline, one after another in the order
+    /// given. Fails, asking for none of them, when a release's storage can't be
+    /// read or the ask can't be written. A release that bae refuses, such as one
+    /// with no files, fails the call after coven was asked for the others.
     fn queue_pin_releases(release_ids: Vec<String>) -> () {
         Ok(this.library.transfers().enqueue_pins(release_ids).await?)
     }
 
-    /// Pause or resume the download queue. In-flight downloads finish; the queue
-    /// stops starting new ones until resumed.
+    /// Pause or resume the downloads. Paused, coven starts no download, and the
+    /// one that runs stops and keeps the bytes it has.
     fn set_downloads_paused(paused: bool) -> () {
         Ok(this.library.transfers().set_downloads_paused(paused).await?)
     }
 
-    /// Cancel a release's download — drops a queued/failed entry or aborts the
-    /// in-flight one (a partial download never lands, so the release stays
-    /// cloud-only).
+    /// Cancel a release's download, whether it waits, runs or failed. The release
+    /// stays where it was.
     fn cancel_download(release_id: String) -> () {
         Ok(this.library.transfers().cancel_download(&release_id).await?)
     }
 
-    /// Retry one release's failed download now (flips it back to queued and
-    /// wakes the worker); other failed downloads stay failed.
+    /// Try one release's failed download again; other failed downloads stay
+    /// failed.
     fn retry_download(release_id: String) -> () {
         Ok(this.library.transfers().retry_download(&release_id).await?)
     }
 
-    /// Retry every failed download now (flips them back to queued and wakes the
-    /// worker).
+    /// Try every failed download again.
     fn retry_downloads() -> () {
         Ok(this.library.transfers().retry_downloads().await?)
     }
@@ -110,8 +108,8 @@ forward! { BridgeTransfers: save this => {
         Ok(this.library.transfers().move_releases_to_this_device(release_ids, &folder).await?)
     }
 
-    /// Pause or resume the export queue. The in-flight export finishes; the queue
-    /// stops starting new ones until resumed.
+    /// Pause or resume the export queue. Pausing stops the running export at
+    /// once and leaves it queued; resuming runs it again from the beginning.
     fn set_outputs_paused(paused: bool) -> () {
         Ok(this.library.transfers().set_outputs_paused(paused).await?)
     }

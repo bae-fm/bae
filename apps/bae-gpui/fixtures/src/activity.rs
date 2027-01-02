@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeFastValueChange, BridgeMetadataActivity, BridgeNotRunningTone, BridgeOpenError,
     BridgeQueueWait, BridgeRingLine, BridgeSubsonicNotRunning, BridgeSubsonicStatus,
     BridgeSubsonicView, BridgeSyncIndicator, BridgeSyncing, BridgeTransferBatch,
-    BridgeUploadQueueActivity, BridgeUploadQueueWait,
+    BridgeTransferWait, BridgeUploadQueueActivity,
 };
 use bae_gpui_bae_kit_services::LaunchProblems;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeSync};
@@ -125,12 +125,12 @@ fn say(
 
 fn uploads(done: u32, total: u32, paused: bool) -> BridgeUploadQueueActivity {
     let batch = BridgeTransferBatch { done, total };
-    let wait = paused.then_some(BridgeUploadQueueWait::Paused);
+    let wait = paused.then_some(BridgeTransferWait::Paused);
     BridgeUploadQueueActivity { batch, wait, paused }
 }
 
 fn downloads(done: u32, total: u32, paused: bool) -> BridgeDownloadQueueActivity {
     let batch = BridgeTransferBatch { done, total };
-    let wait = paused.then_some(BridgeQueueWait::Paused);
+    let wait = paused.then_some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused });
     BridgeDownloadQueueActivity { batch, wait, paused }
 }

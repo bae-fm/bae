@@ -6,7 +6,7 @@ use std::sync::Arc;
 use bae_bridge_shared::BridgeError;
 use bae_store::live_query::LiveValues;
 use bae_store::DbError;
-use bae_transfers::DownloadKind;
+use coven::DownloadKind;
 
 use crate::{reads, screens, BridgeDownloadQueueActivity, BridgeSync};
 
@@ -47,7 +47,7 @@ impl BridgeSync {
         &self,
     ) -> Arc<crate::MovingToThisDeviceLineSubscription> {
         screens::moving_to_this_device_line(
-            self.download_line(DownloadKind::MoveToThisDevice),
+            self.download_line(DownloadKind::Move),
             self.runtime.clone(),
         )
     }

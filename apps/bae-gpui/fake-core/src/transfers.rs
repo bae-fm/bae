@@ -1,8 +1,8 @@
 use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    path_bytes, BridgeDownloadCounts, BridgeError, BridgeQueueWait, BridgeTransfersFastValueChange,
-    BridgeUploadReleasesOutcome,
+    path_bytes, BridgeDownloadCounts, BridgeError, BridgeQueueWait, BridgeTransferWait,
+    BridgeTransfersFastValueChange, BridgeUploadReleasesOutcome,
 };
 use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor};
 use bae_gpui_bae_kit_store::PulledValues;
@@ -165,7 +165,8 @@ impl Downloads for FakeAppHandleDownloads {
             let answer = library.download_answers.lock().unwrap().pause.clone();
             line.supplied("set_downloads_paused", &arguments, &answer)?;
             library.download_counts.lock().unwrap().change(|counts| {
-                counts.wait = paused.then_some(BridgeQueueWait::Paused);
+                counts.wait = paused
+                    .then_some(BridgeQueueWait::Transfer { wait: BridgeTransferWait::Paused });
                 counts.paused = paused;
                 Ok(())
             })
