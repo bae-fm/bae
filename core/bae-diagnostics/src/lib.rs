@@ -226,10 +226,10 @@ pub struct Diagnostics {
     /// Who hears of a failure that a full disk caused, beside the log. `None`
     /// until [`Self::telling_full_disks_to`] sets one.
     full_disks: Option<Arc<dyn FullDiskListener>>,
-    /// The transport of a test that waits for an event, which hears of each
-    /// one as the worker is handed it.
+    /// The events handed to the worker, for a test that waits for one on its
+    /// [`RecordingTransport`].
     #[cfg(any(test, feature = "test-utils"))]
-    recording: Option<Arc<RecordingTransport>>,
+    handed: Option<tokio::sync::watch::Sender<Vec<DiagnosticEvent>>>,
 }
 
 impl fmt::Debug for Diagnostics {
@@ -260,7 +260,7 @@ impl Diagnostics {
             bugs: None,
             full_disks: None,
             #[cfg(any(test, feature = "test-utils"))]
-            recording: None,
+            handed: None,
         }
     }
 
@@ -292,8 +292,9 @@ impl Diagnostics {
         ids: IdSourceRef,
         transport: Arc<RecordingTransport>,
     ) -> Result<Self, DiagnosticsError> {
-        let diagnostics = Self::with_transport(config, clock, ids, transport.clone(), None)?;
-        Ok(Self { recording: Some(transport), ..diagnostics })
+        let handed = transport.handed.clone();
+        let diagnostics = Self::with_transport(config, clock, ids, transport, None)?;
+        Ok(Self { handed: Some(handed), ..diagnostics })
     }
 
     /// A sink shipping its events through `transport` from a worker thread of
@@ -439,13 +440,13 @@ impl Diagnostics {
         // out an event this hasn't counted in.
         unsent.fetch_add(1, Ordering::Relaxed);
         #[cfg(any(test, feature = "test-utils"))]
-        let handed = diagnostic.clone();
+        let sent = diagnostic.clone();
         if tx.send(WorkerMessage::Event(diagnostic)).is_err() {
             tracing::debug!("diagnostics event dropped: worker stopped");
         }
         #[cfg(any(test, feature = "test-utils"))]
-        if let Some(recording) = &self.recording {
-            recording.handed.send_modify(|events| events.push(handed));
+        if let Some(handed) = &self.handed {
+            handed.send_modify(|events| events.push(sent));
         }
     }
 
