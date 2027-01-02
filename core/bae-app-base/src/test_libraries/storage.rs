@@ -254,16 +254,30 @@ pub async fn pin_and_wait(
 }
 
 /// Move `release_ids` to this device, into `folder`, and wait until coven ran
-/// the moves: `Ok` when each finished, else the first failure's text.
+/// the moves: `Ok` when each finished, else the first failure's text. A failed
+/// move's copies are gone from the folder by then.
 pub async fn move_to_this_device_and_wait(
     transfers: &bae_transfers::Transfers,
     release_ids: &[String],
     folder: &std::path::Path,
 ) -> Result<(), String> {
-    transfers
+    // coven shows a failed move in its queue before it removes the copies, and
+    // tells the move's end after.
+    let mut ends = transfers.subscribe_download_ends().unwrap();
+    let mut moving = transfers
         .move_releases_to_this_device(release_ids.to_vec(), folder)
         .await
         .map_err(|e| e.to_string())?;
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+        while !moving.is_empty() {
+            let ended = ends.next().await.expect("the store is open");
+            if ended.kind == coven::DownloadKind::Move {
+                moving.retain(|release_id| *release_id != ended.name);
+            }
+        }
+    })
+    .await
+    .expect("each move ends");
     downloads_ended(transfers, release_ids)
         .await
         .map_err(|bae_diagnostics::UiError::Diagnostic { detail, .. }| detail)

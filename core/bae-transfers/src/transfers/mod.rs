@@ -227,6 +227,13 @@ impl Transfers {
         crate::download_rows::subscribe_downloads(&self.store)
     }
 
+    /// Hear each download that ends from now on, for a test that waits until
+    /// coven is done with one.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn subscribe_download_ends(&self) -> Result<coven::DownloadEnds, bae_store::DbError> {
+        self.store.subscribe_download_ends()
+    }
+
     /// Follow every entry of the export queue, for a test that waits on the
     /// whole queue.
     #[cfg(all(desktop, any(test, feature = "test-utils")))]
