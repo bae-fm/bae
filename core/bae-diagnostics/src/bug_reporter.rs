@@ -57,6 +57,7 @@ impl PanicDetails<'_> {
 pub struct RecordingBugReporter {
     reports: std::sync::Mutex<Vec<(String, String, ErrorFields)>>,
     /// Told of each report as it is kept.
+    #[cfg(any(test, feature = "test-utils"))]
     notice: tokio::sync::Notify,
 }
 
@@ -101,6 +102,7 @@ impl BugReporter for RecordingBugReporter {
             detail.to_string(),
             fields.clone(),
         ));
+        #[cfg(any(test, feature = "test-utils"))]
         self.notice.notify_waiters();
     }
 
