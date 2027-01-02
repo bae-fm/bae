@@ -74,7 +74,7 @@ struct WelcomeInteractionTests {
             }
             #expect(
                 welcome.calls("openLibrary") == [
-                    "\(Self.library.id), true, progress"
+                    "\(Self.library.id), true"
                 ]
             )
             #expect(try welcome.shows("No albums"))
@@ -340,7 +340,7 @@ extension WelcomeInteractionTests {
             #expect(welcome.calls("savedRestoreCodes") == [""])
             #expect(
                 welcome.calls("openForRemoval") == [
-                    "\(Self.syncedLibrary.id), false, progress"
+                    "\(Self.syncedLibrary.id), progress"
                 ]
             )
         }
@@ -385,7 +385,7 @@ extension WelcomeInteractionTests {
             #expect(welcome.calls("savedRestoreCodes") == [""])
             #expect(
                 welcome.calls("openForRemoval") == [
-                    "\(Self.library.id), false, progress"
+                    "\(Self.library.id), progress"
                 ]
             )
         }
@@ -490,7 +490,7 @@ extension WelcomeInteractionTests {
             }
             #expect(
                 welcome.calls("openLibrary") == [
-                    "\(Self.library.id), true, progress"
+                    "\(Self.library.id), true"
                 ]
             )
             #expect(try welcome.shows("No albums"))
@@ -519,7 +519,7 @@ extension WelcomeInteractionTests {
             }
             #expect(
                 welcome.calls("openLibrary") == [
-                    "\(Self.library.id), true, progress"
+                    "\(Self.library.id), true"
                 ]
             )
             #expect(try welcome.shows("No albums"))
@@ -715,10 +715,7 @@ extension WelcomeInteractionTests {
     func cancellingASignInOfAnUnfinishedReset() async throws {
         let unfinished = BridgeOpenError.ResetUnfinished(
             from: .cloud,
-            error: .Diagnostic(
-                category: .replacementUnfinished(by: .reset),
-                detail: "reset_device"
-            )
+            error: Self.signedOutOfDropbox
         )
         try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
             welcome in

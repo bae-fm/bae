@@ -57,6 +57,9 @@ pub struct BridgeHost {
     /// call that names a store reaches its open library, or waits for its
     /// close.
     library_sessions: Arc<LibrarySessions>,
+    /// What the UI test that launched the app starts it with.
+    #[cfg(feature = "test-hooks")]
+    test_launch: Mutex<startup::TestLaunch>,
 }
 
 impl Drop for BridgeHost {
@@ -78,34 +81,21 @@ impl BridgeHost {
         restore: bool,
     ) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
         self.open(LibrarySource::Prepared(handle), restore)
+            .map_err(|failure| self.open_failed(failure))
     }
 
-    /// Bootstrap the library `library_id` with this host's sink, its open's
-    /// steps written into `opening`'s stream. A bootstrap failure ships
+    /// Bootstrap the library `library_id` with this host's sink, restoring no
+    /// playback, its open's steps written into `opening`'s stream. A bootstrap failure ships
     /// `app_start_failed` through it before the error returns as the
     /// `BridgeOpenError` case that names what the app offers next.
     pub(crate) fn open_app(
         self: &Arc<Self>,
         library_id: String,
-        restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
         let library = self.registered(library_id, opening);
-        self.open(LibrarySource::Registered(library), restore_playback)
-    }
-
-    /// [`Self::open_app`] with the fixture a debug UI test left at `fixture`
-    /// written into the library before its services start.
-    #[cfg(feature = "test-hooks")]
-    pub(crate) fn open_app_on_fixture(
-        self: &Arc<Self>,
-        fixture: std::path::PathBuf,
-        library_id: String,
-        restore_playback: bool,
-        opening: &crate::BridgeLibraryOpening,
-    ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        let library = self.registered(library_id, opening);
-        self.open(LibrarySource::Fixture { path: fixture, library }, restore_playback)
+        self.open(LibrarySource::Registered(library), false)
+            .map_err(|failure| self.open_failed(failure))
     }
 
     /// The registered library `library_id` as this host opens it, its open's
@@ -128,7 +118,7 @@ impl BridgeHost {
         self: &Arc<Self>,
         source: LibrarySource,
         restore_playback: bool,
-    ) -> Result<Arc<AppHandle>, BridgeOpenError> {
+    ) -> Result<Arc<AppHandle>, OpenFailure> {
         root::bootstrap(
             source,
             self.app_dir.clone(),
@@ -145,16 +135,15 @@ impl BridgeHost {
             start_handle(self.clone(), self.diagnostics.clone()),
         )
         .map(Arc::new)
-        .map_err(|failure| {
-            self.start_failed(failure.error());
-            open_failure_to_bridge(failure)
-        })
     }
 
-    /// Ship `app_start_failed` for `error` through this host's sink.
-    fn start_failed(&self, error: &BootstrapError) {
-        self.diagnostics
-            .event(TelemetryEvent::AppStartFailed { kind: app_start_failure_kind(error) });
+    /// The error the app shows for an open that failed, which ships
+    /// `app_start_failed` through this host's sink.
+    fn open_failed(&self, failure: OpenFailure) -> BridgeOpenError {
+        self.diagnostics.event(TelemetryEvent::AppStartFailed {
+            kind: app_start_failure_kind(failure.error()),
+        });
+        open_failure_to_bridge(failure)
     }
 
     /// The output of an opening library's playback.
@@ -351,6 +340,8 @@ impl BridgeHost {
             receiver_discovery,
             local_network,
             library_sessions: LibrarySessions::new(),
+            #[cfg(feature = "test-hooks")]
+            test_launch: Mutex::default(),
         }))
     }
 }
@@ -544,33 +535,6 @@ impl BridgeHost {
             .clone()
             .run("BridgeHost.list_libraries", move || async move {
                 Ok(self.read_libraries(None).await?.listing)
-            })
-            .await
-    }
-
-    /// A recorded removal that never finished, read from its record so it
-    /// outlives the process that started it.
-    pub async fn unfinished_removal(
-        self: Arc<Self>,
-    ) -> Result<Option<crate::BridgeUnfinishedRemoval>, BridgeError> {
-        self.operations
-            .clone()
-            .run("BridgeHost.unfinished_removal", move || async move {
-                let removal = bae_app_base::UnfinishedRemoval::find(
-                    &self.app_dir,
-                    &self.coven,
-                    &self.diagnostics,
-                )
-                .await?;
-                Ok(removal.map(|removal| {
-                    crate::BridgeUnfinishedRemoval::new(
-                        BridgeError::diagnostic(
-                            bae_bridge_shared::BridgeErrorCategory::from_core(removal.category()),
-                            &removal,
-                        ),
-                        removal.files_remain(),
-                    )
-                }))
             })
             .await
     }
@@ -798,33 +762,18 @@ pub fn set_temporary_directory(directory: String) -> Result<(), BridgeError> {
         .map_err(|error| BridgeError::categorized(error.category(), &error))
 }
 
-/// Open the library `library_id`, writing the open's steps into `opening`'s
-/// stream. A failed open returns the `BridgeOpenError` case that names what
-/// the app offers next.
+/// Open the library `library_id` for the app to remove it, which restores no
+/// playback, writing the open's steps into `opening`'s stream. A failed open
+/// returns the `BridgeOpenError` case that names what the app offers next.
 #[uniffi::export]
 pub fn init_app(
     library_id: String,
-    restore_playback: bool,
     host: Arc<BridgeHost>,
     opening: Arc<crate::BridgeLibraryOpening>,
 ) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
     let store = registered_store(&library_id)?;
     host.wait_for_closing(store);
-    host.open_app(library_id, restore_playback, &opening)
-}
-
-#[cfg(feature = "test-hooks")]
-#[uniffi::export]
-pub fn init_app_on_fixture(
-    library_id: String,
-    restore_playback: bool,
-    fixture_path: String,
-    host: Arc<BridgeHost>,
-    opening: Arc<crate::BridgeLibraryOpening>,
-) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
-    let store = registered_store(&library_id)?;
-    host.wait_for_closing(store);
-    host.open_app_on_fixture(fixture_path.into(), library_id, restore_playback, &opening)
+    host.open_app(library_id, &opening)
 }
 
 /// The store that `library_id` names. When the id names no store,
@@ -966,7 +915,10 @@ pub(crate) use library_sessions::{CloseUnderWay, LibrarySessions, OpenCalls, Ope
 pub(crate) use library_sessions::OpenStanding;
 #[cfg(all(feature = "dev-reset", desktop, unix))]
 mod dev_reset;
+mod startup;
 mod steps;
+#[cfg(feature = "test-hooks")]
+pub use startup::{BridgeTestLaunch, BridgeTestLibrary};
 // An Android interaction test's copy of a host's libraries, which the
 // phones' build on a desktop host makes and the Android app's debug build
 // exports too, since both export the same bindings.

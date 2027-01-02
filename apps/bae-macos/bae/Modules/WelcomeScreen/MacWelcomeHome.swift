@@ -23,9 +23,6 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     var launchProblems = LaunchProblems.none
     let canDeleteActiveLibrary: Bool
     let onOpenLibrary: (String) -> Void
-    /// Finish the reset or restore of a library's copy on this Mac that
-    /// stopped partway, with the one call that finishes it.
-    let onFinishReplacement: (String, UnfinishedReplacement) -> Void
     /// Replace this Mac's copy of a library from the cloud: opens the reset
     /// for that library.
     let onOfferReset: (String, BridgeStoredAt) -> Void
@@ -206,7 +203,6 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                             onDiscardInstallation: { discard($0) },
                             onOfferReset: { onOfferReset($0.id, $1) },
                             onOpen: { onOpenLibrary($0.id) },
-                            onFinish: { onFinishReplacement($0.id, $1) },
                             onFinishRemoving: { finishRemoving($0) },
                             onRemove: { startRemoving($0) },
                             readStanding: setup.libraryStanding,

@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryRemovalProgress, LibraryRemovals,
-    WelcomeListings,
+    RestoreFinishing, WelcomeListings,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
@@ -33,13 +33,33 @@ use crate::{
 
 /// A restore of this computer's copy of a library, whose code the welcome screen asks for at
 /// once.
-#[derive(Clone)]
-pub enum LibraryRestore {
+pub enum LibraryRestore<H: LibraryBootstrapHost> {
     /// Restore over the library's copy with the person's current restore code. The sheet says
     /// `warning`, what the restore does to the copy.
     Over { library_id: String, warning: BridgeMessage },
-    /// Finish a restore that stopped partway, which begins at once from what core kept.
-    Finish(String),
+    /// Finish a restore that stopped partway, which the app's open of the library runs.
+    Finish { library_id: String, finishing: RestoreFinishing<H> },
+}
+
+impl<H: LibraryBootstrapHost> LibraryRestore<H> {
+    pub(crate) fn library_id(&self) -> &str {
+        match self {
+            Self::Over { library_id, .. } | Self::Finish { library_id, .. } => library_id,
+        }
+    }
+}
+
+impl<H: LibraryBootstrapHost> Clone for LibraryRestore<H> {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Over { library_id, warning } => {
+                Self::Over { library_id: library_id.clone(), warning: warning.clone() }
+            }
+            Self::Finish { library_id, finishing } => {
+                Self::Finish { library_id: library_id.clone(), finishing: finishing.clone() }
+            }
+        }
+    }
 }
 
 /// What the app's running services give the welcome screen and its flows to show.
@@ -50,8 +70,6 @@ pub struct GpuiWelcomeContext {
     pub computer: ThisComputer,
     /// A failed step the app ran for a library.
     pub load_error: Option<LoadError>,
-    /// The restore the screen asks for over its list, which the app chose.
-    pub restore: Option<LibraryRestore>,
     /// The library open under the screen's sheet, which the screen offers no removal of.
     pub open_library: Option<String>,
     /// Where a setup step's progress that can't be read is logged.
@@ -79,10 +97,6 @@ pub enum WelcomeEvent<P> {
     Retry(LoadError),
     /// Offer to load the library on this computer again from where it is stored.
     Reset(String, BridgeStoredAt),
-    /// Finish the reset of the library's copy that stopped partway.
-    FinishReset(String, BridgeStoredAt),
-    /// Finish the restore of the library's copy that stopped partway.
-    FinishRestore(String),
     /// The restore the app asked for, or the sheet the screen is in, was left.
     Left,
 }
@@ -113,6 +127,8 @@ struct RunningRemoval {
 pub struct GpuiWelcome<H: LibraryBootstrapHost> {
     wiring: HostWiring<H>,
     removals: Entity<LibraryRemovals<H>>,
+    /// The restore the screen asks for over its list, which the app chose.
+    restore: Option<LibraryRestore<H>>,
     context: GpuiWelcomeContext,
     flow: Option<(Flow<H>, Vec<Subscription>)>,
     /// The code flow that looks for what this computer has under way as the screen first shows.
@@ -137,6 +153,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
     pub fn new(
         wiring: HostWiring<H>,
         removals: Entity<LibraryRemovals<H>>,
+        restore: Option<LibraryRestore<H>>,
         context: GpuiWelcomeContext,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -164,6 +181,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         let mut view = Self {
             wiring,
             removals,
+            restore,
             context,
             flow: None,
             unfinished_setup: None,
@@ -336,7 +354,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
     /// one that goes on.
     fn resume_unfinished(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.looked_for_setup {
-            if let Some(restore) = self.context.restore.clone() {
+            if let Some(restore) = self.restore.clone() {
                 self.looked_for_setup = true;
                 self.show_code(AddCodeStart::Restore(restore), window, cx);
             }
@@ -370,7 +388,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
 
     fn code_flow(
         &self,
-        start: AddCodeStart,
+        start: AddCodeStart<H>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> (Entity<GpuiWelcomeAddCode<H>>, Vec<Subscription>) {
@@ -380,10 +398,13 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             cx.subscribe(&flow, |view, _, event, cx| match event {
                 AddCodeEvent::Closed => {
                     view.flow = None;
-                    if view.context.restore.is_some() {
+                    if view.restore.is_some() {
                         cx.emit(WelcomeEvent::Left);
                     }
                     cx.notify();
+                }
+                AddCodeEvent::FinishAgain(library_id) => {
+                    cx.emit(WelcomeEvent::Open(library_id.clone()));
                 }
                 AddCodeEvent::Ready(prepared, warning) => {
                     cx.emit(WelcomeEvent::Created(prepared.clone(), warning.clone()));
@@ -394,7 +415,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         (flow, subscriptions)
     }
 
-    fn show_code(&mut self, start: AddCodeStart, window: &mut Window, cx: &mut Context<Self>) {
+    fn show_code(&mut self, start: AddCodeStart<H>, window: &mut Window, cx: &mut Context<Self>) {
         let (flow, subscriptions) = self.code_flow(start, window, cx);
         self.enter_flow(Flow::Code(flow), subscriptions, cx);
     }
@@ -457,8 +478,6 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             WelcomeChoice::Open(id) => cx.emit(WelcomeEvent::Open(id)),
             WelcomeChoice::Retry(load) => cx.emit(WelcomeEvent::Retry(load)),
             WelcomeChoice::Reset(id, from) => cx.emit(WelcomeEvent::Reset(id, from)),
-            WelcomeChoice::FinishReset(id, from) => cx.emit(WelcomeEvent::FinishReset(id, from)),
-            WelcomeChoice::FinishRestore(id) => cx.emit(WelcomeEvent::FinishRestore(id)),
             WelcomeChoice::Details { library, anchor } => {
                 let context = &self.context;
                 GpuiWelcomeLibraryDetails::open(

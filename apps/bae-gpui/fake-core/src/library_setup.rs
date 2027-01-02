@@ -5,7 +5,8 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeBeforeRemoval, BridgeBootstrapState, BridgeError, BridgeFastValue, BridgeLibraryRemoval,
-    BridgeLibraryStanding, BridgeSetupProgress, BridgeSetupStep, BridgeStandingState,
+    BridgeLibraryStanding, BridgeOpenError, BridgeSetupProgress, BridgeSetupStep,
+    BridgeStandingState,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapFollowing, LibraryRemovalHost, LibrarySetup, LibrarySetupObject,
@@ -76,6 +77,8 @@ pub struct FakeLibrarySetup {
     steps: Progress,
     line: OwedAnswers,
     states: Mutex<Weak<PullQueue<BridgeBootstrapState>>>,
+    /// Whether the call it is made for says where it stands: an open may have nothing to finish.
+    says_state: bool,
     /// What the next read of the states answers first.
     first_state: Mutex<Option<BridgeBootstrapState>>,
 }
@@ -110,7 +113,10 @@ impl LibrarySetupObject for FakeLibrarySetup {
 
 impl BootstrapFollowing for FakeLibrarySetup {
     fn subscribe_states(&self) -> Arc<PulledValues<BridgeBootstrapState>> {
-        let read = PullQueue::new(&self.line, "subscribe_states");
+        let read = match self.says_state {
+            true => PullQueue::new(&self.line, "subscribe_states"),
+            false => PullQueue::stream(&self.line, "subscribe_states"),
+        };
         *self.states.lock().unwrap() = Arc::downgrade(&read);
         if let Some(state) = self.first_state.lock().unwrap().take() {
             read.owe(Ok(state));
@@ -121,10 +127,20 @@ impl BootstrapFollowing for FakeLibrarySetup {
 
 impl FakeLibrarySetup {
     pub(super) fn new(line: &OwedAnswers) -> Arc<Self> {
+        Self::made(line, Progress::new(line, "setup"), true)
+    }
+
+    /// The setup of an open, which may have a reset or a restore to finish.
+    pub(super) fn part(line: &OwedAnswers) -> Arc<Self> {
+        Self::made(line, Progress::part(line), false)
+    }
+
+    fn made(line: &OwedAnswers, steps: Progress, says_state: bool) -> Arc<Self> {
         Arc::new(Self {
-            steps: Progress::new(line, "setup"),
+            steps,
             line: line.clone(),
             states: Mutex::default(),
+            says_state,
             first_state: Mutex::default(),
         })
     }
@@ -152,6 +168,19 @@ impl FakeLibrarySetup {
 }
 
 impl LibraryRemovalHost for FakeBridgeHost {
+    async fn open_to_remove(
+        self: Arc<Self>,
+        id: String,
+        opening: Arc<FakeOpening>,
+        _: &gpui::BackgroundExecutor,
+    ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
+        let request = RecordedCall::new("init_app", &id);
+        let Some(library) = self.library(&id) else {
+            self.line.unexpected(request);
+        };
+        library.start(self.open_session(request, &library, &opening).await)
+    }
+
     async fn before_removal(
         self: Arc<Self>,
         id: String,

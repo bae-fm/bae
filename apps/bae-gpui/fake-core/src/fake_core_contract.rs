@@ -22,16 +22,15 @@ pub(super) fn answer<F: Future>(line: &OwedAnswers, future: F) -> F::Output {
     }
 }
 
-fn background() -> gpui::BackgroundExecutor {
-    gpui::BackgroundExecutor::new(Arc::new(gpui::TestDispatcher::new(0)))
+/// What an open of the library `id` of `host` answers.
+fn opened(host: &Arc<FakeBridgeHost>, id: &str) -> OpenAnswer<FakeAppHandle> {
+    let loading = host.clone().loading();
+    let cancellation = BridgeCancellation::new();
+    answer(&host.line, host.clone().open_library(id.into(), false, loading, cancellation))
 }
 
 pub(super) fn open(host: &Arc<FakeBridgeHost>, id: &str) -> Arc<FakeAppHandle> {
-    answer(
-        &host.line,
-        host.clone().open_library(id.into(), false, host.clone().opening(), &background()),
-    )
-    .unwrap()
+    opened(host, id).ok().expect("the fixture opens the library").library
 }
 
 /// A command that the line holds until its release, answers once when handed on, and cancels
@@ -240,9 +239,9 @@ fn late_progress_closing_reports_the_constructor_and_cancels_the_stream() {
 #[should_panic(expected = "open_library(unknown, true)")]
 fn refuses_an_unfaked_call() {
     let host = Arc::new(FakeBridgeHost::empty_device());
-    let opening = host.clone().opening();
-    let executor = background();
-    let mut open = Box::pin(host.open_library("unknown".into(), true, opening, &executor));
+    let loading = host.clone().loading();
+    let cancellation = BridgeCancellation::new();
+    let mut open = Box::pin(host.open_library("unknown".into(), true, loading, cancellation));
     drop(poll(&mut open));
 }
 
@@ -344,17 +343,16 @@ fn discovery_progress_seed_and_pending_cancel() {
     library.delay_members();
     let host = Arc::new(FakeBridgeHost::with_library(library));
     let line = &host.line;
-    assert!(answer(line, host.clone().unfinished_removal()).unwrap().is_none());
     let listing = answer(line, host.clone().list_libraries(None)).unwrap();
     assert_eq!(listing.listing.libraries[0].id, "other");
-    let opening = host.clone().opening();
-    let steps = opening.feed_open_steps();
+    let loading = host.clone().loading();
+    let steps = loading.opening().feed_open_steps();
     let mut progress = Box::pin(steps.clone().next());
     assert!(poll(&mut progress).is_pending());
     assert_eq!(line.snapshot().first_answers_awaited, 0);
-    let executor = background();
     line.hold("open_library");
-    let mut open = Box::pin(host.clone().open_library("other".into(), true, opening, &executor));
+    let cancellation = BridgeCancellation::new();
+    let mut open = Box::pin(host.clone().open_library("other".into(), true, loading, cancellation));
     assert!(poll(&mut open).is_pending());
     assert!(line.hand_on_next());
     assert_eq!(
@@ -370,7 +368,7 @@ fn discovery_progress_seed_and_pending_cancel() {
     assert!(poll(&mut open).is_pending());
     line.release("open_library");
     assert!(line.hand_on_next());
-    let Poll::Ready(Ok(handle)) = poll(&mut open) else {
+    let Poll::Ready(Ok(OpenedHandle { library: handle, .. })) = poll(&mut open) else {
         panic!("The fake did not finish opening the library");
     };
     assert!(line.hand_on_next());
@@ -439,12 +437,10 @@ fn reports_typed_open_and_seed_errors() {
         can_retry: false,
     }));
     let host = Arc::new(host);
-    assert!(answer(&host.line, host.clone().unfinished_removal()).unwrap().unwrap().files_remain);
-    let result = answer(
-        &host.line,
-        host.clone().open_library("locked".into(), false, host.clone().opening(), &background()),
-    );
-    assert_eq!(result.err(), Some(error));
+    let started = host.clone().start_app(false, host.clone().loading(), BridgeCancellation::new());
+    let started = answer(&host.line, started).unwrap();
+    assert!(matches!(started.answer, StartupAnswer::RemovalUnfinished(_)));
+    assert_eq!(opened(&host, "locked").err(), Some(error));
     let mut library = FakeLibrary::new("prepared");
     library.seed = Err(failure.clone());
     let handle = host.prepared(Arc::new(library)).open(false).unwrap();

@@ -269,7 +269,7 @@ impl OpenFailure {
 
 /// Where the library in `store_dir`, registered under `app_dir`, is stored,
 /// read without opening it; none for one on this device only.
-async fn stored_at(
+pub(crate) async fn stored_at(
     app_dir: &bae_app_dir::AppDir,
     store_dir: &coven::StoreDir,
 ) -> Result<Option<StoredAt>, BootstrapError> {

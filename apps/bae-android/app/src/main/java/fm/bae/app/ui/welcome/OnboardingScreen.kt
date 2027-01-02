@@ -33,6 +33,7 @@ import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.displayError
 import fm.bae.app.session.BaeApp
+import fm.bae.app.session.RestoreFinishing
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.Logo
@@ -46,23 +47,18 @@ internal val actionWidth = 220.dp
 
 /**
  * Restoring a library over this device's copy: what its code screen says
- * about it, where going back leaves the person, and what the screen does as
- * it opens.
+ * about it, and where going back leaves the person. [finishing] is where
+ * finishing such a restore that stopped partway stands, which the screen shows
+ * and the person's current restore code then also does; null for a restore
+ * that only the code begins.
  */
 data class RestoreOver(
     val libraryId: String,
     val title: String,
     val message: String,
     val onBack: () -> Unit,
-    val start: Start,
-) : CodeEntry {
-    /**
-     * What the screen does as it opens: wait for the person's current
-     * restore code, or finish a restore over this copy that stopped partway,
-     * from what core kept and with no code, which the code then also does.
-     */
-    enum class Start { CODE, FINISH }
-}
+    val finishing: RestoreFinishing?,
+) : CodeEntry
 
 /**
  * First run on a device: the person scans or types a code; a restore code from
@@ -88,7 +84,7 @@ fun OnboardingScreen(
     // join run over them.
     val app = context.applicationContext as BaeApp
     val flow =
-        remember(restoreOver?.libraryId) {
+        remember(restoreOver?.libraryId, restoreOver?.finishing) {
             OnboardingFlow(
                 scope,
                 context,

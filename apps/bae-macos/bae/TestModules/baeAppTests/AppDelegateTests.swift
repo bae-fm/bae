@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import FakeCore
 import Testing
 
@@ -150,92 +151,6 @@ struct AppDelegateTests {
         #expect(host.line.calls.all.map(\.name) == ["flushTelemetry"])
     }
 
-    /// An open that stopped on a reset or restore left partway lands on the
-    /// one call that finishes it, never the other.
-    @Test("an unfinished replacement opens the call that finishes it")
-    func unfinishedReplacementLandsOnItsCall() {
-        let restore = AppScreen.recovering(
-            libraryId: "lib-01",
-            from: BridgeOpenError.RestoreUnfinished(
-                error: .Diagnostic(
-                    category: .replacementUnfinished(by: .restore),
-                    detail: "restore_device"
-                )
-            )
-        )
-        guard case .restoreUnfinished(let restoring) = restore else {
-            Issue.record(
-                "an unfinished restore lands on \(String(describing: restore))"
-            )
-            return
-        }
-        #expect(restoring == "lib-01")
-
-        let reset = AppScreen.recovering(
-            libraryId: "lib-02",
-            from: BridgeOpenError.ResetUnfinished(
-                from: .computer(name: "Studio Mac"),
-                error: .Diagnostic(
-                    category: .replacementUnfinished(by: .reset),
-                    detail: "reset_device"
-                )
-            )
-        )
-        guard case .resetUnfinished(let resetting, let from) = reset else {
-            Issue.record(
-                "an unfinished reset lands on \(String(describing: reset))"
-            )
-            return
-        }
-        #expect(resetting == "lib-02")
-        #expect(from == .computer(name: "Studio Mac"))
-    }
-
-    /// For a damaged copy, bae offers the reset under the library's row, not
-    /// on a screen of its own.
-    @Test("a failed open with no recovery here lands on none")
-    func otherOpenFailuresHaveNoRecovery() {
-        #expect(
-            AppScreen.recovering(
-                libraryId: "lib-01",
-                from: BridgeOpenError.ResetOffered(
-                    from: .cloud,
-                    error: .Diagnostic(
-                        category: .databaseDamaged,
-                        detail: "damaged database"
-                    )
-                )
-            ) == nil
-        )
-        #expect(
-            AppScreen.recovering(
-                libraryId: "lib-01",
-                from: BridgeOpenError.Failed(
-                    error: .Diagnostic(category: .network, detail: "offline")
-                )
-            ) == nil
-        )
-    }
-
-    /// A failed open the person can't recover from here lands home: the
-    /// library still open, with the failure over it, or the welcome when
-    /// none is.
-    @Test("a failed open with nothing to recover lands home")
-    func failedOpenLandsHome() {
-        let offline = BridgeOpenError.Failed(
-            error: .Diagnostic(category: .network, detail: "offline")
-        )
-        guard
-            case .home = AppScreen.afterFailedOpen(
-                libraryId: "lib-02",
-                from: offline
-            )
-        else {
-            Issue.record("a failed open lands home")
-            return
-        }
-    }
-
     /// Finishing from the welcome's list, then leaving, returns to the
     /// welcome while no library is open.
     @Test(
@@ -244,11 +159,13 @@ struct AppDelegateTests {
     func leavingFinishingReturnsToWelcome() {
         let delegate = AppDelegate(runtime: .testHost)
 
-        delegate.presentFinishing(libraryId: "lib-01", stopped: .restore)
-        guard case .restoreUnfinished("lib-01") = delegate.screen else {
-            Issue.record("finishing a restore shows \(delegate.screen)")
-            return
-        }
+        delegate.screen = .restoreUnfinished(
+            RestoreFinishing(
+                libraryId: "lib-01",
+                stoppedWith: .Cancelled,
+                openAgain: {}
+            )
+        )
         delegate.leaveRecovery()
 
         guard case .home = delegate.screen, !delegate.hasShell else {
@@ -320,7 +237,6 @@ struct AppDelegateTests {
             wiring: wiring,
             restoresPlaybackOnLaunch: false,
             scannerCamera: { _ in .unavailable },
-            openLocalHandle: wiring.openHandle,
             makeMainWindow: makeMainWindow
         )
     }

@@ -6,8 +6,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    configure_rust_diagnostics, init_app_on_fixture, BridgeAppDir, BridgeDiagnosticsConfig,
-    BridgeHost, BridgeLibraryOpening, BridgeLibrarySetup, BugReporter, ErrorFields, PanicDetails,
+    configure_rust_diagnostics, BridgeAppDir, BridgeCancellation, BridgeDiagnosticsConfig,
+    BridgeHost, BridgeLibraryLoading, BridgeStartupAnswer, BridgeTestLaunch, BridgeTestLibrary,
+    BugReporter, ErrorFields, PanicDetails,
 };
 
 struct LaunchLog(Mutex<File>);
@@ -83,25 +84,22 @@ impl RealLibraryFixture {
         let host =
             BridgeHost::with_test_keyring_and_no_speaker(diagnostics, BridgeAppDir::temporary()?)?;
         let result: gpui::Result<String> = async {
-            let prepared = host
-                .clone()
-                .create_library(
-                    Some("Smoke library".into()),
-                    Self::PROFILE.into(),
-                    "Smoke device".into(),
-                    BridgeLibrarySetup::new(host.clone()),
-                )
-                .await?;
-            let id = prepared.library_id();
-            drop(prepared);
-            let seeded = init_app_on_fixture(
-                id.clone(),
-                false,
-                fixture.to_str().expect("the fixture path uses Unicode").into(),
-                host.clone(),
-                BridgeLibraryOpening::new(host.clone()),
-            )?;
-            seeded.close_library(None)?;
+            host.set_test_launch(BridgeTestLaunch {
+                first_library: BridgeTestLibrary {
+                    name: Some("Smoke library".into()),
+                    creator_name: Self::PROFILE.into(),
+                    device_name: "Smoke device".into(),
+                },
+                fixture_path: Some(fixture.to_str().expect("the fixture path uses Unicode").into()),
+            });
+            let loading = BridgeLibraryLoading::new(host.clone());
+            let started = host.clone().start_app(false, loading, BridgeCancellation::new()).await?;
+            let (id, opened) = match started.answer {
+                BridgeStartupAnswer::Opened { library_id, opened } => (library_id, opened),
+                BridgeStartupAnswer::NotOpened { error, .. } => return Err(error.into()),
+                _ => unreachable!("the launch made the library that it opens"),
+            };
+            opened.library.close_library(None)?;
             Ok(id)
         }
         .await;

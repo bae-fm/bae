@@ -43,43 +43,6 @@ extension BridgeHost {
         )
     }
 
-    /// Finish a reset of a library's copy on this device that stopped
-    /// partway, from what core kept: the device name it began with, and no
-    /// warning, which the person accepted when it began. A cancel can't stop
-    /// a reset under way, so none is offered. Returns as `resetDevice` does.
-    public func finishReset(
-        libraryId: String,
-        setup: BridgeLibrarySetup
-    ) async throws -> (library: OpenedLibrary, warning: BridgeError?) {
-        Self.reset(
-            try await resumeReplacement(
-                libraryId: libraryId,
-                by: .reset,
-                setup: setup,
-                cancellation: BridgeCancellation()
-            )
-        )
-    }
-
-    /// Finish a reset that stopped partway after the provider refused the
-    /// sign-in core kept for it: sign in again to the provider of the
-    /// library's location, then finish the reset through that sign-in.
-    /// Cancelling `steps` stops a sign-in that still waits. Returns as
-    /// `resetDevice` does.
-    @MainActor
-    public func finishResetSignedIn(
-        libraryId: String,
-        steps: DeviceResetSteps
-    ) async throws -> (library: OpenedLibrary, warning: BridgeError?) {
-        Self.reset(
-            try await finishResetSignedIn(
-                libraryId: libraryId,
-                setup: steps.setup,
-                cancellation: steps.cancellation
-            )
-        )
-    }
-
     /// A reset's open store, and the error a partly finished reset reported.
     private static func reset(_ result: BridgeBootstrapResult) -> (
         library: OpenedLibrary, warning: BridgeError?
@@ -148,16 +111,24 @@ public final class DeviceResetSteps {
     }
 
     /// The steps of `setup`, which a test that has no host makes itself.
-    public init(
+    public convenience init(
         setup: BridgeLibrarySetup,
         bugReporter: BugReports,
         cancellation: BridgeCancellation
     ) {
-        self.cancellation = cancellation
-        following = BootstrapFollowing(
-            setup: setup,
-            bugReporter: bugReporter
+        self.init(
+            following: BootstrapFollowing(
+                setup: setup,
+                bugReporter: bugReporter
+            ),
+            cancellation: cancellation
         )
+    }
+
+    /// The steps of the reset that `following` follows.
+    init(following: BootstrapFollowing, cancellation: BridgeCancellation) {
+        self.following = following
+        self.cancellation = cancellation
     }
 
     /// Give up the reset's sign-in. A reset under way goes on.

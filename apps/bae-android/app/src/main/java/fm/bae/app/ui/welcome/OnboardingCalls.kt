@@ -17,7 +17,6 @@ import uniffi.bae_bridge.BridgeUnfinishedRestore
 import uniffi.bae_bridge_shared.BridgeBootstrapState
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
 import uniffi.bae_bridge_shared.BridgeOpenProgress
-import uniffi.bae_bridge_shared.BridgeReplacedBy
 
 /**
  * A restore, join or pairing for [from], ready for core to run: [start] runs it,
@@ -78,14 +77,6 @@ internal class OnboardingCalls(
      * for approval exactly as long as this says so.
      */
     private var waitingScreenShown = false
-
-    /** Finish the restore over this device's copy that stopped partway, from what core kept. */
-    fun finishRestore(entry: RestoreOver): OnboardingCall {
-        val cancellation = core.calls.newCancellation()
-        return OnboardingCall(OnboardingStep.FinishRestore(entry), cancellation::cancel) { setup ->
-            core.host.resumeReplacement(entry.libraryId, BridgeReplacedBy.RESTORE, setup, cancellation)
-        }
-    }
 
     /** Finish the restore onto this device from what core kept. */
     fun resumeRestore(restore: BridgeUnfinishedRestore): OnboardingCall {

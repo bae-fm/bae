@@ -167,14 +167,14 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     pub(crate) fn shutdown(&mut self, cx: &mut App) -> Task<()> {
-        let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
+        let prior = self.lifecycle.operation.take().map(LibraryOperation::leave);
         self.screen = AppScreen::Home;
         let service = self.lifecycle.service.take();
         let background = cx.background_executor().clone();
         let closing = service.map(|service| service.close(background, None, cx));
         cx.foreground_executor().spawn(async move {
-            if let Some(prior) = prior {
-                prior.await;
+            if let Some((prior, _)) = prior {
+                prior.ended_or_finishing().await;
             }
             if let Some(closing) = closing {
                 if let Err(error) = closing.await {

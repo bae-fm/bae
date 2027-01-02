@@ -78,7 +78,7 @@ impl RemovalTest {
                 matches!(
                     call.name.as_str(),
                     "before_removal"
-                        | "open_library"
+                        | "init_app"
                         | "remove_library"
                         | "remove_unopenable_library"
                         | "finish_deletion"
@@ -117,7 +117,7 @@ fn failed_count_asks_again(cx: &mut TestAppContext) {
         [
             RecordedCall::new("before_removal", "library-1"),
             RecordedCall::new("before_removal", "library-1"),
-            RecordedCall::new("open_library", "library-1, false"),
+            RecordedCall::new("init_app", "library-1"),
             RecordedCall::new("remove_library", "library-1"),
         ]
     );
@@ -257,7 +257,7 @@ fn confirmed_removal_removes(cx: &mut TestAppContext) {
         test.calls(),
         [
             RecordedCall::new("before_removal", "library-1"),
-            RecordedCall::new("open_library", "library-1, false"),
+            RecordedCall::new("init_app", "library-1"),
             RecordedCall::new("remove_library", "library-1"),
         ]
     );
@@ -456,16 +456,6 @@ fn files_no_retry_can_delete(cx: &mut TestAppContext) {
     test.model.update(cx, |model, cx| model.finish_files(cx));
     test.settle(cx);
     test.model.read_with(cx, |model, _| assert!(model.leftover().unwrap().files_remain));
-    assert_eq!(test.calls(), []);
-}
-
-#[gpui::test]
-fn nothing_left(cx: &mut TestAppContext) {
-    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
-    test.model.update(cx, |model, _| model.record_unfinished(None));
-    test.model.update(cx, |model, cx| model.finish_files(cx));
-    test.settle(cx);
-    test.model.read_with(cx, |model, _| assert!(model.leftover().is_none()));
     assert_eq!(test.calls(), []);
 }
 

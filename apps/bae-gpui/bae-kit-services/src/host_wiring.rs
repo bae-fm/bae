@@ -1,9 +1,9 @@
 use std::{io, sync::Arc};
 
 use bae_bridge::{BridgeAppDir, BridgeDiagnostics, BridgeHost};
-use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeError, BridgeOpenError};
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeError};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use gpui::{App, BackgroundExecutor};
+use gpui::App;
 
 use crate::{
     LibraryClosingSteps, LibraryHost, LibraryOpenProgress, LibrarySessionHandle, LibrarySetupSteps,
@@ -100,16 +100,5 @@ impl<H: LibraryHost> HostWiring<H> {
         let setup = self.host.clone().setup();
         let steps = LibrarySetupSteps::new(setup.as_ref(), self.reporter.clone(), on_error, cx);
         (setup, steps)
-    }
-
-    /// Opens the library `library_id`, writing the open's steps into the opening's stream.
-    pub async fn open_handle(
-        &self,
-        library_id: String,
-        restore_playback: bool,
-        opening: Arc<H::Opening>,
-        background: &BackgroundExecutor,
-    ) -> Result<Arc<H::Handle>, BridgeOpenError> {
-        self.host.clone().open_library(library_id, restore_playback, opening, background).await
     }
 }

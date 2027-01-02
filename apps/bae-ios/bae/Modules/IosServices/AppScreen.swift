@@ -70,10 +70,10 @@ public enum Recovery {
     /// A reset of this iPhone's copy stopped partway, and finishing it
     /// failed; finishing tries again, and the library opens once it does.
     case resetUnfinished(libraryId: String, from: BridgeStoredAt, ScreenFailure?)
-    /// A restore of this iPhone's copy stopped partway. Finishing it from
-    /// what core kept begins at once; the person's current restore code
-    /// finishes it too.
-    case restoreUnfinished(libraryId: String)
+    /// A restore of this iPhone's copy stopped partway. Core finishes it from
+    /// what it kept as the library opens; once that stopped, the person's
+    /// current restore code finishes it.
+    case restoreUnfinished(RestoreFinishing)
     /// Removing the library from this iPhone stopped partway, after this
     /// iPhone began leaving it; it never opens again, and finishing the
     /// removal ends it.
@@ -82,9 +82,9 @@ public enum Recovery {
     public var libraryId: String {
         switch self {
         case .resetOffered(let libraryId, _, _), .restoreOffered(let libraryId, _),
-            .resetUnfinished(let libraryId, _, _), .restoreUnfinished(let libraryId),
-            .deletionUnfinished(let libraryId, _):
+            .resetUnfinished(let libraryId, _, _), .deletionUnfinished(let libraryId, _):
             libraryId
+        case .restoreUnfinished(let finishing): finishing.libraryId
         }
     }
 }

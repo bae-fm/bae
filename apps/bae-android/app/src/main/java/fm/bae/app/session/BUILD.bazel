@@ -25,7 +25,6 @@ kt_jvm_library(
     deps = [
         "//apps/bae-android/app:oauth",
         "//apps/bae-android/app:res",
-        "//apps/bae-android/app:uitest",
         "//apps/bae-android/app/src/main/java/fm/bae/app",
         "//apps/bae-android/app/src/main/java/fm/bae/app/data",
         "//apps/bae-android/app/src/main/java/fm/bae/app/playback",

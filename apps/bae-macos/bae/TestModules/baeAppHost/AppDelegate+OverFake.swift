@@ -15,7 +15,6 @@ extension AppDelegate {
         wiring: HostWiring,
         restoresPlaybackOnLaunch: Bool,
         scannerCamera: @escaping ScannerCamera,
-        openLocalHandle: @escaping FakeWelcomeApp.OpenHandle,
         pasteboard: NSPasteboard = .general,
         makeMainWindow: @escaping MakeMainWindow = AppDelegate.primaryWindow,
         startCrashReporting: () -> Void = {},
@@ -42,7 +41,6 @@ extension AppDelegate {
                         wiring: wiring,
                         bugReporter: bugReports
                     ),
-                    openLocalHandle: openLocalHandle,
                     defaults: ScratchDefaults()
                 )
             },

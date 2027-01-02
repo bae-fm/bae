@@ -1,16 +1,17 @@
 //! A library's open and each setup call (a restore, a join, a creation, a
 //! dev reset), as the app follows them: the stream the call reports its
 //! steps in, which the call writes, and, for a restore, a join or a reset,
-//! where it stands, which the app pulls as it pulls every screen value. The app makes the object (its constructor is the host's,
-//! whose runtime the stream and the states are pulled on), starts reading
-//! its steps, then hands it to the call.
+//! where it stands, which the app pulls as it pulls every screen value. The app
+//! makes the object (its constructor is the host's, whose runtime the stream
+//! and the states are pulled on), starts reading its steps, then hands it to
+//! the call.
 
 use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
 
 use super::FastValueStream;
-use crate::types::BridgeFastValue;
+use crate::types::{BridgeFastValue, BridgeStartWork};
 use bae_bridge_shared::fast_value_stream::{ProgressStream, ProgressWriter};
 use bae_bridge_shared::OperationRuntime;
 use bae_bridge_shared::{
@@ -107,6 +108,60 @@ pulled_read! {
     SetupStatesSubscription: SetupStates<BridgeBootstrapState> => BridgeBootstrapState,
     converted by |state: BridgeBootstrapState| state,
     built by setup_states
+}
+
+/// The app makes one for each call that starts the app or opens a library from
+/// a list, starts reading what the call does and its steps, then hands it to
+/// that call.
+#[derive(uniffi::Object)]
+pub struct BridgeLibraryLoading {
+    work: SetupStateWatch<BridgeStartWork>,
+    /// Where opening the library reports its steps.
+    opening: Arc<BridgeLibraryOpening>,
+    /// Where finishing a reset or restore of the library reports its steps.
+    setup: Arc<BridgeLibrarySetup>,
+    /// Where the work is pulled.
+    runtime: OperationRuntime,
+}
+
+/// A loading whose streams are pulled on `runtime`.
+pub(crate) fn library_loading(runtime: OperationRuntime) -> Arc<BridgeLibraryLoading> {
+    Arc::new(BridgeLibraryLoading {
+        work: SetupStateWatch::default(),
+        opening: library_opening(runtime.clone()),
+        setup: library_setup(runtime.clone()),
+        runtime,
+    })
+}
+
+#[uniffi::export]
+impl BridgeLibraryLoading {
+    /// What the call does: the latest once it has said, then each change.
+    pub fn subscribe_work(&self) -> Arc<StartWorkSubscription> {
+        start_work(self.work.read(), self.runtime.clone())
+    }
+
+    pub fn opening(&self) -> Arc<BridgeLibraryOpening> {
+        self.opening.clone()
+    }
+
+    pub fn setup(&self) -> Arc<BridgeLibrarySetup> {
+        self.setup.clone()
+    }
+}
+
+impl BridgeLibraryLoading {
+    /// Where the call says what it does.
+    pub(crate) fn work(&self) -> SetupStateWriter<BridgeStartWork> {
+        self.work.writer()
+    }
+}
+
+pulled_read! {
+    /// What starting the app or opening a library does, which picks its screen.
+    StartWorkSubscription: SetupStates<BridgeStartWork> => BridgeStartWork,
+    converted by |work: BridgeStartWork| work,
+    built by start_work
 }
 
 impl BridgeLibrarySetup {
@@ -216,7 +271,7 @@ impl SetupSteps {
     }
 
     /// The stream holds nothing until the next step that counts.
-    fn clear(&self) {
+    pub(crate) fn clear(&self) {
         if let Some((steps, _)) = &self.shown {
             steps.clear();
         }

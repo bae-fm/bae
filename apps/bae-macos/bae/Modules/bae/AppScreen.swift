@@ -27,24 +27,11 @@ enum AppScreen {
     /// A reset of this device's copy stopped partway, and finishing it
     /// failed; finishing tries again.
     case resetUnfinished(libraryId: String, from: BridgeStoredAt)
-    /// A restore of this device's copy stopped partway. Finishing it from
-    /// what core kept begins at once; the person's current restore code
-    /// finishes it too.
-    case restoreUnfinished(libraryId: String)
+    /// A restore of this device's copy stopped partway. Core finishes it from
+    /// what it kept as the library opens; once that stopped, the person's
+    /// current restore code finishes it.
+    case restoreUnfinished(RestoreFinishing)
     case keychainLocked(libraryId: String)
-
-    /// The screen a failed open of `libraryId` lands on when its failure is
-    /// one the person recovers from here: finishing the reset or restore
-    /// that stopped partway, as core names it. The function returns `nil` for
-    /// any other failure.
-    static func recovering(libraryId: String, from error: Error) -> Self? {
-        switch UnfinishedReplacement(openFailure: error) {
-        case .reset(let from):
-            .resetUnfinished(libraryId: libraryId, from: from)
-        case .restore: .restoreUnfinished(libraryId: libraryId)
-        case nil: nil
-        }
-    }
 
     /// What the loading screen waits on, which it names while no step of it
     /// runs.
@@ -112,13 +99,5 @@ enum AppScreen {
                 bridgeResetWords(from: from).running.localizedLine
             }
         }
-    }
-
-    /// The screen a failed open of `libraryId` lands on: the call that
-    /// recovers it, when the failure is one the person recovers from here;
-    /// else home, which shows the library still open with the failure over
-    /// it, or the welcome when none is.
-    static func afterFailedOpen(libraryId: String, from error: Error) -> Self {
-        recovering(libraryId: libraryId, from: error) ?? .home
     }
 }

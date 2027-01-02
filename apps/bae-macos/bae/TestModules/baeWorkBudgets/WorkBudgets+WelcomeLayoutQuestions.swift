@@ -91,8 +91,12 @@ extension WorkBudgets {
         .welcomeRecovery(.cancelReset): 128,
         .welcomeRecovery(.retryReset): 719,
         .welcomeRecovery(.signInAgain): 780,
-        .welcomeRecovery(.finishReset): 719,
-        .welcomeRecovery(.finishRestore): 180,
+        // The opening screen lays out before the resetting screen, and again
+        // after it.
+        .welcomeRecovery(.finishReset): 723,
+        // The opening screen lays out before the screen that finishes the
+        // restore.
+        .welcomeRecovery(.finishRestore): 221,
         .welcomeRecovery(.leaveRestore): 218,
         .welcomeRecovery(.openStoppedReset): 176,
         .welcomeRecovery(.closeStoppedReset): 128,

@@ -22,10 +22,6 @@ pub enum WelcomeChoice {
     Remove(BridgeLibrary),
     /// Load the library on this computer again from where it is stored.
     Reset(String, BridgeStoredAt),
-    /// Finish the reset of the library's copy that stopped partway.
-    FinishReset(String, BridgeStoredAt),
-    /// Finish the restore of the library's copy that stopped partway.
-    FinishRestore(String),
     /// Finish a removal that stopped partway through the library's files.
     FinishDeletion(BridgeLibrary),
     /// Run the failed step again.

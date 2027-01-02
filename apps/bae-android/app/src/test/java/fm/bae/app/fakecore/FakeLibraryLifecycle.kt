@@ -7,24 +7,25 @@ import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
+import uniffi.bae_bridge.BridgeLibraryLoading
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
+import uniffi.bae_bridge.BridgeOpened
+import uniffi.bae_bridge.BridgeStartWork
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeOpenException
-import uniffi.bae_bridge_shared.BridgeReplacedBy
 import uniffi.bae_bridge_shared.BridgeStandingState
+import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue
 
 internal sealed interface LifecycleCall {
-    data object UnfinishedRemoval : LifecycleCall
-
     data class Open(
         val id: String,
         val restorePlayback: Boolean,
@@ -71,16 +72,13 @@ internal sealed interface LifecycleCall {
 
     data class FinishResetSignedIn(
         val id: String,
+        val restorePlayback: Boolean,
     ) : LifecycleCall
 }
 
-internal data object ListLibraries : LifecycleCall, WelcomeCall
+internal data object StartApp : LifecycleCall, WelcomeCall
 
-internal data class ResumeReplacement(
-    val id: String,
-    val by: BridgeReplacedBy,
-) : LifecycleCall,
-    WelcomeCall
+internal data object ListLibraries : LifecycleCall, WelcomeCall
 
 internal data class OpenPrepared(
     val id: String,
@@ -101,7 +99,7 @@ internal class FakeLibraryLifecycle(
     /** The libraries whose handles the app released, in order. */
     val released: List<String> get() = releasedIds.toList()
 
-    /** Runs while a library opens, on the opening thread. */
+    /** Runs while a library opens. */
     @Volatile
     var onOpen: () -> Unit = {}
 
@@ -123,14 +121,30 @@ internal class FakeLibraryLifecycle(
     var remainingFilesError: BridgeException? = null
     var prepareResetFailure: BridgeException? = null
     var confirmResetFailure: BridgeException? = null
-    var resumeReplacementFailure: BridgeException? = null
     var confirmResetSignedInFailure: BridgeException? = null
-    private var remainingFiles: BridgeUnfinishedRemoval? = null
+
+    /** The removal that stopped partway, which a start finds. */
+    var removalUnfinished: BridgeUnfinishedRemoval? = null
 
     override suspend fun listLibraries(): BridgeLibraryListing {
         recorded += ListLibraries
-        listingFailure?.let { throw it }
         return super.listLibraries()
+    }
+
+    override fun listing(): BridgeLibraryListing {
+        listingFailure?.let { throw it }
+        return super.listing()
+    }
+
+    /** This device has no library. */
+    fun removeAll() {
+        super.listing().libraries.forEach { unregister(it.id) }
+    }
+
+    /** Waits until the test hands on "findLibraries", so a test sets the device up before the start looks at it. */
+    override suspend fun started() {
+        recorded += StartApp
+        line.answerCall("findLibraries", emptyList()) {}
     }
 
     override fun opening(
@@ -188,14 +202,11 @@ internal class FakeLibraryLifecycle(
         unregister(libraryId)
         val error = remainingFilesError ?: return BridgeLibraryRemoval.Removed
         val unfinished = BridgeUnfinishedRemoval(error, filesRemain = true, canRetry = true)
-        remainingFiles = unfinished
+        removalUnfinished = unfinished
         return BridgeLibraryRemoval.Unfinished(unfinished)
     }
 
-    override suspend fun unfinishedRemoval(): BridgeUnfinishedRemoval? {
-        recorded += LifecycleCall.UnfinishedRemoval
-        return remainingFiles
-    }
+    override fun unfinishedRemoval(): BridgeUnfinishedRemoval? = removalUnfinished
 
     override suspend fun finishDeletion(
         libraryId: String,
@@ -209,7 +220,7 @@ internal class FakeLibraryLifecycle(
 
     override suspend fun finishRemovals(setup: BridgeLibrarySetup): BridgeLibraryRemoval {
         recorded += LifecycleCall.FinishRemovals
-        remainingFiles = null
+        removalUnfinished = null
         return BridgeLibraryRemoval.Removed
     }
 
@@ -239,24 +250,16 @@ internal class FakeLibraryLifecycle(
         }
     }
 
-    override suspend fun resumeReplacement(
-        libraryId: String,
-        by: BridgeReplacedBy,
-        setup: BridgeLibrarySetup,
-        cancellation: BridgeCancellation,
-    ): BridgeBootstrapResult {
-        recorded += ResumeReplacement(libraryId, by)
-        resumeReplacementFailure?.let { throw it }
-        return recovered(libraryId)
-    }
-
     override suspend fun finishResetSignedIn(
         libraryId: String,
-        setup: BridgeLibrarySetup,
+        restorePlayback: Boolean,
+        loading: BridgeLibraryLoading,
         cancellation: BridgeCancellation,
-    ): BridgeBootstrapResult {
-        recorded += LifecycleCall.FinishResetSignedIn(libraryId)
-        return recovered(libraryId)
+    ): BridgeOpened {
+        recorded += LifecycleCall.FinishResetSignedIn(libraryId, restorePlayback)
+        (loading as FakeLibraryLoading).say(BridgeStartWork.FinishingReset(BridgeStoredAt.Cloud))
+        openFailures = openFailures - libraryId
+        return BridgeOpened(FakeOpenedHandle(libraryId), warning = null)
     }
 
     private fun recovered(libraryId: String): BridgeBootstrapResult {

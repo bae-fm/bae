@@ -222,11 +222,11 @@ struct WelcomeKeptLibraryTests {
                     }
                     #expect(try welcome.shows(Self.notReached))
                     #expect(try welcome.control("Finish restoring") == nil)
-                    #expect(welcome.calls("resumeReplacement") == [stopped.id])
+                    #expect(welcome.calls("finishRestore") == [stopped.id])
 
                     try welcome.press("Try again")
                     try await welcome.settle {
-                        welcome.calls("resumeReplacement")
+                        welcome.calls("finishRestore")
                             == [stopped.id, stopped.id]
                     }
                 }

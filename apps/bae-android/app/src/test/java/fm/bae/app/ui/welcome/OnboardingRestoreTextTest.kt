@@ -49,7 +49,7 @@ class OnboardingRestoreTextTest {
             title = "Restore this library",
             message = "Warning",
             onBack = {},
-            start = RestoreOver.Start.CODE,
+            finishing = null,
         )
 
     private fun restore(entry: CodeEntry) = OnboardingStep.Restore("restore-code", metadata, entry)

@@ -170,7 +170,7 @@ pub enum BridgeCloudProvider {
 /// The call that began replacing this device's copy of a library, and the
 /// only one of the two that finishes it: `Reset` is `reset_device`,
 /// `Restore` is `restore_replacing_device` with the person's current restore
-/// code. `resume_replacement` finishes either without the code. Mirrors
+/// code. Opening the library finishes either without the code. Mirrors
 /// coven's `ReplacedBy`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeReplacedBy {

@@ -54,6 +54,8 @@ mod library_bootstrap;
 #[cfg(any(test, feature = "test-utils"))]
 mod library_calls;
 #[cfg(any(test, feature = "test-utils"))]
+mod library_loading;
+#[cfg(any(test, feature = "test-utils"))]
 mod library_name;
 #[cfg(any(test, feature = "test-utils"))]
 mod library_setup;
@@ -124,6 +126,7 @@ pub use {
     import_list::{FakeImportList, FakeImportListFixtures, FakeImportListPage},
     importer::FakeImporter,
     library_bootstrap::{FakeBootstrap, FakeJoinControl},
+    library_loading::FakeLibraryLoading,
     library_name::FakeLibraryName,
     library_setup::{FakeLibraryRemovals, FakeLibrarySetup},
     membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},

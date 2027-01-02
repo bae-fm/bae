@@ -38,8 +38,7 @@ struct LibrarySessionTests {
         try await FakeWelcomeApp.with(
             host: host,
             wiring: wiring,
-            scannerCamera: noCamera,
-            openLocalHandle: wiring.openHandle
+            scannerCamera: noCamera
         ) { app in
             app.delegate.openLocalLibrary(id: Self.first.id)
             try await app.settle {
@@ -60,23 +59,11 @@ struct LibrarySessionTests {
     func aLibraryOpensWithTheSavedRestoreChoice() async throws {
         let host = FakeBridgeHost(libraries: [Self.first])
         let wiring = Self.wiring(over: host)
-        let openHandle = wiring.openHandle
-        let openLocalHandle: FakeWelcomeApp.OpenHandle = {
-            libraryId,
-            restorePlayback,
-            opening in
-            host.line.record(
-                "openLibrary",
-                "\(libraryId), \(restorePlayback)"
-            )
-            return try openHandle(libraryId, restorePlayback, opening)
-        }
         let noCamera: ScannerCamera = { _ in .unavailable }
         try await FakeWelcomeApp.with(
             host: host,
             wiring: wiring,
-            scannerCamera: noCamera,
-            openLocalHandle: openLocalHandle
+            scannerCamera: noCamera
         ) { app in
             app.delegate.restorePreferences.restoresPlaybackOnLaunch = true
             app.delegate.openLocalLibrary(id: Self.first.id)

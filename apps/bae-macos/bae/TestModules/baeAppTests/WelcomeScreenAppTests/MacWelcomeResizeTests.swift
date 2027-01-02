@@ -33,7 +33,6 @@ struct MacWelcomeResizeTests {
             loadError: nil,
             canDeleteActiveLibrary: true,
             onOpenLibrary: { _ in },
-            onFinishReplacement: { _, _ in },
             onOfferReset: { _, _ in },
             onRetry: { _ in },
             unreadableInstallation: nil,

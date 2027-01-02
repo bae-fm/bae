@@ -5,6 +5,7 @@ import fm.bae.app.deviceName
 import fm.bae.app.fakecore.JoinOutcome
 import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.OpenPrepared
+import fm.bae.app.fakecore.StartApp
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -25,7 +26,7 @@ class InviteJoinsNewPhoneTest : WelcomeInteraction() {
 
         perform(Interaction.ENTER_INVITE, { compose.clickText("Continue") }) {
             compose.requireShown("You are invited to $INVITED_LIBRARY")
-            assertEquals(listOf(ListLibraries, ListLibraries, WelcomeCall.ListSavedCodes, findJoin), device.calls)
+            assertEquals(listOf(StartApp, ListLibraries, WelcomeCall.ListSavedCodes, findJoin), device.calls)
         }
     }
 

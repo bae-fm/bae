@@ -3,8 +3,8 @@ use std::{future::Future, sync::Arc};
 use bae_gpui_bae_kit::{
     BridgeBootstrapResult, BridgeBootstrapState, BridgeCancellation, BridgeCodeInfo,
     BridgeCodeMetadata, BridgeError, BridgeHost, BridgeInviteInfo, BridgeJoinControl,
-    BridgeLibrarySetup, BridgeReplacedBy, BridgeS3Credentials, BridgeUnfinishedJoin,
-    BridgeUnfinishedRestore, BridgeUnfinishedSetup, OpenedLibrary,
+    BridgeLibrarySetup, BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore,
+    BridgeUnfinishedSetup, OpenedLibrary,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
@@ -30,9 +30,6 @@ pub enum RestoreLibrary<R, O> {
         opening: Arc<O>,
     },
     Resume(R),
-    ResumeReplacement {
-        library_id: String,
-    },
 }
 
 #[derive(Clone)]
@@ -46,22 +43,15 @@ pub enum ResetLibrary {
         library_id: String,
         device_name: String,
     },
-    Resume {
-        library_id: String,
-    },
-    ResumeSignedIn {
-        library_id: String,
-    },
 }
 
 impl ResetLibrary {
     /// The library whose copy the reset makes again.
     pub fn library_id(&self) -> &str {
         match self {
-            Self::Confirm { library_id, .. }
-            | Self::ConfirmSignedIn { library_id, .. }
-            | Self::Resume { library_id }
-            | Self::ResumeSignedIn { library_id } => library_id,
+            Self::Confirm { library_id, .. } | Self::ConfirmSignedIn { library_id, .. } => {
+                library_id
+            }
         }
     }
 }
@@ -270,10 +260,6 @@ impl LibraryBootstrapHost for BridgeHost {
             RestoreLibrary::Resume(restore) => {
                 self.resume_restore(restore, setup, cancellation).await?
             }
-            RestoreLibrary::ResumeReplacement { library_id } => {
-                self.resume_replacement(library_id, BridgeReplacedBy::Restore, setup, cancellation)
-                    .await?
-            }
         })
     }
 
@@ -291,13 +277,6 @@ impl LibraryBootstrapHost for BridgeHost {
                 self.prepare_device_reset(library_id, device_name)?
                     .confirm_signed_in(setup, cancellation)
                     .await?
-            }
-            ResetLibrary::Resume { library_id } => {
-                self.resume_replacement(library_id, BridgeReplacedBy::Reset, setup, cancellation)
-                    .await?
-            }
-            ResetLibrary::ResumeSignedIn { library_id } => {
-                self.finish_reset_signed_in(library_id, setup, cancellation).await?
             }
         })
     }

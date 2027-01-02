@@ -39,12 +39,34 @@ pub struct FakeBootstrap {
     damaged: Mutex<Option<String>>,
     /// What each setup's call says first about where it stands.
     first_state: Mutex<Option<BridgeBootstrapState>>,
+    /// What cancels the finishing of a reset or a restore that ran last.
+    finishing_cancel: Mutex<Option<Arc<BridgeCancellation>>>,
 }
 
 impl FakeBootstrap {
     pub(super) fn follow_setup(&self, setup: &Arc<FakeLibrarySetup>) {
         *self.setup.lock().unwrap() = Arc::downgrade(setup);
         setup.say_first(self.first_state.lock().unwrap().clone());
+    }
+
+    /// Follows `setup`, whose open has a reset or a restore to finish and is followed already.
+    pub(super) fn follow_finishing(&self, setup: &Arc<FakeLibrarySetup>) {
+        *self.setup.lock().unwrap() = Arc::downgrade(setup);
+        if let Some(state) = self.first_state.lock().unwrap().clone() {
+            setup.deliver_state(state);
+        }
+    }
+
+    pub(super) fn follow_cancel(&self, cancel: Arc<BridgeCancellation>) {
+        *self.finishing_cancel.lock().unwrap() = Some(cancel);
+    }
+
+    /// Whether the app cancelled the finishing of a reset or a restore that ran last.
+    pub fn finishing_was_cancelled(&self) -> bool {
+        let cancel = self.finishing_cancel.lock().unwrap();
+        let cancel = cancel.as_ref().expect("the fake finished a reset or a restore");
+        let cancelled = *cancel.signal().borrow();
+        cancelled
     }
 
     /// Each setup made from now on says `state` as soon as it is followed, as
@@ -104,7 +126,7 @@ impl FakeBootstrap {
             .deliver_step(BridgeFastValue::BootstrapStep { step });
     }
 
-    async fn run(&self, line: &OwedAnswers, op: &str, arguments: &str) -> Outcome {
+    pub(super) async fn run(&self, line: &OwedAnswers, op: &str, arguments: &str) -> Outcome {
         line.call(op, arguments, || {
             let staged = self.answers.lock().unwrap().pop_front();
             staged.unwrap_or_else(|| line.unexpected(RecordedCall::new(op, arguments)))
@@ -262,9 +284,6 @@ impl LibraryBootstrapHost for FakeBridgeHost {
                 format!("{library_id}, access_key_id={}", access_key_id(credentials.as_ref())),
             ),
             RestoreLibrary::Resume(id) => ("resume_restore", id),
-            RestoreLibrary::ResumeReplacement { library_id } => {
-                ("resume_replacement", format!("{library_id}, by=restore"))
-            }
         };
         let outcome = self.bootstrap.run(&self.line, op, &arguments).await;
         // A cancelled restore ends as cancelled, whatever answer it was owed.
@@ -282,10 +301,7 @@ impl LibraryBootstrapHost for FakeBridgeHost {
     ) -> Outcome {
         let (cancelled, _guard) = cancellation.watched();
         // A reset that signs in first says so before it answers.
-        if matches!(
-            request,
-            ResetLibrary::ConfirmSignedIn { .. } | ResetLibrary::ResumeSignedIn { .. }
-        ) {
+        if matches!(request, ResetLibrary::ConfirmSignedIn { .. }) {
             setup.deliver_state(BridgeBootstrapState {
                 status: BridgeBootstrapStatus::SigningIn { provider: BridgeCloudProvider::Dropbox },
                 cancellable: true,
@@ -299,10 +315,6 @@ impl LibraryBootstrapHost for FakeBridgeHost {
             ResetLibrary::ConfirmSignedIn { library_id, device_name } => {
                 ("confirm_reset_signed_in", self.prepare_device_reset(library_id, &device_name))
             }
-            ResetLibrary::Resume { library_id } => {
-                ("resume_replacement", format!("{library_id}, by=reset"))
-            }
-            ResetLibrary::ResumeSignedIn { library_id } => ("finish_reset_signed_in", library_id),
         };
         let outcome = self.bootstrap.run(&self.line, op, &arguments).await;
         // A cancelled sign-in ends as cancelled, whatever answer it was owed.

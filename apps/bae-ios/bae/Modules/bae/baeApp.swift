@@ -134,10 +134,25 @@ struct BaeApp: App {
     ) throws -> BridgeHost {
         #if DEBUG
         if AppRuntime.isUITesting(environment: environment) {
-            return try BaeHost.startWithTestKeyring(
+            let host = try BaeHost.startWithTestKeyring(
                 diagnostics: diagnostics,
                 appDir: try BridgeAppDir.temporary()
             )
+            if AppRuntime.createsLibraryForUITesting(environment: environment) {
+                host.setTestLaunch(
+                    launch: BridgeTestLaunch(
+                        firstLibrary: BridgeTestLibrary(
+                            name: nil,
+                            creatorName: "UI Test",
+                            deviceName: "UI Test iPhone"
+                        ),
+                        fixturePath: AppRuntime.libraryFixtureForUITesting(
+                            environment: environment
+                        )
+                    )
+                )
+            }
+            return host
         }
         #endif
         // bae's directory lives under the Application Support container:

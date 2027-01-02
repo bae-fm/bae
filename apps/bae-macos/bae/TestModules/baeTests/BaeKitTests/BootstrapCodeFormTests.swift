@@ -8,8 +8,7 @@ import Testing
 @testable import ShotsHarness
 @testable import baeTestSupport
 
-/// A host whose restore from a code reports the code it was given, whose
-/// finishing of a replacement reports the library and call it was given, and
+/// A host whose restore from a code reports the code it was given, and
 /// whose finishing of a restore onto this device reports the restore it was
 /// given, each then ending as cancelled, or a restore from a code with
 /// `restoreAnswer` when a test sets one; no other call is made by these
@@ -25,8 +24,6 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
     private let recordPair: AsyncStream<PairCall>.Continuation
     /// What a pairing answers, in place of ending as cancelled.
     var pairAnswer: BridgeBootstrapResult?
-    let finished: AsyncStream<FinishedReplacement>
-    private let recordFinish: AsyncStream<FinishedReplacement>.Continuation
     let resumedRestores: AsyncStream<ObjectIdentifier>
     private let recordResume: AsyncStream<ObjectIdentifier>.Continuation
     /// What a restore from a code answers, in place of ending as cancelled.
@@ -46,9 +43,6 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
             of: ObjectIdentifier.self
         )
         (pairedCodes, recordPair) = AsyncStream.makeStream(of: PairCall.self)
-        (finished, recordFinish) = AsyncStream.makeStream(
-            of: FinishedReplacement.self
-        )
         (resumedRestores, recordResume) = AsyncStream.makeStream(
             of: ObjectIdentifier.self
         )
@@ -107,16 +101,6 @@ private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
         throw CancellationError()
     }
 
-    override func resumeReplacement(
-        libraryId: String,
-        by: BridgeReplacedBy,
-        setup _: BridgeLibrarySetup,
-        cancellation _: BridgeCancellation
-    ) async throws -> BridgeBootstrapResult {
-        recordFinish.yield(FinishedReplacement(libraryId: libraryId, by: by))
-        throw CancellationError()
-    }
-
     override func resumeRestore(
         restore: BridgeUnfinishedRestore,
         setup _: BridgeLibrarySetup,
@@ -138,12 +122,6 @@ private struct JoinCall: Equatable, Sendable {
 private struct PairCall: Equatable, Sendable {
     let code: String
     let accessKeyId: String?
-}
-
-/// The library and call a finishing of a replacement was given.
-private struct FinishedReplacement: Equatable, Sendable {
-    let libraryId: String
-    let by: BridgeReplacedBy
 }
 
 @MainActor
@@ -358,23 +336,34 @@ struct BootstrapCodeFormTests {
         #expect(form.ready)
     }
 
-    /// A restore of this device's copy that stopped partway finishes from
-    /// what core kept as soon as its screen appears, with no code.
-    @Test("finishing a restore begins at once without a code")
-    func finishingARestoreBeginsAtOnce() async {
+    /// The app's open finishes a restore of this device's copy, and the form
+    /// shows that run.
+    @Test("the form follows the restore that the app's open finishes")
+    func followsTheRestoreThatAnOpenFinishes() {
+        var opens = 0
+        let finishing = RestoreFinishing(
+            libraryId: "library-1",
+            loading: host.loading(),
+            openAgain: { opens += 1 }
+        )
         let form = form(
             reading: Self.restoreCode(s3Key: .held),
-            entry: .finishRestore(libraryId: "library-1")
+            entry: .finishRestore(finishing)
         )
-
         form.begin()
-
         #expect(form.isRunning)
-        var finished = host.finished.makeAsyncIterator()
-        #expect(
-            await finished.next()
-                == FinishedReplacement(libraryId: "library-1", by: .restore)
+
+        finishing.stop(
+            with: .Diagnostic(
+                category: .storage(failure: .computerNotReached),
+                detail: "no answer"
+            )
         )
+        #expect(!form.isRunning)
+        #expect(form.unreached != nil)
+
+        form.tryAgain()
+        #expect(opens == 1)
     }
 }
 

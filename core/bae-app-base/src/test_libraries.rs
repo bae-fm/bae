@@ -13,6 +13,7 @@ mod open;
 mod playback;
 mod profiles;
 mod records;
+mod replacements;
 mod storage;
 
 pub use crate::manager::all_files_kept;
@@ -31,6 +32,11 @@ pub use records::{
     insert_local_release_with_files, insert_release, insert_release_with_queued_uploads,
     seeded_artist_id, seeded_release_library, test_album, test_release, SeededReleaseLibrary,
     SEEDED_RELEASE_ID, TEST_RELEASE_FOLDER,
+};
+pub use replacements::{
+    connected_copy, connected_library, keys_replaced_elsewhere, owner_key, stop_once,
+    stop_once_recorded, stop_reset, stopped_reset, stopped_restore, KeysReplacedElsewhere,
+    RegisteringSeen,
 };
 #[cfg(test)]
 pub(crate) use storage::download_queue_until;

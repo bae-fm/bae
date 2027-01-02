@@ -76,7 +76,6 @@ baekit_swift_library(
         "BridgeGalleryGroupKind+Title.swift",
         "BridgeHearter+Text.swift",
         "BridgeHistoryPlay+Identifiable.swift",
-        "BridgeHost+InitialLibraries.swift",
         "BridgeInvite+Progress.swift",
         "BridgeInvite+Words.swift",
         "BridgeLackedAlbum+ArtistLine.swift",
@@ -179,9 +178,7 @@ baekit_swift_library(
         "TickingUILabel.swift",
         "TransferThroughput.swift",
         "UIFont+MonospacedDigits.swift",
-        "UITestFixture.swift",
         "URL+PathBytes.swift",
-        "UnfinishedReplacement.swift",
         "UnwaitedMotion.swift",
         "//apps/BaeKit:theme_palette",  # keep
     ],

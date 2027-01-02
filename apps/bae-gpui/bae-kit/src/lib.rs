@@ -75,7 +75,7 @@ pub use bae_bridge::{
     BridgeClosingProgress, BridgeClosingStep, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics,
     BridgeDiagnosticsConfig, BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary,
     BridgeLibraryClosing, BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening,
-    BridgeLibraryRemoval, BridgeLibrarySetup, BridgeLibraryState, BridgeScreen,
+    BridgeLibraryRemoval, BridgeLibrarySetup, BridgeLibraryState, BridgeScreen, BridgeStartWork,
     BridgeTelemetryEvent, BridgeUnfinishedRemoval, BugReporter, CauseChain, ErrorFields,
     FastValueStream, OpenedLibrary, PanicDetails, TypedError,
 };
@@ -173,7 +173,9 @@ pub use bae_bridge_shared::{
 };
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-pub use bae_bridge::init_app_on_fixture;
+pub use bae_bridge::{
+    BridgeLibraryLoading, BridgeStartupAnswer, BridgeTestLaunch, BridgeTestLibrary,
+};
 
 pub use bae_bridge::BridgeListRows;
 pub use bae_bridge_albums::{

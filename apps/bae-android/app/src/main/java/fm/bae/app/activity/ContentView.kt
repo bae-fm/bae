@@ -36,7 +36,6 @@ import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.DeviceResetRun
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.session.StoppedReset
 import fm.bae.app.session.removalIncomplete
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.SessionActions
@@ -91,7 +90,7 @@ fun ContentView(
             screen = AppScreen.LibraryOpen(open)
             return@LaunchedEffect
         }
-        AppSessionHolder.openDiscoveredOrOnboard(context) { screen = it }
+        AppSessionHolder.openFirstLibrary(context) { screen = it }
     }
 
     // One snackbar for the app, over every screen: an open library's messages
@@ -269,7 +268,7 @@ private fun RecoveryScreen(
                     // The library opens only once the restore finishes, so
                     // going back leaves it waiting.
                     onBack = { AppSessionHolder.leaveRecovery(onScreen) },
-                    start = RestoreOver.Start.FINISH,
+                    finishing = current.finishing,
                 ),
                 oauthProvidersError,
                 scope,
@@ -316,28 +315,14 @@ private fun RestoreOverScreen(
 }
 
 /**
- * Go on with a library the list shows: open it, or finish the reset, restore
- * or removal of this device's copy that stopped partway, which only then
- * opens it.
+ * Go on with a library the list shows: open it, or finish the removal of this
+ * device's copy that stopped partway.
  */
 private fun Routing.openListed(library: BridgeLibrary) {
-    when (val state = library.state) {
-        is BridgeLibraryState.ResetUnfinished -> {
-            val stopped = StoppedReset(library.id, state.from)
-            scope.launch { AppSessionHolder.finishReset(context, coreWaits, stopped, onScreen) }
-        }
-
-        is BridgeLibraryState.RestoreUnfinished -> {
-            onScreen(AppScreen.RestoreUnfinished(library.id))
-        }
-
-        is BridgeLibraryState.DeletionUnfinished -> {
-            onScreen(AppScreen.DeletionUnfinished(library.id, error = null))
-        }
-
-        is BridgeLibraryState.Openable, is BridgeLibraryState.Unreadable, is BridgeLibraryState.NameUnreadable -> {
-            scope.launch { AppSessionHolder.openLibrary(context, library.id, onScreen) }
-        }
+    if (library.state is BridgeLibraryState.DeletionUnfinished) {
+        onScreen(AppScreen.DeletionUnfinished(library.id, error = null))
+    } else {
+        scope.launch { AppSessionHolder.openLibrary(context, library.id, onScreen) }
     }
 }
 
@@ -369,7 +354,7 @@ private fun Routing.retry(step: FailedStep) {
     scope.launch {
         when (step) {
             FailedStep.LibraryList -> {
-                AppSessionHolder.openDiscoveredOrOnboard(context, onScreen)
+                AppSessionHolder.openFirstLibrary(context, onScreen)
             }
 
             is FailedStep.LibraryOpen -> {

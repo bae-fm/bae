@@ -13,7 +13,6 @@ import fm.bae.app.StartupError
 import fm.bae.app.data.boundedDecodeDispatcher
 import fm.bae.app.oauth.loadOAuthProviders
 import fm.bae.app.playback.AudioFocus
-import fm.bae.app.uitest.UiTestLaunch
 import io.crates.keyring.Keyring
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -79,12 +78,6 @@ open class BaeApp : Application() {
     /** What the app waits for core to answer, for the whole run of a debug build. */
     open val coreWaits: CoreWaits? by lazy { if (BuildConfig.DEBUG) CoreWaits() else null }
 
-    /**
-     * The launch an interaction test makes of a debug build, which creates the device's first library and names the
-     * fixture its first library opens on; null for every other launch, and for a test of a phone with no library.
-     */
-    open val uiTestLaunch: UiTestLaunch? get() = null
-
     /** Hands an interaction test the back stack of each open library's screens. */
     open fun libraryStackMade(screenKeys: () -> List<Long>) {}
 
@@ -118,7 +111,6 @@ open class BaeApp : Application() {
         return CoreLibraryOpener(
             BridgeHost(diagnostics, BridgeAppDir(filesDir.absolutePath), audioFocus, LocalNetworkLock(this)),
             coreWaits,
-            uiTestLaunch,
         )
     }
 

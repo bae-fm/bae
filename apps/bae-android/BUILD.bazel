@@ -25,7 +25,6 @@ load("//bazel/android:class_jars.bzl", "class_jars")
 # gazelle:resolve kotlin fm.bae.app.R //apps/bae-android/app:res
 # The packages that the debug and release source sets both declare, by the
 # build's (apps/bae-android/app/BUILD.bazel).
-# gazelle:resolve kotlin fm.bae.app.uitest //apps/bae-android/app:uitest
 # gazelle:resolve kotlin fm.bae.app.ui.work //apps/bae-android/app:work
 # The package that both editions' source sets declare, by the build's.
 # gazelle:resolve kotlin fm.bae.app.oauth //apps/bae-android/app:oauth

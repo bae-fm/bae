@@ -41,7 +41,7 @@ fn player(
 }
 
 fn finding(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    player(renderer, name, board, FakeBridgeHost::empty_device(), Some("list_libraries"))
+    player(renderer, name, board, FakeBridgeHost::empty_device(), Some("start_app"))
 }
 
 fn counted(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {

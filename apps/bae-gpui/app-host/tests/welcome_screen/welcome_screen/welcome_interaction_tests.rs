@@ -297,8 +297,8 @@ async fn unreadable_name_and_state_show_under_the_name(_cx: &mut TestAppContext)
     assert!(texts.iter().any(|text| text == "unnamed-library"), "{texts:?}");
     assert!(texts.iter().any(|text| text.starts_with("Something went wrong")), "{texts:?}");
     assert!(app.window.visual.debug_bounds("open-library-unnamed-library").is_none());
-    // The launch, the menu bar and the welcome each read the list.
-    assert_eq!(app.host.line.call_count("list_libraries"), 3);
+    // The menu bar and the welcome each read the list.
+    assert_eq!(app.host.line.call_count("list_libraries"), 2);
     assert!(app.host.line.arguments("library_standing").is_empty());
     app.finish();
 }
@@ -612,9 +612,9 @@ async fn confirming_removal_shows_progress_and_removes_the_library(_cx: &mut Tes
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
     assert!(enabled(&mut app.window, "Other library"));
-    assert_eq!(app.host.line.arguments("open_library"), ["library-2, false"]);
+    assert_eq!(app.host.line.arguments("init_app"), ["library-2"]);
     assert_eq!(app.host.line.arguments("remove_library"), ["library-2"]);
-    assert_eq!(app.host.line.call_count("list_libraries"), 4);
+    assert_eq!(app.host.line.call_count("list_libraries"), 3);
     app.finish();
 }
 
@@ -645,7 +645,7 @@ async fn confirming_delete_takes_the_library_out_of_the_list(_cx: &mut TestAppCo
         |window| window.click("alert-answer-0"),
     );
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
-    assert_eq!(app.host.line.arguments("open_library"), ["library-2, false"]);
+    assert_eq!(app.host.line.arguments("init_app"), ["library-2"]);
     assert_eq!(app.host.line.arguments("remove_library"), ["library-2"]);
     app.finish();
 }
@@ -719,7 +719,7 @@ mod confirming_unopenable_removal_takes_the_library_out_of_the_list {
         assert!(app.window.visual.debug_bounds("library-more-library-2").is_none());
         assert_eq!(app.host.line.arguments("remove_unopenable_library"), ["library-2"]);
         assert!(app.host.line.arguments("remove_library").is_empty());
-        assert!(app.host.line.arguments("open_library").is_empty());
+        assert!(app.host.line.arguments("init_app").is_empty());
         app.finish();
     }
 

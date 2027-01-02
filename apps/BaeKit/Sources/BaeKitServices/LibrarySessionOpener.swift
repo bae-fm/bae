@@ -50,15 +50,18 @@ public struct LibrarySessionSeed: Sendable {
     }
 }
 
-/// Owns opening and seeding a session. Bootstrap callers supply their retained
-/// handle; existing local libraries use the injected factory.
+/// Opens a library and the session over it, one at a time: a newer open
+/// cancels the one before it. Core opens the library, and the opener reads
+/// what the session starts with.
 @MainActor
 public final class LibrarySessionOpener<
     Handle: LibrarySessionHandle,
     Service: AppService
 > {
     public enum Outcome {
-        case opened(Service)
+        /// The library opened. `warning` is what failed once a reset, a
+        /// restore or a join had put the library in place.
+        case opened(Service, warning: BridgeError?)
         case keychainLocked
         case superseded
         /// Why the open failed. `cleanup` is why closing the library that the
@@ -66,99 +69,132 @@ public final class LibrarySessionOpener<
         case failed(Error, cleanup: Error?)
     }
 
-    private let makeHandle:
-        @Sendable (String, BridgeLibraryOpening) throws -> Handle
     private let makeService:
         @MainActor (Handle, BridgeConfig, LibrarySessionSeed) -> Service
     private let slot = CancellableTaskSlot()
+    /// What the call under way is followed through, which a newer open and a
+    /// cancel stop, so that the app hears no more of its work.
+    private var loading: LibraryLoading?
 
-    /// `makeHandle` opens a library by id, writing the open's steps into the
-    /// opening's stream.
     public init(
-        makeHandle:
-            @escaping @Sendable (String, BridgeLibraryOpening) throws -> Handle,
         makeService:
             @escaping @MainActor (Handle, BridgeConfig, LibrarySessionSeed) ->
             Service
     ) {
-        self.makeHandle = makeHandle
         self.makeService = makeService
     }
 
-    /// Open the library `libraryId`, its steps followed through `progress`.
+    /// Open the library that `acquire` gives, with the warning it gives.
     public func open(
-        libraryId: String,
-        progress: LibraryOpenProgress,
+        _ acquire:
+            @escaping @Sendable () async throws -> (
+                library: Handle, warning: BridgeError?
+            ),
         onOutcome: @escaping @MainActor (Outcome) -> Void
     ) {
-        let factory = makeHandle
-        open(
-            makeHandle: { try factory(libraryId, progress.opening) },
-            onOutcome: onOutcome
-        )
+        open(following: nil, acquire, onOutcome: onOutcome)
     }
 
-    public func open(
-        makeHandle: @escaping @Sendable () throws -> Handle,
+    private func open(
+        following loading: LibraryLoading?,
+        _ acquire:
+            @escaping @Sendable () async throws -> (
+                library: Handle, warning: BridgeError?
+            ),
         onOutcome: @escaping @MainActor (Outcome) -> Void
     ) {
-        // The open is no part of a command that asks for it: the loading
-        // screen shows it, and what it starts goes on after that command.
-        UnansweredCommand.apart {
-            slot.replace {
-                do {
-                    let handle = try await DetachedWork.run(makeHandle)
-                    do {
-                        try Task.checkCancellation()
-                        let seed = try await LibrarySessionSeed.read(
-                            from: handle
-                        )
-                        let config = try await handle.settings().getConfig()
-                        try Task.checkCancellation()
-                        onOutcome(
-                            .opened(self.makeService(handle, config, seed))
-                        )
-                    }
-                    catch is CancellationError {
-                        _ = await Self.close(handle)
-                        onOutcome(.superseded)
-                    }
-                    catch {
-                        logger.failure("Failed to seed library", error)
-                        let cleanup = await Self.close(handle)
-                        onOutcome(
-                            Task.isCancelled
-                                ? .superseded
-                                : .failed(error, cleanup: cleanup)
-                        )
-                    }
-                }
-                catch is CancellationError {
-                    onOutcome(.superseded)
-                }
-                catch let error where Task.isCancelled {
-                    // Before the keychain's catch: a newer open reads the
-                    // keychain itself.
-                    logger.failure(
-                        "Failed to open a library whose open was cancelled",
-                        error
-                    )
-                    onOutcome(.superseded)
-                }
-                catch BridgeOpenError.KeychainLocked {
-                    // Core fails every open, by id or of what a create, restore
-                    // or reset returned, this way while the keychain is locked;
-                    // the opener tries again once the person unlocks it.
-                    onOutcome(.keychainLocked)
-                }
-                catch {
-                    onOutcome(.failed(error, cleanup: nil))
-                }
+        replace(following: loading) {
+            let outcome: Outcome
+            do {
+                let acquired = try await acquire()
+                outcome = await self.session(
+                    over: acquired.library,
+                    warning: acquired.warning
+                )
             }
+            catch {
+                outcome = Self.stopped(by: error)
+            }
+            loading?.stop()
+            onOutcome(outcome)
         }
     }
 
-    public func cancel() { slot.cancel() }
+    /// Give up the open under way, and the restore or the sign-in that core
+    /// runs for it.
+    public func cancel() {
+        loading?.cancel()
+        leave()
+    }
+
+    /// Stop waiting for the open under way, as the app quits. Core hears no
+    /// cancel, which would give up a restore that it finishes: the restore
+    /// stays for the next start. An app that stays open calls `cancel`.
+    public func leave() {
+        loading?.stop()
+        slot.cancel()
+    }
+
+    /// Run `work`, which the app follows through `loading`, in place of the
+    /// open under way.
+    private func replace(
+        following loading: LibraryLoading?,
+        _ work: @escaping @MainActor () async -> Void
+    ) {
+        self.loading?.cancel()
+        self.loading?.stop()
+        self.loading = loading
+        // The open is no part of a command that asks for it: the loading
+        // screen shows it, and what it starts goes on after that command.
+        UnansweredCommand.apart { slot.replace(work) }
+    }
+
+    /// The session over `handle`, or its library closed when none came of it.
+    private func session(over handle: Handle, warning: BridgeError?) async
+        -> Outcome
+    {
+        do {
+            try Task.checkCancellation()
+            let seed = try await LibrarySessionSeed.read(from: handle)
+            let config = try await handle.settings().getConfig()
+            try Task.checkCancellation()
+            return .opened(
+                makeService(handle, config, seed),
+                warning: warning
+            )
+        }
+        catch is CancellationError {
+            _ = await Self.close(handle)
+            return .superseded
+        }
+        catch {
+            logger.failure("Failed to seed library", error)
+            let cleanup = await Self.close(handle)
+            return Task.isCancelled
+                ? .superseded : .failed(error, cleanup: cleanup)
+        }
+    }
+
+    /// What the open that `error` stopped came to.
+    private static func stopped(by error: any Error) -> Outcome {
+        if error is CancellationError { return .superseded }
+        if Task.isCancelled {
+            // Before the locked keychain: a newer open reads the keychain
+            // itself.
+            logger.failure(
+                "Failed to open a library whose open was cancelled",
+                error
+            )
+            return .superseded
+        }
+        // Core fails every open, by id or of what a create, restore or reset
+        // returned, this way while the keychain is locked; the app opens the
+        // library again once the person unlocks it.
+        if case BridgeOpenError.KeychainLocked = error {
+            return .keychainLocked
+        }
+        return .failed(error, cleanup: nil)
+    }
 
     /// Close the library of an open that makes no service, and give why the
     /// close failed, none when it succeeded.
@@ -176,5 +212,186 @@ public final class LibrarySessionOpener<
             )
             return error
         }
+    }
+}
+
+// The calls of the process's host. `onWork` hears which work each runs, the
+// first at once, until the call ends, and the app shows the screen of that
+// work.
+extension LibrarySessionOpener where Handle == AppHandle {
+    /// Start the app: core finds this device's libraries and opens the first.
+    public func start(
+        on host: BridgeHost,
+        restorePlayback: Bool,
+        loading: LibraryLoading,
+        onWork: @escaping @MainActor (BridgeStartWork) -> Void,
+        onStarted: @escaping @MainActor (LibraryStartup<Outcome>) -> Void
+    ) {
+        loading.follow(from: .findingLibraries, onWork: onWork)
+        replace(following: loading) {
+            // In a task of its own, which a newer open doesn't cancel: no later
+            // start finds the stopped removal that this answer tells of.
+            let call = Task {
+                try await host.startApp(
+                    restorePlayback: restorePlayback,
+                    loading: loading.loading,
+                    cancellation: loading.cancellation
+                )
+            }
+            let started: LibraryStartup<Outcome>
+            do {
+                let startup = try await call.value
+                started = LibraryStartup(
+                    answer: await self.answer(startup.answer),
+                    notRemoved: startup.notRemoved
+                )
+            }
+            catch {
+                started = LibraryStartup(
+                    answer: Self.notFound(error),
+                    notRemoved: nil
+                )
+            }
+            loading.stop()
+            onStarted(started)
+        }
+    }
+
+    private func answer(_ answer: BridgeStartupAnswer) async
+        -> LibraryStartup<Outcome>.Answer
+    {
+        switch answer {
+        case .removalUnfinished(let removal):
+            // The next start finds it again.
+            return Task.isCancelled ? .superseded : .removalUnfinished(removal)
+        case .librariesNotFound(let error):
+            return Self.notFound(error)
+        case .noLibrary:
+            return Task.isCancelled ? .superseded : .noLibrary
+        case .unreadable(let libraryId, let error):
+            if Task.isCancelled {
+                logger.failure("\(libraryId) can't be read", error)
+                return .superseded
+            }
+            return .unreadable(libraryId: libraryId, error)
+        case .opened(let libraryId, let opened):
+            return Self.opened(
+                libraryId,
+                await session(over: opened.library, warning: opened.warning)
+            )
+        case .notOpened(let libraryId, let error):
+            return Self.opened(libraryId, Self.stopped(by: error))
+        }
+    }
+
+    /// The answer of a start whose open of the first library came to
+    /// `outcome`.
+    private static func opened(_ libraryId: String, _ outcome: Outcome)
+        -> LibraryStartup<Outcome>.Answer
+    {
+        if case .superseded = outcome { return .superseded }
+        return .library(libraryId: libraryId, outcome)
+    }
+
+    /// The answer of a start that `error` stopped as it looked for the
+    /// libraries.
+    private static func notFound(_ error: any Error)
+        -> LibraryStartup<Outcome>.Answer
+    {
+        guard Task.isCancelled else { return .librariesNotFound(error) }
+        logger.failure(
+            "Failed to find the libraries for a start that a newer open replaced",
+            error
+        )
+        return .superseded
+    }
+
+    /// Open the library `libraryId`, whose unfinished reset or restore core
+    /// finishes first.
+    public func open(
+        libraryId: String,
+        on host: BridgeHost,
+        restorePlayback: Bool,
+        loading: LibraryLoading,
+        onWork: @escaping @MainActor (BridgeStartWork) -> Void,
+        onOutcome: @escaping @MainActor (Outcome) -> Void
+    ) {
+        open(
+            from: .opening,
+            loading: loading,
+            onWork: onWork,
+            onOutcome: onOutcome
+        ) {
+            try await host.openLibrary(
+                libraryId: libraryId,
+                restorePlayback: restorePlayback,
+                loading: loading.loading,
+                cancellation: loading.cancellation
+            )
+        }
+    }
+
+    /// Sign in to the library's provider again, finish the reset of
+    /// `libraryId` through that sign-in, which loads the library `from` where
+    /// it is stored, and open the library.
+    public func finishResetSignedIn(
+        libraryId: String,
+        from: BridgeStoredAt,
+        on host: BridgeHost,
+        restorePlayback: Bool,
+        loading: LibraryLoading,
+        onWork: @escaping @MainActor (BridgeStartWork) -> Void,
+        onOutcome: @escaping @MainActor (Outcome) -> Void
+    ) {
+        open(
+            from: .finishingReset(from: from),
+            loading: loading,
+            onWork: onWork,
+            onOutcome: onOutcome
+        ) {
+            try await host.finishResetSignedIn(
+                libraryId: libraryId,
+                restorePlayback: restorePlayback,
+                loading: loading.loading,
+                cancellation: loading.cancellation
+            )
+        }
+    }
+
+    private func open(
+        from first: BridgeStartWork,
+        loading: LibraryLoading,
+        onWork: @escaping @MainActor (BridgeStartWork) -> Void,
+        onOutcome: @escaping @MainActor (Outcome) -> Void,
+        _ call: @escaping @Sendable () async throws -> BridgeOpened
+    ) {
+        loading.follow(from: first, onWork: onWork)
+        open(
+            following: loading,
+            {
+                let opened = try await call()
+                return (opened.library, opened.warning)
+            },
+            onOutcome: onOutcome
+        )
+    }
+
+    /// Open the store that a create, a restore, a join or a reset returned,
+    /// with the `warning` it reported.
+    public func open(
+        _ library: OpenedLibrary,
+        warning: BridgeError?,
+        restorePlayback: Bool,
+        onOutcome: @escaping @MainActor (Outcome) -> Void
+    ) {
+        open(
+            {
+                let handle = try await DetachedWork.run {
+                    try library.open(restorePlayback: restorePlayback)
+                }
+                return (handle, warning)
+            },
+            onOutcome: onOutcome
+        )
     }
 }

@@ -6,26 +6,23 @@ import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.deviceName
 import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.OpenPrepared
-import fm.bae.app.fakecore.ResumeReplacement
+import fm.bae.app.fakecore.StartApp
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge_shared.BridgeReplacedBy
 
 /** The person can leave an unfinished restore waiting or finish it with a restore code. */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = UnfinishedRestoreFakeApp::class, qualifiers = "w411dp-h914dp")
 class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
-    private val resume = ResumeReplacement(CODE_LIBRARY_ID, BridgeReplacedBy.RESTORE)
-
     private fun reachRestoreUnfinished() {
         settleLaunch()
         compose.requireShown("Finish restoring this library")
         compose.requireShown("Details")
-        assertEquals(listOf(ListLibraries, resume), device.calls)
+        assertEquals(listOf(StartApp), device.calls)
     }
 
     @Test
@@ -38,8 +35,7 @@ class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
             // The welcome first shows its empty layout, then its list once the installed library arrives.
             assertEquals(
                 listOf(
-                    ListLibraries,
-                    resume,
+                    StartApp,
                     ListLibraries,
                     WelcomeCall.ListSavedCodes,
                     WelcomeCall.ListSavedCodes,
@@ -59,8 +55,7 @@ class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
             compose.requireShown(TWELVE_DISC_ALBUM)
             assertEquals(
                 listOf(
-                    ListLibraries,
-                    resume,
+                    StartApp,
                     WelcomeCall.Replace(CODE_LIBRARY_ID, RESTORE_CODE, RESTORE_CREDENTIALS, deviceName(compose.activity)),
                     OpenPrepared(CODE_LIBRARY_ID, true),
                     ListLibraries,

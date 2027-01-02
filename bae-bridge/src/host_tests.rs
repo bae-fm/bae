@@ -445,7 +445,7 @@ fn a_damaged_library_kept_on_this_device_only_offers_no_recovery() {
     bae_preferences::plant_unknown_replay_gain_mode_for_test(root.path());
 
     let opening = crate::BridgeLibraryOpening::new(host.clone());
-    let failure = crate::init_app(id, false, host, opening).err().expect("the open fails");
+    let failure = crate::init_app(id, host, opening).err().expect("the open fails");
 
     assert!(
         matches!(

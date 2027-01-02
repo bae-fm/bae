@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitStore
 
     /// The cancel the app sends a fake reset that signs in, which the fake's
     /// call waits for, with no Rust object behind it.
@@ -7,6 +8,9 @@
     {
         private let sent: AsyncStream<Never>
         private let send: AsyncStream<Never>.Continuation
+        private let isCancelled = Recorded(false)
+        /// Whether the app cancelled.
+        public var wasCancelled: Bool { isCancelled.value }
 
         public init() {
             (sent, send) = AsyncStream.makeStream()
@@ -18,6 +22,7 @@
         }
 
         public override func cancel() {
+            isCancelled.change { $0 = true }
             send.finish()
         }
 

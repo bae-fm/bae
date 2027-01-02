@@ -23,8 +23,8 @@ async fn a_dev_reset_launch_opens_the_library_it_makes(_cx: &mut TestAppContext)
     app.settle().unwrap();
     assert_eq!(app.host.line.arguments("dev_reset"), [format!("{PROFILE}, Test computer")]);
     assert_eq!(app.host.line.arguments("open_library"), ["made, false"]);
-    // The reset replaces the launch's read of the libraries, which it removes.
-    assert!(app.host.line.arguments("unfinished_removal").is_empty());
+    // The reset replaces the launch's search for a library, which it removes.
+    assert!(app.host.line.arguments("start_app").is_empty());
     app.finish();
 }
 

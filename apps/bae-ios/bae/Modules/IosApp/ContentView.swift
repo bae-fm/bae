@@ -43,7 +43,7 @@ public struct ContentView: View {
             .failureAlert(closeFailure)
         }
         .environment(\.launchProblems, holder.launchProblems)
-        .task { await holder.start() }
+        .onAppear { holder.start() }
         .countsLayout(countsBody)
     }
 
@@ -183,29 +183,22 @@ private struct RecoveryScreen: View {
                 IosWelcomeResetUnfinished(
                     from: from,
                     failure: failure,
-                    onFinish: {
-                        holder.runCommand { await holder.finishReset(libraryId, from: from) }
-                    },
+                    onFinish: { holder.openLibrary(libraryId) },
                     onSignIn: { failure in
-                        holder.runCommand {
-                            await holder.finishResetSignedIn(
-                                libraryId,
-                                from: from,
-                                after: failure
-                            )
-                        }
+                        holder.finishResetSignedIn(libraryId, from: from, after: failure)
                     }
                 )
                 .iosBack(holder.leaveRecovery)
-            case .restoreUnfinished(let libraryId):
+            case .restoreUnfinished(let finishing):
                 RestoreOverScreen(
-                    form: form(.finishRestore(libraryId: libraryId)),
+                    form: form(.finishRestore(finishing)),
                     title: String(localized: "Finish restoring this library"),
                     message: localizedCoreString(bridgeRecoveryLines().restoreUnfinished),
                     // The library opens only once the restore finishes, so going
                     // back leaves it waiting.
                     onBack: holder.leaveRecovery
                 )
+                .id(ObjectIdentifier(finishing))
             case .deletionUnfinished(let libraryId, let failure):
                 DeletionUnfinishedScreen(
                     failure: failure,

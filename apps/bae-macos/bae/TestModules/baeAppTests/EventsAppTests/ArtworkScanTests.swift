@@ -28,7 +28,6 @@ struct ArtworkScanTests {
             host: host,
             wiring: wiring,
             scannerCamera: { _ in .unavailable },
-            openLocalHandle: wiring.openHandle,
             launch: { $0.loadInitialState() },
             { app in
                 try await app.settle { app.libraryIsOpen }

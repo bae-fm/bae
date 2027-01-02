@@ -42,8 +42,7 @@ public final class LibraryRemovals {
     /// A removal that stopped before the store was deleted shows only its
     /// `unfinishedError`: the library is still here, with nothing to finish.
     public private(set) var unfinished: BridgeUnfinishedRemoval?
-    /// Why `unfinished` stopped, why reading it at launch failed, or why
-    /// finishing it failed.
+    /// Why `unfinished` stopped, or why finishing it failed.
     public private(set) var unfinishedError: DisplayError?
     /// Whether the person closed the dialog that says `unfinishedError`,
     /// which a new reason opens again.
@@ -83,9 +82,6 @@ public final class LibraryRemovals {
         @Sendable (String, BridgeLibraryClosing) async throws ->
             BridgeLibraryRemoval
     @ObservationIgnored
-    private let findUnfinished:
-        @Sendable () async throws -> BridgeUnfinishedRemoval?
-    @ObservationIgnored
     private let finishUnfinished:
         @Sendable (BridgeLibrarySetup) async throws -> BridgeLibraryRemoval
     @ObservationIgnored
@@ -116,8 +112,6 @@ public final class LibraryRemovals {
         finishDeletion:
             @escaping @Sendable (String, BridgeLibraryClosing) async throws ->
             BridgeLibraryRemoval,
-        findUnfinished:
-            @escaping @Sendable () async throws -> BridgeUnfinishedRemoval?,
         finishUnfinished:
             @escaping @Sendable (BridgeLibrarySetup) async throws ->
             BridgeLibraryRemoval,
@@ -131,7 +125,6 @@ public final class LibraryRemovals {
         self.removeClosed = removeClosed
         self.removeUnopenable = removeUnopenable
         self.finishDeletion = finishDeletion
-        self.findUnfinished = findUnfinished
         self.finishUnfinished = finishUnfinished
     }
 
@@ -260,7 +253,9 @@ public final class LibraryRemovals {
         }
     }
 
-    private func show(_ removal: BridgeUnfinishedRemoval) {
+    /// Show why `removal` didn't finish, and keep it to finish when it left
+    /// files.
+    public func show(_ removal: BridgeUnfinishedRemoval) {
         unfinished = removal.filesRemain ? removal : nil
         say(logger.failure("A library removal didn't finish", removal.error))
     }
@@ -404,29 +399,11 @@ extension LibraryRemovals {
                     closing: closing
                 )
             },
-            findUnfinished: { try await host.unfinishedRemoval() },
             finishUnfinished: { setup in
                 try await host.finishRemovals(setup: setup)
             },
             unanswered: wiring.unanswered
         )
-    }
-
-    /// Show a removal an earlier run of the app left unfinished, if any.
-    public func loadUnfinished() async {
-        do {
-            if let removal = try await findUnfinished() {
-                show(removal)
-            }
-        }
-        catch {
-            say(
-                logger.failure(
-                    "Couldn't read unfinished library removals",
-                    error
-                )
-            )
-        }
     }
 
     /// Leaving the store runs on an open handle, so the library opens first,
@@ -439,7 +416,7 @@ extension LibraryRemovals {
         wiring: HostWiring
     ) async throws -> BridgeLibraryRemoval {
         let app = try await DetachedWork.run {
-            try wiring.openHandle(libraryId, false, opening)
+            try wiring.openHandle(libraryId, opening)
         }
         do {
             return try await app.removeLibrary(closing: closing)

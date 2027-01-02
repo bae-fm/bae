@@ -12,11 +12,11 @@ use bae_gpui::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeMemberRef, BridgeMembersView,
-    BridgeOpenError, BridgeReplacedBy, BridgeStoredAt, RecordingBugReporter,
+    diagnostics::BugReports, BridgeCancellation, BridgeError, BridgeErrorCategory, BridgeMemberRef,
+    BridgeMembersView, BridgeOpenError, BridgeReplacedBy, BridgeStoredAt, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    BootstrapOutcome, CreateLibraryForm, HostWiring, LibraryHost, LibrarySessionOpener, Outcome,
+    BootstrapOutcome, CreateLibraryForm, HostWiring, LibraryLoading, LibrarySessionOpener, Outcome,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{
@@ -117,19 +117,19 @@ async fn library_session_retries_discovery(_cx: &mut TestAppContext) {
     assert!(app.window.visual.debug_bounds("library-details").is_some());
     assert!(app.window.visual.debug_bounds("retry-library").is_some());
     let calls = app.host.line.calls();
-    let names: Vec<_> = calls.iter().map(|call| call.name.as_str()).collect();
+    let reads = ["start_app", "list_libraries", "unfinished_setup"];
+    let names = calls.iter().map(|call| call.name.as_str());
+    let names: Vec<_> = names.filter(|name| reads.contains(name)).collect();
     // The menu bar reads the libraries as bae starts, and each time the welcome screen appears,
     // it reads them and what is under way.
     assert_eq!(
         names,
         [
-            "unfinished_removal",
-            "list_libraries",
+            "start_app",
             "list_libraries",
             "list_libraries",
             "unfinished_setup",
-            "unfinished_removal",
-            "list_libraries",
+            "start_app",
             "list_libraries",
             "unfinished_setup"
         ]
@@ -319,7 +319,7 @@ async fn library_session_quits_after_a_switch_finds_an_unfinished_restore(
     app.host
         .bootstrap
         .answer(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")));
-    quit_during_a_switch(&mut app, 7, |app| assert_shows(app, "welcome-code-scan"));
+    quit_during_a_switch(&mut app, 8, |app| assert_shows(app, "welcome-code-scan"));
     app.finish();
 }
 
@@ -747,11 +747,12 @@ fn open_by_id(
         BugReports::new(Arc::new(RecordingBugReporter::default())),
         UnansweredCount::default(),
     );
-    let (opening, _progress) =
-        cx.update(|cx| wiring.open_progress(|error, _| panic!("{error}"), cx));
-    let mut app = cx.to_async();
+    let loading = cx.update(|cx| {
+        LibraryLoading::new(&wiring, BridgeCancellation::new(), |error| panic!("{error}"), cx)
+    });
+    let (opened, mut app) = (host.clone(), cx.to_async());
     let outcome =
-        async move { opener.open_by_id(&wiring, id, false, opening, current, &mut app).await };
+        async move { opener.open_by_id(opened, id, false, &loading, current, &mut app).await };
     (host, outcome)
 }
 
@@ -776,7 +777,7 @@ async fn open_outcome(
 #[gpui::test]
 async fn library_session_opens_with_the_service_it_makes(cx: &mut TestAppContext) {
     let (outcome, calls) = open_outcome(FakeLibrary::new("opened"), true, cx).await;
-    assert!(matches!(outcome, Outcome::Opened("the service")), "{outcome:?}");
+    assert!(matches!(outcome, Outcome::Opened("the service", None)), "{outcome:?}");
     assert_eq!(calls, ["open_library"]);
 }
 
@@ -846,7 +847,12 @@ async fn superseding_open_cancels_first(cx: &mut TestAppContext) {
     let second = async move {
         let refused = BridgeError::internal("The fixture has no second library");
         opener
-            .open_with(move || Err(BridgeOpenError::Failed { error: refused }), || true, &mut app)
+            .open_with(
+                move || Err(BridgeOpenError::Failed { error: refused }),
+                None,
+                || true,
+                &mut app,
+            )
             .await
     };
     let second = answered(&host.line, second, cx).await;
@@ -912,38 +918,4 @@ async fn restart_now_waits_for_playback_and_close(_cx: &mut TestAppContext) {
     // The test platform's quit leaves the notice and Settings open.
     app.close_windows_beside_the_main_one();
     app.finish();
-}
-
-/// A library that a create or a restore hands on open is read over that handle, and is not
-/// opened again by its id.
-#[gpui::test]
-async fn retained_handle_skips_the_factory(cx: &mut TestAppContext) {
-    let mut library = FakeLibrary::new("retained");
-    library.seed = Err(BridgeError::internal("The seed cannot be read"));
-    let host = Arc::new(FakeBridgeHost::with_library(library));
-    let line = host.line.clone();
-    let background = cx.executor();
-    let executor = background.clone();
-    let open = cx.foreground_executor().spawn(async move {
-        let opening = host.clone().opening();
-        host.open_library("retained".into(), false, opening, &executor).await
-    });
-    line.drawn_at_each_answer(|| cx.run_until_parked());
-    let retained = open.await.expect("the fixture opens a handle");
-
-    let zone = FakeScannerCamera::default().computer().time_zone;
-    let opener = LibrarySessionOpener::new(background.clone(), "en".into(), zone, |_, _| {
-        panic!("a library whose seed fails makes no service")
-    });
-    let mut app_cx = cx.to_async();
-    let outcome = cx.foreground_executor().spawn(async move {
-        let handle = move || Ok(retained);
-        opener.open_with(handle, || true, &mut app_cx).await
-    });
-    line.drawn_at_each_answer(|| cx.run_until_parked());
-
-    let outcome: Outcome<()> = outcome.await;
-    assert!(matches!(outcome, Outcome::Failed { cleanup: None, .. }));
-    assert_eq!(line.call_count("open_library"), 1);
-    assert_eq!(line.call_count("close_library"), 1);
 }

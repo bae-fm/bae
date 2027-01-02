@@ -65,7 +65,7 @@ public enum AppRuntime {
     }
 
     /// The launch creates a library when the device has none.
-    static func createsLibraryForUITesting(
+    public static func createsLibraryForUITesting(
         environment: [String: String]
     ) -> Bool {
         environment["BAE_UI_TESTING_CREATE_LIBRARY"] == "1"
@@ -76,7 +76,7 @@ public enum AppRuntime {
     /// in the app's bundle, which a sandboxed app can read: the smoke
     /// tests' bundle, which the app's bundle holds, carries its own fixture
     /// (apps/bae-ios/bae/BUILD.bazel).
-    static func libraryFixtureForUITesting(
+    public static func libraryFixtureForUITesting(
         environment: [String: String]
     ) -> String? {
         guard let path = environment["BAE_UI_TESTING_LIBRARY_FIXTURE"] else { return nil }

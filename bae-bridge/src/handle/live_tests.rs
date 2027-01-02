@@ -46,17 +46,22 @@ fn desktop_work_counts_settle_after_a_fixture_library_write() {
     )
     .unwrap();
     let caller = tokio::runtime::Runtime::new().unwrap();
-    let prepared = crate::handle::tests::create_opened_library(&host, &caller, "Fixture Library");
-    let id = prepared.library_id();
-    drop(prepared);
-    let app = crate::init_app_on_fixture(
-        id,
-        false,
-        fixture.into_os_string().into_string().unwrap(),
-        host.clone(),
-        crate::BridgeLibraryOpening::new(host),
-    )
-    .unwrap();
+    host.set_test_launch(crate::BridgeTestLaunch {
+        first_library: crate::BridgeTestLibrary {
+            name: Some("Fixture Library".into()),
+            creator_name: "Fixture Creator".into(),
+            device_name: "Fixture Device".into(),
+        },
+        fixture_path: Some(fixture.into_os_string().into_string().unwrap()),
+    });
+    let loading = crate::BridgeLibraryLoading::new(host.clone());
+    let started = host.start_app(false, loading, bae_bridge_shared::BridgeCancellation::new());
+    let crate::BridgeStartupAnswer::Opened { opened, .. } =
+        caller.block_on(started).unwrap().answer
+    else {
+        panic!("the launch opens the library it makes");
+    };
+    let app = opened.library;
     let changes = app.library.store().undelivered_changes();
     let settings = app.settings();
     let config = settings.subscribe_config();

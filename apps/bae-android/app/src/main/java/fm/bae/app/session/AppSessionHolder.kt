@@ -16,7 +16,7 @@ import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
 import fm.bae.app.creditLineText
 import fm.bae.app.data.LibraryClosingSteps
-import fm.bae.app.data.LibraryOpenProgress
+import fm.bae.app.data.LibraryLoading
 import fm.bae.app.data.LibrarySetupProgress
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.data.SessionMessages
@@ -45,10 +45,12 @@ import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeLibrary
-import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
+import uniffi.bae_bridge.BridgeOpened
 import uniffi.bae_bridge.BridgeScreen
+import uniffi.bae_bridge.BridgeStartWork
+import uniffi.bae_bridge.BridgeStartupAnswer
 import uniffi.bae_bridge.BridgeTelemetryEvent
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.bridgeRecoveryLines
@@ -57,7 +59,6 @@ import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeOpenException
-import uniffi.bae_bridge_shared.BridgeReplacedBy
 import uniffi.bae_bridge_shared.BridgeStoredAt
 import uniffi.bae_bridge_shared.bridgeResetWords
 import uniffi.bae_bridge_sync.BridgeCopyReset
@@ -78,17 +79,6 @@ class DeviceResetRun(
     val notice: DisplayError? = null,
     val shownBefore: ScreenFailure? = null,
     val confirm: suspend (BridgeLibrarySetup) -> BridgeBootstrapResult,
-)
-
-/**
- * A reset of this device's copy of [libraryId] that stopped partway, which loads the library [from] where it is stored.
- * [refused] is the failure of a finishing whose sign-in the provider refused: the next one signs in again and finishes
- * through that sign-in, and its screen shows [refused] again when it ends with nothing to show.
- */
-class StoppedReset(
-    val libraryId: String,
-    val from: BridgeStoredAt,
-    val refused: ScreenFailure? = null,
 )
 
 /** The scope a call's steps are pulled in: this one, with the waits a debug build counts. */
@@ -125,32 +115,6 @@ object AppSessionHolder {
     /** The open session whose lifecycle the holder owns, if a library is open. */
     fun currentSession(): OpenLibrary? = current
 
-    /**
-     * List this device's local libraries as [list] answers, publish the listing to [libraries], and return its
-     * libraries. When the listing fails, this function publishes the failure to [libraries] and throws it, so callers
-     * can show the error instead of taking it for an empty device.
-     */
-    private suspend fun listLibraries(
-        context: Context,
-        list: suspend () -> BridgeLibraryListing,
-    ): List<BridgeLibrary> {
-        val result =
-            try {
-                list()
-            } catch (e: BridgeException) {
-                // A cancelled listing found nothing out, so the last one stands.
-                val shown = context.displayError(e)
-                if (shown == null) {
-                    logger.debug("listing libraries was cancelled; the last listing stands")
-                } else {
-                    discovered.fail(shown)
-                }
-                throw e
-            }
-        discovered.replaceAll(result)
-        return result.libraries
-    }
-
     /** List this device's libraries again, after the last listing failed. */
     suspend fun reloadLibraries(context: Context) {
         val app = context.applicationContext as BaeApp
@@ -158,68 +122,79 @@ object AppSessionHolder {
     }
 
     /**
-     * Publish a fresh listing and open the first library, or onboard when the
-     * device has none. A removal an earlier run left with files to delete
-     * shows first, as [AppScreen.RemovalIncomplete]; one that stopped before
-     * the store was deleted shows on the library that opens. A failed listing
-     * surfaces as
-     * [AppScreen.Failed] rather than an empty device, so the person isn't
-     * invited to restore a duplicate library on top of one that already
-     * exists. A cancelled listing shows nothing and lands on onboarding, as
-     * macOS lands on its welcome.
+     * Start as core says: open the first library on this device, or show the screen of what keeps one from opening. A
+     * removal that stopped before its library was deleted shows on the library that opens. A failed listing shows as
+     * [AppScreen.Failed] rather than an empty device, so the person isn't invited to restore a library that is already
+     * here; a cancelled one shows nothing and lands on onboarding, as macOS lands on its welcome.
      */
-    suspend fun openDiscoveredOrOnboard(
+    suspend fun openFirstLibrary(
         context: Context,
         onScreen: (AppScreen) -> Unit,
     ) {
-        onScreen(AppScreen.Loading(AppScreen.LoadingWork.FINDING_LIBRARIES))
         val app = context.applicationContext as BaeApp
-        val host = app.host
-        var notice: DisplayError? = null
-        val remaining =
-            try {
-                val unfinished = host.unfinishedRemoval()
-                if (unfinished != null) {
-                    logger.error("a library removal didn't finish", unfinished.error)
-                    if (unfinished.filesRemain) {
-                        onScreen(context.removalIncomplete(unfinished))
-                        return
+        app.coreWaits.during("startApp") {
+            val started =
+                try {
+                    showingWork(context, BridgeStartWork.FindingLibraries, onScreen) { restorePlayback, loading ->
+                        app.host.startApp(restorePlayback, loading.loading, loading.cancellation)
                     }
-                    notice = context.displayError(unfinished.error)
+                } catch (e: BridgeException) {
+                    showFailedListing(context, e, onScreen)
+                    return@during
                 }
-                listLibraries(context, app.libraries::initialLibraries)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: BridgeException) {
-                logger.error("listing libraries failed", e)
-                val shown = context.displayError(e)
-                onScreen(
-                    if (shown == null) {
-                        AppScreen.Onboarding
-                    } else {
-                        AppScreen.Failed(ScreenFailure(FailedStep.LibraryList, shown))
-                    },
-                )
-                return
-            }
-        val next = remaining.firstOrNull()
-        if (next == null) {
-            onScreen(AppScreen.Onboarding)
-        } else {
-            val stopped = notice
-            openLibrary(context, next.id) { screen ->
-                if (stopped != null && screen is AppScreen.LibraryOpen) screen.session.messages.show(stopped)
-                onScreen(screen)
+            val notRemoved =
+                started.notRemoved?.let { removal ->
+                    logger.error("a library removal didn't finish", removal.error)
+                    context.displayError(removal.error)
+                }
+            when (val answer = started.answer) {
+                is BridgeStartupAnswer.RemovalUnfinished -> {
+                    logger.error("a library removal didn't finish", answer.removal.error)
+                    onScreen(context.removalIncomplete(answer.removal))
+                }
+
+                is BridgeStartupAnswer.LibrariesNotFound -> {
+                    showFailedListing(context, answer.error, onScreen)
+                }
+
+                BridgeStartupAnswer.NoLibrary -> {
+                    onScreen(AppScreen.Onboarding)
+                }
+
+                is BridgeStartupAnswer.Unreadable -> {
+                    logger.error("library ${answer.libraryId} can't be read", answer.error)
+                    showFailedOpen(context, answer.libraryId, answer.error, OpenFailureOffer.Nothing, onScreen)
+                }
+
+                is BridgeStartupAnswer.Opened -> {
+                    show(context, answer.libraryId, answer.opened, notRemoved, onScreen)
+                }
+
+                is BridgeStartupAnswer.NotOpened -> {
+                    showNotOpened(context, answer.libraryId, answer.error, shownBefore = null, onScreen)
+                }
             }
         }
     }
 
+    /** Show [failure], why the libraries on this device could not be listed. */
+    private fun showFailedListing(
+        context: Context,
+        failure: BridgeException,
+        onScreen: (AppScreen) -> Unit,
+    ) {
+        logger.error("listing libraries failed", failure)
+        val shown = context.displayError(failure)
+        onScreen(
+            if (shown == null) AppScreen.Onboarding else AppScreen.Failed(ScreenFailure(FailedStep.LibraryList, shown)),
+        )
+    }
+
     /**
-     * Open [libraryId]: reuse the open session if it's already this library,
-     * else open it off-main and install it in place of any other open session.
-     * Emits the resulting screen through [onScreen] on the main thread. A
-     * cancelled open shows nothing and stays on the library already open, or
-     * onboarding when none is.
+     * Open [libraryId], its unfinished reset or restore finished first: reuse the open session if it's already this
+     * library, else install it in place of any other open session. Emits the resulting screen through [onScreen] on
+     * the main thread. A cancelled open shows nothing and stays on the library already open, or onboarding when none
+     * is.
      *
      * The session's coroutines run in the holder-owned [appScope], not a caller
      * scope, so a config change can't cancel them and re-opening can't leak the
@@ -230,72 +205,179 @@ object AppSessionHolder {
         libraryId: String,
         onScreen: (AppScreen) -> Unit,
     ) {
-        (context.applicationContext as BaeApp).coreWaits.during("openLibrary") {
-            openLibraryCounted(context, libraryId, onScreen)
+        val app = context.applicationContext as BaeApp
+        app.coreWaits.during("openLibrary") {
+            val open = current
+            if (open != null && open.libraryId == libraryId) {
+                onScreen(AppScreen.LibraryOpen(open))
+                return@during
+            }
+            openBy(
+                context,
+                libraryId,
+                BridgeStartWork.Opening,
+                shownBefore = null,
+                onScreen,
+            ) { restorePlayback, loading ->
+                app.host.openLibrary(libraryId, restorePlayback, loading.loading, loading.cancellation)
+            }
         }
     }
 
-    private suspend fun openLibraryCounted(
+    /**
+     * Finish the reset of [libraryId] whose sign-in the provider [refused], through a new sign-in, and open it. The
+     * reset loads the library [from] where it is stored. The screen shows [refused] again when this ends with nothing
+     * to show, as when the person closed the sign-in page.
+     */
+    suspend fun finishResetSignedIn(
         context: Context,
         libraryId: String,
+        from: BridgeStoredAt,
+        refused: ScreenFailure,
         onScreen: (AppScreen) -> Unit,
     ) {
-        current?.let { open ->
-            if (open.libraryId == libraryId) {
-                onScreen(AppScreen.LibraryOpen(open))
-                return
+        val app = context.applicationContext as BaeApp
+        app.coreWaits.during("finishResetSignedIn") {
+            openBy(
+                context,
+                libraryId,
+                BridgeStartWork.FinishingReset(from),
+                refused,
+                onScreen,
+            ) { restorePlayback, loading ->
+                // Nothing cancels this: the person gives up a sign-in by closing the provider's page.
+                app.host.finishResetSignedIn(libraryId, restorePlayback, loading.loading, loading.cancellation)
             }
         }
+    }
+
+    /** Open [libraryId] through [call], which begins with [first], and show the library or why it did not open. */
+    private suspend fun openBy(
+        context: Context,
+        libraryId: String,
+        first: BridgeStartWork,
+        shownBefore: ScreenFailure?,
+        onScreen: (AppScreen) -> Unit,
+        call: suspend (restorePlayback: Boolean, LibraryLoading) -> BridgeOpened,
+    ) {
+        val opened =
+            try {
+                showingWork(context, first, onScreen, call)
+            } catch (e: BridgeOpenException) {
+                showNotOpened(context, libraryId, e, shownBefore, onScreen)
+                return
+            }
+        show(context, libraryId, opened, notice = null, onScreen)
+    }
+
+    /**
+     * Make [call], a start of the app or an open of a library, and return its answer, showing the screen of each work
+     * core says it runs; [first] is the work it begins with. The call restores playback as the person chose.
+     *
+     * A caller cancelled meanwhile gets the answer too, and then closes the library: only the returned handle can
+     * close it. `coroutineScope` checks its caller's cancel as it returns, and would drop the library, so it runs
+     * inside [NonCancellable].
+     */
+    private suspend fun <T> showingWork(
+        context: Context,
+        first: BridgeStartWork,
+        onScreen: (AppScreen) -> Unit,
+        call: suspend (restorePlayback: Boolean, LibraryLoading) -> T,
+    ): T {
         val app = context.applicationContext as BaeApp
-        try {
-            val handle =
-                LibraryOpenProgress(app.libraries.newOpening(), appScope.counting(app), app.bugs).use { progress ->
-                    onScreen(AppScreen.Opening(progress.steps))
-                    openOffMain {
-                        // The "Restore on launch" preference (default on): off
-                        // starts with nothing in playback; the core keeps the
-                        // resume row current either way.
-                        app.libraries.open(libraryId, RestorePlaybackPref.load(context), progress.opening)
+        val libraries = app.libraries
+        return LibraryLoading(libraries.newLoading(), libraries.newCancellation(), appScope.counting(app), app.bugs)
+            .use { loading ->
+                withContext(NonCancellable) {
+                    loading.following(first, { onScreen(it.screen(loading)) }) {
+                        val restorePlayback = withContext(Dispatchers.IO) { RestorePlaybackPref.load(context) }
+                        call(restorePlayback, loading)
                     }
                 }
-            val session = installSession(libraryId, handle, app.diagnostics, context, onScreen)
-            // Core now marks this library as active, so list the libraries again for the Libraries screen.
-            refreshLibraries(app.host, context)
-            onScreen(AppScreen.LibraryOpen(session))
-        } catch (e: CancellationException) {
-            // A newer openLibrary (or leaving the screen) cancelled us; let it
-            // propagate so cooperative cancellation works and we don't report a
-            // spurious Failed over the open that superseded us.
-            throw e
-        } catch (e: BridgeOpenException) {
-            logger.error("opening library $libraryId failed", e)
-            when (e) {
-                is BridgeOpenException.ResetUnfinished -> {
-                    finishReset(context, app.coreWaits, StoppedReset(libraryId, e.from), onScreen)
-                }
-
-                is BridgeOpenException.RestoreUnfinished -> {
-                    onScreen(AppScreen.RestoreUnfinished(libraryId))
-                }
-
-                is BridgeOpenException.ResetOffered -> {
-                    showFailedOpen(context, libraryId, e.error, OpenFailureOffer.Reset(e.from), onScreen)
-                }
-
-                is BridgeOpenException.DeletionUnfinished -> {
-                    showFailedOpen(context, libraryId, e.error, OpenFailureOffer.FinishRemoval, onScreen)
-                }
-
-                // installSession unlocks a locked store key as the library opens; a keychain that refused the
-                // key before then fails the open, which a Retry runs again.
-                is BridgeOpenException.KeychainLocked, is BridgeOpenException.Failed -> {
-                    showFailedOpen(context, libraryId, e.failure, OpenFailureOffer.Nothing, onScreen)
-                }
             }
-        } catch (e: BridgeException) {
-            // The library opened, and reading its first values failed: the open failed with nothing to recover.
-            logger.error("opening library $libraryId failed", e)
-            showFailedOpen(context, libraryId, e, OpenFailureOffer.Nothing, onScreen)
+    }
+
+    /** The screen of this work, whose steps [loading] follows. */
+    private fun BridgeStartWork.screen(loading: LibraryLoading): AppScreen =
+        when (this) {
+            BridgeStartWork.FindingLibraries -> {
+                AppScreen.Loading(AppScreen.LoadingWork.FINDING_LIBRARIES)
+            }
+
+            BridgeStartWork.Opening -> {
+                AppScreen.Opening(loading.openSteps)
+            }
+
+            is BridgeStartWork.FinishingReset -> {
+                AppScreen.Resetting(loading.finishingStatus, loading.finishingSteps, from)
+            }
+
+            is BridgeStartWork.FinishingRestore -> {
+                AppScreen.RestoreUnfinished(libraryId, RestoreFinishing.Running(loading))
+            }
+        }
+
+    /** Make the library [opened] of [libraryId] the open session and show it, with [notice] and its warning over it. */
+    private suspend fun show(
+        context: Context,
+        libraryId: String,
+        opened: BridgeOpened,
+        notice: DisplayError?,
+        onScreen: (AppScreen) -> Unit,
+    ) {
+        val app = context.applicationContext as BaeApp
+        val session =
+            try {
+                installSession(libraryId, app.libraries.opened(opened.library), app.diagnostics, context, onScreen)
+            } catch (e: BridgeException) {
+                // The library opened, and reading its first values failed: the open failed with nothing to recover.
+                logger.error("opening library $libraryId failed", e)
+                showFailedOpen(context, libraryId, e, OpenFailureOffer.Nothing, onScreen)
+                return
+            }
+        // Core now marks this library as active, so list the libraries again for the Libraries screen.
+        refreshLibraries(app.host, context)
+        notice?.let(session.messages::show)
+        opened.warning?.let { session.messages.show(context.displayError(it)) }
+        onScreen(AppScreen.LibraryOpen(session))
+    }
+
+    /**
+     * Show the screen that core's [failure] to open [libraryId] asks for. [shownBefore] is the failure that shows
+     * again when finishing a reset stopped with nothing to show.
+     */
+    private fun showNotOpened(
+        context: Context,
+        libraryId: String,
+        failure: BridgeOpenException,
+        shownBefore: ScreenFailure?,
+        onScreen: (AppScreen) -> Unit,
+    ) {
+        logger.error("opening library $libraryId failed", failure)
+        when (failure) {
+            is BridgeOpenException.ResetUnfinished -> {
+                val words = bridgeResetWords(failure.from)
+                val shown = ScreenFailure.resetFailed(failure.error, LocaleErrorDisplays(context), words, notice = null)
+                onScreen(AppScreen.ResetUnfinished(libraryId, failure.from, shown ?: shownBefore))
+            }
+
+            is BridgeOpenException.RestoreUnfinished -> {
+                onScreen(AppScreen.RestoreUnfinished(libraryId, RestoreFinishing.Stopped(failure.error)))
+            }
+
+            is BridgeOpenException.ResetOffered -> {
+                showFailedOpen(context, libraryId, failure.error, OpenFailureOffer.Reset(failure.from), onScreen)
+            }
+
+            is BridgeOpenException.DeletionUnfinished -> {
+                showFailedOpen(context, libraryId, failure.error, OpenFailureOffer.FinishRemoval, onScreen)
+            }
+
+            // installSession unlocks a locked store key as the library opens; a keychain that refused the
+            // key before then fails the open, which a Retry runs again.
+            is BridgeOpenException.KeychainLocked, is BridgeOpenException.Failed -> {
+                showFailedOpen(context, libraryId, failure.failure, OpenFailureOffer.Nothing, onScreen)
+            }
         }
     }
 
@@ -537,37 +619,6 @@ object AppSessionHolder {
         openBootstrapped(context, coreWaits, result, run.notice, onScreen)
     }
 
-    /**
-     * Finish [stopped] from what core kept, with no warning: the person
-     * accepted it when the reset began. The library can't be open. A failed
-     * finish shows the screen that finishes it, with why.
-     */
-    suspend fun finishReset(
-        context: Context,
-        coreWaits: CoreWaits?,
-        stopped: StoppedReset,
-        onScreen: (AppScreen) -> Unit,
-    ) {
-        val libraries = (context.applicationContext as BaeApp).libraries
-        val run =
-            DeviceResetRun(stopped.libraryId, stopped.from, shownBefore = stopped.refused) { setup ->
-                // A reset under way goes on whatever is cancelled, and a cancel would stop only a sign-in that still
-                // waits, which the person stops by closing the provider's page. So nothing cancels this.
-                val cancellation = libraries.newCancellation()
-                if (stopped.refused == null) {
-                    libraries.host.resumeReplacement(stopped.libraryId, BridgeReplacedBy.RESET, setup, cancellation)
-                } else {
-                    libraries.host.finishResetSignedIn(stopped.libraryId, setup, cancellation)
-                }
-            }
-        val failed = { error: BridgeException ->
-            val failure = failedReset(run, error, context)
-            AppScreen.ResetUnfinished(run.libraryId, run.from, failure ?: run.shownBefore)
-        }
-        val result = resetShowing(context, run, onScreen, failed) ?: return
-        openBootstrapped(context, coreWaits, result, run.notice, onScreen)
-    }
-
     /** What the screen of [run] says once it failed with [error]; null when core says there is nothing to show. */
     private fun failedReset(
         run: DeviceResetRun,
@@ -689,7 +740,7 @@ object AppSessionHolder {
             }
         when (removal) {
             BridgeLibraryRemoval.Removed -> {
-                openDiscoveredOrOnboard(context, onScreen)
+                openFirstLibrary(context, onScreen)
             }
 
             is BridgeLibraryRemoval.Unfinished -> {
@@ -712,7 +763,7 @@ object AppSessionHolder {
             }
         when (finished) {
             BridgeLibraryRemoval.Removed -> {
-                openDiscoveredOrOnboard(context, onScreen)
+                openFirstLibrary(context, onScreen)
             }
 
             is BridgeLibraryRemoval.Unfinished -> {
@@ -728,11 +779,13 @@ object AppSessionHolder {
         context: Context,
     ) {
         try {
-            listLibraries(context, host::listLibraries)
+            discovered.replaceAll(host.listLibraries())
         } catch (e: CancellationException) {
             throw e
         } catch (e: BridgeException) {
             logger.error("listing libraries failed", e)
+            // A cancelled listing found nothing out, so the last one stands.
+            context.displayError(e)?.let(discovered::fail)
         }
     }
 

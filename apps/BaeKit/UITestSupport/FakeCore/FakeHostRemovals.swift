@@ -27,10 +27,14 @@
             self.line = line
         }
 
-        func unfinished() async throws -> BridgeUnfinishedRemoval? {
-            try await line.cancellableRead("unfinishedRemoval") { [left] in
-                left.value
+        /// The removal that stopped before its library was deleted, which the
+        /// first start of the app to find it tells of.
+        func takeNotRemoved() -> BridgeUnfinishedRemoval? {
+            guard let removal = left.value, !removal.filesRemain else {
+                return nil
             }
+            left.change { $0 = nil }
+            return removal
         }
 
         /// The removal of `libraryId`, which can't open; `leave` takes it out

@@ -73,7 +73,6 @@ extension ShotScene {
                 onDiscardInstallation: { _ in },
                 onOfferReset: { _, _ in },
                 onOpen: { _ in },
-                onFinish: { _, _ in },
                 onFinishRemoving: { _ in },
                 onRemove: { _ in },
                 readStanding: { _ in standing },

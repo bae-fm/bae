@@ -1,8 +1,13 @@
 //! *Quit bae* and the main window's close over an open library, with another window open.
 
+use std::sync::Arc;
+
 use bae_gpui::RootView;
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{
+    bridge_reset_words, BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeLibraryState,
+    BridgeStoredAt,
+};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets as budgets;
 use gpui::TestAppContext;
@@ -78,6 +83,125 @@ async fn a_quit_whose_close_fails_keeps_bae_open_until_the_next_one(_cx: &mut Te
     app.counted(budgets::quit(), |app| app.window.shortcut("ctrl-q"));
 
     assert!(app.cx.windows().is_empty());
+    assert_eq!(app.host.line.call_count("close_library"), 1);
+    app.finish();
+}
+
+/// The error of a close or a sign-in that fails.
+fn failure(category: BridgeErrorCategory) -> BridgeError {
+    BridgeError::diagnostic(category, "The fixture failed")
+}
+
+/// A computer whose first library is `first`, and whose library-2 stands as `state` says.
+fn beside_library_2(first: Option<FakeLibrary>, state: BridgeLibraryState) -> FakeBridgeHost {
+    let mut stopped = FakeLibrary::new("library-2");
+    stopped.library.state = state;
+    let mut host = FakeBridgeHost::empty_device();
+    host.libraries.extend(first.into_iter().chain([stopped]).map(Arc::new));
+    host
+}
+
+/// A computer whose first library is `first`, and whose library-2 has a restore that core runs
+/// once bae opens it.
+fn with_a_restore_to_finish(first: Option<FakeLibrary>) -> FakeBridgeHost {
+    let line_key = "core.error.replacement_unfinished.restore".into();
+    let host = beside_library_2(first, BridgeLibraryState::RestoreUnfinished { line_key });
+    host.line.hold("finish_restore");
+    host
+}
+
+/// bae over `host` once core finishes a restore that the test holds, which `start` begins.
+async fn finishing_a_restore(host: FakeBridgeHost, start: impl FnOnce(&mut FakeApp)) -> FakeApp {
+    let mut app = FakeApp::open(host).await;
+    app.hand_on_answers();
+    start(&mut app);
+    app.hand_on_answers();
+    assert_eq!(app.host.line.call_count("finish_restore"), 1);
+    app
+}
+
+/// bae has quit while core finishes a restore. Core heard no cancel, which would give the restore
+/// up.
+fn assert_left_the_restore(app: &FakeApp) {
+    assert!(app.cx.windows().is_empty(), "the quit waits for no restore");
+    assert!(!app.host.bootstrap.finishing_was_cancelled());
+}
+
+#[gpui::test]
+async fn a_quit_while_bae_starts_leaves_the_restore_it_finishes(_cx: &mut TestAppContext) {
+    let mut app = finishing_a_restore(with_a_restore_to_finish(None), |_| {}).await;
+    app.window.shortcut("ctrl-q");
+    app.settle().unwrap();
+    assert_left_the_restore(&app);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_quit_as_a_library_opens_leaves_the_restore_that_follows(_cx: &mut TestAppContext) {
+    let host = with_a_restore_to_finish(None);
+    host.line.hold("open_library");
+    let mut app = FakeApp::open(host).await;
+    app.hand_on_answers();
+    app.window.shortcut("ctrl-q");
+    app.hand_on_answers();
+    assert_eq!(app.host.line.call_count("finish_restore"), 0);
+
+    app.host.line.release("open_library");
+    app.settle().unwrap();
+    assert_eq!(app.host.line.call_count("finish_restore"), 1);
+    assert_left_the_restore(&app);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_quit_during_a_switch_leaves_the_restore_it_finishes(_cx: &mut TestAppContext) {
+    let host = with_a_restore_to_finish(Some(FakeLibrary::new("library-1")));
+    let mut app = finishing_a_restore(host, |app| app.switch_library("library-2")).await;
+    app.window.shortcut("ctrl-q");
+    app.settle().unwrap();
+    assert_left_the_restore(&app);
+    assert_eq!(app.host.line.call_count("close_library"), 1);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_quit_whose_close_fails_gives_up_the_restore_it_left(_cx: &mut TestAppContext) {
+    let mut first = FakeLibrary::new("library-1");
+    first.close = Err(failure(BridgeErrorCategory::Internal));
+    let host = with_a_restore_to_finish(Some(first));
+    let mut app = finishing_a_restore(host, |app| app.switch_library("library-2")).await;
+    app.window.shortcut("ctrl-q");
+    app.hand_on_answers();
+
+    assert_eq!(app.cx.windows().len(), 1, "bae stays open");
+    assert!(app.host.bootstrap.finishing_was_cancelled());
+    app.host.bootstrap.answer(Err(BridgeError::Cancelled));
+    app.host.line.release("finish_restore");
+    app.settle().unwrap();
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_quit_does_not_wait_for_the_sign_in_of_a_reset(_cx: &mut TestAppContext) {
+    let from = BridgeStoredAt::Cloud;
+    let line = bridge_reset_words(from.clone()).unfinished;
+    let state = BridgeLibraryState::ResetUnfinished { from, line };
+    let host = beside_library_2(Some(FakeLibrary::new("library-1")), state);
+    let provider = BridgeCloudProvider::Dropbox;
+    host.bootstrap.answer(Err(failure(BridgeErrorCategory::SignedOut { provider })));
+    host.line.hold("finish_reset_signed_in");
+    let mut app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    app.switch_library("library-2");
+    app.settle().unwrap();
+    app.window.click("reset-sign-in");
+    app.hand_on_answers();
+    assert_eq!(app.host.line.call_count("finish_reset_signed_in"), 1);
+
+    app.window.shortcut("ctrl-q");
+    app.settle().unwrap();
+
+    assert!(app.cx.windows().is_empty(), "the quit waits for no sign-in");
     assert_eq!(app.host.line.call_count("close_library"), 1);
     app.finish();
 }

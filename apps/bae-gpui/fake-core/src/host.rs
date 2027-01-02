@@ -7,7 +7,8 @@ use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageCore, LaunchProblems, LibraryHost, LibrarySessionHandle,
-    LibrarySessionSeed, PlaybackSources, PreparedLibrary, SyncSources, TransferSources,
+    LibrarySessionSeed, LibraryStartup, OpenAnswer, PlaybackSources, PreparedLibrary, SyncSources,
+    TransferSources,
 };
 
 use crate::progress::Progress;
@@ -36,6 +37,8 @@ pub struct FakeBridgeHost {
     pub launch_problems: LaunchProblems,
     pub(super) creations: crate::library_setup::FakeLibraryCreations,
     lost_discovery: OnceLock<BridgeError>,
+    /// Set once a start told of the removal in `unfinished` that left its library.
+    pub(super) told_not_removed: OnceLock<()>,
 }
 
 impl FakeBridgeHost {
@@ -51,6 +54,7 @@ impl FakeBridgeHost {
             launch_problems: LaunchProblems::default(),
             creations: Default::default(),
             lost_discovery: Default::default(),
+            told_not_removed: OnceLock::new(),
         }
     }
 
@@ -58,6 +62,20 @@ impl FakeBridgeHost {
     pub(super) fn library(&self, id: &str) -> Option<Arc<FakeLibrary>> {
         let created = self.creations.created();
         self.libraries.iter().chain(&created).find(|fixture| fixture.library.id == id).cloned()
+    }
+
+    /// The libraries on this computer, or why they can't be read.
+    pub(super) fn found_libraries(&self) -> Result<Vec<Arc<FakeLibrary>>, BridgeError> {
+        self.discovery.clone()?;
+        if let Some(error) = self.lost_discovery.get() {
+            return Err(error.clone());
+        }
+        let created = self.creations.created();
+        let libraries = self.libraries.iter().chain(&created);
+        Ok(libraries
+            .filter(|library| !self.removals.is_removed(&library.library.id))
+            .cloned()
+            .collect())
     }
 
     /// Fails each later read of the libraries.
@@ -93,6 +111,49 @@ impl LibraryHost for FakeBridgeHost {
     type Handle = FakeAppHandle;
     type Opening = FakeOpening;
     type Setup = crate::FakeLibrarySetup;
+    type Loading = crate::FakeLibraryLoading;
+
+    async fn start_app(
+        self: Arc<Self>,
+        restore_playback: bool,
+        loading: Arc<Self::Loading>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> Result<LibraryStartup<OpenAnswer<FakeAppHandle>>, BridgeError> {
+        self.start_first(restore_playback, &loading, &cancellation).await
+    }
+
+    async fn open_library(
+        self: Arc<Self>,
+        library_id: String,
+        restore_playback: bool,
+        loading: Arc<Self::Loading>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> OpenAnswer<FakeAppHandle> {
+        let Some(library) = self.library(&library_id) else {
+            self.line.unexpected(RecordedCall::new(
+                "open_library",
+                &format!("{library_id}, {restore_playback}"),
+            ));
+        };
+        self.open_finished(&library, restore_playback, &loading, &cancellation).await
+    }
+
+    async fn finish_reset_signed_in(
+        self: Arc<Self>,
+        library_id: String,
+        restore_playback: bool,
+        loading: Arc<Self::Loading>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> OpenAnswer<FakeAppHandle> {
+        let Some(library) = self.library(&library_id) else {
+            self.line.unexpected(RecordedCall::new("finish_reset_signed_in", &library_id));
+        };
+        self.finish_signed_in(&library, restore_playback, &loading, &cancellation).await
+    }
+
+    fn loading(self: Arc<Self>) -> Arc<Self::Loading> {
+        crate::FakeLibraryLoading::new(&self.line)
+    }
 
     async fn list_libraries(
         self: Arc<Self>,
@@ -100,18 +161,8 @@ impl LibraryHost for FakeBridgeHost {
     ) -> Result<BridgeAskedLibraryListing, BridgeError> {
         self.line
             .call("list_libraries", "", || {
-                self.discovery.clone()?;
-                if let Some(error) = self.lost_discovery.get() {
-                    return Err(error.clone());
-                }
-                let created = self.creations.created();
-                let libraries: Vec<_> = self
-                    .libraries
-                    .iter()
-                    .chain(&created)
-                    .filter(|library| !self.removals.is_removed(&library.library.id))
-                    .map(|library| library.listed())
-                    .collect();
+                let found = self.found_libraries()?;
+                let libraries: Vec<_> = found.iter().map(|library| library.listed()).collect();
                 let listing = BridgeLibraryListing {
                     has_libraries: !libraries.is_empty(),
                     libraries,
@@ -128,12 +179,6 @@ impl LibraryHost for FakeBridgeHost {
 
     fn came_to_front(&self) {
         self.line.record_infallible("came_to_front");
-    }
-
-    async fn unfinished_removal(
-        self: Arc<Self>,
-    ) -> Result<Option<BridgeUnfinishedRemoval>, BridgeError> {
-        self.line.call("unfinished_removal", "", || self.unfinished.clone()).await
     }
 
     async fn library_standing(
@@ -176,37 +221,21 @@ impl LibraryHost for FakeBridgeHost {
     fn closing(self: Arc<Self>) -> Arc<FakeClosing> {
         Arc::new(FakeClosing(Progress::new(&self.line, "closing")))
     }
-
-    async fn open_library(
-        self: Arc<Self>,
-        library_id: String,
-        restore_playback: bool,
-        opening: Arc<FakeOpening>,
-        _: &gpui::BackgroundExecutor,
-    ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
-        let request =
-            RecordedCall::new("open_library", &format!("{library_id}, {restore_playback}"));
-        let Some(library) = self.library(&library_id) else {
-            self.line.unexpected(request);
-        };
-        opening.0.publish(
-            library
-                .open_steps
-                .iter()
-                .cloned()
-                .map(|progress| BridgeFastValue::OpenProgress { progress }),
-        );
-        let session = self.line.answer_open(request).await;
-        if !library.open_steps.is_empty() {
-            opening.0.clear();
-        }
-        library.start(session)
-    }
 }
 
 pub struct FakePreparedLibrary {
     line: OwedAnswers,
     library: Arc<FakeLibrary>,
+}
+
+impl FakePreparedLibrary {
+    /// The library's session on `session`, or why it does not open.
+    pub(super) fn start(
+        &self,
+        session: Result<OwedAnswers, BridgeError>,
+    ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
+        self.library.start(session)
+    }
 }
 
 impl PreparedLibrary for FakePreparedLibrary {
@@ -275,6 +304,8 @@ pub struct FakeLibrary {
     /// How a cast to a receiver ends.
     pub cast_outcome: Result<(), BridgeError>,
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
+    /// Where the unfinished reset that core found loads this library from.
+    pub(super) reset_from: Mutex<Option<BridgeStoredAt>>,
     /// The session that opened this library last.
     session: Mutex<Weak<FakeAppHandle>>,
     pub people: Arc<FakePeopleFixtures>,
@@ -499,6 +530,7 @@ impl FakeLibrary {
             receiver_owner_decides: false,
             receiver_codes: Vec::new(),
             cast_outcome: Ok(()),
+            reset_from: Mutex::default(),
             session: Mutex::default(),
             renamed: Arc::default(),
             members: Arc::new(Mutex::new(MemberView::new(
@@ -570,7 +602,7 @@ impl FakeLibrary {
         members.publish(Ok(view));
     }
 
-    fn start(
+    pub(super) fn start(
         self: &Arc<Self>,
         session: Result<OwedAnswers, BridgeError>,
     ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {

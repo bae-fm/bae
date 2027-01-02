@@ -47,6 +47,7 @@ mod test_save_s3_config;
 mod test_save_share;
 mod test_scrub_points;
 mod test_sql_read_tripwire;
+mod test_startup;
 mod test_startup_sync;
 mod test_storage;
 mod test_sync_identity;

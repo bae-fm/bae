@@ -5,7 +5,9 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{text, theme::GpuiTheme, BridgeMessage};
 #[cfg(all(feature = "dev-reset", unix))]
 use bae_gpui_bae_kit_services::LibrarySetupSteps;
-use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryClosingSteps, LibraryOpenProgress};
+use bae_gpui_bae_kit_services::{
+    LibraryBootstrapHost, LibraryClosingSteps, LibraryOpenProgress, RestoreFinishing,
+};
 use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
 };
@@ -17,7 +19,7 @@ use gpui::{AnyElement, App, Context, Entity, IntoElement, Window};
 use crate::{startup_failure::StartupFailure, RootView};
 
 /// What the main window shows: what it waits on, or the window's home.
-pub(super) enum AppScreen {
+pub(super) enum AppScreen<H: LibraryBootstrapHost> {
     Loading(LoadingWork),
     StartupFailure(Entity<StartupFailure>),
     /// Nothing else is up: the open library when one is open, else the welcome.
@@ -37,9 +39,11 @@ pub(super) enum AppScreen {
         library_id: String,
         warning: BridgeMessage,
     },
-    /// A restore of this computer's copy stopped partway, which the welcome finishes.
+    /// A restore of this computer's copy stopped partway. The welcome shows core finishing it, or
+    /// asks for the person's current restore code once that stopped.
     RestoreUnfinished {
         library_id: String,
+        finishing: RestoreFinishing<H>,
     },
 }
 
@@ -47,7 +51,7 @@ pub(super) enum AppScreen {
 pub(super) enum LoadingWork {
     /// Reading which libraries this computer holds, at launch.
     FindingLibraries,
-    Opening(ProgressScreen<LibraryOpenProgress>),
+    Opening(ProgressScreen<Rc<LibraryOpenProgress>>),
     Closing(ProgressScreen<LibraryClosingSteps>),
     /// Resetting this computer's copy of a library.
     Resetting(Entity<GpuiProgressContainer>),

@@ -1,7 +1,6 @@
 use super::*;
 use crate::types::*;
 use bae_bridge_shared::BridgeCancellation;
-use bae_bridge_shared::BridgeReplacedBy;
 
 /// The app's hold on a running join: cancel it before its request is sent,
 /// or ask it to check for approval often while its waiting screen shows.
@@ -148,87 +147,6 @@ impl BridgeHost {
                         &device_name,
                         |status| steps.bootstrap(status, true),
                         report,
-                        &cancel,
-                        &self.diagnostics,
-                    )
-                    .await
-                    {
-                        Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self)),
-                        Err(error) => BridgeBootstrapResult::failure(error, self),
-                    }
-                },
-            )
-            .await
-    }
-    /// Finish this device's reset or restore of a library that stopped
-    /// partway, from what core kept on the device: no restore code, and no
-    /// sign-in. A Dropbox or OneDrive sign-in the provider refuses fails as
-    /// `SignedOut` with the provider: `finish_reset_signed_in` finishes a
-    /// reset then, and the restore's call, with its code and sign-in,
-    /// finishes a restore. `by` is the call the library's listing names, which
-    /// says whether `cancellation` stops it: a restore's finishing stops, a
-    /// reset's goes on. A restore cancelled once this device registered
-    /// fails as `RestoreRegistered`, still unfinished.
-    pub async fn resume_replacement(
-        self: Arc<Self>,
-        library_id: String,
-        by: BridgeReplacedBy,
-        setup: Arc<crate::BridgeLibrarySetup>,
-        cancellation: Arc<BridgeCancellation>,
-    ) -> Result<BridgeBootstrapResult, BridgeError> {
-        let store = bae_bridge_shared::from_app::store(&library_id)?;
-        let cancellable = bae_app_base::replacement_cancellable(by.into_core());
-        let (cancel, _cancel_on_drop) = cancellation.watched();
-        let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
-        self.operations
-            .clone()
-            .run_to_completion(
-                self.clone(),
-                "finish replacing this device's copy",
-                move || async move {
-                    self.closed(store).await?;
-                    match bae_app_base::resume_replacement(
-                        self.library_builder(),
-                        store,
-                        |status| steps.bootstrap(status, cancellable),
-                        &cancel,
-                        &self.diagnostics,
-                    )
-                    .await
-                    {
-                        Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self)),
-                        Err(error) => BridgeBootstrapResult::failure(error, self),
-                    }
-                },
-            )
-            .await
-    }
-    /// Finish this device's reset of a library that stopped partway, once
-    /// the provider refused the Dropbox or OneDrive sign-in core kept for it:
-    /// sign in again to the provider of the library's location, then finish
-    /// the reset. `cancellation` stops only the sign-in: a reset under way
-    /// goes on.
-    pub async fn finish_reset_signed_in(
-        self: Arc<Self>,
-        library_id: String,
-        setup: Arc<crate::BridgeLibrarySetup>,
-        cancellation: Arc<BridgeCancellation>,
-    ) -> Result<BridgeBootstrapResult, BridgeError> {
-        let store = bae_bridge_shared::from_app::store(&library_id)?;
-        let (cancel, _cancel_on_drop) = cancellation.watched();
-        let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
-        self.operations
-            .clone()
-            .run_to_completion(
-                self.clone(),
-                "sign in again and finish the reset",
-                move || async move {
-                    self.closed(store).await?;
-                    match bae_app_base::finish_reset_signed_in(
-                        &self.coven,
-                        self.library_builder(),
-                        store,
-                        |status| steps.reset(status),
                         &cancel,
                         &self.diagnostics,
                     )

@@ -79,29 +79,6 @@ public enum ComputerUnreached: Equatable, Sendable {
     case localNetworkOff
 }
 
-/// Why an attempt stopped. It compares, so that clearing it again tells no
-/// screen of a change.
-private struct AttemptFailure: Equatable {
-    let shown: DisplayError
-    /// The computer that keeps the library did not answer.
-    var computerAway = false
-
-    init(shown: DisplayError) {
-        self.shown = shown
-    }
-
-    /// The failure of an attempt that threw `error`, shown as `shown`.
-    init(shown: DisplayError, of error: any Error) {
-        self.shown = shown
-        if let error = error as? BridgeError,
-            case .Diagnostic(.storage(failure: .computerNotReached), _, _) =
-                error
-        {
-            computerAway = true
-        }
-    }
-}
-
 /// One restore or join screen's state: the code typed, pasted or scanned (or
 /// the saved one it opened with), what that code decodes to, the S3 key a
 /// restore needs, and the running attempt. An invite asks the person's name
@@ -126,11 +103,12 @@ public final class BootstrapCodeForm {
         /// their keys. Core refuses any other code. The screen says `warning`,
         /// what the restore does to this device's copy.
         case restoreOver(libraryId: String, warning: BridgeMessage)
-        /// Finishing a restore of this device's copy that stopped partway,
-        /// which begins at once from what core kept, with no code. The
-        /// person's current restore code finishes it too, signing in again
-        /// when the kept sign-in is refused. Core refuses any other code.
-        case finishRestore(libraryId: String)
+        /// A restore of this device's copy that stopped partway, which core
+        /// finishes from what it kept as the app opens the library. Once that
+        /// stopped, the person's current restore code finishes it, signing in
+        /// again when the kept sign-in is refused. Core refuses any other
+        /// code.
+        case finishRestore(RestoreFinishing)
         /// A restore onto this device that stopped after it recorded itself,
         /// finished at once from what core kept, with no code. The person's
         /// restore code finishes it too.
@@ -162,7 +140,8 @@ public final class BootstrapCodeForm {
     private var pairingEnded = false
     /// The running attempt, which reports its progress.
     private var bootstrap: LibraryBootstrap?
-    public private(set) var isRunning = false
+    /// Whether the form's own attempt runs.
+    private var attemptRuns = false
     private var failure: AttemptFailure?
     /// Whether the system lets bae use the local network, followed while the
     /// screen shows.
@@ -228,14 +207,34 @@ public final class BootstrapCodeForm {
         }
     }
 
+    /// The finishing that the app runs as it opens the library, when the form
+    /// shows one.
+    private var finishing: RestoreFinishing? {
+        if case .finishRestore(let finishing) = entry {
+            finishing
+        }
+        else {
+            nil
+        }
+    }
+
+    /// Whether the form's attempt, or the finishing it shows, runs.
+    public var isRunning: Bool {
+        attemptRuns || finishing?.isRunning == true
+    }
+
+    /// Why the last attempt or finishing stopped.
+    private var stopped: AttemptFailure? { failure ?? finishing?.failure }
+
     /// Why the last attempt failed, or what was wrong with reading the code's
     /// invite.
-    public var error: DisplayError? { failure?.shown }
+    public var error: DisplayError? { stopped?.shown }
 
     /// Why the computer that keeps the library is not reached: while an attempt
     /// that goes on trying gets no answer, and after one that stopped for it.
     public var unreached: ComputerUnreached? {
-        failure?.computerAway ?? bootstrap?.computerAway ?? false
+        stopped?.computerAway ?? bootstrap?.computerAway
+            ?? finishing?.state?.unanswered ?? false
             ? whyUnreached : nil
     }
 
@@ -243,7 +242,7 @@ public final class BootstrapCodeForm {
     /// the library. A view that shows no running attempt reads it rather than
     /// `unreached`, which would run the view again at each state of an attempt.
     public var stoppedUnreached: ComputerUnreached? {
-        failure?.computerAway == true ? whyUnreached : nil
+        stopped?.computerAway == true ? whyUnreached : nil
     }
 
     private var whyUnreached: ComputerUnreached {
@@ -251,7 +250,12 @@ public final class BootstrapCodeForm {
     }
 
     /// What the running attempt is doing, nil once it finished.
-    public var status: BridgeBootstrapStatus? { bootstrap?.status }
+    public var status: BridgeBootstrapStatus? {
+        if let finishing, finishing.isRunning {
+            return finishing.state?.status ?? .connecting
+        }
+        return bootstrap?.status
+    }
 
     /// The steps of the open the running attempt runs, if it opens this
     /// device's own copy.
@@ -260,7 +264,9 @@ public final class BootstrapCodeForm {
     }
 
     /// The counted step the running attempt runs, opening or loading.
-    public var steps: LatestSource<BridgeBootstrapStep>? { bootstrap?.steps }
+    public var steps: LatestSource<BridgeBootstrapStep>? {
+        finishing?.steps ?? bootstrap?.steps
+    }
 
     public var attempt: BootstrapAttempt? {
         if let saved { return .restoreSaved(saved) }
@@ -296,7 +302,10 @@ public final class BootstrapCodeForm {
     /// Whether Cancel can stop the running attempt: core decides, and says so
     /// with each state of the attempt.
     public var cancellable: Bool {
-        guard isRunning, let bootstrap else { return false }
+        if let finishing, finishing.isRunning {
+            return finishing.state?.cancellable ?? false
+        }
+        guard attemptRuns, let bootstrap else { return false }
         return bootstrap.cancellable
     }
 
@@ -370,9 +379,14 @@ public final class BootstrapCodeForm {
     /// went back from the S3 key to the code.
     public func clearReading() {
         decoded = nil
-        failure = nil
+        clearFailure()
         routing.cancel()
         inviteRouting = .unread
+    }
+
+    private func clearFailure() {
+        failure = nil
+        finishing?.dismissFailure()
     }
 
     /// The S3 key sheet closed. While the restore still asks for the key,
@@ -384,7 +398,7 @@ public final class BootstrapCodeForm {
 
     /// Read what the entered code is. Called whenever the code changes.
     public func decodeCode() {
-        failure = nil
+        clearFailure()
         let code = codeAsEntered(text: codeInput)
         guard !code.isEmpty else {
             decoded = nil
@@ -400,23 +414,19 @@ public final class BootstrapCodeForm {
     }
 
     /// Start what this screen opened to do at once: a join this device has
-    /// under way, or finishing a restore from what core kept. The screen
-    /// calls it as it appears.
+    /// under way, or a restore onto this device that stopped after it recorded
+    /// itself. The screen calls it as it appears.
     public func begin() {
         localNetwork.follow()
         guard !isRunning else { return }
         switch entry {
         case .resume:
             start()
-        case .finishRestore(let libraryId):
-            launch { bootstrap in
-                try await bootstrap.finishRestore(libraryId: libraryId)
-            }
         case .resumeRestore(let restore):
             launch { bootstrap in
                 try await bootstrap.resumeRestore(restore)
             }
-        case .restoreSaved, .code, .restoreOver:
+        case .restoreSaved, .code, .restoreOver, .finishRestore:
             break
         }
     }
@@ -440,7 +450,12 @@ public final class BootstrapCodeForm {
     /// to do.
     public func tryAgain() {
         if attempt == nil {
-            begin()
+            if let finishing {
+                finishing.openAgain()
+            }
+            else {
+                begin()
+            }
         }
         else {
             start()
@@ -450,7 +465,10 @@ public final class BootstrapCodeForm {
     /// Stop the running attempt while `cancellable`; its screen stays as it
     /// was.
     public func cancel() {
-        if attempt?.usesJoinControl == true {
+        if let finishing, finishing.isRunning {
+            finishing.cancel()
+        }
+        else if attempt?.usesJoinControl == true {
             bootstrap?.cancel()
         }
         else {
@@ -462,6 +480,7 @@ public final class BootstrapCodeForm {
     /// which keeps the join for bae's next start.
     public func leave() {
         task?.cancel()
+        finishing?.cancel()
         localNetwork.stop()
     }
 }
@@ -580,10 +599,15 @@ extension BootstrapCodeForm {
                 saved: saved.code,
                 credentials: credentials
             )
-        case (.restore(let code, _), .restoreOver(let libraryId, _)),
-            (.restore(let code, _), .finishRestore(let libraryId)):
+        case (.restore(let code, _), .restoreOver(let libraryId, _)):
             try await bootstrap.restoreReplacing(
                 libraryId: libraryId,
+                code: code,
+                credentials: credentials
+            )
+        case (.restore(let code, _), .finishRestore(let finishing)):
+            try await bootstrap.restoreReplacing(
+                libraryId: finishing.libraryId,
                 code: code,
                 credentials: credentials
             )
@@ -614,12 +638,12 @@ extension BootstrapCodeForm {
         else {
             pairing = false
         }
-        failure = nil
-        isRunning = true
+        clearFailure()
+        attemptRuns = true
         task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
                 task = nil
-                isRunning = false
+                attemptRuns = false
             }
             do {
                 let result = try await work(bootstrap)
@@ -638,8 +662,8 @@ extension BootstrapCodeForm {
 
     /// Log and show that `what` happened, as `error` says.
     private func fail(_ what: String, _ error: any Error) {
-        failure = logger.failure(what, error)
-            .map { AttemptFailure(shown: $0, of: error) }
+        logger.failure(what, error)
+        failure = AttemptFailure(error)
     }
 
     /// A new attempt, the form's running one, told whether the waiting

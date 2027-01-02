@@ -96,18 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// applies.
     @ObservationIgnored
     private lazy var opener: LibrarySessionOpener<AppHandle, AppService> = {
-        // Captured so the `@Sendable` closure reads no main-actor state.
-        let openHandle = requiredApplicationServices.openLocalHandle
-        // Foundation documents `UserDefaults` as safe to read from any thread.
-        nonisolated(unsafe) let preferences = restorePreferences
-        return LibrarySessionOpener<AppHandle, AppService>(
-            makeHandle: { libraryId, opening in
-                try openHandle(
-                    libraryId,
-                    preferences.restoresPlaybackOnLaunch,
-                    opening
-                )
-            },
+        LibrarySessionOpener<AppHandle, AppService>(
             makeService: { [weak self] handle, config, seed in
                 guard let self else {
                     preconditionFailure("AppDelegate outlives its opener")
@@ -238,60 +227,124 @@ extension AppDelegate {
         )
     }
 
-    /// The device a UI test's launch that asks for a library stands for;
-    /// nil for any other launch.
-    private static var uiTestDevice: String? {
-        #if DEBUG
-            AppRuntime.createsLibraryForUITesting(
-                environment: baeAppProcessEnvironment
-            ) ? "UI Test Mac" : nil
-        #else
-            nil
-        #endif
+    /// Start as core says: open the first of this Mac's libraries, or show
+    /// the screen of what keeps one from opening.
+    func loadInitialState() {
+        let loading = requiredApplicationServices.wiring.loading()
+        opener.start(
+            on: requiredApplicationServices.host,
+            restorePlayback: restorePreferences.restoresPlaybackOnLaunch,
+            loading: loading,
+            onWork: { [weak self] work in
+                guard let self else { return }
+                show(work, of: loading)
+                // File ▸ Open Library lists the others while one opens.
+                if case .opening = work { reloadLibraries() }
+            },
+            onStarted: { [weak self] started in
+                guard let self else { return }
+                endProgress(of: loading)
+                apply(started)
+            }
+        )
     }
 
-    /// Discover this Mac's libraries and land on a screen, auto-opening one
-    /// only when no earlier removal was left unfinished: the welcome screen
-    /// shows that removal, with Retry when files remain to delete.
-    func loadInitialState() {
-        let host = requiredApplicationServices.host
+    private func apply(
+        _ started: LibraryStartup<
+            LibrarySessionOpener<AppHandle, AppService>.Outcome
+        >
+    ) {
         let removals = requiredApplicationServices.libraryRemovals
-        let uiTestDevice = Self.uiTestDevice
-        Task {
-            await removals.loadUnfinished()
-            do {
-                show(
-                    try await host.initialLibraries(
-                        uiTestDevice: uiTestDevice
-                    )
-                )
-            }
-            catch {
-                // The welcome screen shows `loadError`.
-                baeAppLogger.failure("Failed to list libraries", error)
-                loadError = LoadError(.libraryList, error)
-                screen = .home
-                return
-            }
-            // Core lists the active library first; one whose settings can't
-            // be read shows on the welcome, saying why.
-            guard removals.unfinishedError == nil,
-                let library = libraryListing.libraries.first,
-                library.isOpenable
-            else {
-                screen = .home
-                return
-            }
-            openLibrary(library)
+        switch started.answer {
+        case .removalUnfinished(let removal):
+            removals.show(removal)
+            reloadLibraries()
+            screen = .home
+        case .librariesNotFound(let error):
+            // The welcome screen shows `loadError`.
+            baeAppLogger.failure("Failed to find the libraries", error)
+            loadError = LoadError(.libraryList, error)
+            screen = .home
+        case .noLibrary:
+            screen = .home
+        case .unreadable(let libraryId, let error):
+            // The welcome's list says why.
+            baeAppLogger.failure("\(libraryId) can't be read", error)
+            reloadLibraries()
+            screen = .home
+        case .library(let libraryId, let outcome):
+            applyOpenOutcome(outcome, libraryId: libraryId)
+        case .superseded:
+            baeAppLogger.debug("A newer open took the start's place")
+        }
+        guard let removal = started.notRemoved else { return }
+        // A library that replaced the start may take the welcome's place.
+        var superseded = false
+        if case .superseded = started.answer { superseded = true }
+        if appService == nil && !superseded {
+            removals.show(removal)
+        }
+        else if let shown = baeAppLogger.failure(
+            "A library removal didn't finish",
+            removal.error
+        ) {
+            uiStore.showError(shown)
         }
     }
 
-    func openLibrary(_ library: BridgeLibrary) {
-        openLocalLibrary(id: library.id)
+    /// Show the screen of `work`, which core runs for `loading`'s call.
+    private func show(_ work: BridgeStartWork, of loading: LibraryLoading) {
+        switch work {
+        case .findingLibraries:
+            if case .loading(.findingLibraries) = screen { return }
+            screen = .loading(.findingLibraries)
+        case .opening:
+            showOpening(loading.openProgress)
+        case .finishingReset(let from):
+            showFinishing(
+                on: .loading(.resetting(loading.resetSteps, from: from))
+            )
+        case .finishingRestore(let libraryId):
+            showFinishing(
+                on: .restoreUnfinished(
+                    RestoreFinishing(
+                        libraryId: libraryId,
+                        loading: loading,
+                        openAgain: openAgain(libraryId)
+                    )
+                )
+            )
+        }
     }
 
-    /// Open the library `libraryId` by its id. The one already open shows
-    /// again in place of whatever took its window, and opens nothing.
+    private func showOpening(_ progress: LibraryOpenProgress) {
+        if openProgress !== progress { openProgress = progress }
+        if case .loading(.opening) = screen { return }
+        screen = .loading(.opening)
+    }
+
+    /// Show the finishing of a reset or a restore on `next`, which takes the
+    /// Add library sheet's place.
+    private func showFinishing(on next: AppScreen) {
+        openProgress = nil
+        addLibrarySheet = nil
+        screen = next
+    }
+
+    /// Drop the open's steps once the call that `loading` followed ended. A
+    /// newer open owns the loading screen, and its own steps.
+    private func endProgress(of loading: LibraryLoading) {
+        if openProgress === loading.openProgress { openProgress = nil }
+    }
+
+    /// Opens `libraryId` again from the screen that finishes its restore.
+    private func openAgain(_ libraryId: String) -> @MainActor () -> Void {
+        { [weak self] in self?.openLocalLibrary(id: libraryId) }
+    }
+
+    /// Open the library `libraryId` by its id, its unfinished reset or restore
+    /// finished first. The one already open shows again in place of whatever
+    /// took its window, and opens nothing.
     func openLocalLibrary(id libraryId: String) {
         loadError = nil
         if let open = sideWindowsService, open.libraryId == libraryId {
@@ -301,18 +354,19 @@ extension AppDelegate {
             screen = .home
             return
         }
-        screen = .loading(.opening)
-        let progress = requiredApplicationServices.wiring.openProgress()
-        openProgress = progress
-        opener.open(libraryId: libraryId, progress: progress) {
-            [weak self] outcome in
-            guard let self else { return }
-            // A newer open owns the loading screen, and its own steps.
-            if openProgress === progress {
-                openProgress = nil
+        let loading = requiredApplicationServices.wiring.loading()
+        opener.open(
+            libraryId: libraryId,
+            on: requiredApplicationServices.host,
+            restorePlayback: restorePreferences.restoresPlaybackOnLaunch,
+            loading: loading,
+            onWork: { [weak self] in self?.show($0, of: loading) },
+            onOutcome: { [weak self] outcome in
+                guard let self else { return }
+                endProgress(of: loading)
+                applyOpenOutcome(outcome, libraryId: libraryId)
             }
-            applyOpenOutcome(outcome, libraryId: libraryId, warning: nil)
-        }
+        )
     }
 
     /// Open the store a create, restore, join or device reset returned,
@@ -333,31 +387,32 @@ extension AppDelegate {
         // The store is already open, so no open runs a step.
         openProgress = nil
         let libraryId = library.libraryId()
-        let restoresPlayback = restorePreferences.restoresPlaybackOnLaunch
         opener.open(
-            makeHandle: {
-                try library.open(restorePlayback: restoresPlayback)
-            },
+            library,
+            warning: warning,
+            restorePlayback: restorePreferences.restoresPlaybackOnLaunch,
             onOutcome: { [weak self] outcome in
                 self?
                     .applyOpenOutcome(
                         outcome,
                         libraryId: libraryId,
-                        warning: warning,
                         notice: notice
                     )
             }
         )
     }
 
+    /// Show what opening `libraryId` came to. `notice` shows once it opens,
+    /// and `shownBefore` is the failure that shows again when a finishing of a
+    /// reset stopped with nothing to show: the person gave up its sign-in.
     private func applyOpenOutcome(
         _ outcome: LibrarySessionOpener<AppHandle, AppService>.Outcome,
         libraryId: String,
-        warning: BridgeError?,
-        notice: String? = nil
+        notice: String? = nil,
+        shownBefore: LoadError? = nil
     ) {
         switch outcome {
-        case .opened(let service):
+        case .opened(let service, let warning):
             landOpenedService(service)
             if let warning {
                 uiStore.showError(warning)
@@ -372,29 +427,49 @@ extension AppDelegate {
             baeAppLogger.debug(
                 "Library open superseded before it could land; skipping"
             )
+        case .failed(
+            BridgeOpenError.ResetUnfinished(let from, let error),
+            cleanup: _
+        ):
+            baeAppLogger.failure("Finishing the device reset failed", error)
+            loadError =
+                LoadError(
+                    resetOf: libraryId,
+                    from: from,
+                    notice: nil,
+                    failedWith: error
+                ) ?? shownBefore
+            screen = .resetUnfinished(libraryId: libraryId, from: from)
+        case .failed(BridgeOpenError.RestoreUnfinished(let error), cleanup: _):
+            baeAppLogger.failure("Finishing the restore failed", error)
+            showStoppedRestore(of: libraryId, by: error)
         case .failed(let error, let cleanup):
-            let next = AppScreen.afterFailedOpen(
-                libraryId: libraryId,
-                from: error
+            screen = .home
+            showFailedOpen(
+                of: libraryId,
+                failedWith: error,
+                cleanup: cleanup
             )
-            switch next {
-            case .home:
-                screen = next
-                showFailedOpen(
-                    of: libraryId,
-                    failedWith: error,
-                    cleanup: cleanup
-                )
-            case .resetUnfinished(let unfinished, let from):
-                // Finishing needs nothing from the person, and only it opens
-                // the library.
-                finishReset(libraryId: unfinished, from: from)
-            default:
-                // A screen that finishes a restore begins it, and says so
-                // itself.
-                screen = next
-            }
         }
+    }
+
+    /// Show the code screen with why finishing the restore of `libraryId`
+    /// stopped: the one that showed the finishing, when it did.
+    private func showStoppedRestore(of libraryId: String, by error: BridgeError)
+    {
+        if case .restoreUnfinished(let finishing) = screen,
+            finishing.libraryId == libraryId
+        {
+            finishing.stop(with: error)
+            return
+        }
+        screen = .restoreUnfinished(
+            RestoreFinishing(
+                libraryId: libraryId,
+                stoppedWith: error,
+                openAgain: openAgain(libraryId)
+            )
+        )
     }
 
     /// Show why the open of `libraryId` failed: in Activity over the library
@@ -465,23 +540,6 @@ extension AppDelegate {
         }
     }
 
-    /// Finish a reset or restore of a library's copy on this Mac that
-    /// stopped partway, from the welcome's list: a reset at once, and a
-    /// restore on the screen that finishes it, which begins at once.
-    func presentFinishing(
-        libraryId: String,
-        stopped: UnfinishedReplacement
-    ) {
-        loadError = nil
-        addLibrarySheet = nil
-        switch stopped {
-        case .reset(let from):
-            finishReset(libraryId: libraryId, from: from)
-        case .restore:
-            screen = .restoreUnfinished(libraryId: libraryId)
-        }
-    }
-
     /// Run again the step whose failure the welcome shows with Retry or Sign
     /// in again, or the reset screen after a failed reset: list this Mac's
     /// libraries, as launch does, or open or reset the library, signing in to
@@ -521,8 +579,10 @@ extension AppDelegate {
         }
     }
 
-    /// Leave a reset or a finishing screen without running it.
+    /// Leave a reset or a finishing screen without running it, or give up the
+    /// restore that it finishes.
     func leaveRecovery() {
+        opener.cancel()
         loadError = nil
         screen = .home
     }
@@ -653,72 +713,32 @@ extension AppDelegate {
         )
     }
 
-    /// Finish a reset of this Mac's copy of a library that stopped partway,
-    /// from what core kept, with no warning: the person accepted it when the
-    /// reset began. The library can't be open. Once the reset finishes the
-    /// library opens; a failed finish lands on the screen that finishes it,
-    /// saying why.
-    func finishReset(libraryId: String, from: BridgeStoredAt) {
-        finishReset(libraryId: libraryId, from: from) { host, steps in
-            try await host.finishReset(
-                libraryId: libraryId,
-                setup: steps.setup
-            )
-        }
-    }
-
     /// Finish a reset that stopped partway after the provider refused the
     /// sign-in core kept for it: sign in again to the library's provider,
-    /// then finish the reset, as `finishReset` does.
+    /// finish the reset, which loads the library `from` where it is stored,
+    /// and open it. A cancelled sign-in returns to the screen that finishes
+    /// the reset as it was.
     func signInAndFinishReset(libraryId: String, from: BridgeStoredAt) {
-        finishReset(libraryId: libraryId, from: from) { host, steps in
-            try await host.finishResetSignedIn(
-                libraryId: libraryId,
-                steps: steps
-            )
-        }
-    }
-
-    private func finishReset(
-        libraryId: String,
-        from: BridgeStoredAt,
-        by finish:
-            @escaping @MainActor (BridgeHost, DeviceResetSteps)
-            async throws -> (library: OpenedLibrary, warning: BridgeError?)
-    ) {
-        let host = requiredApplicationServices.host
         let shownBefore = loadError
         loadError = nil
-        addLibrarySheet = nil
-        let steps = showResetting(from: from)
-        resetSlot.replace(
-            counting: requiredApplicationServices.wiring.unanswered
-        ) {
-            defer { steps.stop() }
-            do {
-                let reset = try await finish(host, steps)
-                UnansweredCommand.apart {
-                    self.openOpenedLibrary(
-                        reset.library,
-                        warning: reset.warning
-                    )
-                }
-            }
-            catch {
-                baeAppLogger.failure("Finishing the device reset failed", error)
-                self.loadError =
-                    LoadError(
-                        resetOf: libraryId,
-                        from: from,
-                        notice: nil,
-                        failedWith: error
-                    ) ?? shownBefore
-                self.screen = .resetUnfinished(
+        let loading = requiredApplicationServices.wiring.loading()
+        opener.finishResetSignedIn(
+            libraryId: libraryId,
+            from: from,
+            on: requiredApplicationServices.host,
+            restorePlayback: restorePreferences.restoresPlaybackOnLaunch,
+            loading: loading,
+            onWork: { [weak self] in self?.show($0, of: loading) },
+            onOutcome: { [weak self] outcome in
+                guard let self else { return }
+                endProgress(of: loading)
+                applyOpenOutcome(
+                    outcome,
                     libraryId: libraryId,
-                    from: from
+                    shownBefore: shownBefore
                 )
             }
-        }
+        )
     }
 
     private func landOpenedService(_ service: AppService) {
@@ -783,7 +803,7 @@ extension AppDelegate {
     }
 
     /// Close `service`'s library once, whoever asks first, writing its steps
-    /// to `closing` when a screen shows them.
+    /// to `closing`, which the closing screen shows; a quit shows none.
     /// The task gives the failure that `finishLibraryShutdown` shows, none
     /// when the close succeeded.
     @discardableResult
@@ -800,7 +820,12 @@ extension AppDelegate {
         if attempt.started {
             Task { [weak self, service, task = attempt.task] in
                 let failure = await task.value
-                self?.finishLibraryShutdown(service, failure: failure)
+                self?
+                    .finishLibraryShutdown(
+                        service,
+                        quitting: closing == nil,
+                        failure: failure
+                    )
             }
         }
         return attempt.task
@@ -808,21 +833,35 @@ extension AppDelegate {
 
     private func finishLibraryShutdown(
         _ service: AppService,
+        quitting: Bool,
         failure: DisplayError?
     ) {
         guard shutdownCoordinator.hasPendingShutdown(for: service) else {
             return
         }
         shutdownCoordinator.finish(for: service)
+        if quitting {
+            // The app ends with its window as it is: the screen that finishes
+            // a restore gives it up as it goes away.
+            if failure == nil { return }
+            // bae stays open, so the open that the quit left is given up.
+            opener.cancel()
+        }
         if releaseLibrarySession(service) {
             screen = .home
         }
         if let failure { uiStore.showError(failure) }
     }
 
-    func prepareForLibraryShutdown() {
-        // An open still in flight must not replace this session.
-        opener.cancel()
+    /// An open still in flight must not replace this session, so the close
+    /// cancels it, and a quit leaves it.
+    func prepareForLibraryShutdown(quitting: Bool = false) {
+        if quitting {
+            opener.leave()
+        }
+        else {
+            opener.cancel()
+        }
         librarySession?.startClosing()
         // Rename Library closes with its library, so a rename that fails from
         // here on shows in the app's alert.
@@ -921,22 +960,6 @@ extension AppDelegate {
     /// Show `listing` as this Mac's libraries.
     func show(_ listing: BridgeLibraryListing) {
         libraryListing = listing
-    }
-
-    /// Open the library after the active one that opens when `offset` is
-    /// positive, and the one before it otherwise; core names both in the
-    /// listing and wraps at the ends.
-    func switchLibrary(byOffset offset: Int) {
-        guard let neighbors = libraryListing.activeNeighbors else {
-            baeAppLogger.debug(
-                "No other library opens, so there is no library to switch to"
-            )
-            return
-        }
-        openLocalLibrary(
-            id: offset > 0
-                ? neighbors.nextId : neighbors.previousId
-        )
     }
 
     /// Rename the library of `sheet` to the name it holds. The write runs on

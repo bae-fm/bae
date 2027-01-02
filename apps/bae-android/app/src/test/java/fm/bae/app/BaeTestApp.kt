@@ -1,9 +1,10 @@
 package fm.bae.app
 
+import fm.bae.app.playback.AudioFocus
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
 import fm.bae.app.session.CoreLibraryOpener
-import fm.bae.app.uitest.UiTestLaunch
+import fm.bae.app.session.LibraryOpener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -12,11 +13,14 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.bae_bridge.BridgeAppDir
+import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHost
-import uniffi.bae_bridge.BridgeLibraryOpening
-import uniffi.bae_bridge.BridgeLibrarySetup
+import uniffi.bae_bridge.BridgeLibraryLoading
+import uniffi.bae_bridge.BridgeStartupAnswer
+import uniffi.bae_bridge.BridgeTestLaunch
+import uniffi.bae_bridge.BridgeTestLibrary
 import uniffi.bae_bridge.BridgeTestState
-import uniffi.bae_bridge.initAppOnFixture
+import uniffi.bae_bridge_shared.BridgeCancellation
 import java.io.File
 import java.nio.file.Files
 
@@ -37,12 +41,14 @@ class BaeTestApp : CoreSmokeTestApp() {
                 val fixture = writeSmokeFixture(home)
                 BridgeAppDir(home.absolutePath).use { appDir ->
                     BridgeHost(diagnostics, appDir, audioFocus, multicast = null).use { host ->
-                        val libraryId = createSmokeLibrary(host)
-                        BridgeLibraryOpening(host).use { opening ->
-                            initAppOnFixture(libraryId, false, fixture, host, opening).use { library ->
-                                library.closeLibrary(null)
+                        host.setTestLaunch(smokeLaunch(fixture))
+                        val started =
+                            BridgeLibraryLoading(host).use { loading ->
+                                BridgeCancellation().use { host.startApp(restorePlayback = false, loading, it) }
                             }
-                        }
+                        val answer = started.answer
+                        check(answer is BridgeStartupAnswer.Opened) { "the smoke library did not open: $answer" }
+                        answer.opened.library.use { it.closeLibrary(null) }
                         host.copyTestState()
                     }
                 }
@@ -60,9 +66,13 @@ class BaeTestApp : CoreSmokeTestApp() {
 
 /** The creation test starts with no library and asks the launch to create and open one. */
 class CreatedAtLaunchTestApp : CoreSmokeTestApp() {
-    override val uiTestLaunch: UiTestLaunch by lazy {
-        UiTestLaunch(writeSmokeFixture(cacheDir)) { host -> createSmokeLibrary(host) }
-    }
+    override fun openLibraries(
+        diagnostics: BridgeDiagnostics,
+        audioFocus: AudioFocus,
+    ): LibraryOpener =
+        super.openLibraries(diagnostics, audioFocus).also { opener ->
+            (opener as CoreLibraryOpener).bridgeHost.setTestLaunch(smokeLaunch(writeSmokeFixture(cacheDir)))
+        }
 }
 
 /** The host build keeps the keys in memory. Each smoke test closes its library and host at teardown. */
@@ -88,10 +98,12 @@ abstract class CoreSmokeTestApp : BaeApp() {
     }
 }
 
-private suspend fun createSmokeLibrary(host: BridgeHost): String =
-    BridgeLibrarySetup(host).use { setup ->
-        host.createLibrary(RUN_LIBRARY, "UI Test", "UI Test Phone", setup).use { it.libraryId() }
-    }
+/** The launch that creates the smoke tests' library and writes the [fixture] file into it. */
+private fun smokeLaunch(fixture: String) =
+    BridgeTestLaunch(
+        firstLibrary = BridgeTestLibrary(name = RUN_LIBRARY, creatorName = "UI Test", deviceName = "UI Test Phone"),
+        fixturePath = fixture,
+    )
 
 /** The smoke tests use one album with one track. */
 private fun writeSmokeFixture(folder: File): String {

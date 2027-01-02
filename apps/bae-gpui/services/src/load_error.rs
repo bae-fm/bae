@@ -56,9 +56,6 @@ pub enum LoadAction {
     /// Offer the reset that loads the library again from where it is stored.
     OfferReset(BridgeStoredAt),
     SignIn(BridgeCloudProvider),
-    /// Finish the reset that stopped partway, which loads the library from there.
-    FinishReset(BridgeStoredAt),
-    FinishRestore,
     FinishDeletion,
 }
 
@@ -81,10 +78,7 @@ impl LoadError {
                 (error, Some(LoadAction::OfferReset(from)))
             }
             BridgeOpenError::ResetUnfinished { from, error } => {
-                (error, Some(LoadAction::FinishReset(from)))
-            }
-            BridgeOpenError::RestoreUnfinished { error } => {
-                (error, Some(LoadAction::FinishRestore))
+                return Self::reset(library_id, from, error)
             }
             BridgeOpenError::DeletionUnfinished { error } => {
                 (error, Some(LoadAction::FinishDeletion))
@@ -92,7 +86,7 @@ impl LoadError {
             BridgeOpenError::KeychainLocked { error } => {
                 (error, Some(LoadAction::RetryAfterUnlock))
             }
-            BridgeOpenError::Failed { error } => {
+            BridgeOpenError::RestoreUnfinished { error } | BridgeOpenError::Failed { error } => {
                 let action = retry(&error);
                 (error, action)
             }

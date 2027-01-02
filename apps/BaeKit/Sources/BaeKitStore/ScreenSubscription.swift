@@ -318,6 +318,7 @@ extension RatingSystemsSubscription: PulledSubscription {}
 extension DeviceStorageSubscription: PulledSubscription {}
 extension UnmeteredOnlySubscription: PulledSubscription {}
 extension SetupStatesSubscription: PulledSubscription {}
+extension StartWorkSubscription: PulledSubscription {}
 extension StorageSetupFinishingSubscription: PulledSubscription {}
 extension ListViewSubscription: PulledSubscription {}
 extension ListCountSubscription: PulledSubscription {}

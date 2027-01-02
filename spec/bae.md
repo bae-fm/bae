@@ -9483,7 +9483,8 @@ says why and the code finishes it too, signing in to the provider again, as a
 refused Dropbox or OneDrive sign-in needs; *Cancel* while it signs in gives up
 only the sign-in, and the restore stays to finish. A reset under way can't be
 cancelled, so finishing one offers no *Cancel*, apart from the one macOS,
-Windows and Linux offer while bae signs in again first. The Mac's screen offers
+Windows and Linux offer while bae signs in again first. A cancelled sign-in
+returns to the screen that offered it. The Mac's screen offers
 *Close*, which
 leaves the reset waiting. When bae cannot read the storage settings of a library
 whose reset stopped partway, it lists the library as one that cannot be read,
@@ -9492,7 +9493,9 @@ coven reads those settings before it finishes a reset. Cancelling a restore befo
 its new device registered gives it up, and this device's copy is the library
 again; after, coven keeps it, and the cancel shows "The restore cannot be
 cancelled: this device was already added to the library. Finish restoring to
-use the library." Going back leaves the library waiting and returns to the
+use the library." When the person cancels a restore that an open finishes, the
+app shows the screen that asks for the code in both cases, and does not go on
+to open the copy on this device. Going back leaves the library waiting and returns to the
 open library, to the Mac's library list, or on a phone with no library open,
 to onboarding.
 
@@ -9644,8 +9647,11 @@ fail, saying the laptop left the library and its files are still on it.
   succeeds clears the notice, and one that fails replaces its reason. *Retry* is
   also off while another library is removed, and on a Mac while one is counted.
   A record whose store coven still
-  lists stopped before the delete: it is cleared, and bae says the library is
-  still on this device, with nothing to retry.
+  lists stopped before the delete: bae clears the record, says once that the
+  library is still on this device, with nothing to retry, and goes on to open
+  the first library on the device. When that library opens, the app says so over
+  it. When none opens, the Mac, Windows and Linux apps say so on the first
+  screen.
 - **The restore code stays.** The restore code and S3 key coven saved in iCloud
   Keychain are Dan's, not the laptop's, and every one of his Apple devices sees
   them. Removing Household from the laptop keeps them: his other devices still
@@ -11319,6 +11325,28 @@ library of a readable code and names none for an unreadable one. On Android the
 question for an unreadable code names no cloud and no computer, since bae cannot
 read which one keeps the library.
 
+**What bae does as it starts.** Core finds the library to open, finishes its
+interrupted reset or restore, opens it and tells the app what to show, so the
+apps start the same way:
+
+1. Core reads the unfinished removals on the device. A removal with files left
+   to delete opens no library (§6.4), and the app shows that removal.
+2. Core lists the device's libraries, the active one first and then by name, and
+   takes the first whose name it can read (§6.2). When the removals or the
+   libraries can't be read, the app says why. When core finds no library to take,
+   the app shows its first screen. When the settings of the library it takes
+   can't be read, no library opens, and the app says why.
+3. Core opens that library. When its reset or restore stopped partway, core
+   finishes it first (§6.4).
+
+Opening a library from a list runs step 3 for that library. While core works,
+it says which of these runs: finding the libraries, opening one, finishing a
+reset, with the place it loads from, or finishing a restore. The app shows that
+work's screen with its steps. When the library doesn't open, the app shows what
+core answers: a locked keychain, a refused Dropbox or OneDrive sign-in, a
+restore that needs the person's current code, a reset that failed or is
+offered, a removal to finish, or why the open failed.
+
 When the system keychain refuses a library's key for now, the Mac shows the
 keychain screen and opens the library again once the person unlocks the
 keychain, and Android shows the failed open with *Retry*. iOS shows the
@@ -11337,10 +11365,8 @@ fails keeps the list it had. With no list, or with a list that says nothing
 about the library a screen asks about, such as one that failed to open, the
 menu and that screen show why the read failed.
 
-On Windows and Linux, bae checks for unfinished removals and uses the
-device's library order, which puts the active library first. When a removal
-stopped with files left to delete, the welcome view says why. When another
-try can work, the view offers *Retry* to finish the removal, also after a
+On Windows and Linux, when a removal stopped with files left to delete, the
+welcome view says why. When another try can work, the view offers *Retry* to finish the removal, also after a
 *Retry* that failed, as the Mac and phone apps do. When the first library
 cannot open as it stands,
 the view shows the reason for that library. A failure to discover or open a
@@ -11547,6 +11573,9 @@ waits for that close and gets its result: bae closes a library once. A request
 to open a library while the window closes cancels the quit. A request made
 before the close does not: the quit goes on whether that request ends on a
 locked keychain, an unfinished reset or restore, or a newly opened library.
+The quit waits for a library that opens, but not while bae signs in for an
+unfinished reset or finishes a reset or a restore: the next start finishes it.
+If the library's close then fails and bae stays open, bae cancels that work.
 *Cancel* on the screen that finishes a restore cancels the quit. A playback save
 that fails stops the quit and shows the failure, after a switch has replaced its
 library too. bae accepts no later launch from the start of a quit, and accepts
@@ -12528,7 +12557,7 @@ composition root work.
 
 | Crate | Kind | Holds |
 |---|---|---|
-| bae-app-base | composition root, with the library manager's domain work | the composition root: the bootstrap that opens a library, builds every long-lived part of it once and starts its services, and `OpenLibrary`, the open library, whose parts each interface takes and which closes them in order; casting, whose controller the bootstrap starts with the library's services and closing the library ends after playback, with its session server; the library, files and sync integration: the library manager and the long-lived parts it drives, which follow the preferences they act on, and the library's schema, assembled from each crate's parts of it (a phone's without import's) |
+| bae-app-base | composition root, with the library manager's domain work | the composition root: the start of the app, which finds the library to open, finishes its interrupted reset or restore and opens it (§9.1); the bootstrap that opens a library, builds every long-lived part of it once and starts its services, and `OpenLibrary`, the open library, whose parts each interface takes and which closes them in order; casting, whose controller the bootstrap starts with the library's services and closing the library ends after playback, with its session server; the library, files and sync integration: the library manager and the long-lived parts it drives, which follow the preferences they act on, and the library's schema, assembled from each crate's parts of it (a phone's without import's) |
 | bae-views | domain (the library views), with the apps' screen reads | the library's listing fragments that the interfaces read. Triggers update the listing tables in the write that changes their source data. The apps' remaining screen queries return generated records or types the crate defines by hand. bae-bridge-playlists runs the playlist screens' reads, and bae-bridge-search runs library search's |
 | bae-import-base | shared | import, desktop only: the values import's domains and the import service share, and the reading of a folder: the candidate key and the watched folders' paths, the drafts, the folder scanner, file tags and their snapshots, cue sheets, Disc IDs, rip readings, a candidate's documents and left-out inputs, audio layout and probes, cover art, triage, the track table and the mapping table, the groupings' values, the pane's session values and its draft, import failures, scan statuses, catalog sessions, the stored standings of a candidate with their runtime snapshot, and `ImportError` with every type it names. It writes none of the library's data. |
 | bae-import-tables | domain | import's tables, desktop only: watched folders, skipped candidates, folder scans, picture copies, import origin, release groupings, source releases, catalog apply steps, release sheet decisions, candidate state, credit resolutions and the release edit's reads, with `ImportTables`, a candidate's preparations and the part of the schema these tables make |
@@ -12992,8 +13021,8 @@ core's live read, Play on an album's page starts playback and the now playing
 bar shows its track, and a device with no library gets one from the host's
 calls, which the app opens. Each test waits for its result on the screen with
 its target's timeout as the limit and counts no work. The welcome on a phone
-creates no library, so the fourth test has the launch make the host's
-create-and-open calls that the Mac's welcome makes.
+creates no library, so the fourth test's launch has the host create the
+device's first library as it starts the app.
 
 ### 11.6 Counted SwiftUI work
 

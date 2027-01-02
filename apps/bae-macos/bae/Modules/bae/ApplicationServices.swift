@@ -68,9 +68,6 @@ final class ApplicationServices {
     /// Where an open library's screens save what the person chose, such as a
     /// list's sort.
     let defaults: UserDefaults
-    let openLocalHandle:
-        @Sendable (String, Bool, BridgeLibraryOpening) throws
-            -> AppHandle
     let mediaControlService: MediaControlService
     /// The name this Mac registers under when it joins or sets up a library.
     let deviceName: String
@@ -94,32 +91,22 @@ final class ApplicationServices {
         )
         let wiring = HostWiring.live(host: host, bugReporter: bugReports)
         #if DEBUG
-            let fixture = UITestFixture(
-                path: AppRuntime.libraryFixtureForUITesting(
-                    environment: baeAppProcessEnvironment
-                )
-            )
-            let openLocalHandle:
-                @Sendable (
-                    String, Bool, BridgeLibraryOpening
-                ) throws -> AppHandle = { libraryId, restorePlayback, opening in
-                    if let fixturePath = fixture.take() {
-                        return try initAppOnFixture(
-                            libraryId: libraryId,
-                            restorePlayback: restorePlayback,
-                            fixturePath: fixturePath,
-                            host: host,
-                            opening: opening
+            if AppRuntime.createsLibraryForUITesting(
+                environment: baeAppProcessEnvironment
+            ) {
+                host.setTestLaunch(
+                    launch: BridgeTestLaunch(
+                        firstLibrary: BridgeTestLibrary(
+                            name: nil,
+                            creatorName: "UI Test",
+                            deviceName: "UI Test Mac"
+                        ),
+                        fixturePath: AppRuntime.libraryFixtureForUITesting(
+                            environment: baeAppProcessEnvironment
                         )
-                    }
-                    return try wiring.openHandle(
-                        libraryId,
-                        restorePlayback,
-                        opening
                     )
-                }
-        #else
-            let openLocalHandle = wiring.openHandle
+                )
+            }
         #endif
         let deviceName = currentDeviceName()
         self.init(
@@ -133,7 +120,6 @@ final class ApplicationServices {
                 bugReporter: bugReports,
                 wiring: wiring
             ),
-            openLocalHandle: openLocalHandle,
             defaults: .standard
         )
     }
@@ -146,15 +132,11 @@ final class ApplicationServices {
         diagnostics: BridgeDiagnostics,
         deviceName: String,
         librarySetup: LibrarySetup,
-        openLocalHandle:
-            @escaping @Sendable (String, Bool, BridgeLibraryOpening) throws
-            -> AppHandle,
         defaults: UserDefaults
     ) {
         self.defaults = defaults
         self.host = host
         self.wiring = wiring
-        self.openLocalHandle = openLocalHandle
         self.diagnostics = diagnostics
         self.deviceName = deviceName
         mediaControlService = MediaControlService()

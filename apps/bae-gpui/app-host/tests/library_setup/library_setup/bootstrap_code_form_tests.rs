@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     code_as_entered, diagnostics::BugReports, BridgeCloudProvider, BridgeCodeInfo,
@@ -6,7 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeS3Credentials, BridgeStorageFailure, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, LibraryBootstrap, RunningCode,
+    BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, FinishAgain, LibraryBootstrap,
+    RunningCode,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -267,20 +268,34 @@ fn typed_code_waits_for_add(cx: &mut TestAppContext) {
     assert!(test.host.line.calls().is_empty());
 }
 
+/// The app's open finishes a restore of this device's copy, and the form shows that run. A
+/// finishing that did not reach the library's computer asks for the open again, and not for a code.
 #[gpui::test]
-fn finishing_a_restore_begins_at_once(cx: &mut TestAppContext) {
+fn follows_the_restore_that_an_open_finishes(cx: &mut TestAppContext) {
     let test = CodeTest::new(
         cx,
         BridgeCodeInfo::Restore { metadata: metadata(true) },
         CodeTarget::RestoreOver("library-1".into()),
     );
-    test.cancelled_answer();
+    let asked = Rc::new(Cell::new(0));
+    let counted = asked.clone();
+    let _asking = cx.update(|cx| {
+        cx.subscribe(&test.form, move |_, _: &FinishAgain, _| counted.set(counted.get() + 1))
+    });
+    let failure = BridgeStorageFailure::ComputerNotReached;
+    let unreached = BridgeErrorCategory::Storage { failure };
     test.edit(cx, |form, cx| {
-        form.resume_replacement(cx);
-        assert!(matches!(form.step(), CodeStep::Running(_)));
+        form.show_finishing(cx);
+        assert!(matches!(form.step(), CodeStep::Running(RunningCode::Restore)));
+    });
+    test.edit(cx, |form, cx| {
+        form.show_stopped_finishing(BridgeError::diagnostic(unreached, "no answer"), cx);
+        assert!(form.unreached());
+        form.confirm(cx);
     });
     test.settle(cx);
-    assert_eq!(test.arguments("resume_replacement"), ["library-1, by=restore"]);
+    assert_eq!(asked.get(), 1);
+    assert!(test.host.line.calls().is_empty());
 }
 
 #[gpui::test]

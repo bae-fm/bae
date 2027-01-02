@@ -33,7 +33,6 @@ import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
 import fm.bae.app.session.DeviceResetRun
-import fm.bae.app.session.StoppedReset
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
@@ -216,15 +215,21 @@ internal fun ResetUnfinishedRecovery(
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
-    val coreWaits = LocalCoreWaits.current
-    val finish = { stopped: StoppedReset ->
-        scope.launch { AppSessionHolder.finishReset(context, coreWaits, stopped, onScreen) }
-    }
     AndroidWelcomeResetUnfinished(
         words = remember(screen.from) { bridgeResetWords(screen.from) },
         error = screen.error,
-        onFinish = { finish(StoppedReset(screen.libraryId, screen.from)) },
-        onSignIn = { failure -> finish(StoppedReset(screen.libraryId, screen.from, refused = failure)) },
+        onFinish = { scope.launch { AppSessionHolder.openLibrary(context, screen.libraryId, onScreen) } },
+        onSignIn = { failure ->
+            scope.launch {
+                AppSessionHolder.finishResetSignedIn(
+                    context,
+                    screen.libraryId,
+                    screen.from,
+                    refused = failure,
+                    onScreen,
+                )
+            }
+        },
         onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
         modifier = modifier.countsLayout("ResetUnfinishedRecovery"),
     )
@@ -363,5 +368,5 @@ internal fun offeredRestore(
     title = context.getString(R.string.restore_device_title),
     message = context.coreString(offered.warning),
     onBack = { scope.launch { AppSessionHolder.openLibrary(context, offered.libraryId, onScreen) } },
-    start = RestoreOver.Start.CODE,
+    finishing = null,
 )

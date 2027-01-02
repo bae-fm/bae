@@ -14,10 +14,6 @@ import Testing
 @testable import baeWorkBudgets
 
 final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
-    let openError = Recorded<BridgeOpenError?>(nil)
-    /// Holds an open by id until the test signals it, so the test can act
-    /// while the library opens.
-    let openGate = Recorded<DispatchSemaphore?>(nil)
     /// How creating a library fails, when a test says it does.
     let createError = Recorded<BridgeError?>(nil)
     /// How each removal of a library that opens fails, while a test says
@@ -31,6 +27,7 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     func welcomeWiring() -> HostWiring {
         let base = wiring()
         return HostWiring(
+            loading: base.loading,
             openProgress: { [self] in
                 let progress = base.openProgress()
                 opening.change { $0 = progress.opening }
@@ -48,12 +45,12 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
             },
             resetSteps: base.resetSteps,
             unanswered: base.unanswered,
-            openHandle: { [self] id, restore, progress in
+            openHandle: { [self] id, progress in
                 line.record(
                     "openForRemoval",
-                    "\(id), \(restore), \(progressArgument(progress))"
+                    "\(id), \(progressArgument(progress))"
                 )
-                let handle = try base.openHandle(id, restore, progress)
+                let handle = try base.openHandle(id, progress)
                 guard let fake = handle as? FakeAppHandle else {
                     throw line.fail(
                         "The wiring opened a handle that is not a fake's"
@@ -159,22 +156,11 @@ final class WelcomeWindow {
     ) async throws {
         let host = WelcomeHost(libraries: libraries)
         prepare(host)
-        let openHandle = host.wiring().openHandle
-        let openLocal: FakeWelcomeApp.OpenHandle = { id, restore, opening in
-            host.line.record(
-                "openLibrary",
-                "\(id), \(restore), \(host.progressArgument(opening))"
-            )
-            host.openGate.value?.wait()
-            if let error = host.openError.value { throw error }
-            return try openHandle(id, restore, opening)
-        }
         try await FakeWelcomeApp.with(
             host: host,
             wiring: host.welcomeWiring(),
             scannerCamera: scannerCamera,
             links: links,
-            openLocalHandle: openLocal,
             launch: launch
         ) { app in
             defer {

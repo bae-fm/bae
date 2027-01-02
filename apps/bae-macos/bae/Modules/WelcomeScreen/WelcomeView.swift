@@ -19,11 +19,9 @@ public struct WelcomeView: View {
     /// A created, restored or joined library's open store, with the error a
     /// partly finished restore or join reported.
     let onLibraryReady: @MainActor (OpenedLibrary, BridgeError?) -> Void
-    /// Open one of this Mac's libraries by id.
+    /// Open one of this Mac's libraries by id, its unfinished reset or restore
+    /// finished first.
     let onOpenLibrary: (String) -> Void
-    /// Finish the reset or restore of a library's copy on this Mac that
-    /// stopped partway, with the one call that finishes it.
-    let onFinishReplacement: (String, UnfinishedReplacement) -> Void
     let onOfferReset: (String, BridgeStoredAt) -> Void
     /// Run again the step that `loadError` says failed, which its notice
     /// offers when `LoadError.offersRetry` says so.
@@ -84,7 +82,6 @@ public struct WelcomeView: View {
         onLibraryReady:
             @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void,
         onOpenLibrary: @escaping (String) -> Void,
-        onFinishReplacement: @escaping (String, UnfinishedReplacement) -> Void,
         onOfferReset: @escaping (String, BridgeStoredAt) -> Void,
         onRetry: @escaping (LoadError) -> Void,
         loadError: LoadError? = nil,
@@ -95,7 +92,6 @@ public struct WelcomeView: View {
         self.scannerCamera = scannerCamera
         self.onLibraryReady = onLibraryReady
         self.onOpenLibrary = onOpenLibrary
-        self.onFinishReplacement = onFinishReplacement
         self.onOfferReset = onOfferReset
         self.onRetry = onRetry
         self.loadError = loadError
@@ -139,7 +135,6 @@ public struct WelcomeView: View {
             launchProblems: launchProblems,
             canDeleteActiveLibrary: canDeleteActiveLibrary,
             onOpenLibrary: onOpenLibrary,
-            onFinishReplacement: onFinishReplacement,
             onOfferReset: onOfferReset,
             onRetry: onRetry,
             unreadableInstallation: unreadableInstallation,

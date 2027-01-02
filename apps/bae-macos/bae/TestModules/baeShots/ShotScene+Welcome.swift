@@ -92,7 +92,7 @@ extension ShotScene {
                                 deleteDisabled: false,
                                 actions: LibraryRow.MenuActions(
                                     details: {},
-                                    finish: { _, _ in },
+                                    open: { _ in },
                                     finishRemoving: { _ in },
                                     remove: { _ in }
                                 )
@@ -826,7 +826,6 @@ extension ShotScene {
                 scannerCamera: { _ in .unavailable },
                 onLibraryReady: { _, _ in },
                 onOpenLibrary: { _ in },
-                onFinishReplacement: { _, _ in },
                 onOfferReset: { _, _ in },
                 onRetry: { _ in },
                 step: WelcomeStep(),

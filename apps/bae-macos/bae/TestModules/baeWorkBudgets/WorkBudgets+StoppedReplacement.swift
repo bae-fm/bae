@@ -7,7 +7,7 @@ extension WorkBudgets {
         interaction: .welcomeRecovery(.finishRestore),
         turns: 3,
         reason:
-            "the finishing screen takes the welcome's place, starts the restore as it appears, then shows why it failed"
+            "the window shows the opening screen, then the finishing screen while the restore runs, then why it failed"
     )
 
     static let finishStoppedRestoreExceptions = exceptions(
@@ -21,7 +21,15 @@ extension WorkBudgets {
                     "MacButton": [.body: 9],
                     "MacSection": [.body: 4],
                 ]
-            )
+            ),
+            (
+                "the main window switches to opening, then to the screen that finishes the restore",
+                [
+                    "MainWindowRoot": [.body: 2],
+                    "WelcomeListingsScope": [.body: 2],
+                    "MacWelcomeWindow": [.body: 2],
+                ]
+            ),
         ]
     )
 

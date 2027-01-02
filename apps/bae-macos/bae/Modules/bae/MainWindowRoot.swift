@@ -105,7 +105,6 @@ struct MainWindowRoot: View {
             scannerCamera: appDelegate.scannerCamera,
             onLibraryReady: appDelegate.openOpenedLibrary,
             onOpenLibrary: appDelegate.openLocalLibrary(id:),
-            onFinishReplacement: appDelegate.presentFinishing,
             onOfferReset: {
                 appDelegate.presentDeviceReset(
                     libraryId: $0,
@@ -156,11 +155,11 @@ struct MainWindowRoot: View {
                     )
                 }),
                 onReset: {
-                    appDelegate.finishReset(libraryId: libraryId, from: from)
+                    appDelegate.openLocalLibrary(id: libraryId)
                 }
             )
-        case .restoreUnfinished(let libraryId):
-            finishRestoreView(libraryId: libraryId)
+        case .restoreUnfinished(let finishing):
+            finishRestoreView(finishing)
         case .keychainLocked:
             MacWelcomeOpeningLibraryLocked(
                 onRetry: appDelegate.retryKeychainOpen
@@ -199,20 +198,20 @@ struct MainWindowRoot: View {
         .id(libraryId)
     }
 
-    /// Finishing a restore of this device's copy that stopped partway: it
-    /// begins at once from what core kept, and the person's current restore
-    /// code finishes it too. The library can't open until it finishes, so
+    /// Finishing a restore of this device's copy that stopped partway, which
+    /// core runs from what it kept; once that stopped, the person's current
+    /// restore code finishes it. The library can't open until it finishes, so
     /// going back leaves it as it is.
-    private func finishRestoreView(libraryId: String) -> some View {
+    private func finishRestoreView(_ finishing: RestoreFinishing) -> some View {
         BootstrapCodeView(
             form: applicationServices.librarySetup.bootstrapForm(
-                entry: .finishRestore(libraryId: libraryId),
+                entry: .finishRestore(finishing),
                 onLibraryReady: appDelegate.openOpenedLibrary
             ),
             scannerCamera: appDelegate.scannerCamera,
             onBack: appDelegate.leaveRecovery
         )
-        .id(libraryId)
+        .id(ObjectIdentifier(finishing))
     }
 
     /// Main-window content while no library is open.
@@ -254,11 +253,11 @@ struct MainWindowRoot: View {
                     )
                 }),
                 onReset: {
-                    appDelegate.finishReset(libraryId: libraryId, from: from)
+                    appDelegate.openLocalLibrary(id: libraryId)
                 }
             )
-        case .restoreUnfinished(let libraryId):
-            finishRestoreView(libraryId: libraryId)
+        case .restoreUnfinished(let finishing):
+            finishRestoreView(finishing)
         case .keychainLocked:
             MacWelcomeOpeningLibraryLocked(
                 onRetry: appDelegate.retryKeychainOpen

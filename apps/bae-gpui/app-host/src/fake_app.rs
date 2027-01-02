@@ -772,6 +772,12 @@ impl FakeApp {
         self.settling.wait(&self.cx, |cx| self.all_unanswered(cx))
     }
 
+    /// Hands on each answer that the fake core owes and no test holds, for a look at the window
+    /// while a held call runs.
+    pub fn hand_on_answers(&self) {
+        self.host.line.drawn_at_each_answer(|| self.cx.run_until_parked());
+    }
+
     /// [`Self::settle`], with each frame `interval` after the one before.
     pub fn settle_frames(&self, interval: Duration) -> Result<(), String> {
         self.settling.wait_with_frame_interval(&self.cx, interval, |cx| self.all_unanswered(cx))

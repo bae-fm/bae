@@ -126,7 +126,7 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     reporter: diagnostics::Reporter,
-    screen: AppScreen,
+    screen: AppScreen<H>,
     /// The welcome screen, while the home shows with no library open.
     welcome: Option<(Entity<GpuiWelcome<H>>, Subscription)>,
     /// The menu bar of the screens that show no library, once the library host has started.

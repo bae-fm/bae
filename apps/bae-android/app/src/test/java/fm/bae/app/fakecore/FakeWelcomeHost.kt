@@ -20,7 +20,6 @@ import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
-import uniffi.bae_bridge_shared.BridgeReplacedBy
 import uniffi.bae_bridge_shared.BridgeStorageFailure
 import java.util.concurrent.ConcurrentLinkedQueue
 
@@ -84,6 +83,10 @@ internal class FakeWelcomeHost(
         return super.listLibraries()
     }
 
+    override suspend fun started() {
+        recorded += StartApp
+    }
+
     /** The computer that keeps the library of each code does not answer. */
     @Volatile
     var computerAway = false
@@ -102,11 +105,8 @@ internal class FakeWelcomeHost(
         libraryId: String,
         restorePlayback: Boolean,
     ) {
-        if (libraryId == bootstrapped.id && unfinishedRestore != null) {
-            throw BridgeOpenException.RestoreUnfinished(
-                BridgeException.Diagnostic(BridgeErrorCategory.ReplacementUnfinished(BridgeReplacedBy.RESTORE), "restore stopped"),
-            )
-        }
+        val stopped = unfinishedRestore
+        if (libraryId == bootstrapped.id && stopped != null) throw BridgeOpenException.RestoreUnfinished(stopped)
     }
 
     override fun newJoinControl(): BridgeJoinControl =
@@ -175,16 +175,6 @@ internal class FakeWelcomeHost(
     ): BridgeBootstrapResult {
         recorded += WelcomeCall.Replace(libraryId, code, credentials, deviceName)
         return publishLibrary()
-    }
-
-    override suspend fun resumeReplacement(
-        libraryId: String,
-        by: BridgeReplacedBy,
-        setup: BridgeLibrarySetup,
-        cancellation: BridgeCancellation,
-    ): BridgeBootstrapResult {
-        recorded += ResumeReplacement(libraryId, by)
-        throw checkNotNull(unfinishedRestore) { "the fake has no unfinished restore" }
     }
 
     override suspend fun savedRestoreCodes(): BridgeSavedRestoreListing {

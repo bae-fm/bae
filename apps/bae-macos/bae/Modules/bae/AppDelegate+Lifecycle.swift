@@ -172,7 +172,7 @@ extension AppDelegate {
             // was ever opened), so there's nothing left to save.
             return .terminateNow
         }
-        prepareForLibraryShutdown()
+        prepareForLibraryShutdown(quitting: true)
         // Quitting shows no screen of the close's steps.
         let shutdown = beginLibraryShutdown(appService, showing: nil)
         UnansweredCommand.task(
@@ -247,5 +247,21 @@ extension AppDelegate {
         for folder in folders {
             entry.take(folder)
         }
+    }
+
+    /// Open the library after the active one that opens when `offset` is
+    /// positive, and the one before it otherwise; core names both in the
+    /// listing and wraps at the ends.
+    func switchLibrary(byOffset offset: Int) {
+        guard let neighbors = libraryListing.activeNeighbors else {
+            baeAppLogger.debug(
+                "No other library opens, so there is no library to switch to"
+            )
+            return
+        }
+        openLocalLibrary(
+            id: offset > 0
+                ? neighbors.nextId : neighbors.previousId
+        )
     }
 }

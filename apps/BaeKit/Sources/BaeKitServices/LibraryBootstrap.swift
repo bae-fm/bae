@@ -135,23 +135,6 @@ public final class LibraryBootstrap {
         }
     }
 
-    /// Finish a restore of this device's copy of a library that stopped
-    /// partway, from what core kept on the device: no code, and no sign-in.
-    /// Cancelling stops it as it stops any restore; once this device
-    /// registered, the restore stays unfinished and the call says so.
-    public func finishRestore(libraryId: String) async throws
-        -> BridgeBootstrapResult
-    {
-        try await runRestore { setup, cancellation in
-            try await self.host.resumeReplacement(
-                libraryId: libraryId,
-                by: .restore,
-                setup: setup,
-                cancellation: cancellation
-            )
-        }
-    }
-
     /// Finish a restore onto this device that stopped after it recorded
     /// itself, from what core kept: no code, and a sign-in only when the kept
     /// one is gone or refused. Cancelling stops it as it stops any restore;

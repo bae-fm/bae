@@ -5,12 +5,14 @@ import androidx.compose.runtime.State
 import fm.bae.app.DisplayError
 import fm.bae.app.FailedStep
 import fm.bae.app.ScreenFailure
+import fm.bae.app.data.LibraryLoading
 import fm.bae.app.displayError
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeOpenProgress
@@ -127,12 +129,14 @@ sealed interface AppScreen {
     ) : Recovery
 
     /**
-     * A restore of this device's copy of the library stopped partway.
-     * Finishing it from what core kept begins at once; the person's current
-     * restore code finishes it too, and the library opens once it finishes.
+     * A restore of this device's copy of the library stopped partway, and
+     * [finishing] is where the open that finishes it from what core kept
+     * stands. Once it stopped, the person's current restore code finishes it
+     * too, and the library opens once it finishes.
      */
     data class RestoreUnfinished(
         override val libraryId: String,
+        val finishing: RestoreFinishing,
     ) : Recovery
 
     /**
@@ -189,9 +193,22 @@ sealed interface AppScreen {
     }
 }
 
+/** Where finishing a restore of this device's copy of a library stands, which core runs as the app opens it. */
+sealed interface RestoreFinishing {
+    /** The open that [loading] follows finishes it. */
+    class Running(
+        val loading: LibraryLoading,
+    ) : RestoreFinishing
+
+    /** It stopped with [error]. */
+    class Stopped(
+        val error: BridgeException,
+    ) : RestoreFinishing
+}
+
 /**
  * What the app offers after a failed open that it shows, as the case of [BridgeOpenException] says. A reset or
- * restore that stopped partway has no offer: the app finishes it at once and never shows it as a failed open.
+ * restore that core could not finish has no offer: a screen of its own finishes it.
  */
 sealed interface OpenFailureOffer {
     /** A reset loads the library again [from] where it is stored, so the app offers it in place of Retry. */

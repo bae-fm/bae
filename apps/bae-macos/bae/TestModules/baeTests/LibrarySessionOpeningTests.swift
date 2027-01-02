@@ -20,13 +20,8 @@ struct LibrarySessionOpeningTests {
     )
     func librarySessionOpensWithTheServiceItMakes() async throws {
         let handle = FakeAppHandle()
-        let opened = CallLog<String>()
         var made: [bae.AppService] = []
         let opener = Opener(
-            makeHandle: { libraryId, _ in
-                opened.record(libraryId)
-                return handle
-            },
             makeService: { handle, _, _ in
                 let service = makeAppService(handle: handle)
                 made.append(service)
@@ -36,9 +31,9 @@ struct LibrarySessionOpeningTests {
 
         let outcomes = CallLog<Opener.Outcome>()
         opener.open(
-            libraryId: "library-1",
-            progress: FakeBridgeHost().openProgress()
-        ) { outcomes.record($0) }
+            { (handle, nil) },
+            onOutcome: { outcomes.record($0) }
+        )
         // The open reads whether uploads are paused, the saving, the recorded
         // storage and the configuration, one after another.
         for _ in 0..<4 {
@@ -48,7 +43,7 @@ struct LibrarySessionOpeningTests {
         try await Wait.until { !outcomes.all.isEmpty }
 
         let outcome = outcomes.all.first
-        guard case .opened(let service) = outcome else {
+        guard case .opened(let service, warning: nil) = outcome else {
             Issue.record(
                 "the open should succeed, got \(String(describing: outcome))"
             )
@@ -56,7 +51,6 @@ struct LibrarySessionOpeningTests {
         }
         #expect(made.count == 1)
         #expect(service === made.first)
-        #expect(opened.all == ["library-1"])
         #expect(
             !handle.line.calls.all.contains { $0.name == "closeLibrary" }
         )

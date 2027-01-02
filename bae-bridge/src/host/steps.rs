@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use super::BridgeHost;
-use crate::{BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibrarySetup};
+use crate::{BridgeLibraryClosing, BridgeLibraryLoading, BridgeLibraryOpening, BridgeLibrarySetup};
 
 #[uniffi::export]
 impl BridgeLibraryOpening {
@@ -22,6 +22,15 @@ impl BridgeLibrarySetup {
     #[uniffi::constructor]
     pub fn new(host: Arc<BridgeHost>) -> Arc<Self> {
         crate::screens::library_setup(host.operations.clone())
+    }
+}
+
+#[uniffi::export]
+impl BridgeLibraryLoading {
+    /// A loading whose streams the app pulls on `host`'s runtime.
+    #[uniffi::constructor]
+    pub fn new(host: Arc<BridgeHost>) -> Arc<Self> {
+        crate::screens::library_loading(host.operations.clone())
     }
 }
 

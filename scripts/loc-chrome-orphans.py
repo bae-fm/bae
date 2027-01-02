@@ -89,7 +89,7 @@ def shared_source(path):
     }
     if excluded_dirs.intersection(part.lower() for part in path.parts[:-1]):
         return False
-    if path.stem in {"UITestFixture", "PreviewData"} or path.stem.startswith("PreviewData+"):
+    if path.stem == "PreviewData" or path.stem.startswith("PreviewData+"):
         return False
     if path.suffix == ".rs" and (path.name == "build.rs" or path.stem.endswith(("_test", "_tests"))):
         return False

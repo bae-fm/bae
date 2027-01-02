@@ -106,26 +106,18 @@ struct LibrarySessionTests {
             try await welcome.countPress(.libraryOpening(.retryList), "Retry") {
                 try welcome.control("Retry") != nil
             }
-            // The launch's read, then the welcome's own as it shows again.
-            #expect(welcome.calls("listLibraries").count == 2)
+            #expect(welcome.calls("startApp").count == 1)
+            // The welcome's own read, as it shows again.
+            #expect(welcome.calls("listLibraries").count == 1)
             try Self.expectOneFailedReadNotice(welcome)
 
             welcome.host.listLibrariesFailure.change { $0 = nil }
-            welcome.host.line.hold(call: "listLibraries")
+            welcome.host.line.hold(call: "startApp")
             try welcome.press("Retry")
             try await welcome.settleLoading {
                 try welcome.shows("Finding your libraries…")
             }
-            // The launch's read, then the welcome's own as it shows again.
-            try #require(
-                welcome.host.line.handOnHeld(call: "listLibraries")
-            )
-            try await welcome.settle {
-                try welcome.control("Create new library…") != nil
-            }
-            try #require(
-                welcome.host.line.handOnHeld(call: "listLibraries")
-            )
+            try #require(welcome.host.line.handOnHeld(call: "startApp"))
             try await welcome.settle {
                 try welcome.control("Create new library…") != nil
             }
@@ -191,9 +183,9 @@ extension LibrarySessionTests {
             #expect(welcome.calls("openLibrary").isEmpty)
             #expect(
                 welcome.sessionCalls == [
-                    "openLibrary \(Self.home.id), true, progress",
-                    "openLibrary \(Self.other.id), true, progress",
-                    "openLibrary \(Self.third.id), true, progress",
+                    "openLibrary \(Self.home.id), true",
+                    "openLibrary \(Self.other.id), true",
+                    "openLibrary \(Self.third.id), true",
                 ]
             )
         }
@@ -205,13 +197,11 @@ extension LibrarySessionTests {
             let delegate = welcome.app.delegate
             try await welcome.launch { welcome.app.libraryIsOpen }
             let open = try #require(delegate.appService)
-            let gate = DispatchSemaphore(value: 0)
-            welcome.host.openGate.change { $0 = gate }
-            welcome.host.openError.change { $0 = Self.locked }
+            welcome.host.line.hold(call: "openLibrary")
             try welcome.app.delegate.chooseFromOpenLibrary(Self.other.title)
             try await welcome.held(
                 "openLibrary",
-                arguments: "\(Self.other.id), true, progress"
+                arguments: "\(Self.other.id), true"
             )
 
             try await welcome.count(
@@ -219,9 +209,8 @@ extension LibrarySessionTests {
                 whileLoading: true
             ) {
                 try welcome.app.delegate.chooseFromOpenLibrary(Self.home.title)
-                gate.signal()
-                // The open given up ends off the main thread, with the
-                // library's screen already back, so no settle waits for it.
+                // The open given up ends with the library's screen already
+                // back, so no settle waits for it.
                 try await Wait.until("the open given up to end") {
                     delegate.openProgress == nil
                 }
@@ -261,7 +250,7 @@ extension LibrarySessionTests {
             )
             #expect(
                 welcome.sessionCalls == [
-                    "openLibrary \(Self.home.id), true, progress",
+                    "openLibrary \(Self.home.id), true",
                     "openOpenedLibrary true",
                     "closeLibrary ",
                 ]
@@ -360,7 +349,7 @@ extension LibrarySessionTests {
             }
             #expect(try welcome.control("Try again") != nil)
             #expect(try welcome.control("Details") == nil)
-            let open = "openLibrary \(Self.home.id), true, progress"
+            let open = "openLibrary \(Self.home.id), true"
             #expect(welcome.sessionCalls == [open, open])
         }
     }
@@ -380,7 +369,7 @@ extension LibrarySessionTests {
             }
             #expect(
                 welcome.calls("openLibrary") == [
-                    "\(Self.home.id), true, progress"
+                    "\(Self.home.id), true"
                 ]
             )
 

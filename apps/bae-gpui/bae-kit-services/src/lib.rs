@@ -37,11 +37,13 @@ mod library_bootstrap_host;
 mod library_closing_steps;
 mod library_create;
 mod library_listing;
+mod library_loading;
 mod library_open_progress;
 mod library_projection_store;
 mod library_removals;
 mod library_session_opener;
 mod library_setup_steps;
+mod library_startup;
 mod lightbox_failure;
 mod list_answers;
 mod live_search_results;
@@ -80,7 +82,7 @@ pub use album_search::{album_search_rows, AlbumSearchOpener};
 pub use app_service::{AppService, PlaybackReadings};
 pub use async_subscription_reader::AsyncSubscriptionReader;
 pub use bootstrap_code_form::{
-    BootstrapCodeForm, CodeAction, CodeStep, CodeTarget, PreparedSetup, RunningCode,
+    BootstrapCodeForm, CodeAction, CodeStep, CodeTarget, FinishAgain, PreparedSetup, RunningCode,
 };
 pub use bridge_list_queries::{
     BesideRows, BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, ListWindow,
@@ -135,6 +137,7 @@ pub use library_bootstrap_host::{
 pub use library_closing_steps::LibraryClosingSteps;
 pub use library_create::{CreateLibraryForm, LibrarySetup};
 pub use library_listing::{LibraryListing, LibraryStandingRead, WelcomeListings};
+pub use library_loading::{LibraryLoading, LibraryLoadingObject, RestoreFinishing};
 pub use library_open_progress::LibraryOpenProgress;
 pub use library_projection_store::{LibraryProjectionStore, LibrarySearch};
 pub use library_removals::{
@@ -143,6 +146,7 @@ pub use library_removals::{
 };
 pub use library_session_opener::{close_library, LibrarySession, LibrarySessionOpener, Outcome};
 pub use library_setup_steps::{LibrarySetupObject, LibrarySetupSteps};
+pub use library_startup::{LibraryStartup, OpenAnswer, OpenedHandle, StartupAnswer};
 pub use lightbox_failure::LightboxFailure;
 pub use live_search_results::{ArtistSearchResults, LiveSearchResults};
 pub use paginated_list::{ListAnchor, ListFollowedMarkAnswered, ListReadFailed, PaginatedList};
@@ -189,15 +193,15 @@ use std::sync::Arc;
 
 use bae_bridge::{
     AppHandle, ArtworkAnalyzerCallback, BridgeAskedLibraryListing, BridgeHost,
-    BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibraryRemoval, BridgeLibrarySetup,
-    BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
+    BridgeLibraryClosing, BridgeLibraryLoading, BridgeLibraryOpening, BridgeLibraryRemoval,
+    BridgeLibrarySetup, FastValueStream, OpenedLibrary,
 };
 use bae_bridge_playback::BridgePlayback;
 use bae_bridge_shared::{BridgeError, BridgeLibraryStanding, BridgeOpenError};
 use bae_gpui_bae_kit::{
-    BridgeConfig, BridgeFastValueChange, BridgePlaylists, BridgeRecordedStorage, BridgeSaving,
-    BridgeSettings, BridgeTrackBufferedChange, BridgeTransfersFastValueChange, TrackBufferedStream,
-    TransfersFastValueStream,
+    BridgeCancellation, BridgeConfig, BridgeFastValueChange, BridgePlaylists,
+    BridgeRecordedStorage, BridgeSaving, BridgeSettings, BridgeTrackBufferedChange,
+    BridgeTransfersFastValueChange, TrackBufferedStream, TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_store::{pulled, FastStream, PulledValues};
 
@@ -206,6 +210,34 @@ pub trait LibraryHost: Send + std::marker::Sync + 'static {
     type Handle: LibrarySessionHandle + LibraryCalls;
     type Opening: LibraryOpening;
     type Setup: LibrarySetupObject;
+    type Loading: LibraryLoadingObject<Opening = Self::Opening, Setup = Self::Setup>;
+
+    /// Starts the app: opens the first library on this computer, its unfinished reset or restore
+    /// finished first. `cancellation`, or dropping the call, stops finishing a restore.
+    fn start_app(
+        self: Arc<Self>,
+        restore_playback: bool,
+        loading: Arc<Self::Loading>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> impl Future<Output = Result<LibraryStartup<OpenAnswer<Self::Handle>>, BridgeError>> + Send;
+    /// Opens the library `library_id` as [`Self::start_app`] opens the first one.
+    fn open_library(
+        self: Arc<Self>,
+        library_id: String,
+        restore_playback: bool,
+        loading: Arc<Self::Loading>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> impl Future<Output = OpenAnswer<Self::Handle>> + Send;
+    /// Signs in to the library's provider again, finishes the reset of `library_id` that stopped
+    /// partway through that sign-in, and opens the library. `cancellation`, or dropping the call,
+    /// stops the sign-in: a reset under way goes on.
+    fn finish_reset_signed_in(
+        self: Arc<Self>,
+        library_id: String,
+        restore_playback: bool,
+        loading: Arc<Self::Loading>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> impl Future<Output = OpenAnswer<Self::Handle>> + Send;
 
     /// The libraries on this computer, and whether they include the one `asked` names.
     fn list_libraries(
@@ -216,9 +248,6 @@ pub trait LibraryHost: Send + std::marker::Sync + 'static {
         self: Arc<Self>,
         library_id: String,
     ) -> impl Future<Output = Result<BridgeLibraryStanding, BridgeError>> + Send;
-    fn unfinished_removal(
-        self: Arc<Self>,
-    ) -> impl Future<Output = Result<Option<BridgeUnfinishedRemoval>, BridgeError>> + Send;
     fn finish_removals(
         self: Arc<Self>,
         setup: Arc<Self::Setup>,
@@ -229,14 +258,8 @@ pub trait LibraryHost: Send + std::marker::Sync + 'static {
     fn setup(self: Arc<Self>) -> Arc<Self::Setup>;
     fn opening(self: Arc<Self>) -> Arc<Self::Opening>;
     fn closing(self: Arc<Self>) -> Arc<<Self::Handle as LibrarySessionHandle>::Closing>;
-
-    fn open_library(
-        self: Arc<Self>,
-        library_id: String,
-        restore_playback: bool,
-        opening: Arc<Self::Opening>,
-        background: &gpui::BackgroundExecutor,
-    ) -> impl Future<Output = Result<Arc<Self::Handle>, BridgeOpenError>> + Send;
+    /// What a call that opens a library is handed.
+    fn loading(self: Arc<Self>) -> Arc<Self::Loading>;
 }
 
 pub trait LibraryOpening: Send + std::marker::Sync + 'static {
@@ -361,6 +384,46 @@ impl LibraryHost for BridgeHost {
     type Handle = AppHandle;
     type Opening = BridgeLibraryOpening;
     type Setup = BridgeLibrarySetup;
+    type Loading = BridgeLibraryLoading;
+
+    async fn start_app(
+        self: Arc<Self>,
+        restore_playback: bool,
+        loading: Arc<BridgeLibraryLoading>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> Result<LibraryStartup<OpenAnswer<AppHandle>>, BridgeError> {
+        Ok(BridgeHost::start_app(self, restore_playback, loading, cancellation).await?.into())
+    }
+
+    async fn open_library(
+        self: Arc<Self>,
+        library_id: String,
+        restore_playback: bool,
+        loading: Arc<BridgeLibraryLoading>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> OpenAnswer<AppHandle> {
+        BridgeHost::open_library(self, library_id, restore_playback, loading, cancellation)
+            .await
+            .map(Into::into)
+    }
+
+    async fn finish_reset_signed_in(
+        self: Arc<Self>,
+        library_id: String,
+        restore_playback: bool,
+        loading: Arc<BridgeLibraryLoading>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> OpenAnswer<AppHandle> {
+        BridgeHost::finish_reset_signed_in(
+            self,
+            library_id,
+            restore_playback,
+            loading,
+            cancellation,
+        )
+        .await
+        .map(Into::into)
+    }
 
     fn list_libraries(
         self: Arc<Self>,
@@ -374,12 +437,6 @@ impl LibraryHost for BridgeHost {
         library_id: String,
     ) -> impl Future<Output = Result<BridgeLibraryStanding, BridgeError>> + Send {
         BridgeHost::library_standing(self, library_id)
-    }
-
-    fn unfinished_removal(
-        self: Arc<Self>,
-    ) -> impl Future<Output = Result<Option<BridgeUnfinishedRemoval>, BridgeError>> + Send {
-        BridgeHost::unfinished_removal(self)
     }
 
     fn finish_removals(
@@ -405,15 +462,8 @@ impl LibraryHost for BridgeHost {
         BridgeLibraryClosing::new(self)
     }
 
-    fn open_library(
-        self: Arc<Self>,
-        library_id: String,
-        restore_playback: bool,
-        opening: Arc<Self::Opening>,
-        background: &gpui::BackgroundExecutor,
-    ) -> impl Future<Output = Result<Arc<Self::Handle>, BridgeOpenError>> + Send {
-        background
-            .spawn(async move { bae_bridge::init_app(library_id, restore_playback, self, opening) })
+    fn loading(self: Arc<Self>) -> Arc<BridgeLibraryLoading> {
+        BridgeLibraryLoading::new(self)
     }
 }
 

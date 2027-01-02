@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeInviteInfo, BridgeS3Credentials,
 };
 use bae_gpui_bae_kit_services::{
-    BootstrapCodeForm, CodeStep, CodeTarget, HostWiring, LibraryBootstrap, LibraryBootstrapHost,
-    PreparedSetup, RunningCode,
+    BootstrapCodeForm, CodeStep, CodeTarget, FinishAgain, HostWiring, LibraryBootstrap,
+    LibraryBootstrapHost, PreparedSetup, RestoreFinishing, RunningCode,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
@@ -35,13 +35,13 @@ use crate::{
 };
 
 /// How the flow starts.
-pub(crate) enum AddCodeStart {
+pub(crate) enum AddCodeStart<H: LibraryBootstrapHost> {
     Enter,
     Scan,
     /// Look for an unfinished join, then a restore, showing nothing until one goes on.
     Resume,
     /// Restore over this computer's copy of a library.
-    Restore(LibraryRestore),
+    Restore(LibraryRestore<H>),
 }
 
 /// What the first screen shows of what this computer has under way.
@@ -55,6 +55,8 @@ pub(crate) struct UnfinishedSetupShown {
 
 pub(crate) enum AddCodeEvent<P> {
     Closed,
+    /// Open this library again, which finishes its restore from what core kept.
+    FinishAgain(String),
     Ready(Arc<P>, Option<BridgeError>),
 }
 
@@ -87,7 +89,7 @@ pub(crate) struct GpuiWelcomeAddCode<H: LibraryBootstrapHost> {
     /// none is typed.
     join_resumed_at_launch: bool,
     /// The restore of a library's copy that the flow is for.
-    restore: Option<LibraryRestore>,
+    restore: Option<LibraryRestore<H>>,
     /// Whether the scanner shows in place of Enter code.
     scanning: bool,
     /// While the flow looks for unfinished setups, what it has found.
@@ -101,7 +103,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
     pub(crate) fn new(
         wiring: HostWiring<H>,
         context: GpuiWelcomeContext,
-        start: AddCodeStart,
+        start: AddCodeStart<H>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -110,12 +112,16 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             AddCodeStart::Enter | AddCodeStart::Scan | AddCodeStart::Resume => None,
         };
         let target = match &restore {
-            Some(LibraryRestore::Over { library_id, .. } | LibraryRestore::Finish(library_id)) => {
-                CodeTarget::RestoreOver(library_id.clone())
-            }
+            Some(restore) => CodeTarget::RestoreOver(restore.library_id().to_owned()),
             None => CodeTarget::Add,
         };
-        let bootstrap = cx.new(|_| LibraryBootstrap::default());
+        let bootstrap = match &restore {
+            Some(LibraryRestore::Finish {
+                finishing: RestoreFinishing::Running(finishing),
+                ..
+            }) => finishing.clone(),
+            Some(_) | None => cx.new(|_| LibraryBootstrap::default()),
+        };
         let form = cx.new(|cx| {
             BootstrapCodeForm::new(
                 wiring.host().clone(),
@@ -169,6 +175,10 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 view.withdraw_sheet(window, cx);
                 cx.emit(AddCodeEvent::Ready(setup.library.clone(), setup.warning.clone()));
             }),
+            cx.subscribe(&form, |view, _, _: &FinishAgain, cx| {
+                let restore = view.restore.as_ref().expect("only a finishing is tried again");
+                cx.emit(AddCodeEvent::FinishAgain(restore.library_id().to_owned()));
+            }),
             cx.observe(&bootstrap, |_, _, cx| cx.notify()),
             cx.observe(&context.theme, |_, _, cx| cx.notify()),
             cx.observe(&context.strings, |_, _, cx| cx.notify()),
@@ -199,8 +209,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         match start {
             AddCodeStart::Scan => view.open_scanner(window, cx),
             AddCodeStart::Resume => view.form.update(cx, |form, cx| form.resume_unfinished(cx)),
-            AddCodeStart::Restore(LibraryRestore::Finish(_)) => {
-                view.form.update(cx, |form, cx| form.resume_replacement(cx));
+            AddCodeStart::Restore(LibraryRestore::Finish { finishing, .. }) => {
+                view.form.update(cx, |form, cx| match finishing {
+                    RestoreFinishing::Running(_) => form.show_finishing(cx),
+                    RestoreFinishing::Stopped(error) => form.show_stopped_finishing(error, cx),
+                });
             }
             AddCodeStart::Enter | AddCodeStart::Restore(LibraryRestore::Over { .. }) => {}
         }
@@ -529,7 +542,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                     LibraryRestore::Over { warning, .. } => {
                         CodeRequest::RestoreOver { warning: warning.clone(), scan }
                     }
-                    LibraryRestore::Finish(_) => CodeRequest::FinishRestore { scan },
+                    LibraryRestore::Finish { .. } => CodeRequest::FinishRestore { scan },
                 }
             }
         };

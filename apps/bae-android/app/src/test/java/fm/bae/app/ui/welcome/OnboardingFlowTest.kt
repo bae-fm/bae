@@ -7,10 +7,13 @@ import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.coreString
+import fm.bae.app.data.LibraryLoading
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.fakecore.FakeBridgeCancellation
+import fm.bae.app.fakecore.FakeLibraryLoading
 import fm.bae.app.fakecore.FakeLibrarySetup
 import fm.bae.app.fakecore.NoJoinsHost
+import fm.bae.app.session.RestoreFinishing
 import fm.bae.fastvalues.LatestStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,9 +47,9 @@ import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
-import uniffi.bae_bridge_shared.BridgeReplacedBy
 import uniffi.bae_bridge_shared.BridgeStorageFailure
 import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.NoHandle as SharedNoHandle
 
 /** A scanned code goes straight into adding this device; a typed one shows what it read first. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -54,17 +57,13 @@ import uniffi.bae_bridge_shared.BridgeStorageLocation
 class OnboardingFlowTest {
     /**
      * A host whose restore from a code records the code and runs until the
-     * test ends, whose finishing of a replacement records the library and
-     * call, then fails with [finishFailure], or runs until the test ends
-     * without one. It answers [setupFound] as the unfinished setup and records
+     * test ends. It answers [setupFound] as the unfinished setup and records
      * in [setupLooks] the library that each look named, and records each
      * restore it finishes, which runs until the test ends. A restore from a
      * code answers [restoreAnswer] when a test sets one.
      */
     private class RestoreRecordingHost : NoJoinsHost() {
         val restoredCodes = mutableListOf<String>()
-        val finished = mutableListOf<Pair<String, BridgeReplacedBy>>()
-        var finishFailure: BridgeException? = null
 
         /** What core answers the unfinished setup is, and the library each look named. */
         var setupFound: BridgeUnfinishedSetup? = null
@@ -144,17 +143,6 @@ class OnboardingFlowTest {
             cancellation: BridgeCancellation,
         ): BridgeBootstrapResult {
             resumed += restore
-            awaitCancellation()
-        }
-
-        override suspend fun resumeReplacement(
-            libraryId: String,
-            by: BridgeReplacedBy,
-            setup: BridgeLibrarySetup,
-            cancellation: BridgeCancellation,
-        ): BridgeBootstrapResult {
-            finished += libraryId to by
-            finishFailure?.let { throw it }
             awaitCancellation()
         }
 
@@ -437,34 +425,44 @@ class OnboardingFlowTest {
         assertEquals(emptyList<String>(), host.restoredCodes)
     }
 
-    /** A restore over this device's copy that stopped partway, whose screen finishes it. */
-    private val finishing =
+    /** A restore over this device's copy that stopped partway, which the app's open finishes as [finishing] says. */
+    private fun finishingRestore(finishing: RestoreFinishing) =
         RestoreOver(
             libraryId = "library-1",
             title = "Finish restoring this library",
             message = "Restoring this library on this device did not finish.",
             onBack = {},
-            start = RestoreOver.Start.FINISH,
+            finishing = finishing,
         )
 
-    /** A restore that stopped partway finishes from what core kept as soon as its screen opens, with no code. */
+    /** The screen of a restore that the app's open finishes shows it running, and its Cancel stops the open. */
     @Test
-    fun finishingARestoreBeginsAtOnceWithoutACode() {
-        val flow = newFlow(finishing)
+    fun aFinishingRestoreShowsAsRunningAndCancelStopsTheOpen() {
+        var cancels = 0
+        val cancellation =
+            object : BridgeCancellation(SharedNoHandle) {
+                override fun cancel() {
+                    cancels += 1
+                }
+            }
+        val loading = LibraryLoading(FakeLibraryLoading(), cancellation, scope, BugReports())
+        val restore = finishingRestore(RestoreFinishing.Running(loading))
+        val flow = newFlow(restore)
 
         val running = flow.step as OnboardingStep.Running
-        assertEquals(OnboardingStep.FinishRestore(finishing), running.from)
-        assertEquals(listOf("library-1" to BridgeReplacedBy.RESTORE), host.finished)
+        assertEquals(OnboardingStep.FinishRestore(restore), running.from)
+        flow.cancel()
+        assertEquals(1, cancels)
     }
 
-    /** A finish that fails returns to the code screen, where the person's current code finishes it too. */
+    /** A finish that stopped shows the code screen with why, where the person's current code finishes it too. */
     @Test
-    fun aFailedFinishReturnsToTheCodeToFinishWith() {
-        host.finishFailure = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
-        val flow = newFlow(finishing)
+    fun aStoppedFinishShowsTheCodeToFinishWith() {
+        val offline = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
+        val restore = finishingRestore(RestoreFinishing.Stopped(offline))
+        val flow = newFlow(restore)
 
-        assertEquals(listOf("library-1" to BridgeReplacedBy.RESTORE), host.finished)
-        assertEquals(OnboardingStep.EnterCode(finishing), flow.step)
+        assertEquals(OnboardingStep.EnterCode(restore), flow.step)
         assertEquals(DisplayError("failed", "offline"), flow.error)
     }
 

@@ -145,9 +145,7 @@ impl SettingsPeople {
 
     /// Hands on each answer that the fake core owes and no test holds.
     pub(super) fn hand_on_answers(&self) {
-        while self.app.host.line.hand_on_next() {
-            self.app.cx.run_until_parked();
-        }
+        self.app.hand_on_answers();
     }
 
     /// The arguments of each call named `name` that the fake core has taken.

@@ -73,10 +73,11 @@ fn restore_stopped() -> BridgeLibraryState {
 }
 
 /// A computer whose listing has a library whose reset or restore stopped partway, as `state`
-/// says, after one that can't open.
+/// says, after one that can't be read, so that the launch shows the list.
 fn stopped(state: BridgeLibraryState) -> FakeBridgeHost {
     let mut broken = FakeLibrary::new("broken");
-    broken.library.state = BridgeLibraryState::NameUnreadable;
+    let error = diagnostic(BridgeErrorCategory::Database);
+    broken.library.state = BridgeLibraryState::Unreadable { error };
     let mut library = FakeLibrary::new("library-2");
     library.library.state = state;
     let mut host = FakeBridgeHost::empty_device();
@@ -98,7 +99,7 @@ fn finish_from_menu(app: &mut FakeApp, title: &'static str) {
     );
     app.interaction(
         WorkBudget::discrete("Finish what stopped")
-            .allow_draws(8, "The reset shows its steps before it says why it failed"),
+            .allow_draws(9, "The open and the finishing show before the app says why it failed"),
         |window| choose_line(window, title),
     );
 }
@@ -329,7 +330,7 @@ async fn a_stopped_reset_finishes_from_the_menu(_cx: &mut TestAppContext) {
     assert!(shows(&mut app, "Finish reset from cloud?"));
     answer_with_library(&app.host, "library-2");
     press(&mut app, "reset-finish");
-    assert_eq!(app.host.line.call_count("resume_replacement"), 2);
+    assert_eq!(app.host.line.call_count("finish_reset"), 2);
     assert!(!has(&mut app, "reset-finish"));
     app.finish();
 }
@@ -351,7 +352,7 @@ async fn a_refused_sign_in_offers_to_sign_in_again(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn an_open_of_a_stopped_reset_finishes_it(_cx: &mut TestAppContext) {
+async fn an_open_that_could_not_finish_a_reset_offers_it(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
     library.open = Err(BridgeOpenError::ResetUnfinished {
         from: BridgeStoredAt::Cloud,
@@ -363,7 +364,7 @@ async fn an_open_of_a_stopped_reset_finishes_it(_cx: &mut TestAppContext) {
     host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));
     let mut app = welcome(host).await;
     assert!(shows(&mut app, "Finish reset from cloud?"));
-    assert_eq!(app.host.line.call_count("resume_replacement"), 1);
+    assert_eq!(app.host.line.call_count("finish_reset"), 1);
     press(&mut app, "reset-close");
     assert!(has(&mut app, "open-library-library-1"));
     app.finish();
@@ -375,7 +376,7 @@ async fn a_stopped_restore_finishes_from_the_menu(_cx: &mut TestAppContext) {
     host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));
     let mut app = welcome(host).await;
     finish_from_menu(&mut app, "Finish restoring");
-    assert_eq!(app.host.line.call_count("resume_replacement"), 1);
+    assert_eq!(app.host.line.call_count("finish_restore"), 1);
     assert!(shows(&mut app, "Finish restoring this library"));
     assert!(has(&mut app, "welcome-code-scan"));
     press(&mut app, "welcome-code-cancel");
@@ -394,8 +395,8 @@ async fn try_again_goes_on_with_a_restore_that_did_not_reach_the_computer(
     let mut app = welcome(host).await;
     finish_from_menu(&mut app, "Finish restoring");
     assert!(shows(&mut app, "The computer that keeps this library does not answer"));
-    assert_eq!(app.host.line.call_count("resume_replacement"), 1);
+    assert_eq!(app.host.line.call_count("finish_restore"), 1);
     press(&mut app, "welcome-code-try-again");
-    assert_eq!(app.host.line.call_count("resume_replacement"), 2);
+    assert_eq!(app.host.line.call_count("finish_restore"), 2);
     app.finish();
 }

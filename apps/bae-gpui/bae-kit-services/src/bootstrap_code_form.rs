@@ -59,8 +59,9 @@ enum Attempt {
     Join(String),
     /// A restore that this computer has under way, of this library.
     Restore(String),
-    /// A restore over this computer's copy that stopped partway.
-    Replacement,
+    /// The finishing of a restore over this computer's copy, which the app's open of the library
+    /// runs.
+    Finishing,
 }
 
 /// The library a finished setup made, which the form emits once.
@@ -68,6 +69,10 @@ pub struct PreparedSetup<P> {
     pub library: Arc<P>,
     pub warning: Option<BridgeError>,
 }
+
+/// The person asks for the library to be opened again, which finishes its restore from what core
+/// kept.
+pub struct FinishAgain;
 
 pub struct BootstrapCodeForm<H: LibraryBootstrapHost> {
     host: Arc<H>,
@@ -88,6 +93,7 @@ pub struct BootstrapCodeForm<H: LibraryBootstrapHost> {
 }
 
 impl<H: LibraryBootstrapHost> EventEmitter<PreparedSetup<H::Prepared>> for BootstrapCodeForm<H> {}
+impl<H: LibraryBootstrapHost> EventEmitter<FinishAgain> for BootstrapCodeForm<H> {}
 
 impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     pub fn new(
@@ -218,12 +224,18 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.start(run, RunningCode::Invite(invite), attempt, cx);
     }
 
-    pub fn resume_replacement(&mut self, cx: &mut Context<Self>) {
-        let CodeTarget::RestoreOver(library_id) = &self.target else { return };
-        let run = BootstrapRun::Restore(RestoreLibrary::ResumeReplacement {
-            library_id: library_id.clone(),
-        });
-        self.start(run, RunningCode::Restore, Attempt::Replacement, cx);
+    /// Shows the finishing of the restore that this form's bootstrap follows.
+    pub fn show_finishing(&mut self, cx: &mut Context<Self>) {
+        self.step = CodeStep::Running(RunningCode::Restore);
+        cx.notify();
+    }
+
+    /// Shows why finishing the restore stopped, which trying again goes on with.
+    pub fn show_stopped_finishing(&mut self, error: BridgeError, cx: &mut Context<Self>) {
+        self.attempt = Some(Attempt::Finishing);
+        if !error.is_silent() {
+            self.show_error(error, cx);
+        }
     }
 
     /// Go on with whatever this computer has unfinished, as bae starts.
@@ -281,7 +293,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             Some(Attempt::Invite { invite, name }) => self.start_invite(invite, name, cx),
             Some(Attempt::Join(library_id)) => self.resume_join(library_id, cx),
             Some(Attempt::Restore(library_id)) => self.resume_restore(library_id, cx),
-            Some(Attempt::Replacement) => self.resume_replacement(cx),
+            Some(Attempt::Finishing) => cx.emit(FinishAgain),
             Some(Attempt::Code) | None => {
                 self.submit(cx);
             }

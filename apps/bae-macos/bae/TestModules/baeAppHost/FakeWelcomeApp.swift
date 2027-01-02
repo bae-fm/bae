@@ -16,9 +16,6 @@ import Testing
 /// does before a library opens.
 @MainActor
 struct FakeWelcomeApp {
-    typealias OpenHandle =
-        @Sendable (String, Bool, BridgeLibraryOpening) throws -> AppHandle
-
     /// The primary window as the test began.
     let opened: NSWindow
     /// The primary window the app has open, or the one a test closed.
@@ -89,7 +86,6 @@ struct FakeWelcomeApp {
         wiring: HostWiring,
         scannerCamera: @escaping ScannerCamera,
         links: OpenedLinks = OpenedLinks(),
-        openLocalHandle: @escaping OpenHandle,
         launch: (AppDelegate) -> Void = { $0.screen = .home },
         _ body: (FakeWelcomeApp) async throws -> Result
     ) async throws -> Result {
@@ -101,7 +97,6 @@ struct FakeWelcomeApp {
                 wiring: wiring,
                 restoresPlaybackOnLaunch: true,
                 scannerCamera: scannerCamera,
-                openLocalHandle: openLocalHandle,
                 makeMainWindow: PrimaryWindow.maker(
                     recorder: recorder,
                     links: links

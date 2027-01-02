@@ -13,8 +13,9 @@ use bae_gpui_album_tracks::TrackSaveAs;
 use bae_gpui_app_host::settings_directory;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    diagnostics::BugReports, test_waits::arrived, AppHandle, BridgeError, BridgeSaveBitDepth,
-    BridgeSaveCodec, BridgeSavePreset, BridgeTransfers, LibraryHome, RecordingBugReporter,
+    diagnostics::BugReports, test_waits::arrived, AppHandle, BridgeCancellation, BridgeError,
+    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset, BridgeTransfers, LibraryHome,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     AppHandleDownloads, AppHandleSync, ImageStore, Library, LibraryHost, LibraryProjectionStore,
@@ -55,13 +56,13 @@ impl OpenLibrary {
             arrived(&cx.executor(), "the fixture library", RealLibraryFixture::six_albums()).await;
         let fixture = fixture.expect("prepare the real library");
         let host = fixture.host.clone();
-        let opening = host.clone().opening();
-        let executor = cx.executor();
-        let handle = host.open_library(fixture.library_id.clone(), false, opening, &executor);
-        let handle = arrived(&cx.executor(), "the open library", handle)
+        let loading = host.clone().loading();
+        let cancellation = BridgeCancellation::new();
+        let handle = host.open_library(fixture.library_id.clone(), false, loading, cancellation);
+        let opened = arrived(&cx.executor(), "the open library", handle)
             .await
             .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log()));
-        Self { _fixture: fixture, handle }
+        Self { _fixture: fixture, handle: opened.library }
     }
 
     /// What the grid reads from the library.

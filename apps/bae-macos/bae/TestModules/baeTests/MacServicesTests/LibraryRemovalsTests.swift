@@ -101,7 +101,6 @@ struct LibraryRemovalsClosedLibraryTests {
             finishDeletion: { libraryId, _ in
                 await bridge.finishDeletion(libraryId)
             },
-            findUnfinished: { nil },
             finishUnfinished: { _ in .removed }
         )
     }
@@ -200,7 +199,6 @@ struct LibraryRemovalsClosedLibraryTests {
                 Issue.record("no removal is finished")
                 return .removed
             },
-            findUnfinished: { nil },
             finishUnfinished: { _ in .removed }
         )
 
@@ -250,7 +248,6 @@ struct LibraryRemovalsClosedLibraryTests {
                 Issue.record("no removal is finished")
                 return .removed
             },
-            findUnfinished: { nil },
             finishUnfinished: { _ in .removed }
         )
 
@@ -295,7 +292,6 @@ struct LibraryRemovalsClosedLibraryTests {
                 Issue.record("no removal is finished")
                 return .removed
             },
-            findUnfinished: { nil },
             finishUnfinished: { _ in .removed }
         )
         watched.removals = removals
@@ -328,7 +324,6 @@ struct LibraryRemovalsClosedLibraryTests {
                 Issue.record("no removal is finished")
                 return .removed
             },
-            findUnfinished: { nil },
             finishUnfinished: { _ in .removed }
         )
 
@@ -529,7 +524,6 @@ extension LibraryRemovalsClosedLibraryTests {
             finishDeletion: { libraryId, _ in
                 await bridge.finishDeletion(libraryId)
             },
-            findUnfinished: { nil },
             finishUnfinished: { _ in .removed }
         )
         var reads = starts.makeAsyncIterator()
@@ -571,11 +565,10 @@ struct LibraryRemovalsUnfinishedTests {
                 Issue.record("no removal is finished")
                 return .removed
             },
-            findUnfinished: { await bridge.find() },
             finishUnfinished: { await bridge.finish($0) }
         )
 
-        await removals.loadUnfinished()
+        removals.show(try #require(await bridge.find()))
         #expect(removals.unfinished != nil)
         #expect(removals.unfinishedError != nil)
 
@@ -620,19 +613,18 @@ struct LibraryRemovalsUnfinishedTests {
             removeClosed: { _, _, _ in .removed },
             removeUnopenable: { _, _ in .removed },
             finishDeletion: { _, _ in .removed },
-            findUnfinished: {
-                BridgeUnfinishedRemoval(
-                    error: .Diagnostic(category: .network, detail: "offline"),
-                    filesRemain: true,
-                    canRetry: true
-                )
-            },
             finishUnfinished: { _ in
                 await withCheckedContinuation { finish.yield($0) }
                 return .removed
             }
         )
-        await removals.loadUnfinished()
+        removals.show(
+            BridgeUnfinishedRemoval(
+                error: .Diagnostic(category: .network, detail: "offline"),
+                filesRemain: true,
+                canRetry: true
+            )
+        )
         var held = finishes.makeAsyncIterator()
         removals.retryUnfinished()
         let end = try #require(await held.next())
@@ -651,7 +643,7 @@ struct LibraryRemovalsUnfinishedTests {
     }
 
     @Test("a removal that stopped before the delete shows without Retry")
-    func stoppedBeforeTheDelete() async {
+    func stoppedBeforeTheDelete() {
         let removals = LibraryRemovals(
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
@@ -665,26 +657,25 @@ struct LibraryRemovalsUnfinishedTests {
                 Issue.record("no removal is finished")
                 return .removed
             },
-            findUnfinished: {
-                BridgeUnfinishedRemoval(
-                    error: .Diagnostic(category: .config, detail: "still here"),
-                    filesRemain: false,
-                    canRetry: false
-                )
-            },
             finishUnfinished: { _ in
                 Issue.record("nothing to finish")
                 return .removed
             }
         )
 
-        await removals.loadUnfinished()
+        removals.show(
+            BridgeUnfinishedRemoval(
+                error: .Diagnostic(category: .config, detail: "still here"),
+                filesRemain: false,
+                canRetry: false
+            )
+        )
         #expect(removals.unfinished == nil)
         #expect(removals.unfinishedError != nil)
     }
 
     @Test("files no retry can delete show without Retry")
-    func filesNoRetryCanDelete() async {
+    func filesNoRetryCanDelete() {
         let removals = LibraryRemovals(
             makeOpenProgress: { host.openProgress() },
             makeRemovalSteps: { host.closingSteps() },
@@ -698,52 +689,24 @@ struct LibraryRemovalsUnfinishedTests {
                 Issue.record("no removal is finished")
                 return .removed
             },
-            findUnfinished: {
-                BridgeUnfinishedRemoval(
-                    error: .Diagnostic(
-                        category: .databaseDamaged,
-                        detail: "still here"
-                    ),
-                    filesRemain: true,
-                    canRetry: false
-                )
-            },
             finishUnfinished: { _ in
                 Issue.record("nothing to finish")
                 return .removed
             }
         )
 
-        await removals.loadUnfinished()
+        removals.show(
+            BridgeUnfinishedRemoval(
+                error: .Diagnostic(
+                    category: .databaseDamaged,
+                    detail: "still here"
+                ),
+                filesRemain: true,
+                canRetry: false
+            )
+        )
         #expect(removals.unfinished?.canRetry == false)
         #expect(removals.unfinishedError != nil)
-    }
-
-    @Test("nothing shows when no removal was left unfinished")
-    func nothingLeft() async {
-        let removals = LibraryRemovals(
-            makeOpenProgress: { host.openProgress() },
-            makeRemovalSteps: { host.closingSteps() },
-            makeFinishingSteps: { host.setupSteps() },
-            beforeRemoval: { _, _ in
-                .nothingLost
-            },
-            removeClosed: { _, _, _ in .removed },
-            removeUnopenable: { _, _ in .removed },
-            finishDeletion: { _, _ in
-                Issue.record("no removal is finished")
-                return .removed
-            },
-            findUnfinished: { nil },
-            finishUnfinished: { _ in
-                Issue.record("nothing to finish")
-                return .removed
-            }
-        )
-
-        await removals.loadUnfinished()
-        #expect(removals.unfinished == nil)
-        #expect(removals.unfinishedError == nil)
     }
 }
 

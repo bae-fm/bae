@@ -2,6 +2,7 @@ package fm.bae.app.core
 
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.fakecore.ListLibraries
+import fm.bae.app.fakecore.StartApp
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -19,7 +20,7 @@ class CodeEntryOpensTest : WelcomeInteraction() {
 
         perform(Interaction.OPEN_CODE_ENTRY, { compose.clickText("Enter code") }) {
             compose.requireShown("Restore code or invite")
-            assertEquals(listOf(ListLibraries, ListLibraries, WelcomeCall.ListSavedCodes), device.calls)
+            assertEquals(listOf(StartApp, ListLibraries, WelcomeCall.ListSavedCodes), device.calls)
         }
     }
 }

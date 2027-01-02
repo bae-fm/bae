@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.fakecore.ListLibraries
+import fm.bae.app.fakecore.StartApp
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -39,7 +40,7 @@ class SavedCodeDeletedTest : WelcomeInteraction() {
                 compose.onAllNodesWithText(SAVED_CODES_LISTED).assertCountEquals(0)
                 assertEquals(
                     listOf(
-                        ListLibraries,
+                        StartApp,
                         ListLibraries,
                         WelcomeCall.ListSavedCodes,
                         WelcomeCall.ForgetSaved(CODE_LIBRARY_ID),

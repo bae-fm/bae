@@ -642,7 +642,7 @@ fn reopening_a_library_released_on_its_runtime_waits_for_its_close() {
         .block_on(async move { bae_util::test_spawn::task(async move { drop(app) }).await })
         .expect("the handle is released on its runtime");
     let opening = crate::BridgeLibraryOpening::new(host.clone());
-    let reopened = crate::init_app(id, false, host, opening).expect("the library opens again");
+    let reopened = crate::init_app(id, host, opening).expect("the library opens again");
 
     let read =
         caller.block_on(library.store().store_name()).map_err(bae_app_base::LibraryError::from);

@@ -34,9 +34,15 @@
         public let bootstrapStates = Recorded<[BridgeBootstrapState]>([])
         /// What the app follows of the restore, join, pairing or reset it set
         /// up last.
-        private let followed = FollowedSetup()
-        /// The handle of the library `wiring` opened last.
+        let followed = FollowedSetup()
+        /// What an open of a library by id fails with, when a test sets it.
+        public let openError = Recorded<BridgeOpenError?>(nil)
+        /// What each library the host opens has, as `wiring` says.
+        let contents = Recorded(FakeLibraryContents())
+        /// The handle of the library the host opened last.
         public let openedHandle = Recorded<FakeAppHandle?>(nil)
+        /// What cancels the finishing of a reset or a restore that ran last.
+        public let finishingCancellation = Recorded<FakeCancellation?>(nil)
         /// What a read of the libraries throws, when a test sets it.
         public let listLibrariesFailure = Recorded<BridgeError?>(nil)
         /// Whether the system refuses bae the local network.
@@ -210,28 +216,58 @@
             try await answerBootstrap("joinWithPairing", code)
         }
 
-        /// The finishing of a reset or restore that stopped partway, which
-        /// answers as `bootstrapError` and `bootstrapResult` say.
-        open override func resumeReplacement(
-            libraryId: String,
-            by: BridgeReplacedBy,
-            setup: BridgeLibrarySetup,
+        // MARK: Opening
+
+        /// The start of the app: the removal an earlier run left unfinished,
+        /// or the open of the first library listed.
+        open override func startApp(
+            restorePlayback: Bool,
+            loading: BridgeLibraryLoading,
             cancellation: BridgeCancellation
-        ) async throws -> BridgeBootstrapResult {
-            try await answerBootstrap("resumeReplacement", libraryId)
+        ) async throws -> BridgeStartup {
+            try await started(
+                HostedOpen(
+                    restorePlayback: restorePlayback,
+                    loading: loading,
+                    cancellation: cancellation
+                )
+            )
+        }
+
+        /// The open of a library by id, its reset or restore finished first
+        /// when the listing says it stopped partway. Finishing it answers as
+        /// `bootstrapError` and `bootstrapResult` say.
+        open override func openLibrary(
+            libraryId: String,
+            restorePlayback: Bool,
+            loading: BridgeLibraryLoading,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgeOpened {
+            try await opened(
+                libraryId,
+                HostedOpen(
+                    restorePlayback: restorePlayback,
+                    loading: loading,
+                    cancellation: cancellation
+                )
+            )
         }
 
         /// The finishing of a reset after signing in again, which answers as
         /// `answerSigningIn` does.
         open override func finishResetSignedIn(
             libraryId: String,
-            setup: BridgeLibrarySetup,
+            restorePlayback: Bool,
+            loading: BridgeLibraryLoading,
             cancellation: BridgeCancellation
-        ) async throws -> BridgeBootstrapResult {
-            try await answerSigningIn(
-                "finishResetSignedIn",
+        ) async throws -> BridgeOpened {
+            try await finishedSigningIn(
                 libraryId,
-                cancellation: cancellation
+                HostedOpen(
+                    restorePlayback: restorePlayback,
+                    loading: loading,
+                    cancellation: cancellation
+                )
             )
         }
 
@@ -280,13 +316,6 @@
         }
 
         // MARK: Removals
-
-        /// A removal an earlier run left unfinished.
-        open override func unfinishedRemoval() async throws
-            -> BridgeUnfinishedRemoval?
-        {
-            try await removals.unfinished()
-        }
 
         /// What the person should know before removing the closed library,
         /// `removals.before`. The read ends as cancelled once the app cancels
@@ -361,10 +390,11 @@
         /// sign-in, which ends it as cancelled, as core's call ends. The app
         /// passes its `DeviceResetSteps`' cancellation, which the fake makes
         /// as a `FakeCancellation`; another kind fails the test.
-        private func answerSigningIn(
+        func answerSigningIn(
             _ name: String,
             _ libraryId: String,
-            cancellation: BridgeCancellation
+            cancellation: BridgeCancellation,
+            isCommand: Bool = true
         ) async throws -> BridgeBootstrapResult {
             moveBootstrap(
                 to: BridgeBootstrapState(
@@ -372,6 +402,22 @@
                     cancellable: true
                 )
             )
+            return try await answerCancellably(
+                name,
+                libraryId,
+                cancellation: cancellation,
+                isCommand: isCommand
+            )
+        }
+
+        /// Answers as `answerBootstrap` does, unless the app cancels through
+        /// `cancellation`, which ends the call as cancelled.
+        func answerCancellably(
+            _ name: String,
+            _ libraryId: String,
+            cancellation: BridgeCancellation,
+            isCommand: Bool = true
+        ) async throws -> BridgeBootstrapResult {
             guard let cancellation = cancellation as? FakeCancellation else {
                 throw line.fail(
                     "\(name) got a cancellation the fake can't watch"
@@ -383,7 +429,8 @@
                 group.addTask {
                     try await self.answerBootstrap(
                         name,
-                        libraryId
+                        libraryId,
+                        isCommand: isCommand
                     )
                 }
                 group.addTask {
@@ -402,11 +449,16 @@
         /// `bootstrapResult` gives. The call ends as cancelled once the app
         /// cancels its task, as core's call does. A join also takes a cancel
         /// through its `BridgeJoinControl`, which the fake does not read.
-        private func answerBootstrap(
+        func answerBootstrap(
             _ name: String,
-            _ arguments: String
+            _ arguments: String,
+            isCommand: Bool = true
         ) async throws -> BridgeBootstrapResult {
-            try await line.cancellableCall(name, arguments) {
+            try await line.cancellableCall(
+                name,
+                arguments,
+                isCommand: isCommand
+            ) {
                 [line, bootstrapError, bootstrapResult] in
                 if let error = bootstrapError.value { throw error }
                 guard let result = bootstrapResult.value else {
@@ -417,6 +469,19 @@
         }
 
         // MARK: Progress objects
+
+        /// What a start of the app or an open of a library is followed
+        /// through, which the host's calls write their work into.
+        @MainActor
+        public func loading(
+            bugReporter: BugReports = BugReports(RecordingBugReporter())
+        ) -> LibraryLoading {
+            LibraryLoading(
+                loading: FakeLibraryLoading(line: line, followed: followed),
+                cancellation: FakeCancellation(),
+                bugReporter: bugReporter
+            )
+        }
 
         /// The steps of an open, which no call writes into.
         public func openProgress(
@@ -453,27 +518,21 @@
                 _ in .init()
             }
         ) -> HostWiring {
-            HostWiring(
+            contents.change {
+                $0 = FakeLibraryContents(
+                    albums: albums,
+                    members: members,
+                    transfers: transfers
+                )
+            }
+            return HostWiring(
+                loading: { [self] in loading() },
                 openProgress: { [self] in openProgress() },
                 closingSteps: { [self] in closingSteps() },
                 setupSteps: { [self] in setupSteps() },
                 resetSteps: { [self] in resetSteps() },
                 unanswered: line.unanswered,
-                openHandle: { [self] libraryId, _, _ in
-                    let pages = albums(libraryId)
-                    let handle = FakeAppHandle(
-                        line: line,
-                        albumRows: pages.map(\.appearance),
-                        albumPages: pages,
-                        members: members(libraryId),
-                        transfers: transfers(libraryId),
-                        libraryId: libraryId,
-                        removed: { [self] in leave(libraryId) }
-                    )
-                    handle.removal.leaves.change { $0 = removals.leaves.value }
-                    openedHandle.change { $0 = handle }
-                    return handle
-                }
+                openHandle: { [self] libraryId, _ in handle(of: libraryId) }
             )
         }
 

@@ -246,19 +246,18 @@ impl GpuiWelcomeLibraryList {
                 }
                 BridgeLibraryState::ResetUnfinished { ref from, .. } => {
                     let title = strings.message(&bridge_reset_words(from.clone()).finish);
-                    let (id, from) = (library.id.clone(), from.clone());
+                    let id = library.id.clone();
                     entries.push(item(
                         title.into_owned(),
-                        Rc::new(move || WelcomeChoice::FinishReset(id.clone(), from.clone())),
+                        // Opening the library finishes its reset.
+                        Rc::new(move || WelcomeChoice::Open(id.clone())),
                     ));
                 }
                 BridgeLibraryState::RestoreUnfinished { .. } => {
                     let title = text!(strings, Localizable, "Finish restoring").into_owned();
                     let id = library.id.clone();
-                    entries.push(item(
-                        title,
-                        Rc::new(move || WelcomeChoice::FinishRestore(id.clone())),
-                    ));
+                    // Opening the library finishes its restore.
+                    entries.push(item(title, Rc::new(move || WelcomeChoice::Open(id.clone()))));
                 }
                 BridgeLibraryState::Unreadable { .. } | BridgeLibraryState::NameUnreadable => {}
             }

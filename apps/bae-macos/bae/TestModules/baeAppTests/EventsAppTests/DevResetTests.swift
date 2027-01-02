@@ -101,7 +101,6 @@
                 host: host,
                 wiring: wiring,
                 scannerCamera: { _ in .unavailable },
-                openLocalHandle: wiring.openHandle,
                 launch: { $0.runDevReset(profilePath: profile.path) },
                 body
             )

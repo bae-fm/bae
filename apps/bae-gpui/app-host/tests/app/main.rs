@@ -4,6 +4,7 @@ mod add_library_tests;
 mod app_delegate_tests;
 mod app_menu_tests;
 mod app_shell;
+mod app_start_tests;
 mod artwork_scan_tests;
 mod close_library_tests;
 mod copy_reset_tests;

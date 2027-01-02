@@ -43,6 +43,11 @@ pub(super) struct Progress {
 impl Progress {
     pub(super) fn new(line: &OwedAnswers, name: &str) -> Self {
         line.record_infallible(name);
+        Self::part(line)
+    }
+
+    /// The progress that a part of a larger object reports, which no call made alone.
+    pub(super) fn part(line: &OwedAnswers) -> Self {
         Self { line: line.clone(), latest: Mutex::default() }
     }
 

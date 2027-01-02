@@ -24,7 +24,6 @@ struct AppDelegateLaunchTests {
             wiring: wiring,
             restoresPlaybackOnLaunch: false,
             scannerCamera: { _ in .unavailable },
-            openLocalHandle: wiring.openHandle,
             startCrashReporting: { steps.append("crash reporting") },
             willBuildServices: { steps.append("services") }
         )

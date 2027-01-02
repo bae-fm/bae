@@ -6,22 +6,24 @@ import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
+import uniffi.bae_bridge.BridgeLibraryLoading
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
+import uniffi.bae_bridge.BridgeOpened
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreListing
+import uniffi.bae_bridge.BridgeStartup
+import uniffi.bae_bridge.BridgeTestLaunch
 import uniffi.bae_bridge.BridgeTestState
 import uniffi.bae_bridge.BridgeUnfinishedJoin
-import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.BridgeUnfinishedRestore
 import uniffi.bae_bridge.BridgeUnfinishedSetup
 import uniffi.bae_bridge.LocalNetworkRefusedSubscription
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
-import uniffi.bae_bridge_shared.BridgeReplacedBy
 
 /**
  * A device with no join or restore under way and no restore codes saved on
@@ -67,8 +69,6 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
         libraryId: String,
         closing: BridgeLibraryClosing?,
     ): BridgeLibraryRemoval = unfaked("finishDeletion")
-
-    override suspend fun unfinishedRemoval(): BridgeUnfinishedRemoval? = unfaked("unfinishedRemoval")
 
     override suspend fun beforeRemoval(
         libraryId: String,
@@ -126,24 +126,35 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
         cancellation: BridgeCancellation,
     ): BridgeBootstrapResult = unfaked("restoreReplacingDevice")
 
-    override suspend fun resumeReplacement(
-        libraryId: String,
-        by: BridgeReplacedBy,
-        setup: BridgeLibrarySetup,
+    override suspend fun startApp(
+        restorePlayback: Boolean,
+        loading: BridgeLibraryLoading,
         cancellation: BridgeCancellation,
-    ): BridgeBootstrapResult = unfaked("resumeReplacement")
+    ): BridgeStartup = unfaked("startApp")
+
+    override suspend fun openLibrary(
+        libraryId: String,
+        restorePlayback: Boolean,
+        loading: BridgeLibraryLoading,
+        cancellation: BridgeCancellation,
+    ): BridgeOpened = unfaked("openLibrary")
 
     override suspend fun finishResetSignedIn(
         libraryId: String,
-        setup: BridgeLibrarySetup,
+        restorePlayback: Boolean,
+        loading: BridgeLibraryLoading,
         cancellation: BridgeCancellation,
-    ): BridgeBootstrapResult = unfaked("finishResetSignedIn")
+    ): BridgeOpened = unfaked("finishResetSignedIn")
 
     override suspend fun resumeRestore(
         restore: BridgeUnfinishedRestore,
         setup: BridgeLibrarySetup,
         cancellation: BridgeCancellation,
     ): BridgeBootstrapResult = unfaked("resumeRestore")
+
+    override fun setTestLaunch(launch: BridgeTestLaunch) {
+        unfaked("setTestLaunch")
+    }
 
     override suspend fun copyTestState(): BridgeTestState = unfaked("copyTestState")
 

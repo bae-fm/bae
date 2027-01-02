@@ -12,8 +12,8 @@ pub enum BridgeLibraryRemoval {
 
 /// A recorded removal that never finished, with why. When `files_remain`,
 /// the store is gone and `BridgeHost::finish_removals` deletes this device's
-/// files for it; until then `BridgeHost::unfinished_removal` reports it,
-/// across restarts. Otherwise the removal stopped before the store was
+/// files for it; until then `BridgeHost::start_app` answers it, across
+/// restarts. Otherwise the removal stopped before the store was
 /// deleted: the library is still here and can be removed again.
 #[derive(Clone, uniffi::Record)]
 pub struct BridgeUnfinishedRemoval {

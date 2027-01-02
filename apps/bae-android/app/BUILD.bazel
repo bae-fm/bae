@@ -242,25 +242,18 @@ alias(
     visibility = ["//apps/bae-android:__subpackages__"],
 )
 
-# The source folders that differ by build type, as build.gradle.kts's debug and
-# release source sets do, under `-c opt` the release ones: the launches of the
-# interaction tests, and the counts of the layout's work. The folders of
-# src/main/java import them by their packages, which Gazelle resolves to these
-# (apps/bae-android/BUILD.bazel).
-[
-    alias(
-        name = name,
-        actual = select({
-            "//bazel:optimized": "//apps/bae-android/app/src/release/java/fm/bae/app/" + folder,
-            "//conditions:default": "//apps/bae-android/app/src/debug/java/fm/bae/app/" + folder,
-        }),
-        visibility = ["//apps/bae-android:__subpackages__"],
-    )
-    for name, folder in [
-        ("uitest", "uitest"),
-        ("work", "ui/work"),
-    ]
-]
+# The source folder that differs by build type, as build.gradle.kts's debug and
+# release source sets do, under `-c opt` the release one: the counts of the
+# layout's work. The folders of src/main/java import it by its package, which
+# Gazelle resolves to this (apps/bae-android/BUILD.bazel).
+alias(
+    name = "work",
+    actual = select({
+        "//bazel:optimized": "//apps/bae-android/app/src/release/java/fm/bae/app/ui/work",
+        "//conditions:default": "//apps/bae-android/app/src/debug/java/fm/bae/app/ui/work",
+    }),
+    visibility = ["//apps/bae-android:__subpackages__"],
+)
 
 # The libraries each edition's APK carries that no folder imports: the bridge's
 # JVM halves; CameraX's camera implementation; and Fragment at the version whose

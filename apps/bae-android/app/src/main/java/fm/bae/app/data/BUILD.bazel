@@ -16,6 +16,7 @@ kt_jvm_library(
         "Library.kt",
         "LibraryClosingSteps.kt",
         "LibraryHome.kt",
+        "LibraryLoading.kt",
         "LibraryOpenProgress.kt",
         "LibraryQueryStores.kt",
         "LibrarySetupProgress.kt",

@@ -1,6 +1,12 @@
 use super::*;
 use std::sync::Arc;
 
+async fn start(host: &Arc<crate::BridgeHost>) -> crate::BridgeStartup {
+    let loading = crate::BridgeLibraryLoading::new(host.clone());
+    let cancellation = bae_bridge_shared::BridgeCancellation::new();
+    host.clone().start_app(false, loading, cancellation).await.unwrap()
+}
+
 /// A removal that stops after leaving the store is reported, read back by
 /// the host after the library is gone, and finished there.
 #[cfg(unix)]
@@ -48,7 +54,11 @@ fn an_unfinished_removal_is_reported_and_finished_by_the_host() {
     drop(app);
 
     caller.block_on(async {
-        assert!(host.clone().unfinished_removal().await.unwrap().unwrap().can_retry);
+        let started = start(&host).await;
+        let crate::BridgeStartupAnswer::RemovalUnfinished { removal } = started.answer else {
+            panic!("a removal with files left comes before any library");
+        };
+        assert!(removal.can_retry);
         let finished =
             host.clone().finish_removals(crate::BridgeLibrarySetup::new(host.clone())).await;
         let BridgeLibraryRemoval::Unfinished { removal } = finished else {
@@ -73,7 +83,8 @@ fn an_unfinished_removal_is_reported_and_finished_by_the_host() {
             vec![finishing(0, 0), finishing(0, 1), finishing(1, 1), None],
             "finishing counts the removal it finishes"
         );
-        assert!(host.clone().unfinished_removal().await.unwrap().is_none());
+        let started = start(&host).await;
+        assert!(matches!(started.answer, crate::BridgeStartupAnswer::NoLibrary));
         let nothing_left =
             host.clone().finish_removals(crate::BridgeLibrarySetup::new(host.clone())).await;
         assert!(matches!(nothing_left, BridgeLibraryRemoval::Removed));

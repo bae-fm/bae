@@ -7,8 +7,6 @@ import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.fakecore.FakeCoreState
 import fm.bae.app.fakecore.FakeLibraryLifecycle
 import fm.bae.app.fakecore.RunLibrary
-import uniffi.bae_bridge_shared.BridgeErrorCategory
-import uniffi.bae_bridge_shared.BridgeException
 
 internal const val RUN_LIBRARY_ID = "run-library"
 internal const val SECOND_LIBRARY_ID = "second-library"
@@ -51,14 +49,6 @@ open class TwoLibrariesFakeApp : LifecycleFakeApp() {
 
 class LocalSecondLibraryFakeApp : TwoLibrariesFakeApp() {
     override val secondHasStorage: Boolean get() = false
-}
-
-class FailedListingFakeApp : LifecycleFakeApp() {
-    override fun fakeHost(state: FakeCoreState): FakeLibraryLifecycle =
-        super.fakeHost(state).also {
-            it.listingFailure =
-                BridgeException.Diagnostic(BridgeErrorCategory.KeyringLocked, "keychain refused the read")
-        }
 }
 
 abstract class LifecycleInteraction : InteractionOnFake() {

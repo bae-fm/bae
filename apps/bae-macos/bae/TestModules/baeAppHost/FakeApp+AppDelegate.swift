@@ -27,7 +27,6 @@ extension FakeApp {
             wiring: wiring,
             restoresPlaybackOnLaunch: false,
             scannerCamera: { _ in .unavailable },
-            openLocalHandle: wiring.openHandle,
             pasteboard: pasteboard
         )
         // The app opens a library with its own store, whose errors the

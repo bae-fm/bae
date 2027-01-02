@@ -4,9 +4,6 @@ import fm.bae.app.BridgeLibraryHandle
 import fm.bae.app.CoreWaits
 import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.counting
-import fm.bae.app.uitest.UiTestLaunch
-import fm.bae.app.uitest.initialLibraries
-import fm.bae.app.uitest.openLibraryHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -16,7 +13,7 @@ import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgeLibraryListing
+import uniffi.bae_bridge.BridgeLibraryLoading
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
@@ -57,15 +54,11 @@ interface LibraryOpener {
     /** Creates the control for a running join. */
     fun newJoinControl(): BridgeJoinControl
 
-    /** The libraries on this device when the app starts; an interaction test's launch creates the first one here. */
-    suspend fun initialLibraries(): BridgeLibraryListing
+    /** The object a start of the app, or an open of a library, writes its work and steps to. */
+    fun newLoading(): BridgeLibraryLoading
 
-    /** Open [libraryId] on the calling thread, which is not the main thread, writing its steps to [opening]. */
-    fun open(
-        libraryId: String,
-        restorePlayback: Boolean,
-        opening: BridgeLibraryOpening,
-    ): OpenedApp
+    /** The app over [library], which the [host] opened. */
+    fun opened(library: AppHandle): OpenedApp
 
     /** Open and remove a library that has no open session, and close the handle. */
     suspend fun removeClosedLibrary(
@@ -94,7 +87,6 @@ internal suspend fun openOffMain(open: () -> OpenedApp): OpenedApp =
 class CoreLibraryOpener(
     val bridgeHost: BridgeHost,
     private val waits: CoreWaits?,
-    private val launch: UiTestLaunch?,
 ) : LibraryOpener {
     override val host: BridgeHostInterface get() = bridgeHost
 
@@ -108,13 +100,9 @@ class CoreLibraryOpener(
 
     override fun newJoinControl() = BridgeJoinControl()
 
-    override suspend fun initialLibraries(): BridgeLibraryListing = initialLibraries(bridgeHost, launch)
+    override fun newLoading() = BridgeLibraryLoading(bridgeHost)
 
-    override fun open(
-        libraryId: String,
-        restorePlayback: Boolean,
-        opening: BridgeLibraryOpening,
-    ): OpenedApp = CoreOpenedApp(openLibraryHandle(libraryId, restorePlayback, bridgeHost, opening, launch), waits)
+    override fun opened(library: AppHandle): OpenedApp = CoreOpenedApp(library, waits)
 
     override suspend fun removeClosedLibrary(
         libraryId: String,
@@ -125,7 +113,7 @@ class CoreLibraryOpener(
         try {
             val handle =
                 withContext(Dispatchers.IO) {
-                    initApp(libraryId, false, bridgeHost, opening).also { opened = it }
+                    initApp(libraryId, bridgeHost, opening).also { opened = it }
                 }
             return handle.removeLibrary(closing)
         } finally {

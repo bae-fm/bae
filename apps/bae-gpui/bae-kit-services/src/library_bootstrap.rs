@@ -28,7 +28,8 @@ struct Running<H: LibraryBootstrapHost> {
     _steps_feed: LatestFeed<BridgeBootstrapStep>,
     opening: Option<LibraryOpenProgress>,
     _states: ScreenSubscription,
-    _operation: Task<()>,
+    /// None when another call runs this (`LibraryBootstrap::following`).
+    _operation: Option<Task<()>>,
 }
 
 impl<H: LibraryBootstrapHost> Drop for Running<H> {
@@ -106,6 +107,31 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         self.answer.take()
     }
 
+    /// A run that the call handed `setup` makes, and `cancellation` stops: it gives no answer here,
+    /// and runs until this is dropped.
+    pub(crate) fn following(
+        setup: Arc<H::Setup>,
+        cancellation: Arc<BridgeCancellation>,
+        reporter: BugReports,
+        report_error: impl Fn(BridgeError) + 'static,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        // The call may have nothing to finish, so no test counts the first state.
+        let unanswered = UnansweredCount::default();
+        let report_error = Rc::new(report_error);
+        let running = Self::follow(
+            &setup,
+            Control::Call(cancellation),
+            None,
+            None,
+            &reporter,
+            &unanswered,
+            report_error,
+            cx,
+        );
+        Self { running: Some(running), answer: None }
+    }
+
     pub fn start(
         &mut self,
         host: Arc<H>,
@@ -120,19 +146,12 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         }
         let setup = host.clone().setup();
         let report_error = Rc::new(report_error);
-        let step_error = report_error.clone();
-        let (steps, steps_feed) = LatestStream::bootstrap_steps(
-            setup.feed_setup_steps(),
-            reporter.clone(),
-            move |error, _| step_error(error),
-            cx,
-        );
         let opening = match &run {
             BootstrapRun::Restore(RestoreLibrary::Replace { opening, .. }) => {
                 let open_error = report_error.clone();
                 Some(LibraryOpenProgress::new(
                     opening.as_ref(),
-                    reporter,
+                    reporter.clone(),
                     move |error, _| open_error(error),
                     cx,
                 ))
@@ -159,6 +178,48 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
                 (Control::Call(control), Box::pin(command))
             }
         };
+        let mut sent = unanswered.command();
+        let operation = cx.spawn(async move |model, cx| {
+            let answer = sent.run(command).await;
+            model.update_unless_released(cx, |model, cx| {
+                model.running.take();
+                model.answer = Some(answer);
+                cx.emit(BootstrapFinished);
+                cx.notify();
+            });
+            drop(sent);
+        });
+        self.running = Some(Self::follow(
+            &setup,
+            control,
+            opening,
+            Some(operation),
+            &reporter,
+            unanswered,
+            report_error,
+            cx,
+        ));
+        cx.notify();
+    }
+
+    /// Follows where the run of `setup` stands and the steps it counts.
+    fn follow(
+        setup: &Arc<H::Setup>,
+        control: Control<H::JoinControl>,
+        opening: Option<LibraryOpenProgress>,
+        operation: Option<Task<()>>,
+        reporter: &BugReports,
+        unanswered: &UnansweredCount,
+        report_error: Rc<impl Fn(BridgeError) + 'static>,
+        cx: &mut Context<Self>,
+    ) -> Running<H> {
+        let step_error = report_error.clone();
+        let (steps, steps_feed) = LatestStream::bootstrap_steps(
+            setup.feed_setup_steps(),
+            reporter.clone(),
+            move |error, _| step_error(error),
+            cx,
+        );
         let mut states = ScreenSubscription::default();
         let state_error = report_error.clone();
         states.start_filtered(
@@ -178,18 +239,7 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
             },
             move |error| report_error(error),
         );
-        let mut sent = unanswered.command();
-        let operation = cx.spawn(async move |model, cx| {
-            let answer = sent.run(command).await;
-            model.update_unless_released(cx, |model, cx| {
-                model.running.take();
-                model.answer = Some(answer);
-                cx.emit(BootstrapFinished);
-                cx.notify();
-            });
-            drop(sent);
-        });
-        self.running = Some(Running {
+        Running {
             control,
             state: None,
             steps: steps.only(),
@@ -197,7 +247,6 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
             opening,
             _states: states,
             _operation: operation,
-        });
-        cx.notify();
+        }
     }
 }

@@ -216,32 +216,27 @@ final class RestoreOverInteractionTests: HostedTestCase {
         XCTAssertEqual(host.line.calls.all.map(\.name), [])
     }
 
-    /// Finishing begins as the screen shows. When it fails, the screen says
-    /// why over the field for the person's current code, and does not begin
-    /// again by itself.
+    /// The screen shows the finishing that the app's open runs. When it fails,
+    /// the screen says why over the field for the person's current code, and
+    /// opens nothing by itself.
     @MainActor
     func testAFinishThatFailsSaysWhyAndAsksForTheCode() async throws {
         let host = Fixture.host()
-        host.bootstrapError.change {
-            $0 = .Diagnostic(category: .network, detail: "no route to the bucket")
-        }
-        host.line.hold(call: "resumeReplacement")
-        let (screen, exits) = try await restoreOver(
-            .finishRestore(libraryId: Self.libraryId),
-            over: host
+        let finishing = RestoreFinishing(
+            libraryId: Self.libraryId,
+            loading: host.loading(),
+            openAgain: { XCTFail("the screen opens the library again") }
         )
-        try await screen.untilSettled("the finish to be under way") {
-            host.line.calls.all.contains { $0.name == "resumeReplacement" }
-        }
+        let (screen, exits) = try await restoreOver(.finishRestore(finishing), over: host)
+        try await screen.gone(Self.codeField)
         try await screen.checkWork(.restoreOver(.failFinish)) {
-            host.line.handOnHeld(call: "resumeReplacement")
+            finishing.stop(
+                with: .Diagnostic(category: .network, detail: "no route to the bucket")
+            )
         }
         _ = try await screen.element(.text("Could not connect. Check your network connection."))
         _ = try await screen.element(Self.codeField)
-        XCTAssertEqual(
-            host.line.calls.all,
-            [RecordedCall("resumeReplacement", Self.libraryId)]
-        )
+        XCTAssertEqual(host.line.calls.all, [])
         XCTAssertEqual(exits.opened, 0)
     }
 }

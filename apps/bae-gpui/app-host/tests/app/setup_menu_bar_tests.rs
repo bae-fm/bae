@@ -12,20 +12,18 @@ use crate::FakeApp;
 async fn activation_during_the_launch_read_still_opens_the_first_library(_cx: &mut TestAppContext) {
     // No work budget: the launch's screens show with no input.
     let host = FakeBridgeHost::device_with_a_library();
-    host.line.hold("list_libraries");
+    host.line.hold("start_app");
     let mut app = FakeApp::open(host).await;
-    // The launch goes on to read the libraries, after the menu bar's read.
-    assert!(app.host.line.hand_on("unfinished_removal"));
     app.cx.run_until_parked();
-    let launch_reads = app.host.line.call_count("list_libraries");
-    assert_eq!(launch_reads, 2, "the menu bar reads, and so does the launch");
+    let menu_reads = app.host.line.call_count("list_libraries");
+    assert_eq!(app.host.line.call_count("start_app"), 1);
 
     app.window.visual.deactivate_window();
     app.cx.run_until_parked();
     app.window.visual.update(|window, _| window.activate_window());
     app.cx.run_until_parked();
-    assert_eq!(app.host.line.call_count("list_libraries"), launch_reads + 1, "the menu bar reads");
-    app.host.line.release("list_libraries");
+    assert_eq!(app.host.line.call_count("list_libraries"), menu_reads + 1, "the menu bar reads");
+    app.host.line.release("start_app");
     app.settle().expect("the library opens");
 
     app.assert_library_shows();

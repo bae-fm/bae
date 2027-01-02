@@ -2,8 +2,7 @@
 
 use std::sync::Arc;
 
-/// A cancel the app sends to one running call: the call watches it, and
-/// dropping the call's future sends it too.
+/// A cancel the app sends to one running call, which watches it.
 #[derive(uniffi::Object)]
 pub struct BridgeCancellation {
     cancel: tokio::sync::watch::Sender<bool>,
@@ -23,6 +22,12 @@ impl BridgeCancellation {
 }
 
 impl BridgeCancellation {
+    /// The signal for one call to watch, which turns true once the app
+    /// cancels. Dropping the call's future leaves it as it is.
+    pub fn signal(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.cancel.subscribe()
+    }
+
     /// The signal for one call to watch, which turns true once the app
     /// cancels, with the guard that sends the cancel when the call's future
     /// drops.

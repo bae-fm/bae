@@ -13,6 +13,7 @@ import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupStatus
+import fm.bae.app.session.RestoreFinishing
 import fm.bae.app.somethingWentWrong
 import fm.bae.fastvalues.LatestSource
 import kotlinx.coroutines.CancellationException
@@ -158,8 +159,8 @@ sealed interface OnboardingStep {
     }
 
     /**
-     * A restore over this device's copy that stopped partway, finished from
-     * what core kept: no code, no sign-in.
+     * A restore over this device's copy that stopped partway, which the app's
+     * open finishes from what core kept: no code, no sign-in.
      */
     data class FinishRestore(
         override val entry: RestoreOver,
@@ -418,22 +419,26 @@ class OnboardingFlow(
 
     private val calls = OnboardingCalls(context, core)
 
+    /** The open that finishes the restore this flow shows; null when none does. */
+    private val finishing = (restoreOver?.finishing as? RestoreFinishing.Running)?.loading
+
     init {
-        when (restoreOver?.start) {
+        when (val finishing = restoreOver?.finishing) {
+            is RestoreFinishing.Running -> {
+                val from = OnboardingStep.FinishRestore(restoreOver)
+                step = OnboardingStep.Running(from, finishing.loading.finishing, finishing.loading.finishingSteps)
+            }
+
+            is RestoreFinishing.Stopped -> {
+                error = core.errorDisplay(finishing.error)
+            }
+
             // A join this device had under way when bae stopped opens on its
             // waiting screen and goes on checking; with none, a restore that
             // stopped partway goes on finishing.
             null -> {
-                resumeUnfinished(Look.Opening)
+                if (restoreOver == null) resumeUnfinished(Look.Opening)
             }
-
-            // Finishing needs nothing from the person, and only it opens the
-            // library.
-            RestoreOver.Start.FINISH -> {
-                run(calls.finishRestore(restoreOver))
-            }
-
-            RestoreOver.Start.CODE -> {}
         }
     }
 
@@ -672,9 +677,9 @@ class OnboardingFlow(
         calls.setWaitingScreenShown(shown)
     }
 
-    /** Stop the running restore or join, as [OnboardingCalls.cancel] says. */
+    /** Stop the running restore or join, as [OnboardingCalls.cancel] says, or the app's open that finishes one. */
     fun cancel() {
-        calls.cancel()
+        if (finishing == null) calls.cancel() else finishing.cancellation.cancel()
     }
 
     /** Run [call], and move to what its answer asks for. */

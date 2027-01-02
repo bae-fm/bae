@@ -155,7 +155,7 @@ class OnboardingSavedRestoreTest {
                     title = "Restore this library",
                     message = "Warning",
                     onBack = {},
-                    start = RestoreOver.Start.CODE,
+                    finishing = null,
                 ),
             ) {}
 

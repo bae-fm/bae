@@ -4,18 +4,21 @@ import fm.bae.app.LifecycleCallsInFlight
 import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.session.LibraryOpener
 import fm.bae.app.session.OpenedApp
+import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgeLibraryListing
+import uniffi.bae_bridge.BridgeLibraryLoading
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
+import uniffi.bae_bridge.BridgeStartWork
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.SetupStatesSubscription
+import uniffi.bae_bridge.StartWorkSubscription
 import uniffi.bae_bridge_shared.BridgeBootstrapState
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
@@ -53,15 +56,11 @@ internal class FakeLibraryOpener(
 
     override fun newJoinControl(): BridgeJoinControl = device.newJoinControl()
 
-    override suspend fun initialLibraries(): BridgeLibraryListing = host.listLibraries()
+    override fun newLoading(): BridgeLibraryLoading = FakeLibraryLoading(line)
 
-    override fun open(
-        libraryId: String,
-        restorePlayback: Boolean,
-        opening: BridgeLibraryOpening,
-    ): OpenedApp {
-        device.opening(libraryId, restorePlayback)
-        return session(libraryId)
+    override fun opened(library: AppHandle): OpenedApp {
+        check(library is FakeOpenedHandle) { "the fake opener needs a library the fake host opened" }
+        return session(library.id)
     }
 
     override suspend fun removeClosedLibrary(
@@ -120,6 +119,34 @@ internal class FakeOpenedLibrary(
     private val id: String,
 ) : OpenedLibrary(NoHandle) {
     override fun libraryId(): String = id
+}
+
+/** A library that the fake host opened, which the opener gives the fake's handle for. */
+internal class FakeOpenedHandle(
+    val id: String,
+) : AppHandle(NoHandle)
+
+/** A start or an open that says its work and writes its steps nowhere. */
+internal class FakeLibraryLoading(
+    private val line: AnswerLine? = null,
+) : BridgeLibraryLoading(NoHandle) {
+    private val works = PullChannel<BridgeStartWork>(line)
+
+    /** Say the call now runs [work]. */
+    fun say(work: BridgeStartWork) = works.deliver(work)
+
+    override fun subscribeWork(): StartWorkSubscription =
+        object : StartWorkSubscription(NoHandle) {
+            override suspend fun next(): BridgeStartWork = works.next()
+
+            override suspend fun cancel() = works.cancel()
+        }
+
+    override fun opening(): BridgeLibraryOpening = FakeLibraryOpening()
+
+    override fun setup(): BridgeLibrarySetup = FakeLibrarySetup(line)
+
+    override fun close() {}
 }
 
 /** An open that writes its steps nowhere. */

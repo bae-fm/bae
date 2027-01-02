@@ -121,7 +121,7 @@ struct WelcomeResetTests {
         "A finish of a reset that the provider refuses offers Sign in again, which finishes it"
     )
     func aRefusedSignInOffersToSignInAgain() async throws {
-        let stopped = Self.stopped(by: .reset(from: .cloud))
+        let stopped = Self.stoppedReset(from: .cloud)
         try await WelcomeWindow.with(libraries: [stopped]) { welcome in
             welcome.host.bootstrapError.change { $0 = Self.signedOut }
             try await welcome.withKeyFocus {
@@ -146,7 +146,7 @@ struct WelcomeResetTests {
         "Finish reset from cloud in a library's menu finishes a reset that stopped partway"
     )
     func aStoppedResetFinishesFromTheMenu() async throws {
-        let stopped = Self.stopped(by: .reset(from: .cloud))
+        let stopped = Self.stoppedReset(from: .cloud)
         try await WelcomeWindow.with(libraries: [stopped]) { welcome in
             welcome.host.bootstrapError.change { $0 = Self.unreachable }
             try await welcome.withKeyFocus {
@@ -156,7 +156,7 @@ struct WelcomeResetTests {
                     try welcome.control("Finish reset from cloud") != nil
                 }
                 #expect(try welcome.shows("Finish reset from cloud?"))
-                #expect(welcome.calls("resumeReplacement") == [stopped.id])
+                #expect(welcome.calls("finishReset") == [stopped.id])
                 welcome.host.succeedReset(of: stopped.id)
                 try await welcome.countPress(
                     .welcomeRecovery(.finishReset),
@@ -165,7 +165,7 @@ struct WelcomeResetTests {
                     welcome.app.libraryIsOpen
                 }
             }
-            #expect(welcome.calls("resumeReplacement") == [stopped.id])
+            #expect(welcome.calls("finishReset") == [stopped.id])
         }
     }
 
@@ -173,7 +173,11 @@ struct WelcomeResetTests {
         "Finish restoring in a library's menu finishes a restore that stopped partway, and Back returns to the list"
     )
     func aStoppedRestoreFinishesFromTheMenu() async throws {
-        let stopped = Self.stopped(by: .restore)
+        let stopped = Self.stopped(
+            .restoreUnfinished(
+                lineKey: "core.error.replacement_unfinished.restore"
+            )
+        )
         try await WelcomeWindow.with(libraries: [stopped]) { welcome in
             welcome.host.bootstrapError.change { $0 = Self.unreachable }
             try await welcome.withKeyFocus {
@@ -182,9 +186,9 @@ struct WelcomeResetTests {
                     try OpenMenu.press("Finish restoring")
                 } until: {
                     try welcome.control("Back") != nil
-                        && !welcome.calls("resumeReplacement").isEmpty
+                        && !welcome.calls("finishRestore").isEmpty
                 }
-                #expect(welcome.calls("resumeReplacement") == [stopped.id])
+                #expect(welcome.calls("finishRestore") == [stopped.id])
                 #expect(try welcome.shows("Finish restoring this library"))
                 #expect(try welcome.control("Scan") != nil)
                 try await welcome.countPress(
@@ -201,19 +205,15 @@ struct WelcomeResetTests {
     }
 
     @Test(
-        "An open of a library whose reset stopped partway finishes it, and Close returns to the list"
+        "An open that could not finish a library's reset offers to finish it, and Close returns to the list"
     )
-    func anOpenOfAStoppedResetFinishesIt() async throws {
+    func anOpenThatCouldNotFinishAResetOffersIt() async throws {
         let unfinished = BridgeOpenError.ResetUnfinished(
             from: .cloud,
-            error: .Diagnostic(
-                category: .replacementUnfinished(by: .reset),
-                detail: "reset_device"
-            )
+            error: Self.unreachable
         )
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             welcome.host.openError.change { $0 = unfinished }
-            welcome.host.bootstrapError.change { $0 = Self.unreachable }
             try await welcome.withKeyFocus {
                 try await welcome.count(.welcomeRecovery(.openStoppedReset)) {
                     try welcome.clickLibrary(Self.library.title)
@@ -221,9 +221,6 @@ struct WelcomeResetTests {
                     try welcome.control("Close") != nil
                 }
                 #expect(try welcome.shows("Finish reset from cloud?"))
-                #expect(
-                    welcome.calls("resumeReplacement") == [Self.library.id]
-                )
                 try await welcome.countPress(
                     .welcomeRecovery(.closeStoppedReset),
                     "Close"
@@ -238,23 +235,16 @@ struct WelcomeResetTests {
 
     /// The library as the list shows it once a reset or restore of its copy
     /// stopped partway.
-    private static func stopped(by: UnfinishedReplacement) -> BridgeLibrary {
-        let state: BridgeLibraryState =
-            switch by {
-            case .reset(let from):
-                .resetUnfinished(
-                    from: from,
-                    line: bridgeResetWords(from: from).unfinished
-                )
-            case .restore:
-                .restoreUnfinished(
-                    lineKey: "core.error.replacement_unfinished.restore"
-                )
-            }
-        return .fake(
-            name: "Home library",
-            state: state,
-            offersOpen: false
+    private static func stopped(_ state: BridgeLibraryState) -> BridgeLibrary {
+        .fake(name: "Home library", state: state, offersOpen: false)
+    }
+
+    private static func stoppedReset(from: BridgeStoredAt) -> BridgeLibrary {
+        stopped(
+            .resetUnfinished(
+                from: from,
+                line: bridgeResetWords(from: from).unfinished
+            )
         )
     }
 }
@@ -299,7 +289,7 @@ extension WelcomeResetTests {
         from: BridgeStoredAt,
         place: String
     ) async throws {
-        let stopped = Self.stopped(by: .reset(from: from))
+        let stopped = Self.stoppedReset(from: from)
         try await WelcomeWindow.with(libraries: [stopped]) { welcome in
             welcome.host.bootstrapError.change { $0 = Self.unreachable }
             try await welcome.withKeyFocus {

@@ -41,10 +41,18 @@ extension WorkBudgets {
                         "ResettingScreen": [.body: 2],
                         "IosScreen": [.body: 3],
                         "InProgressScreen": [.body: 3],
-                        "IosProgressContainer": [.body: 2],
                         "BootstrapStatusLine": [.body: 2],
                     ]
-                )
+                ),
+                (
+                    "the steps that the sign-in precedes, and after a stopped reset the open's steps too, which the same call goes on with",
+                    [
+                        "IosProgressContainer": [
+                            .body: interaction == .signInAgainOnUnfinishedReset
+                                ? 3 : 2
+                        ]
+                    ]
+                ),
             ]
         )
     }

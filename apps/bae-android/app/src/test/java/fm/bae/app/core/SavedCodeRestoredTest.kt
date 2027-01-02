@@ -6,6 +6,7 @@ import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.deviceName
 import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.OpenPrepared
+import fm.bae.app.fakecore.StartApp
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -25,7 +26,7 @@ class SavedCodeRestoredTest : WelcomeInteraction() {
             compose.requireShown(TWELVE_DISC_ALBUM)
             assertEquals(
                 listOf(
-                    ListLibraries,
+                    StartApp,
                     ListLibraries,
                     WelcomeCall.ListSavedCodes,
                     WelcomeCall.RestoreSaved(CODE_LIBRARY_ID, null, deviceName(compose.activity)),

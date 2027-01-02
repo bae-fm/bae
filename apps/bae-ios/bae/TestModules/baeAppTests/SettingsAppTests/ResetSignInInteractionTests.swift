@@ -157,7 +157,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
     private func resetCalls(_ session: FakeSession) -> [String] {
         let names: Set = [
             "confirmDeviceReset", "confirmDeviceResetSignedIn",
-            "resumeReplacement", "finishResetSignedIn",
+            "finishReset", "finishResetSignedIn",
         ]
         return session.line.calls.all.map(\.name).filter { names.contains($0) }
     }
@@ -264,7 +264,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
             try await screen.activate(signIn)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertEqual(resetCalls(session), ["resumeReplacement", "finishResetSignedIn"])
+        XCTAssertEqual(resetCalls(session), ["finishReset", "finishResetSignedIn"])
         _ = try await screen.element(.text("No albums yet"))
     }
 }

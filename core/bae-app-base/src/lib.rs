@@ -19,6 +19,7 @@ mod open_library;
 mod opening;
 mod saved_restore_codes;
 mod schema;
+mod startup;
 pub mod sync;
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub mod test_libraries;
@@ -56,6 +57,7 @@ pub use opening::{
 };
 pub use saved_restore_codes::saved_restore_codes;
 pub use schema::SCHEMA;
+pub use startup::{LibraryOpener, LibraryStart, OpenOutcome, StartWork, Startup, StartupAnswer};
 
 pub use tokio_util::sync::CancellationToken;
 

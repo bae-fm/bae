@@ -4,37 +4,29 @@ use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences,
     bridge_words::{DisplayError, LocalizedFailure},
     restore_preference::GpuiRestorePreference,
-    text, BridgeError, BridgeErrorCategory, BridgeMessage, BridgeOpenError, BridgeScreen,
-    BridgeUnfinishedRemoval, CauseChain,
+    text, BridgeCancellation, BridgeError, BridgeErrorCategory, BridgeMessage, BridgeOpenError,
+    BridgeScreen, BridgeUnfinishedRemoval, CauseChain,
 };
 use bae_gpui_bae_kit::{
     diagnostics::BugReports,
     unless_released::{UpdateUnlessClosed, UpdateUnlessReleased},
 };
 use bae_gpui_bae_kit_services::{
-    close_library, HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost,
-    LibraryRemovals, LibrarySession, LibrarySessionOpener, Outcome, PreparedLibrary, ResetLibrary,
-    WelcomeListings,
+    HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryRemovals,
+    PreparedLibrary, ResetLibrary, WelcomeListings,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 #[cfg(debug_assertions)]
 use bae_gpui_bae_kit_views::test_work::{TestWork, Work};
 use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::{
-    app_error_alert::ErrorFix,
-    desktop_services::DesktopServices,
-    file_panels::PickPath,
-    import_folder_entry::open_targets,
-    load_error::{LoadAction, LoadError},
-    this_computer::ThisComputer,
+    app_error_alert::ErrorFix, desktop_services::DesktopServices,
+    import_folder_entry::open_targets, load_error::LoadError, this_computer::ThisComputer,
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::{BuildStamp, FolderOpener};
 use bae_gpui_welcome_screen::{LibraryRestore, ResetPrompt};
-use gpui::{
-    AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity, Task,
-    WeakEntity, WindowId,
-};
+use gpui::{AnyWindowHandle, App, AppContext, Context, Entity, WindowId};
 
 use crate::{
     app_screen::{AppScreen, LoadingWork, ProgressScreen},
@@ -55,10 +47,13 @@ mod copy_reset;
 use closing::WindowClose;
 #[cfg(all(feature = "dev-reset", unix))]
 mod dev_reset;
-mod discovery;
 mod library_main_window;
 /// The windows that show the open library beside its main window.
 mod library_windows;
+mod opening;
+mod operation;
+use opening::{LibraryOpen, SignedInReset};
+use operation::{Finishing, LibraryOperation};
 mod panel_openers;
 mod setup_screens;
 mod window_limits;
@@ -99,11 +94,13 @@ pub(super) struct PendingOpen {
 
 #[derive(Clone)]
 pub(super) enum LibraryRequest {
+    /// Starts the app: core opens the first library.
     Discover,
     Open(String),
-    /// Reset this computer's copy of a library, or finish a reset that stopped partway. A reset
-    /// that fails returns to the screen that offered it, and one whose sign-in is cancelled
-    /// returns there with the failure the screen showed, the third field.
+    FinishResetSignedIn(SignedInReset),
+    /// Reset this computer's copy of a library. A reset that fails returns to the screen that
+    /// offered it, and one whose sign-in is cancelled returns there with the failure the screen
+    /// showed, the third field.
     Reset(ResetLibrary, ResetPrompt, Option<LoadError>),
     /// Close the open library and show this in its place.
     Close(AfterClose),
@@ -129,18 +126,6 @@ type OpenPrepared<H> = Box<dyn FnOnce() -> Result<Arc<H>, BridgeOpenError> + Sen
 struct Prepared<H> {
     open: OpenPrepared<H>,
     warning: Option<BridgeError>,
-}
-
-struct LibraryOperation {
-    key: Rc<()>,
-    work: Task<()>,
-}
-
-impl LibraryOperation {
-    fn supersede(self) -> Task<()> {
-        drop(self.key);
-        self.work
-    }
 }
 
 /// What is made over a started host, which `ApplicationServices` makes once.
@@ -286,7 +271,8 @@ impl RootView {
                 }
             }
         });
-        self.lifecycle.operation = Some(LibraryOperation { key, work });
+        let (cancellation, finishing) = (BridgeCancellation::new(), Rc::default());
+        self.lifecycle.operation = Some(LibraryOperation { key, cancellation, finishing, work });
     }
 
     fn show_host_failure(
@@ -483,7 +469,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
     }
 
-    fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {
+    fn set_screen(&mut self, screen: AppScreen<H>, cx: &mut Context<Self>) {
         // A welcome screen lasts as long as the screen that shows it.
         self.welcome = match (&screen, &self.lifecycle.service) {
             (AppScreen::Home, None) => self.make_welcome(None, None, cx),
@@ -491,8 +477,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 let (library_id, warning) = (library_id.clone(), warning.clone());
                 self.make_welcome(Some(LibraryRestore::Over { library_id, warning }), None, cx)
             }
-            (AppScreen::RestoreUnfinished { library_id }, _) => {
-                self.make_welcome(Some(LibraryRestore::Finish(library_id.clone())), None, cx)
+            (AppScreen::RestoreUnfinished { library_id, finishing }, _) => {
+                let (library_id, finishing) = (library_id.clone(), finishing.clone());
+                self.make_welcome(Some(LibraryRestore::Finish { library_id, finishing }), None, cx)
             }
             _ => None,
         };
@@ -563,74 +550,17 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.set_screen(AppScreen::KeychainLocked { library_id }, cx);
     }
 
-    /// Shows why the open a switch asked for failed, over the open library, which stays on
-    /// screen, or on the welcome when none is open.
-    fn show_open_failure(
-        &mut self,
-        id: String,
-        error: BridgeOpenError,
-        cleanup: Option<BridgeError>,
-        cx: &mut Context<Self>,
-    ) {
-        // Cancellation and shutdown are no failure to report: after one of them ends the settings
-        // read, only a failed close is left.
-        let load = LoadError::open(id.clone(), error);
-        // Finishing a reset or restore needs nothing from the person, and only it opens the
-        // library.
-        match load.as_ref().and_then(|load| load.action.clone()) {
-            Some(LoadAction::FinishReset(from)) => {
-                if let Some(cleanup) = cleanup {
-                    self.report_close_failure(&cleanup, cx);
-                }
-                self.finish_reset(id, from, cx);
-                return;
-            }
-            Some(LoadAction::FinishRestore) => {
-                if let Some(cleanup) = cleanup {
-                    self.report_close_failure(&cleanup, cx);
-                }
-                self.finish_restore(id, cx);
-                return;
-            }
-            _ => {}
-        }
-        if self.lifecycle.service.is_some() {
-            let failed =
-                load.or_else(|| LoadError::open(id, BridgeOpenError::Failed { error: cleanup? }));
-            self.set_load_error(failed, cx);
-            self.set_screen(AppScreen::Home, cx);
-            return;
-        }
-        if let Some(cleanup) = cleanup {
-            self.report_close_failure(&cleanup, cx);
-        }
-        match load {
-            Some(load) if load.action == Some(LoadAction::FinishDeletion) => {
-                self.record_unfinished_removal(
-                    BridgeUnfinishedRemoval {
-                        error: load.error,
-                        files_remain: false,
-                        can_retry: false,
-                    },
-                    cx,
-                );
-            }
-            load => self.set_load_error(load, cx),
-        }
-        self.set_screen(AppScreen::Home, cx);
-    }
-
-    /// Records a removal that stopped partway, which the welcome screen shows.
+    /// Records the removal that stopped partway, which the welcome screen shows, or that none did.
     fn record_unfinished_removal(
         &mut self,
-        removal: BridgeUnfinishedRemoval,
+        removal: Option<BridgeUnfinishedRemoval>,
         cx: &mut Context<Self>,
     ) {
-        log_failure("Finish removing the library", &removal.error);
+        if let Some(removal) = &removal {
+            log_failure("Finish removing the library", &removal.error);
+        }
         let services = self.lifecycle.services.as_ref().expect("a removal runs on the host");
-        services
-            .library_removals
-            .update(cx, |removals, _| removals.record_unfinished(Some(removal)));
+        services.library_removals.update(cx, |removals, _| removals.record_unfinished(removal));
     }
 
     /// A new request, which replaces why the last one failed, and cancels a quit that the
@@ -654,7 +584,15 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.lifecycle.services.clone().expect("library requests use the running host");
         let key = Rc::new(());
         let wanted = Rc::downgrade(&key);
-        let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
+        // The quit sends the cancel of the operation it leaves, if bae stays open after all.
+        let (prior, cancellation) = match (self.lifecycle.operation.take(), &request) {
+            (None, _) => (None, BridgeCancellation::new()),
+            (Some(operation), LibraryRequest::CloseWindow(_)) => {
+                let (prior, cancellation) = operation.leave();
+                (Some(prior), cancellation)
+            }
+            (Some(operation), _) => (Some(operation.supersede()), BridgeCancellation::new()),
+        };
         let open_id =
             self.lifecycle.service.as_ref().map(|service| service.shared().library_id(cx));
         let already_open = prepared.is_none()
@@ -662,7 +600,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         // An open keeps the open library until the next one has opened, and a reset of another
         // library keeps it too. Every other request closes it first.
         let previous = match request {
-            LibraryRequest::Open(_) => {
+            LibraryRequest::Open(_) | LibraryRequest::FinishResetSignedIn(_) => {
                 if let Some(open) = self.lifecycle.service.as_mut().filter(|_| !already_open) {
                     open.end_file_panels();
                 }
@@ -679,6 +617,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         if already_open {
             self.set_screen(AppScreen::Home, cx);
         } else if running.is_none()
+            // A sign-in's own screen comes with its request.
+            && !matches!(request, LibraryRequest::FinishResetSignedIn(_))
             // An open from the locked screen leaves it at once, so that a second sign that
             // the person is back finds no locked library.
             && (self.lifecycle.service.is_none()
@@ -686,7 +626,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         {
             self.set_screen(AppScreen::Loading(LoadingWork::FindingLibraries), cx);
         }
-        let background = cx.background_executor().clone();
         let closing = previous.map(|service| {
             let (closing, steps) = services.wiring.closing_steps(log_progress_failure, cx);
             let view = GpuiProgressContainer::of_steps(
@@ -716,14 +655,18 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             _ => None,
         };
         cx.notify();
+        let control = cancellation.clone();
+        let finishing = Rc::new(Finishing::default());
+        let runs_finishing = finishing.clone();
         #[cfg(debug_assertions)]
         let pending = TestWork::begin(cx, CHANGE_LIBRARY_SESSION, Work::Command);
         let work = cx.spawn(async move |weak, cx| {
             #[cfg(debug_assertions)]
             let _pending = pending;
-            if let Some(prior) = prior {
-                prior.await;
-            }
+            let left = match prior {
+                Some(prior) => prior.ended_or_finishing().await,
+                None => None,
+            };
             if let Some(closing) = closing {
                 // A failed close ends the library too, so the request goes on after it. A window
                 // stays open to say why, and the next close quits.
@@ -734,15 +677,27 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                             root.show_home(cx);
                         });
                     }
+                    if let Some(left) = left {
+                        control.cancel();
+                        left.await;
+                    }
                     return;
                 }
             }
             if wanted.strong_count() == 0 || already_open {
+                // The newer request cancelled what the quit left.
+                if let Some(left) = left {
+                    left.await;
+                }
                 return;
             }
-            let id = match request {
-                LibraryRequest::Open(id) => Some(id),
-                LibraryRequest::Discover => Self::discover(&weak, &services, &wanted, cx).await,
+            let open = match request {
+                LibraryRequest::Open(id) => match prepared {
+                    Some(prepared) => LibraryOpen::Prepared(id, prepared),
+                    None => LibraryOpen::ById(id),
+                },
+                LibraryRequest::Discover => LibraryOpen::First,
+                LibraryRequest::FinishResetSignedIn(reset) => LibraryOpen::AfterSignIn(reset),
                 LibraryRequest::Reset(reset, offered, shown_before) => {
                     let running = match resetting {
                         Some(running) => running,
@@ -771,7 +726,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 #[cfg(all(feature = "dev-reset", unix))]
                 LibraryRequest::DevReset(_) => {
                     let reset = dev_resetting.expect("a dev reset request started its reset");
-                    Self::finish_dev_reset(reset, &weak, &wanted, cx).await
+                    let Some(id) = Self::finish_dev_reset(reset, &weak, &wanted, cx).await else {
+                        return;
+                    };
+                    LibraryOpen::ById(id)
                 }
                 LibraryRequest::CloseWindow(window) => {
                     window.update_unless_closed(cx, |window, cx| {
@@ -782,163 +740,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     return;
                 }
             };
-            let Some(id) = id else { return };
-            let Ok((opening, language, restore_playback)) = weak.update(cx, |root, cx| {
-                let (opening, progress) = services.wiring.open_progress(log_progress_failure, cx);
-                let view = GpuiProgressContainer::of_steps(
-                    |strings| text!(strings, Localizable, "Opening the library…"),
-                    progress.steps(),
-                    root.strings.clone(),
-                    root.theme.clone(),
-                    cx,
-                );
-                root.set_screen(
-                    AppScreen::Loading(LoadingWork::Opening(ProgressScreen {
-                        view,
-                        _read: progress,
-                    })),
-                    cx,
-                );
-                let language = root.strings.read(cx).locales().device_language.id.to_string();
-                (opening, language, services.restore.read(cx).on())
-            }) else {
-                return;
-            };
-            let opener = {
-                let (weak, sorts) = (weak.clone(), services.sorts.clone());
-                let unanswered = services.wiring.unanswered().clone();
-                let zone = services.computer.time_zone.clone();
-                let pick_path = services.computer.pick_path.clone();
-                LibrarySessionOpener::new(background.clone(), language, zone, move |session, cx| {
-                    let (unanswered, sorts, pick_path) =
-                        (unanswered.clone(), sorts.clone(), pick_path.clone());
-                    Self::make_service(&weak, unanswered, sorts, pick_path, session, cx)
-                })
-            };
-            let is_current = || wanted.strong_count() != 0;
-            let (outcome, warning) = match prepared {
-                Some(prepared) => {
-                    (opener.open_with(prepared.open, is_current, cx).await, prepared.warning)
-                }
-                None => {
-                    let outcome = opener
-                        .open_by_id(
-                            &services.wiring,
-                            id.clone(),
-                            restore_playback,
-                            opening,
-                            is_current,
-                            cx,
-                        )
-                        .await;
-                    (outcome, None)
-                }
-            };
-            match outcome {
-                Outcome::Opened(Ok(service)) => {
-                    Self::publish(weak, service, warning, background, cx).await;
-                }
-                Outcome::Opened(Err(session)) => {
-                    if let Err(error) = close_library(session.handle, &background, None).await {
-                        log_failure("Close the library whose window ended", &error);
-                    }
-                }
-                Outcome::KeychainLocked => {
-                    weak.update_unless_released(cx, |root, cx| root.show_keychain_locked(id, cx));
-                }
-                Outcome::Superseded => {}
-                Outcome::Failed { error, cleanup } => {
-                    log_failure("Open the library", &error);
-                    if let Some(cleanup) = &cleanup {
-                        log_failure("Close the library after its open failed", cleanup);
-                    }
-                    if wanted.strong_count() != 0 {
-                        weak.update_unless_released(cx, |root, cx| {
-                            root.show_open_failure(id, error, cleanup, cx)
-                        });
-                    }
-                }
-            }
+            Self::open(weak, services, open, control, runs_finishing, wanted, cx).await;
         });
-        self.lifecycle.operation = Some(LibraryOperation { key, work });
-    }
-
-    /// The service of an opened library, or the session itself when its window has gone.
-    fn make_service(
-        weak: &WeakEntity<Self>,
-        unanswered: UnansweredCount,
-        sorts: BrowseSortPreferences,
-        pick_path: PickPath,
-        session: LibrarySession<H::Handle>,
-        cx: &mut App,
-    ) -> Result<AppService<H::Handle>, Box<LibrarySession<H::Handle>>> {
-        match weak.upgrade() {
-            Some(root) => Ok(root.update(cx, |root, cx| {
-                AppService::new(session, sorts, pick_path, root, unanswered, cx)
-            })),
-            None => Err(Box::new(session)),
-        }
-    }
-
-    /// Shows the opened library, then closes the one it replaces.
-    async fn publish(
-        weak: WeakEntity<Self>,
-        service: AppService<H::Handle>,
-        warning: Option<BridgeError>,
-        background: BackgroundExecutor,
-        cx: &mut AsyncApp,
-    ) {
-        let mut open = Some(service);
-        let replaced = weak.update(cx, |root, cx| {
-            let mut service = open.take().expect("one open result");
-            if let Some(warning) = &warning {
-                let window = root.window.window_id();
-                service.show_error(window, warning, None, &root.strings, cx);
-            }
-            let mut replaced = root.lifecycle.service.take();
-            let released = replaced.as_mut().and_then(|old| old.release_media(cx));
-            if released.is_none() {
-                service.open_media(root, cx);
-            }
-            let closing = replaced.map(|old| old.close(background.clone(), None, cx));
-            let library_id = service.shared().library_id(cx).to_owned();
-            let copy_reset_wait = root.wait_for_copy_reset(&service, cx);
-            service.keep_copy_reset_wait(copy_reset_wait);
-            root.lifecycle.service = Some(service);
-            root.library_changed(cx);
-            root.set_screen(AppScreen::Home, cx);
-            root.show_copy_reset_notice(&library_id, cx);
-            (released, closing)
-        });
-        if let Some(service) = open {
-            let closing = cx.update(|cx| service.close(background.clone(), None, cx));
-            if let Err(error) = closing.await {
-                log_failure("Close the library whose window ended", &error);
-            }
-        }
-        let Ok((released, closing)) = replaced else { return };
-        if let Some(released) = released {
-            released.await;
-            weak.update_unless_released(cx, |root, cx| {
-                if let Some(mut service) = root.lifecycle.service.take() {
-                    service.open_media(root, cx);
-                    root.lifecycle.service = Some(service);
-                }
-            });
-        }
-        let Some(closing) = closing else { return };
-        if let Err(error) = closing.await {
-            log_failure("Close the replaced library", &error);
-            weak.update_unless_released(cx, |root, cx| {
-                let title =
-                    text!(root.strings.read(cx), Core, "ui.load_error.replaced_close.title")
-                        .into_owned();
-                if let Some(service) = &root.lifecycle.service {
-                    let window = root.window.window_id();
-                    service.show_error(window, &error, Some(title), &root.strings, cx);
-                }
-            });
-        }
+        self.lifecycle.operation = Some(LibraryOperation { key, cancellation, finishing, work });
     }
 }
 

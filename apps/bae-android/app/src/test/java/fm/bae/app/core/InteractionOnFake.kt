@@ -41,10 +41,16 @@ abstract class InteractionOnFake {
     /** Hands on the fake's answers one at a time until the app settles on its first screen. */
     protected fun settleLaunch() {
         compose.registerIdlingResource(
-            FakeAnswered(app.answerLine, app.fakeWaits, coveredReads::settled, coveredReads::beforeAnswers),
+            FakeAnswered(app.answerLine, app.fakeWaits, coveredReads::settled) {
+                coveredReads.beforeAnswers()
+                beforeAnswer()
+            },
         )
         compose.waitForIdle()
     }
+
+    /** Runs before the fake hands on an answer, once the app has drawn what the last one brought. */
+    protected open fun beforeAnswer() {}
 
     /** Settles the first screen and checks that the open library shows [album]. */
     protected fun openLibrary(album: String = TWELVE_DISC_ALBUM) {

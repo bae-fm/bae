@@ -297,7 +297,8 @@ extension WorkBudgets {
         .finishResetFromCloud: 0,
         .retryReset: 224,
         .signInAgainOnResetScreen: 242,
-        .signInAgainOnUnfinishedReset: 230,
+        // The opening screen lays out after the resetting screen.
+        .signInAgainOnUnfinishedReset: 239,
         .finishRemoval: 0,
         .leaveRemovalUnfinished: 0,
         .retryRemoval: 0,

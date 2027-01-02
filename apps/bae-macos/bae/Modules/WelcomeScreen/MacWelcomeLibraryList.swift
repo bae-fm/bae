@@ -29,7 +29,6 @@ struct MacWelcomeLibraryList: View {
     /// Offers the reset that loads the library again from where it is stored.
     let onOfferReset: (BridgeLibrary, BridgeStoredAt) -> Void
     let onOpen: (BridgeLibrary) -> Void
-    let onFinish: (BridgeLibrary, UnfinishedReplacement) -> Void
     let onFinishRemoving: (BridgeLibrary) -> Void
     let onRemove: (BridgeLibrary) -> Void
     /// Reads how a library stands with its storage, for its details.
@@ -74,7 +73,6 @@ struct MacWelcomeLibraryList: View {
                             && !canDeleteActiveLibrary,
                         progress: { progress(library.id) },
                         onOpen: onOpen,
-                        onFinish: onFinish,
                         onFinishRemoving: onFinishRemoving,
                         onRemove: onRemove,
                         readStanding: readStanding,
@@ -227,7 +225,6 @@ struct LibraryRow: View {
     /// The library's open or removal while one runs, which the row reads.
     let progress: () -> LibraryRemovalProgress?
     let onOpen: (BridgeLibrary) -> Void
-    let onFinish: (BridgeLibrary, UnfinishedReplacement) -> Void
     let onFinishRemoving: (BridgeLibrary) -> Void
     let onRemove: (BridgeLibrary) -> Void
     let readStanding:
@@ -372,7 +369,7 @@ struct LibraryRow: View {
             deleteDisabled: deleteDisabled,
             actions: MenuActions(
                 details: { showsDetails = true },
-                finish: onFinish,
+                open: onOpen,
                 finishRemoving: onFinishRemoving,
                 remove: onRemove
             )
@@ -382,7 +379,7 @@ struct LibraryRow: View {
     /// What the ⋯ menu's items do.
     struct MenuActions {
         let details: () -> Void
-        let finish: (BridgeLibrary, UnfinishedReplacement) -> Void
+        let open: (BridgeLibrary) -> Void
         let finishRemoving: (BridgeLibrary) -> Void
         let remove: (BridgeLibrary) -> Void
     }
@@ -395,16 +392,23 @@ struct LibraryRow: View {
         actions: MenuActions
     ) -> [MacMenuEntry] {
         var entries: [MacMenuEntry] = []
-        if let stopped = UnfinishedReplacement(library.state) {
+        switch library.state {
+        // Opening the library finishes its reset or restore first.
+        case .resetUnfinished(let from, _):
             entries.append(
                 .item(
-                    MacMenuItem(verbatim: finishTitle(stopped)) {
-                        actions.finish(library, stopped)
-                    }
+                    MacMenuItem(
+                        verbatim: bridgeResetWords(from: from).finish
+                            .localizedLine
+                    ) { actions.open(library) }
                 )
             )
-        }
-        switch library.state {
+        case .restoreUnfinished:
+            entries.append(
+                .item(
+                    MacMenuItem("Finish restoring") { actions.open(library) }
+                )
+            )
         case .deletionUnfinished:
             entries.append(
                 .item(
@@ -417,8 +421,7 @@ struct LibraryRow: View {
             entries.append(
                 .item(MacMenuItem("Details…", action: actions.details))
             )
-        case .unreadable, .nameUnreadable, .resetUnfinished,
-            .restoreUnfinished:
+        case .unreadable, .nameUnreadable:
             break
         }
         entries.append(
@@ -431,16 +434,5 @@ struct LibraryRow: View {
             )
         )
         return entries
-    }
-
-    private static func finishTitle(_ stopped: UnfinishedReplacement)
-        -> String
-    {
-        switch stopped {
-        case .restore:
-            String(localized: "Finish restoring")
-        case .reset(let from):
-            bridgeResetWords(from: from).finish.localizedLine
-        }
     }
 }

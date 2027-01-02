@@ -23,7 +23,7 @@ DEV_ONLY = [
     "readDevResetProfile",
     "withTestKeyring",
     # What the `test-hooks` feature adds.
-    "initAppOnFixture",
+    "setTestLaunch",
     "coreWorkCount",
     "undeliveredLiveQueryChanges",
     "bridgeMotionScrollInsideContent",

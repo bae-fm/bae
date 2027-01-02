@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeLibrary, BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibraryRemoval,
     BridgeLibraryState, BridgeOpenError, BridgeUnfinishedRemoval,
 };
-use gpui::{App, Context, EventEmitter, Task};
+use gpui::{App, BackgroundExecutor, Context, EventEmitter, Task};
 
 use crate::{
     HostWiring, LibraryClosingSteps, LibraryHost, LibraryOpenProgress, LibrarySessionHandle,
@@ -22,6 +22,14 @@ pub trait LibraryRemovalHost: LibraryHost {
         id: String,
         opening: Arc<Self::Opening>,
     ) -> impl Future<Output = Result<BridgeBeforeRemoval, BridgeError>> + Send;
+    /// Opens the library `id`, which the person confirmed the removal of, so that
+    /// [`Self::remove_library`] can remove it.
+    fn open_to_remove(
+        self: Arc<Self>,
+        id: String,
+        opening: Arc<Self::Opening>,
+        background: &BackgroundExecutor,
+    ) -> impl Future<Output = Result<Arc<Self::Handle>, BridgeOpenError>> + Send;
     fn remove_library(
         &self,
         handle: Arc<Self::Handle>,
@@ -46,6 +54,15 @@ impl LibraryRemovalHost for BridgeHost {
         opening: Arc<BridgeLibraryOpening>,
     ) -> Result<BridgeBeforeRemoval, BridgeError> {
         BridgeHost::before_removal(self, id, opening).await
+    }
+
+    fn open_to_remove(
+        self: Arc<Self>,
+        id: String,
+        opening: Arc<BridgeLibraryOpening>,
+        background: &BackgroundExecutor,
+    ) -> impl Future<Output = Result<Arc<AppHandle>, BridgeOpenError>> + Send {
+        background.spawn(async move { bae_bridge::init_app(id, self, opening) })
     }
 
     async fn remove_library(
@@ -321,8 +338,9 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                     }
                     RemovalAction::Remove(RemovalLoss::Counted(_)) => {
                         let opening = opening.expect("A counted removal opens the library");
-                        let handle = wiring
-                            .open_handle(id, false, opening, &background)
+                        let handle = host
+                            .clone()
+                            .open_to_remove(id, opening, &background)
                             .await
                             .map_err(open_error)?;
                         let result = host.remove_library(handle.clone(), closing).await;

@@ -18,7 +18,7 @@ use bae_gpui_welcome_screen::{
 };
 use gpui::{AppContext, AsyncApp, Context, Entity, Subscription, WeakEntity};
 
-use super::{log_feed_failure, HostServices, LibraryRequest};
+use super::{log_feed_failure, opening::SignedInReset, HostServices, LibraryRequest};
 use crate::{
     app_screen::{AppScreen, LoadingWork},
     diagnostics::log_failure,
@@ -63,7 +63,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// The welcome screen over the running library host, none before it runs.
     pub(super) fn make_welcome(
         &self,
-        restore: Option<LibraryRestore>,
+        restore: Option<LibraryRestore<H>>,
         open_library: Option<String>,
         cx: &mut Context<Self>,
     ) -> Option<(Entity<GpuiWelcome<H>>, Subscription)> {
@@ -73,7 +73,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             launch_problems: services.launch_problems.clone(),
             computer: services.computer.clone(),
             load_error: self.lifecycle.load_error.read(cx).clone(),
-            restore,
             open_library,
             feed_failed: log_feed_failure,
             theme: self.theme.clone(),
@@ -81,7 +80,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             stack: self.presentations.clone(),
         };
         let (wiring, removals) = (services.wiring.clone(), services.library_removals.clone());
-        let welcome = cx.new(|cx| GpuiWelcome::new(wiring, removals, context, cx));
+        let welcome = cx.new(|cx| GpuiWelcome::new(wiring, removals, restore, context, cx));
         let events = cx.subscribe(&welcome, |root, _, event, cx| root.welcome_asked(event, cx));
         Some((welcome, events))
     }
@@ -104,8 +103,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 let library_id = id.clone();
                 self.set_screen(AppScreen::ResetRequired { library_id, prompt }, cx);
             }
-            WelcomeEvent::FinishReset(id, from) => self.finish_reset(id.clone(), from.clone(), cx),
-            WelcomeEvent::FinishRestore(id) => self.finish_restore(id.clone(), cx),
             WelcomeEvent::Left => {
                 self.stop_closing_window(cx);
                 match &self.screen {
@@ -127,26 +124,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
     }
 
-    /// Finishes a reset of a library's copy on this computer that stopped partway, which loads the
-    /// library from `from`.
-    pub(super) fn finish_reset(
-        &mut self,
-        library_id: String,
-        from: BridgeStoredAt,
-        cx: &mut Context<Self>,
-    ) {
-        let reset = ResetLibrary::Resume { library_id };
-        let prompt = ResetPrompt { from, reason: ResetReason::Unfinished };
-        self.perform(LibraryRequest::Reset(reset, prompt, None), None, cx)
-    }
-
-    /// Finishes a restore of a library's copy on this computer that stopped partway, on the screen
-    /// that finishes it, which begins at once.
-    pub(super) fn finish_restore(&mut self, library_id: String, cx: &mut Context<Self>) {
-        self.set_load_error(None, cx);
-        self.set_screen(AppScreen::RestoreUnfinished { library_id }, cx);
-    }
-
     /// Leaves a screen that offers a recovery for the welcome, without what failed on it.
     pub(super) fn leave_for_welcome(&mut self, cx: &mut Context<Self>) {
         self.set_load_error(None, cx);
@@ -163,6 +140,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         cx: &mut Context<Self>,
     ) {
         let library_id = library_id.to_owned();
+        // Read before the request clears it.
+        let shown_before = self.lifecycle.load_error.read(cx).clone();
         let reset = match (choice, prompt.reason) {
             (ResetChoice::Leave, _) => {
                 self.leave_for_welcome(cx);
@@ -172,15 +151,19 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 ResetLibrary::ConfirmSignedIn { library_id, device_name: self.reset_device_name() }
             }
             (ResetChoice::SignIn, ResetReason::Unfinished) => {
-                ResetLibrary::ResumeSignedIn { library_id }
+                let reset = SignedInReset { library_id, from: prompt.from, shown_before };
+                self.request(LibraryRequest::FinishResetSignedIn(reset), cx);
+                return;
             }
             (ResetChoice::Reset, ResetReason::Offered(_)) => {
                 ResetLibrary::Confirm { library_id, device_name: self.reset_device_name() }
             }
-            (ResetChoice::Reset, ResetReason::Unfinished) => ResetLibrary::Resume { library_id },
+            // Opening the library finishes its reset.
+            (ResetChoice::Reset, ResetReason::Unfinished) => {
+                self.request(LibraryRequest::Open(library_id), cx);
+                return;
+            }
         };
-        // Read before the request clears it.
-        let shown_before = self.lifecycle.load_error.read(cx).clone();
         self.request(LibraryRequest::Reset(reset, prompt, shown_before), cx);
     }
 
