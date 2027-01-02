@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::extraction::{ArtworkAnalysis, ArtworkAnalyzer, ArtworkUnreadable};
-use crate::ScanEvent;
 use bae_identify::signals::ArtworkScan;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
@@ -12,7 +11,6 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
-use std::time::Duration;
 
 /// Canned text lines keyed by file name; the optional gate holds each image
 /// until the test opens it, so a test can act mid-OCR.
