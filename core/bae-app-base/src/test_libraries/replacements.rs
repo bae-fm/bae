@@ -172,28 +172,36 @@ pub async fn keys_replaced_elsewhere(
 }
 
 /// [`keys_replaced_elsewhere`], where a restore of the library over this
-/// device's copy with the person's current code stopped once coven recorded
-/// it. Each test stops its own, as [`stopped_reset`] says.
+/// device's copy with the person's current code stopped after coven recorded
+/// it and before this device registered: the device goes offline as the
+/// restore starts to register it. Each test stops its own, as
+/// [`stopped_reset`] says.
 pub async fn stopped_restore(
     installation: &coven::Coven,
 ) -> (std::sync::Arc<coven::MemoryStorage>, coven::StoreId) {
     let (storage, replaced) = keys_replaced_elsewhere(installation).await;
-    let registering = RegisteringSeen::default();
+    let device = std::sync::Arc::new(storage.for_device());
     let (_sender, cancel) = watch::channel(false);
-    let diagnostics = bae_diagnostics::Diagnostics::noop();
-    let restore = crate::restore_replacing_device(
-        bae_store::test_devices::test_builder(installation)
-            .storage_connector(std::sync::Arc::new(storage.for_device())),
+    let stopped = crate::restore_replacing_device(
+        bae_store::test_devices::test_builder(installation).storage_connector(device.clone()),
         replaced.store,
         &replaced.current_code,
         Some(owner_key()),
         "Laptop",
-        |status| registering.watch(status),
+        |status| {
+            if status == coven::BootstrapStatus::Registering.into() {
+                device.set_online(false);
+            }
+        },
         |_| {},
         &cancel,
-        &diagnostics,
-    );
-    stop_once_recorded(installation, &registering, restore).await;
+        &bae_diagnostics::Diagnostics::noop(),
+    )
+    .await;
+    let Err(stopped) = stopped else {
+        panic!("the restore registered a device that is offline");
+    };
+    assert!(replacement_recorded(installation).await, "coven recorded no restore: {stopped:?}");
     (storage, replaced.store)
 }
 
@@ -291,23 +299,30 @@ impl RegisteringSeen {
 
 /// Drop `replacing` at the first step after which coven lists its
 /// replacement as unfinished: its record. `registering` is the status
-/// watcher that `replacing` reports to.
+/// watcher that `replacing` reports to. Coven registers the device in a task
+/// of its own, which that step may have started and which then goes on, so
+/// the device may register or not.
 pub async fn stop_once_recorded<T>(
     installation: &coven::Coven,
     registering: &RegisteringSeen,
     replacing: impl std::future::Future<Output = T>,
 ) {
     stop_once(replacing, || async {
-        registering.seen()
-            && installation.stores().await.unwrap().iter().any(|listed| {
-                matches!(
-                    listed,
-                    coven::ListedStore::Readable(coven::StoreInfo {
-                        unfinished: Some(coven::Unfinished::Replacement(_)),
-                        ..
-                    })
-                )
-            })
+        registering.seen() && replacement_recorded(installation).await
     })
     .await;
+}
+
+/// Whether coven lists a store of `installation` whose replacement is
+/// unfinished.
+async fn replacement_recorded(installation: &coven::Coven) -> bool {
+    installation.stores().await.unwrap().iter().any(|listed| {
+        matches!(
+            listed,
+            coven::ListedStore::Readable(coven::StoreInfo {
+                unfinished: Some(coven::Unfinished::Replacement(_)),
+                ..
+            })
+        )
+    })
 }
