@@ -167,20 +167,26 @@ impl FakeLibrarySetup {
     }
 }
 
-impl LibraryRemovalHost for FakeBridgeHost {
-    async fn open_to_remove(
-        self: Arc<Self>,
-        id: String,
-        opening: Arc<FakeOpening>,
-        _: &gpui::BackgroundExecutor,
-    ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
-        let request = RecordedCall::new("init_app", &id);
-        let Some(library) = self.library(&id) else {
-            self.line.unexpected(request);
+impl FakeBridgeHost {
+    /// Answers the removal `call` of the library `id`, which writes the library's closing steps
+    /// until it ends.
+    async fn remove(
+        &self,
+        call: &str,
+        id: &str,
+        closing: &FakeClosing,
+    ) -> Result<BridgeLibraryRemoval, BridgeError> {
+        let Some(library) = self.library(id) else {
+            self.line.unexpected(RecordedCall::new(call, id));
         };
-        library.start(self.open_session(request, &library, &opening).await)
+        closing.write_steps(&library.closing_steps);
+        let result = self.line.call(call, id, || self.removals.remove(id)).await;
+        closing.0.clear();
+        result
     }
+}
 
+impl LibraryRemovalHost for FakeBridgeHost {
     async fn before_removal(
         self: Arc<Self>,
         id: String,
@@ -195,12 +201,13 @@ impl LibraryRemovalHost for FakeBridgeHost {
             .await
     }
 
-    async fn remove_library(
-        &self,
-        handle: Arc<FakeAppHandle>,
+    async fn remove_closed_library(
+        self: Arc<Self>,
+        id: String,
+        _opening: Arc<FakeOpening>,
         closing: Arc<FakeClosing>,
     ) -> Result<BridgeLibraryRemoval, BridgeError> {
-        handle.answer_removal(&self.removals, &closing).await
+        self.remove("remove_closed_library", &id, &closing).await
     }
 
     async fn remove_unopenable_library(
@@ -208,14 +215,7 @@ impl LibraryRemovalHost for FakeBridgeHost {
         id: String,
         closing: Arc<FakeClosing>,
     ) -> Result<BridgeLibraryRemoval, BridgeError> {
-        let Some(library) = self.library(&id) else {
-            self.line.unexpected(RecordedCall::new("remove_unopenable_library", &id));
-        };
-        closing.write_steps(&library.closing_steps);
-        let result =
-            self.line.call("remove_unopenable_library", &id, || self.removals.remove(&id)).await;
-        closing.0.clear();
-        result
+        self.remove("remove_unopenable_library", &id, &closing).await
     }
 
     async fn finish_deletion(

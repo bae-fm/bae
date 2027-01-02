@@ -15,10 +15,8 @@ import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryLoading
 import uniffi.bae_bridge.BridgeLibraryOpening
-import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.OpenedLibrary
-import uniffi.bae_bridge.initApp
 import uniffi.bae_bridge_shared.BridgeCancellation
 
 /** A library that has just opened, which [AppSessionHolder] makes the open session. */
@@ -60,13 +58,6 @@ interface LibraryOpener {
     /** The app over [library], which the [host] opened. */
     fun opened(library: AppHandle): OpenedApp
 
-    /** Open and remove a library that has no open session, and close the handle. */
-    suspend fun removeClosedLibrary(
-        libraryId: String,
-        opening: BridgeLibraryOpening,
-        closing: BridgeLibraryClosing,
-    ): BridgeLibraryRemoval
-
     /** Open the library that a restore, a join or a device reset produced, on the calling thread. */
     fun open(
         library: OpenedLibrary,
@@ -103,23 +94,6 @@ class CoreLibraryOpener(
     override fun newLoading() = BridgeLibraryLoading(bridgeHost)
 
     override fun opened(library: AppHandle): OpenedApp = CoreOpenedApp(library, waits)
-
-    override suspend fun removeClosedLibrary(
-        libraryId: String,
-        opening: BridgeLibraryOpening,
-        closing: BridgeLibraryClosing,
-    ): BridgeLibraryRemoval {
-        var opened: AppHandle? = null
-        try {
-            val handle =
-                withContext(Dispatchers.IO) {
-                    initApp(libraryId, bridgeHost, opening).also { opened = it }
-                }
-            return handle.removeLibrary(closing)
-        } finally {
-            opened?.let { handle -> withContext(NonCancellable + Dispatchers.IO) { handle.close() } }
-        }
-    }
 
     override fun open(
         library: OpenedLibrary,

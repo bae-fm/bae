@@ -22,7 +22,7 @@ extension WelcomeKeptLibraryTests {
         arguments: [
             (
                 .openable(storage: .ownComputer(computer: nil)),
-                "removeLibrary"
+                "removeClosedLibrary"
             ),
             (
                 .unreadable(
@@ -42,7 +42,7 @@ extension WelcomeKeptLibraryTests {
         var library = BridgeLibrary.fake(
             name: "Home library",
             state: state,
-            offersOpen: call == "removeLibrary"
+            offersOpen: call == "removeClosedLibrary"
         )
         library.keptHere = true
         try await WelcomeWindow.with(libraries: [library]) { welcome in
@@ -99,7 +99,7 @@ extension WelcomeKeptLibraryTests {
                     )
                     #expect(try welcome.control("Remove")?.enabled == true)
                 }
-                #expect(welcome.calls("removeLibrary").isEmpty)
+                #expect(welcome.calls("removeClosedLibrary").isEmpty)
             }
         )
     }

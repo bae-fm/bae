@@ -45,8 +45,6 @@
             private let releaseEditing = Recorded<FakeReleaseEditing?>(nil)
             private let albumSearch: FakeAlbumSearch
         #endif
-        /// The removal of this library.
-        public let removal: FakeHandleRemoval
         /// What a memory release throws, when a test sets it.
         public let releaseMemoryError = Recorded<BridgeError?>(nil)
         private let playlistState: FakePlaylistState?
@@ -95,12 +93,10 @@
             transfers: FakeTransfers.Fixture = .init(),
             restoreCode: BridgeRestoreCodeShare? = nil,
             libraryId: String = "library-1",
-            removed: @escaping @Sendable () -> Void = {},
             playlists: FakePlaylistState? = nil,
             settings: FakeSettingsSeed? = nil
         ) {
             self.line = line
-            removal = FakeHandleRemoval(line, libraryId, removed)
             self.searchResults = searchResults
             fakePeople = FakePeople(
                 line: line,
@@ -237,14 +233,6 @@
             line.record("closeLibrary")
             closeGate.value?.wait()
             if let error = closeError.value { throw error }
-        }
-
-        /// The removal of this library, which leaves it out of the host's
-        /// listing.
-        public override func removeLibrary(
-            closing: BridgeLibraryClosing?
-        ) async throws -> BridgeLibraryRemoval {
-            try await removal.answer(closing: closing)
         }
 
         public override func trackIdsOfChoices(

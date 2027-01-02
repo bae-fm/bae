@@ -11,7 +11,6 @@ import fm.bae.app.awaitHostCall
 import fm.bae.app.data.LibraryClosingSteps
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupProgress
-import fm.bae.app.failure
 import fm.bae.app.session.LibraryOpener
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.fastvalues.LatestSource
@@ -26,7 +25,6 @@ import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
-import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 
 private val logger = BaeLogger("bae.LibraryRemovals")
@@ -46,8 +44,7 @@ class LibraryRemovalsCore(
      */
     val beforeRemoval: suspend (String, (LatestSource<BridgeOpenProgress>) -> Unit) -> BridgeBeforeRemoval,
     /**
-     * Open the library and remove it, closing the handle it opened. An open that fails throws its
-     * `BridgeOpenException`, and a removal that fails its `BridgeException`.
+     * Open the library and remove it. Whatever stops either throws its `BridgeException`.
      */
     val removeOpened: suspend (String, RemovalSteps) -> BridgeLibraryRemoval,
     /** Remove a library that can't open, without opening it. */
@@ -77,7 +74,7 @@ class LibraryRemovalsCore(
                     LibraryClosingSteps(libraries.newClosing(), scope, bugs).use { closing ->
                         LibraryOpenProgress(libraries.newOpening(), scope, bugs).use { progress ->
                             steps.show(progress.steps, closing.steps)
-                            libraries.removeClosedLibrary(
+                            libraries.host.removeClosedLibrary(
                                 libraryId,
                                 progress.opening,
                                 closing.closing,
@@ -221,10 +218,6 @@ class LibraryRemovals(
                     removeNow(confirmed)
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: BridgeOpenException) {
-                    logger.error("opening ${library.id} to remove it failed", e)
-                    fail(library, e.failure, confirmed)
-                    return@launch
                 } catch (e: BridgeException) {
                     logger.error("removing ${library.id} failed", e)
                     fail(library, e, confirmed)

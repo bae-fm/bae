@@ -2,11 +2,11 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeErrorDetails, AppHandle, BridgeBeforeRemoval, BridgeError, BridgeHost,
-    BridgeLibrary, BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibraryRemoval,
-    BridgeLibraryState, BridgeOpenError, BridgeUnfinishedRemoval,
+    bridge_words::BridgeErrorDetails, BridgeBeforeRemoval, BridgeError, BridgeHost, BridgeLibrary,
+    BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibraryRemoval, BridgeLibraryState,
+    BridgeUnfinishedRemoval,
 };
-use gpui::{App, BackgroundExecutor, Context, EventEmitter, Task};
+use gpui::{App, Context, EventEmitter, Task};
 
 use crate::{
     HostWiring, LibraryClosingSteps, LibraryHost, LibraryOpenProgress, LibrarySessionHandle,
@@ -22,17 +22,11 @@ pub trait LibraryRemovalHost: LibraryHost {
         id: String,
         opening: Arc<Self::Opening>,
     ) -> impl Future<Output = Result<BridgeBeforeRemoval, BridgeError>> + Send;
-    /// Opens the library `id`, which the person confirmed the removal of, so that
-    /// [`Self::remove_library`] can remove it.
-    fn open_to_remove(
+    /// Opens the library `id`, which the person confirmed the removal of, and removes it.
+    fn remove_closed_library(
         self: Arc<Self>,
         id: String,
         opening: Arc<Self::Opening>,
-        background: &BackgroundExecutor,
-    ) -> impl Future<Output = Result<Arc<Self::Handle>, BridgeOpenError>> + Send;
-    fn remove_library(
-        &self,
-        handle: Arc<Self::Handle>,
         closing: Arc<Closing<Self>>,
     ) -> impl Future<Output = Result<BridgeLibraryRemoval, BridgeError>> + Send;
     fn remove_unopenable_library(
@@ -56,21 +50,13 @@ impl LibraryRemovalHost for BridgeHost {
         BridgeHost::before_removal(self, id, opening).await
     }
 
-    fn open_to_remove(
+    async fn remove_closed_library(
         self: Arc<Self>,
         id: String,
         opening: Arc<BridgeLibraryOpening>,
-        background: &BackgroundExecutor,
-    ) -> impl Future<Output = Result<Arc<AppHandle>, BridgeOpenError>> + Send {
-        background.spawn(async move { bae_bridge::init_app(id, self, opening) })
-    }
-
-    async fn remove_library(
-        &self,
-        handle: Arc<AppHandle>,
         closing: Arc<BridgeLibraryClosing>,
     ) -> Result<BridgeLibraryRemoval, BridgeError> {
-        handle.remove_library(Some(closing)).await
+        BridgeHost::remove_closed_library(self, id, opening, closing).await
     }
 
     async fn remove_unopenable_library(
@@ -321,7 +307,6 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
             matches!(action, RemovalAction::Remove(RemovalLoss::Counted(_)))
                 .then(|| wiring.open_progress(self.progress_error(), cx))
                 .unzip();
-        let background = cx.background_executor().clone();
         let id = library.id.clone();
         let confirmed = action.clone();
         self.run(
@@ -338,22 +323,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                     }
                     RemovalAction::Remove(RemovalLoss::Counted(_)) => {
                         let opening = opening.expect("A counted removal opens the library");
-                        let handle = host
-                            .clone()
-                            .open_to_remove(id, opening, &background)
-                            .await
-                            .map_err(open_error)?;
-                        let result = host.remove_library(handle.clone(), closing).await;
-                        if result.is_err() {
-                            if let Err(error) =
-                                background.spawn(async move { handle.close_library(None) }).await
-                            {
-                                error.log_failure(
-                                    "Could not close the library after its removal failed",
-                                );
-                            }
-                        }
-                        result
+                        host.remove_closed_library(id, opening, closing).await
                     }
                 }
             },
@@ -415,16 +385,5 @@ impl<H: LibraryRemovalHost> Drop for LibraryRemovals<H> {
                 task.detach();
             }
         }
-    }
-}
-
-fn open_error(error: BridgeOpenError) -> BridgeError {
-    match error {
-        BridgeOpenError::ResetOffered { error, .. }
-        | BridgeOpenError::ResetUnfinished { error, .. }
-        | BridgeOpenError::RestoreUnfinished { error }
-        | BridgeOpenError::DeletionUnfinished { error }
-        | BridgeOpenError::KeychainLocked { error }
-        | BridgeOpenError::Failed { error } => error,
     }
 }

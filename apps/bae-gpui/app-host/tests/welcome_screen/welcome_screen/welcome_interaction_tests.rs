@@ -452,7 +452,7 @@ async fn remove_asks_before_removing(_cx: &mut TestAppContext) {
         Some("The library will remain in the cloud and on your other devices.")
     );
     assert_eq!(app.host.line.arguments("before_removal"), ["library-2"]);
-    assert!(app.host.line.arguments("remove_library").is_empty());
+    assert!(app.host.line.arguments("remove_closed_library").is_empty());
     app.finish();
 }
 
@@ -527,7 +527,7 @@ async fn finishing_a_removal_drops_another_librarys_count(_cx: &mut TestAppConte
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
     assert!(app.window.visual.debug_bounds("library-more-library-3").is_none());
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_some());
-    assert!(app.host.line.arguments("remove_library").is_empty());
+    assert!(app.host.line.arguments("remove_closed_library").is_empty());
     app.finish();
 }
 
@@ -547,7 +547,7 @@ async fn discarding_an_installation_drops_a_librarys_count(_cx: &mut TestAppCont
     app.window.click("alert-answer-1");
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
-    assert!(app.host.line.arguments("remove_library").is_empty());
+    assert!(app.host.line.arguments("remove_closed_library").is_empty());
     app.finish();
 }
 
@@ -576,7 +576,7 @@ async fn cancel_removal_keeps_the_library(_cx: &mut TestAppContext) {
     );
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_some());
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
-    assert!(app.host.line.arguments("remove_library").is_empty());
+    assert!(app.host.line.arguments("remove_closed_library").is_empty());
     app.finish();
 }
 
@@ -594,7 +594,7 @@ async fn confirming_removal_shows_progress_and_removes_the_library(_cx: &mut Tes
     host.libraries.push(Arc::new(other));
     let mut app = restoring_welcome(host).await;
     ask_to_remove(&mut app, "Remove…");
-    app.host.line.hold("remove_library");
+    app.host.line.hold("remove_closed_library");
     app.interaction(
         WorkBudget::discrete("Confirm the removal")
             .allow_draws(8, "The alert closes and the row shows the removal's steps"),
@@ -608,12 +608,11 @@ async fn confirming_removal_shows_progress_and_removes_the_library(_cx: &mut Tes
     app.window.click("welcome-add-library");
     app.cx.executor().run_until_parked();
     assert!(!shows(&mut app, "Scan code…"));
-    app.host.line.release("remove_library");
+    app.host.line.release("remove_closed_library");
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
     assert!(enabled(&mut app.window, "Other library"));
-    assert_eq!(app.host.line.arguments("init_app"), ["library-2"]);
-    assert_eq!(app.host.line.arguments("remove_library"), ["library-2"]);
+    assert_eq!(app.host.line.arguments("remove_closed_library"), ["library-2"]);
     assert_eq!(app.host.line.call_count("list_libraries"), 3);
     app.finish();
 }
@@ -631,7 +630,7 @@ async fn delete_asks_before_deleting(_cx: &mut TestAppContext) {
         )
     );
     assert_eq!(app.host.line.arguments("before_removal"), ["library-2"]);
-    assert!(app.host.line.arguments("remove_library").is_empty());
+    assert!(app.host.line.arguments("remove_closed_library").is_empty());
     app.finish();
 }
 
@@ -645,8 +644,7 @@ async fn confirming_delete_takes_the_library_out_of_the_list(_cx: &mut TestAppCo
         |window| window.click("alert-answer-0"),
     );
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
-    assert_eq!(app.host.line.arguments("init_app"), ["library-2"]);
-    assert_eq!(app.host.line.arguments("remove_library"), ["library-2"]);
+    assert_eq!(app.host.line.arguments("remove_closed_library"), ["library-2"]);
     app.finish();
 }
 
@@ -718,8 +716,7 @@ mod confirming_unopenable_removal_takes_the_library_out_of_the_list {
         app.settle().unwrap();
         assert!(app.window.visual.debug_bounds("library-more-library-2").is_none());
         assert_eq!(app.host.line.arguments("remove_unopenable_library"), ["library-2"]);
-        assert!(app.host.line.arguments("remove_library").is_empty());
-        assert!(app.host.line.arguments("init_app").is_empty());
+        assert!(app.host.line.arguments("remove_closed_library").is_empty());
         app.finish();
     }
 
@@ -774,7 +771,7 @@ async fn a_failed_removal_retries(_cx: &mut TestAppContext) {
         |window| window.click("alert-answer-0"),
     );
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
-    assert_eq!(app.host.line.call_count("remove_library"), 2);
+    assert_eq!(app.host.line.call_count("remove_closed_library"), 2);
     app.finish();
 }
 

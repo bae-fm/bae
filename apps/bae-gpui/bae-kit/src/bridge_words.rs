@@ -24,7 +24,7 @@ pub use catalog_labels::{
 };
 pub use credits::{CreditLineText, NameRun, NameSentence};
 pub use errors::{
-    BridgeErrorDetails, DiagnosticWords, DisplayError, LocalizedFailure, OpenFailure,
+    BridgeErrorDetails, DiagnosticWords, DisplayError, LocalizedFailure,
     PendingReasonFailure, PlayOutcomeLine, PlaybackFailureWords, SyncRetryFailure,
 };
 pub use files::DamageWords;

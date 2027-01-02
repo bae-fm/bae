@@ -92,16 +92,15 @@ impl BridgeUnfinishedRemoval {
     }
 }
 
-#[uniffi::export(async_runtime = "tokio")]
 impl AppHandle {
     /// Stop services and leave the store before deleting its local files,
     /// discarding what this device hasn't uploaded. Each step it runs is
-    /// written to `closing`'s stream, when the app shows the removal.
-    pub async fn remove_library(
+    /// written to `closing`'s stream.
+    pub(crate) async fn remove_library(
         self: std::sync::Arc<Self>,
-        closing: Option<std::sync::Arc<crate::BridgeLibraryClosing>>,
+        closing: std::sync::Arc<crate::BridgeLibraryClosing>,
     ) -> Result<BridgeLibraryRemoval, BridgeError> {
-        let steps = crate::screens::ClosingFeed::new(closing).steps();
+        let steps = crate::screens::ClosingFeed::new(Some(closing)).steps();
         self.runtime
             .clone()
             .run_to_completion(self.clone(), "remove library", move || async move {

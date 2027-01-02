@@ -16,12 +16,8 @@ import Testing
 final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     /// How creating a library fails, when a test says it does.
     let createError = Recorded<BridgeError?>(nil)
-    /// How each removal of a library that opens fails, while a test says
-    /// that they do.
-    let removalError = Recorded<BridgeError?>(nil)
     private let closing = Recorded<FakeLibraryClosing?>(nil)
     private let opening = Recorded<BridgeLibraryOpening?>(nil)
-    private let removalHandle = Recorded<FakeAppHandle?>(nil)
     private let creationSetup = Recorded<BridgeLibrarySetup?>(nil)
 
     func welcomeWiring() -> HostWiring {
@@ -44,22 +40,7 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                 return steps
             },
             resetSteps: base.resetSteps,
-            unanswered: base.unanswered,
-            openHandle: { [self] id, progress in
-                line.record(
-                    "openForRemoval",
-                    "\(id), \(progressArgument(progress))"
-                )
-                let handle = try base.openHandle(id, progress)
-                guard let fake = handle as? FakeAppHandle else {
-                    throw line.fail(
-                        "The wiring opened a handle that is not a fake's"
-                    )
-                }
-                fake.removal.error.change { $0 = removalError.value }
-                removalHandle.change { $0 = fake }
-                return handle
-            }
+            unanswered: base.unanswered
         )
     }
 
@@ -73,23 +54,19 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
         }
     }
 
-    /// Whether `progress` is the one the app made for this open.
-    func progressArgument(_ progress: BridgeLibraryOpening) -> String {
-        progress === opening.value ? "progress" : "other progress"
+    /// Whether the last removal of a library that opens wrote its open's steps
+    /// where the app reads them.
+    var removalShowsItsOpening: Bool {
+        opening.value != nil && removals.opening.value === opening.value
     }
 
     /// Reports `step` on the closing the app gave the removal call.
     func showRemovalStep(
         _ step: BridgeClosingStep,
-        key: String,
-        unopenable: Bool = false
+        key: String
     ) throws {
         let closing = try #require(closing.value)
-        let received =
-            unopenable
-            ? removals.unopenableClosing.value
-            : try #require(removalHandle.value).removal.closing.value
-        #expect(received === closing)
+        #expect(removals.closing.value === closing)
         closing.steps.owe([
             BridgeFastValueChange(
                 key: Data(),

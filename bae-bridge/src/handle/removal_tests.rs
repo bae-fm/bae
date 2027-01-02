@@ -45,7 +45,9 @@ fn an_unfinished_removal_is_reported_and_finished_by_the_host() {
     let libraries = bae_app_dir::AppDir::under_home(root.path()).unwrap().libraries();
     root.set_permissions(&libraries, std::fs::Permissions::from_mode(0o555));
     let caller = tokio::runtime::Runtime::new().unwrap();
-    let result = caller.block_on(app.clone().remove_library(None)).unwrap();
+    let result = caller
+        .block_on(app.clone().remove_library(crate::BridgeLibraryClosing::new(host.clone())))
+        .unwrap();
     let BridgeLibraryRemoval::Unfinished { removal } = result else {
         panic!("the directory left behind must be reported");
     };
@@ -89,6 +91,61 @@ fn an_unfinished_removal_is_reported_and_finished_by_the_host() {
             host.clone().finish_removals(crate::BridgeLibrarySetup::new(host.clone())).await;
         assert!(matches!(nothing_left, BridgeLibraryRemoval::Removed));
     });
+}
+
+/// Removing a library that isn't open closes it again when the removal fails
+/// with nothing deleted, so the library opens afterward.
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "test code: the runtime it builds ends with the test"
+)]
+fn a_removal_that_fails_closes_the_library_it_opened() {
+    let root = bae_util::test_files::TestFolder::new();
+    let host = crate::handle::tests::test_host(root.path());
+    let caller = tokio::runtime::Runtime::new().unwrap();
+    let opened = crate::handle::tests::create_opened_library(&host, &caller, "Kept Library");
+    let id = opened.library_id();
+    opened.open(false).unwrap().close_library(None).unwrap();
+    bae_app_dir::AppDir::under_home(root.path()).unwrap().block_removal_records();
+
+    let removal = caller.block_on(remove_closed(&host, &id));
+
+    assert!(removal.is_err(), "the removal can't be recorded");
+    let opening = crate::BridgeLibraryOpening::new(host.clone());
+    let library = host.open_app(id, &opening).expect("the library was closed, and opens again");
+    library.close_library(None).unwrap();
+}
+
+/// Removing a library that does not open fails with why it did not open.
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "test code: the runtime it builds ends with the test"
+)]
+fn a_removal_of_a_library_that_does_not_open_says_why() {
+    let root = bae_util::test_files::TestFolder::new();
+    let host = crate::handle::tests::test_host(root.path());
+    let caller = tokio::runtime::Runtime::new().unwrap();
+    let opened = crate::handle::tests::create_opened_library(&host, &caller, "Damaged Library");
+    let id = opened.library_id();
+    opened.open(false).unwrap().close_library(None).unwrap();
+    bae_preferences::plant_unknown_replay_gain_mode_for_test(root.path());
+
+    let removal = caller.block_on(remove_closed(&host, &id));
+
+    let opening = crate::BridgeLibraryOpening::new(host.clone());
+    let refused = host.open_app(id, &opening).err().expect("the library does not open");
+    assert_eq!(removal.err(), Some(refused.error().clone()));
+}
+
+async fn remove_closed(
+    host: &Arc<crate::BridgeHost>,
+    id: &str,
+) -> Result<BridgeLibraryRemoval, BridgeError> {
+    let opening = crate::BridgeLibraryOpening::new(host.clone());
+    let closing = crate::BridgeLibraryClosing::new(host.clone());
+    host.clone().remove_closed_library(id.to_string(), opening, closing).await
 }
 
 /// A keychain that refuses to delete the saved restore code of a library that

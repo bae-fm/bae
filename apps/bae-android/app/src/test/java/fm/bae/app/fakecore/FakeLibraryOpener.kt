@@ -11,7 +11,6 @@ import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryLoading
 import uniffi.bae_bridge.BridgeLibraryOpening
-import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeStartWork
 import uniffi.bae_bridge.FastValueStream
@@ -62,17 +61,6 @@ internal class FakeLibraryOpener(
         check(library is FakeOpenedHandle) { "the fake opener needs a library the fake host opened" }
         return session(library.id)
     }
-
-    override suspend fun removeClosedLibrary(
-        libraryId: String,
-        opening: BridgeLibraryOpening,
-        closing: BridgeLibraryClosing,
-    ): BridgeLibraryRemoval =
-        line.answerCall("removeClosedLibrary", listOf(libraryId)) {
-            device.opening(libraryId, restorePlayback = false)
-            device.opened(libraryId)
-            device.removeOpenedLibrary(libraryId)
-        }
 
     override fun open(
         library: OpenedLibrary,

@@ -37,7 +37,7 @@ fn a_temporary_bae_directory_ends_with_its_host() {
 #[test]
 fn bootstrap_error_maps_to_failure_kind() {
     // Every BootstrapError variant maps to its app_start_failed kind; this is
-    // the seam init_app emits through before returning the bridge error.
+    // the kind an open that fails emits before it returns the bridge error.
     assert_eq!(
         app_start_failure_kind(&BootstrapError::LibraryNotFound("x".to_string())),
         AppStartFailureKind::LibraryNotFound
@@ -445,7 +445,8 @@ fn a_damaged_library_kept_on_this_device_only_offers_no_recovery() {
     bae_preferences::plant_unknown_replay_gain_mode_for_test(root.path());
 
     let opening = crate::BridgeLibraryOpening::new(host.clone());
-    let failure = crate::init_app(id, host, opening).err().expect("the open fails");
+    let failure =
+        crate::handle::tests::open_by_id(&host, id, &opening).err().expect("the open fails");
 
     assert!(
         matches!(

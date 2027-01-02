@@ -184,7 +184,11 @@ internal class FakeLibraryLifecycle(
         return BridgeBeforeRemoval(holdsUnsent = libraryId in librariesWithUnsentChanges, computerAway = computerAway)
     }
 
-    override suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval {
+    override suspend fun removeClosedLibrary(
+        libraryId: String,
+        opening: BridgeLibraryOpening,
+        closing: BridgeLibraryClosing,
+    ): BridgeLibraryRemoval {
         recorded += LifecycleCall.Remove(libraryId)
         return remove(libraryId)
     }

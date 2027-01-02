@@ -250,6 +250,42 @@ impl BridgeHost {
         .await
     }
 
+    /// See [`Self::remove_closed_library`].
+    async fn open_and_remove(
+        self: Arc<Self>,
+        store: coven::StoreId,
+        opening: Arc<crate::BridgeLibraryOpening>,
+        closing: Arc<crate::BridgeLibraryClosing>,
+    ) -> Result<crate::BridgeLibraryRemoval, BridgeError> {
+        let host = Arc::clone(&self);
+        let library = self
+            .diagnostics
+            .blocking("open a library to remove it", move || {
+                host.wait_for_closing(store);
+                host.open_app(store.to_string(), &opening)
+            })
+            .await
+            .map_err(BridgeError::unfinished)?
+            .map_err(|failed| failed.error().clone())?;
+        let removal = library.clone().remove_library(closing).await;
+        if removal.is_err() {
+            // The close reports its own failure, and the person is told why
+            // the removal failed.
+            let closed = self
+                .diagnostics
+                .blocking("close the library that was not removed", move || {
+                    library.close_library(None)
+                })
+                .await
+                .map_err(BridgeError::unfinished)
+                .flatten();
+            if let Err(error) = closed {
+                tracing::error!("a library did not close after its removal failed: {error}");
+            }
+        }
+        removal
+    }
+
     /// Finish removing `store`, whose removal stopped partway, on the
     /// caller's task.
     async fn finish_deletion_now(
@@ -593,6 +629,27 @@ impl BridgeHost {
             .await
     }
 
+    /// Remove the library `library_id`, which opens but isn't open. Leaving
+    /// the library's store runs on an open library, so this opens it first,
+    /// with no playback restored, and writes the open's steps into
+    /// `opening`'s stream and the removal's into `closing`'s. When the library
+    /// does not open, or its removal fails with nothing deleted, the library
+    /// is closed again and the call fails with why.
+    pub async fn remove_closed_library(
+        self: Arc<Self>,
+        library_id: String,
+        opening: Arc<crate::BridgeLibraryOpening>,
+        closing: Arc<crate::BridgeLibraryClosing>,
+    ) -> Result<crate::BridgeLibraryRemoval, BridgeError> {
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
+        self.operations
+            .clone()
+            .run_to_completion(self.clone(), "remove a library that isn't open", move || {
+                self.open_and_remove(store, opening, closing)
+            })
+            .await
+    }
+
     /// Remove the library `library_id`, which can't open, without opening it,
     /// losing whatever this device hadn't sent. Each step the removal runs is
     /// written to `closing`'s stream, when the app shows the removal.
@@ -760,20 +817,6 @@ impl BridgeHost {
 pub fn set_temporary_directory(directory: String) -> Result<(), BridgeError> {
     bae_app_base::set_temporary_directory(std::path::Path::new(&directory))
         .map_err(|error| BridgeError::categorized(error.category(), &error))
-}
-
-/// Open the library `library_id` for the app to remove it, which restores no
-/// playback, writing the open's steps into `opening`'s stream. A failed open
-/// returns the `BridgeOpenError` case that names what the app offers next.
-#[uniffi::export]
-pub fn init_app(
-    library_id: String,
-    host: Arc<BridgeHost>,
-    opening: Arc<crate::BridgeLibraryOpening>,
-) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
-    let store = registered_store(&library_id)?;
-    host.wait_for_closing(store);
-    host.open_app(library_id, &opening)
 }
 
 /// The store that `library_id` names. When the id names no store,

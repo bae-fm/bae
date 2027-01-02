@@ -237,7 +237,7 @@ extension WelcomeInteractionTests {
             #expect(
                 welcome.calls("beforeRemoval") == [Self.syncedLibrary.id]
             )
-            #expect(welcome.calls("removeLibrary").isEmpty)
+            #expect(welcome.calls("removeClosedLibrary").isEmpty)
         }
     }
 
@@ -278,7 +278,7 @@ extension WelcomeInteractionTests {
                 }
             }
             #expect(try welcome.libraryRow(Self.syncedLibrary.title) != nil)
-            #expect(welcome.calls("removeLibrary").isEmpty)
+            #expect(welcome.calls("removeClosedLibrary").isEmpty)
         }
     }
 
@@ -289,7 +289,7 @@ extension WelcomeInteractionTests {
         try await WelcomeWindow.with(libraries: [
             Self.syncedLibrary, Self.otherLibrary,
         ]) { welcome in
-            let call = "removeLibrary"
+            let call = "removeClosedLibrary"
             let line = welcome.host.line
             try await welcome.withKeyFocus {
                 try await welcome.askToRemove()
@@ -338,11 +338,7 @@ extension WelcomeInteractionTests {
             )
             #expect(welcome.calls(call) == [Self.syncedLibrary.id])
             #expect(welcome.calls("savedRestoreCodes") == [""])
-            #expect(
-                welcome.calls("openForRemoval") == [
-                    "\(Self.syncedLibrary.id), progress"
-                ]
-            )
+            #expect(welcome.host.removalShowsItsOpening)
         }
     }
 
@@ -364,7 +360,7 @@ extension WelcomeInteractionTests {
                 )
             }
             #expect(welcome.calls("beforeRemoval") == [Self.library.id])
-            #expect(welcome.calls("removeLibrary").isEmpty)
+            #expect(welcome.calls("removeClosedLibrary").isEmpty)
         }
     }
 
@@ -381,13 +377,9 @@ extension WelcomeInteractionTests {
                 }
             }
             #expect(try welcome.libraryRow(Self.library.title) == nil)
-            #expect(welcome.calls("removeLibrary") == [Self.library.id])
+            #expect(welcome.calls("removeClosedLibrary") == [Self.library.id])
             #expect(welcome.calls("savedRestoreCodes") == [""])
-            #expect(
-                welcome.calls("openForRemoval") == [
-                    "\(Self.library.id), progress"
-                ]
-            )
+            #expect(welcome.host.removalShowsItsOpening)
         }
     }
 
@@ -433,8 +425,7 @@ extension WelcomeInteractionTests {
                     try await welcome.settle()
                     try welcome.host.showRemovalStep(
                         .leavingLibrary,
-                        key: "core.library.closing_step.leaving_library",
-                        unopenable: true
+                        key: "core.library.closing_step.leaving_library"
                     )
                     try await welcome.settle {
                         try welcome.shows("Leaving the library…")
@@ -445,8 +436,7 @@ extension WelcomeInteractionTests {
                     )
                     try welcome.host.showRemovalStep(
                         .deletingFiles,
-                        key: "core.library.closing_step.deleting_files",
-                        unopenable: true
+                        key: "core.library.closing_step.deleting_files"
                     )
                     try await welcome.settle {
                         try welcome.shows("Deleting this device’s files…")
@@ -457,8 +447,7 @@ extension WelcomeInteractionTests {
                 }
             }
             #expect(try welcome.libraryRow(Self.unreadableLibrary.title) == nil)
-            #expect(welcome.calls("removeLibrary").isEmpty)
-            #expect(welcome.calls("openForRemoval").isEmpty)
+            #expect(welcome.calls("removeClosedLibrary").isEmpty)
             #expect(welcome.calls("savedRestoreCodes") == [""])
             #expect(
                 welcome.calls("removeUnopenableLibrary") == [
@@ -817,7 +806,7 @@ extension WelcomeInteractionTests {
     @Test("Retry after a removal that failed removes the library")
     func aFailedRemovalRetries() async throws {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
-            welcome.host.removalError.change {
+            welcome.host.removals.error.change {
                 $0 = .Diagnostic(
                     category: .network,
                     detail: "The storage did not answer"
@@ -830,7 +819,7 @@ extension WelcomeInteractionTests {
                     try welcome.control("Retry") != nil
                 }
                 #expect(try welcome.shows("Could not remove Home library"))
-                welcome.host.removalError.change { $0 = nil }
+                welcome.host.removals.error.change { $0 = nil }
                 try await welcome.countPress(
                     .welcomeRecovery(.retryRemoval),
                     "Retry"
@@ -838,7 +827,7 @@ extension WelcomeInteractionTests {
                     try welcome.control("Create new library…") != nil
                 }
             }
-            #expect(welcome.calls("removeLibrary") == [Self.library.id])
+            #expect(welcome.calls("removeClosedLibrary") == [Self.library.id])
             #expect(try welcome.libraryRow(Self.library.title) == nil)
         }
     }
@@ -866,7 +855,7 @@ extension WelcomeInteractionTests {
             #expect(
                 welcome.calls("resumeJoin") == [WelcomeFlowFixture.libraryName]
             )
-            #expect(welcome.calls("removeLibrary").isEmpty)
+            #expect(welcome.calls("removeClosedLibrary").isEmpty)
         }
     }
 

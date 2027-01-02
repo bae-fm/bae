@@ -363,8 +363,7 @@ extension LibraryRemovals {
         live(host: host, wiring: .live(host: host, bugReporter: bugReporter))
     }
 
-    /// The wiring over `host`, which makes its steps and opens its libraries
-    /// through `wiring`.
+    /// The wiring over `host`, which makes its steps through `wiring`.
     public static func live(
         host: BridgeHost,
         wiring: HostWiring
@@ -380,11 +379,10 @@ extension LibraryRemovals {
                 )
             },
             removeClosed: { libraryId, opening, closing in
-                try await removeClosedLibrary(
-                    libraryId,
+                try await host.removeClosedLibrary(
+                    libraryId: libraryId,
                     opening: opening,
-                    closing: closing,
-                    wiring: wiring
+                    closing: closing
                 )
             },
             removeUnopenable: { libraryId, closing in
@@ -404,40 +402,6 @@ extension LibraryRemovals {
             },
             unanswered: wiring.unanswered
         )
-    }
-
-    /// Leaving the store runs on an open handle, so the library opens first,
-    /// writing its steps to `opening`, then the removal writes its own to
-    /// `closing`. A removal that failed closes the handle it opened.
-    nonisolated private static func removeClosedLibrary(
-        _ libraryId: String,
-        opening: BridgeLibraryOpening,
-        closing: BridgeLibraryClosing,
-        wiring: HostWiring
-    ) async throws -> BridgeLibraryRemoval {
-        let app = try await DetachedWork.run {
-            try wiring.openHandle(libraryId, opening)
-        }
-        do {
-            return try await app.removeLibrary(closing: closing)
-        }
-        catch {
-            await close(app, libraryId: libraryId)
-            throw error
-        }
-    }
-
-    nonisolated private static func close(
-        _ app: AppHandle,
-        libraryId: String
-    ) async {
-        do {
-            try await DetachedWork.run { try app.closeLibrary(closing: nil) }
-        }
-        catch {
-            let what = "Couldn't close \(libraryId) after its removal stopped"
-            logger.failure(what, error)
-        }
     }
 }
 

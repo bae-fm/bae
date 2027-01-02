@@ -175,8 +175,6 @@ internal open class FakeBridgeHost(
     /** The app released [libraryId]'s handle. */
     open fun released(libraryId: String) {}
 
-    open suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval = unfaked("removeLibrary for $libraryId")
-
     override suspend fun listLibraries(): BridgeLibraryListing = listing()
 
     /** The libraries on the device, as core lists them for the app and for a start. */

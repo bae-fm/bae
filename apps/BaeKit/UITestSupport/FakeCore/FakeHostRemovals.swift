@@ -18,8 +18,12 @@
         public let leaves = Recorded<BridgeUnfinishedRemoval?>(nil)
         /// What finishing the removals leaves, when a test sets it.
         public let finishingLeaves = Recorded<BridgeUnfinishedRemoval?>(nil)
-        /// The closing the last removal of a library that can't open received.
-        public let unopenableClosing = Recorded<BridgeLibraryClosing?>(nil)
+        /// What removing a library that opens fails with, when a test sets it.
+        public let error = Recorded<BridgeError?>(nil)
+        /// The opening the last removal of a library that opens received.
+        public let opening = Recorded<BridgeLibraryOpening?>(nil)
+        /// The closing the last removal received.
+        public let closing = Recorded<BridgeLibraryClosing?>(nil)
         /// The setup the last finishing of removals received.
         private let finishingSetup = Recorded<FakeLibrarySetup?>(nil)
 
@@ -37,6 +41,27 @@
             return removal
         }
 
+        /// The removal of `libraryId`, which opens but isn't open; `leave`
+        /// takes it out of the host's listing.
+        func removeClosed(
+            _ libraryId: String,
+            opening: BridgeLibraryOpening,
+            closing: BridgeLibraryClosing,
+            leave: @Sendable () -> Void
+        ) async throws -> BridgeLibraryRemoval {
+            self.opening.change { $0 = opening }
+            self.closing.change { $0 = closing }
+            return try await line.cancellableCall(
+                "removeClosedLibrary",
+                libraryId
+            ) {
+                if let failure = error.value { throw failure }
+                leave()
+                return leaves.value.map { .unfinished(removal: $0) }
+                    ?? .removed
+            }
+        }
+
         /// The removal of `libraryId`, which can't open; `leave` takes it out
         /// of the host's listing.
         func removeUnopenable(
@@ -44,7 +69,7 @@
             closing: BridgeLibraryClosing?,
             leave: @Sendable () -> Void
         ) async throws -> BridgeLibraryRemoval {
-            unopenableClosing.change { $0 = closing }
+            self.closing.change { $0 = closing }
             return try await line.cancellableCall(
                 "removeUnopenableLibrary",
                 libraryId

@@ -35,9 +35,9 @@ fn a_close_writes_each_step_it_runs() {
     assert_eq!(stream.latest(Vec::new()), None);
 }
 
-/// Removing the open library writes each step as it starts, in order, from
-/// stopping its services to deleting its files, and the stream holds nothing
-/// once the removal ends.
+/// Removing a library that isn't open writes each step as it starts, in order,
+/// from stopping its services to deleting its files, and the stream holds
+/// nothing once the removal ends.
 #[test]
 #[expect(
     clippy::disallowed_methods,
@@ -48,11 +48,14 @@ fn a_removal_writes_each_step_it_runs() {
     let host = crate::handle::tests::test_host(root.path());
     let caller = tokio::runtime::Runtime::new().unwrap();
     let opened = crate::handle::tests::create_opened_library(&host, &caller, "Removed Library");
-    let app = opened.open(false).unwrap();
-    let closing = BridgeLibraryClosing::new(host);
+    let id = opened.library_id();
+    opened.open(false).unwrap().close_library(None).unwrap();
+    let opening = crate::BridgeLibraryOpening::new(host.clone());
+    let closing = BridgeLibraryClosing::new(host.clone());
     let stream = closing.feed_closing_steps();
 
-    let removal = caller.block_on(app.clone().remove_library(Some(closing.clone()))).unwrap();
+    let removal =
+        caller.block_on(host.remove_closed_library(id, opening, closing.clone())).unwrap();
 
     assert!(matches!(removal, crate::BridgeLibraryRemoval::Removed));
     let mut expected = Vec::new();
@@ -72,7 +75,6 @@ fn a_removal_writes_each_step_it_runs() {
     written.dedup();
     assert_eq!(written, expected);
     assert_eq!(stream.latest(Vec::new()), None);
-    app.close_library(None).unwrap();
 }
 
 /// Removing a library without opening it writes leaving it as that starts,

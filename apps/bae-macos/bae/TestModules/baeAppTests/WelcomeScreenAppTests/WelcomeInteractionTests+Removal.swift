@@ -122,7 +122,7 @@ extension WelcomeInteractionTests {
                 #expect(welcome.window.attachedSheet == nil)
                 #expect(try welcome.libraryRow(Self.library.title) != nil)
             }
-            #expect(welcome.calls("removeLibrary").isEmpty)
+            #expect(welcome.calls("removeClosedLibrary").isEmpty)
         }
     }
 
@@ -154,7 +154,7 @@ extension WelcomeInteractionTests {
                         welcome.window.attachedSheet == nil
                     }
                 }
-                #expect(welcome.calls("removeLibrary").isEmpty)
+                #expect(welcome.calls("removeClosedLibrary").isEmpty)
             }
         )
     }
@@ -162,7 +162,7 @@ extension WelcomeInteractionTests {
     @Test("A removal that failed is said before the lists are read again")
     func aFailedRemovalIsSaidBeforeTheListsAreReadAgain() async throws {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
-            welcome.host.removalError.change {
+            welcome.host.removals.error.change {
                 $0 = .Diagnostic(
                     category: .network,
                     detail: "The storage did not answer"

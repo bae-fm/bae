@@ -357,7 +357,7 @@ telemetry_events! {
     AppStarted, "app_started", Info {},
 
     /// Bootstrap failed to bring the app up (the library won't open). Emitted by
-    /// the bridge, which holds the telemetry sink before `init_app` runs.
+    /// the bridge, which holds the telemetry sink before a library opens.
     AppStartFailed, "app_start_failed", Error {
         kind: AppStartFailureKind,
     },

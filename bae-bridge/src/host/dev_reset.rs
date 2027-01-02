@@ -125,15 +125,8 @@ impl BridgeHost {
             .blocking("start the new library", move || created.open(false))
             .await
             .map_err(BridgeError::unfinished)?
-            .map_err(|failed| match failed {
-                // The dev reset only reports why the new library didn't start.
-                bae_bridge_shared::BridgeOpenError::ResetOffered { error, .. }
-                | bae_bridge_shared::BridgeOpenError::ResetUnfinished { error, .. }
-                | bae_bridge_shared::BridgeOpenError::RestoreUnfinished { error }
-                | bae_bridge_shared::BridgeOpenError::DeletionUnfinished { error }
-                | bae_bridge_shared::BridgeOpenError::KeychainLocked { error }
-                | bae_bridge_shared::BridgeOpenError::Failed { error } => error,
-            })?;
+            // The dev reset only reports why the new library didn't start.
+            .map_err(|failed| failed.error().clone())?;
         let set_up = self.set_up_dev_library(&app, profile, steps).await;
         let closing = app.clone();
         let closed = self

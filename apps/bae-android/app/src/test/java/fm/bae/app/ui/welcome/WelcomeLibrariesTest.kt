@@ -326,9 +326,7 @@ class WelcomeLibrariesTest {
             listOf(
                 ListLibraries,
                 LifecycleCall.BeforeRemoval(synced.id),
-                LifecycleCall.Open(synced.id, false),
                 LifecycleCall.Remove(synced.id),
-                LifecycleCall.Open(synced.id, false),
                 LifecycleCall.Remove(synced.id),
                 ListLibraries,
             ),
@@ -355,7 +353,6 @@ class WelcomeLibrariesTest {
             listOf(
                 ListLibraries,
                 LifecycleCall.BeforeRemoval(synced.id),
-                LifecycleCall.Open(synced.id, false),
                 LifecycleCall.Remove(synced.id),
             ),
             fake.calls,

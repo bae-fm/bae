@@ -60,6 +60,12 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
 
     override suspend fun libraryStanding(libraryId: String): BridgeLibraryStanding = unfaked("libraryStanding")
 
+    override suspend fun removeClosedLibrary(
+        libraryId: String,
+        opening: BridgeLibraryOpening,
+        closing: BridgeLibraryClosing,
+    ): BridgeLibraryRemoval = unfaked("removeClosedLibrary")
+
     override suspend fun removeUnopenableLibrary(
         libraryId: String,
         closing: BridgeLibraryClosing?,

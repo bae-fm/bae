@@ -675,27 +675,6 @@ impl FakeAppHandle {
     }
 }
 
-impl FakeAppHandle {
-    pub(super) async fn answer_removal(
-        &self,
-        removals: &crate::FakeLibraryRemovals,
-        closing: &FakeClosing,
-    ) -> Result<BridgeLibraryRemoval, BridgeError> {
-        let library = &self.settings.library;
-        closing.write_steps(&library.closing_steps);
-        let result = self
-            .settings
-            .line
-            .call("remove_library", &library.library.id, || removals.remove(&library.library.id))
-            .await;
-        closing.0.clear();
-        if result.is_ok() {
-            self.settings.line.close();
-        }
-        result
-    }
-}
-
 impl LibrarySessionHandle for FakeAppHandle {
     type ActivityBars = FakeStream<BridgeFastValueChange>;
     type Transfers = FakeStream<BridgeTransfersFastValueChange>;

@@ -2095,9 +2095,8 @@ task_types = [
     "BridgeHost::start_with_test_keyring",
     "BridgeHost::set_oauth_presenter",
     "start_handle",
-    # The app opens a library through these, which hand it the handle the
-    # host's open built.
-    "init_app",
+    # Removing a library that isn't open opens it first.
+    "BridgeHost::open_and_remove",
     # A released library's store closes on a thread the host records and waits for before the
     # store opens or is removed.
     "BridgeHost::close_released",

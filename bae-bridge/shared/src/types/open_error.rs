@@ -32,3 +32,17 @@ pub enum BridgeOpenError {
     #[error("{error}")]
     Failed { error: BridgeError },
 }
+
+impl BridgeOpenError {
+    /// Why the library did not open.
+    pub fn error(&self) -> &BridgeError {
+        match self {
+            Self::ResetOffered { error, .. }
+            | Self::ResetUnfinished { error, .. }
+            | Self::RestoreUnfinished { error }
+            | Self::DeletionUnfinished { error }
+            | Self::KeychainLocked { error }
+            | Self::Failed { error } => error,
+        }
+    }
+}

@@ -170,7 +170,7 @@ mod deleting_the_kept_library_says_that_sync_ends {
 
     #[gpui::test]
     async fn for_a_library_that_opens(_cx: &mut TestAppContext) {
-        deleting_the_kept_library(libraries_with_one_kept_here(), "remove_library").await;
+        deleting_the_kept_library(libraries_with_one_kept_here(), "remove_closed_library").await;
     }
 
     #[gpui::test]

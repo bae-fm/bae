@@ -275,7 +275,6 @@ parallel_swift_library(
         "UITestSupport/FakeCore/FakeConfigSettings.swift",
         "UITestSupport/FakeCore/FakeCurrentTrack.swift",
         "UITestSupport/FakeCore/FakeDeviceReset.swift",
-        "UITestSupport/FakeCore/FakeHandleRemoval.swift",
         "UITestSupport/FakeCore/FakeHistory.swift",
         "UITestSupport/FakeCore/FakeCancellation.swift",
         "UITestSupport/FakeCore/FakeCandidateSearch.swift",

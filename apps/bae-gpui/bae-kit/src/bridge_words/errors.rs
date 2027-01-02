@@ -252,23 +252,6 @@ impl LocalizedFailure for BridgeError {
     }
 }
 
-pub trait OpenFailure {
-    fn error(&self) -> &BridgeError;
-}
-
-impl OpenFailure for BridgeOpenError {
-    fn error(&self) -> &BridgeError {
-        match self {
-            Self::ResetOffered { error, .. }
-            | Self::ResetUnfinished { error, .. }
-            | Self::RestoreUnfinished { error }
-            | Self::DeletionUnfinished { error }
-            | Self::KeychainLocked { error }
-            | Self::Failed { error } => error,
-        }
-    }
-}
-
 impl LocalizedFailure for BridgeOpenError {
     fn localized_line(&self, strings: &Strings) -> Option<String> {
         self.error().localized_line(strings)

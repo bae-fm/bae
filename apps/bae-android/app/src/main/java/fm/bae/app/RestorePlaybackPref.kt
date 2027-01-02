@@ -5,7 +5,7 @@ import android.content.Context
 /**
  * The device-local "Restore on launch" preference. Default on: the app resumes
  * where playback left off unless the user turns it off. Read at the next
- * `initApp` (library open) — the core keeps the resume row current either way,
+ * open of a library: the core keeps the resume row current either way,
  * so flipping it on takes effect at the next launch.
  */
 object RestorePlaybackPref {

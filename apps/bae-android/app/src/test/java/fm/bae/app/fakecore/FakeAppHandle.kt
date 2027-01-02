@@ -5,7 +5,6 @@ import fm.bae.app.data.TestImages
 import fm.bae.app.ui.albumpage.AlbumPage
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
@@ -299,8 +298,6 @@ internal open class FakeAppHandle(
     /** The file name of the picture a gallery source names, which a fake release's gallery lists by file name. */
     private fun pictureNamed(source: BridgeGallerySource): String =
         (source as? BridgeGallerySource.ReleaseFile)?.fileId ?: unfaked("a picture that is no image file of a release: $source")
-
-    override suspend fun removeLibrary(closing: BridgeLibraryClosing?): BridgeLibraryRemoval = unfaked("removeLibrary")
 
     override suspend fun releaseMemory() {
         unfaked("releaseMemory")

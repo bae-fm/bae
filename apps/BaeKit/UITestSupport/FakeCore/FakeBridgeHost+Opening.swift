@@ -211,8 +211,7 @@
             loading.work.owe(work)
         }
 
-        /// The handle of the library `libraryId`, whose removal leaves it out
-        /// of the listing.
+        /// The handle of the library `libraryId`.
         func handle(of libraryId: String) -> FakeAppHandle {
             let contents = contents.value
             let pages = contents.albums(libraryId)
@@ -222,10 +221,8 @@
                 albumPages: pages,
                 members: contents.members(libraryId),
                 transfers: contents.transfers(libraryId),
-                libraryId: libraryId,
-                removed: { [self] in leave(libraryId) }
+                libraryId: libraryId
             )
-            handle.removal.leaves.change { $0 = removals.leaves.value }
             openedHandle.change { $0 = handle }
             return handle
         }

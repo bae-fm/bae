@@ -344,6 +344,22 @@
             return read
         }
 
+        /// The removal of a library that opens but isn't open, which leaves
+        /// it out of the listing.
+        open override func removeClosedLibrary(
+            libraryId: String,
+            opening: BridgeLibraryOpening,
+            closing: BridgeLibraryClosing
+        ) async throws -> BridgeLibraryRemoval {
+            try await removals.removeClosed(
+                libraryId,
+                opening: opening,
+                closing: closing
+            ) {
+                leave(libraryId)
+            }
+        }
+
         /// The removal of a library that can't open, which leaves it out of
         /// the listing.
         open override func removeUnopenableLibrary(
@@ -531,8 +547,7 @@
                 closingSteps: { [self] in closingSteps() },
                 setupSteps: { [self] in setupSteps() },
                 resetSteps: { [self] in resetSteps() },
-                unanswered: line.unanswered,
-                openHandle: { [self] libraryId, _ in handle(of: libraryId) }
+                unanswered: line.unanswered
             )
         }
 

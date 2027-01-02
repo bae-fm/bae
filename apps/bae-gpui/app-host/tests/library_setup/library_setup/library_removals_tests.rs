@@ -78,12 +78,10 @@ impl RemovalTest {
                 matches!(
                     call.name.as_str(),
                     "before_removal"
-                        | "init_app"
-                        | "remove_library"
+                        | "remove_closed_library"
                         | "remove_unopenable_library"
                         | "finish_deletion"
                         | "finish_removals"
-                        | "close_library"
                 )
             })
             .collect()
@@ -117,8 +115,7 @@ fn failed_count_asks_again(cx: &mut TestAppContext) {
         [
             RecordedCall::new("before_removal", "library-1"),
             RecordedCall::new("before_removal", "library-1"),
-            RecordedCall::new("init_app", "library-1"),
-            RecordedCall::new("remove_library", "library-1"),
+            RecordedCall::new("remove_closed_library", "library-1"),
         ]
     );
 }
@@ -257,8 +254,7 @@ fn confirmed_removal_removes(cx: &mut TestAppContext) {
         test.calls(),
         [
             RecordedCall::new("before_removal", "library-1"),
-            RecordedCall::new("init_app", "library-1"),
-            RecordedCall::new("remove_library", "library-1"),
+            RecordedCall::new("remove_closed_library", "library-1"),
         ]
     );
     test.model.read_with(cx, |model, _| {

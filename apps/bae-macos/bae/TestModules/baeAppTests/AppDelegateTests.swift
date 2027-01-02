@@ -9,8 +9,8 @@ import Testing
 @testable import baeAppTestSupport
 
 /// Covers the `AppDelegate` transitions that don't require a live library.
-/// Opening or forgetting a library goes through the global `initApp` bridge
-/// and a real opened core's `close`, which a unit test can't stand up; the
+/// Opening or removing a library goes through the bridge's host and a real
+/// opened core's `close`, which a unit test can't stand up; the
 /// removal semantics — deleting the data directory, active pointer, and every
 /// keyring entry once the library is closed, and refusing while it is open —
 /// are covered by the core's and bae-bridge's lifecycle tests.

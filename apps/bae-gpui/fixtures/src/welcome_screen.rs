@@ -118,7 +118,7 @@ pub fn removing() -> FakeBridgeHost {
         fraction: None,
     }];
     let host = listed(library, [odiles_records()]);
-    host.line.hold("remove_library");
+    host.line.hold("remove_closed_library");
     host
 }
 

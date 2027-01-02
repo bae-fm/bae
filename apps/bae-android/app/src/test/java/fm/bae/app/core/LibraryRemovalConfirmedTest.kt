@@ -59,7 +59,6 @@ class LibraryRemovalConfirmedTest : LifecycleInteraction() {
             assertEquals(
                 listOf(
                     LifecycleCall.BeforeRemoval(RUN_LIBRARY_ID),
-                    LifecycleCall.Open(RUN_LIBRARY_ID, false),
                     LifecycleCall.Remove(RUN_LIBRARY_ID),
                     ListLibraries,
                 ),

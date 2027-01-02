@@ -110,7 +110,7 @@ pub enum BridgeScreen {
 
 /// The app's handle on the process's telemetry sink, built once at startup.
 /// Wraps core's `Diagnostics`; it is the one host-facing telemetry object for
-/// host events. `BridgeHost` (which `init_app` requires) takes it as a
+/// host events. `BridgeHost` takes it as a
 /// parameter so telemetry is guaranteed set up before anything that could
 /// fail, and takes core's sink from it when built.
 #[derive(uniffi::Object)]

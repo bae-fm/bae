@@ -217,7 +217,7 @@ final class LibrariesScreenTests: HostedTestCase {
             library.line.calls.all.filter { $0.name == "beforeRemoval" }.map(\.arguments),
             ["library-2"]
         )
-        XCTAssertFalse(library.line.calls.all.contains { $0.name == "removeLibrary" })
+        XCTAssertFalse(library.line.calls.all.contains { $0.name == "removeClosedLibrary" })
     }
 
     @MainActor
@@ -237,7 +237,7 @@ final class LibrariesScreenTests: HostedTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "removeLibrary" }.map(\.arguments),
+            library.line.calls.all.filter { $0.name == "removeClosedLibrary" }.map(\.arguments),
             ["library-2"]
         )
         _ = try await screen.element(.button(starting: "Household"))

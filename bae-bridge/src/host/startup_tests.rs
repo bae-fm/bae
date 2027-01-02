@@ -134,7 +134,9 @@ fn a_test_launch_creates_its_library_and_writes_its_fixture_once() {
         assert_eq!(app.block_on(playlists.next()).unwrap().len(), 1);
         library.close_library(None).unwrap();
     }
-    let removal = app.block_on(open().expect("the launch's library").remove_library(None));
+    let library = open().expect("the launch's library");
+    let closing = crate::BridgeLibraryClosing::new(host.clone());
+    let removal = app.block_on(library.remove_library(closing));
     assert!(matches!(removal, Ok(crate::BridgeLibraryRemoval::Removed)));
     assert!(open().is_none());
 }

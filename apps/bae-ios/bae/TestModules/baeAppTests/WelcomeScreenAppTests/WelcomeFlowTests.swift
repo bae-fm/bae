@@ -256,7 +256,7 @@ final class WelcomeFlowTests: HostedTestCase {
             try await screen.activate(remove)
         }
         _ = try await screen.element(.text("Remove Practice from this iPhone?"))
-        XCTAssertFalse(host.line.calls.all.contains { $0.name == "removeLibrary" })
+        XCTAssertFalse(host.line.calls.all.contains { $0.name == "removeClosedLibrary" })
     }
 
     @MainActor
@@ -268,16 +268,16 @@ final class WelcomeFlowTests: HostedTestCase {
         }
         // The removal is held while the question goes and the rows dim, so
         // both happen before the library leaves the list, on every run.
-        host.line.hold(call: "removeLibrary")
+        host.line.hold(call: "removeClosedLibrary")
         let confirm = try await screen.element(.button("Remove"))
         try await screen.checkWork(.welcomeLibrary(.remove)) {
             try await screen.activate(confirm)
             try await screen.untilSettled("the removal to be under way")
-            host.line.handOnHeld(call: "removeLibrary")
+            host.line.handOnHeld(call: "removeClosedLibrary")
         }
         try await screen.gone(.button(starting: "Practice"))
         XCTAssertTrue(
-            host.line.calls.all.contains(RecordedCall("removeLibrary", "welcome-library"))
+            host.line.calls.all.contains(RecordedCall("removeClosedLibrary", "welcome-library"))
         )
     }
 }

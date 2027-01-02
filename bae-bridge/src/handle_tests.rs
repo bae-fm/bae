@@ -146,6 +146,17 @@ pub(crate) fn create_opened_library(
         .unwrap()
 }
 
+/// Open the library `id` on `host` once a close of it under way has ended, as
+/// the host's calls open one.
+pub(crate) fn open_by_id(
+    host: &Arc<crate::BridgeHost>,
+    id: String,
+    opening: &crate::BridgeLibraryOpening,
+) -> Result<Arc<crate::AppHandle>, bae_bridge_shared::BridgeOpenError> {
+    host.wait_for_closing(bae_bridge_shared::from_app::store(&id).unwrap());
+    host.open_app(id, opening)
+}
+
 /// Start a handle over `library` on `runtime`, for a host over the bae
 /// directory under `root`, as the app starts one.
 pub(super) fn start_test_handle(
@@ -642,7 +653,7 @@ fn reopening_a_library_released_on_its_runtime_waits_for_its_close() {
         .block_on(async move { bae_util::test_spawn::task(async move { drop(app) }).await })
         .expect("the handle is released on its runtime");
     let opening = crate::BridgeLibraryOpening::new(host.clone());
-    let reopened = crate::init_app(id, host, opening).expect("the library opens again");
+    let reopened = open_by_id(&host, id, &opening).expect("the library opens again");
 
     let read =
         caller.block_on(library.store().store_name()).map_err(bae_app_base::LibraryError::from);
