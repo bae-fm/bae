@@ -568,10 +568,11 @@ async fn a_pass_the_store_will_not_hold_as_running_does_not_start() {
     harness.shutdown().await;
 }
 
-/// When the store refuses what the coordinator holds of a root once its pass
-/// ends, whoever waited on the pass hears why instead of hearing it ended.
+/// When the store refuses that a root's pass is over, whoever waited on the pass
+/// hears why instead of hearing it ended, and the root stops reading as running
+/// once the store works.
 #[tokio::test]
-async fn a_pass_end_the_store_will_not_hold_fails_its_waiters() {
+async fn a_pass_end_the_store_refused_is_stored_once_the_store_works() {
     use crate::folder_scan_status::HeldRootScan;
     let harness = CoordinatorHarness::new().await;
     let root = root_path("/music");
@@ -583,6 +584,40 @@ async fn a_pass_end_the_store_will_not_hold_fails_its_waiters() {
     harness.scans.complete(0);
     let answer = tokio::time::timeout(HANG_GUARD, refreshed).await.unwrap().unwrap();
     assert!(answer.as_ref().is_err_and(|error| error.contains("the disk is full")), "{answer:?}");
+    let tables = crate::tables::ImportTables::new(harness.db.clone());
+    assert_eq!(
+        tables.load_held_root_scans().await.unwrap().get(&root),
+        Some(&HeldRootScan::Running)
+    );
+
+    crate::tables::ImportTables::take_held_root_scan_writes_for_test(harness.library.path()).await;
+    wait_for_held(&harness, &root, None).await;
+    assert_eq!(harness.bugs.reports().len(), 1, "{:?}", harness.bugs.reports());
+    harness.shutdown().await;
+}
+
+/// A root whose last end the store refused is read again when it is asked for,
+/// and what its next pass leaves is what its row says.
+#[tokio::test]
+async fn a_root_whose_end_is_unstored_is_read_again() {
+    use crate::folder_scan_status::HeldRootScan;
+    let harness = CoordinatorHarness::new().await;
+    let root = root_path("/music");
+    let refreshed = request_refresh(&harness, "/music");
+    harness.scans.wait_for_count(1).await;
+    wait_for_held(&harness, &root, Some(HeldRootScan::Running)).await;
+    crate::tables::ImportTables::fail_held_root_scan_writes_for_test(harness.library.path()).await;
+    harness.scans.fail_unstored(0, "the scan failed");
+    refreshed.await.unwrap().expect_err("the store refuses the end");
+
+    crate::tables::ImportTables::take_held_root_scan_writes_for_test(harness.library.path()).await;
+    let refreshed = request_refresh(&harness, "/music");
+    harness.scans.wait_for_count(2).await;
+    wait_for_held(&harness, &root, Some(HeldRootScan::Running)).await;
+    harness.scans.complete(1);
+    assert_eq!(refreshed.await.unwrap(), Ok(()));
+    let tables = crate::tables::ImportTables::new(harness.db.clone());
+    assert_eq!(tables.load_held_root_scans().await.unwrap().get(&root), None);
     harness.shutdown().await;
 }
 

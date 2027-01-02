@@ -1,12 +1,20 @@
 //! What the coordinator has going for each watched root: a pass reading it,
-//! or a removal, never both.
+//! or a removal, never both. Once neither goes on, a task stores that.
+//!
+//! What a screen shows of a root's scan is in the root's row
+//! (`folder_scan_held`), which the coordinator writes before the work the row
+//! tells of starts and after it ends. In memory it keeps the tasks, and who
+//! waits on them.
 //!
 //! A folder taking over the watched folders inside it is a removal of them
 //! with that folder watched in their place.
 
 use super::*;
+use crate::folder_scan_status::{HeldRootScan, HeldRootScans, UnstoredScanFailure};
+use crate::stored_end::store_end;
 use bae_store::DbError;
 use std::collections::BTreeSet;
+use tokio_util::sync::CancellationToken;
 
 /// A caller waiting to hear that what it asked for is over.
 pub(super) type RefreshCompletion = tokio::sync::oneshot::Sender<Result<(), String>>;
@@ -37,20 +45,14 @@ pub(super) struct ActiveRoots {
     next_removal_id: u64,
     /// Cancelled as the service stops, which gives up each wait of a removal
     /// that has not begun writing and ends the checks of network folders.
-    stopping: tokio_util::sync::CancellationToken,
-    /// What a removal runs under, so one that panics ends.
+    stopping: CancellationToken,
+    /// What a removal runs under, so one that panics ends, and what reports an
+    /// end that the store refuses.
     diagnostics: bae_diagnostics::Diagnostics,
-    /// Each root's last pass failure that its scan could not store, until
-    /// the root's next pass starts.
-    unstored_failures: HashMap<PathBuf, crate::folder_scan_status::UnstoredScanFailure>,
-    /// Where this writes what it holds of each root's scan that no scan
-    /// stores, after every change, for the scan progress to read.
+    /// Where each root's row is that says what its scan does.
     tables: crate::tables::ImportTables,
-    /// What the last write that succeeded stored there, so a change that
-    /// leaves it as it was writes nothing.
-    written: crate::folder_scan_status::HeldRootScans,
-    /// Told which roots are running after each write, for the count of how far
-    /// their scans have got.
+    /// Told of each root whose row says that it is running, for the count of
+    /// how far the scans have got.
     scan_counter: crate::scan_counts::ScanCounter,
 }
 
@@ -60,6 +62,25 @@ enum RootActivity {
     /// Held by the removal with this id, as a root it stops watching or as
     /// the folder it watches in their place.
     Removing(u64),
+    /// Nothing: its last work is over, and its row says so, or will once the
+    /// store takes that.
+    Over(RootScanEnd),
+}
+
+/// What a root's last work left its row to say.
+#[derive(Clone, Default)]
+struct LastWork {
+    /// The failure of the root's last pass that its scan could not store.
+    failure: Option<UnstoredScanFailure>,
+}
+
+/// The end of a root's last work, which a task writes to the root's row until
+/// the store takes it.
+struct RootScanEnd {
+    of: LastWork,
+    /// Ends the writes: the root has work again, or the service stops.
+    stop: CancellationToken,
+    task: bae_diagnostics::ReportedTask,
 }
 
 /// What one pass over a root reads.
@@ -210,7 +231,7 @@ impl ActiveRoots {
     /// The roots, sending each finished scan and removal to
     /// `scan_completions` and `removal_completions`, which the coordinator's
     /// loop hands back to [`Self::finish_scan`] and [`Self::finish_removal`],
-    /// and writing what they hold of each root's scan to `tables`.
+    /// and writing each root's row to `tables`.
     pub(super) fn new(
         runtime: tokio::runtime::Handle,
         starter: RootScanStarter,
@@ -235,64 +256,84 @@ impl ActiveRoots {
             next_removal_id: 0,
             stopping: Default::default(),
             diagnostics,
-            unstored_failures: HashMap::new(),
             tables,
-            written: crate::folder_scan_status::HeldRootScans::new(),
             scan_counter,
         }
     }
 
-    /// What the roots hold of each one's scan: running while a whole-root
-    /// pass reads it or waits to run, or a removal holds it; otherwise the
-    /// last failure its scan could not store.
-    fn held(&self) -> crate::folder_scan_status::HeldRootScans {
-        use crate::folder_scan_status::HeldRootScan;
-        let mut held = crate::folder_scan_status::HeldRootScans::new();
-        for (path, activity) in &self.roots {
-            let running = match activity {
-                RootActivity::Scanning(schedule) => schedule.whole_root || schedule.pending,
-                RootActivity::Removing(_) => true,
-            };
-            if running {
-                held.insert(path.clone(), HeldRootScan::Running);
-            }
+    /// Write that each of `roots` is running: a whole-root pass reads it or
+    /// waits to run, or a removal holds it. Written before that work starts or is
+    /// queued, none of which happens when the store refuses.
+    async fn hold(&self, roots: Vec<PathBuf>) -> Result<(), DbError> {
+        let held: HeldRootScans =
+            roots.iter().map(|path| (path.clone(), HeldRootScan::Running)).collect();
+        self.tables.hold_root_scans(held).await?;
+        for root in &roots {
+            self.scan_counter.hold(root);
         }
-        for (path, failure) in &self.unstored_failures {
-            held.entry(path.clone())
-                .or_insert_with(|| HeldRootScan::UnstoredFailure(failure.clone()));
-        }
-        held
-    }
-
-    /// Store `held` as what the roots hold of each one's scan, unless the
-    /// last write that succeeded stored the same. A step that starts or
-    /// queues work stores what it will hold before it changes anything, and
-    /// changes nothing when the store refuses; a step that records what
-    /// already happened stores it after, and tells whoever waits on it when
-    /// the store refuses.
-    async fn hold(
-        &mut self,
-        held: crate::folder_scan_status::HeldRootScans,
-    ) -> Result<(), DbError> {
-        if self.written == held {
-            return Ok(());
-        }
-        self.tables.hold_root_scans(held.clone()).await?;
-        let running = held
-            .iter()
-            .filter(|(_, scan)| matches!(scan, crate::folder_scan_status::HeldRootScan::Running))
-            .map(|(path, _)| path.clone())
-            .collect();
-        self.scan_counter.scanning(running);
-        self.written = held;
         Ok(())
     }
 
-    /// Store what the roots hold now, after a step that records what
-    /// already happened.
-    async fn hold_current(&mut self) -> Result<(), DbError> {
-        let held = self.held();
-        self.hold(held).await
+    /// What `path` had going is over and nothing is queued behind it: a task
+    /// writes what `of` left the root's row to say, until the store takes it.
+    /// `waiters` hear that the work is over once the row says so, or why the
+    /// store refused that.
+    fn end(&mut self, path: PathBuf, of: LastWork, waiters: Vec<RefreshCompletion>) {
+        let stop = self.stopping.child_token();
+        let task = {
+            let (tables, scan_counter) = (self.tables.clone(), self.scan_counter.clone());
+            let (diagnostics, stop) = (self.diagnostics.clone(), stop.clone());
+            let (path, LastWork { failure }) = (path.clone(), of.clone());
+            async move {
+                let waiters = std::sync::Mutex::new(waiters);
+                let write = || async {
+                    let written = match &failure {
+                        None => tables.release_root_scans(vec![path.clone()]).await,
+                        Some(failure) => {
+                            let failed = HeldRootScan::UnstoredFailure(failure.clone());
+                            tables.hold_root_scans([(path.clone(), failed)].into()).await
+                        }
+                    };
+                    if written.is_ok() {
+                        scan_counter.release(&path);
+                    }
+                    let heard =
+                        written.as_ref().map(|_| ()).map_err(|error| not_held(&path, error));
+                    let waiters = std::mem::take(&mut *waiters.lock().expect("waiters lock"));
+                    for waiter in waiters {
+                        answer(waiter, heard.clone());
+                    }
+                    written
+                };
+                let operation = "store that a folder scan is over";
+                let stored =
+                    store_end(&diagnostics, operation, &path.display(), &stop, write).await;
+                if stored.is_none() && !stop.is_cancelled() {
+                    // The store holds damage, which is reported. No pass reads
+                    // the root.
+                    scan_counter.release(&path);
+                }
+            }
+        };
+        let name = "store the end of a folder scan";
+        let task = self.diagnostics.spawn_reported(&self.runtime, name, task, |_panic| {});
+        self.roots.insert(path, RootActivity::Over(RootScanEnd { of, stop, task }));
+    }
+
+    /// Stop writing that `path`'s last work is over, so that the work that
+    /// starts now is the last to write the root's row. Answers that last work,
+    /// whose end the row may not say yet: whoever starts nothing after all hands
+    /// it to [`Self::end`] again. `None` for a root that had none.
+    async fn take_over(&mut self, path: &Path) -> Option<LastWork> {
+        if !matches!(self.roots.get(path), Some(RootActivity::Over(_))) {
+            return None;
+        }
+        let Some(RootActivity::Over(end)) = self.roots.remove(path) else {
+            unreachable!("the root was over above");
+        };
+        end.stop.cancel();
+        end.task.ended().await;
+        Some(end.of)
     }
 
     /// Whether a removal holds `path`.
@@ -314,9 +355,7 @@ impl ActiveRoots {
             Some(RootActivity::Scanning(schedule)) if !schedule.whole_root && !schedule.pending
         );
         if becomes_running {
-            let mut held = self.held();
-            held.insert(path.clone(), crate::folder_scan_status::HeldRootScan::Running);
-            if let Err(error) = self.hold(held).await {
+            if let Err(error) = self.hold(vec![path.clone()]).await {
                 if let Some(waiter) = waiter {
                     answer(waiter, Err(not_held(&path, &error)));
                 }
@@ -338,15 +377,12 @@ impl ActiveRoots {
                     self.wait_on_removal(id, path, waiter);
                 }
             }
-            None => {
+            Some(RootActivity::Over(_)) | None => {
                 info!("folder scan of {} starting: {cause}", path.display());
+                let waiters = waiter.into_iter().collect();
+                let over = self.take_over(&path).await;
                 return self
-                    .start_pass(
-                        path,
-                        RootPass::WholeRoot,
-                        waiter.into_iter().collect(),
-                        Queued::default(),
-                    )
+                    .start_pass(path, RootPass::WholeRoot, waiters, Queued::default(), over)
                     .await;
             }
         }
@@ -373,11 +409,11 @@ impl ActiveRoots {
             }
             // Read whole after a failed removal, or no longer watched.
             Some(RootActivity::Removing(_)) => {}
-            None => {
+            Some(RootActivity::Over(_)) | None => {
                 info!("reading {folders:?} under {} again: {cause}", path.display());
-                return self
-                    .start_pass(path, RootPass::Folders(folders), Vec::new(), Queued::default())
-                    .await;
+                let pass = RootPass::Folders(folders);
+                let over = self.take_over(&path).await;
+                return self.start_pass(path, pass, Vec::new(), Queued::default(), over).await;
             }
         }
         Ok(())
@@ -404,18 +440,19 @@ impl ActiveRoots {
                 let id = *id;
                 request.refuse(self.why_held(id, &path));
             }
-            None => {
-                return self
-                    .start_pass(path, RootPass::Decision(request), Vec::new(), Queued::default())
-                    .await;
+            Some(RootActivity::Over(_)) | None => {
+                let pass = RootPass::Decision(request);
+                let over = self.take_over(&path).await;
+                return self.start_pass(path, pass, Vec::new(), Queued::default(), over).await;
             }
         }
         Ok(())
     }
 
-    /// A pass reported itself over: start what was queued behind it, store
-    /// what the root holds now, and answer the pass's waiters. When the store
-    /// refuses, the waiters hear why instead of hearing the pass ended.
+    /// A pass reported itself over: start what was queued behind it and answer
+    /// the pass's waiters, or store that the root has nothing going, which
+    /// answers them. When the store refuses, the waiters hear why instead of
+    /// hearing the pass ended.
     pub(super) async fn finish_scan(
         &mut self,
         completion: RootScanCompletion,
@@ -431,9 +468,6 @@ impl ActiveRoots {
         };
         // A pass that panicked was reported where it ran.
         schedule.scan.ended().await;
-        if let Some(failure) = completion.unstored_failure {
-            self.unstored_failures.insert(completion.path.clone(), failure);
-        }
         let current_waiters = std::mem::take(&mut schedule.current_waiters);
         let mut queued = Queued {
             pending: schedule.pending,
@@ -441,34 +475,31 @@ impl ActiveRoots {
             readings: std::mem::take(&mut schedule.readings),
             changed: std::mem::take(&mut schedule.changed),
         };
-        let path = completion.path;
-        let next = if let Some(reading) = queued.readings.pop_front() {
-            self.start_pass(path.clone(), RootPass::Decision(reading), Vec::new(), queued).await
+        let RootScanCompletion { path, unstored_failure, id: _ } = completion;
+        let over = LastWork { failure: unstored_failure };
+        let (pass, waiters, queued) = if let Some(reading) = queued.readings.pop_front() {
+            (RootPass::Decision(reading), Vec::new(), queued)
         } else if !queued.pending && !queued.changed.is_empty() {
             let folders = std::mem::take(&mut queued.changed);
-            self.start_pass(path.clone(), RootPass::Folders(folders), Vec::new(), queued).await
+            (RootPass::Folders(folders), Vec::new(), queued)
         } else if queued.pending {
             info!("folder scan of {} starting again: one was queued while it ran", path.display());
             let waiters = std::mem::take(&mut queued.followup_waiters);
-            self.start_pass(path.clone(), RootPass::WholeRoot, waiters, Queued::default()).await
+            (RootPass::WholeRoot, waiters, Queued::default())
         } else {
-            Ok(())
+            self.end(path, over, current_waiters);
+            return Ok(());
         };
-        // The coordinator stores what the root holds before the waiters hear
-        // the pass is over, so what they read next is where the pass left
-        // the root.
-        let held = match next {
-            Ok(()) => self.hold_current().await,
-            Err(error) => Err(error),
-        };
+        let next = self.start_pass(path.clone(), pass, waiters, queued, Some(over));
+        // The row tells of the next pass before the waiters hear this one is
+        // over, so what they read next is where the pass left the root.
+        let next = next.await;
         // The scan stores its own failure; a refresh caller only waits.
-        let result = held.as_ref().map(|_| ()).map_err(|error| not_held(&path, error));
+        let result = next.as_ref().map(|_| ()).map_err(|error| not_held(&path, error));
         for waiter in current_waiters {
-            if waiter.send(result.clone()).is_err() {
-                debug!("folder refresh caller dropped before completion");
-            }
+            answer(waiter, result.clone());
         }
-        held
+        next
     }
 
     /// Stop watching `roots`, watching `parent` — the folder holding exactly
@@ -482,7 +513,7 @@ impl ActiveRoots {
     ) -> Result<(), DbError> {
         let held = roots.iter().chain(parent.iter()).find_map(|path| match self.roots.get(path) {
             Some(RootActivity::Removing(id)) => Some((path, *id)),
-            Some(RootActivity::Scanning(_)) | None => None,
+            Some(RootActivity::Scanning(_) | RootActivity::Over(_)) | None => None,
         });
         if let Some((path, id)) = held {
             match self.removals.get_mut(&id) {
@@ -495,7 +526,7 @@ impl ActiveRoots {
             return Ok(());
         }
         if let Some(parent) = &parent {
-            if self.roots.contains_key(parent) {
+            if matches!(self.roots.get(parent), Some(RootActivity::Scanning(_))) {
                 answer(completion, Err(format!("{} is already watched", parent.display())));
                 return Ok(());
             }
@@ -503,11 +534,17 @@ impl ActiveRoots {
         // The removal holds every root it names, and the parent, as running
         // from its start, so the coordinator stores that before it cancels
         // anything.
-        let mut running = self.held();
-        for path in roots.iter().chain(parent.iter()) {
-            running.insert(path.clone(), crate::folder_scan_status::HeldRootScan::Running);
+        let held: Vec<PathBuf> = roots.iter().chain(parent.iter()).cloned().collect();
+        let mut over = Vec::new();
+        for path in &held {
+            if let Some(last) = self.take_over(path).await {
+                over.push((path.clone(), last));
+            }
         }
-        if let Err(error) = self.hold(running).await {
+        if let Err(error) = self.hold(held).await {
+            for (path, last) in over {
+                self.end(path, last, Vec::new());
+            }
             let named: Vec<String> =
                 roots.iter().chain(parent.iter()).map(|path| path.display().to_string()).collect();
             answer(
@@ -596,8 +633,8 @@ impl ActiveRoots {
 
     /// A removal reported itself over: start the parent's read when it
     /// landed, or read its roots again when it failed, and return what the
-    /// coordinator is to announce, with whether the store took what the
-    /// roots hold now.
+    /// coordinator is to announce, with whether the store took the start of
+    /// each of those reads.
     pub(super) async fn finish_removal(
         &mut self,
         completion: RootRemovalCompletion,
@@ -611,11 +648,6 @@ impl ActiveRoots {
         let mut started_passes = Ok(());
         let outcome = match completion.result {
             RootRemovalResult::Removed { commit, removed } => {
-                // The roots it removed are watched no more, and nothing is
-                // shown of them.
-                for root in &removal.roots {
-                    self.unstored_failures.remove(root);
-                }
                 let (scan_waiters, started) = match removal.parent {
                     // The parent's read covers every folder a waiter asked about.
                     Some(parent) => {
@@ -629,6 +661,7 @@ impl ActiveRoots {
                                     .map(|(_, waiter)| waiter)
                                     .collect(),
                                 Queued::default(),
+                                Some(LastWork::default()),
                             )
                             .await;
                         (Vec::new(), started)
@@ -636,6 +669,11 @@ impl ActiveRoots {
                     None => (removal.scan_waiters, Ok(())),
                 };
                 started_passes = started;
+                // The roots it removed are watched no more, and nothing is
+                // shown of them.
+                for root in removal.roots {
+                    self.end(root, LastWork::default(), Vec::new());
+                }
                 RemovalOutcome::Removed {
                     commit,
                     removed,
@@ -650,15 +688,22 @@ impl ActiveRoots {
                 for (path, waiter) in removal.scan_waiters {
                     waiters.entry(path).or_default().push(waiter);
                 }
-                if let Some(parent) = &removal.parent {
-                    for waiter in waiters.remove(parent).unwrap_or_default() {
+                if let Some(parent) = removal.parent {
+                    for waiter in waiters.remove(&parent).unwrap_or_default() {
                         answer(waiter, Err(error.clone()));
                     }
+                    self.end(parent, LastWork::default(), Vec::new());
                 }
                 for root in removal.roots {
                     let waiters = waiters.remove(&root).unwrap_or_default();
                     let started = self
-                        .start_pass(root, RootPass::WholeRoot, waiters, Queued::default())
+                        .start_pass(
+                            root,
+                            RootPass::WholeRoot,
+                            waiters,
+                            Queued::default(),
+                            Some(LastWork::default()),
+                        )
                         .await;
                     if started_passes.is_ok() {
                         started_passes = started;
@@ -667,11 +712,7 @@ impl ActiveRoots {
                 RemovalOutcome::Failed { error, callers: removal.completions }
             }
         };
-        let held = match started_passes {
-            Ok(()) => self.hold_current().await,
-            Err(error) => Err(error),
-        };
-        Some((outcome, held))
+        Some((outcome, started_passes))
     }
 
     /// Have `waiter`, who asked about `path`, answered when removal `id` ends.
@@ -689,7 +730,7 @@ impl ActiveRoots {
 
     /// What is cancelled as the service stops, for work the coordinator
     /// starts beside the passes and removals.
-    pub(super) fn stopping(&self) -> tokio_util::sync::CancellationToken {
+    pub(super) fn stopping(&self) -> CancellationToken {
         self.stopping.clone()
     }
 
@@ -725,14 +766,20 @@ impl ActiveRoots {
                 }
             }
         }
-        for (_, activity) in self.roots.drain() {
-            if let RootActivity::Scanning(schedule) = activity {
-                schedule.scan.ended().await;
+        let mut stopped = Vec::new();
+        for (path, activity) in self.roots.drain() {
+            match activity {
+                RootActivity::Scanning(schedule) => {
+                    schedule.scan.ended().await;
+                    stopped.push(path);
+                }
+                RootActivity::Removing(_) => stopped.push(path),
+                RootActivity::Over(end) => end.task.ended().await,
             }
         }
         // Nothing waits on the shutdown's outcome, so a refused write goes to
         // diagnostics; the library empties the rows as it next opens.
-        if let Err(error) = self.hold_current().await {
+        if let Err(error) = self.tables.release_root_scans(stopped).await {
             self.diagnostics.report_failure(
                 "store that the folder scan coordinator holds no scan as it stops",
                 &error,
@@ -752,26 +799,32 @@ impl ActiveRoots {
     }
 
     /// Start a pass over `path`, with its waiters and what is queued behind
-    /// it. The coordinator first stores what the root holds once the pass
+    /// it. The coordinator first writes what the root's row says once the pass
     /// starts: running for a whole-root pass or one queued behind it, since the
     /// pass opens its generation at once with no outcome and a reader must
-    /// find the root running by then, and no failure, since the pass clears
-    /// the last one. When the store refuses, the pass does not start, and
-    /// everyone waiting on it or queued behind it hears why.
+    /// find the root running by then, and otherwise nothing, which also drops a
+    /// failure that the last pass could not store. When the store refuses, the
+    /// pass does not start, and everyone waiting on it or queued behind it hears
+    /// why, and the end of the root's last work, `over`, is written again.
     async fn start_pass(
         &mut self,
         path: PathBuf,
         pass: RootPass,
         waiters: Vec<RefreshCompletion>,
         queued: Queued,
+        over: Option<LastWork>,
     ) -> Result<(), DbError> {
         let whole_root = matches!(pass, RootPass::WholeRoot);
-        let mut held = self.held();
-        held.remove(&path);
-        if whole_root || queued.pending {
-            held.insert(path.clone(), crate::folder_scan_status::HeldRootScan::Running);
-        }
-        if let Err(error) = self.hold(held).await {
+        let written = if whole_root || queued.pending {
+            self.hold(vec![path.clone()]).await
+        } else {
+            let released = self.tables.release_root_scans(vec![path.clone()]).await;
+            if released.is_ok() {
+                self.scan_counter.release(&path);
+            }
+            released
+        };
+        if let Err(error) = written {
             let why = not_held(&path, &error);
             if let RootPass::Decision(request) = pass {
                 request.refuse(why.clone());
@@ -782,11 +835,13 @@ impl ActiveRoots {
             for reading in queued.readings {
                 reading.refuse(why.clone());
             }
+            if let Some(last) = over {
+                self.end(path, last, Vec::new());
+            }
             return Err(error);
         }
         self.next_scan_id += 1;
         let id = self.next_scan_id;
-        self.unstored_failures.remove(&path);
         let changed = if whole_root { BTreeSet::new() } else { queued.changed };
         let scan =
             (self.starter)(&self.runtime, id, path.clone(), pass, self.scan_completions.clone());
@@ -808,7 +863,7 @@ impl ActiveRoots {
 }
 
 /// Why a pass over `path` did not start or end as asked: the store refused
-/// what the coordinator holds of its scan.
+/// what the root's row is to say.
 fn not_held(path: &Path, error: &DbError) -> String {
     format!("bae could not store the scan state of {}: {error}", path.display())
 }

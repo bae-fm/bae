@@ -172,7 +172,11 @@ async fn waited(library: &import::Library) {
 async fn scanned(library: &import::Library) {
     let library = import::Library::watching(library.db.clone(), "/other").await;
     let (tables, root) = (library.tables(), &library.root);
-    tables.hold_root_scans([(root.clone(), HeldRootScan::Running)].into()).await.unwrap();
+    for _ in 0..2 {
+        // The next open of the library ends the last one.
+        tables.release_root_scans(vec![root.clone()]).await.unwrap();
+        tables.hold_root_scans([(root.clone(), HeldRootScan::Running)].into()).await.unwrap();
+    }
     let folders = ["Album 1", "Album 2", "Album 3"];
     library
         .write(

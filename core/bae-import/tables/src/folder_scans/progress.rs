@@ -12,7 +12,6 @@ use bae_import_base::folder_scan_status::{
     FolderScanStatus, HeldRootScan, HeldRootScans, StoredRootScan, StoredScan, StoredScanOutcome,
     WatchedFolderScanStatus,
 };
-#[cfg(test)]
 use std::path::PathBuf;
 
 // Each watched folder's status, with the `position` the folders are listed in.
@@ -159,15 +158,9 @@ coven::write!(
 "#
 );
 
-// Every root's held state but those of the roots `kept` names, a JSON array
-// of their paths' bytes in hex.
 coven::write!(
-    DropUnheldRootScans(kept: String),
-    r#"
-    DELETE FROM folder_scan_held
-    WHERE watched_folder_path NOT IN (
-        SELECT unhex(wanted.value) FROM json_each(:kept) AS wanted)
-"#
+    ReleaseRootScan(watched_folder_path: Vec<u8>),
+    r#"DELETE FROM folder_scan_held WHERE watched_folder_path = :watched_folder_path"#
 );
 
 coven::write!(ClearHeldRootScans, r#"DELETE FROM folder_scan_held"#);
@@ -393,17 +386,43 @@ impl ImportTables {
         .await;
     }
 
-    /// Store `held` as the whole state the folder scan coordinator keeps for
-    /// the roots' scans, in one write: a root `held` does not name holds
-    /// nothing, and the write leaves a row that already says what `held`
-    /// does unwritten.
+    /// Undo [`Self::fail_held_root_scan_writes_for_test`].
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn take_held_root_scan_writes_for_test(directory: &std::path::Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "folder_scan_held",
+                "DROP TRIGGER fail_held_inserts; DROP TRIGGER fail_held_updates; \
+                 DROP TRIGGER fail_held_deletes;",
+            );
+        })
+        .await;
+    }
+
+    /// Store what `held` says of the scan of each root it names, in one write.
+    /// A row that already says so stays unwritten, and the other roots' rows
+    /// stay as they are.
     pub async fn hold_root_scans(&self, held: HeldRootScans) -> Result<(), DbError> {
         self.store
             .call(move |sql| {
-                let kept = path_column::hex_list(held.keys().map(|path| path.as_path()));
-                sql.run(&DropUnheldRootScansParams { kept })?;
                 for (path, root) in &held {
                     hold_root_scan_on(sql, path, root)?;
+                }
+                Ok(())
+            })
+            .await
+    }
+
+    /// Delete what is held of the scan of each of `roots`, in one write: none of
+    /// them is running, and none has a failure that its scan could not store.
+    pub async fn release_root_scans(&self, roots: Vec<PathBuf>) -> Result<(), DbError> {
+        self.store
+            .call(move |sql| {
+                for root in &roots {
+                    let watched_folder_path = coven::path_bytes(root);
+                    sql.run(&ReleaseRootScanParams { watched_folder_path })?;
                 }
                 Ok(())
             })

@@ -3081,7 +3081,9 @@ failure it could not store with the scan, in the device-local table
 `folder_scan_held`, which the library empties each time it opens.
 
 When bae can't store that a scan or a removal is starting, it starts nothing
-and tells the person why. A scan whose failure bae can't store with the scan, a
+and tells the person why. When bae can't store there that the work is over, it
+tells whoever waits for the scan why, and stores it again after a wait, until
+the store takes it, the folder's next scan starts or the library closes. A scan whose failure bae can't store with the scan, a
 whole scan's or a changed folder's reading's, still shows as failed with its
 error until the folder's next scan starts, with the volume the scan found the
 folder on, so a folder whose first scan could not even store its start shows

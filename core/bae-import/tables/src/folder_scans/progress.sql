@@ -4,7 +4,8 @@
 -- wrote it, so the import service empties it as the library opens.
 
 -- The state the folder scan coordinator keeps for a folder's scan, which the
--- coordinator writes in the step that changes it. The state is 'running'
+-- coordinator writes before the work it tells of starts and once that work is
+-- over, again after a wait when the store refuses that. The state is 'running'
 -- while a whole-folder pass reads the folder, while the coordinator will
 -- start one once the running pass ends, or while a removal holds the folder.
 -- The state is 'failed' when the folder's last pass failed and its scan could

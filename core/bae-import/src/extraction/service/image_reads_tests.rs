@@ -3,16 +3,15 @@
 
 use super::*;
 use crate::scan_counts::ScanCounter;
-use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::Path;
 use tokio::task::{yield_now, JoinHandle};
 
 fn scan(scans: &ScanCounter) {
-    scans.scanning(HashSet::from([PathBuf::from("/watched")]));
+    scans.hold(Path::new("/watched"));
 }
 
 fn end_scan(scans: &ScanCounter) {
-    scans.scanning(HashSet::new());
+    scans.release(Path::new("/watched"));
 }
 
 /// Start each read that may start now.

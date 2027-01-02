@@ -5,8 +5,8 @@
 //! The statuses' view (`folder_scan_status`) puts each folder's stored scan
 //! beside the state the folder scan coordinator keeps for the folder that no
 //! scan stores: whether a pass is reading it, and a failure the scan could
-//! not store. The coordinator writes those rows in the step that changes
-//! them, and the import service empties them as the library opens, so a
+//! not store. The coordinator writes a folder's row before the work it tells of
+//! starts and once that work is over, and the import service empties them as the library opens, so a
 //! folder never shows as scanning with nothing scanning it. How many folders
 //! a scan has stored changes each time the scan stores one, so a screen reads
 //! that count on a query of its own, and when a scan stores a folder, coven

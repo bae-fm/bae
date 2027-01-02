@@ -153,10 +153,7 @@ async fn a_failure_the_store_refused_is_the_status() {
         }
     );
 
-    tables
-        .hold_root_scans(bae_import_base::folder_scan_status::HeldRootScans::new())
-        .await
-        .unwrap();
+    tables.release_root_scans(vec![root.clone()]).await.unwrap();
     assert_eq!(
         only_status(&tables).await,
         bae_import_base::FolderScanStatus::Complete { on_network_volume: false }

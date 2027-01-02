@@ -1,7 +1,6 @@
 //! The count of the folders that whole-folder passes have read.
 
 use super::*;
-use std::collections::HashSet;
 
 fn count(read: u32, listed: u32) -> FolderCount {
     FolderCount { read, listed }
@@ -15,9 +14,11 @@ fn counts(roots: &[(&str, FolderCount)], total: Option<FolderCount>) -> ScanCoun
     }
 }
 
-/// The paths the coordinator holds as scanning.
-fn scanning(roots: &[&str]) -> HashSet<PathBuf> {
-    roots.iter().map(PathBuf::from).collect()
+/// The coordinator holds each of `roots` as scanning.
+fn hold(counter: &ScanCounter, roots: &[&str]) {
+    for root in roots {
+        counter.hold(Path::new(root));
+    }
 }
 
 /// A root that ends stays in the sum while another is scanning, so the sum
@@ -27,7 +28,7 @@ fn scanning(roots: &[&str]) -> HashSet<PathBuf> {
 fn a_root_that_ends_stays_in_the_sum_until_none_is_scanning() {
     let counter = ScanCounter::new();
     let mut watch = counter.watch();
-    counter.scanning(scanning(&["/first", "/second"]));
+    hold(&counter, &["/first", "/second"]);
     let first = counter.begin(Path::new("/first"));
     let second = counter.begin(Path::new("/second"));
     assert_eq!(watch.counts(), counts(&[], None));
@@ -36,7 +37,7 @@ fn a_root_that_ends_stays_in_the_sum_until_none_is_scanning() {
     second.listed(3);
     first.read(2);
     first.finished();
-    counter.scanning(scanning(&["/second"]));
+    counter.release(Path::new("/first"));
     second.read(1);
     assert_eq!(
         watch.counts(),
@@ -45,8 +46,8 @@ fn a_root_that_ends_stays_in_the_sum_until_none_is_scanning() {
 
     second.read(2);
     second.finished();
-    counter.scanning(scanning(&[]));
-    counter.scanning(scanning(&["/third"]));
+    counter.release(Path::new("/second"));
+    hold(&counter, &["/third"]);
     assert_eq!(watch.counts(), counts(&[], None));
     let third = counter.begin(Path::new("/third"));
     third.listed(1);
@@ -59,7 +60,7 @@ fn a_root_that_ends_stays_in_the_sum_until_none_is_scanning() {
 fn a_root_that_restarts_keeps_the_ended_root_in_the_sum() {
     let counter = ScanCounter::new();
     let mut watch = counter.watch();
-    counter.scanning(scanning(&["/first", "/second"]));
+    hold(&counter, &["/first", "/second"]);
     let first = counter.begin(Path::new("/first"));
     let second = counter.begin(Path::new("/second"));
     first.listed(4);
@@ -67,7 +68,7 @@ fn a_root_that_restarts_keeps_the_ended_root_in_the_sum() {
     first.read(3);
     second.read(2);
     second.finished();
-    counter.scanning(scanning(&["/first"]));
+    counter.release(Path::new("/second"));
 
     drop(first);
     assert_eq!(watch.counts(), counts(&[("/second", count(2, 2))], Some(count(2, 2))));
@@ -86,16 +87,16 @@ fn a_root_that_restarts_keeps_the_ended_root_in_the_sum() {
 fn a_root_scanning_again_takes_its_old_count_out() {
     let counter = ScanCounter::new();
     let mut watch = counter.watch();
-    counter.scanning(scanning(&["/first", "/second"]));
+    hold(&counter, &["/first", "/second"]);
     let first = counter.begin(Path::new("/first"));
     let _second = counter.begin(Path::new("/second"));
     first.listed(4);
     first.read(4);
     first.finished();
-    counter.scanning(scanning(&["/second"]));
+    counter.release(Path::new("/first"));
     assert_eq!(watch.counts(), counts(&[("/first", count(4, 4))], Some(count(4, 4))));
 
-    counter.scanning(scanning(&["/first", "/second"]));
+    hold(&counter, &["/first"]);
     assert_eq!(watch.counts(), counts(&[], None));
 }
 
@@ -115,10 +116,10 @@ async fn a_scan_runs_while_a_root_is_scanning() {
     let counter = ScanCounter::new();
     let mut running = counter.watch_running();
     assert!(running.until(false).await);
-    counter.scanning(scanning(&["/first", "/second"]));
+    hold(&counter, &["/first", "/second"]);
     assert!(running.until(true).await);
-    counter.scanning(scanning(&["/second"]));
+    counter.release(Path::new("/first"));
     assert!(running.until(true).await);
-    counter.scanning(scanning(&[]));
+    counter.release(Path::new("/second"));
     assert!(running.until(false).await);
 }

@@ -64,22 +64,36 @@ impl ScanCounter {
         }
     }
 
-    /// The coordinator holds `roots`, and no other root, as scanning. A root it
-    /// did not hold before leaves the sum, to be counted again, and the first
-    /// root after it held none starts the sum again.
-    pub(crate) fn scanning(&self, roots: HashSet<PathBuf>) {
-        let running = !roots.is_empty();
-        self.running.send_if_modified(|held| std::mem::replace(held, running) != running);
+    /// The coordinator holds `root` as scanning. A root it did not hold before
+    /// leaves the sum, to be counted again, and the first root after it held none
+    /// starts the sum again.
+    pub(crate) fn hold(&self, root: &Path) {
         self.counted.send_if_modified(|counted| {
             let before = counted.roots.len();
-            if counted.scanning.is_empty() && !roots.is_empty() {
+            if counted.scanning.is_empty() {
                 counted.roots.clear();
             }
-            for root in roots.difference(&counted.scanning) {
+            if counted.scanning.insert(root.to_path_buf()) {
                 counted.roots.remove(root);
             }
-            counted.scanning = roots;
             counted.roots.len() != before
+        });
+        self.say_whether_running();
+    }
+
+    /// The coordinator holds `root` as scanning no more.
+    pub(crate) fn release(&self, root: &Path) {
+        self.counted.send_if_modified(|counted| {
+            counted.scanning.remove(root);
+            false
+        });
+        self.say_whether_running();
+    }
+
+    fn say_whether_running(&self) {
+        self.running.send_if_modified(|held| {
+            let running = !self.counted.borrow().scanning.is_empty();
+            std::mem::replace(held, running) != running
         });
     }
 
