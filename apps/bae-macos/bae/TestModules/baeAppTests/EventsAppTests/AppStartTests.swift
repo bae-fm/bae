@@ -55,6 +55,11 @@ struct AppStartTests {
         )
     }
 
+    /// Leaves on `host` a removal that stopped before its library was deleted.
+    nonisolated private static func leaveStoppedRemoval(_ host: WelcomeHost) {
+        host.removals.left.change { $0 = removal(filesRemain: false) }
+    }
+
     nonisolated private static let starts = [
         Start(testDescription: "a library that opens", state: openable),
         Start(
@@ -91,9 +96,7 @@ struct AppStartTests {
         ),
         Start(
             testDescription: "a removal that stopped first, with no library",
-            prepare: {
-                $0.removals.left.change { $0 = removal(filesRemain: false) }
-            },
+            prepare: leaveStoppedRemoval,
             shows: "Could not remove the library"
         ),
         Start(
@@ -186,11 +189,7 @@ struct AppStartTests {
     func tellsOfTheStoppedRemovalOverTheLibrary() async throws {
         try await Welcome.with(
             libraries: [.fake(id: Self.library, name: "Home library")],
-            prepare: {
-                $0.removals.left.change {
-                    $0 = Self.removal(filesRemain: false)
-                }
-            }
+            prepare: Self.leaveStoppedRemoval
         ) { welcome in
             // No work budget: the app starts with no input.
             welcome.app.delegate.screen = .loading(.findingLibraries)
@@ -208,17 +207,16 @@ struct AppStartTests {
         "a removal that stopped first is told of when the person opens another library"
     )
     func tellsOfTheStoppedRemovalWhenAnotherLibraryOpens() async throws {
+        func prepare(_ host: WelcomeHost) {
+            Self.leaveStoppedRemoval(host)
+            host.line.hold(call: "openLibrary")
+        }
         try await Welcome.with(
             libraries: [
                 .fake(id: Self.library, name: "Home library"),
                 .fake(id: "library-2", name: "Vinyl"),
             ],
-            prepare: {
-                $0.removals.left.change {
-                    $0 = Self.removal(filesRemain: false)
-                }
-                $0.line.hold(call: "openLibrary")
-            }
+            prepare: prepare
         ) { welcome in
             // No work budget: the app starts with no input.
             welcome.app.delegate.screen = .loading(.findingLibraries)
@@ -239,6 +237,10 @@ struct AppStartTests {
 
     @Test("opening another library cancels the restore that core finishes")
     func openingAnotherLibraryCancelsTheRestoreThatRuns() async throws {
+        func prepare(_ host: WelcomeHost) {
+            host.succeedReset(of: Self.library)
+            host.line.hold(call: "finishRestore")
+        }
         try await Welcome.with(
             libraries: [
                 .fake(
@@ -248,10 +250,7 @@ struct AppStartTests {
                 ),
                 .fake(id: "library-2", name: "Vinyl"),
             ],
-            prepare: {
-                $0.succeedReset(of: Self.library)
-                $0.line.hold(call: "finishRestore")
-            }
+            prepare: prepare
         ) { welcome in
             // No work budget: the app starts with no input.
             welcome.app.delegate.screen = .loading(.findingLibraries)

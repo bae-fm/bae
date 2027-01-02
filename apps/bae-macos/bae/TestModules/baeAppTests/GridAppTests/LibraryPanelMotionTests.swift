@@ -79,29 +79,44 @@ struct LibraryPanelMotionTests {
                 "\(found.count) frames of the opening draw the panel off its slot's top: \(found.prefix(10).joined(separator: " / "))"
             )
 
-            // The open card, clicked again, closes the detail.
-            let detail = try #require(rest.detailSlot).name
-            try await run.window.holdingMotion { clock in
-                try await run.click(card: title)
-                try await Wait.until("the detail to start closing") {
-                    run.recording.passes().last?.motion == true
-                }
-                try await clock.startMotions()
-                // The panel shows apart from the page for the first tenth
-                // of a second of its close.
-                for _ in 1...3 {
-                    clock.advance(by: 0.03)
-                    _ = try await run.opacity(of: detail, "the closing detail")
-                    var found = ["the window has no picture"]
-                    try await Wait.until(
-                        "a picture of the closing panel at its slot's top: \(found)"
-                    ) {
-                        guard let sample = run.recording.samples().last,
-                            let frame = run.recording.frames().last
-                        else { return false }
-                        found = panel.heldOffTop(sample, try frame.pixels())
-                        return found.isEmpty
-                    }
+            try await closeStaysAtTheTopOfItsRow(
+                of: title,
+                detail: #require(rest.detailSlot).name,
+                panel: panel,
+                in: run
+            )
+        }
+    }
+
+    /// Clicks the open card `title` again, which closes its `detail`, and
+    /// checks at three moments of the close that `panel` stands at its slot's
+    /// top.
+    private func closeStaysAtTheTopOfItsRow(
+        of title: String,
+        detail: String,
+        panel: PanelColumn,
+        in run: GridWindow
+    ) async throws {
+        try await run.window.holdingMotion { clock in
+            try await run.click(card: title)
+            try await Wait.until("the detail to start closing") {
+                run.recording.passes().last?.motion == true
+            }
+            try await clock.startMotions()
+            // The panel shows apart from the page for the first tenth
+            // of a second of its close.
+            for _ in 1...3 {
+                clock.advance(by: 0.03)
+                _ = try await run.opacity(of: detail, "the closing detail")
+                var found = ["the window has no picture"]
+                try await Wait.until(
+                    "a picture of the closing panel at its slot's top: \(found)"
+                ) {
+                    guard let sample = run.recording.samples().last,
+                        let frame = run.recording.frames().last
+                    else { return false }
+                    found = panel.heldOffTop(sample, try frame.pixels())
+                    return found.isEmpty
                 }
             }
         }

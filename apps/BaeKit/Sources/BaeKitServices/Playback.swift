@@ -180,16 +180,7 @@ public final class Playback: Sendable, Observable {
                 }
             },
             playPickedTracks: Self.playPickedTracks(handle, show, unanswered),
-            playPlaylist: { playlistId, startPositionId, shuffle in
-                Self.answer(show, unanswered) {
-                    try await handle.playlists()
-                        .playPlaylist(
-                            playlistId: playlistId,
-                            startPositionId: startPositionId,
-                            shuffle: shuffle
-                        )
-                }
-            },
+            playPlaylist: Self.playPlaylist(handle, show, unanswered),
             playLibraryShuffled: {
                 Self.answer(show, unanswered) {
                     try await handle.playback().playLibraryShuffled()
@@ -244,6 +235,24 @@ public final class Playback: Sendable, Observable {
                     .playPickedTracks(
                         list: list,
                         trackIds: trackIds
+                    )
+            }
+        }
+    }
+
+    /// Play a playlist through `handle`, showing what the play did to `show`.
+    private static func playPlaylist(
+        _ handle: any AppHandleProtocol,
+        _ show: @escaping @MainActor @Sendable (DisplayError) -> Void,
+        _ unanswered: UnansweredCount?
+    ) -> @Sendable (String, String?, Bool) -> Void {
+        { playlistId, startPositionId, shuffle in
+            answer(show, unanswered) {
+                try await handle.playlists()
+                    .playPlaylist(
+                        playlistId: playlistId,
+                        startPositionId: startPositionId,
+                        shuffle: shuffle
                     )
             }
         }

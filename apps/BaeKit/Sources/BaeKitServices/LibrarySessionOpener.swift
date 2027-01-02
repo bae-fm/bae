@@ -215,32 +215,53 @@ public final class LibrarySessionOpener<
     }
 }
 
-// The calls of the process's host. `onWork` hears which work each runs, the
-// first at once, until the call ends, and the app shows the screen of that
-// work.
+/// One call of the process's host that starts the app or opens a library, as
+/// the app follows it.
+public struct LibraryHostCall: Sendable {
+    let host: BridgeHost
+    /// Whether the library that the call opens restores its playback.
+    let restorePlayback: Bool
+    /// What the call is followed through.
+    public let loading: LibraryLoading
+    /// Hears which work the call runs, the first at once, until the call ends.
+    /// The app shows the screen of that work.
+    let onWork: @MainActor @Sendable (BridgeStartWork) -> Void
+
+    public init(
+        host: BridgeHost,
+        restorePlayback: Bool,
+        loading: LibraryLoading,
+        onWork: @escaping @MainActor @Sendable (BridgeStartWork) -> Void
+    ) {
+        self.host = host
+        self.restorePlayback = restorePlayback
+        self.loading = loading
+        self.onWork = onWork
+    }
+}
+
+// The calls of the process's host.
 extension LibrarySessionOpener where Handle == AppHandle {
     /// Start the app: core finds this device's libraries and opens the first.
     public func start(
-        on host: BridgeHost,
-        restorePlayback: Bool,
-        loading: LibraryLoading,
-        onWork: @escaping @MainActor (BridgeStartWork) -> Void,
+        through call: LibraryHostCall,
         onStarted: @escaping @MainActor (LibraryStartup<Outcome>) -> Void
     ) {
-        loading.follow(from: .findingLibraries, onWork: onWork)
+        let loading = call.loading
+        loading.follow(from: .findingLibraries, onWork: call.onWork)
         replace(following: loading) {
             // In a task of its own, which a newer open doesn't cancel: no later
             // start finds the stopped removal that this answer tells of.
-            let call = Task {
-                try await host.startApp(
-                    restorePlayback: restorePlayback,
+            let starting = Task {
+                try await call.host.startApp(
+                    restorePlayback: call.restorePlayback,
                     loading: loading.loading,
                     cancellation: loading.cancellation
                 )
             }
             let started: LibraryStartup<Outcome>
             do {
-                let startup = try await call.value
+                let startup = try await starting.value
                 started = LibraryStartup(
                     answer: await self.answer(startup.answer),
                     notRemoved: startup.notRemoved
@@ -310,23 +331,15 @@ extension LibrarySessionOpener where Handle == AppHandle {
     /// finishes first.
     public func open(
         libraryId: String,
-        on host: BridgeHost,
-        restorePlayback: Bool,
-        loading: LibraryLoading,
-        onWork: @escaping @MainActor (BridgeStartWork) -> Void,
+        through call: LibraryHostCall,
         onOutcome: @escaping @MainActor (Outcome) -> Void
     ) {
-        open(
-            from: .opening,
-            loading: loading,
-            onWork: onWork,
-            onOutcome: onOutcome
-        ) {
-            try await host.openLibrary(
+        open(from: .opening, through: call, onOutcome: onOutcome) {
+            try await call.host.openLibrary(
                 libraryId: libraryId,
-                restorePlayback: restorePlayback,
-                loading: loading.loading,
-                cancellation: loading.cancellation
+                restorePlayback: call.restorePlayback,
+                loading: call.loading.loading,
+                cancellation: call.loading.cancellation
             )
         }
     }
@@ -337,39 +350,34 @@ extension LibrarySessionOpener where Handle == AppHandle {
     public func finishResetSignedIn(
         libraryId: String,
         from: BridgeStoredAt,
-        on host: BridgeHost,
-        restorePlayback: Bool,
-        loading: LibraryLoading,
-        onWork: @escaping @MainActor (BridgeStartWork) -> Void,
+        through call: LibraryHostCall,
         onOutcome: @escaping @MainActor (Outcome) -> Void
     ) {
         open(
             from: .finishingReset(from: from),
-            loading: loading,
-            onWork: onWork,
+            through: call,
             onOutcome: onOutcome
         ) {
-            try await host.finishResetSignedIn(
+            try await call.host.finishResetSignedIn(
                 libraryId: libraryId,
-                restorePlayback: restorePlayback,
-                loading: loading.loading,
-                cancellation: loading.cancellation
+                restorePlayback: call.restorePlayback,
+                loading: call.loading.loading,
+                cancellation: call.loading.cancellation
             )
         }
     }
 
     private func open(
         from first: BridgeStartWork,
-        loading: LibraryLoading,
-        onWork: @escaping @MainActor (BridgeStartWork) -> Void,
+        through call: LibraryHostCall,
         onOutcome: @escaping @MainActor (Outcome) -> Void,
-        _ call: @escaping @Sendable () async throws -> BridgeOpened
+        _ acquire: @escaping @Sendable () async throws -> BridgeOpened
     ) {
-        loading.follow(from: first, onWork: onWork)
+        call.loading.follow(from: first, onWork: call.onWork)
         open(
-            following: loading,
+            following: call.loading,
             {
-                let opened = try await call()
+                let opened = try await acquire()
                 return (opened.library, opened.warning)
             },
             onOutcome: onOutcome

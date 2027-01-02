@@ -172,9 +172,12 @@ struct QuitTests {
                 line: bridgeResetWords(from: .cloud).unfinished
             )
         )
+        func holdTheFinishing(_ host: WelcomeHost) {
+            host.line.hold(call: "finishResetSignedIn")
+        }
         try await baeWelcomeTestSupport.WelcomeWindow.with(
             libraries: [Self.home, resetting],
-            prepare: { $0.line.hold(call: "finishResetSignedIn") }
+            prepare: holdTheFinishing
         ) { welcome in
             welcome.app.delegate.openLocalLibrary(id: Self.home.id)
             try await welcome.settle { welcome.app.libraryIsOpen }

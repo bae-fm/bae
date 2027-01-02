@@ -174,13 +174,20 @@ public final class AppSessionHolder {
     /// Start as core says: open the first library on this iPhone, or show the
     /// screen of what keeps one from opening.
     func openFirstLibrary() {
-        let loading = wiring.loading()
         opener.start(
-            on: host,
+            through: hostCall(),
+            onStarted: { [weak self] in self?.apply($0) }
+        )
+    }
+
+    /// A call of the host that shows the screen of each work it runs.
+    private func hostCall() -> LibraryHostCall {
+        let loading = wiring.loading()
+        return LibraryHostCall(
+            host: host,
             restorePlayback: RestorePlayback.isOn,
             loading: loading,
-            onWork: { [weak self] in self?.show($0, of: loading) },
-            onStarted: { [weak self] in self?.apply($0) }
+            onWork: { [weak self] in self?.show($0, of: loading) }
         )
     }
 
@@ -233,13 +240,9 @@ public final class AppSessionHolder {
             screen = .libraryOpen(current)
             return
         }
-        let loading = wiring.loading()
         opener.open(
             libraryId: libraryId,
-            on: host,
-            restorePlayback: RestorePlayback.isOn,
-            loading: loading,
-            onWork: { [weak self] in self?.show($0, of: loading) },
+            through: hostCall(),
             onOutcome: { [weak self] in self?.apply($0, libraryId: libraryId) }
         )
     }
@@ -738,14 +741,10 @@ extension AppSessionHolder {
         from: BridgeStoredAt,
         after failure: ScreenFailure
     ) {
-        let loading = wiring.loading()
         opener.finishResetSignedIn(
             libraryId: libraryId,
             from: from,
-            on: host,
-            restorePlayback: RestorePlayback.isOn,
-            loading: loading,
-            onWork: { [weak self] in self?.show($0, of: loading) },
+            through: hostCall(),
             onOutcome: { [weak self] in
                 self?.apply($0, libraryId: libraryId, shownBefore: failure)
             }

@@ -404,7 +404,11 @@ public final class BootstrapCodeForm {
             routeInvite(invite)
         }
     }
+}
 
+// MARK: - Attempts
+
+extension BootstrapCodeForm {
     /// Start what this screen opened to do at once: a join this device has
     /// under way, or a restore onto this device that stopped after it recorded
     /// itself. The screen calls it as it appears.

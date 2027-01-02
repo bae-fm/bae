@@ -230,21 +230,34 @@ extension AppDelegate {
     /// Start as core says: open the first of this Mac's libraries, or show
     /// the screen of what keeps one from opening.
     func loadInitialState() {
-        let loading = requiredApplicationServices.wiring.loading()
+        let call = hostCall { [weak self] work in
+            // File ▸ Open Library lists the others while one opens.
+            if case .opening = work { self?.reloadLibraries() }
+        }
         opener.start(
-            on: requiredApplicationServices.host,
+            through: call,
+            onStarted: { [weak self] started in
+                guard let self else { return }
+                endProgress(of: call.loading)
+                apply(started)
+            }
+        )
+    }
+
+    /// A call of the host that shows the screen of each work it runs, and then
+    /// tells `afterShowing` of that work.
+    private func hostCall(
+        afterShowing:
+            @escaping @MainActor @Sendable (BridgeStartWork) -> Void = { _ in }
+    ) -> LibraryHostCall {
+        let loading = requiredApplicationServices.wiring.loading()
+        return LibraryHostCall(
+            host: requiredApplicationServices.host,
             restorePlayback: restorePreferences.restoresPlaybackOnLaunch,
             loading: loading,
             onWork: { [weak self] work in
-                guard let self else { return }
-                show(work, of: loading)
-                // File ▸ Open Library lists the others while one opens.
-                if case .opening = work { reloadLibraries() }
-            },
-            onStarted: { [weak self] started in
-                guard let self else { return }
-                endProgress(of: loading)
-                apply(started)
+                self?.show(work, of: loading)
+                afterShowing(work)
             }
         )
     }
@@ -354,16 +367,13 @@ extension AppDelegate {
             screen = .home
             return
         }
-        let loading = requiredApplicationServices.wiring.loading()
+        let call = hostCall()
         opener.open(
             libraryId: libraryId,
-            on: requiredApplicationServices.host,
-            restorePlayback: restorePreferences.restoresPlaybackOnLaunch,
-            loading: loading,
-            onWork: { [weak self] in self?.show($0, of: loading) },
+            through: call,
             onOutcome: { [weak self] outcome in
                 guard let self else { return }
-                endProgress(of: loading)
+                endProgress(of: call.loading)
                 applyOpenOutcome(outcome, libraryId: libraryId)
             }
         )
@@ -721,17 +731,14 @@ extension AppDelegate {
     func signInAndFinishReset(libraryId: String, from: BridgeStoredAt) {
         let shownBefore = loadError
         loadError = nil
-        let loading = requiredApplicationServices.wiring.loading()
+        let call = hostCall()
         opener.finishResetSignedIn(
             libraryId: libraryId,
             from: from,
-            on: requiredApplicationServices.host,
-            restorePlayback: restorePreferences.restoresPlaybackOnLaunch,
-            loading: loading,
-            onWork: { [weak self] in self?.show($0, of: loading) },
+            through: call,
             onOutcome: { [weak self] outcome in
                 guard let self else { return }
-                endProgress(of: loading)
+                endProgress(of: call.loading)
                 applyOpenOutcome(
                     outcome,
                     libraryId: libraryId,
