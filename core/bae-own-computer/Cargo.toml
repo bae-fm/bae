@@ -50,8 +50,6 @@ bae-store = { workspace = true, features = ["test-utils"] }
 bae-sync-status = { workspace = true, features = ["test-utils"] }
 bae-util = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
-# The mDNS port a test shares with its daemons.
-socket2 = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }

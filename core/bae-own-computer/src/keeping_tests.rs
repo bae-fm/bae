@@ -15,13 +15,14 @@ use bae_networks::{Firewall, NetworkAddress};
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
-use bae_util::test_ports::ReservedPort;
+use bae_util::test_ports::{shared_udp_port, ReservedPort};
 
 /// The one network of these tests: loopback, as an interface that the test
 /// takes away and brings back, with mDNS on a port of the test's own, and with
 /// the firewall that the test sets. Each of its pauses lasts until the test ends
 /// it.
 pub(crate) struct TestNetwork {
+    /// Keeps the mDNS port, which the daemons of the test share.
     mdns: std::net::UdpSocket,
     listed: Arc<Mutex<Vec<NetworkAddress>>>,
     firewall: Arc<Mutex<Option<Firewall>>>,
@@ -31,17 +32,8 @@ pub(crate) struct TestNetwork {
 
 impl TestNetwork {
     pub(crate) fn new() -> Self {
-        // The port is shared with the daemons of the test, as in
-        // bae-local-discovery's own tests.
-        let mdns = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap();
-        #[cfg(unix)]
-        {
-            let shared = socket2::SockRef::from(&mdns);
-            shared.set_reuse_address(true).unwrap();
-            shared.set_reuse_port(true).unwrap();
-        }
         Self {
-            mdns,
+            mdns: shared_udp_port(),
             listed: Arc::new(Mutex::new(vec![loopback()])),
             firewall: Arc::new(Mutex::new(Some(firewall()))),
             paused: Arc::default(),

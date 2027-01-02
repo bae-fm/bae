@@ -66,6 +66,8 @@ image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
 # a camera photo takes follows the 600-pixel output; the image crate's decoder
 # has no scaled decode.
 jpeg-decoder = { workspace = true }
+# The UDP port that sockets of one test share (src/test_ports.rs).
+socket2 = { workspace = true, optional = true }
 # The temporary folder a test's `TestFolder` is (src/test_files.rs).
 tempfile = { workspace = true, optional = true }
 
@@ -85,6 +87,7 @@ tokio = { workspace = true, features = ["macros", "net", "fs", "io-util", "test-
 # The budget of open files (`FileBudget::for_test`) the test places come from
 # (src/test_files.rs).
 coven = { workspace = true, features = ["test-utils"] }
+socket2 = { workspace = true }
 tempfile = { workspace = true }
 bae-schema-manifest = { workspace = true }
 
@@ -100,7 +103,7 @@ test-logs = []
 # take their places from, and the temporary folder a test's files go in, for
 # the tests of every crate that builds on this one. Dev/test-only: a
 # production build never enables it.
-test-utils = ["test-logs", "tokio/net", "tokio/fs", "tokio/io-util", "coven/test-utils", "dep:tempfile", "dep:bae-schema-manifest"]
+test-utils = ["test-logs", "tokio/net", "tokio/fs", "tokio/io-util", "coven/test-utils", "dep:socket2", "dep:tempfile", "dep:bae-schema-manifest"]
 
 [lints]
 workspace = true

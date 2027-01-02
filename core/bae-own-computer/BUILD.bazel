@@ -823,7 +823,6 @@ rust_test(
         "//core/bae-sync-status:bae-sync-status",
         "//core/bae-util:bae-util",
         "@crates//:coven-0.1.0",
-        "@crates//:socket2-0.6.7",
         "@crates//:tokio-1.53.3",
     ],
     proc_macro_deps = [],

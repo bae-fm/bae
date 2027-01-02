@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use bae_diagnostics::Diagnostics;
 use bae_networks::{ChosenNetwork, NetworkAddress, NetworkError, NetworkLister};
 use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_ports::shared_udp_port;
 
 use crate::key_hash::COMPUTER;
 use crate::transport::{Interfaces, MdnsPort, Transport};
@@ -47,16 +48,7 @@ pub(crate) fn exclusive_port() -> (UdpSocket, MdnsPort) {
 
 impl TestNetwork {
     pub(crate) fn new(listed: &[(&'static str, Ipv4Addr)]) -> Self {
-        // The socket asks for its port before it agrees to share it, since the
-        // system can give one free port to two sockets that share theirs. On
-        // Windows a socket shares its port unless it refuses to.
-        let reserved = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).expect("a free port");
-        #[cfg(unix)]
-        {
-            let shared = socket2::SockRef::from(&reserved);
-            shared.set_reuse_address(true).unwrap();
-            shared.set_reuse_port(true).unwrap();
-        }
+        let reserved = shared_udp_port();
         let port = reserved.local_addr().unwrap().port();
         Self { reserved, port: MdnsPort(port), listed: Arc::new(Mutex::new(Ok(listed.to_vec()))) }
     }
