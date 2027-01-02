@@ -148,16 +148,16 @@ allow_attributes_without_reason = "deny"
 # most, the features it needs and whether it is optional.
 
 # Every consumer, including tests, uses coven's application facade.
-coven = { git = "https://github.com/bae-fm/coven", rev = "c670d091a1f24e7ba8d7fffcca7905019b1d5778" }
+coven = { git = "https://github.com/bae-fm/coven", rev = "8b267a0cc1a9438331a5d0373627e22081cb2cf5" }
 # The compiler bae-fragments-build runs. Every other crate writes its
 # statements with the macros coven re-exports.
-sqlive-compose = { git = "https://github.com/bae-fm/coven", rev = "c670d091a1f24e7ba8d7fffcca7905019b1d5778" }
+sqlive-compose = { git = "https://github.com/bae-fm/coven", rev = "8b267a0cc1a9438331a5d0373627e22081cb2cf5" }
 # The rules of the storage service, which bae's storage Worker runs.
-coven-service = { git = "https://github.com/bae-fm/coven", rev = "c670d091a1f24e7ba8d7fffcca7905019b1d5778" }
+coven-service = { git = "https://github.com/bae-fm/coven", rev = "8b267a0cc1a9438331a5d0373627e22081cb2cf5" }
 # coven's schema SQL and what the compiler must know of coven, and what sqlive
 # reads of a SELECT: crates that compile no coven runtime.
-coven-schema = { git = "https://github.com/bae-fm/coven", rev = "c670d091a1f24e7ba8d7fffcca7905019b1d5778" }
-sqlive-reads = { git = "https://github.com/bae-fm/coven", rev = "c670d091a1f24e7ba8d7fffcca7905019b1d5778" }
+coven-schema = { git = "https://github.com/bae-fm/coven", rev = "8b267a0cc1a9438331a5d0373627e22081cb2cf5" }
+sqlive-reads = { git = "https://github.com/bae-fm/coven", rev = "8b267a0cc1a9438331a5d0373627e22081cb2cf5" }
 # OptionalExtension, dynamic parameters and SQLite callback errors are not
 # re-exported by coven. This is the version coven's SQL contexts use.
 rusqlite = { version = "0.42.0", features = ["functions", "fallible_uint"] }
