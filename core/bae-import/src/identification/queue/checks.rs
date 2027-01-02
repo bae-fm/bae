@@ -353,7 +353,7 @@ fn end_damaged(
 enum Stopped {
     /// Its run ended having said nothing, as one does whose folder can't be
     /// reached: it waits for a scan to find the folder, one that ends after the
-    /// folder was as the check's run found it.
+    /// check was read to start.
     Unreached(Option<ScannedBefore>),
     /// bae failed it, which its candidate's pane shows, and Retry identifies the
     /// candidate again.
@@ -397,7 +397,7 @@ async fn store_stop(
             match &stopped {
                 Stopped::Unreached(scanned) => {
                     let hash = &files.content_hash;
-                    context.tables.leave_check_for_a_scan(hash, check_id, scanned.clone()).await
+                    context.tables.leave_check_for_a_scan(hash, check_id, *scanned).await
                 }
                 Stopped::Failed(failure) => {
                     context.import.fail_picture_check(key, files, check_id, failure.clone()).await
@@ -466,7 +466,7 @@ pub(super) fn advance(
     let answer = match report {
         RunReport::Unanswered(IdentifyState::Idle) => {
             let check = started.remove(index);
-            let stopped = Stopped::Unreached(check.of.as_ref().map(|of| of.scanned.clone()));
+            let stopped = Stopped::Unreached(check.of.as_ref().map(|of| of.scanned));
             settle_stop(context, queue, settle_token, checking, check, stopped);
             return;
         }

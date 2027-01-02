@@ -729,6 +729,10 @@ async fn a_library_that_cannot_read_the_covers_left_to_fetch_offers_import() {
         matches!(&reports[..], [(operation, _)] if operation == "Read the covers of picks left to fetch"),
         "{reports:?}"
     );
+
+    let damaged = crate::CandidateKey::folder(&damaged);
+    reopened.start_import(&damaged).await.unwrap().expect_queued();
+    imported_cover(&fixture, &mut events, &damaged).await;
     bae_util::test_spawn::on_blocking_pool(move || {
         identification.stop();
         reopened.stop_and_join();

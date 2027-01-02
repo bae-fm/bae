@@ -476,6 +476,34 @@ async fn a_failed_takeover_restores_the_inner_folders() {
     harness.shutdown().await;
 }
 
+/// The folders of a takeover that failed stop reading as running once the store
+/// takes that the removal is over, also the one whose next pass the store
+/// refused to start.
+#[tokio::test]
+async fn a_failed_takeover_s_end_is_stored_once_the_store_works() {
+    use crate::folder_scan_status::HeldRootScan;
+    let harness = CoordinatorHarness::with_roots(&["/music/one"]).await;
+    *harness.removal_backend.remove_error.lock().unwrap() = Some("boom".to_string());
+    let (parent, inner) = (root_path("/music"), root_path("/music/one"));
+    let commit = harness.folder_state_commit.lock("hold for a test").await;
+    let taken_over = request_takeover(&harness, "/music", &["/music/one"]);
+    wait_for_held(&harness, &parent, Some(HeldRootScan::Running)).await;
+    crate::tables::ImportTables::fail_held_root_scan_writes_for_test(harness.library.path()).await;
+
+    drop(commit);
+    taken_over.await.unwrap().unwrap_err();
+    harness.bugs.reported_about("the disk is full").await;
+    let tables = crate::tables::ImportTables::new(harness.db.clone());
+    let running = [(parent.clone(), HeldRootScan::Running), (inner.clone(), HeldRootScan::Running)];
+    assert_eq!(tables.load_held_root_scans().await.unwrap(), running.into());
+
+    crate::tables::ImportTables::take_held_root_scan_writes_for_test(harness.library.path()).await;
+    for root in [&parent, &inner] {
+        wait_for_held(&harness, root, None).await;
+    }
+    harness.shutdown().await;
+}
+
 /// What the coordinator holds of `root`'s scan, once it holds `expected`.
 async fn wait_for_held(
     harness: &CoordinatorHarness,

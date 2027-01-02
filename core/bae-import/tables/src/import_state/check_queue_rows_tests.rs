@@ -127,7 +127,7 @@ async fn an_unreached_check_goes_on_once_the_library_opens() {
 }
 
 /// A check that could not reach its folder goes on waiting to start when a scan
-/// of the folder ended while it ran: no later scan is to come.
+/// ended while it ran: no later scan is to come.
 #[tokio::test]
 async fn a_scan_that_ends_while_a_check_runs_has_it_wait_again() {
     let library = library().await;
