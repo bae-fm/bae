@@ -225,7 +225,7 @@ pub async fn downloads_until(
 pub async fn downloads_ended(
     transfers: &bae_transfers::Transfers,
     release_ids: &[String],
-) -> Result<(), bae_diagnostics::UiError> {
+) -> Result<(), Box<bae_diagnostics::UiError>> {
     let failed = |step: &bae_transfers::DownloadStep| {
         matches!(step, bae_transfers::DownloadStep::Failed { .. })
     };
@@ -235,7 +235,7 @@ pub async fn downloads_ended(
     .await;
     let error = left.into_iter().find_map(|row| match row.step {
         bae_transfers::DownloadStep::Failed { error } if release_ids.contains(&row.release_id) => {
-            Some(error)
+            Some(Box::new(error))
         }
         _ => None,
     });
@@ -247,7 +247,7 @@ pub async fn downloads_ended(
 pub async fn pin_and_wait(
     transfers: &bae_transfers::Transfers,
     release_id: &str,
-) -> Result<(), bae_diagnostics::UiError> {
+) -> Result<(), Box<bae_diagnostics::UiError>> {
     let release_ids = [release_id.to_string()];
     transfers.enqueue_pins(release_ids.to_vec()).await.unwrap();
     downloads_ended(transfers, &release_ids).await
@@ -278,7 +278,8 @@ pub async fn move_to_this_device_and_wait(
     })
     .await
     .expect("each move ends");
-    downloads_ended(transfers, release_ids)
-        .await
-        .map_err(|bae_diagnostics::UiError::Diagnostic { detail, .. }| detail)
+    downloads_ended(transfers, release_ids).await.map_err(|error| {
+        let bae_diagnostics::UiError::Diagnostic { detail, .. } = *error;
+        detail
+    })
 }

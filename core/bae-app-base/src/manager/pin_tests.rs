@@ -353,7 +353,7 @@ async fn a_refused_pin_is_a_storage_setup_failure(failure: coven::StorageFailure
         .await
         .expect_err("the provider refuses the read");
 
-    let bae_diagnostics::UiError::Diagnostic { category, detail, .. } = error;
+    let bae_diagnostics::UiError::Diagnostic { category, detail, .. } = *error;
     assert_eq!(category, bae_diagnostics::UiErrorCategory::Storage(failure), "{detail}");
 }
 

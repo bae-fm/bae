@@ -332,7 +332,7 @@ async fn a_failed_pin_is_tried_again_when_asked() {
     refuse_reads(&test, &release_id).await;
 
     let refused = pin_and_wait(transfers, &release_id).await.unwrap_err();
-    let bae_diagnostics::UiError::Diagnostic { category, .. } = refused;
+    let bae_diagnostics::UiError::Diagnostic { category, .. } = *refused;
     assert_eq!(
         category,
         bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::Authentication)
