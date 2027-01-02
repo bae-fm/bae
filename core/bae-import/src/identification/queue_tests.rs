@@ -295,6 +295,61 @@ async fn an_open_candidate_runs_first_and_its_lookups_go_ahead() {
     fixture.provider.release();
 }
 
+/// A candidate that a pane opens before a slot is free takes that slot, though
+/// the queue has yet to take the pane's command: here the command goes to a
+/// channel that the queue does not read.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_open_candidate_runs_first_before_the_queue_takes_the_panes_command() {
+    let fixture = Fixture::new("open-candidate-untold").await;
+    let keys: Vec<crate::CandidateKey> = (0..MAX_IN_FLIGHT + 1)
+        .map(|index| {
+            let name = format!("Album {index}");
+            let dir = fixture.barcode_candidate(&name, &folder_barcode(&name));
+            fixture.temp.write(dir.join(format!("notes-{index}.txt")), format!("{index}"));
+            crate::CandidateKey::folder(&dir)
+        })
+        .collect();
+    fixture.provider.route("/release?", 200, r#"{"releases":[]}"#);
+    fixture.provider.hold("query=barcode");
+    fixture.set_identify_automatically(false).await;
+    fixture.scan(MAX_IN_FLIGHT + 1).await;
+    for key in &keys {
+        fixture.import.ask_identification(key).await.unwrap();
+    }
+    let (last_ahead, opened) = (&keys[MAX_IN_FLIGHT - 1], &keys[MAX_IN_FLIGHT]);
+
+    let context = fixture.context();
+    let (pane_commands, _unread) = tokio::sync::mpsc::unbounded_channel();
+    let mut pane = ShownCandidate::new(context.shown.clone(), pane_commands);
+    pane.show(Some(opened.clone()));
+
+    let mut bus = fixture.import.every_event();
+    let (commands, mut asked) = tokio::sync::mpsc::unbounded_channel();
+    let (taken, started) = tokio::sync::oneshot::channel();
+    commands.send(Command::AwaitCommandsTaken { taken }).unwrap();
+    let (_retried, mut retried_covers) = tokio::sync::mpsc::unbounded_channel();
+    let token = CancellationToken::new();
+    let loop_token = token.clone();
+    let queue = bae_util::test_spawn::task(async move {
+        super::run(&context, &loop_token, &mut bus, &mut asked, &mut retried_covers).await;
+    });
+    tokio::time::timeout(HANG_GUARD, started)
+        .await
+        .expect("the queue fills its slots")
+        .expect("the queue says so");
+
+    fixture.await_identification_status(opened, crate::IdentificationStatus::Running).await;
+    assert_eq!(
+        fixture.identification_status(last_ahead).await,
+        Some(crate::IdentificationStatus::Queued),
+        "the last request ahead of it keeps waiting"
+    );
+
+    fixture.provider.release();
+    token.cancel();
+    queue.await.unwrap();
+}
+
 /// Progress events carry both counts: a batch admitted together opens at its
 /// full size and ends at `(0, 0)`. A pass with nothing to identify sends none.
 #[tokio::test(flavor = "multi_thread")]

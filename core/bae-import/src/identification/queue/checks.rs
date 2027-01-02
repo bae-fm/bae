@@ -327,7 +327,7 @@ pub(super) async fn restart(context: &Context, queue: &mut Queue) {
 /// handed its pictures to the reader.
 pub(super) async fn fill(context: &Context, queue: &mut Queue) {
     loop {
-        let index = match queue.checks.shown_waiting(&queue.shown) {
+        let index = match queue.checks.shown_waiting(&context.shown.now()) {
             Some(index) => index,
             None => {
                 if !queue.checks.handing_out.is_empty()

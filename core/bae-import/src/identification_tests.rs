@@ -215,6 +215,7 @@ fn queue_context(
         records: bae_records::test_fixtures::test_records(db),
         diagnostics: bae_diagnostics::Diagnostics::noop(),
         catalogs: parts.catalogs().clone(),
+        shown: ShownCandidates::new(),
     }
 }
 

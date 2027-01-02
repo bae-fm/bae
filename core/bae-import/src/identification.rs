@@ -70,10 +70,13 @@ mod handle;
 mod queue;
 mod run_start;
 mod settle;
+mod shown;
 
-pub use handle::{IdentificationHandle, ShownCandidate};
+pub use handle::IdentificationHandle;
 use run_start::{candidate_run_start, CandidateRunStart};
 use settle::*;
+pub use shown::ShownCandidate;
+use shown::ShownCandidates;
 
 /// How many runs go at once: a cap on local work such as OCR, since the
 /// provider rate limiter already paces the network. Settles run beside them.
@@ -93,14 +96,16 @@ struct Context {
     /// The catalogs the runs ask, which the queue tells what work a person
     /// awaits.
     catalogs: crate::CatalogSessions,
+    /// The candidates the open panes show, which each pane changes itself.
+    shown: ShownCandidates,
 }
 
 /// What the handle asks the queue's loop for.
 enum Command {
     /// A person's request put candidates on the queue.
     Asked,
-    /// A pane that showed `was` shows `now`.
-    Shown { was: Option<crate::CandidateKey>, now: Option<crate::CandidateKey> },
+    /// A pane shows another candidate, or none.
+    Shown,
     /// Start again, as checks, the checks against pictures that are running.
     RestartChecks,
     /// A person cancelled the identification of `asked`, or of every candidate
@@ -141,7 +146,8 @@ pub(crate) fn start(
 ) -> IdentificationHandle {
     let token = CancellationToken::new();
     let tasks = TaskTracker::new();
-    let context = Context { import, tables, records, diagnostics, catalogs };
+    let shown = ShownCandidates::new();
+    let context = Context { import, tables, records, diagnostics, catalogs, shown };
 
     let mut bus =
         context.import.take_event_feed().expect("one identification queue per import service");
@@ -206,6 +212,7 @@ pub(crate) fn start(
         executor_thread,
         command_tx,
         retried_cover_tx,
+        context.shown.clone(),
         context.import.clone(),
     )
 }

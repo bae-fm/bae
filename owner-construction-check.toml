@@ -1852,7 +1852,7 @@ task_types = [
 "bae_util::running_shares::ShareWatch" = "bae_util::running_shares::RunningShares"
 # Where one pane tells the identification queue which candidate it shows,
 # held while the pane's read lives.
-"bae_import::identification::handle::ShownCandidate" = "bae_import::identification::handle::IdentificationHandle"
+"bae_import::identification::shown::ShownCandidate" = "bae_import::identification::handle::IdentificationHandle"
 # The screen's handle on one list's view: the rows on screen it sends the
 # view's task, and the window's rows the task sends back.
 "bae_bridge_shared::lists::view::ListViewHandle" = "bae_bridge_shared::lists::view::ListView"
@@ -2406,6 +2406,8 @@ task_types = [
 # Starts the identification queue with the services it runs on; its handle
 # stops it.
 "core/bae-import/src/identification.rs" = ["start"]
+# The candidates the open panes show are one shared list, built with the queue.
+"core/bae-import/src/identification/shown.rs" = ["ShownCandidates::new"]
 # The imports a person can cancel are tracked in one shared set, built with the import
 # services.
 "core/bae-import/src/import_cancel.rs" = ["ImportCancels::new"]

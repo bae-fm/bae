@@ -11,6 +11,8 @@ pub struct IdentificationHandle {
     commands: mpsc::UnboundedSender<Command>,
     /// The covers of picks a person retried, running, for the queue to fetch.
     retried_covers: mpsc::UnboundedSender<crate::pick_cover_fetches::RunningPickCover>,
+    /// The candidates the open panes show, which the queue reads.
+    shown: ShownCandidates,
     /// The import service the queue runs over, for the pane's identification
     /// commands.
     import: ImportServiceHandle,
@@ -23,6 +25,7 @@ impl IdentificationHandle {
         executor_thread: bae_diagnostics::ReportedThread,
         commands: mpsc::UnboundedSender<Command>,
         retried_covers: mpsc::UnboundedSender<crate::pick_cover_fetches::RunningPickCover>,
+        shown: ShownCandidates,
         import: ImportServiceHandle,
     ) -> Self {
         Self {
@@ -31,6 +34,7 @@ impl IdentificationHandle {
             executor_thread: Arc::new(Mutex::new(Some(executor_thread))),
             commands,
             retried_covers,
+            shown,
             import,
         }
     }
@@ -212,7 +216,7 @@ impl IdentificationHandle {
     /// Where one pane says which candidate it shows, for as long as the pane
     /// lives.
     pub fn shown_candidate(&self) -> ShownCandidate {
-        ShownCandidate { commands: self.commands.clone(), shown: None }
+        ShownCandidate::new(self.shown.clone(), self.commands.clone())
     }
 
     /// Cancel the identification of these candidates, whatever each is doing,
@@ -299,41 +303,4 @@ async fn tell_cancelled(
         .send(Command::Cancelled { asked, cancelled, done })
         .map_err(|_stopped| crate::ImportError::Stopped)?;
     stopped.await.map_err(|_stopped| crate::ImportError::Stopped)
-}
-
-/// The candidate one pane shows. While a pane shows a candidate, the queue
-/// starts that candidate ahead of every other that waits, and its runs' calls
-/// are admitted ahead of every other call, those already waiting
-/// included. Dropping it says the pane shows nothing.
-pub struct ShownCandidate {
-    commands: mpsc::UnboundedSender<Command>,
-    /// What the queue was last told this pane shows.
-    shown: Option<crate::CandidateKey>,
-}
-
-impl ShownCandidate {
-    /// The pane shows `key` from now on, or nothing.
-    pub fn show(&mut self, key: Option<crate::CandidateKey>) {
-        if self.shown == key {
-            return;
-        }
-        let was = std::mem::replace(&mut self.shown, key.clone());
-        self.tell(was, key);
-    }
-
-    fn tell(&self, was: Option<crate::CandidateKey>, now: Option<crate::CandidateKey>) {
-        // A stopped queue identifies nothing, so there is nothing to move
-        // ahead.
-        if self.commands.send(Command::Shown { was, now }).is_err() {
-            debug!("identification: the queue has stopped; the pane's candidate goes untold");
-        }
-    }
-}
-
-impl Drop for ShownCandidate {
-    fn drop(&mut self) {
-        if let Some(was) = self.shown.take() {
-            self.tell(Some(was), None);
-        }
-    }
 }

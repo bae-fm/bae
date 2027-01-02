@@ -2,8 +2,9 @@
 //! of `import_candidate_standing` that say `queued`: whoever asks for an
 //! identification, and whatever ends one, writes the candidate's row in the
 //! write that does so, and the loop takes the next row. In memory the loop keeps
-//! what the rows do not say: the tasks of the runs it has going, which candidate
-//! each open pane shows, and the checks. Surfaces read the rows.
+//! what the rows do not say: the tasks of the runs it has going, and the checks.
+//! Which candidate each open pane shows is in memory too, and the panes change
+//! it ([`ShownCandidates`]). Surfaces read the rows.
 
 use super::*;
 use crate::tables::NextIdentification;
@@ -51,8 +52,6 @@ enum RunState {
 pub(super) struct Queue {
     /// In the order they started.
     runs: Vec<Run>,
-    /// The candidate each open pane shows, once per pane showing it.
-    shown: Vec<crate::CandidateKey>,
     /// The files the shown candidates were being identified as when the loop
     /// last read the rows: a shown candidate may wait for the run of another
     /// with the same files.
@@ -71,28 +70,19 @@ pub(super) struct Queue {
 }
 
 impl Queue {
-    /// A pane that showed `was` shows `now`.
-    fn show(&mut self, was: Option<crate::CandidateKey>, now: Option<crate::CandidateKey>) {
-        if let Some(was) = was {
-            if let Some(at) = self.shown.iter().position(|shown| *shown == was) {
-                self.shown.swap_remove(at);
-            }
-        }
-        self.shown.extend(now);
-    }
-
     /// Tell the catalogs the work of every run and every check a person has
     /// open, where it changed.
     fn await_shown_work(&mut self, context: &Context) {
+        let open = context.shown.now();
         let shown = |run: &&Run| {
-            self.shown.contains(&run.candidate.key()) || self.shown_files.contains(&run.files)
+            open.contains(&run.candidate.key()) || self.shown_files.contains(&run.files)
         };
         let awaited = self
             .runs
             .iter()
             .filter(shown)
             .map(|run| run.work)
-            .chain(self.checks.awaited_work(&self.shown))
+            .chain(self.checks.awaited_work(&open))
             .collect();
         if awaited != self.awaited {
             context.catalogs.await_work(Awaiting::Identification, &awaited);
@@ -145,7 +135,8 @@ impl Queue {
 async fn follow_rows(context: &Context, queue: &mut Queue) {
     queue.look_for_waiting = true;
     let running: Vec<_> = queue.runs.iter().map(|run| run.candidate.key()).collect();
-    let keys = running.iter().chain(&queue.shown);
+    let shown = context.shown.now();
+    let keys = running.iter().chain(&shown);
     let in_flight = match context.tables.identifications_in_flight(keys).await {
         Ok(in_flight) => in_flight,
         Err(error) => {
@@ -155,7 +146,7 @@ async fn follow_rows(context: &Context, queue: &mut Queue) {
     };
     queue.shown_files = in_flight
         .iter()
-        .filter(|held| queue.shown.contains(&held.key))
+        .filter(|held| shown.contains(&held.key))
         .map(|held| held.files.clone())
         .collect();
     let mut ended = Vec::new();
@@ -367,11 +358,7 @@ pub(super) async fn run(
                 )
                 .await;
                 match command {
-                    Command::Asked => follow_rows(context, &mut queue).await,
-                    Command::Shown { was, now } => {
-                        queue.show(was, now);
-                        follow_rows(context, &mut queue).await;
-                    }
+                    Command::Asked | Command::Shown => follow_rows(context, &mut queue).await,
                     Command::RestartChecks => checks::restart(context, &mut queue).await,
                     Command::Cancelled { asked, cancelled, done } => {
                         end_cancelled(context, &mut queue, &asked, &cancelled).await;
@@ -478,7 +465,7 @@ const TAKE_NEXT: &str = "Take the next candidate to identify";
 async fn fill_slots(context: &Context, queue: &mut Queue) {
     while queue.look_for_waiting && queue.has_a_free_slot() {
         let run = context.import.new_identification_run();
-        let next = context.import.take_next_identification(run, queue.shown.clone()).await;
+        let next = context.import.take_next_identification(run, context.shown.now()).await;
         let failed_before = std::mem::replace(&mut queue.take_failed, next.is_err());
         match next {
             Ok(Some(NextIdentification::Taken(taken))) => start(context, queue, run, taken).await,
