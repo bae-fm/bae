@@ -67,8 +67,8 @@ enum RootActivity {
     Over(RootScanEnd),
 }
 
-/// What a root's last work left its row to say.
-#[derive(Clone, Default)]
+/// What a root's last work left its row to say, until the row says it.
+#[derive(Default)]
 struct LastWork {
     /// The failure of the root's last pass that its scan could not store.
     failure: Option<UnstoredScanFailure>,
@@ -77,10 +77,10 @@ struct LastWork {
 /// The end of a root's last work, which a task writes to the root's row until
 /// the store takes it.
 struct RootScanEnd {
-    of: LastWork,
     /// Ends the writes: the root has work again, or the service stops.
     stop: CancellationToken,
-    task: bae_diagnostics::ReportedTask,
+    /// Gives back the work whose end it could not write before its stop.
+    task: bae_diagnostics::ReportedTask<Option<LastWork>>,
 }
 
 /// What one pass over a root reads.
@@ -275,19 +275,23 @@ impl ActiveRoots {
     }
 
     /// What `path` had going is over and nothing is queued behind it: a task
-    /// writes what `of` left the root's row to say, until the store takes it.
+    /// writes what `last` left the root's row to say, until the store takes it.
     /// `waiters` hear that the work is over once the row says so, or why the
     /// store refused that.
-    fn end(&mut self, path: PathBuf, of: LastWork, waiters: Vec<RefreshCompletion>) {
+    fn end(&mut self, path: PathBuf, last: LastWork, waiters: Vec<RefreshCompletion>) {
+        // The rows of the others that are over say so by now.
+        self.roots.retain(
+            |_, activity| !matches!(activity, RootActivity::Over(end) if end.task.is_finished()),
+        );
         let stop = self.stopping.child_token();
         let task = {
             let (tables, scan_counter) = (self.tables.clone(), self.scan_counter.clone());
             let (diagnostics, stop) = (self.diagnostics.clone(), stop.clone());
-            let (path, LastWork { failure }) = (path.clone(), of.clone());
+            let path = path.clone();
             async move {
                 let waiters = std::sync::Mutex::new(waiters);
                 let write = || async {
-                    let written = match &failure {
+                    let written = match &last.failure {
                         None => tables.release_root_scans(vec![path.clone()]).await,
                         Some(failure) => {
                             let failed = HeldRootScan::UnstoredFailure(failure.clone());
@@ -308,22 +312,19 @@ impl ActiveRoots {
                 let operation = "store that a folder scan is over";
                 let stored =
                     store_end(&diagnostics, operation, &path.display(), &stop, write).await;
-                if stored.is_none() && !stop.is_cancelled() {
-                    // The store holds damage, which is reported. No pass reads
-                    // the root.
-                    scan_counter.release(&path);
-                }
+                stored.is_none().then_some(last)
             }
         };
         let name = "store the end of a folder scan";
-        let task = self.diagnostics.spawn_reported(&self.runtime, name, task, |_panic| {});
-        self.roots.insert(path, RootActivity::Over(RootScanEnd { of, stop, task }));
+        let task =
+            self.diagnostics.spawn_ending(&self.runtime, name, task, |ended| ended.ok().flatten());
+        self.roots.insert(path, RootActivity::Over(RootScanEnd { stop, task }));
     }
 
     /// Stop writing that `path`'s last work is over, so that the work that
-    /// starts now is the last to write the root's row. Answers that last work,
-    /// whose end the row may not say yet: whoever starts nothing after all hands
-    /// it to [`Self::end`] again. `None` for a root that had none.
+    /// starts now is the last to write the root's row. Answers that last work
+    /// where the row does not say its end: whoever starts nothing after all hands
+    /// it to [`Self::end`] again.
     async fn take_over(&mut self, path: &Path) -> Option<LastWork> {
         if !matches!(self.roots.get(path), Some(RootActivity::Over(_))) {
             return None;
@@ -332,8 +333,13 @@ impl ActiveRoots {
             unreachable!("the root was over above");
         };
         end.stop.cancel();
-        end.task.ended().await;
-        Some(end.of)
+        match end.task.outcome().await {
+            Ok(unwritten) => unwritten,
+            Err(unfinished) => {
+                debug!("the end of {}'s last work was not written: {unfinished}", path.display());
+                None
+            }
+        }
     }
 
     /// Whether a removal holds `path`.
