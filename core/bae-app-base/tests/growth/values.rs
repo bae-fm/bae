@@ -126,6 +126,7 @@ impl GrownLibrary {
             ) => text(LACKED_ALBUM),
             ("LackedWorkWritersOf" | "LackedWorkPartsOf", "work") => text(LACKED_WORK),
             ("CandidateStanding", "candidate_key") => Value::Blob(key(IDENTIFYING)),
+            ("InFlightOfKeys", "keys") => list(&json!([hex::encode_upper(key(IDENTIFYING))])),
             ("StandingKeysOfFiles" | "CopiesInFlight", "content_hash") => {
                 text(self.folders.library.files(&other_folder(IDENTIFYING)).content_hash)
             }
