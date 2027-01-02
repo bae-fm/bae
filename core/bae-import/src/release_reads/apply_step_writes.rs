@@ -85,9 +85,13 @@ impl ReleaseReads {
             StepsWritten::Row(apply) => {
                 let delete = {
                     let (tables, apply) = (self.tables.clone(), apply.clone());
-                    async move { tables.end_catalog_apply_step(&apply).await }
+                    move || {
+                        let (tables, apply) = (tables.clone(), apply.clone());
+                        async move { tables.end_catalog_apply_step(&apply).await }
+                    }
                 };
-                let row = UndeletedRow::new(self, "delete a dropped apply's step", delete);
+                let task = "delete an apply's step";
+                let row = UndeletedRow::new(self, task, apply.as_str().to_string(), delete);
                 StartedStep::Row { reads: self, apply, row }
             }
             #[cfg(any(test, feature = "test-utils"))]
@@ -123,10 +127,9 @@ impl StartedStep<'_> {
         match self {
             StartedStep::Unread => Ok(()),
             StartedStep::Row { reads, apply, mut row } => {
-                // Coven commits the delete even when the caller drops this
-                // while it waits, so the guard has nothing left to delete.
+                reads.tables.end_catalog_apply_step(apply).await?;
                 row.forget_delete();
-                reads.tables.end_catalog_apply_step(apply).await
+                Ok(())
             }
             #[cfg(any(test, feature = "test-utils"))]
             StartedStep::Recorded(record) => {

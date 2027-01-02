@@ -46,26 +46,23 @@ struct Wanted<'a> {
 pub struct ReleaseReads {
     tables: crate::tables::ImportTables,
     catalogs: CatalogSessions,
-    /// Reports a delete of a dropped apply's step that fails.
+    /// Reports a delete that fails of what an apply or a link left in its row.
     diagnostics: bae_diagnostics::Diagnostics,
-    /// The import service's set, which the delete of a dropped apply's step
-    /// runs in.
+    /// The import service's set, which those deletes run in.
     tasks: bae_diagnostics::OwnedTasks,
-    /// The links to an album that wait on MusicBrainz, which their row states.
-    waiting_links: wait_writes::WaitingLinks,
 }
 
 impl ReleaseReads {
-    /// Reads over `tables` and `catalogs`. A task of `tasks` deletes the step
-    /// of a dropped apply, and `diagnostics` reports a delete that fails.
+    /// Reads over `tables` and `catalogs`. A task of `tasks` deletes the row
+    /// that a dropped apply or link left, and `diagnostics` reports a delete
+    /// that fails.
     pub fn new(
         tables: crate::tables::ImportTables,
         catalogs: CatalogSessions,
         diagnostics: bae_diagnostics::Diagnostics,
         tasks: bae_diagnostics::OwnedTasks,
     ) -> Self {
-        let waiting_links = wait_writes::WaitingLinks::default();
-        Self { tables, catalogs, diagnostics, tasks, waiting_links }
+        Self { tables, catalogs, diagnostics, tasks }
     }
 
     /// The release `release_ref` names, read to `depth`, from storage or

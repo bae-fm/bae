@@ -42,6 +42,13 @@ pub enum CallPriority {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CallWork(pub(crate) u64);
 
+impl CallWork {
+    /// What tells this work from each other one of the open library.
+    pub fn number(self) -> u64 {
+        self.0
+    }
+}
+
 /// The class a call asks to be admitted in: its priority, or
 /// [`CallPriority::Awaited`] while a person awaits the work it is part of.
 /// The limiter reads it again whenever the work a person awaits changes, so

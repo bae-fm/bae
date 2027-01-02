@@ -76,7 +76,7 @@ pub(crate) async fn look_up(library: &import::Library, candidate: &FolderCandida
         error: UiError::diagnostic(UiErrorCategory::Internal, "it broke"),
     };
     tables.save_import_pane_failure(&key, Some(failure)).await.unwrap();
-    tables.set_album_link_waiting(&key, true).await.unwrap();
+    tables.set_album_link_waiting(&key, 1, true).await.unwrap();
     let modified_at_ns = candidate.files.audio().next().unwrap().version.modified_at_ns;
     let picture = import::read_embedded_cover(&library.db, candidate, modified_at_ns).await;
     LookedUp { search: search.number(), picture: picture.hash }

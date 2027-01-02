@@ -129,7 +129,7 @@ async fn looked_up(library: &import::Library, folder: &str, artist: usize) {
     }
     library.write(library.link(folder, None)).await;
     for waiting in [true, false] {
-        tables.set_album_link_waiting(&key, waiting).await.unwrap();
+        tables.set_album_link_waiting(&key, 1, waiting).await.unwrap();
     }
 }
 
@@ -161,7 +161,7 @@ async fn waited(library: &import::Library) {
     tables.end_catalog_apply_step(&apply).await.unwrap();
     // The next open of the library ends those that ran.
     lookups::start_apply(library).await;
-    tables.set_album_link_waiting(&library.key("Album"), true).await.unwrap();
+    tables.set_album_link_waiting(&library.key("Album"), 1, true).await.unwrap();
     tables.clear_album_link_waits().await.unwrap();
     tables.clear_catalog_apply_steps().await.unwrap();
 }

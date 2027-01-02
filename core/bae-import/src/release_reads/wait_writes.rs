@@ -7,23 +7,16 @@ use super::ReleaseReads;
 use crate::CandidateKey;
 use bae_catalogs::rate_limiter::CallWork;
 use bae_store::DbError;
-use std::collections::{BTreeSet, HashMap};
 use std::future::Future;
-use std::sync::Arc;
-
-/// The links to an album that MusicBrainz keeps waiting now, by candidate,
-/// each named by the work its release reads are.
-pub(super) type WaitingLinks = Arc<tokio::sync::Mutex<HashMap<CandidateKey, BTreeSet<CallWork>>>>;
 
 impl ReleaseReads {
     /// Run `reads`, whose catalog calls are part of `work`, for a link of
-    /// `candidate_key` to its album. While MusicBrainz keeps a link of the
-    /// candidate waiting by turning everyone away, the candidate's row says
-    /// so, and each link's last write states the row anew as its reads answer.
+    /// `candidate_key` to its album. While MusicBrainz keeps the link waiting
+    /// by turning everyone away, a row of its own says so.
     ///
     /// A failed write of the row gives `reads` up with its error. A task
-    /// makes the last write of a link that leaves it unmade: one that failed,
-    /// or one whose caller dropped this.
+    /// deletes the row of a link that leaves it undeleted: one whose delete
+    /// failed, or one whose caller dropped this.
     pub(crate) async fn during_album_link<T, E: From<DbError>>(
         &self,
         candidate_key: &CandidateKey,
@@ -31,32 +24,22 @@ impl ReleaseReads {
         reads: impl Future<Output = Result<T, E>>,
     ) -> Result<T, E> {
         let write = {
-            let (tables, links) = (self.tables.clone(), self.waiting_links.clone());
-            let candidate_key = candidate_key.clone();
+            let (tables, candidate_key) = (self.tables.clone(), candidate_key.clone());
             move |waiting| {
-                let (tables, links) = (tables.clone(), links.clone());
-                let candidate_key = candidate_key.clone();
+                let (tables, candidate_key) = (tables.clone(), candidate_key.clone());
                 async move {
-                    // Held over the write, so that the row's writes run in
-                    // the order of the changes they state.
-                    let mut links = links.lock().await;
-                    let waits = links.entry(candidate_key.clone()).or_default();
-                    if waiting {
-                        waits.insert(work);
-                    } else {
-                        waits.remove(&work);
-                    }
-                    let any = !waits.is_empty();
-                    if !any {
-                        links.remove(&candidate_key);
-                    }
-                    tables.set_album_link_waiting(&candidate_key, any).await
+                    tables.set_album_link_waiting(&candidate_key, work.number(), waiting).await
                 }
             }
         };
+        let delete = {
+            let write = write.clone();
+            move || write(false)
+        };
         // The guard exists before the first write, so a drop during a write
-        // makes the last one after that write commits.
-        let mut row = UndeletedRow::new(self, "delete a dropped album link's wait", write(false));
+        // deletes the row after that write commits.
+        let task = "delete an album link's wait";
+        let mut row = UndeletedRow::new(self, task, candidate_key.to_string(), delete);
         let answered: Result<(Result<T, E>, bool), DbError> =
             self.catalogs.saying_musicbrainz_waits(work, reads, &write).await;
         write(false).await?;
@@ -64,3 +47,7 @@ impl ReleaseReads {
         answered?.0
     }
 }
+
+#[cfg(test)]
+#[path = "wait_writes_tests.rs"]
+mod tests;
