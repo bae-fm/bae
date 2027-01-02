@@ -114,21 +114,17 @@
             )
         }
 
-        /// The library that `result`, which a reset was told to answer, has.
-        private func prepared(
+        /// The library that `result` prepared, for a call that answers nothing
+        /// else.
+        func prepared(
             by result: BridgeBootstrapResult
         ) throws -> BridgePreparedLibrary {
-            switch result {
-            case .opened(let library):
-                return BridgePreparedLibrary(library: library, warning: nil)
-            case .published(let library, let warning):
-                return BridgePreparedLibrary(
-                    library: library,
-                    warning: warning
+            guard case .prepared(let prepared) = result else {
+                throw line.fail(
+                    "A call was told to answer what opens no library"
                 )
-            case .savedCodeRemoved, .declined, .underWay:
-                throw line.fail("A reset answered what opens no library")
             }
+            return prepared
         }
 
         // MARK: What the welcome lists

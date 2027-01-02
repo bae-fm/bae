@@ -25,6 +25,7 @@ import uniffi.bae_bridge.BridgeCodeS3Key
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeInviteInfo
 import uniffi.bae_bridge.BridgeJoinControl
+import uniffi.bae_bridge.BridgePreparedLibrary
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRestore
@@ -340,7 +341,7 @@ class CallCore(
  * restore code or an invite, and this device restores or joins with it; a
  * restore code saved on this phone restores from the welcome's list. With
  * [restoreOver], the code restores over this device's copy of that library. What either produced goes to
- * [onBootstrapped]; an invite that ended without letting this device in returns
+ * [onPrepared]; an invite that ended without letting this device in returns
  * to the code screen with that said.
  */
 class OnboardingFlow(
@@ -349,7 +350,7 @@ class OnboardingFlow(
     private val core: OnboardingCore,
     private val oauthProvidersError: String?,
     restoreOver: RestoreOver?,
-    private val onBootstrapped: (BridgeBootstrapResult) -> Unit,
+    private val onPrepared: (BridgePreparedLibrary) -> Unit,
 ) {
     var step by mutableStateOf<OnboardingStep>(OnboardingStep.EnterCode(restoreOver ?: CodeEntry.NewDevice))
         private set
@@ -665,8 +666,8 @@ class OnboardingFlow(
                 error = DisplayError(context.getString(R.string.onboarding_saved_code_removed))
             }
 
-            else -> {
-                onBootstrapped(result)
+            is BridgeBootstrapResult.Prepared -> {
+                onPrepared(result.prepared)
             }
         }
     }

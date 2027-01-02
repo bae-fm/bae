@@ -228,8 +228,11 @@ extension SyncPageInteractionTests {
         let libraryId = settings.app.service.libraryId
         settings.app.host.bootstrapResult.change {
             [line = settings.app.line] in
-            $0 = .opened(
-                library: FakeOpenedLibrary(id: libraryId, line: line)
+            $0 = .prepared(
+                prepared: BridgePreparedLibrary(
+                    library: FakeOpenedLibrary(id: libraryId, line: line),
+                    warning: nil
+                )
             )
         }
         return try await offerFix(

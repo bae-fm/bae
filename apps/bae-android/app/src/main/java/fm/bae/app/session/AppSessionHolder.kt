@@ -40,7 +40,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeLibrary
@@ -410,7 +409,7 @@ object AppSessionHolder {
      * library. An open that was cancelled shows nothing and stays on the
      * library already open, or onboarding when none is.
      */
-    private suspend fun openPrepared(
+    suspend fun openPrepared(
         context: Context,
         coreWaits: CoreWaits?,
         prepared: BridgePreparedLibrary,
@@ -420,27 +419,6 @@ object AppSessionHolder {
         coreWaits.during("openPrepared") {
             openPreparedCounted(context, prepared, notice, onScreen)
         }
-    }
-
-    /** Open the library that the onboarding's [result] prepared. */
-    suspend fun openBootstrapped(
-        context: Context,
-        coreWaits: CoreWaits?,
-        result: BridgeBootstrapResult,
-        onScreen: (AppScreen) -> Unit,
-    ) {
-        val prepared =
-            when (result) {
-                is BridgeBootstrapResult.Opened -> BridgePreparedLibrary(result.library, warning = null)
-
-                is BridgeBootstrapResult.Published -> BridgePreparedLibrary(result.library, result.error)
-
-                BridgeBootstrapResult.Declined,
-                is BridgeBootstrapResult.UnderWay,
-                BridgeBootstrapResult.SavedCodeRemoved,
-                -> error("a bootstrap that opened no library has nothing to open: $result")
-            }
-        openPrepared(context, coreWaits, prepared, notice = null, onScreen)
     }
 
     private suspend fun openPreparedCounted(

@@ -238,8 +238,8 @@ impl BridgeHost {
     /// Dropping the call, as leaving the screen does, keeps the join for
     /// `resume_join` until it finds its approval; only `control.cancel()`
     /// cancels, and only before the request may have been sent. Once
-    /// approved, the library opens even when its first load fails, as
-    /// `Published` with the failure.
+    /// approved, the library opens even when its first load fails: it
+    /// answers `Prepared`, with the failure as the library's `warning`.
     pub async fn join_with_invite(
         self: Arc<Self>,
         code: String,

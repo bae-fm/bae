@@ -307,12 +307,9 @@ impl LibraryBootstrapHost for BridgeHost {
 
 fn live_outcome(result: BridgeBootstrapResult) -> SetupAnswer<BridgeHost> {
     Ok(match result {
-        BridgeBootstrapResult::Opened { library } => {
-            BootstrapOutcome::Prepared { library, warning: None }
-        }
-        BridgeBootstrapResult::Published { library, error } => {
-            BootstrapOutcome::Prepared { library, warning: Some(error) }
-        }
+        BridgeBootstrapResult::Prepared {
+            prepared: BridgePreparedLibrary { library, warning },
+        } => BootstrapOutcome::Prepared { library, warning },
         BridgeBootstrapResult::Declined => BootstrapOutcome::Declined,
         BridgeBootstrapResult::UnderWay { setup } => BootstrapOutcome::UnderWay(setup.into()),
         BridgeBootstrapResult::SavedCodeRemoved => BootstrapOutcome::SavedCodeRemoved,

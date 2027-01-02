@@ -41,7 +41,7 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeBootstrapResult
+import uniffi.bae_bridge.BridgePreparedLibrary
 
 internal val actionWidth = 220.dp
 
@@ -73,7 +73,7 @@ data class RestoreOver(
 @Composable
 fun OnboardingScreen(
     oauthProvidersError: String?,
-    onBootstrapped: (BridgeBootstrapResult) -> Unit,
+    onPrepared: (BridgePreparedLibrary) -> Unit,
     restoreOver: RestoreOver?,
     modifier: Modifier = Modifier,
     libraryActions: WelcomeLibraryActions? = null,
@@ -100,7 +100,7 @@ fun OnboardingScreen(
                 ),
                 oauthProvidersError,
                 restoreOver,
-                onBootstrapped,
+                onPrepared,
             )
         }
     val actions by rememberUpdatedState(libraryActions)

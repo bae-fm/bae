@@ -707,10 +707,10 @@ extension BootstrapCodeForm {
         // What opening the library starts goes on after the attempt's
         // command.
         switch result {
-        case .opened(let library):
-            UnansweredCommand.apart { onLibraryReady(library, nil) }
-        case .published(let library, let warning):
-            UnansweredCommand.apart { onLibraryReady(library, warning) }
+        case .prepared(let prepared):
+            UnansweredCommand.apart {
+                onLibraryReady(prepared.library, prepared.warning)
+            }
         case .declined:
             if pairing {
                 pairingEnded = true

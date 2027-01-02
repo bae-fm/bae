@@ -180,26 +180,13 @@
                 throw stopped(error)
             }
             say(.opening, to: open)
-            switch result {
-            case .opened(let library):
-                return BridgeOpened(
-                    library: try library.open(
-                        restorePlayback: open.restorePlayback
-                    ),
-                    warning: nil
-                )
-            case .published(let library, let warning):
-                return BridgeOpened(
-                    library: try library.open(
-                        restorePlayback: open.restorePlayback
-                    ),
-                    warning: warning
-                )
-            case .savedCodeRemoved, .declined, .underWay:
-                throw line.fail(
-                    "Finishing \(libraryId) answered what opens no library"
-                )
-            }
+            let prepared = try prepared(by: result)
+            return BridgeOpened(
+                library: try prepared.library.open(
+                    restorePlayback: open.restorePlayback
+                ),
+                warning: prepared.warning
+            )
         }
 
         /// The app follows that `open`'s call now runs `work`.

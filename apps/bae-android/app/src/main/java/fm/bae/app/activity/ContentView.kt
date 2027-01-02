@@ -59,9 +59,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge.BridgePreparedLibrary
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.bridgeRecoveryLines
 
@@ -176,7 +176,7 @@ private fun AppScreenRouter(
             OnboardingScreen(
                 modifier = root,
                 oauthProvidersError = oauthProvidersError,
-                onBootstrapped = { result -> routing.openBootstrapped(result) },
+                onPrepared = { prepared -> routing.openPrepared(prepared) },
                 restoreOver = null,
                 libraryActions =
                     WelcomeLibraryActions(
@@ -306,8 +306,8 @@ private fun RestoreOverScreen(
     val coreWaits = LocalCoreWaits.current
     OnboardingScreen(
         oauthProvidersError = oauthProvidersError,
-        onBootstrapped = { result ->
-            scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, onScreen) }
+        onPrepared = { prepared ->
+            scope.launch { AppSessionHolder.openPrepared(context, coreWaits, prepared, notice = null, onScreen) }
         },
         restoreOver = restoreOver,
         modifier = modifier.countsLayout("RestoreOverScreen"),
@@ -339,8 +339,8 @@ private class Routing(
     val removalAsks: SendChannel<BridgeLibrary>,
 ) {
     /** Open the library that setup or a restore produced, in the routing's scope. */
-    fun openBootstrapped(result: BridgeBootstrapResult) {
-        scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, onScreen) }
+    fun openPrepared(prepared: BridgePreparedLibrary) {
+        scope.launch { AppSessionHolder.openPrepared(context, coreWaits, prepared, notice = null, onScreen) }
     }
 
     /** Show the screen that finishes deleting the files [removal] left on this device. */

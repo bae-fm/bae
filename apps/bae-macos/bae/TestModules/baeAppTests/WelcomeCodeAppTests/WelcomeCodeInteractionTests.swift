@@ -957,10 +957,13 @@ extension WelcomeCodeInteractionTests {
             scannerCamera: scannerCamera,
             prepare: { host in
                 host.codes.change { $0 = Codes.codes }
-                let restored = BridgeBootstrapResult.opened(
-                    library: FakeOpenedLibrary(
-                        id: "restored-library",
-                        line: host.line
+                let restored = BridgeBootstrapResult.prepared(
+                    prepared: BridgePreparedLibrary(
+                        library: FakeOpenedLibrary(
+                            id: "restored-library",
+                            line: host.line
+                        ),
+                        warning: nil
                     )
                 )
                 host.bootstrapResult.change {

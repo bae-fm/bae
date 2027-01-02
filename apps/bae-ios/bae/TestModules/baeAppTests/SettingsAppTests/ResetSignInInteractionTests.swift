@@ -92,8 +92,11 @@ final class ResetSignInInteractionTests: HostedTestCase {
     private func succeedResets(_ session: FakeSession) {
         session.host.bootstrapError.change { $0 = nil }
         session.host.bootstrapResult.change {
-            $0 = .opened(
-                library: FakeOpenedLibrary(id: Self.libraryId, line: session.line)
+            $0 = .prepared(
+                prepared: BridgePreparedLibrary(
+                    library: FakeOpenedLibrary(id: Self.libraryId, line: session.line),
+                    warning: nil
+                )
             )
         }
     }

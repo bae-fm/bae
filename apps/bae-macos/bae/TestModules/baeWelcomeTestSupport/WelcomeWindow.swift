@@ -48,8 +48,11 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     func succeedReset(of libraryId: String) {
         bootstrapError.change { $0 = nil }
         bootstrapResult.change { [line] in
-            $0 = .opened(
-                library: FakeOpenedLibrary(id: libraryId, line: line)
+            $0 = .prepared(
+                prepared: BridgePreparedLibrary(
+                    library: FakeOpenedLibrary(id: libraryId, line: line),
+                    warning: nil
+                )
             )
         }
     }

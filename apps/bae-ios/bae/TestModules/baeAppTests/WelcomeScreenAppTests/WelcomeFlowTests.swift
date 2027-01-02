@@ -51,7 +51,12 @@ final class WelcomeFlowTests: HostedTestCase {
         host.bootstrapStates.change { $0 = [Fixture.waiting] }
         host.line.hold(call: "joinWithInvite")
         host.bootstrapResult.change {
-            $0 = .opened(library: OpenedLibrary(noHandle: OpenedLibrary.NoHandle()))
+            $0 = .prepared(
+                prepared: BridgePreparedLibrary(
+                    library: OpenedLibrary(noHandle: OpenedLibrary.NoHandle()),
+                    warning: nil
+                )
+            )
         }
         var opened = 0
         let screen = try await codeSheet(
@@ -109,7 +114,12 @@ final class WelcomeFlowTests: HostedTestCase {
     func testContinueOnARestoreCodeRestoresTheLibrary() async throws {
         let host = Fixture.host()
         host.bootstrapResult.change {
-            $0 = .opened(library: OpenedLibrary(noHandle: OpenedLibrary.NoHandle()))
+            $0 = .prepared(
+                prepared: BridgePreparedLibrary(
+                    library: OpenedLibrary(noHandle: OpenedLibrary.NoHandle()),
+                    warning: nil
+                )
+            )
         }
         host.bootstrapStates.change {
             $0 = [BridgeBootstrapState(status: .connecting, cancellable: true)]

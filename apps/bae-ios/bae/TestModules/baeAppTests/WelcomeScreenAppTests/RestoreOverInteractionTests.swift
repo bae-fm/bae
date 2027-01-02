@@ -73,7 +73,12 @@ final class RestoreOverInteractionTests: HostedTestCase {
             $0 = [BridgeBootstrapState(status: .connecting, cancellable: true)]
         }
         host.bootstrapResult.change {
-            $0 = .opened(library: OpenedLibrary(noHandle: OpenedLibrary.NoHandle()))
+            $0 = .prepared(
+                prepared: BridgePreparedLibrary(
+                    library: OpenedLibrary(noHandle: OpenedLibrary.NoHandle()),
+                    warning: nil
+                )
+            )
         }
         host.line.hold(call: "restoreReplacingDevice")
         return host

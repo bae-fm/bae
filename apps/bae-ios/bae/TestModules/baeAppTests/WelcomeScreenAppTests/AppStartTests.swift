@@ -63,7 +63,9 @@ final class AppStartTests: HostedTestCase {
     /// Makes the finishing of a reset or a restore put the library in place.
     private func finish(_ host: FakeBridgeHost) {
         let opened = FakeOpenedLibrary(id: Self.libraryId, line: host.line)
-        host.bootstrapResult.change { $0 = .opened(library: opened) }
+        host.bootstrapResult.change {
+            $0 = .prepared(prepared: BridgePreparedLibrary(library: opened, warning: nil))
+        }
     }
 
     @MainActor

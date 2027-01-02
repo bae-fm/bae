@@ -134,37 +134,42 @@ impl BridgeClosingStep {
     }
 }
 
-/// A library that a device reset left ready to open.
+/// A library that a restore, a join or a device reset left ready to open.
 #[derive(Clone, uniffi::Record)]
 pub struct BridgePreparedLibrary {
     pub library: Arc<crate::OpenedLibrary>,
-    /// What failed once the library was published: keeping it on this device.
+    /// What failed once the library was published: keeping it on this device,
+    /// or a joined library's first load, such as one that lost its storage
+    /// access, which its sync state then shows and its sync retries.
     pub warning: Option<BridgeError>,
 }
 impl BridgePreparedLibrary {
+    fn new(
+        handle: coven::CovenHandle,
+        warning: Option<BridgeError>,
+        host: Arc<crate::BridgeHost>,
+    ) -> Self {
+        Self { library: Arc::new(crate::OpenedLibrary::new(handle, host)), warning }
+    }
+
     /// The library that `loading` published, with what failed after that.
     pub(crate) fn loaded(
         loading: Result<coven::CovenHandle, bae_app_base::RestoreFromCodeError>,
         host: Arc<crate::BridgeHost>,
     ) -> Result<Self, BridgeError> {
         let error = match loading {
-            Ok(handle) => {
-                let library = Arc::new(crate::OpenedLibrary::new(handle, host));
-                return Ok(Self { library, warning: None });
-            }
+            Ok(handle) => return Ok(Self::new(handle, None, host)),
             Err(error) => error,
         };
         let category = error.category();
         match error {
             bae_app_base::RestoreFromCodeError::Cancelled => Err(BridgeError::Cancelled),
             bae_app_base::RestoreFromCodeError::Restore(error) => match *error {
-                coven::BootstrapError::Published { handle, source } => Ok(Self {
-                    library: Arc::new(crate::OpenedLibrary::new(handle, host)),
-                    warning: Some(BridgeError::categorized(
-                        category,
-                        &bae_diagnostics::ByCause(&source),
-                    )),
-                }),
+                coven::BootstrapError::Published { handle, source } => {
+                    let warning =
+                        BridgeError::categorized(category, &bae_diagnostics::ByCause(&source));
+                    Ok(Self::new(handle, Some(warning), host))
+                }
                 error => Err(BridgeError::categorized(category, &bae_diagnostics::ByCause(&error))),
             },
         }
@@ -173,16 +178,8 @@ impl BridgePreparedLibrary {
 
 #[derive(Clone, uniffi::Enum)]
 pub enum BridgeBootstrapResult {
-    Opened {
-        library: Arc<crate::OpenedLibrary>,
-    },
-    /// The library is published and opens, and `error` failed after: keeping
-    /// it on this device, or a joined library's first load, such as one that
-    /// lost its storage access, which its sync state then shows and its sync
-    /// retries.
-    Published {
-        library: Arc<crate::OpenedLibrary>,
-        error: BridgeError,
+    Prepared {
+        prepared: BridgePreparedLibrary,
     },
     SavedCodeRemoved,
     /// The invite or pairing ended without letting this device in: declined
@@ -201,7 +198,7 @@ pub enum BridgeBootstrapResult {
 }
 impl BridgeBootstrapResult {
     pub(crate) fn opened(handle: coven::CovenHandle, host: Arc<crate::BridgeHost>) -> Self {
-        Self::Opened { library: Arc::new(crate::OpenedLibrary::new(handle, host)) }
+        Self::Prepared { prepared: BridgePreparedLibrary::new(handle, None, host) }
     }
     /// The outcome of a join of the library `store`: the library, with what
     /// failed once it was published, the invite that ended without letting
@@ -214,13 +211,12 @@ impl BridgeBootstrapResult {
         match result {
             Ok(Some(bae_app_base::JoinedLibrary::Loaded(handle))) => Ok(Self::opened(handle, host)),
             Ok(Some(bae_app_base::JoinedLibrary::Published { handle, failure })) => {
-                Ok(Self::Published {
-                    library: Arc::new(crate::OpenedLibrary::new(handle, host)),
-                    error: BridgeError::categorized(
-                        bae_diagnostics::bootstrap_category(&failure),
-                        &bae_diagnostics::ByCause(&failure),
-                    ),
-                })
+                let warning = BridgeError::categorized(
+                    bae_diagnostics::bootstrap_category(&failure),
+                    &bae_diagnostics::ByCause(&failure),
+                );
+                let prepared = BridgePreparedLibrary::new(handle, Some(warning), host);
+                Ok(Self::Prepared { prepared })
             }
             Ok(None) => Ok(Self::Declined),
             Err(bae_app_base::RestoreFromCodeError::Restore(error))
@@ -245,27 +241,24 @@ impl BridgeBootstrapResult {
             Err(error) => Self::failure(error, host).await,
         }
     }
+    /// The outcome of an attempt that `error` ended: the setup it can't start
+    /// beside, or the library when it was published before the failure.
     pub(crate) async fn failure(
         error: bae_app_base::RestoreFromCodeError,
         host: Arc<crate::BridgeHost>,
     ) -> Result<Self, BridgeError> {
-        let category = error.category();
-        match error {
-            bae_app_base::RestoreFromCodeError::Cancelled => Err(BridgeError::Cancelled),
-            bae_app_base::RestoreFromCodeError::Restore(error) => match *error {
-                coven::BootstrapError::Directory(coven::BootstrapDirectoryError::Lock(
-                    coven::StoreLockError::BootstrapPending(store),
-                )) => {
-                    let setup = host.unfinished_setup_of(Some(store)).await?;
-                    host.under_way(setup, "the call under way is no unfinished join or restore")
-                }
-                coven::BootstrapError::Published { handle, source } => Ok(Self::Published {
-                    library: Arc::new(crate::OpenedLibrary::new(handle, host)),
-                    error: BridgeError::categorized(category, &bae_diagnostics::ByCause(&source)),
-                }),
-                error => Err(BridgeError::categorized(category, &bae_diagnostics::ByCause(&error))),
-            },
+        if let bae_app_base::RestoreFromCodeError::Restore(cause) = &error {
+            if let coven::BootstrapError::Directory(coven::BootstrapDirectoryError::Lock(
+                coven::StoreLockError::BootstrapPending(store),
+            )) = &**cause
+            {
+                let setup = host.unfinished_setup_of(Some(*store)).await?;
+                return host
+                    .under_way(setup, "the call under way is no unfinished join or restore");
+            }
         }
+        let prepared = BridgePreparedLibrary::loaded(Err(error), host)?;
+        Ok(Self::Prepared { prepared })
     }
 }
 

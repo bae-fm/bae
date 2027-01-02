@@ -7,6 +7,7 @@ import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibrarySetup
+import uniffi.bae_bridge.BridgePreparedLibrary
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
@@ -201,7 +202,7 @@ internal class FakeWelcomeHost(
     private fun publishLibrary(): BridgeBootstrapResult {
         unfinishedRestore = null
         register(bootstrapped)
-        return BridgeBootstrapResult.Opened(FakeOpenedLibrary(bootstrapped.id))
+        return BridgeBootstrapResult.Prepared(BridgePreparedLibrary(FakeOpenedLibrary(bootstrapped.id), warning = null))
     }
 }
 
