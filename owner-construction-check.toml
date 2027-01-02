@@ -941,9 +941,17 @@ non_owner_types = [
     "bae_import::identification::queue::checks::Check",
     "bae_import::identification::queue::checks::CheckState",
     "bae_import::watching::active_roots::RootActivity",
+    "bae_import::watching::active_roots::RootScanEnd",
     "bae_import::watching::active_roots::RootScanSchedule",
     "bae_import::watching::active_roots::RootRemovalSchedule",
     "bae_import::watching::folder_watcher::RootWatch",
+    # The import whose work the worker runs, under the lock of the worker's
+    # import handle.
+    "bae_import::import_cancel::RunningImport",
+    # One lookup of a typed search: what it is started with, and where its
+    # answer lands.
+    "bae_import::handle::search::StartedLookup",
+    "bae_import::handle::search::Landing",
     # What the Subsonic router's handlers share, copied into each request: the
     # server's services, credential and diagnostics.
     "bae_subsonic::AppState",
@@ -1713,9 +1721,8 @@ task_types = [
     "bae_import_base::folder_scanner::scan::Walk",
     "bae_import_base::folder_scanner::scan::ScanRoot",
     # One extraction in flight, what it consumes and the release it reads; one
-    # identification run's driver; one import's artist rows and the handle that
-    # drops its work; one loudness pass and its track streams; a test's hold on a
-    # sender.
+    # identification run's driver; one import's artist rows; one loudness pass and
+    # its track streams; a test's hold on a sender.
     "bae_import::extraction::service::RunningExtraction",
     "bae_import::extraction::service::ExtractionInputs",
     "bae_import::extraction::service::ExtractionRelease",
@@ -1724,7 +1731,6 @@ task_types = [
     "bae_import_base::left_out::FolderInputs",
     "bae_import::identify_service::Driver",
     "bae_import_base::assemble::PersonRows",
-    "bae_import::import_cancel::RunningImport",
     "bae_import::loudness::LoudnessProgressSink",
     "bae_import::loudness::LoudnessProgress",
     "bae_track_audio::track_sources::SourceStream",

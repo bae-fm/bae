@@ -138,9 +138,19 @@ impl ImportCancels {
         }
     }
 
-    /// Cancelled once the worker is told to stop.
-    pub(crate) fn stopping(&self) -> &CancellationToken {
-        &self.stopping
+    /// Store the end of an import, as [`crate::stored_end::store_end`] does,
+    /// until the worker is told to stop.
+    pub(crate) async fn store_end<T, Written>(
+        &self,
+        diagnostics: &bae_diagnostics::Diagnostics,
+        operation: &'static str,
+        work: &(dyn std::fmt::Display + Sync),
+        write: impl FnMut() -> Written,
+    ) -> Option<T>
+    where
+        Written: std::future::Future<Output = Result<T, bae_store::DbError>>,
+    {
+        crate::stored_end::store_end(diagnostics, operation, work, &self.stopping, write).await
     }
 
     /// Hold every import that reaches `point` from now on, until the returned

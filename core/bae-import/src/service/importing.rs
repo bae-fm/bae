@@ -1,7 +1,6 @@
 use super::cover_image::ImportCover;
 use super::*;
 use crate::import_cancel::ImportStop;
-use crate::stored_end::store_end;
 use crate::tables::FailedImportEnd;
 use crate::types::{ImportStep, TrackAudio};
 use bae_util::task_failure::{caught, TaskFailed};
@@ -43,14 +42,15 @@ impl ImportService {
     /// failure is recorded, and its claim ends. A cancel ended it in its row
     /// and said so; a stop of the worker leaves both to this.
     async fn end_dropped_import(&self, candidate_key: crate::CandidateKey, import_id: String) {
-        let ended = store_end(
-            &self.diagnostics,
-            "End an import that a stop dropped",
-            &candidate_key,
-            self.import_cancels.stopping(),
-            || self.runtime.end_import(&candidate_key, &import_id),
-        )
-        .await;
+        let ended = self
+            .import_cancels
+            .store_end(
+                &self.diagnostics,
+                "End an import that a stop dropped",
+                &candidate_key,
+                || self.runtime.end_import(&candidate_key, &import_id),
+            )
+            .await;
         if ended == Some(true) {
             info!("Import of {candidate_key} was stopped");
             self.event_tx.send(crate::ImportEvent::ImportProgress {
@@ -86,22 +86,25 @@ impl ImportService {
         // worker, so a write that will not land is a bug, reported with
         // the import's own failure, the one the person was waiting to see;
         // a refusal because the candidate changed is not.
-        let ended = store_end(
-            &self.diagnostics,
-            "Record a failed import",
-            &format!("Import of {candidate_key} failed: {error}. Recording that failure failed"),
-            self.import_cancels.stopping(),
-            || {
-                self.tables.fail_candidate_import(
-                    content_hash,
-                    edit_revision,
-                    &failure,
-                    candidate_key,
-                    import_id,
-                )
-            },
-        )
-        .await;
+        let ended = self
+            .import_cancels
+            .store_end(
+                &self.diagnostics,
+                "Record a failed import",
+                &format!(
+                    "Import of {candidate_key} failed: {error}. Recording that failure failed"
+                ),
+                || {
+                    self.tables.fail_candidate_import(
+                        content_hash,
+                        edit_revision,
+                        &failure,
+                        candidate_key,
+                        import_id,
+                    )
+                },
+            )
+            .await;
         match ended {
             Some(FailedImportEnd::NotOwner) => {
                 debug!("{candidate_key}'s import was cancelled as it went on: {error}");
