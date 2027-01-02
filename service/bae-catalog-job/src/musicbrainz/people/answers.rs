@@ -185,7 +185,10 @@ impl<'a> PeopleAnswers<'a> {
                 .map(|kind| self.people.artist_types.named(kind, "artist type"))
                 .transpose()?
                 .map(String::as_str),
-            country: facts.area.and_then(|area| db.countries.get(area)).map(String::as_str),
+            country: facts
+                .area
+                .and_then(|area| self.people.countries.get(area))
+                .map(String::as_str),
             life_span: LifeSpan {
                 begin: partial(facts.begin),
                 end: partial(facts.end),

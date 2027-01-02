@@ -123,8 +123,17 @@ fn data() -> MusicBrainzData {
     data.row("release_status", &[(0, "3"), (1, "Bootleg")]);
     data.row("artist_type", &[(0, "1"), (1, "Person")]);
     data.row("artist_type", &[(0, "2"), (1, "Group")]);
-    data.row("area", &[(0, "1"), (2, "Some Country")]);
+    data.row("area", &[(0, "1"), (2, "Some Country"), (3, "1")]);
     data.row("iso_3166_1", &[(0, "1"), (1, "XX")]);
+    // A town in a region of that country, which another country contains.
+    data.row("area", &[(0, "2"), (2, "Some Region"), (3, "2")]);
+    data.row("area", &[(0, "3"), (2, "Some Town"), (3, "3")]);
+    data.row("area", &[(0, "4"), (2, "Larger Country"), (3, "1")]);
+    data.row("iso_3166_1", &[(0, "4"), (1, "AA")]);
+    data.link(50, "part of");
+    data.row("l_area_area", &[(1, "50"), (2, "1"), (3, "2")]);
+    data.row("l_area_area", &[(1, "50"), (2, "2"), (3, "3")]);
+    data.row("l_area_area", &[(1, "50"), (2, "4"), (3, "1")]);
     artist(
         &mut data,
         BAND,
@@ -132,7 +141,7 @@ fn data() -> MusicBrainzData {
         "Alpha, Band",
         &[(4, "1970"), (7, "1990"), (8, "5"), (10, "2"), (11, "1"), (13, "the first")],
     );
-    artist(&mut data, DRUMMER, "Drummer Beta", "Beta, Drummer", &[(10, "1")]);
+    artist(&mut data, DRUMMER, "Drummer Beta", "Beta, Drummer", &[(10, "1"), (11, "3")]);
     artist(&mut data, SINGER, "Singer Gamma", "Gamma, Singer", &[]);
     artist(&mut data, NAMESAKE, "Band Alpha", "Band Alpha", &[]);
     artist(&mut data, VARIOUS, "Various Artists", "Various Artists", &[]);
@@ -290,6 +299,8 @@ async fn an_artist_answers_its_fields_members_and_links() {
     assert!(band.bands.is_empty());
     let drummer = artist_of(&test, DRUMMER).await;
     assert_eq!(drummer.bands.iter().map(|band| &band.name).collect::<Vec<_>>(), ["Band Alpha"]);
+    // The country that contains the town.
+    assert_eq!(drummer.says.country.as_deref(), Some("XX"));
     assert_eq!(artist_of(&test, 90).await, band);
 }
 

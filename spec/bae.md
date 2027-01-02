@@ -12481,6 +12481,9 @@ of the typed name come first, then the artists whose names contain its words, an
 in each group the artist with more releases comes first. A list states how many
 entries it has, and its pages give each entry once.
 
+A MusicBrainz artist's country is the one that their area is or is in, as on
+musicbrainz.org: an artist whose area is a city has the country of that city.
+
 An artist's list of release groups leaves out a group whose releases all have a
 status other than Official or Withdrawn, such as bootlegs, as musicbrainz.org
 does, and keeps a group with no release. An artist's list of works has each work

@@ -353,7 +353,7 @@ impl<'a> Answers<'a> {
     /// The type of the link and its attributes.
     pub(super) fn typed(&self, link: u32) -> Result<Typed<'a>, BuildError> {
         let db = self.0;
-        let kind = db.link_type_names.named(*db.link_types.named(link, "link")?, "link type")?;
+        let kind = db.link_type_name(link)?;
         let mut attributes = Vec::new();
         let mut ids = Members::default();
         let mut credits = Members::default();

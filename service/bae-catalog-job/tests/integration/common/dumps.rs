@@ -76,6 +76,7 @@ const TABLES: &[&str] = &[
     "release_gid_redirect",
     "release_group_gid_redirect",
     "area",
+    "l_area_area",
 ];
 
 impl MusicBrainzData {

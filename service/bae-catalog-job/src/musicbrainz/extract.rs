@@ -60,7 +60,8 @@ pub(super) const TABLES: &[(&str, &[usize])] = &[
     ("artist_gid_redirect", &[0, 1]),
     ("work_gid_redirect", &[0, 1]),
     ("recording_gid_redirect", &[0, 1]),
-    ("area", &[0, 2]),
+    ("area", &[0, 2, 3]),
+    ("l_area_area", &[1, 2, 3]),
 ];
 
 /// The file the kept columns of `table` are in.

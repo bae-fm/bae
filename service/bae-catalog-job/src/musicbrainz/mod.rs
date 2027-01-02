@@ -114,29 +114,28 @@ fn release_keys(
             keys.number(Kind::Disc, strings.get(disc).as_bytes(), document);
         }
     }
-    links(database, database.release_urls.get(id), |page| matches!(page, DiscogsPage::Release(_)))
-        .for_each(|(kind, value)| keys.part(kind, value.as_bytes(), &own));
+    let urls = database.release_urls.get(id);
+    for (kind, value) in links(database, urls, |page| matches!(page, DiscogsPage::Release(_)))? {
+        keys.part(kind, value.as_bytes(), &own);
+    }
     Ok(())
 }
 
 /// The keys of the Discogs pages of `wanted` kind that are linked as the
 /// entity's own page.
-fn links<'a>(
-    database: &'a Database,
-    urls: &'a [database::UrlRelation],
+fn links(
+    database: &Database,
+    urls: &[database::UrlRelation],
     wanted: fn(&DiscogsPage) -> bool,
-) -> impl Iterator<Item = (Kind, String)> + 'a {
-    urls.iter()
-        .filter(|url| {
-            let name = database
-                .link_types
-                .get(url.link)
-                .and_then(|&kind| database.link_type_names.get(kind));
-            name.is_some_and(|name| name == "discogs")
-        })
-        .filter_map(move |url| DiscogsPage::parse(database.strings.get(url.address)))
-        .filter(wanted)
-        .map(DiscogsPage::key)
+) -> Result<Vec<(Kind, String)>, BuildError> {
+    let mut keys = Vec::new();
+    for url in urls {
+        if database.link_type_name(url.link)? == "discogs" {
+            let page = DiscogsPage::parse(database.strings.get(url.address));
+            keys.extend(page.filter(wanted).map(DiscogsPage::key));
+        }
+    }
+    Ok(keys)
 }
 
 /// Write the files about releases into `version`.
@@ -178,10 +177,12 @@ fn write(database: &Database, version: &mut Version) -> Result<(), BuildError> {
             let group = database.groups.named(group_id, "release group")?;
             let own = gid(database, group.gid)?;
             keys.number(Kind::Group, &own, next);
-            links(database, database.group_urls.get(group_id), |page| {
-                matches!(page, DiscogsPage::Master(_))
-            })
-            .for_each(|(kind, value)| keys.part(kind, value.as_bytes(), &own));
+            let urls = database.group_urls.get(group_id);
+            for (kind, value) in
+                links(database, urls, |page| matches!(page, DiscogsPage::Master(_)))?
+            {
+                keys.part(kind, value.as_bytes(), &own);
+            }
             group_documents.insert(group_id, next);
 
             let releases = database.releases_of_group.get(group_id);

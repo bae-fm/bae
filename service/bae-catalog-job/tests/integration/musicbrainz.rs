@@ -22,7 +22,7 @@ fn data() -> MusicBrainzData {
     data.disc(1, 1, 1, DISC_ID);
     data.row("release_country", &[(0, "1"), (1, "1"), (2, "1999"), (3, "3"), (4, "\\N")]);
     data.row("iso_3166_1", &[(0, "1"), (1, "XX")]);
-    data.row("area", &[(0, "1"), (2, "Some Country")]);
+    data.row("area", &[(0, "1"), (2, "Some Country"), (3, "1")]);
     data.row("isrc", &[(1, "1"), (2, "XXAAA9900001")]);
     // The performer plays on the recording, which performs the composer's
     // work, and the release and its group link their Discogs pages.

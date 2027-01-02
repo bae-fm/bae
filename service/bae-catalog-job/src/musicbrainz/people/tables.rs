@@ -3,6 +3,7 @@
 
 use super::super::database::{collation, name_key, places, Database, Relation, UrlRelation};
 use super::super::rows::{rows, ById, Grouped, Row, Strings, Text};
+use super::areas;
 use crate::BuildError;
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
@@ -62,6 +63,8 @@ pub(super) struct People {
     pub(super) facts: ById<Facts>,
     pub(super) artist_types: ById<String>,
     pub(super) alias_types: ById<String>,
+    /// The code of the country that each area is or is in.
+    pub(super) countries: ById<String>,
     /// Each artist's aliases, by name.
     pub(super) aliases: Grouped<Alias>,
     /// Each artist's band memberships, both those of its members and those in
@@ -99,6 +102,7 @@ impl People {
     pub(super) fn load(tables: &Path, database: &Database) -> Result<Self, BuildError> {
         let mut people = Self::default();
         people.load_artists(tables)?;
+        people.countries = areas::countries(tables, database)?;
         people.load_relationships(tables, database)?;
         people.load_memberships(tables, database)?;
         people.load_urls(tables, database)?;
@@ -170,17 +174,10 @@ impl People {
     }
 
     fn load_memberships(&mut self, tables: &Path, database: &Database) -> Result<(), BuildError> {
-        let membership = |link: u32| {
-            database
-                .link_types
-                .get(link)
-                .and_then(|&kind| database.link_type_names.get(kind))
-                .is_some_and(|name| name == "member of band")
-        };
         let mut memberships = Vec::new();
         rows(tables, "l_artist_artist", |row| {
             let link = row.number(0)?;
-            if !membership(link) {
+            if database.link_type_name(link)? != "member of band" {
                 return Ok(());
             }
             let (member, band, order) = (row.number(1)?, row.number(2)?, row.number(3)?);
@@ -224,14 +221,7 @@ impl People {
                 Ok((artist, UrlRelation { link, address }))
             })
             .collect::<Result<Vec<_>, BuildError>>()?;
-        let strings = &self.strings;
-        self.urls = Grouped::new(urls, |url| {
-            let name = database
-                .link_types
-                .get(url.link)
-                .and_then(|&kind| database.link_type_names.get(kind));
-            (name.cloned(), strings.get(url.address).to_string())
-        });
+        self.urls = database.group_urls_by_type(&self.strings, urls)?;
         Ok(())
     }
 

@@ -7,6 +7,7 @@
 //! artist's lists follow one another in the pages file.
 
 mod answers;
+mod areas;
 mod tables;
 
 use super::answers::Answers;

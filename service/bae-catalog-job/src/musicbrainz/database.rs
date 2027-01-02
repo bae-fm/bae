@@ -240,6 +240,26 @@ impl Database {
         Ok(db)
     }
 
+    /// The name of the type of a relationship's link.
+    pub(super) fn link_type_name(&self, link: u32) -> Result<&str, BuildError> {
+        let kind = *self.link_types.named(link, "link")?;
+        Ok(self.link_type_names.named(kind, "link type")?)
+    }
+
+    /// Group relationships to URLs, whose addresses are in `strings`, by their
+    /// type and then their address.
+    pub(super) fn group_urls_by_type(
+        &self,
+        strings: &Strings,
+        urls: Vec<(u32, UrlRelation)>,
+    ) -> Result<Grouped<UrlRelation>, BuildError> {
+        let names = urls
+            .iter()
+            .map(|(_, url)| Ok((url.link, self.link_type_name(url.link)?)))
+            .collect::<Result<HashMap<_, _>, BuildError>>()?;
+        Ok(Grouped::new(urls, |url| (names[&url.link], strings.get(url.address).to_string())))
+    }
+
     pub(super) fn names(tables: &Path, table: &str) -> Result<ById<String>, BuildError> {
         let mut names = ById::default();
         rows(tables, table, |row| {
@@ -601,13 +621,8 @@ impl Database {
             Ok::<_, BuildError>(urls)
         };
         let (of_releases, of_groups) = (urls("l_release_url")?, urls("l_release_group_url")?);
-        let (strings, link_types, names) = (&self.strings, &self.link_types, &self.link_type_names);
-        let order = |url: &UrlRelation| {
-            let name = link_types.get(url.link).and_then(|id| names.get(*id));
-            (name.cloned(), strings.get(url.address).to_string())
-        };
-        self.release_urls = Grouped::new(of_releases, order);
-        self.group_urls = Grouped::new(of_groups, order);
+        self.release_urls = self.group_urls_by_type(&self.strings, of_releases)?;
+        self.group_urls = self.group_urls_by_type(&self.strings, of_groups)?;
         Ok(())
     }
 
