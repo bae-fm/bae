@@ -4,8 +4,8 @@ use bae_bridge::{
     BridgeLibraryLoading, BridgeLibraryOpening, BridgeLibrarySetup, StartWorkSubscription,
 };
 use bae_gpui_bae_kit::{BridgeCancellation, BridgeError, BridgeStartWork};
-use bae_gpui_bae_kit_store::{pulled, Delivery, PulledValues, ScreenSubscription, UnansweredCount};
-use gpui::{App, AppContext, Context, Entity};
+use bae_gpui_bae_kit_store::{pulled, PulledValues, ScreenSubscription, UnansweredCount};
+use gpui::{App, AppContext, Entity};
 
 use crate::{
     HostWiring, LibraryBootstrap, LibraryBootstrapHost, LibraryOpenProgress, LibraryOpening,
@@ -89,39 +89,41 @@ impl<H: LibraryBootstrapHost> LibraryLoading<H> {
         &self.finishing
     }
 
-    /// Calls `on_work` with `first`, the work the call begins with, then with each other work core
-    /// says runs, until the subscription drops.
-    pub fn follow_work<T: 'static>(
+    /// Follows the work that core says the call runs, which begins with `first`.
+    pub fn follow_work(
         &self,
         first: BridgeStartWork,
-        owner: &mut T,
-        cx: &mut Context<T>,
-        on_work: impl Fn(&mut T, BridgeStartWork, &mut Context<T>) + 'static,
         report_error: fn(BridgeError),
-    ) -> ScreenSubscription {
-        on_work(owner, first.clone(), cx);
-        let mut running = first;
-        let mut work = ScreenSubscription::default();
-        work.start_with_context(
-            self.loading.subscribe_work(),
+        cx: &mut App,
+    ) -> Entity<CallWork> {
+        let source = self.loading.subscribe_work();
+        cx.new(|cx| {
+            let mut read = ScreenSubscription::default();
             // The work runs before a library opens, so no test counts it.
-            &UnansweredCount::default(),
-            cx,
-            move |owner, answer, cx| {
-                match answer {
-                    Ok(work) if work != running => {
-                        running = work.clone();
-                        on_work(owner, work, cx);
-                    }
-                    Ok(_) => {}
-                    Err(error) => report_error(error),
-                }
-                Delivery::Unchanged
-            },
-            |_| {},
-            report_error,
-        );
-        work
+            let unanswered = UnansweredCount::default();
+            let report_error = Rc::new(report_error);
+            read.start_value(
+                source,
+                &unanswered,
+                cx,
+                |work: &mut CallWork| &mut work.now,
+                report_error,
+            );
+            CallWork { now: first, _read: read }
+        })
+    }
+}
+
+/// The work that core runs for one call that opens a library, read until this is dropped. It
+/// notifies as core goes on to another work.
+pub struct CallWork {
+    now: BridgeStartWork,
+    _read: ScreenSubscription,
+}
+
+impl CallWork {
+    pub fn now(&self) -> &BridgeStartWork {
+        &self.now
     }
 }
 

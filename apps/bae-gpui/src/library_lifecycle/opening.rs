@@ -12,10 +12,10 @@ use bae_gpui_bae_kit::{
     BridgeStartWork, BridgeStoredAt, BridgeUnfinishedRemoval,
 };
 use bae_gpui_bae_kit_services::{
-    close_library, LibraryBootstrapHost, LibraryLoading, LibrarySession, LibrarySessionOpener,
-    LibraryStartup, Outcome, RestoreFinishing, StartupAnswer,
+    close_library, CallWork, LibraryBootstrapHost, LibraryLoading, LibrarySession,
+    LibrarySessionOpener, LibraryStartup, Outcome, RestoreFinishing, StartupAnswer,
 };
-use bae_gpui_bae_kit_store::{ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::{
     desktop_services::DesktopServices,
@@ -24,7 +24,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_welcome_screen::{reset_progress, ResetPrompt, ResetReason};
-use gpui::{App, AsyncApp, BackgroundExecutor, Context, WeakEntity};
+use gpui::{App, AsyncApp, BackgroundExecutor, Context, Entity, Subscription, WeakEntity};
 
 use super::{log_feed_failure, operation::Finishing, HostServices, Prepared};
 use crate::{
@@ -67,6 +67,15 @@ impl<H> LibraryOpen<H> {
             }
         }
     }
+}
+
+/// The work of an open's call, which the window shows and a quit waits on. The open keeps this, so
+/// the read goes on once the window has gone, and drops it in an update of the app, which ends the
+/// read at once.
+struct FollowedWork {
+    _work: Entity<CallWork>,
+    _heard: Subscription,
+    _shown: Subscription,
 }
 
 /// An open's answer, with the library itself when its window has gone.
@@ -112,9 +121,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             LibraryOpen::First => {
                 let LibraryStartup { answer, not_removed } =
                     opener.start(host, restore_playback, &loading, is_current, cx).await;
+                cx.update(|_| drop(work));
                 let (unfinished, error) = match answer {
                     StartupAnswer::Library { library_id, opened } => {
-                        drop(work);
                         // The notice shows over a library that opened.
                         let (over, without) = match &opened {
                             Outcome::Opened(..) => (not_removed, None),
@@ -175,7 +184,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 (id, opener.open_with(open, warning, is_current, cx).await, None, None)
             }
         };
-        drop(work);
+        cx.update(|_| drop(work));
         Self::opened(weak, library_id, outcome, shown_before, not_removed, wanted, cx).await;
     }
 
@@ -226,9 +235,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
     }
 
-    /// Shows the screen of each work that core says `loading`'s call runs, `first` at once, until
-    /// the subscription drops or a newer request shows its own screen. `finishing` hears each one
-    /// until then too.
+    /// Follows the work of `loading`'s call, which begins with `first`. `finishing` hears each
+    /// work, and the window shows its screen until a newer request shows its own.
     fn follow_work(
         &mut self,
         loading: &Rc<LibraryLoading<H>>,
@@ -236,20 +244,21 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         finishing: Rc<Finishing>,
         wanted: Weak<()>,
         cx: &mut Context<Self>,
-    ) -> ScreenSubscription {
-        let shown = loading.clone();
-        loading.follow_work(
-            first,
-            self,
-            cx,
-            move |root, work, cx| {
-                finishing.hear(&work);
-                if wanted.strong_count() != 0 {
-                    root.show_work(work, &shown, cx);
-                }
-            },
-            log_feed_failure,
-        )
+    ) -> FollowedWork {
+        let work = loading.follow_work(first.clone(), log_feed_failure, cx);
+        finishing.hear(&first);
+        if wanted.strong_count() != 0 {
+            self.show_work(first, loading, cx);
+        }
+        let app: &mut App = cx;
+        let heard = app.observe(&work, move |work, cx| finishing.hear(work.read(cx).now()));
+        let loading = loading.clone();
+        let shown = cx.observe(&work, move |root, work, cx| {
+            if wanted.strong_count() != 0 {
+                root.show_work(work.read(cx).now().clone(), &loading, cx);
+            }
+        });
+        FollowedWork { _work: work, _heard: heard, _shown: shown }
     }
 
     /// Shows the screen of `work`, which core runs for `loading`'s call.

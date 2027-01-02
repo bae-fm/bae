@@ -138,7 +138,7 @@ pub use library_bootstrap_host::{
 pub use library_closing_steps::LibraryClosingSteps;
 pub use library_create::{CreateLibraryForm, LibrarySetup};
 pub use library_listing::{LibraryListing, LibraryStandingRead, WelcomeListings};
-pub use library_loading::{LibraryLoading, LibraryLoadingObject, RestoreFinishing};
+pub use library_loading::{CallWork, LibraryLoading, LibraryLoadingObject, RestoreFinishing};
 pub use library_open_progress::LibraryOpenProgress;
 pub use library_projection_store::{LibraryProjectionStore, LibrarySearch};
 pub use library_removals::{

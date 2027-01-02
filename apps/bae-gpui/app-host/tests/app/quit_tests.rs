@@ -137,6 +137,27 @@ async fn a_quit_while_bae_starts_leaves_the_restore_it_finishes(_cx: &mut TestAp
 }
 
 #[gpui::test]
+async fn a_window_closed_as_bae_finds_the_libraries_leaves_the_restore_that_follows(
+    _cx: &mut TestAppContext,
+) {
+    let host = with_a_restore_to_finish(None);
+    host.line.hold("start_app");
+    let mut app = FakeApp::open(host).await;
+    app.hand_on_answers();
+    assert_eq!(app.host.line.call_count("start_app"), 1);
+    app.window.shortcut("ctrl-q");
+    assert!(app.cx.windows().is_empty(), "the window closes before core finds the libraries");
+    assert_eq!(app.host.line.call_count("finish_restore"), 0);
+
+    app.host.line.release("start_app");
+    // The released window's wait for the start ends, or the app doesn't settle.
+    app.settle().unwrap();
+    assert_eq!(app.host.line.call_count("finish_restore"), 1);
+    assert_left_the_restore(&app);
+    app.finish();
+}
+
+#[gpui::test]
 async fn a_quit_as_a_library_opens_leaves_the_restore_that_follows(_cx: &mut TestAppContext) {
     let host = with_a_restore_to_finish(None);
     host.line.hold("open_library");
