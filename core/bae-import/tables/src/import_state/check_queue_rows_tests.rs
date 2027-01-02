@@ -194,7 +194,10 @@ async fn a_failed_check_waits_for_the_person_s_retry() {
     tables.fail_picture_check(&check.key, &check.files, &check.check_id, failure).await.unwrap();
     assert_eq!(next(&library, &[], &[], Some(true)).await, None);
 
-    assert_eq!(tables.ask_identification(&check.key).await.unwrap(), [check.key.clone()]);
+    assert_eq!(
+        tables.ask_identification(&check.key).await.unwrap(),
+        std::slice::from_ref(&check.key)
+    );
     assert_eq!(next(&library, &[], &[], Some(true)).await, None, "the identification decides");
     assert_eq!(
         tables.started_picture_checks(vec![check.clone()]).await.unwrap(),
