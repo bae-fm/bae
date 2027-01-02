@@ -92,6 +92,32 @@ struct QuitTests {
     }
 
     @Test(
+        "A quit as bae finds the libraries leaves the restore that core then finishes"
+    )
+    func aQuitAsBaeFindsTheLibrariesLeavesTheRestoreThatFollows() async throws {
+        try await Self.withARestoreToFinish(beside: []) { welcome in
+            welcome.host.line.hold(call: "startApp")
+            welcome.app.delegate.screen = .loading(.findingLibraries)
+            welcome.app.delegate.loadInitialState()
+            try await welcome.settleLoading {
+                welcome.calls("startApp").count == 1
+            }
+            let application = FakeApplicationTermination()
+            #expect(
+                welcome.app.delegate.answerQuit(of: application)
+                    == .terminateNow
+            )
+            #expect(welcome.calls("finishRestore").isEmpty)
+            welcome.host.line.release(call: "startApp")
+            try await welcome.settle {
+                welcome.calls("finishRestore").count == 1
+            }
+            let finishing = welcome.host.finishingCancellation.value
+            #expect(finishing?.wasCancelled == false)
+        }
+    }
+
+    @Test(
         "A quit as a library opens leaves the restore that core then finishes"
     )
     func aQuitAsALibraryOpensLeavesTheRestoreThatFollows() async throws {

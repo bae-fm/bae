@@ -277,6 +277,26 @@ extension MainMenuTests {
         }
     }
 
+    @Test("A mute that core cannot save shows why")
+    func aMuteThatCannotBeSavedSaysSo() async throws {
+        try await Self.playing { run in
+            run.app.handle.fakePlayback.muteWriteFailure.change {
+                $0 = .Diagnostic(category: .databaseDamaged, detail: "x")
+            }
+            try await run.checkInteraction(
+                .playback(.refuseMuteFromPlaybackMenu),
+                on: run.app.line,
+                call: RecordedCall("setMuted", "true")
+            ) {
+                try run.choose("Mute", in: "Playback")
+                _ = try await run.openSheet()
+            }
+            try await run.closeAlert(
+                saying: "Something went wrong reading your library."
+            )
+        }
+    }
+
     @Test("Shuffle Library with nothing to play says so")
     func aShuffleWithNothingToPlaySaysSo() async throws {
         try await Self.playing { run in

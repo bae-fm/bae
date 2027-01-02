@@ -137,7 +137,7 @@ async fn a_quit_while_bae_starts_leaves_the_restore_it_finishes(_cx: &mut TestAp
 }
 
 #[gpui::test]
-async fn a_window_closed_as_bae_finds_the_libraries_leaves_the_restore_that_follows(
+async fn a_quit_as_bae_finds_the_libraries_leaves_the_restore_that_follows(
     _cx: &mut TestAppContext,
 ) {
     let host = with_a_restore_to_finish(None);

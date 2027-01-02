@@ -53,6 +53,9 @@ enum PlaybackInteraction: Hashable, Sendable {
     /// Cycle Repeat Mode in the Playback menu, when core cannot save the mode,
     /// shows why in an alert.
     case refuseRepeatModeFromPlaybackMenu
+    /// Mute in the Playback menu, when core cannot save the mute, shows why in
+    /// an alert.
+    case refuseMuteFromPlaybackMenu
     /// Shuffle Library in the Playback menu, when core has nothing to play,
     /// says so in an alert.
     case shuffleNothingFromPlaybackMenu

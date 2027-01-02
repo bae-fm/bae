@@ -232,7 +232,7 @@ fn a_selection_action_whose_field_is_not_stored_sends_nothing(cx: &mut TestAppCo
 
 /// *Cancel all* of the imports asks core, and says why where core could not cancel them.
 #[gpui::test]
-fn a_refused_cancel_of_every_import_is_told(cx: &mut TestAppContext) {
+fn a_refused_cancel_of_the_imports_is_told(cx: &mut TestAppContext) {
     let mut test = Screen::new(FakeImportListFixtures::default(), cx);
     let refusal =
         BridgeError::diagnostic(BridgeErrorCategory::Database, "The cancel could not be written");

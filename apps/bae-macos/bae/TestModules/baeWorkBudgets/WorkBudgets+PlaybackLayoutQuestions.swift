@@ -48,6 +48,7 @@ extension WorkBudgets {
         .playback(.undoAirPlayPin): 0,
         .playback(.redoAirPlayPin): 0,
         .playback(.refuseRepeatModeFromPlaybackMenu): 0,
+        .playback(.refuseMuteFromPlaybackMenu): 0,
         .playback(.shuffleNothingFromPlaybackMenu): 0,
         .playback(.pauseBetweenSidesFromPlaybackMenu): 0,
         .playback(.restoreOnLaunchFromPlaybackMenu): 0,
