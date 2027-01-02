@@ -6749,7 +6749,9 @@ bae never pins part of the release. The Storage Manager and the phones' Pinning
 screen show the release as *Waiting to pin*, with its reason, *Retry* and *Cancel
 pinning*, and so do the release's Storage sheet and its page on the phones. A pin
 that waits for an original of a release that the library no longer has shows as
-*Queued*, and counts as queued, since bae has no name for the file.
+*Queued*, and counts as queued, since bae has no name for the file. coven's next
+try finds no such file, and the pin then fails, as a download of a file that
+isn't in the cloud does.
 
 The phones' Pinning screen offers Pause
 while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, each count from 1 up to the

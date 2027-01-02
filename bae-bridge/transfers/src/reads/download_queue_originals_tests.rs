@@ -30,7 +30,8 @@ async fn summary(store: &Store) -> Vec<(String, u64)> {
 
 /// The pin counts as waiting while the library has its release. Once the
 /// release is gone no file has a name to show, so its row reads Queued and the
-/// summary counts it as queued.
+/// summary counts it as queued. coven's next try finds no such file, and the pin
+/// fails.
 #[test]
 fn a_pin_waiting_for_an_original_counts_as_its_row_reads() {
     on_app_runtime(async {
@@ -52,8 +53,15 @@ fn a_pin_waiting_for_an_original_counts_as_its_row_reads() {
         music.remove("album/track.flac");
 
         let store = laptop.library.store();
-        laptop.library.transfers().enqueue_pins(vec![release.id.clone()]).await.unwrap();
+        let transfers = laptop.library.transfers();
+        transfers.enqueue_pins(vec![release.id.clone()]).await.unwrap();
         let waiting = |state: &_| matches!(state, BridgeDownloadState::Waiting { .. });
+        until_the_pin_is(store, waiting).await;
+        // Asking for a pin reports that the computer may answer, and that can
+        // end the wait for a second try. While downloads are paused coven
+        // tries nothing, so the delete meets a pin that waits.
+        transfers.set_downloads_paused(true).await.unwrap();
+        tokio::time::timeout(HANG_GUARD, store.parked()).await.expect("no try runs");
         until_the_pin_is(store, waiting).await;
         assert_eq!(summary(store).await, [("core.queue.waiting_to_pin".to_string(), 1)]);
 
@@ -61,6 +69,10 @@ fn a_pin_waiting_for_an_original_counts_as_its_row_reads() {
 
         until_the_pin_is(store, |state| *state == BridgeDownloadState::Queued).await;
         assert_eq!(summary(store).await, [("core.queue.queued_to_pin".to_string(), 1)]);
+
+        transfers.set_downloads_paused(false).await.unwrap();
+        transfers.retry_download(&release.id).await.unwrap();
+        until_the_pin_is(store, |state| matches!(state, BridgeDownloadState::Failed { .. })).await;
         laptop.close().await;
         computer.close().await;
     });

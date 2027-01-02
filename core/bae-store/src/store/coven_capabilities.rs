@@ -392,6 +392,14 @@ impl Store {
         }
     }
 
+    /// Wait until coven's work for the store, the download worker's too, has
+    /// taken everything that was ready and waits, for a test that goes on once
+    /// no try of a download runs.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn parked(&self) {
+        self.inner.handle.test_parked().await;
+    }
+
     /// Hear each pin and each move to this device that finishes or fails from
     /// now on, once.
     pub fn subscribe_download_ends(&self) -> Result<coven::DownloadEnds, DbError> {
