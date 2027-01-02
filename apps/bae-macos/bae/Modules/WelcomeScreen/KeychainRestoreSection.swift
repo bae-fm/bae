@@ -132,7 +132,7 @@ enum SavedCodeDeletion {
                     localized:
                         "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or on the computer that keeps the library."
                 )
-            case .s3, .dropbox, .oneDrive, .cloudKit:
+            case .s3, .dropbox, .oneDrive, .cloudKit, .storageService:
                 String(
                     localized:
                         "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this Mac or in the cloud."

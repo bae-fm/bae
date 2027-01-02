@@ -39,6 +39,8 @@ pub enum BridgeStorageLocation {
         /// screens call this Mac or this computer.
         computer: Option<String>,
     },
+    /// At bae cloud, the storage service that bae's makers run.
+    StorageService,
 }
 
 impl BridgeStorageLocation {
@@ -86,6 +88,7 @@ impl BridgeStorageLocation {
             coven::StorageConfig::OwnComputer { key: _, addresses } => {
                 Self::OwnComputer { computer: Some(addresses?.name().to_owned()) }
             }
+            coven::StorageConfig::StorageService { .. } => Self::StorageService,
         })
     }
 
@@ -127,6 +130,9 @@ impl BridgeStorageLocation {
                 return Err(BridgeError::config(
                     "a computer that keeps a library has no folder to list",
                 ))
+            }
+            Self::StorageService => {
+                return Err(BridgeError::config("a storage service has no folder to list"))
             }
         })
     }

@@ -15,7 +15,7 @@ extension ShotScene {
         inviteFields("ios.component.invite-fields.s3-my-key", storage: .s3, usesOwnKey: true),
         inviteFields("ios.component.invite-fields.dropbox", storage: .dropbox),
         inviteFields("ios.component.invite-fields.onedrive", storage: .oneDrive),
-        inviteFields("ios.component.invite-fields.kept-on-a-computer", storage: .ownComputer),
+        inviteFields("ios.component.invite-fields.kept-on-a-computer", storage: .keeper),
     ]
 
     private static func inviteFields(

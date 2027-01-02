@@ -39,6 +39,7 @@ pub(super) fn messages() -> Vec<BridgeMessage> {
         W::RemovedFromTheLibrary,
         W::StorageFull(None),
         W::StorageFull(Some(computer())),
+        W::UploadsStopped,
         W::SyncFailed,
     ] {
         let shown = bae_bridge_shared::BridgeSyncShown::from_core(bae_sync_status::SyncShown {
@@ -93,6 +94,7 @@ fn sync_cause_messages() -> Vec<BridgeMessage> {
         C::FolderMissing(dropbox()),
         C::FolderMissing(At::Cloud(coven::CloudProvider::OneDrive)),
         C::FolderMissing(At::Cloud(coven::CloudProvider::CloudKit)),
+        C::FolderMissing(At::Cloud(coven::CloudProvider::StorageService)),
         C::FolderMissing(other()),
         C::NoAccess(other()),
         C::Retrying { stored_at: dropbox(), at: std::time::UNIX_EPOCH },
@@ -103,6 +105,8 @@ fn sync_cause_messages() -> Vec<BridgeMessage> {
         C::StorageFull(dropbox()),
         C::StorageFull(s3()),
         C::StorageFull(other()),
+        C::BaeCloudFull,
+        C::BaeCloudClosed,
         C::FileMissingOrChanged,
         C::DeviceDiskDenied,
         C::ProviderError {

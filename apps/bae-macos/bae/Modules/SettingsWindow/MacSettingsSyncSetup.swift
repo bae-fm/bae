@@ -249,6 +249,9 @@ public struct MacSettingsSyncSetup: View {
                 leave: leave,
                 onConnected: connected
             )
+        // No app offers bae cloud.
+        case .storageService:
+            EmptyView()
         }
     }
 

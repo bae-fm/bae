@@ -68,7 +68,7 @@ struct MacInviteFields: View {
                 why:
                     "The library is shared with this Apple Account so they can join."
             )
-        case .ownComputer:
+        case .keeper:
             EmptyView()
         case .s3:
             if usesOwnKey {

@@ -6,7 +6,7 @@ extension BridgeCloudProvider {
     public var setupName: String {
         switch self {
         case .ownComputer: String(localized: "This Mac")
-        case .cloudKit, .dropbox, .oneDrive, .s3: displayName
+        case .cloudKit, .dropbox, .oneDrive, .s3, .storageService: displayName
         }
     }
 
@@ -25,6 +25,8 @@ extension BridgeCloudProvider {
                 localized:
                     "Your devices connect to this Mac, with no cloud account."
             )
+        case .storageService:
+            preconditionFailure("no app offers bae cloud")
         }
     }
 }

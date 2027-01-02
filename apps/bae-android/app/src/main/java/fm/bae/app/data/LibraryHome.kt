@@ -27,7 +27,7 @@ sealed interface LibraryHome {
                 }
 
                 is BridgeStorageLocation.S3, is BridgeStorageLocation.Dropbox, is BridgeStorageLocation.OneDrive,
-                is BridgeStorageLocation.CloudKit, null,
+                is BridgeStorageLocation.CloudKit, is BridgeStorageLocation.StorageService, null,
                 -> {
                     Cloud
                 }

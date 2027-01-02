@@ -172,7 +172,8 @@ impl SyncStatus {
             coven::CloudProvider::OneDrive => coven::OAuthAccess::OneDrive,
             coven::CloudProvider::S3
             | coven::CloudProvider::CloudKit
-            | coven::CloudProvider::OwnComputer => {
+            | coven::CloudProvider::OwnComputer
+            | coven::CloudProvider::StorageService => {
                 return Err(SetupCallError::Unsupported(format!(
                     "{provider:?} has no account sign-in"
                 )))

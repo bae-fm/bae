@@ -288,6 +288,7 @@ impl TelemetryValue for CloudProvider {
             CloudProvider::OneDrive => "onedrive",
             CloudProvider::CloudKit => "cloudkit",
             CloudProvider::OwnComputer => "own_computer",
+            CloudProvider::StorageService => "storage_service",
         };
         serde_json::Value::String(value.to_string())
     }

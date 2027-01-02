@@ -35,6 +35,7 @@ impl SetupPlace {
                 text!(strings, Core, "ui.gpui.sync_setup.this_computer_summary"),
             ),
             BridgeCloudProvider::CloudKit => unreachable!("these desktops offer no iCloud"),
+            BridgeCloudProvider::StorageService => unreachable!("no app offers bae cloud"),
         };
         Self { id, name: name.into_owned(), summary: summary.into_owned() }
     }

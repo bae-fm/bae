@@ -10,6 +10,7 @@ extension BridgeCloudProvider {
         case .cloudKit: return "iCloud"
         case .dropbox: return "Dropbox"
         case .oneDrive: return "OneDrive"
+        case .storageService: return "bae cloud"
         case .s3, .ownComputer:
             return localizedCloudProviderName(provider: self)
         // A provider Rust added that this Swift hasn't mapped yet: show the raw
@@ -30,6 +31,8 @@ extension BridgeStorageLocation {
         case .dropbox: return BridgeCloudProvider.dropbox.displayName
         case .oneDrive: return BridgeCloudProvider.oneDrive.displayName
         case .cloudKit: return BridgeCloudProvider.cloudKit.displayName
+        case .storageService:
+            return BridgeCloudProvider.storageService.displayName
         case .ownComputer(let computer):
             return computer ?? BridgeCloudProvider.ownComputer.displayName
         @unknown default: return "\(self)"
@@ -75,7 +78,7 @@ extension BridgeStorageLocation {
                 comment:
                     "An S3 library's provider, bucket, and endpoint (or region, for Amazon S3)"
             )
-        case .dropbox, .oneDrive, .cloudKit, .ownComputer:
+        case .dropbox, .oneDrive, .cloudKit, .ownComputer, .storageService:
             displayName
         }
     }
@@ -86,7 +89,7 @@ extension BridgeStorageLocation {
         switch self {
         case .dropbox(_, let account, _), .oneDrive(_, _, let account, _):
             account
-        case .s3, .cloudKit, .ownComputer: nil
+        case .s3, .cloudKit, .ownComputer, .storageService: nil
         }
     }
 
@@ -97,7 +100,7 @@ extension BridgeStorageLocation {
     public var folderLabel: BridgeFolderLabel? {
         switch self {
         case .dropbox(_, _, let folder), .oneDrive(_, _, _, let folder): folder
-        case .s3, .cloudKit, .ownComputer: nil
+        case .s3, .cloudKit, .ownComputer, .storageService: nil
         }
     }
 }

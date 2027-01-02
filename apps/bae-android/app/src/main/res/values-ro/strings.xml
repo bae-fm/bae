@@ -254,6 +254,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">Compatibil cu S3</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">Scanează un cod de restaurare afișat în bae pe unul dintre dispozitivele tale sau o invitație.</string>
     <string name="pin">Fixează</string>
     <string name="unpin">Anulează fixarea</string>

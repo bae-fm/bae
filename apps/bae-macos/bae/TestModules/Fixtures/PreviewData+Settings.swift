@@ -51,6 +51,12 @@ extension PreviewData {
                     person.membership.access = .keepingComputer
                     return person
                 }
+            case .storageService:
+                { person in
+                    var person = person
+                    person.membership.access = .storageService
+                    return person
+                }
             case .s3:
                 { person in
                     var person = person

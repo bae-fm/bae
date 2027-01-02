@@ -414,7 +414,7 @@ mirror_enum! {
     BridgeCloudProvider = coven::CloudProvider,
     from_core: pub fn,
     into_core: pub fn,
-    variants: { S3, Dropbox, OneDrive, CloudKit, OwnComputer },
+    variants: { S3, Dropbox, OneDrive, CloudKit, OwnComputer, StorageService },
 }
 
 impl BridgeCloudProvider {
@@ -426,9 +426,11 @@ impl BridgeCloudProvider {
             BridgeCloudProvider::OneDrive => "core.sync.status.signed_out_onedrive",
             BridgeCloudProvider::CloudKit => "core.sync.status.signed_out_icloud",
             BridgeCloudProvider::S3 => "core.sync.status.signed_out_s3",
-            // A library on a computer has no sign-in, and its state is never
-            // a sign-out.
-            BridgeCloudProvider::OwnComputer => "core.sync.status.signed_out",
+            // A library on a computer or at bae cloud has no sign-in, and its
+            // state is never a sign-out.
+            BridgeCloudProvider::OwnComputer | BridgeCloudProvider::StorageService => {
+                "core.sync.status.signed_out"
+            }
         }
     }
 }

@@ -97,11 +97,13 @@ fn not_reached_line(
 }
 
 /// What happens to this computer's changes while it is signed out of the
-/// provider. A library on S3 or on a computer has no sign-in, so its line
-/// names none.
+/// provider. A library on S3, on a computer or at bae cloud has no sign-in, so
+/// its line names none.
 fn signed_out_line(provider: &BridgeCloudProvider, strings: &Strings) -> Cow<'static, str> {
     match provider {
-        BridgeCloudProvider::S3 | BridgeCloudProvider::OwnComputer => {
+        BridgeCloudProvider::S3
+        | BridgeCloudProvider::OwnComputer
+        | BridgeCloudProvider::StorageService => {
             text!(strings, Core, "ui.gpui.sync.cause.changes_stay")
         }
         BridgeCloudProvider::Dropbox
@@ -126,7 +128,8 @@ fn no_access_line(provider: &BridgeCloudProvider, strings: &Strings) -> Cow<'sta
         }
         BridgeCloudProvider::Dropbox
         | BridgeCloudProvider::OneDrive
-        | BridgeCloudProvider::CloudKit => {
+        | BridgeCloudProvider::CloudKit
+        | BridgeCloudProvider::StorageService => {
             let provider = provider.display_name(strings).into_owned();
             strings.message(&BridgeMessage {
                 key: "ui.gpui.sync.cause.no_access".into(),
@@ -302,6 +305,7 @@ pub fn cloud_provider_name(
         Some(BridgeCloudProvider::CloudKit) => "iCloud",
         Some(BridgeCloudProvider::Dropbox) => "Dropbox",
         Some(BridgeCloudProvider::OneDrive) => "OneDrive",
+        Some(BridgeCloudProvider::StorageService) => "bae cloud",
         Some(BridgeCloudProvider::S3 | BridgeCloudProvider::OwnComputer) | None => {
             unreachable!("the bridge supplies the provider's label")
         }
@@ -324,6 +328,7 @@ impl DisplayName for BridgeStorageLocation {
             Self::Dropbox { .. } => BridgeCloudProvider::Dropbox,
             Self::OneDrive { .. } => BridgeCloudProvider::OneDrive,
             Self::CloudKit { .. } => BridgeCloudProvider::CloudKit,
+            Self::StorageService => BridgeCloudProvider::StorageService,
         };
         cloud_provider_name(Some(provider), strings)
     }
@@ -404,7 +409,10 @@ impl StorageAccountWords for BridgeStorageLocation {
             Self::Dropbox { account_label, .. } | Self::OneDrive { account_label, .. } => {
                 account_label.as_deref()
             }
-            Self::S3 { .. } | Self::CloudKit { .. } | Self::OwnComputer { .. } => None,
+            Self::S3 { .. }
+            | Self::CloudKit { .. }
+            | Self::OwnComputer { .. }
+            | Self::StorageService => None,
         }
     }
 
@@ -413,7 +421,10 @@ impl StorageAccountWords for BridgeStorageLocation {
             Self::Dropbox { folder_label, .. } | Self::OneDrive { folder_label, .. } => {
                 folder_label.as_ref()
             }
-            Self::S3 { .. } | Self::CloudKit { .. } | Self::OwnComputer { .. } => None,
+            Self::S3 { .. }
+            | Self::CloudKit { .. }
+            | Self::OwnComputer { .. }
+            | Self::StorageService => None,
         }
     }
 }

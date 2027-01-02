@@ -248,6 +248,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">S3-kompatibel</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">Skanna en återställningskod som bae visar på en av dina enheter, eller en inbjudan.</string>
     <string name="pin">Fäst</string>
     <string name="unpin">Lossa</string>

@@ -268,7 +268,7 @@ extension BridgeCloudProvider {
     /// names its storage and no provider.
     fileprivate var macNoAccessLine: String {
         switch self {
-        case .dropbox, .oneDrive, .cloudKit:
+        case .dropbox, .oneDrive, .cloudKit, .storageService:
             String(
                 localized:
                     "This Mac can no longer reach the library in \(displayName). Ask the person who shared it to give you access again.",
@@ -288,8 +288,8 @@ extension BridgeCloudProvider {
     }
 
     /// What happens to this Mac's changes while it is signed out of the
-    /// provider. A library on S3 or on a computer has no sign-in, so its line
-    /// names none.
+    /// provider. A library on S3, on a computer or at bae cloud has no
+    /// sign-in, so its line names none.
     fileprivate var macSignedOutLine: String {
         switch self {
         case .dropbox, .oneDrive, .cloudKit:
@@ -299,7 +299,7 @@ extension BridgeCloudProvider {
                 comment:
                     "Sync status line while this Mac is signed out of Dropbox, OneDrive or iCloud (%@ is its name): what this Mac changed waits here until the person signs in again."
             )
-        case .s3, .ownComputer:
+        case .s3, .ownComputer, .storageService:
             String(
                 localized: "Your changes stay on this Mac.",
                 comment:

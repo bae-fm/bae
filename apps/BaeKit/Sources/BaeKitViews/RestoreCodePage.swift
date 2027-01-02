@@ -75,7 +75,7 @@ public struct RestoreCodePage: View {
                 tableName: "RestoreCode",
                 bundle: .baeKit
             )
-        case .s3, .dropbox, .oneDrive, .cloudKit:
+        case .s3, .dropbox, .oneDrive, .cloudKit, .storageService:
             Text(
                 "If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private.",
                 tableName: "RestoreCode",

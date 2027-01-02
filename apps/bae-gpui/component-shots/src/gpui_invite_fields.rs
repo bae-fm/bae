@@ -49,8 +49,8 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
                 type_in(&keys.access_key, "AKIAEXAMPLEKEY", window, cx);
                 type_in(&keys.secret_key, "abcdefghijkl", window, cx);
             }
-            // A computer that keeps the library asks for nothing typed.
-            InviteAccessFields::OwnComputer => {}
+            // What keeps the library asks for nothing typed.
+            InviteAccessFields::Keeper => {}
         }
         Rc::new(fields)
     });

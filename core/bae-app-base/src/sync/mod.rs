@@ -70,7 +70,8 @@ impl CodeS3Key {
             coven::CloudProvider::Dropbox
             | coven::CloudProvider::OneDrive
             | coven::CloudProvider::CloudKit
-            | coven::CloudProvider::OwnComputer => Self::Unused,
+            | coven::CloudProvider::OwnComputer
+            | coven::CloudProvider::StorageService => Self::Unused,
         }
     }
 }

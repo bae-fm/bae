@@ -139,12 +139,13 @@ fn invite_entry(row: ListedInvitesRow) -> Result<BridgeInviteEntry, DbError> {
 }
 
 /// What names an invite: the address it shares with, or on S3 the id of the
-/// key it carries. Nothing does for a library that a computer keeps.
+/// key it carries. Nothing does for a library that a computer or bae cloud
+/// keeps.
 fn invite_label(access: &coven::MemberAccess) -> Option<String> {
     match access {
         coven::MemberAccess::ProviderAccount(address) => Some(address.clone()),
         coven::MemberAccess::S3AccessKey { access_key_id } => Some(access_key_id.clone()),
-        coven::MemberAccess::KeepingComputer { .. } => None,
+        coven::MemberAccess::KeepingComputer { .. } | coven::MemberAccess::StorageService => None,
     }
 }
 

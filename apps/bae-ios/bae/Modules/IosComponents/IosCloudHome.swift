@@ -75,7 +75,7 @@ public struct IosCloudHome<Notice: View>: View {
                     press: .runs { onOpenFolder(folder) }
                 )
             }
-        case .cloudKit, .ownComputer:
+        case .cloudKit, .ownComputer, .storageService:
             EmptyView()
         }
     }

@@ -26,7 +26,7 @@ pub fn available_cloud_providers() -> Vec<BridgeCloudProvider> {
 /// Where a library can be stored for this build to use it: each provider it
 /// sets up, and a computer that keeps the library, which each device reaches,
 /// also one that can't keep a library itself. A code for a library stored
-/// elsewhere is refused.
+/// elsewhere, such as at bae cloud, is refused.
 pub fn usable_cloud_providers() -> Vec<BridgeCloudProvider> {
     let mut providers = available_cloud_providers();
     if !providers.contains(&BridgeCloudProvider::OwnComputer) {

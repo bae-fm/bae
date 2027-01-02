@@ -239,6 +239,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">S3-compatible</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">扫描你其他设备上 bae 显示的恢复码，或一个邀请。</string>
     <!-- Pinning -->
     <string name="pin">固定</string>

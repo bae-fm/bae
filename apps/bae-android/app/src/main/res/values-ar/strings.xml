@@ -264,6 +264,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">S3-compatible</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">امسح رمز استرداد معروضًا في bae على أحد أجهزتك، أو دعوة.</string>
     <!-- Pinning -->
     <string name="pin">تثبيت</string>

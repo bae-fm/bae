@@ -248,6 +248,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">S3-kompatibilis</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">Olvasd be a bae által az egyik eszközödön mutatott visszaállítási kódot, vagy egy meghívót.</string>
     <string name="pin">Rögzítés</string>
     <string name="unpin">Rögzítés feloldása</string>

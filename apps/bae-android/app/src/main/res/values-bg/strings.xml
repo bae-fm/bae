@@ -244,6 +244,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">S3-compatible</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">Сканирайте код за възстановяване, показан в bae на някое от устройствата ви, или покана.</string>
     <!-- Pinning -->
     <string name="pin">Закачи</string>

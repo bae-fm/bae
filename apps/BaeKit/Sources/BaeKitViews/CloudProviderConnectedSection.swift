@@ -38,7 +38,7 @@ public struct CloudProviderConnectedSection: View {
             if let folder = location.folderLabel {
                 MacRow("Folder", value: folder.name)
             }
-        case .cloudKit, .ownComputer:
+        case .cloudKit, .ownComputer, .storageService:
             EmptyView()
         }
     }

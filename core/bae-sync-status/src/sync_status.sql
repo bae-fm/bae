@@ -30,7 +30,8 @@ CREATE TABLE sync_start_failure (
         'corrupted', 'authentication', 'permission_denied', 'not_found',
         'already_exists', 'conflict', 'container_not_found', 'region_mismatch',
         'store_exists', 'clock_skew', 'own_location_required',
-        'quota_exceeded', 'rate_limited', 'invalid_configuration', 'refused',
+        'quota_exceeded', 'amount_full', 'amount_ended', 'bound_files_full',
+        'sync_objects_full', 'rate_limited', 'invalid_configuration', 'refused',
         'protocol', 'invalid_path', 'invalid_range', 'not_store_owner',
         'invitee_is_store_owner', 'account_id_unavailable',
         'invitation_mismatch', 'session_mismatch', 'session_expired',
@@ -42,7 +43,8 @@ CREATE TABLE sync_start_failure (
         'dropbox_app_folder', 'dropbox_full', 'one_drive'
     )),
     -- For a body past what the provider takes in one request or one copy:
-    -- its size and that limit, in bytes.
+    -- its size and that limit, in bytes. For a library that fills what a
+    -- storage service lets it have: what it uses and that limit.
     size_bytes INTEGER CHECK (size_bytes >= 0),
     limit_bytes INTEGER CHECK (limit_bytes >= 0),
     -- The failure's untranslated text, with every cause below it.
@@ -52,7 +54,10 @@ CREATE TABLE sync_start_failure (
         storage_failure IN ('access_not_registered', 'access_not_granted'), 0
     )),
     CHECK ((size_bytes IS NOT NULL) = coalesce(
-        storage_failure IN ('single_request_too_large', 'copy_too_large'), 0
+        storage_failure IN (
+            'single_request_too_large', 'copy_too_large', 'amount_full',
+            'amount_ended', 'bound_files_full', 'sync_objects_full'
+        ), 0
     )),
     CHECK ((limit_bytes IS NOT NULL) = (size_bytes IS NOT NULL))
 ) STRICT;

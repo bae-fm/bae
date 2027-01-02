@@ -58,4 +58,5 @@ internal fun storageProvider(location: BridgeStorageLocation): BridgeCloudProvid
         is BridgeStorageLocation.OneDrive -> BridgeCloudProvider.ONE_DRIVE
         is BridgeStorageLocation.CloudKit -> BridgeCloudProvider.CLOUD_KIT
         is BridgeStorageLocation.OwnComputer -> BridgeCloudProvider.OWN_COMPUTER
+        is BridgeStorageLocation.StorageService -> BridgeCloudProvider.STORAGE_SERVICE
     }

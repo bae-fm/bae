@@ -214,6 +214,7 @@ fn storage_message(key: &str, stored_at: StoredAt) -> Option<BridgeMessage> {
         StoredAt::Cloud(coven::CloudProvider::Dropbox) => "Dropbox".to_string(),
         StoredAt::Cloud(coven::CloudProvider::OneDrive) => "OneDrive".to_string(),
         StoredAt::Cloud(coven::CloudProvider::CloudKit) => "iCloud".to_string(),
+        StoredAt::Cloud(coven::CloudProvider::StorageService) => "bae cloud".to_string(),
         StoredAt::Computer(name) => name,
         StoredAt::ThisComputer | StoredAt::Cloud(coven::CloudProvider::OwnComputer) => return None,
     };
@@ -239,6 +240,9 @@ impl BridgeSyncCause {
                 }
                 StoredAt::Cloud(P::CloudKit) => {
                     BridgeMessage::plain("core.sync.cause.folder_missing_icloud")
+                }
+                StoredAt::Cloud(P::StorageService) => {
+                    BridgeMessage::plain("core.sync.cause.library_missing_bae_cloud")
                 }
                 StoredAt::Computer(computer) => {
                     about_computer("core.sync.cause.shared_copy_missing", computer)
@@ -282,9 +286,9 @@ impl BridgeSyncCause {
                 StoredAt::ThisComputer | StoredAt::Cloud(P::OwnComputer) => {
                     return Self::SharedCopyRefused
                 }
-                StoredAt::Cloud(provider @ (P::S3 | P::Dropbox | P::OneDrive | P::CloudKit)) => {
-                    return Self::NoAccess { provider: BridgeCloudProvider::from_core(provider) }
-                }
+                StoredAt::Cloud(
+                    provider @ (P::S3 | P::Dropbox | P::OneDrive | P::CloudKit | P::StorageService),
+                ) => return Self::NoAccess { provider: BridgeCloudProvider::from_core(provider) },
             },
             C::ClockWrong => return Self::ClockWrong,
             C::Removed(removal) => {
@@ -305,6 +309,8 @@ impl BridgeSyncCause {
                     None => return Self::DeviceDiskFull,
                 }
             }
+            C::BaeCloudFull => BridgeMessage::plain("core.sync.cause.bae_cloud_full"),
+            C::BaeCloudClosed => BridgeMessage::plain("core.sync.cause.bae_cloud_closed"),
             C::FileMissingOrChanged => BridgeMessage::plain("core.sync.cause.file_changed"),
             C::DeviceDiskFull => return Self::DeviceDiskFull,
             C::DeviceReplaced => return Self::DeviceReplaced,
@@ -424,6 +430,7 @@ fn status(word: bae_sync_status::SyncStatusWord) -> BridgeMessage {
         W::ClockWrong => "core.sync.status.clock_wrong",
         W::RemovedFromTheLibrary => "core.sync.status.removed",
         W::StorageFull(None) => "core.sync.status.storage_full",
+        W::UploadsStopped => "core.sync.status.uploads_stopped",
         W::SyncFailed => "core.sync.failed",
     })
 }

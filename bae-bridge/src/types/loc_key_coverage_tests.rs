@@ -282,9 +282,12 @@ fn produced_keys() -> Vec<String> {
         keys.extend(bridge_cloud_provider_label_key(p));
     }
     // The brand-name providers render their own names, so they name no key.
-    for p in
-        [BridgeCloudProvider::Dropbox, BridgeCloudProvider::OneDrive, BridgeCloudProvider::CloudKit]
-    {
+    for p in [
+        BridgeCloudProvider::Dropbox,
+        BridgeCloudProvider::OneDrive,
+        BridgeCloudProvider::CloudKit,
+        BridgeCloudProvider::StorageService,
+    ] {
         assert!(bridge_cloud_provider_label_key(Some(p)).is_none());
     }
 

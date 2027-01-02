@@ -80,7 +80,7 @@ public struct IosWelcomeLibraryDetails: View {
             if let folder = storage.folderLabel {
                 IosRow(Text("Folder"), value: Text(verbatim: folder.name))
             }
-        case .cloudKit, .ownComputer:
+        case .cloudKit, .ownComputer, .storageService:
             EmptyView()
         }
     }

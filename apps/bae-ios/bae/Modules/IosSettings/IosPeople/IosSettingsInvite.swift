@@ -143,8 +143,8 @@ struct IosSettingsInvite: View {
         switch storage {
         case .s3: keyFocus = usesOwnKey ? nil : .id
         case .dropbox, .oneDrive, .iCloud: emailFocused = true
-        // An invite to a library that a computer keeps has nothing to type.
-        case .ownComputer: break
+        // What keeps the library lets the person in, with nothing to type.
+        case .keeper: break
         }
     }
 

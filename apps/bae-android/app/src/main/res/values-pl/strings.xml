@@ -254,6 +254,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">S3-compatible</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">Zeskanuj kod przywracania wyświetlony w bae na jednym z twoich urządzeń albo zaproszenie.</string>
     <!-- Pinning -->
     <string name="pin">Przypnij</string>

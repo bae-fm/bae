@@ -57,6 +57,7 @@ fn choose(provider: BridgeCloudProvider) -> Vec<WindowStep> {
             vec![WindowStep::ClickAndLeave("S3-compatible S3 storage you manage.")]
         }
         BridgeCloudProvider::CloudKit => unreachable!("these desktops offer no iCloud"),
+        BridgeCloudProvider::StorageService => unreachable!("no app offers bae cloud"),
         BridgeCloudProvider::OwnComputer => vec![WindowStep::ClickAndLeave(
             "This computer Your devices connect to this computer, with no cloud account.",
         )],

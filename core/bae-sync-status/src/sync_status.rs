@@ -256,7 +256,8 @@ impl SyncStatusSnapshot {
             | coven::StorageConfig::OneDrive { folder_label, .. } => folder_label.as_ref(),
             coven::StorageConfig::S3 { .. }
             | coven::StorageConfig::CloudKit { .. }
-            | coven::StorageConfig::OwnComputer { .. } => None,
+            | coven::StorageConfig::OwnComputer { .. }
+            | coven::StorageConfig::StorageService { .. } => None,
         }
     }
 

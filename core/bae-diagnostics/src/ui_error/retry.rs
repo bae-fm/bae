@@ -145,6 +145,7 @@ fn storage_retry_can_help(failure: coven::StorageFailure) -> bool {
         | F::SessionExpired
         | F::CatchUpRequired
         | F::QuotaExceeded
+        | F::StorageFull(_)
         | F::File
         | F::ComputerNotReached
         | F::ComputerUnavailable
@@ -163,6 +164,7 @@ fn storage_retry_can_help(failure: coven::StorageFailure) -> bool {
         | F::MemberKeysMissing
         | F::DropboxAppFolderNotShareable
         | F::AnotherStore
+        | F::PermitRefused(_)
         | F::Stopped(_)
         | F::NotAdmitted { .. }
         | F::InviteEnded

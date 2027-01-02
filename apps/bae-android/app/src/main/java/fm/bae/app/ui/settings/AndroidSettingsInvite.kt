@@ -120,16 +120,16 @@ class InviteAccessInput(
                 email.takeIf { it.isNotEmpty() }?.let { BridgeInviteAccess.ProviderAccount(it) }
             }
 
-            is BridgeStorageLocation.OwnComputer -> {
-                BridgeInviteAccess.KeepingComputer
+            is BridgeStorageLocation.OwnComputer, is BridgeStorageLocation.StorageService -> {
+                BridgeInviteAccess.Keeper
             }
         }
 }
 
 /**
  * The invite form's fields: the invited person's access to [storage] (the provider account they sign in
- * with, or on S3 a key made for them, or this device's own; nothing for a library that a computer keeps), the role and
- * the invite's length, and any [error].
+ * with, or on S3 a key made for them, or this device's own; nothing for a library that a computer or bae cloud keeps),
+ * the role and the invite's length, and any [error].
  */
 @Composable
 fun AndroidInviteFields(
@@ -142,7 +142,9 @@ fun AndroidInviteFields(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
         // Where the library is stored is a local read; its fields show once it lands.
-        if (storage != null && storage !is BridgeStorageLocation.OwnComputer) {
+        if (storage != null && storage !is BridgeStorageLocation.OwnComputer &&
+            storage !is BridgeStorageLocation.StorageService
+        ) {
             // The first field takes the focus as the form opens.
             val first = remember { FocusRequester() }
             LaunchedEffect(storage is BridgeStorageLocation.S3) { if (!input.usesOwnKey) first.requestFocus() }

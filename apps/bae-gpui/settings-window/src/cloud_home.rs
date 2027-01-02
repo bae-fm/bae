@@ -164,7 +164,9 @@ impl GpuiCloudHome {
                     rows.push(row(label, folder.name.clone().into()));
                 }
             }
-            BridgeStorageLocation::CloudKit { .. } | BridgeStorageLocation::OwnComputer { .. } => {}
+            BridgeStorageLocation::CloudKit { .. }
+            | BridgeStorageLocation::OwnComputer { .. }
+            | BridgeStorageLocation::StorageService => {}
         }
         rows
     }

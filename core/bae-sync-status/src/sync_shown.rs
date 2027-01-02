@@ -8,8 +8,8 @@ use crate::sync_status::{StorageSetupState, SyncStatusSnapshot};
 use bae_diagnostics::UiError;
 use bae_store::DbError;
 use coven::{
-    CloudProvider, LocalFailure, PendingReason, Removal, ResetReason, RetryEffect, SyncCause,
-    SyncState, SyncWait,
+    CloudProvider, LocalFailure, PendingReason, Removal, ResetReason, RetryEffect, StorageLimit,
+    SyncCause, SyncState, SyncWait,
 };
 use std::time::SystemTime;
 
@@ -45,7 +45,8 @@ impl StoredAt {
             coven::StorageConfig::S3 { .. }
             | coven::StorageConfig::Dropbox { .. }
             | coven::StorageConfig::OneDrive { .. }
-            | coven::StorageConfig::CloudKit { .. } => Self::Cloud(location.provider()),
+            | coven::StorageConfig::CloudKit { .. }
+            | coven::StorageConfig::StorageService { .. } => Self::Cloud(location.provider()),
         })
     }
 }
@@ -93,6 +94,8 @@ pub enum SyncStatusWord {
     RemovedFromTheLibrary,
     /// The cloud, or the computer with this name, has no space left.
     StorageFull(Option<String>),
+    /// bae cloud takes no new music for the library.
+    UploadsStopped,
     SyncFailed,
 }
 
@@ -146,6 +149,12 @@ pub enum SyncCauseLine {
     Removed(Removal),
     /// Storage has no space left.
     StorageFull(StoredAt),
+    /// The library uses the amount of storage that it has at bae cloud, which
+    /// refuses new music and still takes changes and covers.
+    BaeCloudFull,
+    /// The library's amount of storage at bae cloud has ended, which refuses new
+    /// music as a full amount does.
+    BaeCloudClosed,
     /// This device is signed out of the provider, so the changes it made
     /// stay on it until the person signs in again from bae. An S3 library
     /// has no sign-in: its storage refuses the access key.
@@ -331,7 +340,7 @@ impl SyncStatusSnapshot {
                     .because(self.stored_at().map(SyncCauseLine::NoAccess))
                     .fixed_by(self.storage_fix())
             }
-            SyncState::StorageFull(_) => self.storage_full(),
+            SyncState::StorageFull(cause) => self.storage_full(cause),
             SyncState::FolderMissing(_) => {
                 SyncShown::new(W::FolderMissing { shared_copy: self.kept_by.is_some() }, T::Danger)
                     .because(self.stored_at().map(SyncCauseLine::FolderMissing))
@@ -410,8 +419,22 @@ impl SyncStatusSnapshot {
 
     /// Storage has no space left. On the computer that keeps the library that
     /// is its own full disk.
-    fn storage_full(&self) -> SyncShown {
+    fn storage_full(&self, cause: &SyncCause) -> SyncShown {
         use SyncStatusWord as W;
+        // At the other two limits the changes wait too, as at a full provider.
+        match reached_limit(cause) {
+            Some(StorageLimit::Amount) => {
+                return SyncShown::new(W::StorageFull(None), SyncTone::Warning)
+                    .because(SyncCauseLine::BaeCloudFull)
+                    .fixed_by(self.retry_fix())
+            }
+            Some(StorageLimit::Ended) => {
+                return SyncShown::new(W::UploadsStopped, SyncTone::Warning)
+                    .because(SyncCauseLine::BaeCloudClosed)
+                    .fixed_by(self.retry_fix())
+            }
+            Some(StorageLimit::BoundFiles | StorageLimit::SyncObjects) | None => {}
+        }
         match self.stored_at() {
             Some(StoredAt::ThisComputer) => SyncShown::new(W::SyncFailed, SyncTone::Danger)
                 .because(SyncCauseLine::DeviceDiskFull)
@@ -526,7 +549,7 @@ impl SyncStatusSnapshot {
             }
             // No provider signs in here: the keys that this device connects
             // with, or the computer's own, are gone from its keychain.
-            CloudProvider::OwnComputer => {
+            CloudProvider::OwnComputer | CloudProvider::StorageService => {
                 return SyncShown::new(SyncStatusWord::SyncFailed, SyncTone::Danger)
                     .because(SyncCauseLine::DeviceKeysUnreadable)
                     .fixed_by(SyncFix::Reconnect)
@@ -622,6 +645,36 @@ impl SyncStatusSnapshot {
             PendingReason::Cleanup { cleanup, .. } => self.reason_cause(cleanup, detail),
             other => SyncCauseLine::Pending(other.clone()),
         }
+    }
+}
+
+/// The limit of a storage service that the failure in `cause` names.
+fn reached_limit(cause: &SyncCause) -> Option<StorageLimit> {
+    use coven::{LastPass, StatusFailure};
+    let reason = match cause {
+        SyncCause::Pending(record) => &record.reason,
+        SyncCause::Pass(LastPass::Blocked { reason, .. }) => reason,
+        SyncCause::Pass(LastPass::Failed { failure, .. }) => match failure {
+            StatusFailure::Operation(record) | StatusFailure::Audience(record) => &record.reason,
+            StatusFailure::Storage(failure) => return limit_of(failure),
+            StatusFailure::UpdateRequired(_)
+            | StatusFailure::Removed(_)
+            | StatusFailure::DeviceIdInUse(_)
+            | StatusFailure::MemberKeysReplaced { .. }
+            | StatusFailure::Other => return None,
+        },
+        SyncCause::Pass(LastPass::Offline { .. } | LastPass::Synced) => return None,
+    };
+    match reason {
+        PendingReason::Storage { failure, .. } => limit_of(failure),
+        _ => None,
+    }
+}
+
+fn limit_of(failure: &coven::StorageFailure) -> Option<StorageLimit> {
+    match failure {
+        coven::StorageFailure::StorageFull(full) => Some(full.limit),
+        _ => None,
     }
 }
 

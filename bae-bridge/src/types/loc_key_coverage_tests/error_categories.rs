@@ -131,6 +131,13 @@ pub(super) fn keys() -> Vec<String> {
         BridgeStorageFailure::StoreExists,
         BridgeStorageFailure::ClockSkew,
         BridgeStorageFailure::QuotaExceeded,
+        BridgeStorageFailure::StorageFull {
+            full: BridgeStorageFull { limit: BridgeStorageLimit::Amount, amount: 200, used: 200 },
+        },
+        BridgeStorageFailure::StorageFull {
+            full: BridgeStorageFull { limit: BridgeStorageLimit::Ended, amount: 200, used: 100 },
+        },
+        BridgeStorageFailure::PermitRefused { refusal: BridgePermitRefusal::Replaced },
         BridgeStorageFailure::RateLimited,
         BridgeStorageFailure::InvalidConfiguration,
         BridgeStorageFailure::Refused,

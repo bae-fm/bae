@@ -199,7 +199,7 @@ impl KeepingComputer {
 
     /// The code of an invite for `role`, once the computer has made it.
     pub async fn invite(&self, role: coven::MemberRole) -> String {
-        let access = coven::InviteAccess::KeepingComputer;
+        let access = coven::InviteAccess::Keeper;
         let lifetime = coven::InviteLifetime::SevenDays;
         self.device.library.membership().invite_member(role, access, lifetime).await.unwrap();
         self.in_an_invite(|invite| match invite_shown(invite) {

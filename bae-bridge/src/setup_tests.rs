@@ -16,6 +16,8 @@ fn a_build_uses_a_library_on_a_computer_and_a_desktop_offers_itself() {
     let usable = usable_cloud_providers();
     assert_eq!(computers(&usable), 1, "{usable:?}");
     assert!(offered.iter().all(|provider| usable.contains(provider)), "{usable:?}");
+    // No app opens a library at bae cloud, so each code for one is refused.
+    assert!(!usable.contains(&BridgeCloudProvider::StorageService), "{usable:?}");
 }
 
 /// The library in `state`, on a computer that keeps it when `kept_here`.

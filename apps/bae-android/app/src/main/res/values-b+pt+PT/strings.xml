@@ -250,6 +250,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">Compatível com S3</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">Leia um código de restauração apresentado no bae num dos seus dispositivos ou um convite.</string>
     <string name="pin">Fixar</string>
     <string name="unpin">Desafixar</string>

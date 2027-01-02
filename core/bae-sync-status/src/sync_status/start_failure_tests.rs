@@ -5,7 +5,7 @@
 use super::*;
 use bae_diagnostics::{UiError, UiErrorCategory as C};
 use bae_store::test_fixtures::temp_db;
-use coven::{DropboxAccess, OAuthAccess, StorageFailure as F};
+use coven::{DropboxAccess, OAuthAccess, StorageFailure as F, StorageFull, StorageLimit};
 
 fn failure(category: C) -> UiError {
     UiError::diagnostic(category, "the start failed")
@@ -60,6 +60,10 @@ async fn every_class_a_start_fails_in_reads_back_as_written() {
         F::Encoding,
         F::File,
         F::MemberKeysMissing,
+        F::StorageFull(StorageFull { limit: StorageLimit::Amount, amount: 9, used: 8 }),
+        F::StorageFull(StorageFull { limit: StorageLimit::Ended, amount: 7, used: 6 }),
+        F::StorageFull(StorageFull { limit: StorageLimit::BoundFiles, amount: 5, used: 4 }),
+        F::StorageFull(StorageFull { limit: StorageLimit::SyncObjects, amount: 3, used: 2 }),
     ];
     let categories = [
         C::Database,

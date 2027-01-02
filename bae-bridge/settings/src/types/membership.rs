@@ -55,6 +55,8 @@ pub enum BridgeMemberAccess {
     },
     /// Through the computer that keeps the library, with no account and no key.
     KeepingComputer,
+    /// Through bae cloud, with no account and no key.
+    StorageService,
 }
 impl BridgeMemberAccess {
     pub(crate) fn from_core(value: coven::MemberAccess) -> Self {
@@ -64,6 +66,7 @@ impl BridgeMemberAccess {
                 Self::S3AccessKey { access_key_id }
             }
             coven::MemberAccess::KeepingComputer { .. } => Self::KeepingComputer,
+            coven::MemberAccess::StorageService => Self::StorageService,
         }
     }
 }
@@ -140,9 +143,9 @@ pub enum BridgeInviteAccess {
     /// The S3 key this device connects with, which core reads from its own
     /// custody, so the app never handles the secret.
     HeldS3AccessKey,
-    /// The computer that keeps the library lets the person in: no account and
-    /// no key is asked for.
-    KeepingComputer,
+    /// The computer that keeps the library, or bae cloud, lets the person in:
+    /// no account and no key is asked for.
+    Keeper,
 }
 impl BridgeInviteAccess {
     pub(crate) fn into_core(self) -> coven::InviteAccess {
@@ -155,7 +158,7 @@ impl BridgeInviteAccess {
                 }
             }
             Self::HeldS3AccessKey => coven::InviteAccess::HeldS3AccessKey,
-            Self::KeepingComputer => coven::InviteAccess::KeepingComputer,
+            Self::Keeper => coven::InviteAccess::Keeper,
         }
     }
 }
@@ -165,8 +168,8 @@ pub struct BridgeInvite {
     pub id: String,
     pub member: String,
     /// What names the invite: the address it shares with, or on S3 the id of
-    /// the key it carries. None for a library that a computer keeps, where
-    /// nothing names an invite's person before they join.
+    /// the key it carries. None for a library that a computer or bae cloud
+    /// keeps, where nothing names an invite's person before they join.
     pub label: Option<String>,
     /// The letters an avatar draws for the invite's label.
     pub label_initials: Option<String>,

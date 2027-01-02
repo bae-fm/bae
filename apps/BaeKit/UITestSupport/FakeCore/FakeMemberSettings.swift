@@ -401,7 +401,7 @@
             case .providerAccount(let email): "account \(email)"
             case .s3AccessKey(let accessKeyId, _): "new key \(accessKeyId)"
             case .heldS3AccessKey: "held key"
-            case .keepingComputer: "no access of the person's own"
+            case .keeper: "no access of the person's own"
             }
         }
 

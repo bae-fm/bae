@@ -123,7 +123,9 @@ fun AndroidCloudHome(
             CloudFolderRows(location.accountLabel, location.folderLabel, folderActions)
         }
 
-        is BridgeStorageLocation.CloudKit, is BridgeStorageLocation.OwnComputer -> {
+        is BridgeStorageLocation.CloudKit, is BridgeStorageLocation.OwnComputer,
+        is BridgeStorageLocation.StorageService,
+        -> {
             Unit
         }
     }

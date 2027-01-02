@@ -48,6 +48,9 @@ pub(crate) fn location_on(provider: coven::CloudProvider) -> coven::StorageConfi
             zone: "zone".into(),
         },
         coven::CloudProvider::OwnComputer => crate::test_fixtures::kept_location(),
+        coven::CloudProvider::StorageService => coven::StorageConfig::StorageService {
+            address: coven::ServiceAddress::new("https://storage.example.com").unwrap(),
+        },
     }
 }
 
@@ -275,6 +278,15 @@ fn storage_full() -> coven::SyncState {
     )
 }
 
+/// A limit that the storage service reached, as coven reports it.
+fn limit_reached(limit: coven::StorageLimit) -> coven::SyncState {
+    let full = coven::StorageFull { limit, amount: 9, used: 8 };
+    failed_status(
+        coven::StatusFailure::Storage(coven::StorageFailure::StorageFull(full)),
+        coven::SyncState::StorageFull,
+    )
+}
+
 /// Each case is a problem of a library on one provider, shown in the danger
 /// color with its words, cause and fix.
 macro_rules! problems {
@@ -293,6 +305,7 @@ macro_rules! problems {
 }
 
 use coven::Removal as R;
+use coven::StorageLimit as Limit;
 use SyncStatusWord as W;
 
 problems! {
@@ -300,10 +313,12 @@ problems! {
     lost_access_on_one_drive: OneDrive, access_refused(), W::NoAccess { shared_copy: false }, C::NoAccess(At::Cloud(P::OneDrive)), F::Reconnect;
     lost_access_on_icloud: CloudKit, access_refused(), W::NoAccess { shared_copy: false }, C::NoAccess(At::Cloud(P::CloudKit)), F::Reconnect;
     lost_access_on_s3: S3, access_refused(), W::NoAccess { shared_copy: false }, C::NoAccess(At::Cloud(P::S3)), F::Reconnect;
+    lost_access_on_bae_cloud: StorageService, access_refused(), W::NoAccess { shared_copy: false }, C::NoAccess(At::Cloud(P::StorageService)), F::Reconnect;
     missing_folder_on_dropbox: Dropbox, folder_gone(), W::FolderMissing { shared_copy: false }, C::FolderMissing(At::Cloud(P::Dropbox)), F::Reconnect;
     missing_folder_on_one_drive: OneDrive, folder_gone(), W::FolderMissing { shared_copy: false }, C::FolderMissing(At::Cloud(P::OneDrive)), F::Reconnect;
     missing_folder_on_icloud: CloudKit, folder_gone(), W::FolderMissing { shared_copy: false }, C::FolderMissing(At::Cloud(P::CloudKit)), F::Reconnect;
     missing_folder_on_s3: S3, folder_gone(), W::FolderMissing { shared_copy: false }, C::FolderMissing(At::Cloud(P::S3)), F::Reconnect;
+    missing_library_on_bae_cloud: StorageService, folder_gone(), W::FolderMissing { shared_copy: false }, C::FolderMissing(At::Cloud(P::StorageService)), F::Reconnect;
     removed_device: Dropbox, removed(R::Device), W::RemovedFromTheLibrary, C::Removed(R::Device), F::RemoveFromThisDevice;
     removed_member: Dropbox, removed(R::Member), W::RemovedFromTheLibrary, C::Removed(R::Member), F::RemoveFromThisDevice;
     never_admitted_device: Dropbox, removed(R::NeverAdmitted), W::RemovedFromTheLibrary, C::Removed(R::NeverAdmitted), F::RemoveFromThisDevice;
@@ -311,6 +326,29 @@ problems! {
     full_storage_on_one_drive: OneDrive, storage_full(), W::StorageFull(None), C::StorageFull(At::Cloud(P::OneDrive)), F::OpenInBrowser(folder_label());
     full_storage_on_icloud: CloudKit, storage_full(), W::StorageFull(None), C::StorageFull(At::Cloud(P::CloudKit)), F::OpenSystemSettings;
     full_storage_on_s3: S3, storage_full(), W::StorageFull(None), C::StorageFull(At::Cloud(P::S3)), F::RetryNow;
+    full_bound_files_on_bae_cloud: StorageService, limit_reached(Limit::BoundFiles), W::StorageFull(None), C::StorageFull(At::Cloud(P::StorageService)), F::RetryNow;
+    full_sync_objects_on_bae_cloud: StorageService, limit_reached(Limit::SyncObjects), W::StorageFull(None), C::StorageFull(At::Cloud(P::StorageService)), F::RetryNow;
+}
+
+/// A full amount at bae cloud refuses new music alone. Sync goes on, so the
+/// state is no danger.
+#[test]
+fn a_full_amount_on_bae_cloud_stops_new_music() {
+    let shown = shown_on(P::StorageService, limit_reached(Limit::Amount));
+    assert_eq!(
+        (shown.status, shown.tone, shown.cause, shown.fix),
+        (W::StorageFull(None), SyncTone::Warning, Some(C::BaeCloudFull), Some(F::RetryNow)),
+    );
+}
+
+/// An amount that ended says so, since the library may have space.
+#[test]
+fn an_ended_amount_on_bae_cloud_stops_new_music() {
+    let shown = shown_on(P::StorageService, limit_reached(Limit::Ended));
+    assert_eq!(
+        (shown.status, shown.tone, shown.cause, shown.fix),
+        (W::UploadsStopped, SyncTone::Warning, Some(C::BaeCloudClosed), Some(F::RetryNow)),
+    );
 }
 
 /// The fix of the failure `failure`, which coven names `named`, while a retry

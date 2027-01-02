@@ -443,8 +443,8 @@ impl FakeMemberSettings {
                 BridgeMemberAccess::S3AccessKey { access_key_id: "held-key".into() },
                 Some("held-key".into()),
             ),
-            BridgeInviteAccess::KeepingComputer => {
-                ("keeping computer".into(), BridgeMemberAccess::KeepingComputer, None::<String>)
+            BridgeInviteAccess::Keeper => {
+                ("keeper".into(), BridgeMemberAccess::KeepingComputer, None::<String>)
             }
         };
         self.line

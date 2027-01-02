@@ -22,6 +22,7 @@ internal fun cloudProviderName(provider: BridgeCloudProvider): Int =
         BridgeCloudProvider.DROPBOX -> R.string.cloud_provider_dropbox
         BridgeCloudProvider.ONE_DRIVE -> R.string.cloud_provider_onedrive
         BridgeCloudProvider.OWN_COMPUTER -> R.string.core_cloud_own_computer
+        BridgeCloudProvider.STORAGE_SERVICE -> R.string.cloud_provider_bae_cloud
     }
 
 /**
@@ -48,7 +49,7 @@ fun Context.storageLocationLabel(location: BridgeStorageLocation): String {
             location.accountLabel?.let { getString(R.string.storage_location_account, provider, it) } ?: provider
         }
 
-        is BridgeStorageLocation.CloudKit -> {
+        is BridgeStorageLocation.CloudKit, is BridgeStorageLocation.StorageService -> {
             provider
         }
 

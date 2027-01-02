@@ -157,7 +157,7 @@ import SwiftUI
                 )
             case .ownComputer(let computer?):
                 Text(verbatim: KeptLibraryWords.restoreCodeUse(computer))
-            case .s3, .dropbox, .oneDrive, .cloudKit:
+            case .s3, .dropbox, .oneDrive, .cloudKit, .storageService:
                 Text(
                     "Print this code or save it in a password manager. It gets you back into your library if you lose all your devices."
                 )

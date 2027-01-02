@@ -21,8 +21,9 @@ pub fn storage_category(failure: coven::StorageFailure) -> C {
     use coven::StorageFailure as F;
     match failure {
         F::Bug => C::Internal,
-        // What the computer that keeps the library read in its history, before
-        // this device applied it: the stops a pass meets in the history itself.
+        // What the computer or the service that keeps the library read in its
+        // history, before this device applied it: the stops a pass meets in the
+        // history itself.
         F::Stopped(stop) => stop_category(stop),
         failure @ (F::ProviderUnavailable
         | F::AccessNotRegistered { .. }
@@ -48,6 +49,8 @@ pub fn storage_category(failure: coven::StorageFailure) -> C {
         | F::ClockSkew
         | F::OwnLocationRequired
         | F::QuotaExceeded
+        | F::StorageFull(_)
+        | F::PermitRefused(_)
         | F::RateLimited
         | F::InvalidConfiguration
         | F::Refused
@@ -70,10 +73,10 @@ pub fn storage_category(failure: coven::StorageFailure) -> C {
     }
 }
 
-/// What stopped this device for good, as the computer that keeps the library
-/// told it.
-fn stop_category(stop: coven::ComputerStop) -> C {
-    use coven::ComputerStopKind as S;
+/// What stopped this device for good, as the computer or the service that keeps
+/// the library told it.
+fn stop_category(stop: coven::KeeperStop) -> C {
+    use coven::KeeperStopKind as S;
     match stop.kind {
         S::DeviceRemoved | S::MemberRemoved => C::DeviceRemoved,
         S::DeviceReplaced => C::DeviceResetRequired,

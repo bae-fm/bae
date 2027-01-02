@@ -248,6 +248,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">Συμβατό με S3</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">Σαρώστε έναν κωδικό επαναφοράς που εμφανίζει το bae σε μία από τις συσκευές σας ή μια πρόσκληση.</string>
     <string name="pin">Καρφίτσωμα</string>
     <string name="unpin">Ξεκαρφίτσωμα</string>

@@ -18,7 +18,8 @@ public enum LibraryHome: Equatable, Sendable {
         switch location {
         case .ownComputer(computer: let name?): self = .computer(name)
         case .ownComputer(computer: nil): self = .thisComputer
-        case .s3, .dropbox, .oneDrive, .cloudKit, nil: self = .cloud
+        case .s3, .dropbox, .oneDrive, .cloudKit, .storageService, nil:
+            self = .cloud
         }
     }
 }

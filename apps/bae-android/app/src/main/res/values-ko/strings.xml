@@ -239,6 +239,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">S3-compatible</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">내 기기의 bae에 표시된 복원 코드나 초대를 스캔하세요.</string>
     <!-- Pinning -->
     <string name="pin">고정</string>

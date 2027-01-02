@@ -298,5 +298,6 @@ fn provider_of(location: &BridgeStorageLocation) -> BridgeCloudProvider {
         BridgeStorageLocation::CloudKit { .. } => BridgeCloudProvider::CloudKit,
         BridgeStorageLocation::S3 { .. } => BridgeCloudProvider::S3,
         BridgeStorageLocation::OwnComputer { .. } => BridgeCloudProvider::OwnComputer,
+        BridgeStorageLocation::StorageService => BridgeCloudProvider::StorageService,
     }
 }

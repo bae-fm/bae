@@ -48,7 +48,7 @@ extension ShotScene {
                 storage: .ownComputer(computer: nil),
                 keptHere: true,
                 edit: { $0.keepThisLibrary() },
-                sheet: { inviteForm(.ownComputer) }
+                sheet: { inviteForm(.keeper) }
             )
         },
         ShotScene(

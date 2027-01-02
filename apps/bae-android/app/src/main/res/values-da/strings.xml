@@ -248,6 +248,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">S3-kompatibel</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">Scan en gendannelseskode, der vises i bae på en af dine enheder, eller en invitation.</string>
     <string name="pin">Fastgør</string>
     <string name="unpin">Frigør</string>

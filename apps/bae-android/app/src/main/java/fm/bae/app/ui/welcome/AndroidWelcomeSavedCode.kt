@@ -69,7 +69,7 @@ private fun BridgeSavedRestoreCodeInfo.deleteBodyRes(): Int =
         }
 
         is BridgeStorageLocation.S3, is BridgeStorageLocation.Dropbox, is BridgeStorageLocation.OneDrive,
-        is BridgeStorageLocation.CloudKit,
+        is BridgeStorageLocation.CloudKit, is BridgeStorageLocation.StorageService,
         -> {
             R.string.onboarding_saved_code_delete_body
         }

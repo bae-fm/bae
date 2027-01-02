@@ -165,6 +165,8 @@ pub enum BridgeCloudProvider {
     CloudKit,
     /// One of the person's own computers, which keeps the library.
     OwnComputer,
+    /// bae cloud, the storage service that bae's makers run.
+    StorageService,
 }
 
 /// The call that began replacing this device's copy of a library, and the
@@ -421,7 +423,7 @@ mirror_struct! {
 
 /// Localization key for a cloud provider's display name, or `None` for the
 /// brand-name providers the UI passes through verbatim (iCloud, Dropbox,
-/// OneDrive). `None` provider means local-only. One source of these
+/// OneDrive, bae cloud). `None` provider means local-only. One source of these
 /// keys for every platform; the UI resolves the key through its string catalog.
 #[uniffi::export]
 pub fn bridge_cloud_provider_label_key(provider: Option<BridgeCloudProvider>) -> Option<String> {
@@ -432,7 +434,8 @@ pub fn bridge_cloud_provider_label_key(provider: Option<BridgeCloudProvider>) ->
         Some(
             BridgeCloudProvider::CloudKit
             | BridgeCloudProvider::Dropbox
-            | BridgeCloudProvider::OneDrive,
+            | BridgeCloudProvider::OneDrive
+            | BridgeCloudProvider::StorageService,
         ) => None,
     }
 }

@@ -3,13 +3,14 @@ import Foundation
 
 /// What the invited person reaches the library's storage with: the account
 /// they sign in to, named for the provider, or on S3 a key. A computer that
-/// keeps the library asks for neither.
+/// keeps the library asks for neither, and so does bae cloud.
 public enum InviteStorage: Equatable, Sendable {
     case dropbox
     case oneDrive
     case iCloud
     case s3
-    case ownComputer
+    /// What keeps the library lets the invited person in itself.
+    case keeper
 
     /// The storage the library is on.
     public init(_ storage: BridgeStorageLocation) {
@@ -18,14 +19,14 @@ public enum InviteStorage: Equatable, Sendable {
         case .oneDrive: self = .oneDrive
         case .cloudKit: self = .iCloud
         case .s3: self = .s3
-        case .ownComputer: self = .ownComputer
+        case .ownComputer, .storageService: self = .keeper
         }
     }
 
     /// The access an invite form holds, or nil while it is incomplete: on
     /// S3 this device's own key, or the key made for the person once both
-    /// its fields are typed; with an account the trimmed email. A computer
-    /// that keeps the library needs nothing typed.
+    /// its fields are typed; with an account the trimmed email. What keeps
+    /// the library needs nothing typed.
     public func access(
         email: String,
         keyId: String,
@@ -40,8 +41,8 @@ public enum InviteStorage: Equatable, Sendable {
         case .dropbox, .oneDrive, .iCloud:
             let trimmed = email.trimmingCharacters(in: .whitespaces)
             return trimmed.isEmpty ? nil : .providerAccount(email: trimmed)
-        case .ownComputer:
-            return .keepingComputer
+        case .keeper:
+            return .keeper
         }
     }
 }

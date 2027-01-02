@@ -320,6 +320,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">S3-compatible</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
 
     <!-- QR scanner -->
     <string name="qr_scanner_instructions">Scan a restore code shown in bae on one of your devices, or an invite.</string>

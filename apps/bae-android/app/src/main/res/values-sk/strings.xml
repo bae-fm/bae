@@ -260,6 +260,7 @@
     <string name="cloud_provider_onedrive">OneDrive</string>
     <string name="cloud_provider_s3">Kompatibilné s S3</string>
     <string name="cloud_provider_icloud">iCloud</string>
+    <string name="cloud_provider_bae_cloud">bae cloud</string>
     <string name="qr_scanner_instructions">Naskenuj kód na obnovenie, ktorý bae zobrazuje na niektorom z tvojich zariadení, alebo pozvánku.</string>
     <string name="pin">Pripnúť</string>
     <string name="unpin">Odopnúť</string>

@@ -554,6 +554,8 @@ fn storage_failure_kind(failure: &coven::StorageFailure) -> ErrorKind {
             ClockSkew,
             OwnLocationRequired,
             QuotaExceeded,
+            StorageFull,
+            PermitRefused,
             RateLimited,
             InvalidConfiguration,
             Refused,

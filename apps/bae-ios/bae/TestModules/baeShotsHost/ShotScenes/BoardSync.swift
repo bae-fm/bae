@@ -51,7 +51,7 @@ enum BoardSync {
         switch location {
         case .ownComputer(let computer?): .keptOn(computer: computer, route: route)
         case .ownComputer(nil): .keptHere
-        case .s3, .dropbox, .oneDrive, .cloudKit: .recorded(location: location)
+        case .s3, .dropbox, .oneDrive, .cloudKit, .storageService: .recorded(location: location)
         }
     }
 

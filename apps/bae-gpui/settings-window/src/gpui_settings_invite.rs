@@ -215,7 +215,7 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
             }
             InviteAccessFields::Dropbox(_)
             | InviteAccessFields::OneDrive(_)
-            | InviteAccessFields::OwnComputer => None,
+            | InviteAccessFields::Keeper => None,
         };
         let cancel = cancel.clone();
         let cancel =

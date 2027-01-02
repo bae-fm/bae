@@ -6,7 +6,7 @@ use super::fragments::StartFailure;
 use super::*;
 use bae_diagnostics::{error_kind, ErrorFields, TypedError};
 use bae_diagnostics::{UiError, UiErrorCategory, UiErrorClass};
-use coven::{DropboxAccess, OAuthAccess, StorageFailure};
+use coven::{DropboxAccess, OAuthAccess, StorageFailure, StorageLimit};
 use rusqlite::types::Value;
 
 /// Why a failed start could not be recorded.
@@ -203,6 +203,15 @@ impl FailureColumns {
             F::ClockSkew => "clock_skew",
             F::OwnLocationRequired => "own_location_required",
             F::QuotaExceeded => "quota_exceeded",
+            F::StorageFull(coven::StorageFull { limit, amount, used }) => {
+                columns.sizes(used, amount)?;
+                match limit {
+                    StorageLimit::Amount => "amount_full",
+                    StorageLimit::Ended => "amount_ended",
+                    StorageLimit::BoundFiles => "bound_files_full",
+                    StorageLimit::SyncObjects => "sync_objects_full",
+                }
+            }
             F::RateLimited => "rate_limited",
             F::InvalidConfiguration => "invalid_configuration",
             F::Refused => "refused",
@@ -232,9 +241,10 @@ impl FailureColumns {
             // classes a device's stop by what stopped it. Only an invite's
             // grant to the provider meets a refused sharing, and it ends that
             // invite, not sync's start (§5.6). A join alone meets an invite
-            // that ended or a device not admitted, and a file's read alone an
-            // original that can't be read.
+            // that ended or a device not admitted, a file's read alone an
+            // original that can't be read, and a setup alone a refused permit.
             F::Bug
+            | F::PermitRefused(_)
             | F::SharingRefused(_)
             | F::Stopped(_)
             | F::NotAdmitted { .. }
@@ -313,6 +323,10 @@ impl StartFailure {
             "clock_skew" => F::ClockSkew,
             "own_location_required" => F::OwnLocationRequired,
             "quota_exceeded" => F::QuotaExceeded,
+            "amount_full" => self.storage_full(StorageLimit::Amount)?,
+            "amount_ended" => self.storage_full(StorageLimit::Ended)?,
+            "bound_files_full" => self.storage_full(StorageLimit::BoundFiles)?,
+            "sync_objects_full" => self.storage_full(StorageLimit::SyncObjects)?,
             "rate_limited" => F::RateLimited,
             "invalid_configuration" => F::InvalidConfiguration,
             "refused" => F::Refused,
@@ -348,6 +362,11 @@ impl StartFailure {
             Some("one_drive") => OAuthAccess::OneDrive,
             other => return Err(unnamed("required_access", &format!("{other:?}"))),
         })
+    }
+
+    fn storage_full(&self, limit: StorageLimit) -> Result<StorageFailure, DbError> {
+        let (used, amount) = self.sizes()?;
+        Ok(StorageFailure::StorageFull(coven::StorageFull { limit, amount, used }))
     }
 
     fn sizes(&self) -> Result<(u64, u64), DbError> {

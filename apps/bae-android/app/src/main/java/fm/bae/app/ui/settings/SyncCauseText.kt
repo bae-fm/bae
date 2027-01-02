@@ -162,21 +162,23 @@ private fun noAccessCauseText(
             context.coreString("core.error.storage.not_admitted")
         }
 
-        BridgeCloudProvider.DROPBOX, BridgeCloudProvider.ONE_DRIVE, BridgeCloudProvider.CLOUD_KIT -> {
+        BridgeCloudProvider.DROPBOX, BridgeCloudProvider.ONE_DRIVE, BridgeCloudProvider.CLOUD_KIT,
+        BridgeCloudProvider.STORAGE_SERVICE,
+        -> {
             context.getString(R.string.sync_cause_no_access, context.getString(cloudProviderName(provider)))
         }
     }
 
 /**
- * What happens to this device's changes while it is signed out of [provider]. A library on S3 or on a computer has no
- * sign-in, so its line names none.
+ * What happens to this device's changes while it is signed out of [provider]. A library on S3, on a computer or at bae
+ * cloud has no sign-in, so its line names none.
  */
 private fun signedOutCauseText(
     context: Context,
     provider: BridgeCloudProvider,
 ): String =
     when (provider) {
-        BridgeCloudProvider.S3, BridgeCloudProvider.OWN_COMPUTER -> {
+        BridgeCloudProvider.S3, BridgeCloudProvider.OWN_COMPUTER, BridgeCloudProvider.STORAGE_SERVICE -> {
             context.getString(R.string.sync_cause_changes_stay)
         }
 

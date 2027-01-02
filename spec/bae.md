@@ -8545,8 +8545,10 @@ storage (§4.2).
 
 A library's *storage* is where coven stores it: S3-compatible storage,
 Dropbox, OneDrive, or iCloud on Apple devices. One of the person's own
-computers can also keep the library (§6.5). On macOS, Windows and Linux,
-a library can stay on one computer without syncing. Phones join
+computers can also keep the library (§6.5), and so can *bae cloud*, a storage
+service of bae's that no app offers yet: a person who enters a code of such a
+library reads that this version of bae can't open it. On macOS, Windows and
+Linux, a library can stay on one computer without syncing. Phones join
 existing libraries. They do not create libraries, show
 *Not synced* or offer to set up sync. The baeium edition offers S3 and the
 person's own computer. On Windows and Linux, the setup opens on Dropbox when the
@@ -9031,7 +9033,7 @@ coven gives the state
 ([coven §19.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#191-what-the-app-sees)),
 and when several hold the first of these shows: Not synced, Removed from the
 library, Device needs reset, New restore code, Update needed, Signed out, No
-access, Folder missing, Clock is wrong, Cloud full,
+access, Folder missing, Clock is wrong, Cloud full or Uploads stopped,
 Offline · unsent changes, Offline, Local network off, Sync failed,
 Waiting for the computer that keeps the library, Not reachable, Syncing…, Waiting
 to sync, Synced. §6.5 gives the words for a library that a computer keeps. The apps share the Mac wording and buttons below unless a state
@@ -9156,7 +9158,13 @@ storage* where the line names the place the library is kept.
     S3 library reads *Your S3 service has no space left for this library.* /
     *Ask whoever manages it for more.* bae tries again by itself, waiting up
     to five minutes between tries unless the provider asks for longer, and
-    syncs once there is space.
+    syncs once there is space. At bae cloud a library that uses its whole
+    amount of storage reads *New music cannot upload until there is space in
+    bae cloud.* / *Changes still sync.* When its amount has ended, the state is
+    *Uploads stopped*: *bae cloud takes no new music for this library.* /
+    *Changes still sync.* Both are amber and have *Retry now*. When the service
+    takes no more covers or changes either, the library reads Cloud full as
+    above, with bae cloud's name.
   - Sync failed, for any failure with no state of its own, always with a
     button. Sync holds some failures until the person has fixed their cause,
     such as a request the provider refused: their button is *Reconnect*, which

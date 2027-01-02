@@ -28,7 +28,8 @@ impl LibraryHome {
                 BridgeStorageLocation::S3 { .. }
                 | BridgeStorageLocation::Dropbox { .. }
                 | BridgeStorageLocation::OneDrive { .. }
-                | BridgeStorageLocation::CloudKit { .. },
+                | BridgeStorageLocation::CloudKit { .. }
+                | BridgeStorageLocation::StorageService,
             )
             | None => Self::Cloud,
         }

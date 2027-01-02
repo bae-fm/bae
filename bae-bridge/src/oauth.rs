@@ -55,6 +55,9 @@ impl coven::OAuthPresenter for NativeOAuthPresenter {
             coven::CloudProvider::OwnComputer => {
                 unreachable!("a library on a computer has no account to sign in to")
             }
+            coven::CloudProvider::StorageService => {
+                unreachable!("a library at a storage service has no account to sign in to")
+            }
         }
     }
 

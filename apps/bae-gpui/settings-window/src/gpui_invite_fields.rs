@@ -28,8 +28,8 @@ pub enum InviteAccessFields {
     OneDrive(Entity<TextEditor>),
     /// The invited person's S3 key, or this computer's own.
     S3 { keys: GpuiS3KeyFields, uses_own_key: bool },
-    /// Nothing: the computer that keeps the library lets the person in.
-    OwnComputer,
+    /// Nothing: what keeps the library lets the person in.
+    Keeper,
 }
 
 /// A choice the person makes on the invite form.
@@ -99,7 +99,7 @@ impl GpuiInviteFields {
                 ),
                 uses_own_key: false,
             },
-            InviteStorage::OwnComputer => InviteAccessFields::OwnComputer,
+            InviteStorage::Keeper => InviteAccessFields::Keeper,
         };
         Self { access, role: BridgeMemberRole::Member, lifetime: BridgeInviteLifetime::SevenDays }
     }
@@ -119,7 +119,7 @@ impl GpuiInviteFields {
                 keys.secret_key.read(cx).text(),
                 *uses_own_key,
             ),
-            InviteAccessFields::OwnComputer => InviteStorage::OwnComputer.access("", "", "", false),
+            InviteAccessFields::Keeper => InviteStorage::Keeper.access("", "", "", false),
         }
     }
 
@@ -128,7 +128,7 @@ impl GpuiInviteFields {
         match &self.access {
             InviteAccessFields::Dropbox(email) | InviteAccessFields::OneDrive(email) => Some(email),
             InviteAccessFields::S3 { keys, .. } => Some(&keys.access_key),
-            InviteAccessFields::OwnComputer => None,
+            InviteAccessFields::Keeper => None,
         }
     }
 
@@ -148,7 +148,7 @@ impl GpuiInviteFields {
             InviteAccessFields::S3 { .. } => px(120.),
             InviteAccessFields::Dropbox(_)
             | InviteAccessFields::OneDrive(_)
-            | InviteAccessFields::OwnComputer => px(150.),
+            | InviteAccessFields::Keeper => px(150.),
         };
         let access = self.access_element(label_width, direction, strings, theme, window, cx);
         let choices = self.choices(choose, label_width, direction, strings, theme, window, cx);
@@ -205,7 +205,7 @@ impl GpuiInviteFields {
                 )),
                 cx,
             )],
-            InviteAccessFields::OwnComputer => return None,
+            InviteAccessFields::Keeper => return None,
             InviteAccessFields::S3 { uses_own_key: true, .. } => {
                 let note = text!(strings, Core, "ui.gpui.invite.own_key_removal");
                 return Some(
