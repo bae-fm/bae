@@ -372,6 +372,10 @@ RUST_TARGETS = {
     "tools/bae-schema-manifest": {
         "tools/bae-schema-manifest/src/lib.rs": False,
     },
+    "service/bae-storage-worker": {
+        "service/bae-storage-worker/src/bin/storage-permit.rs": False,
+        "service/bae-storage-worker/src/lib.rs": False,
+    },
     "core/bae-store": {
         "core/bae-store/build.rs": False,
         "core/bae-store/src/lib.rs": False,

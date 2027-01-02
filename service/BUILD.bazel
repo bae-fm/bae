@@ -12,6 +12,7 @@ check_srcs()
 worker_module(
     name = "module",
     library = "//service/bae-catalog-worker:bae_catalog_worker_shared",
+    out = "bae_catalog_worker.wasm",
     tags = ["manual"],
 )
 
@@ -74,6 +75,40 @@ mac_app_sh_binary(
         "//service/bae-catalog-worker:worker.js",
         "//service/bae-catalog-worker:wrangler.json",
         "@certificate_authorities//file",
+    ],
+    tags = ["manual"],
+)
+
+# The storage service's WebAssembly module, which its Worker's JavaScript
+# (bae-storage-worker/worker.js) runs. It is `manual` as the catalog service's
+# is.
+worker_module(
+    name = "storage_module",
+    library = "//service/bae-storage-worker:bae_storage_worker_shared",
+    out = "bae_storage_worker.wasm",
+    tags = ["manual"],
+)
+
+# Releases the storage service from the source it is run from: deploys its
+# Worker. `builds-next bazel run //service:release_storage`
+mac_app_sh_binary(
+    name = "release_storage",
+    srcs = ["release.sh"],
+    args = [
+        "$(rootpath release_storage.py)",
+        "--module",
+        "$(rootpath :storage_module)",
+        "--worker",
+        "$(rootpath //service/bae-storage-worker:worker.js)",
+        "--settings",
+        "$(rootpath //service/bae-storage-worker:wrangler.json)",
+    ],
+    data = [
+        "release.py",
+        "release_storage.py",
+        ":storage_module",
+        "//service/bae-storage-worker:worker.js",
+        "//service/bae-storage-worker:wrangler.json",
     ],
     tags = ["manual"],
 )

@@ -1,5 +1,5 @@
 {
-  "checksum": "ff56df2fbe7ba6a27021df41c4b9d81ad8ffc396fcded1e1cb28d554a516a01e",
+  "checksum": "535d076b66a74443d3517594601b8b56e44ec860a7f376a393f42e88987c51f7",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -6516,12 +6516,30 @@
     },
     "chacha20 0.10.2": {
       "common_attrs": {
-        "crate_features": [
-          "cipher",
-          "rng",
-          "xchacha",
-          "zeroize"
-        ],
+        "crate_features": {
+          "common": [
+            "cipher",
+            "xchacha",
+            "zeroize"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "rng"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "rng"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "rng"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "rng"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "rng"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
@@ -6533,19 +6551,45 @@
               "target": "cipher"
             },
             {
-              "id": "rand_core 0.10.1",
-              "target": "rand_core"
-            },
-            {
               "id": "zeroize 1.9.0",
               "target": "zeroize"
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
             "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))": [
               {
                 "id": "cpufeatures 0.3.0",
                 "target": "cpufeatures"
+              }
+            ],
+            "x86_64-pc-windows-gnu": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
               }
             ]
           }
@@ -9179,23 +9223,28 @@
     "coven-crypto 0.1.0": {
       "common_attrs": {
         "crate_features": {
-          "common": [
-            "block-store"
-          ],
+          "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              "block-store",
               "in-memory-keychain",
               "test-utils"
             ],
             "aarch64-pc-windows-msvc": [
+              "block-store",
               "in-memory-keychain",
               "test-utils"
             ],
+            "x86_64-pc-windows-gnu": [
+              "block-store"
+            ],
             "x86_64-pc-windows-msvc": [
+              "block-store",
               "in-memory-keychain",
               "test-utils"
             ],
             "x86_64-unknown-linux-gnu": [
+              "block-store",
               "in-memory-keychain",
               "test-utils"
             ]
@@ -19572,14 +19621,114 @@
             ],
             "wasm32-unknown-unknown": [
               {
+                "alias": "aead_0_6_1",
+                "id": "aead 0.6.1",
+                "target": "aead"
+              },
+              {
                 "alias": "ahash_0_7_9",
                 "id": "ahash 0.7.9",
                 "target": "ahash"
               },
               {
+                "alias": "base64_0_23_1",
+                "id": "base64 0.23.1",
+                "target": "base64"
+              },
+              {
                 "alias": "bincode_1_3_3",
                 "id": "bincode 1.3.3",
                 "target": "bincode"
+              },
+              {
+                "alias": "block_buffer_0_12_1",
+                "id": "block-buffer 0.12.1",
+                "target": "block_buffer"
+              },
+              {
+                "alias": "cfg_if_1_0_4",
+                "id": "cfg-if 1.0.4",
+                "target": "cfg_if"
+              },
+              {
+                "alias": "chacha20_0_10_2",
+                "id": "chacha20 0.10.2",
+                "target": "chacha20"
+              },
+              {
+                "alias": "chacha20poly1305_0_11_0",
+                "id": "chacha20poly1305 0.11.0",
+                "target": "chacha20poly1305"
+              },
+              {
+                "alias": "cipher_0_5_2",
+                "id": "cipher 0.5.2",
+                "target": "cipher"
+              },
+              {
+                "alias": "cmov_0_5_4",
+                "id": "cmov 0.5.4",
+                "target": "cmov"
+              },
+              {
+                "alias": "coven_crypto_0_1_0",
+                "id": "coven-crypto 0.1.0",
+                "target": "coven_crypto"
+              },
+              {
+                "alias": "coven_format_0_1_0",
+                "id": "coven-format 0.1.0",
+                "target": "coven_format"
+              },
+              {
+                "alias": "coven_foundation_0_1_0",
+                "id": "coven-foundation 0.1.0",
+                "target": "coven_foundation"
+              },
+              {
+                "alias": "coven_merge_0_1_0",
+                "id": "coven-merge 0.1.0",
+                "target": "coven_merge"
+              },
+              {
+                "alias": "coven_service_0_1_0",
+                "id": "coven-service 0.1.0",
+                "target": "coven_service"
+              },
+              {
+                "alias": "crypto_common_0_2_2",
+                "id": "crypto-common 0.2.2",
+                "target": "crypto_common"
+              },
+              {
+                "alias": "ctutils_0_4_9",
+                "id": "ctutils 0.4.9",
+                "target": "ctutils"
+              },
+              {
+                "alias": "curve25519_dalek_5_1_0",
+                "id": "curve25519-dalek 5.1.0",
+                "target": "curve25519_dalek"
+              },
+              {
+                "alias": "deranged_0_5_8",
+                "id": "deranged 0.5.8",
+                "target": "deranged"
+              },
+              {
+                "alias": "digest_0_11_3",
+                "id": "digest 0.11.3",
+                "target": "digest"
+              },
+              {
+                "alias": "ed25519_3_0_0",
+                "id": "ed25519 3.0.0",
+                "target": "ed25519"
+              },
+              {
+                "alias": "ed25519_dalek_3_0_0",
+                "id": "ed25519-dalek 3.0.0",
+                "target": "ed25519_dalek"
               },
               {
                 "alias": "fast2s_0_3_1",
@@ -19612,6 +19761,31 @@
                 "target": "hashbrown"
               },
               {
+                "alias": "hex_0_4_3",
+                "id": "hex 0.4.3",
+                "target": "hex"
+              },
+              {
+                "alias": "hkdf_0_13_0",
+                "id": "hkdf 0.13.0",
+                "target": "hkdf"
+              },
+              {
+                "alias": "hmac_0_13_0",
+                "id": "hmac 0.13.0",
+                "target": "hmac"
+              },
+              {
+                "alias": "hybrid_array_0_4_13",
+                "id": "hybrid-array 0.4.13",
+                "target": "hybrid_array"
+              },
+              {
+                "alias": "inout_0_2_4",
+                "id": "inout 0.2.4",
+                "target": "inout"
+              },
+              {
                 "alias": "itoa_1_0_17",
                 "id": "itoa 1.0.17",
                 "target": "itoa"
@@ -19627,6 +19801,11 @@
                 "target": "memchr"
               },
               {
+                "alias": "num_conv_0_2_2",
+                "id": "num-conv 0.2.2",
+                "target": "num_conv"
+              },
+              {
                 "alias": "once_cell_1_21_4",
                 "id": "once_cell 1.21.4",
                 "target": "once_cell"
@@ -19640,6 +19819,26 @@
                 "alias": "pin_project_lite_0_2_19",
                 "id": "pin-project-lite 0.2.19",
                 "target": "pin_project_lite"
+              },
+              {
+                "alias": "poly1305_0_9_1",
+                "id": "poly1305 0.9.1",
+                "target": "poly1305"
+              },
+              {
+                "alias": "powerfmt_0_2_0",
+                "id": "powerfmt 0.2.0",
+                "target": "powerfmt"
+              },
+              {
+                "alias": "rand_core_0_10_1",
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              },
+              {
+                "alias": "roxmltree_0_21_3",
+                "id": "roxmltree 0.21.3",
+                "target": "roxmltree"
               },
               {
                 "alias": "ruzstd_0_9_1",
@@ -19662,14 +19861,39 @@
                 "target": "serde_json"
               },
               {
+                "alias": "sha2_0_11_0",
+                "id": "sha2 0.11.0",
+                "target": "sha2"
+              },
+              {
+                "alias": "signature_3_0_0",
+                "id": "signature 3.0.0",
+                "target": "signature"
+              },
+              {
                 "alias": "slab_0_4_12",
                 "id": "slab 0.4.12",
                 "target": "slab"
               },
               {
+                "alias": "subtle_2_6_1",
+                "id": "subtle 2.6.1",
+                "target": "subtle"
+              },
+              {
                 "alias": "thiserror_2_0_21",
                 "id": "thiserror 2.0.21",
                 "target": "thiserror"
+              },
+              {
+                "alias": "time_0_3_55",
+                "id": "time 0.3.55",
+                "target": "time"
+              },
+              {
+                "alias": "time_core_0_1_9",
+                "id": "time-core 0.1.9",
+                "target": "time_core"
               },
               {
                 "alias": "tinyvec_1_10_0",
@@ -19687,9 +19911,34 @@
                 "target": "twox_hash"
               },
               {
+                "alias": "typenum_1_20_1",
+                "id": "typenum 1.20.1",
+                "target": "typenum"
+              },
+              {
                 "alias": "unicode_normalization_0_1_25",
                 "id": "unicode-normalization 0.1.25",
                 "target": "unicode_normalization"
+              },
+              {
+                "alias": "universal_hash_0_6_1",
+                "id": "universal-hash 0.6.1",
+                "target": "universal_hash"
+              },
+              {
+                "alias": "uuid_1_28_0",
+                "id": "uuid 1.28.0",
+                "target": "uuid"
+              },
+              {
+                "alias": "x25519_dalek_3_0_0",
+                "id": "x25519-dalek 3.0.0",
+                "target": "x25519_dalek"
+              },
+              {
+                "alias": "zeroize_1_9_0",
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
               },
               {
                 "alias": "zmij_1_0_21",
@@ -31534,30 +31783,91 @@
     "crypto-common 0.2.2": {
       "common_attrs": {
         "crate_features": {
-          "common": [
-            "getrandom",
-            "rand_core"
-          ],
+          "common": [],
           "selects": {
+            "aarch64-apple-darwin": [
+              "getrandom",
+              "rand_core"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "getrandom",
+              "rand_core"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "getrandom",
+              "rand_core"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "getrandom",
+              "rand_core"
+            ],
             "x86_64-unknown-linux-gnu": [
+              "getrandom",
+              "rand_core",
               "zeroize"
             ]
           }
         },
-        "deps": [
-          {
-            "id": "getrandom 0.4.3",
-            "target": "getrandom"
-          },
-          {
-            "id": "hybrid-array 0.4.13",
-            "target": "hybrid_array"
-          },
-          {
-            "id": "rand_core 0.10.1",
-            "target": "rand_core"
+        "deps": {
+          "common": [
+            {
+              "id": "hybrid-array 0.4.13",
+              "target": "hybrid_array"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-pc-windows-gnu": [
+              {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ]
           }
-        ],
+        },
         "edition": "2024"
       },
       "library_target_name": "crypto_common",
@@ -32831,37 +33141,89 @@
     },
     "digest 0.11.3": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "block-api",
-          "default",
-          "mac",
-          "oid",
-          "zeroize"
-        ],
-        "deps": [
-          {
-            "id": "block-buffer 0.12.1",
-            "target": "block_buffer"
-          },
-          {
-            "id": "const-oid 0.10.2",
-            "target": "const_oid"
-          },
-          {
-            "alias": "common",
-            "id": "crypto-common 0.2.2",
-            "target": "crypto_common"
-          },
-          {
-            "id": "ctutils 0.4.9",
-            "target": "ctutils"
-          },
-          {
-            "id": "zeroize 1.9.0",
-            "target": "zeroize"
+        "crate_features": {
+          "common": [
+            "block-api",
+            "default",
+            "mac",
+            "zeroize"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "oid"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "alloc",
+              "oid"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "alloc",
+              "oid"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "alloc",
+              "oid"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "alloc",
+              "oid"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "block-buffer 0.12.1",
+              "target": "block_buffer"
+            },
+            {
+              "alias": "common",
+              "id": "crypto-common 0.2.2",
+              "target": "crypto_common"
+            },
+            {
+              "id": "ctutils 0.4.9",
+              "target": "ctutils"
+            },
+            {
+              "id": "zeroize 1.9.0",
+              "target": "zeroize"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              }
+            ],
+            "x86_64-pc-windows-gnu": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "const-oid 0.10.2",
+                "target": "const_oid"
+              }
+            ]
+          }
+        },
         "edition": "2024"
       },
       "library_target_name": "digest",
@@ -52812,29 +53174,11 @@
     },
     "percent-encoding 2.3.2": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "alloc",
-            "std"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "default"
-            ],
-            "aarch64-pc-windows-msvc": [
-              "default"
-            ],
-            "x86_64-pc-windows-gnu": [
-              "default"
-            ],
-            "x86_64-pc-windows-msvc": [
-              "default"
-            ],
-            "x86_64-unknown-linux-gnu": [
-              "default"
-            ]
-          }
-        },
+        "crate_features": [
+          "alloc",
+          "default",
+          "std"
+        ],
         "edition": "2018"
       },
       "library_target_name": "percent_encoding",
@@ -60777,12 +61121,38 @@
     },
     "sha2 0.11.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "oid",
-          "zeroize"
-        ],
+        "crate_features": {
+          "common": [
+            "zeroize"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "default",
+              "oid"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "alloc",
+              "default",
+              "oid"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "alloc",
+              "default",
+              "oid"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "alloc",
+              "default",
+              "oid"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "alloc",
+              "default",
+              "oid"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
@@ -60971,21 +61341,91 @@
     },
     "signature 3.0.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "digest",
-          "rand_core"
-        ],
-        "deps": [
-          {
-            "id": "digest 0.11.3",
-            "target": "digest"
-          },
-          {
-            "id": "rand_core 0.10.1",
-            "target": "rand_core"
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "digest",
+              "rand_core"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "alloc",
+              "digest",
+              "rand_core"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "alloc",
+              "digest",
+              "rand_core"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "alloc",
+              "digest",
+              "rand_core"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "alloc",
+              "digest",
+              "rand_core"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "digest 0.11.3",
+                "target": "digest"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "digest 0.11.3",
+                "target": "digest"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-pc-windows-gnu": [
+              {
+                "id": "digest 0.11.3",
+                "target": "digest"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "digest 0.11.3",
+                "target": "digest"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "digest 0.11.3",
+                "target": "digest"
+              },
+              {
+                "id": "rand_core 0.10.1",
+                "target": "rand_core"
+              }
+            ]
+          }
+        },
         "edition": "2024"
       },
       "library_target_name": "signature",
@@ -64085,24 +64525,41 @@
     "time 0.3.55": {
       "common_attrs": {
         "crate_features": {
-          "common": [
-            "alloc",
-            "default",
-            "parsing",
-            "std"
-          ],
+          "common": [],
           "selects": {
             "aarch64-apple-darwin": [
-              "formatting"
+              "alloc",
+              "default",
+              "formatting",
+              "parsing",
+              "std"
             ],
             "aarch64-pc-windows-msvc": [
-              "formatting"
+              "alloc",
+              "default",
+              "formatting",
+              "parsing",
+              "std"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "alloc",
+              "default",
+              "parsing",
+              "std"
             ],
             "x86_64-pc-windows-msvc": [
-              "formatting"
+              "alloc",
+              "default",
+              "formatting",
+              "parsing",
+              "std"
             ],
             "x86_64-unknown-linux-gnu": [
-              "formatting"
+              "alloc",
+              "default",
+              "formatting",
+              "parsing",
+              "std"
             ]
           }
         },
@@ -68095,71 +68552,127 @@
         "crate_features": {
           "common": [
             "default",
-            "rng",
             "serde",
-            "sha1",
-            "std",
-            "v4",
-            "v5",
-            "v7"
+            "std"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "rng",
+              "sha1",
+              "v4",
+              "v5",
+              "v7"
+            ],
             "aarch64-pc-windows-msvc": [
               "fast-rng",
-              "macro-diagnostics"
+              "macro-diagnostics",
+              "rng",
+              "sha1",
+              "v4",
+              "v5",
+              "v7"
             ],
             "x86_64-pc-windows-gnu": [
               "fast-rng",
-              "macro-diagnostics"
+              "macro-diagnostics",
+              "rng",
+              "sha1",
+              "v4",
+              "v5",
+              "v7"
             ],
             "x86_64-pc-windows-msvc": [
               "fast-rng",
-              "macro-diagnostics"
+              "macro-diagnostics",
+              "rng",
+              "sha1",
+              "v4",
+              "v5",
+              "v7"
             ],
             "x86_64-unknown-linux-gnu": [
               "fast-rng",
-              "macro-diagnostics"
+              "macro-diagnostics",
+              "rng",
+              "sha1",
+              "v4",
+              "v5",
+              "v7"
             ]
           }
         },
         "deps": {
           "common": [
             {
-              "id": "getrandom 0.4.3",
-              "target": "getrandom"
-            },
-            {
               "id": "serde_core 1.0.230",
               "target": "serde_core"
-            },
-            {
-              "id": "sha1_smol 1.0.1",
-              "target": "sha1_smol"
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
+                "id": "sha1_smol 1.0.1",
+                "target": "sha1_smol"
+              }
+            ],
             "aarch64-pc-windows-msvc": [
+              {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
               {
                 "id": "rand 0.10.5",
                 "target": "rand"
+              },
+              {
+                "id": "sha1_smol 1.0.1",
+                "target": "sha1_smol"
               }
             ],
             "x86_64-pc-windows-gnu": [
               {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
                 "id": "rand 0.10.5",
                 "target": "rand"
+              },
+              {
+                "id": "sha1_smol 1.0.1",
+                "target": "sha1_smol"
               }
             ],
             "x86_64-pc-windows-msvc": [
               {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
                 "id": "rand 0.10.5",
                 "target": "rand"
+              },
+              {
+                "id": "sha1_smol 1.0.1",
+                "target": "sha1_smol"
               }
             ],
             "x86_64-unknown-linux-gnu": [
               {
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
                 "id": "rand 0.10.5",
                 "target": "rand"
+              },
+              {
+                "id": "sha1_smol 1.0.1",
+                "target": "sha1_smol"
               }
             ]
           }

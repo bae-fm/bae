@@ -1,0 +1,14 @@
+{
+  "name": "bae-storage",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "storage.bae.fm", "custom_domain": true }],
+  "observability": { "enabled": false },
+  "limits": { "cpu_ms": 5000 },
+  "vars": { "ADDRESS": "https://storage.bae.fm" },
+  "durable_objects": { "bindings": [{ "name": "LIBRARIES", "class_name": "StoredLibrary" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["StoredLibrary"] }],
+  "analytics_engine_datasets": [{ "binding": "FAULTS", "dataset": "bae_storage_faults" }]
+}

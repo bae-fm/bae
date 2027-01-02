@@ -787,6 +787,7 @@ rust_test(
         "//service/bae-catalog-job:files",
         "//service/bae-catalog-service:files",
         "//service/bae-catalog-worker:files",
+        "//service/bae-storage-worker:files",
         "//tools/bae-app-icon:files",
         "//tools/bae-desktop-cfg:files",
         "//tools/bae-gen:files",

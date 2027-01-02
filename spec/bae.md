@@ -63,7 +63,7 @@ words bae puts on screen, and what each means, are in [words.md](words.md).
 - [7. Playback](#7-playback)
 - [8. Servers](#8-servers)
 - [9. Across the apps](#9-across-the-apps)
-- [10. The catalog service](#10-the-catalog-service)
+- [10. bae’s services](#10-baes-services)
 - [11. Crates and conventions](#11-crates-and-conventions)
 - [Appendix A. Schema](#appendix-a-schema)
 - [Appendix B. Synced tables](#appendix-b-synced-tables)
@@ -96,7 +96,8 @@ bae solves this in four steps:
   or rewrites them (§3, §4).
 - **It syncs the library.** The library syncs between the household's devices
   using coven, through cloud storage the household already pays for or through one of its own
-  computers (§6.5). No bae server has the library or syncs it (§6).
+  computers (§6.5). bae also runs a storage service, which no app offers yet: it
+  can keep a library whose contents it can't read (§10.2).
 
 ### 1.1 Desktops and phones
 
@@ -617,12 +618,13 @@ bae builds in two editions from one source:
 
 - **bae** signs in to Dropbox and OneDrive, uses iCloud on Apple
   devices, sends typed telemetry (§11.2), and asks MusicBrainz and Discogs
-  at bae's mirrors of them (§10) unless the person picks a catalog's own
+  at bae's mirrors of them (§10.1) unless the person picks a catalog's own
   service (§3.4).
 - **baeium** uses S3-compatible storage or one of the person's own computers
-  (§6.5), sends no telemetry, has no mirrors (its code holds no address of the
-  service), and needs nothing proprietary to build or run. On iOS it works with
-  a free personal signing identity; on Android it reads barcodes with ZXing.
+  (§6.5), sends no telemetry, has no mirrors and no bae cloud (its code holds no
+  address of bae's services), and needs nothing proprietary to build or run. On
+  iOS it works with a free personal signing identity; on Android it reads
+  barcodes with ZXing.
 
 The build decides which edition a device runs, and a device never switches
 editions while it runs.
@@ -3925,7 +3927,7 @@ words without a letter or a digit, such as "&" and "/". The words may match in
 any order. A name with no other word keeps its words.
 
 **The servers.** bae asks each catalog at one server: bae's mirror of the
-catalog (§10) or the catalog's own service, musicbrainz.org or discogs.com.
+catalog (§10.1) or the catalog's own service, musicbrainz.org or discogs.com.
 The person picks one of the two for each catalog, and until they do, bae asks
 the mirror. baeium has no mirrors (§1.2): it asks musicbrainz.org and
 discogs.com, each on until the person switches it off. The `preferences` row
@@ -8545,10 +8547,9 @@ storage (§4.2).
 
 A library's *storage* is where coven stores it: S3-compatible storage,
 Dropbox, OneDrive, or iCloud on Apple devices. One of the person's own
-computers can also keep the library (§6.5), and so can *bae cloud*, a storage
-service of bae's that no app offers yet: a person who enters a code of such a
-library reads that this version of bae can't open it. On macOS, Windows and
-Linux, a library can stay on one computer without syncing. Phones join
+computers can also keep the library (§6.5), and so can bae's storage service,
+*bae cloud* (§10.2), which no app offers yet. On macOS, Windows and Linux,
+a library can stay on one computer without syncing. Phones join
 existing libraries. They do not create libraries, show
 *Not synced* or offer to set up sync. The baeium edition offers S3 and the
 person's own computer. On Windows and Linux, the setup opens on Dropbox when the
@@ -12450,7 +12451,12 @@ The rule has these exceptions:
 
 ---
 
-## 10. The catalog service
+## 10. bae’s services
+
+bae has two web services. Each is a Cloudflare Worker with a release of its own
+(§11.10).
+
+### 10.1 The catalog service
 
 bae has a web service that answers MusicBrainz and Discogs requests from their
 public data, at `mirror.bae.fm`. bae asks it for each catalog unless the person
@@ -12595,6 +12601,60 @@ run's log. When the object that starts the container doesn't answer, the Worker
 tries it five times, a minute apart, and then sends the email itself, with five
 tries a minute apart.
 
+### 10.2 The storage service
+
+bae has a storage service, bae cloud, at `storage.bae.fm`. A library can be kept
+there in place of the household's own cloud storage or computer: its devices
+sync through the service, and its music goes straight between a device and the
+service's storage supplier, Backblaze. The service can read none of it. No app
+offers the service yet, and a person who enters a restore code, a pairing code
+or an invite of such a library reads that this version of bae can't open it.
+baeium has no address of the service (§1.2).
+
+The service is a storage service of coven's, whose rules
+[coven §20.11](https://github.com/bae-fm/coven/blob/main/spec/coven.md#2011-a-storage-service)
+states: what a device sends to it, whom it lets in, how it counts a library's
+storage, and what a permit does. This section has what bae adds.
+
+**What the service stores and sees.** A device encrypts each file and each
+change before it sends them, and sends the service no key that opens one. The
+service stores and can see:
+
+- the id of the library, and for each object its path, which has random names,
+  with its size and the time at which it came;
+- the public keys of the library's members and devices, the devices' ids, which
+  member is an admin, and who was removed;
+- the library's amount of storage and how much of it is used;
+- the encrypted small objects, by which the devices sync;
+- while it answers a request, the internet address that the request came from.
+
+Backblaze stores the encrypted files and large objects under names that the
+service makes up. It sees the address of each device that sends one straight to
+it or fetches one there.
+
+**Where a library is.** Each library has one Durable Object of Cloudflare's,
+which has its records and the small objects by which its devices sync, and puts
+its requests in order. Its files and large objects are in Backblaze, in an
+account of their region: Europe, for a library made from Europe, or the United
+States, for any other. The service records the region when it makes the library,
+and never changes it. Each region's account has its own bucket and key, and the
+service alone has the keys.
+
+**Who can make a library there.** bae signs a permit for the library, which
+names its amount of storage and the day on which the amount ends. The service
+makes no library without one. `storage-permit`, a program of the service's
+crate, makes the pair of keys that sign the permits, and signs them. The service
+has the public half.
+
+**Limits on requests.** coven's rules limit the requests of each library and the
+bytes of its downloads. Cloudflare stops a request that uses more than 5 seconds
+of CPU time.
+
+**No record.** The service keeps no record of who asked for what, and leaves
+Cloudflare's logs of the Worker off. Of each failure of its own it keeps the
+first 2,000 characters of the failure's text, without an address, a path or a
+link. Of a request that it can't read it keeps the kind of mistake and its place.
+
 ## 11. Crates and conventions
 
 ### 11.1 Crates
@@ -12637,10 +12697,10 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 - **App.** An app is a program that shows the library through the bridge.
   An app's crates use the bridge crates, the app's UI framework and the app's
   crates below them, and no other bae crate.
-- **Catalog service.** A crate of the catalog service (§10): its lookup code,
-  the Worker that runs it, or the job that updates its data. A crate of this
-  kind opens no library, uses shared crates and no domain or interface, and no
-  app's crate uses it.
+- **Service.** A crate of one of bae's services (§10): the catalog service's
+  lookup code, its Worker or the job that updates its data, or the storage
+  service's Worker. A crate of this kind opens no library, uses shared crates
+  and no domain or interface, and no app's crate uses it.
 
 `deny.toml` lets only bae-app-desktop depend on bae-mcp and bae-subsonic,
 which it starts, and only bae-app-base depend on bae-cast, which it starts.
@@ -12707,9 +12767,10 @@ composition root work.
 | bae-local-discovery | shared | browsing the local network for the service types a caller names, which bae-cast finds Cast and AirPlay receivers through; announcing a computer of the person's there, on the desktop alone; and finding that computer's addresses. An announcement contains a port, addresses and a hash of the computer's public key, and its names come from the hash, so a stranger on the network learns no name of the computer, the person or the library. bae-own-computer makes the announcements and the searches for a computer |
 | bae-own-computer | domain | a library that a computer keeps (§6.5). On the computer: the file of its serving preferences, the setup that makes it the keeping one, and the task that serves the open library and announces the computer. On each device: the source of found addresses that coven asks, whether the system refused bae the local network, and the events that start a search again |
 | bae-text | shared | the function that drops case and diacritics from text before bae compares it, and the list of stop words, such as "the" and "and", which don't tell one album or artist from another. bae-text depends on no other bae crate, so the catalog service's WebAssembly module can use it, as bae-types does |
-| bae-catalog-service | catalog service | the code that answers the service's requests (§10) and the format of its files, with the reads of storage and the count of requests behind one trait |
-| bae-catalog-worker | catalog service | that code as a WebAssembly module, and the Worker's JavaScript that reads storage and counts requests for it |
-| bae-catalog-job | catalog service | the job that builds a catalog's files from its dump and updates the service, and the JavaScript of the Worker that runs the job in a container, stores what it writes and emails a failure |
+| bae-catalog-service | service | the code that answers the service's requests (§10.1) and the format of its files, with the reads of storage and the count of requests behind one trait |
+| bae-catalog-worker | service | that code as a WebAssembly module, and the Worker's JavaScript that reads storage and counts requests for it |
+| bae-catalog-job | service | the job that builds a catalog's files from its dump and updates the service, and the JavaScript of the Worker that runs the job in a container, stores what it writes and emails a failure |
+| bae-storage-worker | service | the storage service (§10.2): coven's rules for it as a WebAssembly module, the Worker's JavaScript that keeps a library's records and sends the requests to Backblaze, and `storage-permit`, which signs the permits |
 | bae-gen | build tool | what the generators share, with nothing beneath it but std: the write that leaves a generated file alone when its bytes did not change |
 | bae-loc | build tool | the string catalog: checks it and writes each platform's resources |
 | bae-app-icon | build tool | the Linux app's icons, drawn from the design system's sheep |
@@ -14417,14 +14478,20 @@ GitHub built and which tests ran and passed. A published release also has the
 source of the libraries that the LGPL covers, with the scripts that build them.
 On Linux that includes libfuse, which the AppImage runtime contains.
 
-The catalog service (§10) has a release of its own, which a person runs from the
-source it releases. The release deploys the Worker that answers requests, then
-the one that runs the update job, with the image of its container, and starts an
-update. The release calls the job's Worker with the login of Cloudflare's
-account, and nothing on the internet can make that call. A release during an
-update stops with an error. After a change to the format of the service's files,
-the service fails a catalog's requests from the release until the update has
-switched that catalog.
+The catalog service (§10.1) has a release of its own, which a person runs from
+the source it releases. The release deploys the Worker that answers requests,
+then the one that runs the update job, with the image of its container, and
+starts an update. The release calls the job's Worker with the login of
+Cloudflare's account, and nothing on the internet can make that call. A release
+during an update stops with an error. After a change to the format of the
+service's files, the service fails a catalog's requests from the release until
+the update has switched that catalog.
+
+The storage service (§10.2) has a release of its own too, which a person runs
+from the source it releases. The release deploys the service's Worker with the
+settings in a file on that Mac: the public half of the key pair that signs the
+permits, and each region's bucket with its key. They go to Cloudflare as the
+Worker's secrets.
 
 ### 11.11 GitHub's check of main
 

@@ -8,7 +8,7 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 
 package(default_visibility = ["//visibility:public"])
 
-# The catalog service's Worker, a WebAssembly module (bazel/catalog_service.bzl).
+# The Workers of bae's services, WebAssembly modules (bazel/catalog_service.bzl).
 platform(
     name = "wasm32",
     constraint_values = [

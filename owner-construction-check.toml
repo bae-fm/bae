@@ -47,6 +47,7 @@ crate_order = [
     "bae-catalogs",
     "bae-catalog-service",
     "bae-catalog-worker",
+    "bae-storage-worker",
     "bae-catalog-job",
     "bae-local-cache",
     "bae-records",
@@ -1052,6 +1053,9 @@ task_types = [
     "bae_catalog_worker::WorkerHost",
     "bae_catalog_worker::Answer",
     "bae_catalog_worker::Sent",
+    # What a library at the storage service reads, writes and sends by, which
+    # its Worker's module builds as it opens the library.
+    "bae_storage_worker::host::WorkerHost",
     # What one update of the catalog service's data builds: the text of one dump
     # file as it is decompressed, the job's Worker as the update calls it,
     # the update itself, and its look-ups in one copy of the version it built.
@@ -2548,6 +2552,10 @@ task_types = [
 # What the catalog service keeps between requests, and the requests being
 # answered, which the Worker's process shares.
 "service/bae-catalog-worker/src/lib.rs" = ["SERVICE", "RUNNING"]
+
+# The one library of an instance of the storage service's module, and the runs
+# that wait for the supplier, which the instance shares.
+"service/bae-storage-worker/src/lib.rs" = ["LIBRARY", "RUNNING", "bae_open"]
 
 # An owner's constructor, clone or inner struct builds the owner, and the
 # parts it holds that nothing else shares; a static holds what the process

@@ -1,4 +1,4 @@
-"""Releases the catalog service (spec/bae.md §10) from the source it is run from:
+"""Releases the catalog service (spec/bae.md §10.1) from the source it is run from:
 creates the buckets that are missing, deploys the Worker that answers requests
 and the one that updates the data, with the image of its container, and starts
 an update.
@@ -123,14 +123,25 @@ class Wrangler:
             check=True,
         ).stdout
 
-    def deploy(self, settings, files):
-        """Deploy the Worker with `settings` and `files`, by their names."""
+    def deploy(self, settings, files, secrets=None):
+        """Deploy the Worker with `settings` and `files`, by their names. Its
+        `secrets`, by their names, go to wrangler through a pipe and to no
+        file."""
+        command, stated = self.command("deploy"), None
+        if secrets is not None:
+            command += ["--secrets-file", "/dev/stdin"]
+            stated = json.dumps(secrets)
         with tempfile.TemporaryDirectory() as staged:
             for name, source in files.items():
                 shutil.copyfile(source, Path(staged) / name)
             (Path(staged) / "wrangler.json").write_text(json.dumps(settings))
             subprocess.run(
-                self.command("deploy"), cwd=staged, env=self.environment, check=True
+                command,
+                input=stated,
+                text=True,
+                cwd=staged,
+                env=self.environment,
+                check=True,
             )
 
     def call_job(self, script, job, method, *arguments):

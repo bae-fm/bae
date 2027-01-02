@@ -1,0 +1,24 @@
+[package]
+name = "bae-storage-worker"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_storage_worker"
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+# The service's rules. Its records and requests are this crate's.
+coven-service = { workspace = true }
+# The settings and the supplier's requests cross to the JavaScript as JSON.
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+
+[lints]
+workspace = true

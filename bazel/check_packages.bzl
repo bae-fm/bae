@@ -317,6 +317,7 @@ PACKAGES = {
     "service/bae-catalog-job": ["any", "bazel", "cargo", "cargo_toml", "js", "json", "rs", "toml"],
     "service/bae-catalog-service": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "service/bae-catalog-worker": ["any", "bazel", "cargo", "cargo_toml", "js", "json", "rs", "toml"],
+    "service/bae-storage-worker": ["any", "bazel", "cargo", "cargo_toml", "js", "json", "rs", "toml"],
     "tools/bae-app-icon": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "tools/bae-desktop-cfg": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],
     "tools/bae-fragments-build": ["any", "bazel", "cargo", "cargo_toml", "rs", "toml"],

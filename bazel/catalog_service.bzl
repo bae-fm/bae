@@ -1,10 +1,11 @@
-"""What the catalog service's release ships (service/release.py).
+"""What the releases of bae's services ship (service/release.py and
+service/release_storage.py).
 
-Both programs are optimized and stripped, as each of bae's releases is
+Each program is optimized and stripped, as each of bae's releases is
 (release.bzl). No crash reporter reads their symbols, so they keep no line
-tables. The Worker's WebAssembly module is bae-catalog-worker built for the
-Worker. The update job is built for the Linux container that runs it, and the
-container's image has the files of the Debian sysroot that the job loads.
+tables. Each Worker's WebAssembly module is a crate built for the Worker. The
+catalog service's update job is built for the Linux container that runs it, and
+the container's image has the files of the Debian sysroot that the job loads.
 """
 
 _LTO = "@rules_rust//rust/settings:lto"
@@ -58,8 +59,7 @@ def _worker_module_impl(ctx):
     if len(modules) != 1:
         fail("the library builds no one .wasm file: %s" % ctx.files.library)
 
-    # The name the Worker's JavaScript imports.
-    module = ctx.actions.declare_file("bae_catalog_worker.wasm")
+    module = ctx.actions.declare_file(ctx.attr.out)
     ctx.actions.symlink(output = module, target_file = modules[0])
     return DefaultInfo(files = depset([module]))
 
@@ -67,6 +67,10 @@ worker_module = rule(
     implementation = _worker_module_impl,
     attrs = {
         "library": attr.label(cfg = _worker_transition, mandatory = True),
+        "out": attr.string(
+            doc = "The module's file name, which the Worker's JavaScript imports.",
+            mandatory = True,
+        ),
     },
 )
 
