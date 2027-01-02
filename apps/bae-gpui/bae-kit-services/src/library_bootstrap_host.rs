@@ -68,6 +68,13 @@ pub enum BootstrapOutcome<P, J, R> {
     SavedCodeRemoved,
 }
 
+/// The library that a join, a restore or a reset made, ready to open, and what failed once it was
+/// made.
+pub struct PreparedSetup<P> {
+    pub library: Arc<P>,
+    pub warning: Option<BridgeError>,
+}
+
 /// The join or restore that core answers is unfinished, to go on with.
 #[derive(Clone)]
 pub enum UnfinishedSetup<J, R> {
@@ -90,7 +97,7 @@ impl From<BridgeUnfinishedSetup>
 pub type HostSetup<H> =
     UnfinishedSetup<<H as LibraryBootstrapHost>::Join, <H as LibraryBootstrapHost>::Restore>;
 
-/// What a host answers a join, a restore or a reset.
+/// What a host answers a join or a restore.
 pub type SetupAnswer<H> = Result<
     BootstrapOutcome<
         <H as LibrarySetup>::Prepared,
@@ -99,6 +106,10 @@ pub type SetupAnswer<H> = Result<
     >,
     BridgeError,
 >;
+
+/// What a host answers a reset.
+pub type ResetAnswer<H> = Result<PreparedSetup<<H as LibrarySetup>::Prepared>, BridgeError>;
+
 type Restore<H> =
     RestoreLibrary<<H as LibraryBootstrapHost>::Restore, <H as crate::LibraryHost>::Opening>;
 
@@ -170,7 +181,7 @@ pub trait LibraryBootstrapHost: LibrarySetup<Setup: BootstrapFollowing> {
         request: ResetLibrary,
         setup: Arc<Self::Setup>,
         cancellation: Arc<BridgeCancellation>,
-    ) -> impl Future<Output = SetupAnswer<Self>> + Send;
+    ) -> impl Future<Output = ResetAnswer<Self>> + Send;
 
     /// Removes bae's state from this computer and makes one library from the profile file at
     /// `profile`, before any library opens. Answers with the new library's id.
@@ -186,7 +197,6 @@ pub trait LibraryBootstrapHost: LibrarySetup<Setup: BootstrapFollowing> {
 pub enum BootstrapRun<H: LibraryBootstrapHost> {
     Join(JoinLibrary<H::Join>),
     Restore(Restore<H>),
-    Reset(ResetLibrary),
 }
 
 impl LibraryBootstrapHost for BridgeHost {
@@ -281,7 +291,7 @@ impl LibraryBootstrapHost for BridgeHost {
         request: ResetLibrary,
         setup: Arc<Self::Setup>,
         cancellation: Arc<BridgeCancellation>,
-    ) -> SetupAnswer<Self> {
+    ) -> ResetAnswer<Self> {
         let BridgePreparedLibrary { library, warning } = match request {
             ResetLibrary::Confirm { library_id, device_name } => {
                 self.reset_device(library_id, device_name, setup).await?
@@ -290,7 +300,7 @@ impl LibraryBootstrapHost for BridgeHost {
                 self.reset_device_signed_in(library_id, device_name, setup, cancellation).await?
             }
         };
-        Ok(BootstrapOutcome::Prepared { library, warning })
+        Ok(PreparedSetup { library, warning })
     }
 
     #[cfg(all(feature = "dev-reset", unix))]

@@ -3,10 +3,9 @@
 use std::rc::Weak;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{BridgeError, BridgeStoredAt};
+use bae_gpui_bae_kit::BridgeStoredAt;
 use bae_gpui_bae_kit_services::{
-    BootstrapFinished, BootstrapOutcome, BootstrapRun, LibraryBootstrap, LibraryBootstrapHost,
-    ResetLibrary, SetupAnswer,
+    LibraryBootstrap, LibraryBootstrapHost, PreparedSetup, ResetAnswer, ResetLibrary,
 };
 use bae_gpui_services::{
     desktop_services::DesktopServices,
@@ -28,8 +27,7 @@ use crate::{
 /// A reset running: what runs it, and where its answer arrives.
 pub(super) struct RunningReset<H: LibraryBootstrapHost> {
     _bootstrap: Entity<LibraryBootstrap<H>>,
-    _finished: Subscription,
-    answer: async_channel::Receiver<SetupAnswer<H>>,
+    answer: async_channel::Receiver<ResetAnswer<H>>,
 }
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
@@ -179,20 +177,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         from: BridgeStoredAt,
         cx: &mut Context<Self>,
     ) -> RunningReset<H> {
-        let bootstrap = cx.new(|_| LibraryBootstrap::<H>::default());
         let (answered, answer) = async_channel::bounded(1);
-        let finished = cx.subscribe(&bootstrap, move |_, bootstrap, _: &BootstrapFinished, cx| {
-            let outcome = bootstrap
-                .update(cx, |bootstrap, _| bootstrap.take_answer())
-                .expect("a finished reset has an answer");
-            // A newer request leaves nothing waiting for the answer.
-            drop(answered.try_send(outcome));
-        });
-        bootstrap.update(cx, |bootstrap, cx| {
-            bootstrap.start(
+        let bootstrap = cx.new(|cx| {
+            LibraryBootstrap::<H>::reset(
                 services.host.clone(),
-                BootstrapRun::Reset(reset),
-                services.wiring.reporter().clone(),
+                reset,
+                answered,
+                services.wiring.reporter(),
                 services.wiring.unanswered(),
                 log_feed_failure,
                 cx,
@@ -208,7 +199,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         )
         .expect("a reset that started runs");
         self.set_screen(AppScreen::Loading(LoadingWork::Resetting(view)), cx);
-        RunningReset { _bootstrap: bootstrap, _finished: finished, answer }
+        RunningReset { _bootstrap: bootstrap, answer }
     }
 
     /// Opens what `reset` made, or returns to the screen that `offered` it: with why it failed,
@@ -218,24 +209,15 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         reset: ResetLibrary,
         offered: ResetPrompt,
         shown_before: Option<LoadError>,
-        answer: SetupAnswer<H>,
+        answer: ResetAnswer<H>,
         cx: &mut Context<Self>,
     ) {
         let error = match answer {
-            Ok(BootstrapOutcome::Prepared { library, warning }) => {
+            Ok(PreparedSetup { library, warning }) => {
                 self.copy_reset_finished(reset.library_id());
                 self.open_prepared_library(library, warning, cx)
                     .expect("a reset runs over a running library host");
                 return;
-            }
-            Ok(
-                BootstrapOutcome::Declined
-                | BootstrapOutcome::UnderWay(_)
-                | BootstrapOutcome::SavedCodeRemoved,
-            ) => {
-                let detail = "A reset answered without a library";
-                self.reporter.bug_reports().report("Reset the library on this computer", detail);
-                BridgeError::internal(detail)
             }
             Err(error) => error,
         };

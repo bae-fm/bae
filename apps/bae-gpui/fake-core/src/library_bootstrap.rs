@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     BridgeErrorCategory, BridgeFastValue, BridgeInviteInfo, BridgeS3Credentials,
 };
 use bae_gpui_bae_kit_services::{
-    BootstrapOutcome, HostSetup, JoinControl, JoinLibrary, LibraryBootstrapHost, ResetLibrary,
-    RestoreLibrary, SetupAnswer, UnfinishedSetup,
+    BootstrapOutcome, HostSetup, JoinControl, JoinLibrary, LibraryBootstrapHost, PreparedSetup,
+    ResetAnswer, ResetLibrary, RestoreLibrary, SetupAnswer, UnfinishedSetup,
 };
 
 use crate::{
@@ -126,12 +126,28 @@ impl FakeBootstrap {
             .deliver_step(BridgeFastValue::BootstrapStep { step });
     }
 
-    pub(super) async fn run(&self, line: &OwedAnswers, op: &str, arguments: &str) -> Outcome {
+    async fn run(&self, line: &OwedAnswers, op: &str, arguments: &str) -> Outcome {
         line.call(op, arguments, || {
             let staged = self.answers.lock().unwrap().pop_front();
             staged.unwrap_or_else(|| line.unexpected(RecordedCall::new(op, arguments)))
         })
         .await
+    }
+
+    /// Runs a call that answers a library or an error: a test that staged another outcome for it
+    /// fails.
+    pub(super) async fn prepared(
+        &self,
+        line: &OwedAnswers,
+        op: &str,
+        arguments: &str,
+    ) -> ResetAnswer<FakeBridgeHost> {
+        match self.run(line, op, arguments).await? {
+            BootstrapOutcome::Prepared { library, warning } => {
+                Ok(PreparedSetup { library, warning })
+            }
+            _ => line.unexpected(RecordedCall::new(op, arguments)),
+        }
     }
 }
 
@@ -287,7 +303,7 @@ impl LibraryBootstrapHost for FakeBridgeHost {
         request: ResetLibrary,
         setup: Arc<FakeLibrarySetup>,
         cancellation: Arc<BridgeCancellation>,
-    ) -> Outcome {
+    ) -> ResetAnswer<Self> {
         let (cancelled, _guard) = cancellation.watched();
         // A reset that signs in first says so before it answers.
         if matches!(request, ResetLibrary::ConfirmSignedIn { .. }) {
@@ -301,12 +317,12 @@ impl LibraryBootstrapHost for FakeBridgeHost {
             ResetLibrary::Confirm { .. } => "reset_device",
             ResetLibrary::ConfirmSignedIn { .. } => "reset_device_signed_in",
         };
-        let outcome = self.bootstrap.run(&self.line, op, request.library_id()).await;
+        let answer = self.bootstrap.prepared(&self.line, op, request.library_id()).await;
         // A cancelled sign-in ends as cancelled, whatever answer it was owed.
         if *cancelled.borrow() {
             return Err(BridgeError::Cancelled);
         }
-        outcome
+        answer
     }
 
     #[cfg(all(feature = "dev-reset", unix))]

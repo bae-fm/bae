@@ -12,7 +12,7 @@ use gpui::{Context, EventEmitter, Task};
 
 use crate::{
     BootstrapFollowing, BootstrapRun, JoinControl, LibraryBootstrapHost, LibraryOpenProgress,
-    LibrarySetupObject, RestoreLibrary, SetupAnswer,
+    LibrarySetupObject, ResetAnswer, ResetLibrary, RestoreLibrary, SetupAnswer,
 };
 
 enum Control<C> {
@@ -44,6 +44,7 @@ type Command<H> = Pin<Box<dyn Future<Output = SetupAnswer<H>>>>;
 
 pub struct LibraryBootstrap<H: LibraryBootstrapHost> {
     running: Option<Running<H>>,
+    /// What a join or a restore answered, until the form takes it.
     answer: Option<SetupAnswer<H>>,
 }
 
@@ -171,22 +172,10 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
                 let command = host.restore(request, setup.clone(), control.clone());
                 (Control::Call(control), Box::pin(command))
             }
-            BootstrapRun::Reset(request) => {
-                let control = BridgeCancellation::new();
-                let command = host.reset(request, setup.clone(), control.clone());
-                (Control::Call(control), Box::pin(command))
-            }
         };
-        let mut sent = unanswered.command();
-        let operation = cx.spawn(async move |model, cx| {
-            let answer = sent.run(command).await;
-            model.update_unless_released(cx, |model, cx| {
-                model.running.take();
-                model.answer = Some(answer);
-                cx.emit(BootstrapFinished);
-                cx.notify();
-            });
-            drop(sent);
+        let operation = Self::run(command, unanswered, cx, |model, answer, cx| {
+            model.answer = Some(answer);
+            cx.emit(BootstrapFinished);
         });
         self.running = Some(Self::follow(
             &setup,
@@ -199,6 +188,56 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
             cx,
         ));
         cx.notify();
+    }
+
+    /// The run of the reset `request`, which sends what core answers to `answered`. Dropping this
+    /// drops the call, and nothing arrives.
+    pub fn reset(
+        host: Arc<H>,
+        request: ResetLibrary,
+        answered: async_channel::Sender<ResetAnswer<H>>,
+        reporter: &BugReports,
+        unanswered: &UnansweredCount,
+        report_error: impl Fn(BridgeError) + 'static,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let setup = host.clone().setup();
+        let control = BridgeCancellation::new();
+        let command = host.reset(request, setup.clone(), control.clone());
+        let operation = Self::run(command, unanswered, cx, move |_, answer, _| {
+            // A newer request leaves nothing waiting for the answer.
+            drop(answered.try_send(answer));
+        });
+        let running = Self::follow(
+            &setup,
+            Control::Call(control),
+            None,
+            Some(operation),
+            reporter,
+            unanswered,
+            Rc::new(report_error),
+            cx,
+        );
+        Self { running: Some(running), answer: None }
+    }
+
+    /// Runs `command`, and gives its answer to `finished` once nothing runs here.
+    fn run<A: 'static>(
+        command: impl Future<Output = A> + 'static,
+        unanswered: &UnansweredCount,
+        cx: &mut Context<Self>,
+        finished: impl FnOnce(&mut Self, A, &mut Context<Self>) + 'static,
+    ) -> Task<()> {
+        let mut sent = unanswered.command();
+        cx.spawn(async move |model, cx| {
+            let answer = sent.run(command).await;
+            model.update_unless_released(cx, |model, cx| {
+                model.running.take();
+                finished(model, answer, cx);
+                cx.notify();
+            });
+            drop(sent);
+        })
     }
 
     /// Follows where the run of `setup` stands and the steps it counts.

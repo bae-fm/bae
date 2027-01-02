@@ -82,7 +82,7 @@ pub use album_search::{album_search_rows, AlbumSearchOpener};
 pub use app_service::{AppService, PlaybackReadings};
 pub use async_subscription_reader::AsyncSubscriptionReader;
 pub use bootstrap_code_form::{
-    BootstrapCodeForm, CodeAction, CodeStep, CodeTarget, FinishAgain, PreparedSetup, RunningCode,
+    BootstrapCodeForm, CodeAction, CodeStep, CodeTarget, FinishAgain, RunningCode,
 };
 pub use bridge_list_queries::{
     BesideRows, BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, ListWindow,
@@ -132,7 +132,8 @@ pub use library::{
 pub use library_bootstrap::{BootstrapFinished, LibraryBootstrap};
 pub use library_bootstrap_host::{
     BootstrapFollowing, BootstrapOutcome, BootstrapRun, HostSetup, JoinControl, JoinLibrary,
-    LibraryBootstrapHost, ResetLibrary, RestoreLibrary, SetupAnswer, UnfinishedSetup,
+    LibraryBootstrapHost, PreparedSetup, ResetAnswer, ResetLibrary, RestoreLibrary, SetupAnswer,
+    UnfinishedSetup,
 };
 pub use library_closing_steps::LibraryClosingSteps;
 pub use library_create::{CreateLibraryForm, LibrarySetup};

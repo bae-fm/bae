@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeStoredAt, BridgeUnfinishedRemoval,
 };
 use bae_gpui_bae_kit_services::{
-    BootstrapOutcome, LibraryLoadingObject, LibraryStartup, OpenAnswer, OpenedHandle, StartupAnswer,
+    LibraryLoadingObject, LibraryStartup, OpenAnswer, OpenedHandle, PreparedSetup, StartupAnswer,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -248,14 +248,11 @@ impl FakeBridgeHost {
                 unanswered: false,
             });
         }
-        let outcome = self.bootstrap.run(&self.line, name, library_id).await;
+        let answer = self.bootstrap.prepared(&self.line, name, library_id).await;
         // A cancelled finishing ends as cancelled, whatever answer it was owed.
-        let outcome = if *cancelled.borrow() { Err(BridgeError::Cancelled) } else { outcome };
-        let (made, warning) = match outcome {
-            Ok(BootstrapOutcome::Prepared { library, warning }) => (library, warning),
-            Ok(_) => self.line.unexpected(RecordedCall::new(name, library_id)),
-            Err(error) => return Err(finishing.stopped(error)),
-        };
+        let answer = if *cancelled.borrow() { Err(BridgeError::Cancelled) } else { answer };
+        let PreparedSetup { library: made, warning } =
+            answer.map_err(|error| finishing.stopped(error))?;
         loading.say(BridgeStartWork::Opening);
         let request = RecordedCall::new("open", &restore_playback.to_string());
         let session = self.line.answer_open(request).await;

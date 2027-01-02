@@ -14,7 +14,7 @@ use gpui::{Context, Entity, EventEmitter, Subscription};
 
 use crate::{
     BootstrapOutcome, BootstrapRun, HostSetup, JoinLibrary, LibraryBootstrap, LibraryBootstrapHost,
-    RestoreLibrary, SetupAnswer, UnfinishedSetup,
+    PreparedSetup, RestoreLibrary, SetupAnswer, UnfinishedSetup,
 };
 
 pub enum CodeTarget {
@@ -62,12 +62,6 @@ enum Attempt {
     /// The finishing of a restore over this computer's copy, which the app's open of the library
     /// runs.
     Finishing,
-}
-
-/// The library a finished setup made, which the form emits once.
-pub struct PreparedSetup<P> {
-    pub library: Arc<P>,
-    pub warning: Option<BridgeError>,
 }
 
 /// The person asks for the library to be opened again, which finishes its restore from what core
