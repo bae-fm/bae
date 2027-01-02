@@ -35,6 +35,10 @@ impl BridgeStartWork {
 /// What the app shows once it started.
 #[derive(uniffi::Record)]
 pub struct BridgeStartup {
+    #[expect(
+        clippy::owner_hands_out_dependency,
+        reason = "gives the app the library that its call opened"
+    )]
     pub answer: BridgeStartupAnswer,
     /// A removal that stopped before its library was deleted, which is still
     /// on this device. The app tells of it over whatever `answer` shows: no
@@ -74,6 +78,10 @@ pub enum BridgeStartupAnswer {
 /// A library that opened.
 #[derive(uniffi::Record)]
 pub struct BridgeOpened {
+    #[expect(
+        clippy::owner_hands_out_dependency,
+        reason = "gives the app the library that its call opened"
+    )]
     pub library: Arc<crate::AppHandle>,
     /// What failed once a reset or restore that bae finished first had put the
     /// library in place.

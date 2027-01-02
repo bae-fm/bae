@@ -73,11 +73,11 @@ impl BridgeHost {
         loading: Arc<BridgeLibraryLoading>,
         cancel: tokio::sync::watch::Receiver<bool>,
     ) -> LibraryStart<HostOpener> {
-        LibraryStart {
-            app_dir: self.app_dir.clone(),
-            coven: self.coven.clone(),
-            diagnostics: self.diagnostics.clone(),
-            opener: Arc::new(HostOpener {
+        LibraryStart::new(
+            self.app_dir.clone(),
+            self.coven.clone(),
+            self.diagnostics.clone(),
+            Arc::new(HostOpener {
                 host: Arc::clone(self),
                 restore_playback,
                 work: loading.work(),
@@ -85,7 +85,7 @@ impl BridgeHost {
                 loading,
             }),
             cancel,
-        }
+        )
     }
 
     /// What opening a library came to, as the app reads it. A library that

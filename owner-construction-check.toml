@@ -856,7 +856,21 @@ non_owner_types = [
     # bridge: the joined library's handle, with what failed once it was
     # published.
     "bae_bridge::types::bootstrap::BridgeBootstrapResult",
+    "bae_bridge::types::bootstrap::BridgePreparedLibrary",
     "bae_app_base::bootstrap::JoinedLibrary",
+    # What starting the app or opening a library from a list hands the app: the
+    # opened library's handle, or why none opened.
+    "bae_bridge::types::startup::BridgeStartup",
+    "bae_bridge::types::startup::BridgeStartupAnswer",
+    "bae_bridge::types::startup::BridgeOpened",
+    # What one call of the app that starts bae or opens a library is started with,
+    # with that call's cancel.
+    "bae_app_base::startup::LibraryStart",
+    # What that call opens the library with on the bridge's host, and what the
+    # app passes the call to follow it: where it says what it does and reports
+    # the steps of the open and of the finishing.
+    "bae_bridge::host::startup::HostOpener",
+    "bae_bridge::screens::setup::BridgeLibraryLoading",
     # The paired transfer feeds hand the app the streams they write.
     "bae_bridge_transfers::types::events_and_transfers::BridgeOutboxFeeds",
     "bae_bridge_transfers::types::events_and_transfers::BridgeMoveToThisDeviceFeeds",
@@ -1565,6 +1579,7 @@ task_types = [
     "bae_bridge_settings::screens::SavingSubscription",
     "bae_bridge_import::screens::ScanningFoldersSubscription",
     "bae_bridge::screens::setup::SetupStatesSubscription",
+    "bae_bridge::screens::setup::StartWorkSubscription",
     "bae_bridge::screens::local_network::LocalNetworkRefusedSubscription",
     "bae_bridge_transfers::screens::storage::StorageDownloadQueueSubscription",
     "bae_bridge_transfers::screens::storage::StorageOutputQueueSubscription",
@@ -2083,9 +2098,13 @@ task_types = [
 # the adapter is built where it arrives.
 "bae-bridge/playback/src/commands.rs" = ["BridgePlayback::set_local_time_zone"]
 # The app makes a cancel for each call it may stop while the call runs, and
-# the call takes the cancel's signal with the guard that sends it when the
-# call's future drops.
-"bae-bridge/shared/src/cancellation.rs" = ["BridgeCancellation::new", "BridgeCancellation::watched"]
+# the call takes the cancel's signal. A call that stops when its future drops
+# takes the signal with the guard that sends it then.
+"bae-bridge/shared/src/cancellation.rs" = [
+    "BridgeCancellation::new",
+    "BridgeCancellation::signal",
+    "BridgeCancellation::watched",
+]
 # The app makes a turn for each picture it asks for and changes it while
 # the call runs.
 "bae-bridge/shared/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]
@@ -2385,11 +2404,22 @@ task_types = [
     "BridgeHost::resume_join",
     "BridgeHost::resume_restore",
     "BridgeHost::reset_device",
+    "BridgeHost::reset_device_signed_in",
     "BridgeJoinControl::new",
 ]
 # An owner's constructor builds the owner and the parts it holds that nothing
 # else shares.
 "bae-bridge/src/host/library_sessions.rs" = ["LibrarySessions::new", "OpenLibrary::new"]
+# Starting the app and opening a library from a list open the library. A UI test's
+# launch creates the library that the start then opens.
+"bae-bridge/src/host/startup.rs" = [
+    "HostOpener::open",
+    "HostOpener::open_finished",
+    "BridgeHost::start_app",
+    "BridgeHost::open_library",
+    "BridgeHost::finish_reset_signed_in",
+    "BridgeHost::create_test_library",
+]
 # A dev reset creates the library and opens it.
 "bae-bridge/src/host/dev_reset.rs" = ["BridgeHost::run_dev_reset"]
 # The sink, clock and id source the app built at launch, taken back as core's
@@ -2406,6 +2436,7 @@ task_types = [
 "bae-bridge/src/setup.rs" = ["OpenedLibrary::open", "OpenedLibrary::new"]
 # A bootstrap's outcome carries the library it opened.
 "bae-bridge/src/types/bootstrap.rs" = [
+    "BridgePreparedLibrary::new",
     "BridgeBootstrapResult::opened",
     "BridgeBootstrapResult::joined",
     "BridgeBootstrapResult::failure",

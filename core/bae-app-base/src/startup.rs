@@ -100,17 +100,27 @@ pub enum OpenOutcome<T> {
 
 /// Starts bae and opens its libraries on one device.
 pub struct LibraryStart<O> {
-    pub app_dir: bae_app_dir::AppDir,
-    pub coven: coven::Coven,
-    pub diagnostics: Diagnostics,
-    pub opener: Arc<O>,
-    /// Turns true once the person cancels, or the app replaces this call with
-    /// another. It stops finishing a restore, and the sign-in before finishing
-    /// a reset.
-    pub cancel: watch::Receiver<bool>,
+    app_dir: bae_app_dir::AppDir,
+    coven: coven::Coven,
+    diagnostics: Diagnostics,
+    opener: Arc<O>,
+    cancel: watch::Receiver<bool>,
 }
 
 impl<O: LibraryOpener> LibraryStart<O> {
+    /// The start of the libraries of `app_dir` through `opener`. `cancel` turns
+    /// true once the person cancels, or the app replaces this call with another.
+    /// It stops finishing a restore, and the sign-in before finishing a reset.
+    pub fn new(
+        app_dir: bae_app_dir::AppDir,
+        coven: coven::Coven,
+        diagnostics: Diagnostics,
+        opener: Arc<O>,
+        cancel: watch::Receiver<bool>,
+    ) -> Self {
+        Self { app_dir, coven, diagnostics, opener, cancel }
+    }
+
     /// Find this device's unfinished removals and libraries, and open the
     /// first library whose name can be read.
     pub async fn start(&self) -> Startup<O::Library> {

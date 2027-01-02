@@ -123,7 +123,7 @@ impl NothingUnderWay {
 
     /// Coven says that a join or a restore holds the library on this device,
     /// so finding none is a bug: `answer` fails as one, and bae reports it.
-    fn is_a_reported_bug(self, answer: Result<BridgeBootstrapResult, BridgeError>) {
+    fn is_a_reported_bug(&self, answer: Result<BridgeBootstrapResult, BridgeError>) {
         assert!(matches!(
             answer.err(),
             Some(BridgeError::Diagnostic {

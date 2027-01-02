@@ -101,13 +101,13 @@ impl Device {
     }
 
     fn library_start(self: &Arc<Self>, cancel: watch::Receiver<bool>) -> LibraryStart<Self> {
-        LibraryStart {
-            app_dir: self.app_dir.clone(),
-            coven: self.installation.clone(),
-            diagnostics: Diagnostics::noop(),
-            opener: self.clone(),
+        LibraryStart::new(
+            self.app_dir.clone(),
+            self.installation.clone(),
+            Diagnostics::noop(),
+            self.clone(),
             cancel,
-        }
+        )
     }
 
     async fn start(self: &Arc<Self>) -> Startup<coven::StoreId> {

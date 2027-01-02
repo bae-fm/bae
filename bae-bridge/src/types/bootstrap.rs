@@ -137,6 +137,10 @@ impl BridgeClosingStep {
 /// A library that a restore, a join or a device reset left ready to open.
 #[derive(Clone, uniffi::Record)]
 pub struct BridgePreparedLibrary {
+    #[expect(
+        clippy::owner_hands_out_dependency,
+        reason = "gives the app the library that its call left ready to open"
+    )]
     pub library: Arc<crate::OpenedLibrary>,
     /// What failed once the library was published: keeping it on this device,
     /// or a joined library's first load, such as one that lost its storage
