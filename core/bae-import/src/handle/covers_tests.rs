@@ -476,6 +476,9 @@ async fn refreshing_a_linked_cover_gallery_reads_the_link_once() {
         )
         .await
         .unwrap();
+    // The pick asked Discogs for the release, and a task of its own records
+    // what the answer proved about the key, which reads the preferences.
+    handle.services.catalogs.wait_for_writes().await;
     let counter = handle.services.store.track_work_for_test().await.unwrap();
     handle.require_release_candidate(&key).await.unwrap();
     let candidate_reads = counter.take().app_read_statements;
