@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{BridgeError, BridgeStoredAt};
 use bae_gpui_bae_kit_services::{
     BootstrapFinished, BootstrapOutcome, BootstrapRun, LibraryBootstrap, LibraryBootstrapHost,
-    LibrarySetup, ResetLibrary,
+    ResetLibrary, SetupAnswer,
 };
 use bae_gpui_services::{
     desktop_services::DesktopServices,
@@ -29,10 +29,8 @@ use crate::{
 pub(super) struct RunningReset<H: LibraryBootstrapHost> {
     _bootstrap: Entity<LibraryBootstrap<H>>,
     _finished: Subscription,
-    answer: async_channel::Receiver<ResetAnswer<H>>,
+    answer: async_channel::Receiver<SetupAnswer<H>>,
 }
-
-type ResetAnswer<H> = Result<BootstrapOutcome<<H as LibrarySetup>::Prepared>, BridgeError>;
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
     /// Waits for the answer of `reset`, and gives it to `root` unless a newer request replaced
@@ -220,7 +218,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         reset: ResetLibrary,
         offered: ResetPrompt,
         shown_before: Option<LoadError>,
-        answer: ResetAnswer<H>,
+        answer: SetupAnswer<H>,
         cx: &mut Context<Self>,
     ) {
         let error = match answer {
@@ -232,8 +230,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             }
             Ok(
                 BootstrapOutcome::Declined
-                | BootstrapOutcome::JoinRequestSent
-                | BootstrapOutcome::CallUnderWay { .. }
+                | BootstrapOutcome::UnderWay(_)
                 | BootstrapOutcome::SavedCodeRemoved,
             ) => {
                 let detail = "A reset answered without a library";

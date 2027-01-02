@@ -26,7 +26,7 @@ struct CreateLibraryFormTests {
             },
             savedRestoreCodes: { .preview([]) },
             forgetSavedRestoreCode: { _ in throw CancellationError() },
-            unfinishedSetup: { _ in nil },
+            unfinishedSetup: { nil },
             unfinishedJoinFor: { _ in nil },
             discardUnfinishedInstallation: { _ in throw CancellationError() },
             makeBootstrap: {

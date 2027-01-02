@@ -4,8 +4,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeErrorDetails,
-    BridgeConfig, BridgeError, BridgeOpenError,
+    bridge_words::BridgeErrorDetails, BridgeConfig, BridgeError, BridgeOpenError,
 };
 use gpui::{App, AsyncApp, BackgroundExecutor};
 

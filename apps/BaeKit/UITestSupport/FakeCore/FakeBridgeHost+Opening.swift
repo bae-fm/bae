@@ -195,7 +195,7 @@
                     ),
                     warning: warning
                 )
-            case .savedCodeRemoved, .declined, .joinRequestSent, .callUnderWay:
+            case .savedCodeRemoved, .declined, .underWay:
                 throw line.fail(
                     "Finishing \(libraryId) answered what opens no library"
                 )

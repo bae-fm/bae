@@ -45,7 +45,7 @@ final class WelcomeReads {
             createLibrary: { _, _ in throw UnservedReadError() },
             savedRestoreCodes: { [savedCodes] in .preview(savedCodes) },
             forgetSavedRestoreCode: { _ in throw UnservedReadError() },
-            unfinishedSetup: { [unreadableInstallation] _ in
+            unfinishedSetup: { [unreadableInstallation] in
                 guard let unreadableInstallation else { return nil }
                 throw BridgeError.Diagnostic(
                     category: .unfinishedInstallationUnreadable(
@@ -151,7 +151,6 @@ extension ShotScene {
                     bugReporter: BugReports(CoreBugReporter())
                 )
             },
-            unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
             localNetwork: LocalNetworkAccess(refused: false),
             bugReporter: BugReports(CoreBugReporter()),

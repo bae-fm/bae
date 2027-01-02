@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     BridgeBootstrapResult, BridgeBootstrapState, BridgeCancellation, BridgeCodeInfo,
     BridgeCodeMetadata, BridgeError, BridgeHost, BridgeInviteInfo, BridgeJoinControl,
     BridgeLibrarySetup, BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore,
-    BridgeUnfinishedSetup, OpenedLibrary,
+    BridgeUnfinishedSetup,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
@@ -56,16 +56,14 @@ impl ResetLibrary {
     }
 }
 
-pub enum BootstrapOutcome<P> {
+pub enum BootstrapOutcome<P, J, R> {
     Prepared {
         library: Arc<P>,
         warning: Option<BridgeError>,
     },
     Declined,
-    JoinRequestSent,
-    CallUnderWay {
-        library_id: String,
-    },
+    /// The run goes on as this join or restore, which this computer has under way.
+    UnderWay(UnfinishedSetup<J, R>),
     /// The answer of a restore from a saved code that is gone, which no request here makes.
     SavedCodeRemoved,
 }
@@ -77,15 +75,30 @@ pub enum UnfinishedSetup<J, R> {
     Restore(R),
 }
 
-/// What a host answers when asked for the unfinished setup to go on with.
-type SetupFound<H> = Result<
-    Option<
-        UnfinishedSetup<<H as LibraryBootstrapHost>::Join, <H as LibraryBootstrapHost>::Restore>,
+impl From<BridgeUnfinishedSetup>
+    for UnfinishedSetup<Arc<BridgeUnfinishedJoin>, Arc<BridgeUnfinishedRestore>>
+{
+    fn from(setup: BridgeUnfinishedSetup) -> Self {
+        match setup {
+            BridgeUnfinishedSetup::Join { join } => Self::Join(join),
+            BridgeUnfinishedSetup::Restore { restore } => Self::Restore(restore),
+        }
+    }
+}
+
+/// The unfinished setup of a host.
+pub type HostSetup<H> =
+    UnfinishedSetup<<H as LibraryBootstrapHost>::Join, <H as LibraryBootstrapHost>::Restore>;
+
+/// What a host answers a join, a restore or a reset.
+pub type SetupAnswer<H> = Result<
+    BootstrapOutcome<
+        <H as LibrarySetup>::Prepared,
+        <H as LibraryBootstrapHost>::Join,
+        <H as LibraryBootstrapHost>::Restore,
     >,
     BridgeError,
 >;
-
-type SetupAnswer<H> = Result<BootstrapOutcome<<H as LibrarySetup>::Prepared>, BridgeError>;
 type Restore<H> =
     RestoreLibrary<<H as LibraryBootstrapHost>::Restore, <H as crate::LibraryHost>::Opening>;
 
@@ -128,7 +141,7 @@ pub trait LibraryBootstrapHost: LibrarySetup<Setup: BootstrapFollowing> {
     fn unfinished_setup(
         self: Arc<Self>,
         library_id: Option<String>,
-    ) -> impl Future<Output = SetupFound<Self>> + Send;
+    ) -> impl Future<Output = Result<Option<HostSetup<Self>>, BridgeError>> + Send;
     fn unfinished_join_for(
         self: Arc<Self>,
         library_id: String,
@@ -197,11 +210,11 @@ impl LibraryBootstrapHost for BridgeHost {
         BridgeJoinControl::new()
     }
 
-    async fn unfinished_setup(self: Arc<Self>, library_id: Option<String>) -> SetupFound<Self> {
-        Ok(BridgeHost::unfinished_setup(self, library_id).await?.map(|setup| match setup {
-            BridgeUnfinishedSetup::Join { join } => UnfinishedSetup::Join(join),
-            BridgeUnfinishedSetup::Restore { restore } => UnfinishedSetup::Restore(restore),
-        }))
+    async fn unfinished_setup(
+        self: Arc<Self>,
+        library_id: Option<String>,
+    ) -> Result<Option<HostSetup<Self>>, BridgeError> {
+        Ok(BridgeHost::unfinished_setup(self, library_id).await?.map(HostSetup::<Self>::from))
     }
 
     async fn unfinished_join_for(
@@ -293,9 +306,7 @@ impl LibraryBootstrapHost for BridgeHost {
     }
 }
 
-fn live_outcome(
-    result: BridgeBootstrapResult,
-) -> Result<BootstrapOutcome<OpenedLibrary>, BridgeError> {
+fn live_outcome(result: BridgeBootstrapResult) -> SetupAnswer<BridgeHost> {
     Ok(match result {
         BridgeBootstrapResult::Opened { library } => {
             BootstrapOutcome::Prepared { library, warning: None }
@@ -304,10 +315,7 @@ fn live_outcome(
             BootstrapOutcome::Prepared { library, warning: Some(error) }
         }
         BridgeBootstrapResult::Declined => BootstrapOutcome::Declined,
-        BridgeBootstrapResult::JoinRequestSent => BootstrapOutcome::JoinRequestSent,
-        BridgeBootstrapResult::CallUnderWay { library_id } => {
-            BootstrapOutcome::CallUnderWay { library_id }
-        }
+        BridgeBootstrapResult::UnderWay { setup } => BootstrapOutcome::UnderWay(setup.into()),
         BridgeBootstrapResult::SavedCodeRemoved => BootstrapOutcome::SavedCodeRemoved,
     })
 }

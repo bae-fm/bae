@@ -288,7 +288,12 @@ extension WelcomeCodeInteractionTests {
         async throws
     {
         try await Self.open { welcome in
-            welcome.host.bootstrapResult.change { $0 = .joinRequestSent }
+            welcome.host.bootstrapError.change {
+                $0 = .Diagnostic(
+                    category: .internal,
+                    detail: "the sent request left no unfinished join"
+                )
+            }
             try await welcome.withKeyFocus {
                 try await Self.askName(welcome)
                 try await welcome.countPress(
@@ -303,13 +308,6 @@ extension WelcomeCodeInteractionTests {
                     "\(Codes.inviteCode), Ines"
                 ]
             )
-            // Since Join: a look for a join alone, of the invite's library.
-            #expect(
-                welcome.calls("unfinishedJoinFor") == [
-                    WelcomeFlowFixture.invite.metadata.libraryId
-                ]
-            )
-            #expect(welcome.calls("unfinishedSetup").isEmpty)
             #expect(!welcome.app.libraryIsOpen)
         }
     }

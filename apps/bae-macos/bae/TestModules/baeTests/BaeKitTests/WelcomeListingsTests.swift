@@ -44,7 +44,7 @@ struct WelcomeListingsTests {
             createLibrary: { _, _ in throw WelcomeTestError.notUsed },
             savedRestoreCodes: { await bridge.savedRestoreCodes() },
             forgetSavedRestoreCode: { _ in throw WelcomeTestError.notUsed },
-            unfinishedSetup: { _ in nil },
+            unfinishedSetup: { nil },
             unfinishedJoinFor: { _ in nil },
             discardUnfinishedInstallation: { _ in
                 throw WelcomeTestError.notUsed

@@ -32,10 +32,9 @@ public final class LibrarySetup: Sendable, Observable {
     /// storage stay.
     public let forgetSavedRestoreCode:
         @Sendable (_ libraryId: String) async throws -> Void
-    /// The join or restore to go on with, of the library `libraryId` when
-    /// one is named: a join first.
+    /// The join or restore to go on with as bae starts, if any: a join first.
     public let unfinishedSetup:
-        @Sendable (_ libraryId: String?) async throws -> BridgeUnfinishedSetup?
+        @Sendable () async throws -> BridgeUnfinishedSetup?
     /// The join this device has under way for a library, if any.
     public let unfinishedJoinFor:
         @Sendable (_ libraryId: String) async throws -> BridgeUnfinishedJoin?
@@ -71,8 +70,7 @@ public final class LibrarySetup: Sendable, Observable {
         forgetSavedRestoreCode:
             @escaping @Sendable (_ libraryId: String) async throws -> Void,
         unfinishedSetup:
-            @escaping @Sendable (_ libraryId: String?) async throws
-            -> BridgeUnfinishedSetup?,
+            @escaping @Sendable () async throws -> BridgeUnfinishedSetup?,
         unfinishedJoinFor:
             @escaping @Sendable (_ libraryId: String) async throws
             -> BridgeUnfinishedJoin?,
@@ -160,7 +158,7 @@ public final class LibrarySetup: Sendable, Observable {
                 try await host.forgetSavedRestoreCode(libraryId: $0)
             },
             unfinishedSetup: {
-                try await host.unfinishedSetup(libraryId: $0)
+                try await host.unfinishedSetup(libraryId: nil)
             },
             unfinishedJoinFor: {
                 try await host.unfinishedJoinFor(libraryId: $0)
@@ -204,7 +202,6 @@ public final class LibrarySetup: Sendable, Observable {
             entry: entry,
             decodeCode: decodeCode,
             makeBootstrap: makeBootstrap,
-            unfinishedSetup: unfinishedSetup,
             unfinishedJoinFor: unfinishedJoinFor,
             localNetwork: makeLocalNetwork(),
             bugReporter: bugReporter,
@@ -228,7 +225,7 @@ public final class LibrarySetup: Sendable, Observable {
                 forgetSavedRestoreCode: { _ in
                     throw StubError.notImplemented
                 },
-                unfinishedSetup: { _ in nil },
+                unfinishedSetup: { nil },
                 unfinishedJoinFor: { _ in nil },
                 discardUnfinishedInstallation: { _ in
                     throw StubError.notImplemented

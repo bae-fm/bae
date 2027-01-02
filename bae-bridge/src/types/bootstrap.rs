@@ -152,27 +152,26 @@ pub enum BridgeBootstrapResult {
     /// or cancelled, expired, or the device that made it gone for good,
     /// which the joining device can't tell apart.
     Declined,
-    /// A cancel came after the join's request may have been sent. The join
-    /// stays under way; `unfinished_join_for` its library finds it to
-    /// resume.
-    JoinRequestSent,
-    /// The library's first installation on this device belongs to another
-    /// call under way, which nothing changed: a join waiting for approval,
+    /// The library's first installation on this device is `setup`, which is
+    /// under way, and the app goes on with it. It is the join itself when a
+    /// cancel came after its request may have been sent. Otherwise it is
+    /// another call's, which nothing changed: a join waiting for approval,
     /// which a restore can't start on, or a restore past its record, which a
-    /// join can't. `unfinished_setup` of `library_id` answers it, and the app
-    /// goes on with it.
-    CallUnderWay {
-        library_id: String,
+    /// join can't.
+    UnderWay {
+        setup: BridgeUnfinishedSetup,
     },
 }
 impl BridgeBootstrapResult {
     pub(crate) fn opened(handle: coven::CovenHandle, host: Arc<crate::BridgeHost>) -> Self {
         Self::Opened { library: Arc::new(crate::OpenedLibrary::new(handle, host)) }
     }
-    /// A join's outcome: the library, with what failed once it was
-    /// published, or the invite ended without letting this device in.
-    pub(crate) fn joined(
+    /// The outcome of a join of the library `store`: the library, with what
+    /// failed once it was published, the invite that ended without letting
+    /// this device in, or the join itself, still under way after a cancel.
+    pub(crate) async fn joined(
         result: Result<Option<bae_app_base::JoinedLibrary>, bae_app_base::RestoreFromCodeError>,
+        store: coven::StoreId,
         host: Arc<crate::BridgeHost>,
     ) -> Result<Self, BridgeError> {
         match result {
@@ -187,22 +186,29 @@ impl BridgeBootstrapResult {
                 })
             }
             Ok(None) => Ok(Self::Declined),
-            Err(error) => Self::failure(error, host),
+            Err(bae_app_base::RestoreFromCodeError::Restore(error))
+                if matches!(*error, coven::BootstrapError::JoinRequestSent) =>
+            {
+                let join = host.unfinished_join(store).await?;
+                let setup = join.map(|join| BridgeUnfinishedSetup::Join { join });
+                host.under_way(setup, "the sent request left no unfinished join")
+            }
+            Err(error) => Self::failure(error, host).await,
         }
     }
     /// A pairing's outcome: the library, or the pairing ended without
     /// letting this device in.
-    pub(crate) fn paired(
+    pub(crate) async fn paired(
         result: Result<Option<coven::CovenHandle>, bae_app_base::RestoreFromCodeError>,
         host: Arc<crate::BridgeHost>,
     ) -> Result<Self, BridgeError> {
         match result {
             Ok(Some(handle)) => Ok(Self::opened(handle, host)),
             Ok(None) => Ok(Self::Declined),
-            Err(error) => Self::failure(error, host),
+            Err(error) => Self::failure(error, host).await,
         }
     }
-    pub(crate) fn failure(
+    pub(crate) async fn failure(
         error: bae_app_base::RestoreFromCodeError,
         host: Arc<crate::BridgeHost>,
     ) -> Result<Self, BridgeError> {
@@ -210,10 +216,12 @@ impl BridgeBootstrapResult {
         match error {
             bae_app_base::RestoreFromCodeError::Cancelled => Err(BridgeError::Cancelled),
             bae_app_base::RestoreFromCodeError::Restore(error) => match *error {
-                coven::BootstrapError::JoinRequestSent => Ok(Self::JoinRequestSent),
                 coven::BootstrapError::Directory(coven::BootstrapDirectoryError::Lock(
                     coven::StoreLockError::BootstrapPending(store),
-                )) => Ok(Self::CallUnderWay { library_id: store.to_string() }),
+                )) => {
+                    let setup = host.unfinished_setup_of(Some(store)).await?;
+                    host.under_way(setup, "the call under way is no unfinished join or restore")
+                }
                 coven::BootstrapError::Published { handle, source } => Ok(Self::Published {
                     library: Arc::new(crate::OpenedLibrary::new(handle, host)),
                     error: BridgeError::categorized(category, &bae_diagnostics::ByCause(&source)),
@@ -343,7 +351,7 @@ impl BridgeUnfinishedJoin {
 
 /// The unfinished setup for the app to go on with, from
 /// `BridgeHost::unfinished_setup`.
-#[derive(uniffi::Enum)]
+#[derive(Clone, uniffi::Enum)]
 pub enum BridgeUnfinishedSetup {
     Join { join: std::sync::Arc<BridgeUnfinishedJoin> },
     Restore { restore: std::sync::Arc<BridgeUnfinishedRestore> },

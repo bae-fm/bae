@@ -286,7 +286,12 @@ extension WelcomeFlowTests {
     @MainActor
     func testARequestThatLeavesNoJoinUnderWaySaysSomethingWentWrong() async throws {
         let host = Fixture.host()
-        host.bootstrapResult.change { $0 = .joinRequestSent }
+        host.bootstrapError.change {
+            $0 = .Diagnostic(
+                category: .internal,
+                detail: "the sent request left no unfinished join"
+            )
+        }
         let screen = try await codeSheet(Fixture.inviteCode, host: host)
         try await screen.settledTap(.button("Continue"))
         try await screen.type("Ines")
@@ -296,10 +301,7 @@ extension WelcomeFlowTests {
         _ = try await screen.element(.text("Something went wrong."))
         XCTAssertEqual(
             Array(host.line.calls.all.dropFirst(before)),
-            [
-                RecordedCall("joinWithInvite", "\(Fixture.inviteCode), Ines"),
-                RecordedCall("unfinishedJoinFor", Fixture.invite.metadata.libraryId),
-            ]
+            [RecordedCall("joinWithInvite", "\(Fixture.inviteCode), Ines")]
         )
     }
 }

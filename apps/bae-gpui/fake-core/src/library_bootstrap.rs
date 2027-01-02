@@ -9,15 +9,15 @@ use bae_gpui_bae_kit::{
     BridgeErrorCategory, BridgeFastValue, BridgeInviteInfo, BridgeS3Credentials,
 };
 use bae_gpui_bae_kit_services::{
-    BootstrapOutcome, JoinControl, JoinLibrary, LibraryBootstrapHost, ResetLibrary, RestoreLibrary,
-    UnfinishedSetup,
+    BootstrapOutcome, HostSetup, JoinControl, JoinLibrary, LibraryBootstrapHost, ResetLibrary,
+    RestoreLibrary, SetupAnswer, UnfinishedSetup,
 };
 
 use crate::{
     FakeBridgeHost, FakeLibrarySetup, FakeOpening, FakePreparedLibrary, OwedAnswers, RecordedCall,
 };
 
-type Outcome = Result<BootstrapOutcome<FakePreparedLibrary>, BridgeError>;
+type Outcome = SetupAnswer<FakeBridgeHost>;
 
 /// How a call's record names the S3 key it got: by its access key ID, without the secret.
 fn access_key_id(credentials: Option<&BridgeS3Credentials>) -> &str {
@@ -191,7 +191,7 @@ impl LibraryBootstrapHost for FakeBridgeHost {
     async fn unfinished_setup(
         self: Arc<Self>,
         library_id: Option<String>,
-    ) -> Result<Option<UnfinishedSetup<Self::Join, Self::Restore>>, BridgeError> {
+    ) -> Result<Option<HostSetup<Self>>, BridgeError> {
         let arguments = match &library_id {
             Some(id) => id,
             None => "",

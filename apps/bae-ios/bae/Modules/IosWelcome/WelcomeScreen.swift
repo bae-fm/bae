@@ -165,7 +165,7 @@ public struct WelcomeScreen: View {
         resumeError = nil
         unreadableInstallation = nil
         do {
-            switch try await setup.unfinishedSetup(nil) {
+            switch try await setup.unfinishedSetup() {
             case .join(let join): mode = .resume(join)
             case .restore(let restore): mode = .resumeRestore(restore)
             case nil: break

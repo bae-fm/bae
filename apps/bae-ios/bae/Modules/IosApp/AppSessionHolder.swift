@@ -912,7 +912,7 @@ extension AppSessionHolder {
             openBootstrapped(library, warning: nil, notice: notice)
         case .published(let library, let warning):
             openBootstrapped(library, warning: warning, notice: notice)
-        case .declined, .joinRequestSent, .callUnderWay, .savedCodeRemoved:
+        case .declined, .underWay, .savedCodeRemoved:
             preconditionFailure(
                 "a device reset reads no code and runs on a library this iPhone lists"
             )

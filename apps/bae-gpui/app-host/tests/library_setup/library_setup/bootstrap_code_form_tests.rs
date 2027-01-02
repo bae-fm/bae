@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, FinishAgain, LibraryBootstrap,
-    RunningCode,
+    RunningCode, UnfinishedSetup,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -338,46 +338,27 @@ fn trying_a_resumed_restore_again_goes_on_with_its_library(cx: &mut TestAppConte
 #[gpui::test]
 fn a_restore_refused_for_a_call_under_way_goes_on_with_it(cx: &mut TestAppContext) {
     let test = CodeTest::restore(cx, true);
-    test.host.bootstrap.unfinished_restore("library-1".into());
-    test.host
-        .bootstrap
-        .answer(Ok(BootstrapOutcome::CallUnderWay { library_id: "library-1".into() }));
+    let restore = UnfinishedSetup::Restore("library-1".into());
+    test.host.bootstrap.answer(Ok(BootstrapOutcome::UnderWay(restore)));
     test.cancelled_answer();
     test.scan(cx);
     test.settle(cx);
-    assert_eq!(test.arguments("unfinished_setup"), ["library-1"]);
+    assert!(test.arguments("unfinished_setup").is_empty());
     assert_eq!(test.arguments("resume_restore"), ["library-1"]);
-}
-
-#[gpui::test]
-fn a_sent_request_that_left_no_join_resumes_no_restore(cx: &mut TestAppContext) {
-    let test = CodeTest::invitation(cx);
-    test.host.bootstrap.unfinished_restore("library-1".into());
-    test.host.bootstrap.answer(Ok(BootstrapOutcome::JoinRequestSent));
-    test.submit(cx);
-    test.settle(cx);
-    test.edit(cx, |form, cx| form.submit_name("Odile Fen", cx));
-    test.settle(cx);
-    test.form.read_with(cx, |form, _| {
-        assert!(matches!(form.step(), CodeStep::Entering));
-        assert!(form.error().is_some());
-    });
-    assert_eq!(test.reporter.reports().len(), 1);
-    assert!(test.arguments("resume_restore").is_empty());
 }
 
 #[gpui::test]
 fn a_sent_request_goes_on_with_the_join_of_its_library(cx: &mut TestAppContext) {
     let test = CodeTest::invitation(cx);
-    test.host.bootstrap.answer(Ok(BootstrapOutcome::JoinRequestSent));
+    let join = UnfinishedSetup::Join(invite());
+    test.host.bootstrap.answer(Ok(BootstrapOutcome::UnderWay(join)));
     test.cancelled_answer();
     test.submit(cx);
     test.settle(cx);
-    // Core lists the join once its request is sent.
-    test.host.bootstrap.unfinished_join(invite());
     test.edit(cx, |form, cx| form.submit_name("Odile Fen", cx));
     test.settle(cx);
-    assert_eq!(test.arguments("unfinished_join_for"), ["library-1", "library-1"]);
+    // The form looked once, before it asked for the name.
+    assert_eq!(test.arguments("unfinished_join_for"), ["library-1"]);
     assert_eq!(test.arguments("resume_join"), ["library-1"]);
     assert!(test.reporter.reports().is_empty());
 }

@@ -171,7 +171,6 @@ struct BootstrapCodeFormTests {
     private func form(
         reading info: BridgeCodeInfo,
         entry: BootstrapCodeForm.Entry = .code,
-        unfinished: BridgeUnfinishedSetup? = nil,
         joinUnderWay: Recorded<BridgeUnfinishedJoin?> = Recorded(nil),
         bugReporter: BugReports = .recording()
     ) -> BootstrapCodeForm {
@@ -185,7 +184,6 @@ struct BootstrapCodeFormTests {
                     bugReporter: bugReporter
                 )
             },
-            unfinishedSetup: { $0 == "library-1" ? unfinished : nil },
             // A join under way here is for the invite's library.
             unfinishedJoinFor: {
                 $0 == "library-1" ? joinUnderWay.value : nil
@@ -405,8 +403,7 @@ extension BootstrapCodeFormTests {
         let restore = unfinished()
         let form = form(
             reading: Self.restoreCode(s3Key: .held),
-            entry: .resumeRestore(restore),
-            unfinished: .restore(restore: unfinished())
+            entry: .resumeRestore(restore)
         )
         form.begin()
         try await Wait.until { !form.isRunning }
@@ -428,11 +425,8 @@ extension BootstrapCodeFormTests {
         let restore = BridgeUnfinishedRestore(
             noHandle: BridgeUnfinishedRestore.NoHandle()
         )
-        host.restoreAnswer = .callUnderWay(libraryId: "library-1")
-        let form = form(
-            reading: Self.restoreCode(s3Key: .held),
-            unfinished: .restore(restore: restore)
-        )
+        host.restoreAnswer = .underWay(setup: .restore(restore: restore))
+        let form = form(reading: Self.restoreCode(s3Key: .held))
 
         form.acceptCode(Self.code)
 
@@ -461,48 +455,15 @@ extension BootstrapCodeFormTests {
     }
 }
 
-/// A sent join request goes on with a join and no other call.
 extension BootstrapCodeFormTests {
-    @Test("a sent request that left no join resumes no restore")
-    func aSentRequestThatLeftNoJoinResumesNoRestore() async throws {
-        let restore = BridgeUnfinishedRestore(
-            noHandle: BridgeUnfinishedRestore.NoHandle()
-        )
-        host.joinAnswer = .joinRequestSent
-        let reporter = RecordingBugReporter()
-        let form = form(
-            reading: Self.invite,
-            unfinished: .restore(restore: restore),
-            bugReporter: BugReports(reporter)
-        )
-        form.edit(code: Self.code)
-        form.decodeCode()
-        try await asksName(form)
-        form.joinName = "Odile Fen"
-
-        form.join()
-        try await Wait.until { !form.isRunning }
-
-        #expect(form.error?.isBug == true)
-        #expect(reporter.operations == ["set up a library"])
-        #expect(host.resumedRestoreCount == 0)
-    }
-}
-
-extension BootstrapCodeFormTests {
-    @Test("a sent request goes on with the join of the invite's library")
+    @Test("a join that its cancel left under way goes on")
     func aSentRequestGoesOnWithTheJoinOfItsLibrary() async throws {
-        let underWay = BridgeUnfinishedJoin(
-            noHandle: BridgeUnfinishedJoin.NoHandle()
-        )
-        let joinUnderWay = Recorded<BridgeUnfinishedJoin?>(nil)
-        host.joinAnswer = .joinRequestSent
-        let form = form(reading: Self.invite, joinUnderWay: joinUnderWay)
+        let underWay = FakeUnfinishedJoin()
+        host.joinAnswer = .underWay(setup: .join(join: underWay))
+        let form = form(reading: Self.invite)
         form.edit(code: Self.code)
         form.decodeCode()
         try await asksName(form)
-        // Core lists the join once its request is sent.
-        joinUnderWay.change { $0 = underWay }
         form.joinName = "Odile Fen"
 
         form.join()
@@ -636,7 +597,6 @@ extension BootstrapCodeFormTests {
                     bugReporter: .recording()
                 )
             },
-            unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
             localNetwork: LocalNetworkAccess(refused: false),
             bugReporter: .recording(),

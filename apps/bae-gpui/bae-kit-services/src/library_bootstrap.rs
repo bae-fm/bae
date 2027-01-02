@@ -11,8 +11,8 @@ use bae_gpui_bae_kit_store::{
 use gpui::{Context, EventEmitter, Task};
 
 use crate::{
-    BootstrapFollowing, BootstrapOutcome, BootstrapRun, JoinControl, LibraryBootstrapHost,
-    LibraryOpenProgress, LibrarySetupObject, RestoreLibrary,
+    BootstrapFollowing, BootstrapRun, JoinControl, LibraryBootstrapHost, LibraryOpenProgress,
+    LibrarySetupObject, RestoreLibrary, SetupAnswer,
 };
 
 enum Control<C> {
@@ -40,12 +40,11 @@ impl<H: LibraryBootstrapHost> Drop for Running<H> {
     }
 }
 
-type Answer<H> = Result<BootstrapOutcome<<H as crate::LibrarySetup>::Prepared>, BridgeError>;
-type Command<H> = Pin<Box<dyn Future<Output = Answer<H>>>>;
+type Command<H> = Pin<Box<dyn Future<Output = SetupAnswer<H>>>>;
 
 pub struct LibraryBootstrap<H: LibraryBootstrapHost> {
     running: Option<Running<H>>,
-    answer: Option<Answer<H>>,
+    answer: Option<SetupAnswer<H>>,
 }
 
 pub struct BootstrapFinished;
@@ -103,7 +102,7 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         }
     }
 
-    pub fn take_answer(&mut self) -> Option<Answer<H>> {
+    pub fn take_answer(&mut self) -> Option<SetupAnswer<H>> {
         self.answer.take()
     }
 

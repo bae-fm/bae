@@ -437,8 +437,7 @@ object AppSessionHolder {
                 is BridgeBootstrapResult.Published -> result.library to result.error
 
                 BridgeBootstrapResult.Declined,
-                BridgeBootstrapResult.JoinRequestSent,
-                is BridgeBootstrapResult.CallUnderWay,
+                is BridgeBootstrapResult.UnderWay,
                 BridgeBootstrapResult.SavedCodeRemoved,
                 -> error("a bootstrap that opened no library has nothing to open: $result")
             }

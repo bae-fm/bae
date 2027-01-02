@@ -13,8 +13,8 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, EventEmitter, Subscription};
 
 use crate::{
-    BootstrapOutcome, BootstrapRun, JoinLibrary, LibraryBootstrap, LibraryBootstrapHost,
-    RestoreLibrary, UnfinishedSetup,
+    BootstrapOutcome, BootstrapRun, HostSetup, JoinLibrary, LibraryBootstrap, LibraryBootstrapHost,
+    RestoreLibrary, SetupAnswer, UnfinishedSetup,
 };
 
 pub enum CodeTarget {
@@ -431,16 +431,22 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.check(
             lookup,
             move |form, unfinished, cx| match unfinished {
-                Some(UnfinishedSetup::Join(join)) => form.start_join(join, cx),
-                Some(UnfinishedSetup::Restore(restore)) => {
-                    let attempt = Attempt::Restore(H::restore_info(&restore).library_id);
-                    let run = BootstrapRun::Restore(RestoreLibrary::Resume(restore));
-                    form.start(run, RunningCode::Restore, attempt, cx);
-                }
+                Some(setup) => form.go_on(setup, cx),
                 None => none(form, cx),
             },
             cx,
         );
+    }
+
+    fn go_on(&mut self, setup: HostSetup<H>, cx: &mut Context<Self>) {
+        match setup {
+            UnfinishedSetup::Join(join) => self.start_join(join, cx),
+            UnfinishedSetup::Restore(restore) => {
+                let attempt = Attempt::Restore(H::restore_info(&restore).library_id);
+                let run = BootstrapRun::Restore(RestoreLibrary::Resume(restore));
+                self.start(run, RunningCode::Restore, attempt, cx);
+            }
+        }
     }
 
     /// Go on with the join of the library `library_id`, and run `none` when it has none.
@@ -496,11 +502,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         cx.notify();
     }
 
-    fn finish(
-        &mut self,
-        answer: Result<BootstrapOutcome<H::Prepared>, BridgeError>,
-        cx: &mut Context<Self>,
-    ) {
+    fn finish(&mut self, answer: SetupAnswer<H>, cx: &mut Context<Self>) {
         let running = match std::mem::replace(&mut self.step, CodeStep::Entering) {
             CodeStep::Running(running) => running,
             step => {
@@ -521,26 +523,8 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                     return;
                 }
             },
-            // The installation is kept, so go on with it: a sent request leaves a join.
-            Ok(BootstrapOutcome::JoinRequestSent) => {
-                let RunningCode::Invite(invite) = running else {
-                    self.report_broken_promise("Only an invite's join sends a join request", cx);
-                    return;
-                };
-                let missing = |form: &mut Self, cx: &mut Context<Self>| {
-                    form.report_broken_promise("The sent request left no unfinished join", cx)
-                };
-                self.go_on_with_join(invite.metadata.library_id, missing, cx);
-                return;
-            }
-            Ok(BootstrapOutcome::CallUnderWay { library_id }) => {
-                let missing = |form: &mut Self, cx: &mut Context<Self>| {
-                    form.report_broken_promise(
-                        "The call under way is no unfinished join or restore",
-                        cx,
-                    )
-                };
-                self.go_on_with_setup(Some(library_id), missing, cx);
+            Ok(BootstrapOutcome::UnderWay(setup)) => {
+                self.go_on(setup, cx);
                 return;
             }
             Ok(BootstrapOutcome::SavedCodeRemoved) => {

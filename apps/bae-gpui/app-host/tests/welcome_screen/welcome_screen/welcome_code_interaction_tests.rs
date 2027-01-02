@@ -631,7 +631,8 @@ async fn a_request_that_leaves_no_join_under_way_says_something_went_wrong(
     _cx: &mut TestAppContext,
 ) {
     let host = new_computer();
-    host.bootstrap.answer(Ok(BootstrapOutcome::JoinRequestSent));
+    let missing = BridgeError::diagnostic(BridgeErrorCategory::Internal, "no join is under way");
+    host.bootstrap.answer(Err(missing));
     let mut app = name_step(host).await;
     press(&mut app, "welcome-join-confirm");
     assert!(has(&mut app, "welcome-code-continue"));

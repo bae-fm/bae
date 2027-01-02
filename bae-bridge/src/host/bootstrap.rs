@@ -50,6 +50,47 @@ impl BridgeHost {
     }
 }
 
+/// The joins and restores under way, each read on the caller's task.
+impl BridgeHost {
+    /// The unfinished setup to go on with, of the library `library` or, with
+    /// `None`, of any.
+    pub(crate) async fn unfinished_setup_of(
+        &self,
+        library: Option<coven::StoreId>,
+    ) -> Result<Option<BridgeUnfinishedSetup>, BridgeError> {
+        bae_app_base::unfinished_setup(&self.library_builder(), library, &self.diagnostics)
+            .await
+            .map(|setup| setup.map(BridgeUnfinishedSetup::from_core))
+            .map_err(|error| BridgeError::categorized(error.category(), &error))
+    }
+
+    /// The join under way for the library `library`.
+    pub(crate) async fn unfinished_join(
+        &self,
+        library: coven::StoreId,
+    ) -> Result<Option<Arc<BridgeUnfinishedJoin>>, BridgeError> {
+        bae_app_base::unfinished_join_for(&self.library_builder(), library, &self.diagnostics)
+            .await
+            .map(|join| join.map(|join| Arc::new(BridgeUnfinishedJoin { join })))
+            .map_err(|error| BridgeError::categorized(error.category(), &error))
+    }
+
+    /// The result of an attempt whose library `setup` holds on this device.
+    /// Coven answered that one does, so none is the bug `missing`, which goes
+    /// to diagnostics.
+    pub(crate) fn under_way(
+        &self,
+        setup: Option<BridgeUnfinishedSetup>,
+        missing: &str,
+    ) -> Result<BridgeBootstrapResult, BridgeError> {
+        setup.map(|setup| BridgeBootstrapResult::UnderWay { setup }).ok_or_else(|| {
+            let bug = bae_app_base::LibraryError::Internal(missing.to_string());
+            self.diagnostics.report_bug("set up a library", &bug);
+            bug.into()
+        })
+    }
+}
+
 #[uniffi::export(async_runtime = "tokio")]
 impl BridgeHost {
     pub async fn saved_restore_codes(
@@ -105,7 +146,7 @@ impl BridgeHost {
                 .await
                 {
                     Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self)),
-                    Err(error) => BridgeBootstrapResult::failure(error, self),
+                    Err(error) => BridgeBootstrapResult::failure(error, self).await,
                 }
             })
             .await
@@ -153,7 +194,7 @@ impl BridgeHost {
                     .await
                     {
                         Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self)),
-                        Err(error) => BridgeBootstrapResult::failure(error, self),
+                        Err(error) => BridgeBootstrapResult::failure(error, self).await,
                     }
                 },
             )
@@ -185,7 +226,7 @@ impl BridgeHost {
                 {
                     Ok(Some(handle)) => Ok(BridgeBootstrapResult::opened(handle, self)),
                     Ok(None) => Ok(BridgeBootstrapResult::SavedCodeRemoved),
-                    Err(error) => BridgeBootstrapResult::failure(error, self),
+                    Err(error) => BridgeBootstrapResult::failure(error, self).await,
                 }
             })
             .await
@@ -212,6 +253,8 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.join_with_invite", move || async move {
+                let store = bae_app_base::invited_library(&code)
+                    .map_err(|error| BridgeError::categorized(error.category(), &error))?;
                 let joined = bae_app_base::join_with_invite(
                     || self.library_builder(),
                     &code,
@@ -227,7 +270,7 @@ impl BridgeHost {
                     &self.diagnostics,
                 )
                 .await;
-                BridgeBootstrapResult::joined(joined, self)
+                BridgeBootstrapResult::joined(joined, store, self).await
             })
             .await
     }
@@ -265,15 +308,15 @@ impl BridgeHost {
                     &self.diagnostics,
                 )
                 .await;
-                BridgeBootstrapResult::paired(paired, self)
+                BridgeBootstrapResult::paired(paired, self).await
             })
             .await
     }
 
     /// The unfinished setup for the app to go on with: a join first, or else a
     /// restore that stopped after it recorded itself. `library_id` names the
-    /// library that a call under way holds; `None` takes any library's, as
-    /// bae starts. `None` when the device has no such setup.
+    /// library whose setup the app went on with before; `None` takes any
+    /// library's, as bae starts. `None` when the device has no such setup.
     pub async fn unfinished_setup(
         self: Arc<Self>,
         library_id: Option<String>,
@@ -282,10 +325,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.unfinished_setup", move || async move {
-                bae_app_base::unfinished_setup(&self.library_builder(), library, &self.diagnostics)
-                    .await
-                    .map(|setup| setup.map(crate::BridgeUnfinishedSetup::from_core))
-                    .map_err(|error| BridgeError::categorized(error.category(), &error))
+                self.unfinished_setup_of(library).await
             })
             .await
     }
@@ -300,14 +340,7 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.unfinished_join_for", move || async move {
-                bae_app_base::unfinished_join_for(
-                    &self.library_builder(),
-                    library,
-                    &self.diagnostics,
-                )
-                .await
-                .map(|join| join.map(|join| Arc::new(BridgeUnfinishedJoin { join })))
-                .map_err(|error| BridgeError::categorized(error.category(), &error))
+                self.unfinished_join(library).await
             })
             .await
     }
@@ -367,7 +400,7 @@ impl BridgeHost {
                     &self.diagnostics,
                 )
                 .await;
-                BridgeBootstrapResult::joined(joined, self)
+                BridgeBootstrapResult::joined(joined, join.join.metadata.store_id, self).await
             })
             .await
     }
@@ -398,7 +431,7 @@ impl BridgeHost {
                 .await
                 {
                     Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self)),
-                    Err(error) => BridgeBootstrapResult::failure(error, self),
+                    Err(error) => BridgeBootstrapResult::failure(error, self).await,
                 }
             })
             .await
@@ -452,7 +485,7 @@ impl BridgeDeviceReset {
                 .await
                 {
                     Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self.host.clone())),
-                    Err(error) => BridgeBootstrapResult::failure(error, self.host.clone()),
+                    Err(error) => BridgeBootstrapResult::failure(error, self.host.clone()).await,
                 }
             })
             .await
@@ -485,9 +518,13 @@ impl BridgeDeviceReset {
                 .await
                 {
                     Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self.host.clone())),
-                    Err(error) => BridgeBootstrapResult::failure(error, self.host.clone()),
+                    Err(error) => BridgeBootstrapResult::failure(error, self.host.clone()).await,
                 }
             })
             .await
     }
 }
+
+#[cfg(test)]
+#[path = "bootstrap_tests.rs"]
+mod tests;

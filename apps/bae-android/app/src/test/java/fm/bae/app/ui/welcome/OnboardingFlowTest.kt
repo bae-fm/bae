@@ -6,7 +6,6 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.NoErrorDisplays
-import fm.bae.app.coreString
 import fm.bae.app.data.LibraryLoading
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.fakecore.FakeBridgeCancellation
@@ -28,7 +27,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowLog
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeCodeInfo
 import uniffi.bae_bridge.BridgeCodeMetadata
@@ -58,18 +56,20 @@ class OnboardingFlowTest {
     /**
      * A host whose restore from a code records the code and runs until the
      * test ends. It answers [setupFound] as the unfinished setup and records
-     * in [setupLooks] the library that each look named, and records each
+     * in [setupLooks] how often the flow asked for it, and records each
      * restore it finishes, which runs until the test ends. A restore from a
-     * code answers [restoreAnswer] when a test sets one.
+     * code answers [restoreAnswer], or fails with [restoreFailure], when a test
+     * sets one.
      */
     private class RestoreRecordingHost : NoJoinsHost() {
         val restoredCodes = mutableListOf<String>()
 
-        /** What core answers the unfinished setup is, and the library each look named. */
+        /** What core answers the unfinished setup is, and how often the flow asked. */
         var setupFound: BridgeUnfinishedSetup? = null
-        val setupLooks = mutableListOf<String?>()
+        var setupLooks = 0
         val resumed = mutableListOf<BridgeUnfinishedRestore>()
         var restoreAnswer: BridgeBootstrapResult? = null
+        var restoreFailure: BridgeException? = null
         var joinUnderWay: BridgeUnfinishedJoin? = null
         var joinAnswer: BridgeBootstrapResult? = null
 
@@ -86,7 +86,7 @@ class OnboardingFlowTest {
         val discarded = mutableListOf<String>()
 
         override suspend fun unfinishedSetup(libraryId: String?): BridgeUnfinishedSetup? {
-            setupLooks += libraryId
+            setupLooks += 1
             joinsFailure?.let { throw it }
             return setupFound
         }
@@ -154,6 +154,7 @@ class OnboardingFlowTest {
             cancellation: BridgeCancellation,
         ): BridgeBootstrapResult {
             restoredCodes += code
+            restoreFailure?.let { throw it }
             restoreAnswer?.let { return it }
             awaitCancellation()
         }
@@ -204,7 +205,6 @@ class OnboardingFlowTest {
                 OnboardingCore(
                     host,
                     NoErrorDisplays::display,
-                    BugReports(),
                     CallCore(
                         {
                             LibrarySetupStatus.written(
@@ -521,8 +521,7 @@ class OnboardingFlowTest {
     fun aRestoreRefusedForACallUnderWayGoesOnWithIt() {
         val restore = BridgeUnfinishedRestore(NoHandle)
         val flow = newFlow()
-        host.setupFound = BridgeUnfinishedSetup.Restore(restore)
-        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
+        host.restoreAnswer = BridgeBootstrapResult.UnderWay(BridgeUnfinishedSetup.Restore(restore))
 
         flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -530,26 +529,8 @@ class OnboardingFlowTest {
         val running = flow.step as OnboardingStep.Running
         assertEquals(OnboardingStep.ResumeRestore(restore), running.from)
         assertEquals(listOf(restore), host.resumed)
-        // Once as the flow opened, and then for the refused call's library.
-        assertEquals(listOf(null, "library-1"), host.setupLooks)
-    }
-
-    /** A join whose request was sent, which core lists no join for, says so and goes on with no restore. */
-    @Test
-    fun aSentRequestThatLeftNoJoinSaysSomethingWentWrong() {
-        val invite = invite()
-        val flow = newFlow()
-        host.setupFound = BridgeUnfinishedSetup.Restore(BridgeUnfinishedRestore(NoHandle))
-        host.joinAnswer = BridgeBootstrapResult.JoinRequestSent
-        flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(invite), CodeSource.SCANNED)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        val nameStep = flow.step as OnboardingStep.JoinName
-        flow.join(nameStep, "Ines")
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertSomethingWentWrong(flow, nameStep)
-        assertEquals(emptyList<BridgeUnfinishedRestore>(), host.resumed)
+        // The answer carries the setup, so the flow looked once, as it opened.
+        assertEquals(1, host.setupLooks)
     }
 
     /** A join whose request was sent goes on with the join of the invite's library. */
@@ -561,12 +542,10 @@ class OnboardingFlowTest {
             object : BridgeUnfinishedJoin(NoHandle) {
                 override fun info() = sent
             }
-        host.joinAnswer = BridgeBootstrapResult.JoinRequestSent
+        host.joinAnswer = BridgeBootstrapResult.UnderWay(BridgeUnfinishedSetup.Join(underWay))
         flow.advance(enterCode, INVITE_CODE, BridgeCodeInfo.Invite(sent), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
         val nameStep = flow.step as OnboardingStep.JoinName
-        // Core lists the join once its request is sent.
-        host.joinUnderWay = underWay
 
         flow.join(nameStep, "Ines")
         shadowOf(Looper.getMainLooper()).idle()
@@ -574,24 +553,11 @@ class OnboardingFlowTest {
         assertEquals(listOf(underWay), host.resumedJoins)
     }
 
-    /** A restore refused for another call, which core lists none of, says so on the restore's form. */
+    /** A failed answer leaves the running step, which no work is behind. */
     @Test
-    fun aCallUnderWayThatIsNotListedSaysSomethingWentWrong() {
+    fun aRestoreThatFailsReturnsToItsForm() {
         val flow = newFlow()
-        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
-
-        flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD), CodeSource.SCANNED)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertSomethingWentWrong(flow, scannedRestore())
-    }
-
-    /** A listing that fails after such an answer leaves the running step, which no work is behind. */
-    @Test
-    fun aListingThatFailsAfterACallUnderWayReturnsToTheForm() {
-        val flow = newFlow()
-        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
-        host.joinsFailure = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
+        host.restoreFailure = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
 
         flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -600,12 +566,11 @@ class OnboardingFlowTest {
         assertEquals(DisplayError("failed", "offline"), flow.error)
     }
 
-    /** A form shows no row for an installation this phone can't read, so after an answer it says the error too. */
+    /** A form shows no row for an installation this phone can't read, so a restore that meets one says the error too. */
     @Test
-    fun anUnreadableInstallationFoundAfterACallUnderWayIsSaidOnTheForm() {
+    fun aRestoreThatMeetsAnUnreadableInstallationSaysSoOnItsForm() {
         val flow = newFlow()
-        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay("library-1")
-        host.joinsFailure = unreadableInstallation("lib-9")
+        host.restoreFailure = unreadableInstallation("lib-9")
 
         flow.advance(enterCode, CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD), CodeSource.SCANNED)
         shadowOf(Looper.getMainLooper()).idle()
@@ -616,18 +581,6 @@ class OnboardingFlowTest {
     }
 
     private fun scannedRestore() = OnboardingStep.Restore(CODE, restoreCode(s3Key = BridgeCodeS3Key.HELD).metadata, CodeEntry.NewDevice)
-
-    private fun assertSomethingWentWrong(
-        flow: OnboardingFlow,
-        step: OnboardingStep,
-    ) {
-        assertEquals(step, flow.step)
-        assertEquals(
-            DisplayError(RuntimeEnvironment.getApplication().coreString("core.error.category.internal")),
-            flow.error,
-        )
-        assertEquals(1, ShadowLog.getLogsForTag("bae.BugReports").size)
-    }
 
     private companion object {
         const val CODE = "CVR1-RESTORE-CODE"

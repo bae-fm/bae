@@ -255,6 +255,17 @@ pub fn join_cancellable(status: &BootstrapStatus) -> bool {
     )
 }
 
+/// The library that the invite `code` asks a person to join. A restore or a
+/// pairing code fails, as it does as a join's code.
+pub fn invited_library(code: &str) -> Result<coven::StoreId, RestoreFromCodeError> {
+    Ok(invite_info(&bae_members::membership::entered(code))?.metadata.store_id)
+}
+
+fn invite_info(code: &str) -> Result<coven::InviteInfo, RestoreFromCodeError> {
+    coven::decode_invite_info(code)
+        .map_err(|error| restore_error(coven::BootstrapError::Code(error)))
+}
+
 /// Join a library from an invite as the person named `joiner`, the name they
 /// typed, which the join's request carries with the private circle it asks
 /// for, named by the invite's member: coven writes the person's profile as
@@ -284,8 +295,7 @@ pub async fn join_with_invite(
     let code = &bae_members::membership::entered(code);
     // Coven refuses a restore or pairing code before the provider sign-in,
     // so the person is asked for no sign-in the join would refuse.
-    let invite = coven::decode_invite_info(code)
-        .map_err(|error| restore_error(coven::BootstrapError::Code(error)))?;
+    let invite = invite_info(code)?;
     if clock.now() >= invite.expires_at
         && !unfinished_joins(&first, diagnostics)
             .await?

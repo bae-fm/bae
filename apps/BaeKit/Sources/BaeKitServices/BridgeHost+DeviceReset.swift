@@ -52,7 +52,7 @@ extension BridgeHost {
             return (library, nil)
         case .published(let library, let warning):
             return (library, warning)
-        case .savedCodeRemoved, .declined, .joinRequestSent, .callUnderWay:
+        case .savedCodeRemoved, .declined, .underWay:
             preconditionFailure(
                 "a device reset reads no code and runs on a library this device lists"
             )

@@ -7,14 +7,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
-import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.session.RestoreFinishing
-import fm.bae.app.somethingWentWrong
 import fm.bae.fastvalues.LatestSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -316,13 +314,11 @@ fun codeReadStep(
  * The core onboarding runs against: the [host] that restores and joins,
  * [decodeCode], which reads what an entered code says,
  * [errorDisplay], which words a failed call as core says to show it,
- * [bugs], which reports a bug whose error onboarding shows itself, and
- * [calls], which makes what each restore or join is handed beside the [host].
+ * and [calls], which makes what each restore or join is handed beside the [host].
  */
 class OnboardingCore(
     val host: BridgeHostInterface,
     val errorDisplay: (BridgeException) -> DisplayError?,
-    val bugs: BugReports,
     val calls: CallCore,
     val decodeCode: (String) -> BridgeCodeInfo = ::decodeCodeInfo,
 )
@@ -338,45 +334,6 @@ class CallCore(
     val newOpenProgress: () -> LibraryOpenProgress,
     val newControl: () -> BridgeJoinControl = ::BridgeJoinControl,
 )
-
-/** Why the flow looks for a call under way to go on with. */
-private sealed interface Look {
-    /** What core has under way for this look, null when nothing is. */
-    suspend fun underWay(host: BridgeHostInterface): BridgeUnfinishedSetup?
-
-    /** The welcome opens, or lists again after a discard. */
-    data object Opening : Look {
-        override suspend fun underWay(host: BridgeHostInterface) = host.unfinishedSetup(null)
-    }
-
-    /** The attempt from [from] answered that a call is under way. */
-    sealed interface Answered : Look {
-        val from: OnboardingStep.Attempt
-
-        /** The bug when core lists no call to go on with. */
-        val nothingListed: String
-    }
-
-    /** A cancel came as the join's request was sent, which leaves a join of the invite's library. */
-    data class SentRequest(
-        override val from: OnboardingStep.Invite,
-    ) : Answered {
-        override val nothingListed = "The sent request left no unfinished join"
-
-        override suspend fun underWay(host: BridgeHostInterface) =
-            host.unfinishedJoinFor(from.invite.metadata.libraryId)?.let { BridgeUnfinishedSetup.Join(it) }
-    }
-
-    /** Another join or restore of [libraryId] kept the attempt from starting. */
-    data class CallUnderWay(
-        override val from: OnboardingStep.Attempt,
-        val libraryId: String,
-    ) : Answered {
-        override val nothingListed = "The call under way is no unfinished join or restore"
-
-        override suspend fun underWay(host: BridgeHostInterface) = host.unfinishedSetup(libraryId)
-    }
-}
 
 /**
  * Onboarding's one flow: a code, scanned or typed, is either the person's own
@@ -406,7 +363,7 @@ class OnboardingFlow(
             onFailed = { error = core.errorDisplay(it) },
             listAgain = {
                 error = null
-                resumeUnfinished(Look.Opening)
+                resumeUnfinished()
             },
         )
 
@@ -437,77 +394,46 @@ class OnboardingFlow(
             // waiting screen and goes on checking; with none, a restore that
             // stopped partway goes on finishing.
             null -> {
-                if (restoreOver == null) resumeUnfinished(Look.Opening)
+                if (restoreOver == null) resumeUnfinished()
             }
         }
     }
 
-    /**
-     * Go on with what this device has under way, one at a time: the setup core
-     * answers, or after a sent request the join of the invite's library. As the
-     * welcome opens there may be nothing; after an attempt's answer that a call
-     * is under way, nothing is a bug.
-     */
-    private fun resumeUnfinished(look: Look) {
+    /** Go on with what this device has under way, one at a time: the setup core answers, if there is one. */
+    private fun resumeUnfinished() {
         scope.launch {
             try {
-                goOn(look.underWay(core.host), look)
+                core.host.unfinishedSetup(null)?.let(::goOn)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {
-                lookFailed(look, e)
+                logger.error("looking for what is under way failed", e)
+                // The welcome's row says which installation can't be read.
+                if (!foundUnreadable(e)) error = core.errorDisplay(e)
             }
         }
     }
 
-    /** Go on with [found], what [look] found under way. */
-    private fun goOn(
-        found: BridgeUnfinishedSetup?,
-        look: Look,
-    ) {
-        when (found) {
+    /** Go on with [setup], which this device has under way. */
+    private fun goOn(setup: BridgeUnfinishedSetup) {
+        when (setup) {
             is BridgeUnfinishedSetup.Join -> {
-                val join = found.join
-                val invite = OnboardingStep.Invite(JoinStart.Unfinished(join), join.info(), CodeEntry.NewDevice)
-                run(calls.join(invite))
+                val join = setup.join
+                run(calls.join(OnboardingStep.Invite(JoinStart.Unfinished(join), join.info(), CodeEntry.NewDevice)))
             }
 
             is BridgeUnfinishedSetup.Restore -> {
-                run(calls.resumeRestore(found.restore))
-            }
-
-            null -> {
-                if (look is Look.Answered) showBroken(look.from, look.nothingListed)
+                run(calls.resumeRestore(setup.restore))
             }
         }
     }
 
-    /** Say why [look] failed, on the attempt's form or on the welcome. */
-    private fun lookFailed(
-        look: Look,
-        e: BridgeException,
-    ) {
-        logger.error("looking for what is under way failed", e)
-        // The answer left the running step, which no work is behind now.
-        if (look is Look.Answered) step = look.from.formStep()
+    /** Whether [e] says this phone can't read an unfinished installation, which [unreadable] then offers to discard. */
+    private fun foundUnreadable(e: BridgeException): Boolean {
         val category = (e as? BridgeException.Diagnostic)?.category
-        if (category is BridgeErrorCategory.UnfinishedInstallationUnreadable) {
-            unreadable.found(category.libraryId)
-        }
-        // The welcome's row says which installation can't be read; a form shows no row.
-        if (category !is BridgeErrorCategory.UnfinishedInstallationUnreadable || look is Look.Answered) {
-            error = core.errorDisplay(e)
-        }
-    }
-
-    /** Report the bug [message] that the attempt from [from] met, and say on its form that something went wrong. */
-    private fun showBroken(
-        from: OnboardingStep.Attempt,
-        message: String,
-    ) {
-        core.bugs.reportShownInPlace("set up a library", IllegalStateException(message))
-        step = from.formStep()
-        error = context.somethingWentWrong()
+        if (category !is BridgeErrorCategory.UnfinishedInstallationUnreadable) return false
+        unreadable.found(category.libraryId)
+        return true
     }
 
     /**
@@ -697,6 +623,7 @@ class OnboardingFlow(
                 step = call.from.formStep()
             } catch (e: BridgeException) {
                 logger.error("restoring or joining failed", e)
+                foundUnreadable(e)
                 val unanswered = if (e.computerNotReached()) call.from.unansweredCode() else null
                 if (unanswered == null) {
                     step = call.from.formStep()
@@ -725,18 +652,10 @@ class OnboardingFlow(
                     }
             }
 
-            // The cancel came as the request was sent: the join goes on.
-            BridgeBootstrapResult.JoinRequestSent -> {
-                if (from is OnboardingStep.Invite) {
-                    resumeUnfinished(Look.SentRequest(from))
-                } else {
-                    showBroken(from, "Only an invite's join sends a join request")
-                }
-            }
-
-            // Another join or restore of this library is under way on this device; it goes on instead.
-            is BridgeBootstrapResult.CallUnderWay -> {
-                resumeUnfinished(Look.CallUnderWay(from, result.libraryId))
+            // A cancel that came as the join's request was sent, or another join or
+            // restore of this library on this device: what is under way goes on.
+            is BridgeBootstrapResult.UnderWay -> {
+                goOn(result.setup)
             }
 
             // Deleted since the welcome listed it; the welcome reads the list

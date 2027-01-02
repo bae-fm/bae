@@ -157,17 +157,13 @@ public final class BootstrapCodeForm {
     private let decoder: (String) throws -> BridgeCodeInfo
     @ObservationIgnored
     private let makeBootstrap: @MainActor () -> LibraryBootstrap
-    /// The join or restore to go on with for a library, if any.
-    @ObservationIgnored
-    private let unfinishedSetup:
-        @Sendable (_ libraryId: String?) async throws -> BridgeUnfinishedSetup?
     /// The join this device has under way for a library, if any.
     @ObservationIgnored
     private let unfinishedJoinFor:
         @Sendable (_ libraryId: String) async throws -> BridgeUnfinishedJoin?
     @ObservationIgnored
     private let onLibraryReady: @MainActor (OpenedLibrary, BridgeError?) -> Void
-    /// Where the form reports a setup that left no call to go on with.
+    /// Where the form reports an answer that core never gives it.
     @ObservationIgnored
     private let bugReporter: BugReports
 
@@ -178,9 +174,6 @@ public final class BootstrapCodeForm {
         entry: Entry,
         decodeCode: @escaping (String) throws -> BridgeCodeInfo,
         makeBootstrap: @escaping @MainActor () -> LibraryBootstrap,
-        unfinishedSetup:
-            @escaping @Sendable (_ libraryId: String?) async throws
-            -> BridgeUnfinishedSetup?,
         unfinishedJoinFor:
             @escaping @Sendable (_ libraryId: String) async throws
             -> BridgeUnfinishedJoin?,
@@ -196,7 +189,6 @@ public final class BootstrapCodeForm {
         self.entry = entry
         decoder = decodeCode
         self.makeBootstrap = makeBootstrap
-        self.unfinishedSetup = unfinishedSetup
         self.onLibraryReady = onLibraryReady
         self.bugReporter = bugReporter
         if case .restoreSaved(let code) = entry {
@@ -675,44 +667,23 @@ extension BootstrapCodeForm {
         return bootstrap
     }
 
-    /// Go on with the join that a cancel left as its request was sent, a
-    /// join of `invite`'s library. With none, the form shows and reports the
-    /// bug.
-    private func resumeSentJoin(_ invite: BridgeInviteInfo) async throws {
-        guard let join = try await unfinishedJoinFor(invite.metadata.libraryId)
-        else {
-            showBroken("The sent request left no unfinished join")
-            return
-        }
-        try await resume(join)
-    }
-
-    /// Go on with the join or restore of `libraryId` that kept this call from
-    /// starting, which core picks. With none, the form shows and reports the
-    /// bug.
-    private func resumeCallUnderWay(libraryId: String) async throws {
-        switch try await unfinishedSetup(libraryId) {
+    /// Go on with `setup`, which holds the attempt's library on this device, as
+    /// part of the attempt that found it, whose running step stays on screen.
+    private func goOn(with setup: BridgeUnfinishedSetup) async throws {
+        switch setup {
         case .join(let join):
-            try await resume(join)
+            try await deliver(
+                try await newAttempt().resume(join),
+                invite: join.info(),
+                pairing: false
+            )
         case .restore(let restore):
             try await deliver(
                 try await newAttempt().resumeRestore(restore),
                 invite: nil,
                 pairing: false
             )
-        case nil:
-            showBroken("The call under way is no unfinished join or restore")
         }
-    }
-
-    /// Continue `join` as part of the attempt that found it, whose running
-    /// step stays on screen.
-    private func resume(_ join: BridgeUnfinishedJoin) async throws {
-        try await deliver(
-            try await newAttempt().resume(join),
-            invite: join.info(),
-            pairing: false
-        )
     }
 
     /// Show and report the bug `detail`.
@@ -752,15 +723,8 @@ extension BootstrapCodeForm {
                     "only a join or a pairing ends without letting it in"
                 )
             }
-        case .joinRequestSent:
-            if let invite {
-                try await resumeSentJoin(invite)
-            }
-            else {
-                showBroken("Only an invite's join sends a join request")
-            }
-        case .callUnderWay(let libraryId):
-            try await resumeCallUnderWay(libraryId: libraryId)
+        case .underWay(let setup):
+            try await goOn(with: setup)
         case .savedCodeRemoved:
             guard saved != nil else {
                 showBroken("Library setup returned a saved-code result")

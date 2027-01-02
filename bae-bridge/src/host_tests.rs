@@ -146,29 +146,6 @@ fn an_unfinished_deletion_crosses_as_its_own_category() {
     );
 }
 
-/// A join or restore refused because another call holds the library's first
-/// installation on this device crosses as that call to go on with, not as a
-/// failure: the app resumes it, as at launch.
-#[test]
-fn another_call_under_way_crosses_as_that_call() {
-    let home = bae_util::test_files::TestFolder::new();
-    let store = coven::StoreId("00000000-0000-4000-8000-000000000001".parse().unwrap());
-    let refused =
-        bae_app_base::RestoreFromCodeError::Restore(Box::new(coven::BootstrapError::Directory(
-            coven::BootstrapDirectoryError::Lock(coven::StoreLockError::BootstrapPending(store)),
-        )));
-
-    let host = crate::handle::tests::test_host(home.path());
-
-    let crossed = crate::types::BridgeBootstrapResult::failure(refused, host);
-
-    assert!(matches!(
-        crossed,
-        Ok(crate::types::BridgeBootstrapResult::CallUnderWay { library_id })
-            if library_id == store.to_string()
-    ));
-}
-
 /// A library the host has open stands by its open session's live sync
 /// status: coven's read of a closed store refuses a store a handle runs, so
 /// only the open library can answer. Once its handle is released, the library

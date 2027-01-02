@@ -158,7 +158,6 @@ extension ShotScene {
                     bugReporter: BugReports(CoreBugReporter())
                 )
             },
-            unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
             localNetwork: LocalNetworkAccess(refused: localNetworkRefused),
             bugReporter: BugReports(CoreBugReporter()),

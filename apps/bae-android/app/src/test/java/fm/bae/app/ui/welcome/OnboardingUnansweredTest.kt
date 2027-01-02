@@ -3,7 +3,6 @@ package fm.bae.app.ui.welcome
 import android.app.Application
 import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BugReports
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.fakecore.FakeBridgeCancellation
 import fm.bae.app.fakecore.NoJoinsHost
@@ -84,7 +83,6 @@ class OnboardingUnansweredTest {
             OnboardingCore(
                 host,
                 NoErrorDisplays::display,
-                BugReports(),
                 CallCore(::fakeSetupStatus, ::FakeBridgeCancellation, ::unfakedOpenProgress, { BridgeJoinControl(NoHandle) }),
             ),
             null,

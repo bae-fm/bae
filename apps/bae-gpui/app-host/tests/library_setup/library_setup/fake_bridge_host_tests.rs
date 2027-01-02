@@ -36,7 +36,7 @@ fn a_bootstrap_runs_on_fake_setups(cx: &mut TestAppContext) {
     model.update(cx, |model, _| {
         assert!(matches!(
             model.take_answer(),
-            Some(Err::<BootstrapOutcome<_>, _>(BridgeError::Cancelled))
+            Some(Err::<BootstrapOutcome<_, _, _>, _>(BridgeError::Cancelled))
         ));
     });
 }

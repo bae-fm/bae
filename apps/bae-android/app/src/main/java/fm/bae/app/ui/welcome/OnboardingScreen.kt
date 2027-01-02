@@ -91,7 +91,6 @@ fun OnboardingScreen(
                 OnboardingCore(
                     app.host,
                     { context.displayError(it) },
-                    app.bugs,
                     CallCore(
                         { LibrarySetupStatus.of(app.libraries.newSetup(), scope, app.bugs) },
                         app.libraries::newCancellation,

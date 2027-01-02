@@ -145,7 +145,6 @@ final class ShotWelcome {
                     bugReporter: BugReports(CoreBugReporter())
                 )
             },
-            unfinishedSetup: { _ in nil },
             unfinishedJoinFor: { _ in nil },
             localNetwork: LocalNetworkAccess(refused: localNetworkRefused),
             bugReporter: BugReports(CoreBugReporter()),
@@ -166,7 +165,7 @@ final class ShotWelcome {
             createLibrary: { _, _ in throw UnservedRead() },
             savedRestoreCodes: { [savedCodes] in .preview(savedCodes) },
             forgetSavedRestoreCode: { _ in throw UnservedRead() },
-            unfinishedSetup: { [unreadableInstallation] _ in
+            unfinishedSetup: { [unreadableInstallation] in
                 guard let unreadableInstallation else { return nil }
                 throw BridgeError.Diagnostic(
                     category: .unfinishedInstallationUnreadable(

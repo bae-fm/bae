@@ -66,7 +66,7 @@ struct SavedRestoreCodesTests {
             createLibrary: { _, _ in throw SavedCodesTestError.notUsed },
             savedRestoreCodes: { .preview(await keychain.list()) },
             forgetSavedRestoreCode: { try await keychain.forget($0) },
-            unfinishedSetup: { _ in nil },
+            unfinishedSetup: { nil },
             unfinishedJoinFor: { _ in nil },
             discardUnfinishedInstallation: { _ in
                 throw SavedCodesTestError.notUsed
