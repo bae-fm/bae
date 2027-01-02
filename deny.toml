@@ -583,4 +583,7 @@ allow-git = [
     # bae's lemon-rs fork (sqlite3-parser's scanner builds a token's debug
     # position only when it is logged).
     "https://github.com/bae-fm/lemon-rs",
+    # bae's mdns-sd fork (the cache ignores a goodbye for a record it does not
+    # have).
+    "https://github.com/bae-fm/mdns-sd",
 ]

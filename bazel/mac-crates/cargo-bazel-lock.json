@@ -1,5 +1,5 @@
 {
-  "checksum": "00a9d45c2eaefea1be4f440542f4940846ec43c21ea7be5080d1c57c75ded021",
+  "checksum": "83800c73b0c4655331dd5b6b165b80c17a1ae8d9ae07987d7a1510abd1dd7f83",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -11455,8 +11455,8 @@
                 "target": "md5"
               },
               {
-                "alias": "mdns_sd_0_20_2",
-                "id": "mdns-sd 0.20.2",
+                "alias": "mdns_sd_0_23_1",
+                "id": "mdns-sd 0.23.1",
                 "target": "mdns_sd"
               },
               {
@@ -30365,7 +30365,7 @@
       ],
       "version": "0.11.0"
     },
-    "mdns-sd 0.20.2": {
+    "mdns-sd 0.23.1": {
       "common_attrs": {
         "crate_features": [
           "async",
@@ -30415,9 +30415,11 @@
       "name": "mdns-sd",
       "package_url": "https://github.com/keepsimple1/mdns-sd",
       "repository": {
-        "Http": {
-          "sha256": "f18d8ec9d1869796fb2910d95f4d957072df0b6a22e247a1d760d8b4c805e17a",
-          "url": "https://static.crates.io/crates/mdns-sd/0.20.2/download"
+        "Git": {
+          "commitish": {
+            "Rev": "1125088e919adfac1c70104a5e2ed5346e0974a1"
+          },
+          "remote": "https://github.com/bae-fm/mdns-sd"
         }
       },
       "targets": [
@@ -30428,7 +30430,7 @@
           }
         }
       ],
-      "version": "0.20.2"
+      "version": "0.23.1"
     },
     "memchr 2.8.0": {
       "common_attrs": {
@@ -57023,7 +57025,7 @@
     "matchers 0.2.0",
     "matchit 0.8.4",
     "md-5 0.10.6",
-    "mdns-sd 0.20.2",
+    "mdns-sd 0.23.1",
     "memchr 2.8.0",
     "memmap2 0.9.12",
     "metal 0.18.0",

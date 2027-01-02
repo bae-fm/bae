@@ -11,6 +11,7 @@ use bae_diagnostics::Diagnostics;
 use bae_networks::{ChosenNetwork, NetworkAddress, NetworkError, NetworkLister};
 use bae_util::test_channels::HANG_GUARD;
 
+use crate::key_hash::COMPUTER;
 use crate::transport::{Interfaces, MdnsPort, Transport};
 use crate::{AnnounceError, Announcement, KeyHash, KeySearch};
 
@@ -26,8 +27,9 @@ type Listed = Result<Vec<(&'static str, Ipv4Addr)>, &'static str>;
 
 pub(crate) struct TestNetwork {
     /// Keeps the port from being given to anyone who asks for a free one, and
-    /// shares it with the daemons of the test.
-    _reserved: UdpSocket,
+    /// shares it with the daemons of the test. What the test sends itself goes
+    /// out from it.
+    reserved: UdpSocket,
     pub(crate) port: MdnsPort,
     listed: Arc<Mutex<Listed>>,
 }
@@ -56,11 +58,7 @@ impl TestNetwork {
             shared.set_reuse_port(true).unwrap();
         }
         let port = reserved.local_addr().unwrap().port();
-        Self {
-            _reserved: reserved,
-            port: MdnsPort(port),
-            listed: Arc::new(Mutex::new(Ok(listed.to_vec()))),
-        }
+        Self { reserved, port: MdnsPort(port), listed: Arc::new(Mutex::new(Ok(listed.to_vec()))) }
     }
 
     /// The machine's addresses are these from now on.
@@ -104,10 +102,69 @@ impl TestNetwork {
         Announcement::start(key.clone(), served, chosen, self.lister(), self.port).await
     }
 
+    /// Send the response of a computer with the key `key` is the hash of, which
+    /// answers at [`FIRST`]: an announcement, or a goodbye when `ttl` is 0.
+    pub(crate) fn send_response(&self, key: &KeyHash, ttl: u32) {
+        let socket = socket2::SockRef::from(&self.reserved);
+        socket.set_multicast_if_v4(&FIRST).unwrap();
+        let group = SocketAddrV4::new(crate::mdns::GROUP, self.port.0);
+        self.reserved.send_to(&response(key, ttl), group).unwrap();
+    }
+
     pub(crate) fn search(&self, key: &KeyHash) -> KeySearch {
         KeySearch::start(key.clone(), &self.transport(), &Diagnostics::noop())
             .expect("loopback can be searched")
     }
+}
+
+/// The DNS message of an mDNS response with the PTR, SRV, TXT and A records of
+/// the computer with the key `key` is the hash of, each with the time to live
+/// `ttl`.
+fn response(key: &KeyHash, ttl: u32) -> Vec<u8> {
+    const A: u16 = 1;
+    const PTR: u16 = 12;
+    const TXT: u16 = 16;
+    const SRV: u16 = 33;
+    const IN: u16 = 1;
+    /// The record replaces the others of its name and type.
+    const UNIQUE: u16 = 0x8000 | IN;
+
+    let service_type = COMPUTER.in_local_domain();
+    let instance = name(&format!("{}.{service_type}", key.label()));
+    let host = name(&format!("{}.local.", key.label()));
+    let service_type = name(&service_type);
+    // No priority and no weight, then the port and the host.
+    let served = [&[0; 4], &SERVED.to_be_bytes()[..], &host].concat();
+    let txt = key.txt().iter().flat_map(|(key, value)| text(&format!("{key}={value}"))).collect();
+    let records: [(&[u8], u16, u16, Vec<u8>); 4] = [
+        (&service_type, PTR, IN, instance.clone()),
+        (&instance, SRV, UNIQUE, served),
+        (&instance, TXT, UNIQUE, txt),
+        (&host, A, UNIQUE, FIRST.octets().to_vec()),
+    ];
+
+    // An authoritative response with four answers.
+    let mut message = vec![0, 0, 0x84, 0, 0, 0, 0, 4, 0, 0, 0, 0];
+    for (name, kind, class, data) in records {
+        message.extend(name);
+        message.extend(kind.to_be_bytes());
+        message.extend(class.to_be_bytes());
+        message.extend(ttl.to_be_bytes());
+        message.extend(u16::try_from(data.len()).unwrap().to_be_bytes());
+        message.extend(data);
+    }
+    message
+}
+
+/// A DNS name as a message has it: each label after its length, then an empty
+/// one.
+fn name(dotted: &str) -> Vec<u8> {
+    dotted.split('.').flat_map(text).collect()
+}
+
+/// `text` after its length, in one byte.
+fn text(text: &str) -> Vec<u8> {
+    [&[u8::try_from(text.len()).unwrap()], text.as_bytes()].concat()
 }
 
 /// Wait until the search finds the computer at `addresses` and no others.

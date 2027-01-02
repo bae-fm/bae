@@ -26,6 +26,20 @@ async fn a_search_finds_the_computer_with_its_key_among_others() {
     assert_eq!(first, Ok([SocketAddrV4::new(FIRST, SERVED)].into()));
 }
 
+/// The computer said goodbye to a search that had not found it, and announces
+/// itself again at once.
+#[tokio::test]
+async fn a_search_finds_a_computer_that_comes_back_right_after_its_goodbye() {
+    let network = TestNetwork::new(&[("en0", FIRST)]);
+    let key = KeyHash::of(b"wanted");
+    let mut search = network.search(&key);
+
+    network.send_response(&key, 0);
+    network.send_response(&key, 120);
+
+    found_at(&mut search, &[FIRST]).await;
+}
+
 #[tokio::test]
 async fn a_search_that_ends_by_itself_reports_its_addresses_as_gone_first() {
     let network = TestNetwork::new(&[("en0", FIRST)]);

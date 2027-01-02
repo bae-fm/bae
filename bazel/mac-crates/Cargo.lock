@@ -5879,9 +5879,8 @@ dependencies = [
 
 [[package]]
 name = "mdns-sd"
-version = "0.20.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f18d8ec9d1869796fb2910d95f4d957072df0b6a22e247a1d760d8b4c805e17a"
+version = "0.23.1"
+source = "git+https://github.com/bae-fm/mdns-sd?rev=1125088e919adfac1c70104a5e2ed5346e0974a1#1125088e919adfac1c70104a5e2ed5346e0974a1"
 dependencies = [
  "fastrand",
  "flume 0.12.0",

@@ -1,5 +1,5 @@
 {
-  "checksum": "d3ab0bf04fb637329f355f199eb48ebfaaf19e7514b66f0d9cf106a5c89368c9",
+  "checksum": "115872c6c2519b0465eca480f38926246d7ec15de8b32fc3281de9c890af3225",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -11718,8 +11718,8 @@
                 "target": "md5"
               },
               {
-                "alias": "mdns_sd_0_20_2",
-                "id": "mdns-sd 0.20.2",
+                "alias": "mdns_sd_0_23_1",
+                "id": "mdns-sd 0.23.1",
                 "target": "mdns_sd"
               },
               {
@@ -17349,8 +17349,8 @@
                 "target": "md5"
               },
               {
-                "alias": "mdns_sd_0_20_2",
-                "id": "mdns-sd 0.20.2",
+                "alias": "mdns_sd_0_23_1",
+                "id": "mdns-sd 0.23.1",
                 "target": "mdns_sd"
               },
               {
@@ -19481,8 +19481,8 @@
                 "target": "md5"
               },
               {
-                "alias": "mdns_sd_0_20_2",
-                "id": "mdns-sd 0.20.2",
+                "alias": "mdns_sd_0_23_1",
+                "id": "mdns-sd 0.23.1",
                 "target": "mdns_sd"
               },
               {
@@ -22433,8 +22433,8 @@
                 "target": "md5"
               },
               {
-                "alias": "mdns_sd_0_20_2",
-                "id": "mdns-sd 0.20.2",
+                "alias": "mdns_sd_0_23_1",
+                "id": "mdns-sd 0.23.1",
                 "target": "mdns_sd"
               },
               {
@@ -25070,8 +25070,8 @@
                 "target": "md5"
               },
               {
-                "alias": "mdns_sd_0_20_2",
-                "id": "mdns-sd 0.20.2",
+                "alias": "mdns_sd_0_23_1",
+                "id": "mdns-sd 0.23.1",
                 "target": "mdns_sd"
               },
               {
@@ -26907,8 +26907,8 @@
                 "target": "md5"
               },
               {
-                "alias": "mdns_sd_0_20_2",
-                "id": "mdns-sd 0.20.2",
+                "alias": "mdns_sd_0_23_1",
+                "id": "mdns-sd 0.23.1",
                 "target": "mdns_sd"
               },
               {
@@ -29039,8 +29039,8 @@
                 "target": "md5"
               },
               {
-                "alias": "mdns_sd_0_20_2",
-                "id": "mdns-sd 0.20.2",
+                "alias": "mdns_sd_0_23_1",
+                "id": "mdns-sd 0.23.1",
                 "target": "mdns_sd"
               },
               {
@@ -32006,8 +32006,8 @@
                 "target": "md5"
               },
               {
-                "alias": "mdns_sd_0_20_2",
-                "id": "mdns-sd 0.20.2",
+                "alias": "mdns_sd_0_23_1",
+                "id": "mdns-sd 0.23.1",
                 "target": "mdns_sd"
               },
               {
@@ -49515,7 +49515,7 @@
       ],
       "version": "0.11.0"
     },
-    "mdns-sd 0.20.2": {
+    "mdns-sd 0.23.1": {
       "common_attrs": {
         "crate_features": [
           "async",
@@ -49565,9 +49565,11 @@
       "name": "mdns-sd",
       "package_url": "https://github.com/keepsimple1/mdns-sd",
       "repository": {
-        "Http": {
-          "sha256": "f18d8ec9d1869796fb2910d95f4d957072df0b6a22e247a1d760d8b4c805e17a",
-          "url": "https://static.crates.io/crates/mdns-sd/0.20.2/download"
+        "Git": {
+          "commitish": {
+            "Rev": "1125088e919adfac1c70104a5e2ed5346e0974a1"
+          },
+          "remote": "https://github.com/bae-fm/mdns-sd"
         }
       },
       "targets": [
@@ -49578,7 +49580,7 @@
           }
         }
       ],
-      "version": "0.20.2"
+      "version": "0.23.1"
     },
     "memchr 2.8.0": {
       "common_attrs": {
@@ -79595,7 +79597,7 @@
     "matchit 0.8.4",
     "md-5 0.10.6",
     "md-5 0.11.0",
-    "mdns-sd 0.20.2",
+    "mdns-sd 0.23.1",
     "memchr 2.8.0",
     "memmap2 0.9.12",
     "mime 0.3.17",

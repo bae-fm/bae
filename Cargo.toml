@@ -359,7 +359,7 @@ writeable = "=0.6.4"
 lofty = "0.25"
 lru = "0.18.2"
 md5 = { package = "md-5", version = "0.10" }
-mdns-sd = "0.20"
+mdns-sd = "0.23.1"
 # The poll an AirPlay connection waits on, which a library's close wakes.
 mio = { version = "1.2", default-features = false, features = ["net", "os-poll"] }
 natord = "1.0"
@@ -457,6 +457,10 @@ rustls-platform-verifier = { git = "https://github.com/bae-fm/rustls-platform-ve
 # v0.17.0 plus a scanner that builds a token's debug position only when it is
 # logged, which took scanning 001_initial.sql at debug level from 2 s to 1 ms.
 sqlite3-parser = { git = "https://github.com/bae-fm/lemon-rs", rev = "c0fc0b12a08a8bab5cdd93182e99344dca796cd3" }
+# v0.23.1 plus a cache that ignores a goodbye for a record it does not have. The
+# published crate caches that goodbye for a second and takes an announcement
+# within the second for a refresh, so a browse never reports the service.
+mdns-sd = { git = "https://github.com/bae-fm/mdns-sd", rev = "1125088e919adfac1c70104a5e2ed5346e0974a1" }
 
 # Fork carrying three changes to mozilla/uniffi-rs:
 # - PR 3057, Swift `Task.cancel()` propagation: cancellation flows through

@@ -18,7 +18,7 @@ use crate::announcement::AnnounceError;
 use crate::transport::{Interfaces, MdnsPort, Transport, TransportError};
 
 /// The IPv4 group mDNS is sent to.
-const GROUP: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 251);
+pub(crate) const GROUP: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 251);
 
 /// A running mDNS daemon, which shuts down when this drops.
 pub(crate) struct Daemon(ServiceDaemon);
@@ -26,9 +26,10 @@ pub(crate) struct Daemon(ServiceDaemon);
 impl Daemon {
     /// Start a daemon that speaks mDNS on `port` and `interfaces`.
     ///
-    /// The daemon says nothing when it can't open its sockets or join the
-    /// group: it logs a debug line and runs on, hearing nobody. So this opens
-    /// and joins with a socket of its own first, and fails when that does.
+    /// The daemon runs on, hearing nobody, when it can't join the group, or
+    /// when it opens its IPv6 socket alone: bae speaks mDNS over IPv4. So this
+    /// opens and joins with a socket of its own first, and fails when that
+    /// does.
     #[expect(
         clippy::disallowed_methods,
         reason = "this is the one place that makes an mDNS daemon, on the port and the interfaces its caller names: a test names a port of its own and loopback"
@@ -59,7 +60,7 @@ impl Daemon {
     /// begun them. It fails for a daemon that has ended.
     fn has_browsed(&self) -> mdns_sd::Result<()> {
         match self.0.status()?.recv() {
-            Ok(DaemonStatus::Running) => Ok(()),
+            Ok(DaemonStatus::Running(_)) => Ok(()),
             _ => Err(mdns_sd::Error::DaemonShutdown),
         }
     }
@@ -281,14 +282,15 @@ impl MdnsBrowse {
     /// Wait until the browses have begun: each announcement from then on
     /// reaches them.
     ///
-    /// The sources have to be read meanwhile. The daemon waits for room to tell
-    /// a source of an event, and does nothing else until it has it.
+    /// The sources have to be read meanwhile. The daemon ends the browse of a
+    /// source that has no room for its next event.
     pub(crate) fn has_begun(&self) -> Result<(), TransportError> {
         Ok(self.daemon.has_browsed()?)
     }
 
-    /// Whether the browse has ended by itself. Its sources end once they have
-    /// reported each service they found as gone.
+    /// Whether a source of the browse has ended by itself, once it has reported
+    /// each service it found as gone. The others end too when the daemon did,
+    /// and read on when that source alone fell behind.
     pub fn has_ended(&self) -> bool {
         self.ending.ended.load(Ordering::Acquire)
     }
@@ -313,8 +315,9 @@ impl Drop for MdnsBrowse {
 }
 
 /// The changes of one service type, read from its events. The events end when
-/// the daemon does. Unless the browse was being stopped, nothing can confirm
-/// the services then, so each is reported as gone before the source ends.
+/// the daemon does, or when the source fell so far behind that the daemon ended
+/// its browse. Unless the browse was being stopped, nothing can confirm the
+/// services then, so each is reported as gone before the source ends.
 fn source(events: Receiver<ServiceEvent>, ending: Arc<Ending>) -> ChangeSource {
     let mut found = BTreeSet::new();
     let mut ended = false;

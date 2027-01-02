@@ -68,7 +68,7 @@ impl ServiceChange {
         match event {
             mdns_sd::ServiceEvent::ServiceResolved(resolved) => {
                 Some(Self::Resolved(ServiceAdvert {
-                    fullname: resolved.fullname.clone(),
+                    fullname: fullname(&resolved.fullname, &resolved.ty_domain),
                     port: resolved.port,
                     addresses: resolved
                         .addresses
@@ -82,10 +82,22 @@ impl ServiceChange {
                         .collect(),
                 }))
             }
-            mdns_sd::ServiceEvent::ServiceRemoved(_ty, fullname) => {
-                Some(Self::Removed { fullname })
+            mdns_sd::ServiceEvent::ServiceRemoved(ty, escaped) => {
+                Some(Self::Removed { fullname: fullname(&escaped, &ty) })
             }
             _ => None,
         }
     }
 }
+
+/// The full name of a service of the type `ty`, from the name `escaped` that
+/// mdns-sd gives it. mdns-sd writes a backslash before a dot or a backslash in
+/// the instance's own name, and the system's Bonjour service writes none.
+#[cfg(not(system_bonjour))]
+fn fullname(escaped: &str, ty: &str) -> String {
+    format!("{}.{ty}", mdns_sd::instance_name_unescaped(escaped))
+}
+
+#[cfg(all(test, not(system_bonjour)))]
+#[path = "advert_tests.rs"]
+mod tests;
