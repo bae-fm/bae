@@ -319,7 +319,7 @@ async fn a_cancel_ends_each_copy_and_names_the_run() {
     let keys = [&first, &second, &other].map(FolderCandidate::key);
     assert_eq!(
         tables.identifications_in_flight(&keys).await.unwrap(),
-        vec![IdentificationInFlight {
+        vec![CandidateBeingIdentified {
             key: other.key(),
             files: CandidateFiles::of(&other),
             run: None

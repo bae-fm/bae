@@ -415,7 +415,7 @@ fn cancel_on(
 /// A candidate being identified: the files it is identified as, and its run,
 /// `None` while it waits for one.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct IdentificationInFlight {
+pub struct CandidateBeingIdentified {
     pub key: CandidateKey,
     pub files: CandidateFiles,
     pub run: Option<IdentifyRunId>,
@@ -433,7 +433,7 @@ coven::read!(
 "#
 );
 
-impl IdentificationInFlight {
+impl CandidateBeingIdentified {
     fn of(row: InFlightOfKeysRow) -> Result<Self, DbError> {
         let InFlightOfKeysRow { key, standing } = row;
         let standing = super::standing_rows::standing_of(Some(standing), &key)?;
@@ -576,10 +576,10 @@ impl ImportTables {
     pub async fn identifications_in_flight(
         &self,
         keys: impl IntoIterator<Item = &CandidateKey>,
-    ) -> Result<Vec<IdentificationInFlight>, DbError> {
+    ) -> Result<Vec<CandidateBeingIdentified>, DbError> {
         let request = InFlightOfKeysParams { keys: crate::key_hex_list(keys.into_iter()) };
         let in_flight = self.store.read_rows(request).await?;
-        in_flight.into_iter().map(IdentificationInFlight::of).collect()
+        in_flight.into_iter().map(CandidateBeingIdentified::of).collect()
     }
 
     /// Whether a candidate with the files `files` is being identified.

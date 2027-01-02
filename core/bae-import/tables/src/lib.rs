@@ -45,7 +45,7 @@ pub use import_state::{
     NewImportCandidateVerdict, VerdictPick,
 };
 pub use import_state::{
-    CancelledIdentification, FoundReleases, IdentificationInFlight, IdentificationMoves,
+    CancelledIdentification, CandidateBeingIdentified, FoundReleases, IdentificationMoves,
     NextIdentification, TakenIdentification,
 };
 pub use import_state::{
